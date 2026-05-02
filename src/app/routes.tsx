@@ -5,14 +5,13 @@ import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
+import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
+import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
-// Phase D/E placeholders — replaced by subagents
-function UsersPlaceholder() {
-  return <div className="p-6">Users — Phase D</div>;
-}
+// Phase E placeholder — replaced by subagent
 function OrgsPlaceholder() {
   return <div className="p-6">Organizations — Phase E</div>;
 }
@@ -33,8 +32,8 @@ export function Routes() {
             </RequirePermission>
           }
         >
-          <Route path="/admin/users" element={<UsersPlaceholder />} />
-          <Route path="/admin/users/:userId" element={<UsersPlaceholder />} />
+          <Route path="/admin/users" element={<UsersPage />} />
+          <Route path="/admin/users/:userId" element={<UserDetailPage />} />
           <Route path="/admin/organizations" element={<OrgsPlaceholder />} />
           <Route path="/admin/organizations/:orgId" element={<OrgsPlaceholder />} />
         </Route>
