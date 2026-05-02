@@ -7,14 +7,11 @@ import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
+import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
+import { OrganizationDetailPage } from '@/pages/admin/OrganizationDetailPage/OrganizationDetailPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
-
-// Phase E placeholder — replaced by subagent
-function OrgsPlaceholder() {
-  return <div className="p-6">Organizations — Phase E</div>;
-}
 
 export function Routes() {
   return (
@@ -34,8 +31,8 @@ export function Routes() {
         >
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/users/:userId" element={<UserDetailPage />} />
-          <Route path="/admin/organizations" element={<OrgsPlaceholder />} />
-          <Route path="/admin/organizations/:orgId" element={<OrgsPlaceholder />} />
+          <Route path="/admin/organizations" element={<OrganizationsPage />} />
+          <Route path="/admin/organizations/:orgId" element={<OrganizationDetailPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
