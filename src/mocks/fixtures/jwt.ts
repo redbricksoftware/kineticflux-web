@@ -1,9 +1,6 @@
-import { SignJWT } from 'jose';
 import type { PermissionENUM } from '@integrationbuilder/shared-dto';
 import { mockMemberships } from './memberships';
 import { ROLE_PERMISSIONS } from './permissions';
-
-const MOCK_SECRET = new TextEncoder().encode('mock-dev-secret-do-not-use-in-prod');
 
 export interface UserPermissionEntry {
   organizationId: string | null;
@@ -19,17 +16,41 @@ export function computeUserPermissions(userId: string): UserPermissionEntry[] {
   }));
 }
 
-export async function signMockAccessToken(userId: string, username: string, tokenVersion = 0): Promise<string> {
-  return new SignJWT({
-    sub: userId,
-    username,
-    tokenVersion,
-    userPermissions: computeUserPermissions(userId),
-  })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime('15m')
-    .sign(MOCK_SECRET);
+function base64UrlEncode(s: string): string {
+  // btoa works in jsdom + browser; in Node 20 it's also available globally.
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Fabricate a JWT for mock purposes.
+ *
+ * Backend validates the signature; the frontend only decodes (via `decodeJwt`)
+ * without verifying. So we don't need a cryptographically real signature here.
+ * The fake signature segment is included so the token has the expected three
+ * parts (header.payload.signature) and parsers don't reject it.
+ *
+ * Real backend will of course produce real HS256-signed JWTs.
+ */
+// eslint-disable-next-line @typescript-eslint/require-await
+export async function signMockAccessToken(
+  userId: string,
+  username: string,
+  tokenVersion = 0,
+): Promise<string> {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const now = Math.floor(Date.now() / 1000);
+  const payload = base64UrlEncode(
+    JSON.stringify({
+      sub: userId,
+      username,
+      iat: now,
+      exp: now + 15 * 60, // 15m
+      tokenVersion,
+      userPermissions: computeUserPermissions(userId),
+    }),
+  );
+  const signature = base64UrlEncode('mock-signature-not-cryptographic');
+  return `${header}.${payload}.${signature}`;
 }
 
 export function makeMockRefreshToken(): string {

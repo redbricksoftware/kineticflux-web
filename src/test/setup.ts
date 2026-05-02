@@ -3,6 +3,36 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 
+// Node 25 ships an experimental native `localStorage` that conflicts with
+// jsdom's. Even when jsdom puts a `window.localStorage` on the global, it
+// isn't a real Storage instance (no get/set/remove methods) on this Node.
+// Polyfill a Map-backed Storage so tests using localStorage work.
+function createLocalStoragePolyfill(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() { return store.size; },
+    clear: () => store.clear(),
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, String(v)); },
+    removeItem: (k: string) => { store.delete(k); },
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+  };
+}
+
+const localStoragePolyfill = createLocalStoragePolyfill();
+Object.defineProperty(globalThis, 'localStorage', {
+  configurable: true,
+  writable: true,
+  value: localStoragePolyfill,
+});
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: localStoragePolyfill,
+  });
+}
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
