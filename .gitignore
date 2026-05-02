@@ -30,3 +30,6 @@ dist-ssr
 
 # Superpowers visual brainstorm scratch dir
 .superpowers/
+
+# TypeScript incremental build info
+*.tsbuildinfo
