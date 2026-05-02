@@ -3,17 +3,13 @@ import { PermissionENUM } from '@integrationbuilder/shared-dto';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
+import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
+import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
-// Phase B placeholders — Phase C/D/E replace these
-function FlowsPlaceholder() {
-  return <div className="p-6">Flows canvas — Phase C</div>;
-}
-function ProfilePlaceholder() {
-  return <div className="p-6">Profile — Phase C</div>;
-}
+// Phase D/E placeholders — replaced by subagents
 function UsersPlaceholder() {
   return <div className="p-6">Users — Phase D</div>;
 }
@@ -28,8 +24,8 @@ export function Routes() {
       <Route path="/403" element={<NotAuthorizedPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/" element={<Navigate to="/flows/demo" replace />} />
-        <Route path="/flows/:id" element={<FlowsPlaceholder />} />
-        <Route path="/settings/profile" element={<ProfilePlaceholder />} />
+        <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+        <Route path="/settings/profile" element={<ProfilePage />} />
         <Route
           element={
             <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
