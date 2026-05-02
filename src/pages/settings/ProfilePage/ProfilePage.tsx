@@ -36,9 +36,9 @@ export function ProfilePage() {
   useEffect(() => {
     if (profile) {
       profileForm.reset({
-        name: profile.name,
-        preferredLanguage: profile.preferredLanguage,
-        preferredTheme: profile.preferredTheme,
+        name: profile.user.name,
+        preferredLanguage: profile.user.preferredLanguage ?? 'en',
+        preferredTheme: profile.user.preferredTheme ?? 'light',
       });
     }
   }, [profile, profileForm]);
@@ -87,7 +87,7 @@ export function ProfilePage() {
           <form onSubmit={onSaveProfile} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" value={profile?.emailOrUserName ?? ''} disabled readOnly />
+              <Input id="email" value={profile?.user.emailOrUserName ?? ''} disabled readOnly />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="name">Name</Label>

@@ -1,10 +1,35 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type {
-  AdminUserSummary,
-  ListUsersParams,
-  PaginatedEnvelope,
-} from './types';
+import { normalizeEnvelope, type PaginatedEnvelope } from '@/api/lib/list-envelope';
+import type { AdminUserSummary, ListUsersParams } from './types';
+
+interface RawAdminUser {
+  userId: string;
+  emailOrUserName: string;
+  name: string;
+  isAccountActive?: boolean;
+  preferredLanguage?: string | null;
+  preferredTheme?: string | null;
+  createdAt?: string;
+  standardFields?: { createdDate?: string };
+  platformRole?: AdminUserSummary['platformRole'];
+  // The real backend currently leaks the full User entity (including
+  // hashedPassword). We deliberately don't extract sensitive fields here so
+  // they don't sit in React Query cache. Backend should DTO-map this.
+}
+
+function adaptUser(raw: RawAdminUser): AdminUserSummary {
+  return {
+    userId: raw.userId,
+    emailOrUserName: raw.emailOrUserName,
+    name: raw.name,
+    isAccountActive: raw.isAccountActive ?? true,
+    preferredLanguage: raw.preferredLanguage ?? undefined,
+    preferredTheme: raw.preferredTheme ?? undefined,
+    createdAt: raw.standardFields?.createdDate ?? raw.createdAt ?? '',
+    platformRole: raw.platformRole ?? null,
+  };
+}
 
 export function useListUsers(params: ListUsersParams) {
   const queryParams: Record<string, string> = {};
@@ -16,12 +41,10 @@ export function useListUsers(params: ListUsersParams) {
 
   return useQuery({
     queryKey: ['admin', 'users', params],
-    queryFn: async () =>
-      (
-        await client.get<PaginatedEnvelope<AdminUserSummary>>('/admin/users', {
-          params: queryParams,
-        })
-      ).data,
+    queryFn: async (): Promise<PaginatedEnvelope<AdminUserSummary>> => {
+      const res = await client.get('/admin/users', { params: queryParams });
+      return normalizeEnvelope(res.data, adaptUser);
+    },
     placeholderData: keepPreviousData,
   });
 }

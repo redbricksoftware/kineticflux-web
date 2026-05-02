@@ -17,14 +17,13 @@ export interface OrganizationSummary {
 
 export interface OrganizationDetail extends OrganizationSummary {
   updatedAt: string;
+  /** Phase 2 extension fields — UI accepts but doesn't surface yet. */
+  runsMaxConcurrent?: number;
+  runsPriorityTier?: string;
 }
 
-export interface PaginatedEnvelope<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+// PaginatedEnvelope shared in @/api/lib/list-envelope (used by admin-users too).
+export type { PaginatedEnvelope } from '@/api/lib/list-envelope';
 
 export type OrgActiveFilter = 'true' | 'false' | undefined;
 

@@ -56,7 +56,19 @@ export const useAuthStore = create<AuthStore>((set, get) => {
 
     async login({ emailOrUserName, password }) {
       const res = await axios.post(`${apiBase}/auth/login`, { emailOrUserName, password });
-      applyTokens(res.data.accessToken, res.data.refreshToken, res.data.user);
+      // Real backend returns only { accessToken, refreshToken } per Phase 2;
+      // mocks may include a `user` object. When absent, derive a minimal user
+      // record from the JWT — the full profile (name, theme, language) loads
+      // on first /auth/profile fetch.
+      const decoded = decodeAccessToken(res.data.accessToken);
+      const userFromJwt: AuthUser = res.data.user ?? {
+        userId: decoded.sub,
+        emailOrUserName: decoded.username,
+        name: '',
+        preferredLanguage: 'en',
+        preferredTheme: 'light',
+      };
+      applyTokens(res.data.accessToken, res.data.refreshToken, userFromJwt);
     },
 
     async logout() {

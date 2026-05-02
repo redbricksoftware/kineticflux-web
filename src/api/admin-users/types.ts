@@ -31,12 +31,8 @@ export interface AdminUserDetail extends AdminUserSummary {
   memberships: AdminUserMembership[];
 }
 
-export interface PaginatedEnvelope<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+// PaginatedEnvelope shared in @/api/lib/list-envelope (used by orgs too).
+export type { PaginatedEnvelope } from '@/api/lib/list-envelope';
 
 export type UserStatusFilter = 'active' | 'inactive' | undefined;
 export type PlatformRoleFilter = 'PLATFORM_ADMIN' | 'SUPER_ADMIN' | 'NONE' | undefined;
