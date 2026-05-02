@@ -14,12 +14,8 @@ export interface MembershipSummary {
   createdAt: string;
 }
 
-export interface PaginatedEnvelope<T> {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+// PaginatedEnvelope shared in @/api/lib/list-envelope.
+export type { PaginatedEnvelope } from '@/api/lib/list-envelope';
 
 export interface ListMembershipsParams {
   orgId: string;

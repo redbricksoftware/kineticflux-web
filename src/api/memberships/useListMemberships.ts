@@ -1,10 +1,32 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { RoleENUM } from '@integrationbuilder/shared-dto';
 import { client } from '@/api/client';
-import type {
-  ListMembershipsParams,
-  MembershipSummary,
-  PaginatedEnvelope,
-} from './types';
+import { normalizeEnvelope, type PaginatedEnvelope } from '@/api/lib/list-envelope';
+import type { ListMembershipsParams, MembershipSummary } from './types';
+
+interface RawOrgMembership {
+  roleMembershipId: string;
+  userId: string;
+  user?: { userId: string; emailOrUserName: string; name: string; isAccountActive: boolean };
+  roleId: string;
+  role?: { roleId: string; roleENUM: RoleENUM | null; name: string };
+  organizationId: string | null;
+  isActive: boolean;
+  createdAt?: string | null;
+  standardFields?: { createdDate?: string };
+}
+
+function adaptMembership(raw: RawOrgMembership): MembershipSummary {
+  return {
+    roleMembershipId: raw.roleMembershipId,
+    userId: raw.userId,
+    name: raw.user?.name ?? '',
+    emailOrUserName: raw.user?.emailOrUserName ?? '',
+    roleENUM: raw.role?.roleENUM ?? RoleENUM.MEMBER,
+    isActive: raw.isActive,
+    createdAt: raw.createdAt ?? raw.standardFields?.createdDate ?? '',
+  };
+}
 
 export function useListMemberships(params: ListMembershipsParams) {
   const { orgId, ...rest } = params;
@@ -17,13 +39,10 @@ export function useListMemberships(params: ListMembershipsParams) {
   return useQuery({
     queryKey: ['organizations', orgId, 'memberships', rest],
     enabled: Boolean(orgId),
-    queryFn: async () =>
-      (
-        await client.get<PaginatedEnvelope<MembershipSummary>>(
-          `/organizations/${orgId}/memberships`,
-          { params: queryParams },
-        )
-      ).data,
+    queryFn: async (): Promise<PaginatedEnvelope<MembershipSummary>> => {
+      const res = await client.get(`/organizations/${orgId}/memberships`, { params: queryParams });
+      return normalizeEnvelope(res.data, adaptMembership);
+    },
     placeholderData: keepPreviousData,
   });
 }

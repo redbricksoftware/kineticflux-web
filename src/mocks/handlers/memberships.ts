@@ -18,12 +18,14 @@ const ORG_ROLES: ReadonlySet<RoleENUM> = new Set([
   RoleENUM.OWNER,
 ]);
 
+/** Mirrors the shape returned by the real svc (joined user + role). */
 interface MembershipSummaryResponse {
   roleMembershipId: string;
   userId: string;
-  name: string;
-  emailOrUserName: string;
-  roleENUM: RoleENUM;
+  user: { userId: string; emailOrUserName: string; name: string; isAccountActive: boolean };
+  roleId: string;
+  role: { roleId: string; roleENUM: RoleENUM | null; name: string };
+  organizationId: string | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -34,9 +36,15 @@ function toMembershipSummary(m: MockMembership): MembershipSummaryResponse | nul
   return {
     roleMembershipId: m.roleMembershipId,
     userId: u.userId,
-    name: u.name,
-    emailOrUserName: u.emailOrUserName,
-    roleENUM: m.roleENUM,
+    user: {
+      userId: u.userId,
+      emailOrUserName: u.emailOrUserName,
+      name: u.name,
+      isAccountActive: u.isAccountActive,
+    },
+    roleId: `role-${m.roleENUM}`,
+    role: { roleId: `role-${m.roleENUM}`, roleENUM: m.roleENUM, name: m.roleENUM },
+    organizationId: m.organizationId,
     isActive: m.isActive,
     createdAt: m.createdAt,
   };
@@ -85,12 +93,12 @@ export const membershipsHandlers = [
     if (search) {
       summaries = summaries.filter(
         (s) =>
-          s.name.toLowerCase().includes(search) ||
-          s.emailOrUserName.toLowerCase().includes(search),
+          s.user.name.toLowerCase().includes(search) ||
+          s.user.emailOrUserName.toLowerCase().includes(search),
       );
     }
     if (roleFilter && ORG_ROLES.has(roleFilter as RoleENUM)) {
-      summaries = summaries.filter((s) => s.roleENUM === roleFilter);
+      summaries = summaries.filter((s) => s.role.roleENUM === roleFilter);
     }
     summaries.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
