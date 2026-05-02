@@ -31,7 +31,6 @@ function base64UrlEncode(s: string): string {
  *
  * Real backend will of course produce real HS256-signed JWTs.
  */
-// eslint-disable-next-line @typescript-eslint/require-await
 export async function signMockAccessToken(
   userId: string,
   username: string,
