@@ -1,0 +1,65 @@
+import type { RoleENUM } from '@integrationbuilder/shared-dto';
+
+/**
+ * Frontend-only response shapes. We mirror the backend DTOs here as plain
+ * TypeScript interfaces because the shared-dto package exports them as
+ * decorated classes (TypeORM/class-validator), which we don't want to pull
+ * into the runtime bundle on the frontend.
+ */
+
+export interface AdminUserSummary {
+  userId: string;
+  emailOrUserName: string;
+  name: string;
+  isAccountActive: boolean;
+  preferredLanguage?: string;
+  preferredTheme?: string;
+  createdAt: string;
+  /** null when the user has no platform-level role. */
+  platformRole: RoleENUM | null;
+}
+
+export interface AdminUserMembership {
+  roleMembershipId: string;
+  roleENUM: RoleENUM;
+  organizationId: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AdminUserDetail extends AdminUserSummary {
+  memberships: AdminUserMembership[];
+}
+
+export interface PaginatedEnvelope<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type UserStatusFilter = 'active' | 'inactive' | undefined;
+export type PlatformRoleFilter = 'PLATFORM_ADMIN' | 'SUPER_ADMIN' | 'NONE' | undefined;
+
+export interface ListUsersParams {
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  status?: UserStatusFilter;
+  platformRole?: PlatformRoleFilter;
+}
+
+export interface CreateUserPayload {
+  emailOrUserName: string;
+  name: string;
+  temporaryPassword: string;
+}
+
+export interface UpdateUserPayload {
+  name?: string;
+  isAccountActive?: boolean;
+}
+
+export interface GrantPlatformRolePayload {
+  roleENUM: RoleENUM;
+}
