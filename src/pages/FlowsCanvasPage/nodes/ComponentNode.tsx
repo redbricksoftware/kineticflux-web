@@ -85,7 +85,7 @@ export function ComponentNode({ data, selected }: NodeProps & { data: ComponentN
       {manifest.outputs.map((o) => (
         <Handle
           key={o.name} id={o.name} type="source" position={Position.Right}
-          style={{ background: handleColor(o.handleType) }}
+          style={{ background: o.type === 'HANDLE' ? handleColor(o.handleType) : undefined }}
         />
       ))}
     </div>

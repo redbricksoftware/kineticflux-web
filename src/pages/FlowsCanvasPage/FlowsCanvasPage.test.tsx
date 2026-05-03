@@ -10,6 +10,7 @@ import type { PermissionENUM } from '@integrationbuilder/shared-dto';
 // not available in jsdom.
 // ------------------------------------------------------------------
 vi.mock('@xyflow/react', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
   return {
     ReactFlow: ({ children }: { children?: React.ReactNode }) =>
@@ -51,6 +52,7 @@ vi.mock('@/hooks/useUnsavedChangesGuard', () => ({
     capturedActiveValues.push(active);
     // Mirror the real implementation's beforeunload registration so the
     // third test can verify it is NOT registered when active=false.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const React = require('react');
     React.useEffect(() => {
       if (!active) return;

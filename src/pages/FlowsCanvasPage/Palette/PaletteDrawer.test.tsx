@@ -24,9 +24,10 @@ describe('PaletteDrawer', () => {
   });
 
   it('alphabetizes within a category by displayName', () => {
+    const base = fixture[0]!;
     const more: ComponentManifestDTO[] = [
-      { ...fixture[0], componentId: 'adp.z', name: 'z', displayName: 'Zebra' },
-      { ...fixture[0] }, // ADP Auth
+      { ...base, componentId: 'adp.z', name: 'z', displayName: 'Zebra' },
+      { ...base }, // ADP Auth
     ];
     render(<PaletteDrawer manifests={more} />);
     const items = screen.getAllByRole('button').map((b) => b.textContent);

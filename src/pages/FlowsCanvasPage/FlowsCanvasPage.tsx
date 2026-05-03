@@ -1,17 +1,24 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams } from 'react-router';
 import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
   addEdge, useNodesState, useEdgesState,
-  type Connection, type Edge, type Node, type ReactFlowInstance, type Viewport,
+  type Connection, type Edge, type IsValidConnection, type Node, type ReactFlowInstance, type Viewport,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { PermissionENUM } from '@integrationbuilder/shared-dto';
+import { PermissionENUM, COMPONENT_NODE_TYPE } from '@integrationbuilder/shared-dto';
 import type { FlowGraph } from '@integrationbuilder/shared-dto';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
+import { ComponentNode } from './nodes/ComponentNode';
+import { Palette } from './Palette/Palette';
+import { useComponentManifests } from './Palette/useComponentManifests';
+import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
+
+// Module-scope: prevents xyflow remount on every render
+const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 
 function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const organizationId = useAuthStore(
@@ -37,6 +44,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     const graph = flow.data as FlowGraph;
     setNodes(graph.nodes as Node[]);
     setEdges(graph.edges as Edge[]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInitialViewport(graph.viewport);
     setDirty(false);
   }, [flow, setNodes, setEdges]);
@@ -74,40 +82,66 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     }
   };
 
+  // Manifest-aware isValidConnection + drop handler
+  const { data: manifests } = useComponentManifests(organizationId);
+  const manifestsById = useMemo(
+    () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
+    [manifests],
+  );
+  const isValidConnection: IsValidConnection<Edge> = useMemo(
+    () => buildIsValidConnection(nodes, manifestsById),
+    [nodes, manifestsById],
+  );
+  const onDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) =>
+      buildOnDrop({ rfInstance, setNodes, setDirty })(e),
+    [rfInstance, setNodes, setDirty],
+  );
+
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
   if (error) return <div role="alert" className="p-4 text-sm text-red-600">Failed to load flow.</div>;
 
   return (
-    <div className="h-full w-full relative">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={canEdit ? onNodesChange : undefined}
-        onEdgesChange={canEdit ? onEdgesChange : undefined}
-        onConnect={canEdit ? onConnect : undefined}
-        onInit={setRfInstance}
-        fitView
+    <div className="h-full w-full flex">
+      <Palette />
+      <div
+        className="flex-1 relative"
+        data-testid="flow-canvas-drop"
+        onDragOver={canEdit ? onDragOver : undefined}
+        onDrop={canEdit ? onDrop : undefined}
       >
-        <Background />
-        <Controls />
-        <MiniMap />
-      </ReactFlow>
-      {canEdit && (
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!dirty || patch.isPending}
-            data-testid="save-button"
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
-          </button>
-          {errorMsg && (
-            <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
-          )}
-        </div>
-      )}
+        <ReactFlow
+          nodeTypes={nodeTypes}
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={canEdit ? onNodesChange : undefined}
+          onEdgesChange={canEdit ? onEdgesChange : undefined}
+          onConnect={canEdit ? onConnect : undefined}
+          isValidConnection={canEdit ? isValidConnection : undefined}
+          onInit={setRfInstance}
+          fitView
+        >
+          <Background />
+          <Controls />
+          <MiniMap />
+        </ReactFlow>
+        {canEdit && (
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!dirty || patch.isPending}
+              data-testid="save-button"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            >
+              {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+            </button>
+            {errorMsg && (
+              <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
