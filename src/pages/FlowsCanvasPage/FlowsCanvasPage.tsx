@@ -8,10 +8,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { PermissionENUM } from '@integrationbuilder/shared-dto';
-import type { Flow } from '@integrationbuilder/shared-dto';
+import type { FlowGraph } from '@integrationbuilder/shared-dto';
 import { useAuthStore } from '@/auth/authStore';
-
-type FlowGraph = Flow['data'];
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 
@@ -49,11 +47,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   const onNodesChange: typeof onNodesChangeRaw = (changes) => {
     onNodesChangeRaw(changes);
-    setDirty(true);
+    if (changes.some(c => c.type !== 'select' && c.type !== 'dimensions')) {
+      setDirty(true);
+    }
   };
   const onEdgesChange: typeof onEdgesChangeRaw = (changes) => {
     onEdgesChangeRaw(changes);
-    setDirty(true);
+    if (changes.some(c => c.type !== 'select')) {
+      setDirty(true);
+    }
   };
   const onConnect = (params: Connection) => {
     setEdges((eds) => addEdge(params, eds));
