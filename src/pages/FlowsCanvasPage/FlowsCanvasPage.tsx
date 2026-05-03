@@ -7,8 +7,10 @@ import {
   type Connection, type Edge, type IsValidConnection, type Node, type ReactFlowInstance, type Viewport,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { BookmarkPlus } from 'lucide-react';
 import { PermissionENUM, COMPONENT_NODE_TYPE } from '@integrationbuilder/shared-dto';
 import type { ComponentNodeData, FlowGraph } from '@integrationbuilder/shared-dto';
+import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
@@ -30,6 +32,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
+  const canSaveTemplate =
+    hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM) ||
+    (organizationId ? hasPermission(organizationId, PermissionENUM.TEMPLATE_CREATE_ORG) : false);
 
   // Spec B foundation: reads activeFlowRunId from ?run=<id> query param.
   // TODO(Spec B-integration): wire to Run button POST /flows/:id/runs response.
@@ -46,6 +51,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [dirty, setDirty] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [openPanelNodeId, setOpenPanelNodeId] = useState<string | null>(null);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
 
   useUnsavedChangesGuard(dirty && canEdit);
 
@@ -161,21 +167,47 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             <Controls />
             <MiniMap />
           </ReactFlow>
-          {canEdit && (
-            <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+            {canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={!dirty || patch.isPending}
+                  data-testid="save-button"
+                  className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                >
+                  {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+                </button>
+                {errorMsg && (
+                  <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
+                )}
+              </>
+            )}
+            {canSaveTemplate && (
               <button
                 type="button"
-                onClick={handleSave}
-                disabled={!dirty || patch.isPending}
-                data-testid="save-button"
-                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                title="Save as Template"
+                data-testid="save-as-template-button"
+                onClick={() => setSaveTemplateOpen(true)}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
               >
-                {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+                <BookmarkPlus className="h-4 w-4" />
               </button>
-              {errorMsg && (
-                <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
-              )}
-            </div>
+            )}
+          </div>
+          {canSaveTemplate && (
+            <SaveAsTemplateModal
+              open={saveTemplateOpen}
+              onClose={() => setSaveTemplateOpen(false)}
+              flow={{
+                flowId: flow?.flowId,
+                organizationId: flow?.organizationId ?? organizationId,
+                data: flow?.data
+                  ? { nodes: flow.data.nodes, edges: flow.data.edges }
+                  : undefined,
+              }}
+            />
           )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
         </div>
