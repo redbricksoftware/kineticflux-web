@@ -1,0 +1,109 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { MoreHorizontal } from 'lucide-react';
+import type { FlowRowDTO } from '@integrationbuilder/shared-dto';
+import { cn } from '@/lib/utils';
+import { useDisableFlow } from '@/api/flows/useDisableFlow';
+import { useEnableFlow } from '@/api/flows/useEnableFlow';
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface Props {
+  row: FlowRowDTO;
+  canEdit: boolean;
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
+export function FlowRow({ row, canEdit }: Props): JSX.Element {
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const disableFlow = useDisableFlow(row.organizationId);
+  const enableFlow = useEnableFlow(row.organizationId);
+
+  function handleRowClick() {
+    navigate(`/flows/${row.flowId}`);
+  }
+
+  function handleMenuToggle(e: React.MouseEvent) {
+    e.stopPropagation();
+    setMenuOpen((prev) => !prev);
+  }
+
+  function handleMenuAction(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (row.isActive) {
+      disableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => setMenuOpen(false));
+    } else {
+      enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => setMenuOpen(false));
+    }
+  }
+
+  return (
+    <div
+      data-testid={`flow-row-${row.flowId}`}
+      role="button"
+      tabIndex={0}
+      onClick={handleRowClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') handleRowClick();
+      }}
+      className={cn(
+        'relative flex cursor-pointer items-center justify-between rounded-lg border border-border bg-background px-4 py-3 transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        !row.isActive && 'opacity-60',
+      )}
+    >
+      {/* Main content */}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex items-center gap-2">
+          <span className="font-medium leading-tight">{row.name}</span>
+          {!row.isActive && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+              Disabled
+            </span>
+          )}
+        </div>
+        {row.description !== null && (
+          <span className="text-sm text-muted-foreground line-clamp-1">{row.description}</span>
+        )}
+      </div>
+
+      {/* Menu */}
+      {canEdit && (
+        <div
+          className="relative ml-4 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            aria-label="menu"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={handleMenuToggle}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <MoreHorizontal size={16} aria-hidden="true" />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full z-10 mt-1 min-w-[120px] rounded-md border border-border bg-background py-1 shadow-md"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleMenuAction}
+                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {row.isActive ? 'Disable' : 'Enable'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

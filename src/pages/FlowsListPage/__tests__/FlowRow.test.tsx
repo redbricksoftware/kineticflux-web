@@ -1,0 +1,128 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { FlowRowDTO } from '@integrationbuilder/shared-dto';
+
+// ── Router mock ───────────────────────────────────────────────────────────────
+
+const mockNavigate = vi.fn();
+vi.mock('react-router', () => ({
+  useNavigate: () => mockNavigate,
+}));
+
+// ── API client mock ───────────────────────────────────────────────────────────
+
+vi.mock('@/api/client', () => ({
+  client: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+// ── Component under test (imported after mocks) ───────────────────────────────
+
+import { FlowRow } from '../FlowRow';
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function makeQC() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+}
+
+function renderRow(row: FlowRowDTO, canEdit = true) {
+  return render(
+    <QueryClientProvider client={makeQC()}>
+      <FlowRow row={row} canEdit={canEdit} />
+    </QueryClientProvider>,
+  );
+}
+
+const activeRow: FlowRowDTO = {
+  flowId: 'flow-abc',
+  organizationId: 'org-1',
+  name: 'My Test Flow',
+  description: 'A description here',
+  isActive: true,
+  basedOnTemplateId: null,
+  createdAt: null,
+  updatedAt: null,
+};
+
+const inactiveRow: FlowRowDTO = {
+  ...activeRow,
+  isActive: false,
+};
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
+
+describe('FlowRow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // ── Test 1: Renders name + description ────────────────────────────────────
+
+  it('renders name and description when provided', () => {
+    renderRow(activeRow);
+
+    expect(screen.getByText('My Test Flow')).toBeInTheDocument();
+    expect(screen.getByText('A description here')).toBeInTheDocument();
+  });
+
+  // ── Test 2: Shows Disabled badge when inactive ────────────────────────────
+
+  it('shows "Disabled" badge when isActive is false', () => {
+    renderRow(inactiveRow);
+
+    expect(screen.getByText('Disabled')).toBeInTheDocument();
+  });
+
+  it('does not show "Disabled" badge when isActive is true', () => {
+    renderRow(activeRow);
+
+    expect(screen.queryByText('Disabled')).not.toBeInTheDocument();
+  });
+
+  // ── Test 3: Menu shows "Disable" when active, "Enable" when inactive ──────
+
+  it('shows "Disable" menu item when flow is active', () => {
+    renderRow(activeRow);
+
+    const menuBtn = screen.getByRole('button', { name: 'menu' });
+    fireEvent.click(menuBtn);
+
+    expect(screen.getByText('Disable')).toBeInTheDocument();
+    expect(screen.queryByText('Enable')).not.toBeInTheDocument();
+  });
+
+  it('shows "Enable" menu item when flow is inactive', () => {
+    renderRow(inactiveRow);
+
+    const menuBtn = screen.getByRole('button', { name: 'menu' });
+    fireEvent.click(menuBtn);
+
+    expect(screen.getByText('Enable')).toBeInTheDocument();
+    expect(screen.queryByText('Disable')).not.toBeInTheDocument();
+  });
+
+  // ── Test 4: Does not render menu when canEdit is false ────────────────────
+
+  it('does not render the ⋯ menu button when canEdit is false', () => {
+    renderRow(activeRow, false);
+
+    expect(screen.queryByRole('button', { name: 'menu' })).not.toBeInTheDocument();
+  });
+
+  // ── Test 5: data-testid is set correctly ──────────────────────────────────
+
+  it('sets data-testid on the outer card', () => {
+    renderRow(activeRow);
+
+    expect(screen.getByTestId('flow-row-flow-abc')).toBeInTheDocument();
+  });
+});
