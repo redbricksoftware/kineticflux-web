@@ -1,0 +1,180 @@
+import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import type { DataMapperConfigDTO, FieldMappingDTO, SchemaTreeDTO } from '@integrationbuilder/shared-dto';
+import { useMapperConfig } from './useMapperConfig';
+import { SourcePane } from './panes/SourcePane';
+import { TargetPane } from './panes/TargetPane';
+import { PreviewPane } from './panes/PreviewPane';
+import { MappingCanvas } from './canvas/MappingCanvas';
+import { ModalToolbar } from './ModalToolbar';
+import { PasteSampleDialog } from './schema/PasteSampleDialog';
+import { previewMapping } from './runtimePreview';
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initial: DataMapperConfigDTO;
+  onSave: (next: DataMapperConfigDTO) => void;
+  title?: string;
+}
+
+/**
+ * Frame for the Data Mapper modal — wires the source/target panes, mapping
+ * canvas, preview pane, toolbar, and paste-sample dialog together. Owns
+ * draft state via `useMapperConfig`.
+ *
+ * `useMapperConfig` is single-mount: it reads `initial` once. To reseed
+ * (e.g., open the modal on a different vertex), parents must remount via
+ * `key={nodeId}` — this component does NOT add an internal reseed effect.
+ */
+export function DataMapperModal({ open, onOpenChange, initial, onSave, title = 'Data Mapper' }: Props) {
+  const cfg = useMapperConfig(initial);
+  const sourcePaneRef = useRef<HTMLDivElement>(null);
+  const targetPaneRef = useRef<HTMLDivElement>(null);
+  const [recordIndex, setRecordIndex] = useState(0);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  // beforeunload guard while open + dirty
+  useEffect(() => {
+    if (!open || !cfg.isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [open, cfg.isDirty]);
+
+  // Compute current record from source data
+  const sampleData = cfg.draft.source.kind === 'sample' ? cfg.draft.source.data : undefined;
+  const recordCount = Array.isArray(sampleData) ? sampleData.length : 1;
+  const currentRecord = Array.isArray(sampleData) ? sampleData[recordIndex] : sampleData;
+  const computedOutput = useMemo(
+    () => previewMapping(currentRecord, cfg.draft),
+    [currentRecord, cfg.draft],
+  );
+
+  // Wrapped to avoid MappingCanvas listener thrash on every parent render.
+  const handleCreateMapping = useCallback(
+    (sourcePath: string, targetPath: string) => {
+      const m: FieldMappingDTO = {
+        id: cryptoRandomId(),
+        scope: '$',
+        sourcePath,
+        targetPath,
+        transforms: [],
+      };
+      cfg.addMapping(m);
+    },
+    [cfg],
+  );
+
+  const handleRemoveMapping = useCallback(
+    (id: string) => {
+      cfg.removeMapping(id);
+    },
+    [cfg],
+  );
+
+  const handleAttemptClose = (next: boolean) => {
+    if (!next && cfg.isDirty) {
+      const ok = window.confirm('Discard unsaved mapping changes?');
+      if (!ok) return;
+    }
+    onOpenChange(next);
+  };
+
+  const handleSave = () => {
+    onSave(cfg.commit());
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={handleAttemptClose}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
+        <Dialog.Content className="fixed inset-6 bg-white rounded-md shadow-2xl z-50 flex flex-col overflow-hidden">
+          <Dialog.Description className="sr-only">
+            Configure source schema, target schema, and field mappings for this Data Mapper vertex.
+          </Dialog.Description>
+          <header className="flex items-center justify-between px-4 py-2 bg-zinc-900 text-white">
+            <Dialog.Title className="text-sm font-medium">{title}</Dialog.Title>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleAttemptClose(false)}
+                className="text-xs px-3 py-1 bg-white/10 rounded"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={!cfg.isDirty}
+                className="text-xs px-3 py-1 bg-indigo-500 disabled:opacity-50 rounded"
+                data-testid="modal-save"
+              >
+                {cfg.isDirty ? 'Save' : 'Saved'}
+              </button>
+            </div>
+          </header>
+
+          <ModalToolbar
+            recordCount={recordCount}
+            recordIndex={recordIndex}
+            onRecordIndexChange={setRecordIndex}
+            previewOpen={previewOpen}
+            onTogglePreview={() => setPreviewOpen((o) => !o)}
+          />
+
+          <div className="flex-1 grid grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-zinc-50">
+            <div ref={sourcePaneRef} className="border-r border-zinc-200 overflow-hidden flex flex-col">
+              <SourcePane
+                source={cfg.draft.source}
+                recordIndex={recordIndex}
+                onOpenPasteSample={() => setPasteOpen(true)}
+              />
+            </div>
+            {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}
+            <div className="relative bg-white">
+              <MappingCanvas
+                sourcePaneRef={sourcePaneRef}
+                targetPaneRef={targetPaneRef}
+                mappings={cfg.draft.mappings}
+                onCreateMapping={handleCreateMapping}
+                onRemoveMapping={handleRemoveMapping}
+              />
+            </div>
+            <div ref={targetPaneRef} className="border-l border-zinc-200 overflow-hidden flex flex-col">
+              <TargetPane
+                target={cfg.draft.target}
+                computedOutput={computedOutput}
+                onSchemaChange={(next: SchemaTreeDTO) => cfg.setTarget({ kind: 'manual', inferred: next })}
+              />
+            </div>
+          </div>
+
+          {previewOpen && (
+            <PreviewPane
+              inputRecord={currentRecord}
+              outputRecord={computedOutput}
+              recordIndex={recordIndex}
+            />
+          )}
+
+          <PasteSampleDialog
+            open={pasteOpen}
+            onOpenChange={setPasteOpen}
+            onAccept={cfg.setSource}
+          />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function cryptoRandomId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return 'm_' + Math.random().toString(36).slice(2, 10);
+}
