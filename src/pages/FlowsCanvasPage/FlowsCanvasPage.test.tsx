@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import type { PermissionENUM } from '@integrationbuilder/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@integrationbuilder/shared-dto';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
@@ -29,6 +30,10 @@ vi.mock('@xyflow/react', () => {
       const [edges, setEdges] = React.useState(init);
       return [edges, setEdges, vi.fn()];
     },
+    useReactFlow: () => ({
+      setNodes: vi.fn(),
+      toObject: vi.fn(() => ({ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })),
+    }),
   };
 });
 
@@ -40,6 +45,41 @@ vi.mock('@/api/flows', () => ({
   patchFlow: vi.fn(),
 }));
 import { getFlow } from '@/api/flows';
+
+// ------------------------------------------------------------------
+// Mock Palette to avoid nested API calls
+// ------------------------------------------------------------------
+vi.mock('./Palette/Palette', () => ({
+  Palette: () => null,
+}));
+
+// ------------------------------------------------------------------
+// Mock useComponentManifests for manifest lookup
+// ------------------------------------------------------------------
+const advManifest = {
+  componentId: 'test.comp',
+  vendor: 'test', name: 'comp', displayName: 'Test Comp', description: '', icon: '',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  inputs: [
+    { type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' },
+    { type: InputTypeENUM.STRING, name: 'adv_url', displayName: 'Adv URL', advanced: true },
+  ],
+  outputs: [],
+};
+
+vi.mock('./Palette/useComponentManifests', () => ({
+  useComponentManifests: () => ({ data: [advManifest] }),
+  useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
+}));
+
+// ------------------------------------------------------------------
+// Mock canvasHelpers
+// ------------------------------------------------------------------
+vi.mock('./canvasHelpers', () => ({
+  buildIsValidConnection: vi.fn(() => () => true),
+  buildOnDrop: vi.fn(() => () => {}),
+  onDragOver: vi.fn(),
+}));
 
 // ------------------------------------------------------------------
 // Mock useUnsavedChangesGuard — useBlocker needs a data router which
@@ -108,6 +148,17 @@ const emptyFlow = {
   data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
 };
 
+const flowWithNode = {
+  ...emptyFlow,
+  data: {
+    nodes: [
+      { id: 'n1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.comp' }, selected: true },
+    ],
+    edges: [],
+    viewport: { x: 0, y: 0, zoom: 1 },
+  },
+};
+
 const wrap = (ui: React.ReactNode) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -158,5 +209,33 @@ describe('FlowsCanvasPage', () => {
     await waitFor(() => expect(getFlow).toHaveBeenCalled());
     expect(addSpy.mock.calls.find(([type]) => type === 'beforeunload')).toBeUndefined();
     addSpy.mockRestore();
+  });
+
+  it('opens AdvancedPanel when emitAdvancedClick fires for a selected node', async () => {
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    render(wrap(<FlowsCanvasPage />));
+    // Wait for the save button to appear — means the flow loaded and nodes were set
+    await screen.findByTestId('save-button');
+
+    const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
+    await act(async () => { emitAdvancedClick('n1'); });
+
+    await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
+  });
+
+  it('closes AdvancedPanel when the × button is clicked', async () => {
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('save-button');
+
+    const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
+    await act(async () => { emitAdvancedClick('n1'); });
+    await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
+
+    const closeBtn = screen.getByRole('button', { name: /close advanced panel/i });
+    await act(async () => { closeBtn.click(); });
+    await waitFor(() => expect(screen.queryByText('Adv URL')).not.toBeInTheDocument());
   });
 });

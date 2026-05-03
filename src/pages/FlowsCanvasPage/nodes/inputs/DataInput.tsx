@@ -13,6 +13,7 @@ export function DataInput({ value, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setRaw(value === undefined ? '' : JSON.stringify(value, null, 2));
     setError(null);
   }, [value]);

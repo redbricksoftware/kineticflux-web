@@ -8,11 +8,13 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { PermissionENUM, COMPONENT_NODE_TYPE } from '@integrationbuilder/shared-dto';
-import type { FlowGraph } from '@integrationbuilder/shared-dto';
+import type { ComponentNodeData, FlowGraph } from '@integrationbuilder/shared-dto';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
+import { AdvancedPanel } from './nodes/AdvancedPanel';
+import { setAdvancedClickListener } from './nodes/advancedPanelBus';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
@@ -36,8 +38,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [initialViewport, setInitialViewport] = useState<Viewport | null>(null);
   const [dirty, setDirty] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [openPanelNodeId, setOpenPanelNodeId] = useState<string | null>(null);
 
   useUnsavedChangesGuard(dirty && canEdit);
+
+  // Register the advanced panel click listener from ComponentNode's bus
+  useEffect(() => {
+    setAdvancedClickListener((nodeId) => setOpenPanelNodeId(nodeId));
+    return () => setAdvancedClickListener(null);
+  }, []);
 
   useEffect(() => {
     if (!flow) return;
@@ -52,6 +61,16 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   useEffect(() => {
     if (rfInstance && initialViewport) rfInstance.setViewport(initialViewport);
   }, [rfInstance, initialViewport]);
+
+  // Close panel when its node is no longer selected
+  useEffect(() => {
+    if (!openPanelNodeId) return;
+    const node = nodes.find((n) => n.id === openPanelNodeId);
+    if (!node || node.selected !== true) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOpenPanelNodeId(null);
+    }
+  }, [nodes, openPanelNodeId]);
 
   const onNodesChange: typeof onNodesChangeRaw = (changes) => {
     onNodesChangeRaw(changes);
@@ -98,6 +117,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     [rfInstance, setNodes, setDirty],
   );
 
+  // Advanced panel state
+  const openPanelNode = useMemo(
+    () => (openPanelNodeId ? nodes.find((n) => n.id === openPanelNodeId) ?? null : null),
+    [nodes, openPanelNodeId],
+  );
+  const openPanelManifest = openPanelNode
+    ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
+    : undefined;
+
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
   if (error) return <div role="alert" className="p-4 text-sm text-red-600">Failed to load flow.</div>;
 
@@ -142,6 +170,23 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           </div>
         )}
       </div>
+      {openPanelNode && openPanelManifest && (
+        <AdvancedPanel
+          manifest={openPanelManifest}
+          data={(openPanelNode.data as Record<string, unknown>) ?? {}}
+          organizationId={organizationId}
+          onClose={() => setOpenPanelNodeId(null)}
+          onChange={(inputName, value) => {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === openPanelNode.id
+                  ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
+                  : n,
+              ),
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
