@@ -1,0 +1,428 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PermissionENUM, TemplateScopeENUM } from '@integrationbuilder/shared-dto';
+
+// ── Shared auth state ──────────────────────────────────────────────────────
+
+type UserPermissionEntry = { organizationId: string | null; permissions: PermissionENUM[] };
+
+const authState: {
+  userPermissions: UserPermissionEntry[];
+  hasPermission: (orgId: string | null, perm: PermissionENUM) => boolean;
+} = {
+  userPermissions: [],
+  hasPermission(orgId, perm) {
+    return authState.userPermissions.some(
+      (e) =>
+        (e.organizationId === null || e.organizationId === orgId) &&
+        (e.permissions as string[]).includes(perm as string),
+    );
+  },
+};
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: typeof authState) => T) => sel(authState),
+}));
+
+// ── Alert store ─────────────────────────────────────────────────────────────
+
+const mockPush = vi.fn();
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (sel: (s: { push: typeof mockPush }) => unknown) =>
+    sel({ push: mockPush }),
+}));
+
+// ── API hooks ────────────────────────────────────────────────────────────────
+
+const mockCreateMutate = vi.fn();
+const mockUpdateMutate = vi.fn();
+
+vi.mock('@/api/templates/useCreateTemplate', () => ({
+  useCreateTemplate: () => ({
+    mutateAsync: mockCreateMutate,
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/api/templates/useUpdateTemplate', () => ({
+  useUpdateTemplate: () => ({
+    mutateAsync: mockUpdateMutate,
+    isPending: false,
+  }),
+}));
+
+const mockTemplatesList: { templateId: string; name: string; description: string | null; updatedAt: Date }[] = [];
+
+vi.mock('@/api/templates/useListTemplates', () => ({
+  useListTemplates: () => ({
+    data: mockTemplatesList,
+  }),
+}));
+
+vi.mock('@/api/categories/useListCategories', () => ({
+  useListCategories: () => ({
+    data: [
+      {
+        categoryId: 'cat-1',
+        name: 'CRM',
+        icon: 'Users',
+        color: 'BLUE',
+        description: null,
+        createdBy: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        categoryId: 'cat-2',
+        name: 'Finance',
+        icon: 'CreditCard',
+        color: 'EMERALD',
+        description: null,
+        createdBy: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ],
+  }),
+}));
+
+// ── Component under test ──────────────────────────────────────────────────────
+
+import { SaveAsTemplateModal } from '../index';
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function makeQC() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+function renderModal(
+  props: Partial<Parameters<typeof SaveAsTemplateModal>[0]> & {
+    permissions?: UserPermissionEntry[];
+  } = {},
+) {
+  const {
+    permissions = [
+      { organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] },
+    ],
+    open = true,
+    onClose = vi.fn(),
+    flow = {
+      flowId: 'flow-1',
+      organizationId: 'org-1',
+      description: 'A test flow',
+      data: { nodes: [], edges: [] },
+    },
+  } = props;
+
+  authState.userPermissions = permissions;
+
+  return render(
+    <QueryClientProvider client={makeQC()}>
+      <SaveAsTemplateModal open={open} onClose={onClose} flow={flow} />
+    </QueryClientProvider>,
+  );
+}
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
+
+describe('SaveAsTemplateModal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCreateMutate.mockResolvedValue({ templateId: 't1', name: 'My Template' });
+    mockUpdateMutate.mockResolvedValue({ templateId: 't1', name: 'My Template' });
+    mockTemplatesList.length = 0;
+  });
+
+  // ── Test 1: Renders all form sections ──────────────────────────────────────
+
+  it('renders all form sections', () => {
+    renderModal();
+
+    expect(screen.getByLabelText('Name *')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
+    // Categories
+    expect(screen.getByRole('group', { name: 'Categories' })).toBeInTheDocument();
+    expect(screen.getByText('CRM')).toBeInTheDocument();
+    expect(screen.getByText('Finance')).toBeInTheDocument();
+    // Icon picker button
+    expect(screen.getByRole('button', { name: 'Change icon' })).toBeInTheDocument();
+    // Gradient picker
+    expect(screen.getByRole('group', { name: 'Gradient picker' })).toBeInTheDocument();
+    // Footer buttons
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save as template' })).toBeInTheDocument();
+  });
+
+  // ── Test 2: Save button disabled when name is empty ────────────────────────
+
+  it('disables Save button when name is empty', () => {
+    renderModal();
+    const saveBtn = screen.getByRole('button', { name: 'Save as template' });
+    expect(saveBtn).toBeDisabled();
+  });
+
+  it('enables Save button when name is entered', async () => {
+    renderModal();
+    const nameInput = screen.getByLabelText('Name *');
+    fireEvent.change(nameInput, { target: { value: 'My Template' } });
+    const saveBtn = screen.getByRole('button', { name: 'Save as template' });
+    expect(saveBtn).not.toBeDisabled();
+  });
+
+  // ── Test 3: Save button disabled when user has no eligible scope ───────────
+
+  it('disables Save button and shows warning when user has no eligible scope', () => {
+    renderModal({ permissions: [] });
+    expect(
+      screen.getByText(/You do not have permission to create templates/),
+    ).toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText('Name *');
+    fireEvent.change(nameInput, { target: { value: 'My Template' } });
+    const saveBtn = screen.getByRole('button', { name: 'Save as template' });
+    expect(saveBtn).toBeDisabled();
+  });
+
+  // ── Test 4: Submit posts correct payload ───────────────────────────────────
+
+  it('submits with correct scope, blankedFields, and categoryIds', async () => {
+    const flow = {
+      flowId: 'flow-abc',
+      organizationId: 'org-1',
+      description: null,
+      data: {
+        nodes: [
+          {
+            id: 'n1',
+            data: {
+              node: {
+                display_name: 'SlackNode',
+                template: {
+                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: '' },
+                },
+              },
+            },
+          },
+        ],
+        edges: [],
+      },
+    };
+
+    renderModal({
+      flow,
+      permissions: [
+        { organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] },
+      ],
+    });
+
+    // Enter name
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Slack Flow' } });
+
+    // Select a category
+    fireEvent.click(screen.getByRole('button', { name: 'CRM' }));
+
+    // The strip panel should be rendered for the secret field
+    expect(screen.getByText(/What gets stripped/)).toBeInTheDocument();
+
+    // Submit
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+    });
+
+    expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+    const callArg = mockCreateMutate.mock.calls[0][0] as {
+      orgId: string | undefined;
+      body: { name: string; scope: string; categoryIds: string[]; blankedFields: { nodeId: string; fieldName: string }[] };
+    };
+    expect(callArg.body.name).toBe('Slack Flow');
+    expect(callArg.body.scope).toBe(TemplateScopeENUM.ORG);
+    expect(callArg.body.categoryIds).toContain('cat-1');
+    // api_key is a secret field and should be blanked (not in keptKeys)
+    expect(callArg.body.blankedFields).toContainEqual({ nodeId: 'n1', fieldName: 'api_key' });
+    expect(callArg.orgId).toBe('org-1');
+  });
+
+  // ── Test 5: 409 → ConfirmOverwriteDialog appears ──────────────────────────
+
+  it('shows ConfirmOverwriteDialog when 409 conflict is returned', async () => {
+    const conflict = {
+      templateId: 't-conflict',
+      name: 'Existing Template',
+      description: 'Conflict description',
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    mockTemplatesList.push(conflict);
+
+    const err = Object.assign(new Error('Conflict'), {
+      response: { status: 409 },
+    });
+    mockCreateMutate.mockRejectedValueOnce(err);
+
+    renderModal();
+
+    fireEvent.change(screen.getByLabelText('Name *'), {
+      target: { value: 'Existing Template' },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+    });
+
+    // The dialog title
+    await waitFor(() => {
+      expect(screen.getByText('Overwrite template?')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Existing Template')).toBeInTheDocument();
+    expect(screen.getByText('Conflict description')).toBeInTheDocument();
+  });
+
+  // ── Test 6: Confirm in dialog → calls update mutation ─────────────────────
+
+  it('calls updateTemplate when Overwrite is confirmed', async () => {
+    const conflict = {
+      templateId: 't-conflict',
+      name: 'Existing Template',
+      description: null,
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    };
+    mockTemplatesList.push(conflict);
+
+    const err = Object.assign(new Error('Conflict'), {
+      response: { status: 409 },
+    });
+    mockCreateMutate.mockRejectedValueOnce(err);
+
+    renderModal();
+
+    fireEvent.change(screen.getByLabelText('Name *'), {
+      target: { value: 'Existing Template' },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Overwrite' })).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }));
+    });
+
+    expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
+    const updateArg = mockUpdateMutate.mock.calls[0][0] as { templateId: string };
+    expect(updateArg.templateId).toBe('t-conflict');
+  });
+
+  // ── Test 7: Scope radio only when eligible for BOTH ───────────────────────
+
+  it('does NOT render scope radio when user only has ORG eligibility', () => {
+    renderModal({
+      permissions: [
+        { organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] },
+      ],
+    });
+    expect(screen.queryByRole('radio', { name: /Platform/ })).not.toBeInTheDocument();
+  });
+
+  it('does NOT render scope radio when user only has PLATFORM eligibility', () => {
+    renderModal({
+      permissions: [
+        { organizationId: null, permissions: [PermissionENUM.TEMPLATE_CREATE_PLATFORM] },
+      ],
+    });
+    expect(screen.queryByRole('radio', { name: /Platform/ })).not.toBeInTheDocument();
+  });
+
+  it('renders scope radio when user has BOTH PLATFORM and ORG eligibility', () => {
+    renderModal({
+      permissions: [
+        { organizationId: null, permissions: [PermissionENUM.TEMPLATE_CREATE_PLATFORM] },
+        { organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] },
+      ],
+    });
+    expect(screen.getByRole('radio', { name: /Platform/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Organization/ })).toBeInTheDocument();
+  });
+
+  // ── Test 8: Strip Panel with correct fields and isLocked predicate ─────────
+
+  it('renders Strip Panel with fields from scanBlankableFields', () => {
+    const flow = {
+      flowId: 'flow-abc',
+      organizationId: 'org-1',
+      description: null,
+      data: {
+        nodes: [
+          {
+            id: 'n1',
+            data: {
+              node: {
+                display_name: 'SlackNode',
+                template: {
+                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: '' },
+                },
+              },
+            },
+          },
+        ],
+        edges: [],
+      },
+    };
+
+    renderModal({ flow });
+
+    // Strip panel summary is rendered (shows field count)
+    expect(screen.getByText(/What gets stripped/)).toBeInTheDocument();
+  });
+
+  it('marks password=true fields as locked in the Strip Panel', async () => {
+    const flow = {
+      flowId: 'flow-abc',
+      organizationId: 'org-1',
+      description: null,
+      data: {
+        nodes: [
+          {
+            id: 'n1',
+            data: {
+              node: {
+                display_name: 'DBNode',
+                template: {
+                  db_password: {
+                    password: true,
+                    display_name: 'DB Password',
+                    value: 'secret',
+                    _input_type: 'SecretStrInput',
+                  },
+                },
+              },
+            },
+          },
+        ],
+        edges: [],
+      },
+    };
+
+    renderModal({ flow });
+
+    // Open the strip panel
+    const summary = document.querySelector('summary');
+    expect(summary).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(summary!);
+    });
+
+    // Locked field shows "Always blanked" and lock icon
+    await waitFor(() => {
+      expect(screen.getByText('Always blanked')).toBeInTheDocument();
+    });
+
+    // Lock SVG rendered
+    const lockIcons = document.querySelectorAll('svg.lucide-lock');
+    expect(lockIcons.length).toBeGreaterThan(0);
+  });
+});
