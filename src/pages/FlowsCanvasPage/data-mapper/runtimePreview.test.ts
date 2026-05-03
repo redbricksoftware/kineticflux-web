@@ -13,7 +13,7 @@ const cfg = (mappings: DataMapperConfigDTO['mappings']): DataMapperConfigDTO => 
   cacheMode: 'always',
 });
 
-describe('previewMapping (1b subset)', () => {
+describe('previewMapping', () => {
   it('direct-copies fields', () => {
     const out = previewMapping(
       { firstName: 'A', lastName: 'B' },
@@ -22,32 +22,56 @@ describe('previewMapping (1b subset)', () => {
         { id: '2', scope: '$', sourcePath: '$.lastName', targetPath: '$.LastName', transforms: [] },
       ]),
     );
-    expect(out).toEqual({ FirstName: 'A', LastName: 'B' });
+    expect(out.output).toEqual({ FirstName: 'A', LastName: 'B' });
   });
 
-  it('skips mappings with transforms (1c territory)', () => {
+  it('applies built-in transform chain', () => {
     const out = previewMapping(
-      { firstName: 'A' },
+      { firstName: '  ada  ' },
       cfg([
         {
           id: '1', scope: '$', sourcePath: '$.firstName', targetPath: '$.FirstName',
-          transforms: [{ kind: 'builtin', op: 'TRIM' as never }],
+          transforms: [
+            { kind: 'builtin', op: 'TRIM' as never },
+            { kind: 'builtin', op: 'UPPERCASE' as never },
+          ],
         },
       ]),
     );
-    expect(out).toEqual({});
+    expect(out.output).toEqual({ FirstName: 'ADA' });
+  });
+
+  it('emits info diagnostic for JS-transform mappings', () => {
+    const out = previewMapping({ name: 'hi' }, cfg([
+      { id: 'm1', scope: '$', sourcePath: '$.name', targetPath: '$.Name',
+        transforms: [{ kind: 'js', source: 'return value;' }] },
+    ]));
+    expect(out.diagnostics.some(d => d.mappingId === 'm1' && /JS/.test(d.message))).toBe(true);
+  });
+
+  it('records error diagnostic when a built-in throws', () => {
+    const out = previewMapping(
+      { name: 'abc' },
+      cfg([
+        {
+          id: 'm-bad', scope: '$', sourcePath: '$.name', targetPath: '$.N',
+          transforms: [{ kind: 'builtin', op: 'PARSE_NUMBER' as never }],
+        },
+      ]),
+    );
+    expect(out.diagnostics.some(d => d.mappingId === 'm-bad' && d.level === 'error')).toBe(true);
   });
 
   it('returns null for null/undefined record', () => {
-    expect(previewMapping(null, cfg([]))).toBe(null);
-    expect(previewMapping(undefined, cfg([]))).toBe(null);
+    expect(previewMapping(null, cfg([])).output).toBe(null);
+    expect(previewMapping(undefined, cfg([])).output).toBe(null);
   });
 
   it('wraps output when outputMode is wrapInArray', () => {
     const c = cfg([{ id: '1', scope: '$', sourcePath: '$.x', targetPath: '$.y', transforms: [] }]);
     c.outputMode = 'wrapInArray';
     const out = previewMapping({ x: 1 }, c);
-    expect(out).toEqual([{ y: 1 }]);
+    expect(out.output).toEqual([{ y: 1 }]);
   });
 
   it('handles deep paths', () => {
@@ -55,7 +79,7 @@ describe('previewMapping (1b subset)', () => {
       { user: { name: { first: 'Ada' } } },
       cfg([{ id: '1', scope: '$', sourcePath: '$.user.name.first', targetPath: '$.firstName', transforms: [] }]),
     );
-    expect(out).toEqual({ firstName: 'Ada' });
+    expect(out.output).toEqual({ firstName: 'Ada' });
   });
 
   it('writes to nested target paths', () => {
@@ -63,7 +87,7 @@ describe('previewMapping (1b subset)', () => {
       { name: 'Ada' },
       cfg([{ id: '1', scope: '$', sourcePath: '$.name', targetPath: '$.user.name', transforms: [] }]),
     );
-    expect(out).toEqual({ user: { name: 'Ada' } });
+    expect(out.output).toEqual({ user: { name: 'Ada' } });
   });
 
   it('returns undefined for missing source paths', () => {
@@ -71,6 +95,6 @@ describe('previewMapping (1b subset)', () => {
       { firstName: 'A' },
       cfg([{ id: '1', scope: '$', sourcePath: '$.missing', targetPath: '$.X', transforms: [] }]),
     );
-    expect(out).toEqual({ X: undefined });
+    expect(out.output).toEqual({ X: undefined });
   });
 });

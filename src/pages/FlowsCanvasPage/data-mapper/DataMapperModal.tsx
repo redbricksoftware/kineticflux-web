@@ -55,7 +55,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
   const recordCount = Array.isArray(sampleData) ? sampleData.length : 1;
   const currentRecord = Array.isArray(sampleData) ? sampleData[recordIndex] : sampleData;
   const computedOutput = useMemo(
-    () => previewMapping(currentRecord, cfg.draft),
+    () => previewMapping(currentRecord, cfg.draft).output,
     [currentRecord, cfg.draft],
   );
 

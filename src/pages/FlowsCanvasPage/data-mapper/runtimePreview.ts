@@ -1,25 +1,57 @@
-import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO, TransformStepDTO } from '@integrationbuilder/shared-dto';
+import { applyBuiltinInBrowser } from './transforms/applyBuiltinInBrowser';
 
-/**
- * Browser-side preview of a Data Mapper run.
- *
- * Phase 1b: only direct-copy mappings (no transforms). Phase 1c adds
- * built-in transforms inline; JS transforms in 1c will require a
- * server-preview endpoint since `isolated-vm` cannot run in the browser.
- *
- * Phase 2 will support non-`$` scopes (per-array-element mapping); for now
- * any mapping with `scope !== '$'` is skipped.
- */
-export function previewMapping(record: unknown, config: DataMapperConfigDTO): unknown {
-  if (record === undefined || record === null) return null;
+export interface PreviewResult {
+  output: unknown;
+  /** Per-mapping diagnostic. Useful for the editor to show inline error states. */
+  diagnostics: Array<{ mappingId: string; level: 'info' | 'warn' | 'error'; message: string }>;
+}
+
+export function previewMapping(record: unknown, config: DataMapperConfigDTO): PreviewResult {
+  const diagnostics: PreviewResult['diagnostics'] = [];
+  if (record === undefined || record === null) {
+    return { output: null, diagnostics };
+  }
   const out: Record<string, unknown> = {};
   for (const m of config.mappings) {
-    if (m.scope !== '$') continue;          // Phase 2
-    if (m.transforms.length > 0) continue;  // Phase 1c
-    const v = readPath(record, m.sourcePath);
-    writePath(out, m.targetPath, v);
+    if (m.scope !== '$') continue;
+    let v = readPath(record, m.sourcePath);
+    try {
+      v = runChainInBrowser(m.transforms, v, record, m.id, diagnostics);
+      writePath(out, m.targetPath, v);
+    } catch (err) {
+      diagnostics.push({ mappingId: m.id, level: 'error', message: (err as Error).message });
+    }
   }
-  return config.outputMode === 'wrapInArray' ? [out] : out;
+  return {
+    output: config.outputMode === 'wrapInArray' ? [out] : out,
+    diagnostics,
+  };
+}
+
+function runChainInBrowser(
+  steps: TransformStepDTO[],
+  initial: unknown,
+  source: unknown,
+  mappingId: string,
+  diagnostics: PreviewResult['diagnostics'],
+): unknown {
+  void source;  // Phase 1: source is intentionally unused for JS evaluation; kept for forward-compat
+  let v = initial;
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i]!;
+    if (step.kind === 'builtin') {
+      v = applyBuiltinInBrowser(step.op, v, step.args);
+    } else if (step.kind === 'js') {
+      diagnostics.push({
+        mappingId,
+        level: 'info',
+        message: `Step ${i + 1} (JS): preview not available in editor — runs at execution time`,
+      });
+      return undefined;  // stop the chain; the field is unset in preview
+    }
+  }
+  return v;
 }
 
 function readPath(value: unknown, path: string): unknown {
