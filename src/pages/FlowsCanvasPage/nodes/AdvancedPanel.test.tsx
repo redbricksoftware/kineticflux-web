@@ -1,0 +1,38 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@integrationbuilder/shared-dto';
+import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { AdvancedPanel } from './AdvancedPanel';
+
+vi.mock('@/components/SecretPicker/SecretPicker', () => ({
+  SecretPicker: () => <div data-testid="secret-picker" />,
+}));
+
+vi.mock('@/api/secret-refs/useSecretRefs', () => ({
+  useCreateSecretRef: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
+  useSecretRefs: () => ({ data: [], isLoading: false }),
+}));
+
+const manifest: ComponentManifestDTO = {
+  componentId: 'x', vendor: 'v', name: 'x', displayName: 'X', description: '', icon: '',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  inputs: [
+    { type: InputTypeENUM.STRING, name: 'normal', displayName: 'Normal' },
+    { type: InputTypeENUM.STRING, name: 'tokenUrl', displayName: 'Token URL', advanced: true },
+  ],
+  outputs: [],
+};
+
+describe('AdvancedPanel', () => {
+  it('renders only advanced inputs', () => {
+    render(<AdvancedPanel manifest={manifest} data={{}} organizationId="o" onClose={vi.fn()} onChange={vi.fn()} />);
+    expect(screen.getByText('Token URL')).toBeInTheDocument();
+    expect(screen.queryByText('Normal')).not.toBeInTheDocument();
+  });
+  it('calls onClose when × is clicked', () => {
+    const onClose = vi.fn();
+    render(<AdvancedPanel manifest={manifest} data={{}} organizationId="o" onClose={onClose} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
