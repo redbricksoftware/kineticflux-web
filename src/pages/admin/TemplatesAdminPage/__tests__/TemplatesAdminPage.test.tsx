@@ -1,0 +1,116 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { TemplateScopeENUM } from '@/api/templates/types';
+import type { TemplateRowDTO } from '@/api/templates/types';
+import { TemplatesAdminPage } from '../TemplatesAdminPage';
+
+const rowsFixture: TemplateRowDTO[] = [
+  {
+    templateId: 'aaaaaaaa-0000-0000-0000-000000000001',
+    scope: TemplateScopeENUM.PLATFORM,
+    organizationId: null,
+    name: 'Slack Notifier',
+    description: 'Sends a Slack message',
+    icon: null,
+    gradient: null,
+    archivedAt: null,
+    categories: [],
+    createdBy: null,
+    createdAt: new Date('2025-01-01'),
+    updatedBy: null,
+    updatedAt: new Date('2025-01-01'),
+  },
+  {
+    templateId: 'bbbbbbbb-0000-0000-0000-000000000002',
+    scope: TemplateScopeENUM.ORG,
+    organizationId: 'org-123',
+    name: 'CRM Sync',
+    description: null,
+    icon: null,
+    gradient: null,
+    archivedAt: new Date('2025-03-01'),
+    categories: [],
+    createdBy: null,
+    createdAt: new Date('2025-02-01'),
+    updatedBy: null,
+    updatedAt: new Date('2025-02-01'),
+  },
+];
+
+const mockMutateAsync = vi.fn().mockResolvedValue(undefined);
+const conflict409Error = Object.assign(new Error('conflict'), {
+  isAxiosError: true,
+  response: {
+    status: 409,
+    data: { referencingFlowIds: ['flow-abc', 'flow-def'] },
+  },
+});
+const mockDeleteMutateAsync = vi.fn().mockRejectedValue(conflict409Error);
+const mockPush = vi.fn();
+
+vi.mock('@/api/templates/useListTemplates', () => ({
+  useListTemplates: () => ({ data: rowsFixture, isLoading: false, isError: false }),
+  TEMPLATES_QUERY_KEY: ['templates'],
+}));
+vi.mock('@/api/templates/usePatchTemplate', () => ({
+  usePatchTemplate: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
+}));
+vi.mock('@/api/templates/useArchiveTemplate', () => ({
+  useArchiveTemplate: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
+}));
+vi.mock('@/api/templates/useUnarchiveTemplate', () => ({
+  useUnarchiveTemplate: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
+}));
+vi.mock('@/api/templates/useDeleteTemplate', () => ({
+  useDeleteTemplate: () => ({ mutateAsync: mockDeleteMutateAsync, isPending: false }),
+}));
+vi.mock('@/api/categories/useListCategories', () => ({
+  useListCategories: () => ({ data: [], isLoading: false, isError: false }),
+}));
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (selector: (s: { push: typeof mockPush }) => unknown) =>
+    selector({ push: mockPush }),
+}));
+
+function withQuery(ui: React.ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
+}
+
+describe('TemplatesAdminPage', () => {
+  it('renders table rows from the list hook', () => {
+    render(withQuery(<TemplatesAdminPage />));
+    expect(screen.getByText('Slack Notifier')).toBeInTheDocument();
+    expect(screen.getByText('CRM Sync')).toBeInTheDocument();
+  });
+
+  it('edit dialog opens when Edit button is clicked', async () => {
+    render(withQuery(<TemplatesAdminPage />));
+    const editButtons = screen.getAllByRole('button', { name: /^edit$/i });
+    fireEvent.click(editButtons[0]);
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByLabelText(/^name$/i)).toBeInTheDocument();
+    });
+  });
+
+  it('delete on 409 calls push with referencing flow IDs in description', async () => {
+    window.confirm = vi.fn().mockReturnValue(true);
+    mockPush.mockClear();
+
+    render(withQuery(<TemplatesAdminPage />));
+    const deleteButtons = screen.getAllByRole('button', { name: /^delete$/i });
+    fireEvent.click(deleteButtons[0]);
+
+    await waitFor(() => {
+      expect(mockDeleteMutateAsync).toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'error',
+          description: expect.stringContaining('flow-abc'),
+        }),
+      );
+    });
+  });
+});

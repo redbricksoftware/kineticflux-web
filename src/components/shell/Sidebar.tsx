@@ -15,6 +15,7 @@ const items: NavItem[] = [
   { to: '/admin/users', label: 'Users', icon: '👥', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
   { to: '/admin/organizations', label: 'Organizations', icon: '🏢', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
   { to: '/admin/component-ai-metadata', label: 'Component AI', icon: '🤖', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
+  { to: '/admin/templates', label: 'Templates', icon: '📋', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
   { to: '/settings/profile', label: 'Settings', icon: '⚙' },
 ];
 
