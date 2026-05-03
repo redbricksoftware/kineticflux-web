@@ -1,8 +1,9 @@
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import type { ComponentManifestDTO, DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
 import { InputTypeENUM } from '@integrationbuilder/shared-dto';
 import { X } from 'lucide-react';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
+import { DataMapperAdvancedSettings } from '../data-mapper/advanced/DataMapperAdvancedSettings';
 
 interface Props {
   manifest: ComponentManifestDTO;
@@ -14,6 +15,20 @@ interface Props {
 }
 
 export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange }: Props) {
+  if (manifest.name === 'data-mapper') {
+    const config = (data['config'] ?? null) as DataMapperConfigDTO | null;
+    if (config) {
+      return (
+        <DataMapperAdvancedSettings
+          value={config}
+          onChange={(v) => onChange('config', v)}
+          onClose={onClose}
+        />
+      );
+    }
+    // Fall through to default rendering when config is not yet populated.
+  }
+
   const advanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && 'advanced' in i && i.advanced === true,
   );
