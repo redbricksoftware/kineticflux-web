@@ -9,6 +9,7 @@ import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/admin/OrganizationDetailPage/OrganizationDetailPage';
+import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/ComponentAIMetadataPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
@@ -33,6 +34,7 @@ export function Routes() {
           <Route path="/admin/users/:userId" element={<UserDetailPage />} />
           <Route path="/admin/organizations" element={<OrganizationsPage />} />
           <Route path="/admin/organizations/:orgId" element={<OrganizationDetailPage />} />
+          <Route path="/admin/component-ai-metadata" element={<ComponentAIMetadataPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
