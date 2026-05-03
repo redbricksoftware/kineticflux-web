@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@integrationbuilder/shared-dto';
+import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { PaletteDrawer } from './PaletteDrawer';
+
+const fixture: ComponentManifestDTO[] = [
+  { componentId: 'adp.a', vendor: 'adp', name: 'a', displayName: 'ADP Auth',
+    description: 'auth', icon: '', category: ComponentCategoryENUM.CONNECTOR,
+    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [] },
+  { componentId: 'adp.b', vendor: 'adp', name: 'b', displayName: 'ADP Trigger',
+    description: 'trigger', icon: '', category: ComponentCategoryENUM.TRIGGER,
+    kind: ComponentKindENUM.TRIGGER, version: 1, inputs: [], outputs: [] },
+  { componentId: 'core.c', vendor: 'core', name: 'c', displayName: 'Conditional',
+    description: 'logic', icon: '', category: ComponentCategoryENUM.LOGIC,
+    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [] },
+];
+
+describe('PaletteDrawer', () => {
+  it('renders categories in fixed order, hides empty', () => {
+    render(<PaletteDrawer manifests={fixture} />);
+    const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(headings).toEqual(['Trigger', 'Connector', 'Logic']); // Agent / LLM / Input/Output absent
+  });
+
+  it('alphabetizes within a category by displayName', () => {
+    const more: ComponentManifestDTO[] = [
+      { ...fixture[0], componentId: 'adp.z', name: 'z', displayName: 'Zebra' },
+      { ...fixture[0] }, // ADP Auth
+    ];
+    render(<PaletteDrawer manifests={more} />);
+    const items = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(items[0]).toMatch(/ADP Auth/);
+    expect(items[1]).toMatch(/Zebra/);
+  });
+
+  it('substring search filters across displayName + name + description', () => {
+    render(<PaletteDrawer manifests={fixture} />);
+    const search = screen.getByPlaceholderText(/search/i);
+    fireEvent.change(search, { target: { value: 'trig' } });
+    expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
+    expect(screen.getByText('ADP Trigger')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'AUTH' } });
+    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+  });
+});
