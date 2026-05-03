@@ -22,6 +22,7 @@ import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
 import { RunEventsProvider } from './runs/RunEventsContext';
 import { StopButton } from './StopButton';
+import { RunButton } from './RunButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -32,13 +33,13 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
+  const canExecute = hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
   const canSaveTemplate =
     hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM) ||
     (organizationId ? hasPermission(organizationId, PermissionENUM.TEMPLATE_CREATE_ORG) : false);
 
-  // Spec B foundation: reads activeFlowRunId from ?run=<id> query param.
-  // TODO(Spec B-integration): wire to Run button POST /flows/:id/runs response.
-  const [searchParams] = useSearchParams();
+  // activeFlowRunId is set by the RunButton via setSearchParams on successful run kickoff.
+  const [searchParams, setSearchParams] = useSearchParams();
   const activeFlowRunId = searchParams.get('run');
 
   const { data: flow, isLoading, error } = useFlow(organizationId, flowId);
@@ -170,6 +171,16 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
             {canEdit && (
               <>
+                {flow && (
+                  <RunButton
+                    flow={{ flowId, isActive: flow.isActive }}
+                    orgId={organizationId}
+                    canExecute={canExecute}
+                    dirty={dirty}
+                    onSave={handleSave}
+                    onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={handleSave}
