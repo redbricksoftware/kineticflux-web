@@ -1,0 +1,33 @@
+import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { InputTypeENUM } from '@integrationbuilder/shared-dto';
+import { InputRow } from './inputs/InputRow';
+import { renderInput } from './inputs/inputRenderer';
+
+interface Props {
+  manifest: ComponentManifestDTO;
+  data: Record<string, unknown>;
+  organizationId: string;
+  errors?: ReadonlyMap<string, string>;
+  onChange: (inputName: string, value: unknown) => void;
+}
+
+export function NodeInputForm({ manifest, data, organizationId, errors, onChange }: Props) {
+  const visible = manifest.inputs.filter(
+    (i) => i.type !== InputTypeENUM.HANDLE && !('advanced' in i && i.advanced === true),
+  );
+  return (
+    <div className="flex flex-col gap-2 px-2.5 py-2 border-b border-zinc-100">
+      {visible.map((input) => (
+        <InputRow
+          key={input.name}
+          label={input.displayName ?? input.name}
+          required={'required' in input ? input.required : false}
+          info={'info' in input ? (input as { info?: string }).info : undefined}
+          error={errors?.get(input.name)}
+        >
+          {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId)}
+        </InputRow>
+      ))}
+    </div>
+  );
+}
