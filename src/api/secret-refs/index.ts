@@ -1,0 +1,26 @@
+import type { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import { client } from '@/api/client';
+
+export interface SecretRefSummary {
+  secretRefId: string;
+  name: string;
+  kind: SecretKindENUM;
+  vaultPath: string;
+  isActive: boolean;
+}
+
+export async function listSecretRefs(orgId: string, kind?: SecretKindENUM): Promise<SecretRefSummary[]> {
+  const res = await client.get<SecretRefSummary[]>(
+    `/organizations/${orgId}/secret-refs`,
+    { params: kind ? { kind } : undefined },
+  );
+  return res.data;
+}
+
+export async function createSecretRef(
+  orgId: string,
+  body: { name: string; kind: SecretKindENUM; value: string },
+): Promise<SecretRefSummary> {
+  const res = await client.post<SecretRefSummary>(`/organizations/${orgId}/secret-refs`, body);
+  return res.data;
+}
