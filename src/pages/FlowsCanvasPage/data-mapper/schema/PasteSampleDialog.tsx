@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import type { SchemaConfigDTO } from '@integrationbuilder/shared-dto';
+import { inferSchemaFromSample } from './inferSchemaFromSample';
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAccept: (config: SchemaConfigDTO) => void;
+}
+
+export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleAccept = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      setError(`Invalid JSON: ${(e as Error).message}`);
+      return;
+    }
+    const inferred = inferSchemaFromSample(parsed);
+    onAccept({ kind: 'sample', data: parsed, inferred });
+    onOpenChange(false);
+    setText('');
+    setError(null);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-md w-[640px] max-w-[90vw] p-4 shadow-xl z-50">
+          <Dialog.Title className="text-sm font-semibold mb-2">Paste sample JSON</Dialog.Title>
+          <Dialog.Description className="text-xs text-zinc-600 mb-3">
+            Paste an example payload. The schema will be inferred from it. Arrays of objects are detected automatically — each record becomes one preview row in the mapper.
+          </Dialog.Description>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="w-full h-72 font-mono text-xs border rounded p-2 outline-none focus:ring-2 focus:ring-indigo-200"
+            placeholder='{ "firstName": "John", "lastName": "Doe" }'
+            data-testid="paste-sample-textarea"
+          />
+          {error && <div className="mt-2 text-xs text-red-600">{error}</div>}
+          <div className="mt-3 flex justify-end gap-2">
+            <Dialog.Close className="px-3 py-1.5 text-xs rounded border border-zinc-300">Cancel</Dialog.Close>
+            <button
+              type="button"
+              onClick={handleAccept}
+              disabled={!text.trim()}
+              className="px-3 py-1.5 text-xs rounded bg-indigo-600 text-white disabled:opacity-50"
+              data-testid="paste-sample-accept"
+            >
+              Use as source
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
