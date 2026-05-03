@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FieldMappingDTO } from '@integrationbuilder/shared-dto';
 import { collectPipAnchors, bezierPath, type PipAnchor } from './handlePositions';
+import { PillChain } from '../transforms/PillChain';
 
 function anchorsEqual(a: PipAnchor[], b: PipAnchor[]): boolean {
   if (a.length !== b.length) return false;
@@ -16,10 +17,11 @@ interface Props {
   mappings: FieldMappingDTO[];
   onCreateMapping: (sourcePath: string, targetPath: string) => void;
   onRemoveMapping: (id: string) => void;
+  onOpenTransformEditor: (mappingId: string) => void;
 }
 
 export function MappingCanvas({
-  sourcePaneRef, targetPaneRef, mappings, onCreateMapping, onRemoveMapping,
+  sourcePaneRef, targetPaneRef, mappings, onCreateMapping, onRemoveMapping, onOpenTransformEditor,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [sources, setSources] = useState<PipAnchor[]>([]);
@@ -93,16 +95,29 @@ export function MappingCanvas({
         const s = sources.find(x => x.path === m.sourcePath);
         const t = targets.find(x => x.path === m.targetPath);
         if (!s || !t) return null;
+        const hasTransforms = m.transforms.length > 0;
+        const stroke = hasTransforms ? '#f59e0b' : '#a1a1aa';
+        const midX = (s.x + t.x) / 2;
+        const midY = (s.y + t.y) / 2;
         return (
           <g key={m.id}>
-            <path d={bezierPath(s.x, s.y, t.x, t.y)} stroke="#a1a1aa" strokeWidth={1.4} fill="none" />
+            <path d={bezierPath(s.x, s.y, t.x, t.y)} stroke={stroke} strokeWidth={hasTransforms ? 1.6 : 1.4} fill="none" />
             <path
               d={bezierPath(s.x, s.y, t.x, t.y)}
               stroke="transparent" strokeWidth={10} fill="none"
               style={{ cursor: 'pointer' }}
-              onClick={() => onRemoveMapping(m.id)}
+              onClick={(e) => { e.stopPropagation(); onRemoveMapping(m.id); }}
               data-testid={`line-${m.id}`}
             />
+            <foreignObject x={midX - 80} y={midY - 14} width={160} height={28} style={{ overflow: 'visible' }}>
+              <div className="flex justify-center pointer-events-auto">
+                <PillChain
+                  steps={m.transforms}
+                  onClick={() => onOpenTransformEditor(m.id)}
+                  onAddClick={() => onOpenTransformEditor(m.id)}
+                />
+              </div>
+            </foreignObject>
           </g>
         );
       })}

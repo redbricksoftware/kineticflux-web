@@ -153,6 +153,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
                 mappings={cfg.draft.mappings}
                 onCreateMapping={handleCreateMapping}
                 onRemoveMapping={handleRemoveMapping}
+                onOpenTransformEditor={() => {}}
               />
             </div>
             <div ref={targetPaneRef} className="border-l border-zinc-200 overflow-hidden flex flex-col">

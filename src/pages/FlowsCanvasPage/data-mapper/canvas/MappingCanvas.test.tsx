@@ -16,6 +16,7 @@ function Harness() {
         mappings={[]}
         onCreateMapping={vi.fn()}
         onRemoveMapping={vi.fn()}
+        onOpenTransformEditor={vi.fn()}
       />
     </div>
   );
