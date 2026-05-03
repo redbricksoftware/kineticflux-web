@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Shuffle } from 'lucide-react';
 import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
 import { DataMapperModal } from '../../data-mapper/DataMapperModal';
+import { DataMapperNodeBody } from '../../data-mapper/nodes/DataMapperNodeBody';
 
 interface Props {
   value: DataMapperConfigDTO | undefined;
@@ -25,14 +25,7 @@ export function DataMapperConfigInput({ value, onChange }: Props) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs"
-        data-testid="open-data-mapper"
-      >
-        <Shuffle size={11} /> Open Mapper
-      </button>
+      <DataMapperNodeBody config={config} onOpen={() => setOpen(true)} />
       {open && (
         <DataMapperModal
           open={open}

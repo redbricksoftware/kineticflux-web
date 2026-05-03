@@ -1,0 +1,27 @@
+import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { DataMapperNodeBody } from './DataMapperNodeBody';
+import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+
+const cfg: DataMapperConfigDTO = {
+  mode: 'manual',
+  source: { kind: 'sample', data: {}, inferred: { kind: 'object', optional: false, fields: { a: { kind: 'scalar', scalarType: 'string', optional: false } } } },
+  target: { kind: 'manual', inferred: { kind: 'object', optional: false, fields: { A: { kind: 'scalar', scalarType: 'string', optional: false }, B: { kind: 'scalar', scalarType: 'string', optional: true } } } },
+  mappings: [
+    { id: 'm1', scope: '$', sourcePath: '$.a', targetPath: '$.A', transforms: [{ kind: 'builtin', op: 'TRIM' as never }] },
+  ],
+  dynamicFields: [],
+  outputMode: 'single', errorMode: 'fail', cacheMode: 'always',
+};
+
+describe('DataMapperNodeBody', () => {
+  it('renders stats and source/target counts', () => {
+    render(<DataMapperNodeBody config={cfg} onOpen={() => {}} />);
+    // 1 mapping, 1 with transforms, 0 dynamic
+    const stats = screen.getAllByText(/^[0-9]+$/);
+    expect(stats[0]?.textContent).toBe('1');
+    expect(stats[1]?.textContent).toBe('1');
+    expect(stats[2]?.textContent).toBe('0');
+    expect(screen.getByText('1 src → 2 tgt')).toBeInTheDocument();
+  });
+});
