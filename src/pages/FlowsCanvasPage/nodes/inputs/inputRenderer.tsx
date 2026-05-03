@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { InputTypeENUM, type InputDefinitionDTO } from '@integrationbuilder/shared-dto';
+import { InputTypeENUM, type InputDefinitionDTO, type DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
 import { StringInput } from './StringInput';
 import { MultilineStringInput } from './MultilineStringInput';
 import { BooleanInput } from './BooleanInput';
@@ -10,6 +10,7 @@ import { TabInput } from './TabInput';
 import { DataInput } from './DataInput';
 import { SecretInput } from './SecretInput';
 import { SecretFileInput } from './SecretFileInput';
+import { DataMapperConfigInput } from './DataMapperConfigInput';
 
 export function renderInput(
   input: InputDefinitionDTO,
@@ -34,6 +35,13 @@ export function renderInput(
       return <TabInput options={input.options} value={value} onChange={onChange as (v: string) => void} />;
     case InputTypeENUM.DATA:
       return <DataInput value={value} onChange={onChange} />;
+    case InputTypeENUM.DATA_MAPPER_CONFIG:
+      return (
+        <DataMapperConfigInput
+          value={value as DataMapperConfigDTO | undefined}
+          onChange={onChange as (v: DataMapperConfigDTO) => void}
+        />
+      );
     case InputTypeENUM.SECRET:
       return <SecretInput organizationId={organizationId} value={value} onChange={onChange as (v: string) => void} />;
     case InputTypeENUM.SECRET_FILE:
