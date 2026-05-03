@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import type {
   DataMapperConfigDTO,
   FieldMappingDTO,
@@ -13,21 +13,27 @@ export interface UseMapperConfigResult {
   addMapping: (m: FieldMappingDTO) => void;
   removeMapping: (id: string) => void;
   updateMapping: (id: string, patch: Partial<FieldMappingDTO>) => void;
-  reset: (initial: DataMapperConfigDTO) => void;
+  reset: (next: DataMapperConfigDTO) => void;
   commit: () => DataMapperConfigDTO;
 }
 
+/**
+ * Manages a draft `DataMapperConfigDTO` for the Data Mapper modal: an internal
+ * snapshot tracks the last committed value so `isDirty` is reference-equality
+ * cheap, and `commit()` returns the current draft for the caller to persist.
+ *
+ * **The `initial` prop is read once at mount.** To reseed the hook (e.g., the
+ * modal is reopened on a different node), unmount and remount the component
+ * via React's `key` pattern at the call site:
+ *
+ *   <DataMapperModal key={nodeId} initial={node.data.config} ... />
+ *
+ * This avoids the foot-gun of a `useEffect` reseed clobbering in-modal edits
+ * whenever a parent re-renders and creates a fresh `initial` object reference.
+ */
 export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigResult {
   const [draft, setDraft] = useState<DataMapperConfigDTO>(initial);
   const [snapshot, setSnapshot] = useState<DataMapperConfigDTO>(initial);
-
-  // If parent passes a fresh `initial` (modal reopened on a different node), reseed.
-  /* eslint-disable react-hooks/set-state-in-effect -- intentional reseed when caller swaps the committed config */
-  useEffect(() => {
-    setDraft(initial);
-    setSnapshot(initial);
-  }, [initial]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const setSource = useCallback(
     (s: SchemaConfigDTO) => setDraft((d) => ({ ...d, source: s })),
@@ -58,6 +64,7 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     setDraft(next);
     setSnapshot(next);
   }, []);
+  /** Snapshots the current draft; returns it for the caller to persist. `isDirty` clears on the next render. */
   const commit = useCallback(() => {
     setSnapshot(draft);
     return draft;
