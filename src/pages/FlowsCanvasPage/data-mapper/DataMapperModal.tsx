@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import type { DataMapperConfigDTO, FieldMappingDTO, SchemaTreeDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO, FieldMappingDTO, SchemaTreeDTO, TransformStepDTO } from '@integrationbuilder/shared-dto';
 import { useMapperConfig } from './useMapperConfig';
 import { SourcePane } from './panes/SourcePane';
 import { TargetPane } from './panes/TargetPane';
@@ -8,6 +8,7 @@ import { PreviewPane } from './panes/PreviewPane';
 import { MappingCanvas } from './canvas/MappingCanvas';
 import { ModalToolbar } from './ModalToolbar';
 import { PasteSampleDialog } from './schema/PasteSampleDialog';
+import { TransformEditor } from './transforms/TransformEditor';
 import { previewMapping } from './runtimePreview';
 
 interface Props {
@@ -38,6 +39,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
   const [recordIndex, setRecordIndex] = useState(0);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [editingMappingId, setEditingMappingId] = useState<string | null>(null);
 
   // beforeunload guard while open + dirty
   useEffect(() => {
@@ -57,6 +59,24 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
   const computedOutput = useMemo(
     () => previewMapping(currentRecord, cfg.draft).output,
     [currentRecord, cfg.draft],
+  );
+
+  const editingMapping = useMemo(
+    () => cfg.draft.mappings.find(m => m.id === editingMappingId) ?? null,
+    [cfg.draft.mappings, editingMappingId],
+  );
+
+  const editingInitialValue = useMemo(() => {
+    if (!editingMapping || !currentRecord) return undefined;
+    return readPath(currentRecord, editingMapping.sourcePath);
+  }, [editingMapping, currentRecord]);
+
+  const handleChangeTransforms = useCallback(
+    (mappingId: string, transforms: TransformStepDTO[]) => {
+      cfg.updateMapping(mappingId, { transforms });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on the stable inner callback, not the full cfg object literal which changes every render.
+    [cfg.updateMapping],
   );
 
   // Wrapped to avoid MappingCanvas listener thrash on every parent render.
@@ -153,7 +173,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
                 mappings={cfg.draft.mappings}
                 onCreateMapping={handleCreateMapping}
                 onRemoveMapping={handleRemoveMapping}
-                onOpenTransformEditor={() => {}}
+                onOpenTransformEditor={setEditingMappingId}
               />
             </div>
             <div ref={targetPaneRef} className="border-l border-zinc-200 overflow-hidden flex flex-col">
@@ -178,6 +198,15 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
             onOpenChange={setPasteOpen}
             onAccept={cfg.setSource}
           />
+
+          <TransformEditor
+            open={editingMapping !== null}
+            onClose={() => setEditingMappingId(null)}
+            mapping={editingMapping}
+            initialValue={editingInitialValue}
+            recordSource={currentRecord}
+            onChangeTransforms={handleChangeTransforms}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -187,4 +216,15 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
 function cryptoRandomId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
   return 'm_' + Math.random().toString(36).slice(2, 10);
+}
+
+function readPath(value: unknown, path: string): unknown {
+  if (path === '$') return value;
+  const segs = path.replace(/^\$\.?/, '').split('.').filter(Boolean);
+  let cur: unknown = value;
+  for (const s of segs) {
+    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[s];
+  }
+  return cur;
 }

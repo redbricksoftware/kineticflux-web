@@ -29,6 +29,19 @@ const initial: DataMapperConfigDTO = {
   cacheMode: 'always',
 };
 
+const initialWithMappings: DataMapperConfigDTO = {
+  ...initial,
+  mappings: [
+    {
+      id: 'm1',
+      scope: '$',
+      sourcePath: '$.firstName',
+      targetPath: '$.FirstName',
+      transforms: [],
+    },
+  ],
+};
+
 describe('DataMapperModal', () => {
   it('renders source + target panes when open', () => {
     render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />);
@@ -63,5 +76,11 @@ describe('DataMapperModal', () => {
       }),
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('opens TransformEditor when a line is clicked', async () => {
+    render(<DataMapperModal open initial={initialWithMappings} onOpenChange={() => {}} onSave={() => {}} />);
+    fireEvent.click(screen.getAllByTestId('pillchain-empty')[0]!);
+    expect(screen.getByText('Built-in')).toBeInTheDocument();
   });
 });
