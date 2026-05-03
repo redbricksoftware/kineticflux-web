@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { X } from 'lucide-react';
+import { useAuthStore } from '@/auth/authStore';
+import { useGetTemplate } from '@/api/templates/useGetTemplate';
+import { client } from '@/api/client';
+import type { Flow } from '@integrationbuilder/shared-dto';
+import { useAlertStore } from '@/stores/alertStore';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Sidebar } from './Sidebar';
+import { GetStartedContent } from './GetStartedContent';
+import { AllTemplatesContent } from './AllTemplatesContent';
+import { SavedTemplatesContent } from './SavedTemplatesContent';
+import { CategoryContent } from './CategoryContent';
+import { ActionBar } from './ActionBar';
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+export interface TemplatesCatalogModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Derive orgId the same way FlowsCanvasPage does — first org-scoped permission entry. */
+function useOrgId(): string {
+  return useAuthStore(
+    (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
+  );
+}
+
+function extractTemplateId(selectedKey: string): string | undefined {
+  if (selectedKey.startsWith('tpl:')) return selectedKey.slice(4);
+  return undefined;
+}
+
+// ── Inner component (unmounts + remounts on open) ─────────────────────────────
+
+function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  const orgId = useOrgId();
+  const pushAlert = useAlertStore((s) => s.push);
+
+  const [activeNavKey, setActiveNavKey] = useState<string>('get-started');
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Pre-fetch template detail when a tpl: key is selected (for faster start building).
+  const selectedTemplateId = selectedKey ? extractTemplateId(selectedKey) : undefined;
+  const { data: selectedTemplateDetail } = useGetTemplate(selectedTemplateId);
+
+  // ── Content pane ────────────────────────────────────────────────────────────
+
+  function renderContent() {
+    const sharedProps = { selectedKey, onSelect: setSelectedKey };
+
+    switch (activeNavKey) {
+      case 'get-started':
+        return <GetStartedContent {...sharedProps} />;
+      case 'all':
+        return <AllTemplatesContent {...sharedProps} />;
+      case 'saved':
+        return <SavedTemplatesContent {...sharedProps} />;
+      default:
+        // Per-category
+        return <CategoryContent categoryName={activeNavKey} {...sharedProps} />;
+    }
+  }
+
+  // ── Start building ──────────────────────────────────────────────────────────
+
+  async function handleStartBuilding() {
+    if (!selectedKey || !orgId) return;
+    setSubmitting(true);
+
+    try {
+      if (selectedKey === 'blank') {
+        // Blank flow — POST with minimal data
+        const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
+          name: 'New flow',
+          data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+          basedOnTemplateId: null,
+        });
+        await navigate(`/flows/${res.data.flowId}`);
+      } else {
+        const templateId = extractTemplateId(selectedKey);
+        if (!templateId) return;
+
+        // Fetch detail if not already loaded
+        let detail = selectedTemplateDetail;
+        if (!detail) {
+          const detailRes = await client.get<typeof selectedTemplateDetail>(
+            `/templates/${encodeURIComponent(templateId)}`,
+          );
+          detail = detailRes.data;
+        }
+
+        if (!detail) {
+          pushAlert({ variant: 'error', title: 'Failed to load template details' });
+          return;
+        }
+
+        const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
+          name: `${detail.name} (copy)`,
+          data: {
+            nodes: detail.nodes,
+            edges: detail.edges,
+            viewport: { x: 0, y: 0, zoom: 1 },
+          },
+          basedOnTemplateId: templateId,
+        });
+        await navigate(`/flows/${res.data.flowId}`);
+      }
+      onClose();
+    } catch {
+      pushAlert({ variant: 'error', title: 'Failed to create flow' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  return (
+    <div className="flex h-full flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <h1 className="text-base font-semibold text-foreground">Templates</h1>
+        <button
+          type="button"
+          aria-label="Close dialog"
+          onClick={onClose}
+          className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="flex flex-1 overflow-hidden">
+        <Sidebar activeKey={activeNavKey} onSelect={setActiveNavKey} />
+        <div className="flex-1 overflow-y-auto p-5">
+          {renderContent()}
+        </div>
+      </div>
+
+      {/* Action bar */}
+      <ActionBar
+        selectedKey={selectedKey}
+        submitting={submitting}
+        onCancel={onClose}
+        onStartBuilding={() => void handleStartBuilding()}
+      />
+    </div>
+  );
+}
+
+// ── Public component ──────────────────────────────────────────────────────────
+
+export function TemplatesCatalogModal({ open, onClose }: TemplatesCatalogModalProps) {
+  if (!open) return null;
+  return (
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <DialogContent
+        className="flex flex-col p-0 max-w-3xl h-[80vh] overflow-hidden [&>button]:hidden"
+        aria-describedby={undefined}
+      >
+        {/* Visually hidden title satisfies Radix a11y requirement; visible title is in the header */}
+        <DialogTitle className="sr-only">Templates catalog</DialogTitle>
+        <DialogDescription className="sr-only">
+          Browse and select a template or start with a blank flow.
+        </DialogDescription>
+        <TemplatesCatalogModalInner key="open" onClose={onClose} />
+      </DialogContent>
+    </Dialog>
+  );
+}
