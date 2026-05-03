@@ -1,19 +1,5 @@
 import { cn } from '@/lib/utils';
-
-const GRADIENTS = [
-  'bg-gradient-to-br from-slate-400 to-slate-600',
-  'bg-gradient-to-br from-blue-400 to-blue-600',
-  'bg-gradient-to-br from-indigo-400 to-indigo-600',
-  'bg-gradient-to-br from-violet-400 to-violet-600',
-  'bg-gradient-to-br from-emerald-400 to-emerald-600',
-  'bg-gradient-to-br from-amber-400 to-amber-600',
-  'bg-gradient-to-br from-rose-400 to-rose-600',
-  'bg-gradient-to-br from-stone-400 to-stone-600',
-  'bg-gradient-to-br from-cyan-400 to-blue-500',
-  'bg-gradient-to-br from-fuchsia-400 to-pink-500',
-  'bg-gradient-to-br from-teal-400 to-emerald-500',
-  'bg-gradient-to-br from-orange-400 to-rose-500',
-];
+import { GRADIENTS } from '@/modals/TemplatesCatalogModal/gradients';
 
 interface Props {
   value: string; // index as string, e.g. "0"
