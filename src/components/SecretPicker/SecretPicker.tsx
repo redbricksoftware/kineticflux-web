@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import { SecretKindENUM } from '@integrationbuilder/shared-dto';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 
 interface Props {
   organizationId: string;
-  kind: SecretKindENUM;
+  kind?: SecretKindENUM;
   value?: string;
   onChange: (secretRefId: string) => void;
 }
@@ -20,10 +20,14 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
 
   if (mode === 'create') {
     const submit = async () => {
-      const created = await create.mutateAsync({ name: newName, kind, value: newValue });
-      onChange(created.secretRefId);
-      setMode('pick');
-      setNewName(''); setNewValue('');
+      try {
+        const created = await create.mutateAsync({ name: newName, kind: kind ?? SecretKindENUM.GENERIC, value: newValue });
+        onChange(created.secretRefId);
+        setMode('pick');
+        setNewName(''); setNewValue('');
+      } catch {
+        // create.isError handles user-facing display
+      }
     };
     return (
       <div className="flex flex-col gap-2">
@@ -52,7 +56,7 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
           >
             {create.isPending ? 'Saving…' : 'Save'}
           </button>
-          <button type="button" onClick={() => setMode('pick')} className="rounded border px-2 py-1 text-sm">
+          <button type="button" onClick={() => { setMode('pick'); setNewName(''); setNewValue(''); }} className="rounded border px-2 py-1 text-sm">
             Cancel
           </button>
         </div>

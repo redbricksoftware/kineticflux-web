@@ -1,5 +1,41 @@
-import { NODE_REGISTRY, SecretKindENUM, type NodeFieldDef } from '@integrationbuilder/shared-dto';
+import { useState } from 'react';
+import { NODE_REGISTRY, type NodeFieldDef } from '@integrationbuilder/shared-dto';
 import { SecretPicker } from '@/components/SecretPicker/SecretPicker';
+
+function JsonField({
+  name,
+  value,
+  onChange,
+}: {
+  name: string;
+  value: unknown;
+  onChange: (v: unknown) => void;
+}) {
+  const initial = value === undefined ? '' : JSON.stringify(value, null, 2);
+  const [raw, setRaw] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <textarea
+        value={raw}
+        onChange={(e) => { setRaw(e.target.value); setError(null); }}
+        onBlur={() => {
+          if (raw.trim() === '') { onChange(undefined); setError(null); return; }
+          try {
+            onChange(JSON.parse(raw));
+            setError(null);
+          } catch (err) {
+            setError((err as Error).message);
+          }
+        }}
+        data-testid={`field-${name}`}
+        className="rounded border px-2 py-1 font-mono"
+        rows={4}
+      />
+      {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
+    </>
+  );
+}
 
 interface Props {
   organizationId: string;
@@ -59,20 +95,15 @@ export function NodeConfigForm({ organizationId, nodeType, data, onChange }: Pro
               </select>
             )}
             {field.field.kind === 'json' && (
-              <textarea
-                value={v ? JSON.stringify(v, null, 2) : ''}
-                onChange={(e) => {
-                  try { setField(field.name, JSON.parse(e.target.value)); } catch { /* ignore parse errors */ }
-                }}
-                data-testid={`field-${field.name}`}
-                className="rounded border px-2 py-1 font-mono"
-                rows={4}
+              <JsonField
+                name={field.name}
+                value={v}
+                onChange={(parsed) => setField(field.name, parsed)}
               />
             )}
             {field.field.kind === 'secret' && (
               <SecretPicker
                 organizationId={organizationId}
-                kind={SecretKindENUM.GENERIC}
                 value={typeof v === 'string' ? v : undefined}
                 onChange={(refId) => setField(field.name, refId)}
               />

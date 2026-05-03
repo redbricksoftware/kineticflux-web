@@ -21,7 +21,10 @@ export function useCreateSecretRef(orgId: string, kind?: SecretKindENUM) {
     onSuccess: (created) => {
       qc.setQueryData<SecretRefSummary[]>(
         secretRefsKey(orgId, kind),
-        (prev) => (prev ? [...prev, created] : [created]),
+        (prev) => {
+          const next = prev ? [...prev, created] : [created];
+          return next.sort((a, b) => a.name.localeCompare(b.name));
+        },
       );
     },
   });
