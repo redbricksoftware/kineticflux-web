@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,11 +21,19 @@ const SUMMARY_MAX = 2000;
 const NOTES_MAX = 8000;
 
 export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, isDeleting }: Props) {
-  // State is initialized from row on mount. The `key={row.componentId}` on
-  // Dialog causes a full remount whenever the user opens a different row, so
-  // stale values from a previous row are never visible.
+  // State is initialized from row on mount via lazy initializer. The
+  // `key={row.componentId}` on Dialog is not sufficient to force remount of
+  // this component (Dialog is a Radix primitive that doesn't propagate key to
+  // its consumers). We use a useEffect to reset state whenever the componentId
+  // changes, ensuring row B's values replace row A's when the user switches rows.
   const [summary, setSummary] = useState(row?.aiSummary ?? '');
   const [notes, setNotes] = useState(row?.aiSystemPromptNotes ?? '');
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    setSummary(row?.aiSummary ?? '');
+    setNotes(row?.aiSystemPromptNotes ?? '');
+  }, [row?.componentId]);
 
   if (!row) return null;
 

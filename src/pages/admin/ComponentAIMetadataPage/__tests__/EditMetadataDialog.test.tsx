@@ -79,4 +79,31 @@ describe('EditMetadataDialog', () => {
     );
     expect(screen.getByRole('button', { name: /Revert to default/i })).toBeInTheDocument();
   });
+
+  it('resets state when switching from row A to row B', () => {
+    const rowA = makeRow({ componentId: 'a.one', displayName: 'A One', aiSummary: 'a-summary', summarySource: ComponentAIMetadataSourceENUM.DB });
+    const rowB = makeRow({ componentId: 'b.two', displayName: 'B Two', aiSummary: 'b-summary', summarySource: ComponentAIMetadataSourceENUM.DB });
+
+    const { rerender } = render(
+      <EditMetadataDialog
+        row={rowA}
+        onClose={() => {}}
+        onSave={async () => {}}
+        onDelete={async () => {}}
+      />,
+    );
+
+    expect(screen.getByLabelText(/AI Summary/i)).toHaveValue('a-summary');
+
+    rerender(
+      <EditMetadataDialog
+        row={rowB}
+        onClose={() => {}}
+        onSave={async () => {}}
+        onDelete={async () => {}}
+      />,
+    );
+
+    expect(screen.getByLabelText(/AI Summary/i)).toHaveValue('b-summary');
+  });
 });
