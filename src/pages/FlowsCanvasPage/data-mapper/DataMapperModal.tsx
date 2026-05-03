@@ -26,6 +26,10 @@ interface Props {
  * `useMapperConfig` is single-mount: it reads `initial` once. To reseed
  * (e.g., open the modal on a different vertex), parents must remount via
  * `key={nodeId}` — this component does NOT add an internal reseed effect.
+ *
+ * Callers should conditionally render this component (`{open && <DataMapperModal ... />}`)
+ * so closing the modal discards draft state. The `key={nodeId}` pattern handles the
+ * reseed-on-different-vertex case if the modal is kept mounted across nodes.
  */
 export function DataMapperModal({ open, onOpenChange, initial, onSave, title = 'Data Mapper' }: Props) {
   const cfg = useMapperConfig(initial);
@@ -56,6 +60,9 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
   );
 
   // Wrapped to avoid MappingCanvas listener thrash on every parent render.
+  // Depend on the stable inner callbacks (memoized with [] deps inside
+  // useMapperConfig), NOT the full `cfg` object literal which is recreated
+  // every render and would defeat the wrapper's purpose.
   const handleCreateMapping = useCallback(
     (sourcePath: string, targetPath: string) => {
       const m: FieldMappingDTO = {
@@ -67,14 +74,16 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
       };
       cfg.addMapping(m);
     },
-    [cfg],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on the stable inner callback, not the full cfg object literal which changes every render.
+    [cfg.addMapping],
   );
 
   const handleRemoveMapping = useCallback(
     (id: string) => {
       cfg.removeMapping(id);
     },
-    [cfg],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on the stable inner callback, not the full cfg object literal which changes every render.
+    [cfg.removeMapping],
   );
 
   const handleAttemptClose = (next: boolean) => {
