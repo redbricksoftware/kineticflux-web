@@ -24,12 +24,18 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
     const inferred = inferSchemaFromSample(parsed);
     onAccept({ kind: 'sample', data: parsed, inferred });
     onOpenChange(false);
-    setText('');
-    setError(null);
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setText('');
+      setError(null);
+    }
+    onOpenChange(next);
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-md w-[640px] max-w-[90vw] p-4 shadow-xl z-50">
@@ -39,7 +45,10 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
           </Dialog.Description>
           <textarea
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (error) setError(null);
+            }}
             className="w-full h-72 font-mono text-xs border rounded p-2 outline-none focus:ring-2 focus:ring-indigo-200"
             placeholder='{ "firstName": "John", "lastName": "Doe" }'
             data-testid="paste-sample-textarea"
