@@ -1,0 +1,160 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { FlowsCanvasPage } from './FlowsCanvasPage';
+import type { PermissionENUM } from '@integrationbuilder/shared-dto';
+
+// ------------------------------------------------------------------
+// Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
+// not available in jsdom.
+// ------------------------------------------------------------------
+vi.mock('@xyflow/react', () => {
+  const React = require('react');
+  return {
+    ReactFlow: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'react-flow' }, children),
+    ReactFlowProvider: ({ children }: { children?: React.ReactNode }) =>
+      React.createElement(React.Fragment, null, children),
+    Background: () => null,
+    Controls: () => null,
+    MiniMap: () => null,
+    addEdge: vi.fn((params: unknown, eds: unknown[]) => [...eds, params]),
+    useNodesState: (init: unknown[]) => {
+      const [nodes, setNodes] = React.useState(init);
+      return [nodes, setNodes, vi.fn()];
+    },
+    useEdgesState: (init: unknown[]) => {
+      const [edges, setEdges] = React.useState(init);
+      return [edges, setEdges, vi.fn()];
+    },
+  };
+});
+
+// ------------------------------------------------------------------
+// Mock @/api/flows — bypass axios entirely
+// ------------------------------------------------------------------
+vi.mock('@/api/flows', () => ({
+  getFlow: vi.fn(),
+  patchFlow: vi.fn(),
+}));
+import { getFlow } from '@/api/flows';
+
+// ------------------------------------------------------------------
+// Mock useUnsavedChangesGuard — useBlocker needs a data router which
+// MemoryRouter is not; the hook's behavior is tested separately.
+// We do track addEventListener calls to verify the beforeunload guard.
+// ------------------------------------------------------------------
+const capturedActiveValues: boolean[] = [];
+vi.mock('@/hooks/useUnsavedChangesGuard', () => ({
+  useUnsavedChangesGuard: (active: boolean) => {
+    capturedActiveValues.push(active);
+    // Mirror the real implementation's beforeunload registration so the
+    // third test can verify it is NOT registered when active=false.
+    const React = require('react');
+    React.useEffect(() => {
+      if (!active) return;
+      const handler = (e: BeforeUnloadEvent) => {
+        e.preventDefault();
+        e.returnValue = '';
+      };
+      window.addEventListener('beforeunload', handler);
+      return () => window.removeEventListener('beforeunload', handler);
+    }, [active]);
+  },
+}));
+
+// ------------------------------------------------------------------
+// Mock @/auth/authStore — adapted for actual store shape:
+//   userPermissions: { organizationId, permissions }[]
+//   hasPermission(orgId, perm): boolean
+// ------------------------------------------------------------------
+type UserPermissionEntry = { organizationId: string | null; permissions: PermissionENUM[] };
+const authState: {
+  userPermissions: UserPermissionEntry[];
+  hasPermission: (orgId: string | null, perm: PermissionENUM) => boolean;
+} = {
+  userPermissions: [{ organizationId: 'o', permissions: [] }],
+  hasPermission(orgId, perm) {
+    return authState.userPermissions.some(
+      (e) => (e.organizationId === null || e.organizationId === orgId) &&
+        (e.permissions as string[]).includes(perm as string),
+    );
+  },
+};
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: typeof authState) => T) => sel(authState),
+  __setPermissions: (perms: string[]) => {
+    authState.userPermissions = [
+      { organizationId: 'o', permissions: perms as PermissionENUM[] },
+    ];
+  },
+}));
+import * as authMock from '@/auth/authStore';
+const setPermissions = (perms: string[]) =>
+  (authMock as unknown as { __setPermissions: (p: string[]) => void }).__setPermissions(perms);
+
+// ------------------------------------------------------------------
+// Test fixtures
+// ------------------------------------------------------------------
+const emptyFlow = {
+  flowId: 'f',
+  organizationId: 'o',
+  name: 'F',
+  isActive: true,
+  data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+};
+
+const wrap = (ui: React.ReactNode) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={['/flows/f']}>
+        <Routes>
+          <Route path="/flows/:id" element={ui} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+};
+
+// ------------------------------------------------------------------
+// Tests
+// ------------------------------------------------------------------
+describe('FlowsCanvasPage', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('shows Save button only when caller has FLOW_EDIT', async () => {
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+
+    setPermissions([]);
+    const { unmount } = render(wrap(<FlowsCanvasPage />));
+    await waitFor(() => expect(getFlow).toHaveBeenCalled());
+    expect(screen.queryByTestId('save-button')).toBeNull();
+    unmount();
+
+    setPermissions(['FLOW_EDIT']);
+    render(wrap(<FlowsCanvasPage />));
+    await waitFor(() => expect(screen.getByTestId('save-button')).toBeInTheDocument());
+  });
+
+  it('Save button starts disabled, labelled "Saved"', async () => {
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    render(wrap(<FlowsCanvasPage />));
+    const btn = await screen.findByTestId('save-button');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveTextContent('Saved');
+  });
+
+  it('does not register a beforeunload handler when caller cannot edit', async () => {
+    setPermissions([]);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    const addSpy = vi.spyOn(window, 'addEventListener');
+    render(wrap(<FlowsCanvasPage />));
+    await waitFor(() => expect(getFlow).toHaveBeenCalled());
+    expect(addSpy.mock.calls.find(([type]) => type === 'beforeunload')).toBeUndefined();
+    addSpy.mockRestore();
+  });
+});
