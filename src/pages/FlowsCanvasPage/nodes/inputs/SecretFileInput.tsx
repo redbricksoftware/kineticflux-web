@@ -1,0 +1,63 @@
+import { useId, useRef } from 'react';
+import { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import { useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
+
+interface Props {
+  organizationId: string;
+  value: unknown;
+  onChange: (secretRefId: string) => void;
+}
+
+export function SecretFileInput({ organizationId, value, onChange }: Props) {
+  const inputId = useId();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const create = useCreateSecretRef(organizationId, SecretKindENUM.GENERIC);
+
+  const v = typeof value === 'string' && value.length > 0 ? value : undefined;
+
+  if (v) {
+    return (
+      <div className="flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px]">
+        <span>bound (id {v.slice(0, 8)}…)</span>
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear bound secret"
+          className="ml-auto text-zinc-600 hover:text-red-600"
+        >
+          clear
+        </button>
+      </div>
+    );
+  }
+
+  const onSelect = async (file: File) => {
+    const text = await file.text();
+    const created = await create.mutateAsync({
+      name: `${file.name}-${Date.now()}`,
+      kind: SecretKindENUM.GENERIC,
+      value: text,
+    });
+    onChange(created.secretRefId);
+  };
+
+  return (
+    <label
+      htmlFor={inputId}
+      className="flex cursor-pointer items-center gap-2 rounded border border-dashed border-zinc-300 px-2 py-2 text-[11px] text-zinc-500 hover:border-zinc-500"
+    >
+      <span>drop a file or click to select…</span>
+      <input
+        ref={fileRef}
+        id={inputId}
+        data-testid="secret-file-input"
+        type="file"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void onSelect(f);
+        }}
+      />
+    </label>
+  );
+}
