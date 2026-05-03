@@ -1,0 +1,211 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
+import type { FlowRowDTO, PermissionENUM } from '@integrationbuilder/shared-dto';
+
+// ── Router mock ───────────────────────────────────────────────────────────────
+
+const mockNavigate = vi.fn();
+vi.mock('react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router')>();
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
+// ── API client mock ───────────────────────────────────────────────────────────
+
+vi.mock('@/api/client', () => ({
+  client: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+// ── useListFlows mock ─────────────────────────────────────────────────────────
+
+let mockRows: FlowRowDTO[] = [];
+let mockIsLoading = false;
+let mockError: Error | null = null;
+
+vi.mock('@/api/flows/useListFlows', () => ({
+  useListFlows: () => ({
+    data: mockRows,
+    isLoading: mockIsLoading,
+    error: mockError,
+  }),
+}));
+
+// ── Auth store mock ───────────────────────────────────────────────────────────
+
+type UserPermissionEntry = { organizationId: string | null; permissions: PermissionENUM[] };
+const authState: {
+  userPermissions: UserPermissionEntry[];
+  hasPermission: (orgId: string | null, perm: PermissionENUM) => boolean;
+} = {
+  userPermissions: [
+    {
+      organizationId: 'org-1',
+      permissions: ['FLOW_READ', 'FLOW_EDIT'] as unknown as PermissionENUM[],
+    },
+  ],
+  hasPermission(orgId, perm) {
+    return authState.userPermissions.some(
+      (e) =>
+        (e.organizationId === null || e.organizationId === orgId) &&
+        (e.permissions as string[]).includes(perm as string),
+    );
+  },
+};
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: typeof authState) => T) => sel(authState),
+  __setPermissions: (perms: string[]) => {
+    authState.userPermissions = [
+      { organizationId: 'org-1', permissions: perms as unknown as PermissionENUM[] },
+    ];
+  },
+}));
+
+import * as authMock from '@/auth/authStore';
+const setPermissions = (perms: string[]) =>
+  (authMock as unknown as { __setPermissions: (p: string[]) => void }).__setPermissions(perms);
+
+// ── Component under test ──────────────────────────────────────────────────────
+
+import { FlowsListPage } from '../FlowsListPage';
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function makeQC() {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+}
+
+function renderPage() {
+  return render(
+    <QueryClientProvider client={makeQC()}>
+      <MemoryRouter>
+        <FlowsListPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const makeRow = (overrides: Partial<FlowRowDTO> = {}): FlowRowDTO => ({
+  flowId: 'flow-1',
+  organizationId: 'org-1',
+  name: 'My Flow',
+  description: null,
+  isActive: true,
+  basedOnTemplateId: null,
+  createdAt: null,
+  updatedAt: null,
+  ...overrides,
+});
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
+
+describe('FlowsListPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRows = [];
+    mockIsLoading = false;
+    mockError = null;
+    setPermissions(['FLOW_READ', 'FLOW_EDIT']);
+  });
+
+  // 1. Empty state
+  it('shows empty state message when list is empty', () => {
+    mockRows = [];
+    renderPage();
+    expect(screen.getByText(/no flows yet/i)).toBeInTheDocument();
+  });
+
+  // 2. Renders rows in server order
+  it('renders rows in the order returned by useListFlows', () => {
+    mockRows = [
+      makeRow({ flowId: 'flow-1', name: 'Alpha Flow' }),
+      makeRow({ flowId: 'flow-2', name: 'Beta Flow' }),
+    ];
+    renderPage();
+    expect(screen.getByTestId('flow-row-flow-1')).toBeInTheDocument();
+    expect(screen.getByTestId('flow-row-flow-2')).toBeInTheDocument();
+
+    const rows = screen.getAllByRole('button');
+    const flowRowButtons = rows.filter((el) =>
+      el.getAttribute('data-testid')?.startsWith('flow-row-'),
+    );
+    expect(flowRowButtons[0]).toHaveAttribute('data-testid', 'flow-row-flow-1');
+    expect(flowRowButtons[1]).toHaveAttribute('data-testid', 'flow-row-flow-2');
+  });
+
+  // 3. Search filters by name
+  it('filters visible rows when the user types in the search input', () => {
+    mockRows = [
+      makeRow({ flowId: 'flow-1', name: 'Alpha Flow' }),
+      makeRow({ flowId: 'flow-2', name: 'Beta Flow' }),
+    ];
+    renderPage();
+
+    const searchInput = screen.getByPlaceholderText(/search flows/i);
+    fireEvent.change(searchInput, { target: { value: 'alpha' } });
+
+    expect(screen.getByTestId('flow-row-flow-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('flow-row-flow-2')).not.toBeInTheDocument();
+  });
+
+  // 4. Show disabled toggle
+  it('hides disabled rows by default and shows them when toggle is checked', () => {
+    mockRows = [
+      makeRow({ flowId: 'flow-active', name: 'Active Flow', isActive: true }),
+      makeRow({ flowId: 'flow-disabled', name: 'Disabled Flow', isActive: false }),
+    ];
+    renderPage();
+
+    // disabled row hidden by default
+    expect(screen.getByTestId('flow-row-flow-active')).toBeInTheDocument();
+    expect(screen.queryByTestId('flow-row-flow-disabled')).not.toBeInTheDocument();
+
+    // toggle to show disabled
+    const toggle = screen.getByRole('checkbox', { name: /show disabled/i });
+    fireEvent.click(toggle);
+
+    expect(screen.getByTestId('flow-row-flow-active')).toBeInTheDocument();
+    expect(screen.getByTestId('flow-row-flow-disabled')).toBeInTheDocument();
+  });
+
+  // Loading state
+  it('shows loading text while query is loading', () => {
+    mockIsLoading = true;
+    mockRows = [];
+    renderPage();
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+  });
+
+  // Error state
+  it('shows error alert when query errors', () => {
+    mockError = new Error('Network error');
+    mockRows = [];
+    renderPage();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/failed to load flows/i);
+  });
+
+  // New Flow button visibility
+  it('shows New Flow button when user has FLOW_EDIT', () => {
+    renderPage();
+    expect(screen.getByRole('button', { name: /new flow/i })).toBeInTheDocument();
+  });
+
+  it('hides New Flow button when user lacks FLOW_EDIT', () => {
+    setPermissions(['FLOW_READ']);
+    renderPage();
+    expect(screen.queryByRole('button', { name: /new flow/i })).not.toBeInTheDocument();
+  });
+});

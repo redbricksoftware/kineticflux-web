@@ -4,6 +4,7 @@ import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
+import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
@@ -21,7 +22,8 @@ export function Routes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-        <Route path="/" element={<Navigate to="/flows/demo" replace />} />
+        <Route path="/" element={<Navigate to="/flows" replace />} />
+        <Route path="/flows" element={<FlowsListPage />} />
         <Route path="/flows/:id" element={<FlowsCanvasPage />} />
         <Route path="/settings/profile" element={<ProfilePage />} />
         <Route
