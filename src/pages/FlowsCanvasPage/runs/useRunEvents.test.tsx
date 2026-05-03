@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRunEvents } from './useRunEvents';
 
@@ -51,7 +51,7 @@ afterEach(() => {
 describe('useRunEvents', () => {
   it('opens an EventSource against the right URL', () => {
     renderHook(() => useRunEvents('org-1', 'fr-1'));
-    expect(StubEventSource.instances[0].url).toContain('/organizations/org-1/runs/fr-1/events');
+    expect(StubEventSource.instances[0]!.url).toContain('/organizations/org-1/runs/fr-1/events');
   });
 
   it('does not open an EventSource when flowRunId is null', () => {
@@ -61,7 +61,7 @@ describe('useRunEvents', () => {
 
   it('updates vertexStatus on vertex-* events', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0];
+    const es = StubEventSource.instances[0]!;
     act(() => {
       es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
       es.dispatch('vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'v1', ts: 't' });
@@ -75,7 +75,7 @@ describe('useRunEvents', () => {
 
   it('maps all vertex event types correctly', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0];
+    const es = StubEventSource.instances[0]!;
     const cases: Array<[string, unknown, string]> = [
       ['vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'va', ts: 't' }, 'building'],
       ['vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'vb', ts: 't' }, 'built'],
@@ -104,7 +104,7 @@ describe('useRunEvents', () => {
 
   it('sets runStatus to running on run-started', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0];
+    const es = StubEventSource.instances[0]!;
     act(() => {
       es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
     });
@@ -113,7 +113,7 @@ describe('useRunEvents', () => {
 
   it('flips runStatus on run-finished', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0];
+    const es = StubEventSource.instances[0]!;
     act(() => {
       es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
       es.dispatch('run-finished', { type: 'run-finished', runId: 'fr-1', ts: 't', status: 'SUCCEEDED' });
@@ -130,7 +130,7 @@ describe('useRunEvents', () => {
     ];
     for (const [apiStatus, expected] of cases) {
       const { result } = renderHook(() => useRunEvents('org-1', `fr-${apiStatus}`));
-      const es = StubEventSource.instances[StubEventSource.instances.length - 1];
+      const es = StubEventSource.instances[StubEventSource.instances.length - 1]!;
       act(() => {
         es.dispatch('run-finished', { type: 'run-finished', runId: `fr-${apiStatus}`, ts: 't', status: apiStatus });
       });
@@ -139,17 +139,18 @@ describe('useRunEvents', () => {
   });
 
   it('closes EventSource when flowRunId becomes null', () => {
-    const { rerender } = renderHook(({ id }: { id: string | null }) => useRunEvents('org-1', id), {
-      initialProps: { id: 'fr-1' },
-    });
-    const es = StubEventSource.instances[0];
+    const { rerender } = renderHook(
+      ({ id }: { id: string | null }) => useRunEvents('org-1', id),
+      { initialProps: { id: 'fr-1' as string | null } },
+    );
+    const es = StubEventSource.instances[0]!;
     rerender({ id: null });
     expect(es.closed).toBe(true);
   });
 
   it('records lastEventId from SSE frames', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0];
+    const es = StubEventSource.instances[0]!;
     act(() => {
       es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' }, '5-0');
     });
