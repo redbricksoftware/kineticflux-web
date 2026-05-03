@@ -10,6 +10,7 @@ export function useDeleteCategory() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: CATEGORIES_QUERY_KEY });
+      qc.invalidateQueries({ queryKey: ['templates'] });
     },
   });
 }

@@ -3,6 +3,7 @@ import { PermissionENUM, TemplateScopeENUM } from '@integrationbuilder/shared-dt
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -245,6 +246,9 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Save as template</DialogTitle>
+            <DialogDescription className="sr-only">
+              Save the current flow as a reusable template. Credentials are stripped by default.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">

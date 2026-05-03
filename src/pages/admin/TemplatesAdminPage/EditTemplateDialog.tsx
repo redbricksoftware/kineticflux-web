@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -148,7 +148,9 @@ export function EditTemplateDialog({ row, categories, onClose, onSave, isSaving 
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit Template</DialogTitle>
-          {row && <p className="text-xs text-muted-fg">{row.templateId}</p>}
+          <DialogDescription className="text-xs text-muted-fg">
+            {row ? row.templateId : 'Edit template metadata'}
+          </DialogDescription>
         </DialogHeader>
         {row && (
           <EditTemplateForm
