@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import type React from 'react';
 import {
   COMPONENT_NODE_TYPE, ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM,
-} from '@integrationbuilder/shared-dto';
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+} from '@kineticflux/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
 import { buildIsValidConnection, buildOnDrop } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {

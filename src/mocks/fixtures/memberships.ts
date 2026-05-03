@@ -1,4 +1,4 @@
-import { RoleENUM } from '@integrationbuilder/shared-dto';
+import { RoleENUM } from '@kineticflux/shared-dto';
 import { ACME_ORG_ID, GLOBEX_ORG_ID } from './organizations';
 
 export interface MockMembership {

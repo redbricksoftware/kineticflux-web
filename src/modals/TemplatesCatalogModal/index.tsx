@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { client } from '@/api/client';
-import type { Flow } from '@integrationbuilder/shared-dto';
+import type { Flow } from '@kineticflux/shared-dto';
 import { useAlertStore } from '@/stores/alertStore';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Sidebar } from './Sidebar';

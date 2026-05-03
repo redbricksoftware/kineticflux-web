@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { MoreHorizontal } from 'lucide-react';
-import type { FlowRowDTO } from '@integrationbuilder/shared-dto';
+import type { FlowRowDTO } from '@kineticflux/shared-dto';
 import { cn } from '@/lib/utils';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';

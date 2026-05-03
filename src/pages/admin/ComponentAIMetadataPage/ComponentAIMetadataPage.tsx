@@ -42,7 +42,7 @@ export function ComponentAIMetadataPage() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title="Component AI Metadata" subtitle="System-wide AI-facing descriptions used by the AI Integration Builder." />
+      <PageHeader title="Component AI Metadata" subtitle="System-wide AI-facing descriptions used by the Assist feature." />
 
       <Input
         placeholder="Filter by name or componentId…"

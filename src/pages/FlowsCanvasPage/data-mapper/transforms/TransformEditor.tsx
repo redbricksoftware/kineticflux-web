@@ -1,5 +1,5 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import type { FieldMappingDTO, TransformStepDTO } from '@integrationbuilder/shared-dto';
+import type { FieldMappingDTO, TransformStepDTO } from '@kineticflux/shared-dto';
 import { BottomSheet } from './BottomSheet';
 import { BuiltinTab } from './BuiltinTab';
 import { JsTab } from './JsTab';

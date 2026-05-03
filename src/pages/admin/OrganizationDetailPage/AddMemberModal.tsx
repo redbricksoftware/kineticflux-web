@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RoleENUM } from '@integrationbuilder/shared-dto';
+import { RoleENUM } from '@kineticflux/shared-dto';
 import {
   Dialog,
   DialogContent,

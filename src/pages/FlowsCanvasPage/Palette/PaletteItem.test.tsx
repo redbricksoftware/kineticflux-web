@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ComponentCategoryENUM, ComponentKindENUM } from '@integrationbuilder/shared-dto';
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
 import { PaletteItem } from './PaletteItem';
 
 const m: ComponentManifestDTO = {

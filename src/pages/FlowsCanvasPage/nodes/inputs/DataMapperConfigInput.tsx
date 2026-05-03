@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
 import { DataMapperModal } from '../../data-mapper/DataMapperModal';
 import { DataMapperNodeBody } from '../../data-mapper/nodes/DataMapperNodeBody';
 

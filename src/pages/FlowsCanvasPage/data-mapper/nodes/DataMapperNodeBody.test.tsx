@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { DataMapperNodeBody } from './DataMapperNodeBody';
-import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
 
 const cfg: DataMapperConfigDTO = {
   mode: 'manual',

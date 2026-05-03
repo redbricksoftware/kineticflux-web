@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import { SecretKindENUM } from '@kineticflux/shared-dto';
 import { useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
 
 interface Props {

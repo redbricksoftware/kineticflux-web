@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { previewMapping } from './runtimePreview';
-import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
 
 const cfg = (mappings: DataMapperConfigDTO['mappings']): DataMapperConfigDTO => ({
   mode: 'manual',

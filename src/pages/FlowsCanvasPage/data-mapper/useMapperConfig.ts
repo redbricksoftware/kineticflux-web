@@ -3,7 +3,7 @@ import type {
   DataMapperConfigDTO,
   FieldMappingDTO,
   SchemaConfigDTO,
-} from '@integrationbuilder/shared-dto';
+} from '@kineticflux/shared-dto';
 
 export interface UseMapperConfigResult {
   draft: DataMapperConfigDTO;

@@ -1,4 +1,4 @@
-import { PermissionENUM, RoleENUM } from '@integrationbuilder/shared-dto';
+import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto';
 
 export const ROLE_PERMISSIONS: Record<RoleENUM, PermissionENUM[]> = {
   [RoleENUM.VIEWER]: [PermissionENUM.ORGANIZATION_READ, PermissionENUM.FLOW_READ],

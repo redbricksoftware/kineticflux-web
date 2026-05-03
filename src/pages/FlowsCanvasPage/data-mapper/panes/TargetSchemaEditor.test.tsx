@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import type { SchemaTreeDTO } from '@integrationbuilder/shared-dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto';
 import { TargetSchemaEditor } from './TargetSchemaEditor';
 
 const baseSchema: SchemaTreeDTO = {

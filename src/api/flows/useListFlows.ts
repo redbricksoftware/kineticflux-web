@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FlowRowDTO } from '@integrationbuilder/shared-dto';
+import type { FlowRowDTO } from '@kineticflux/shared-dto';
 import { client } from '@/api/client';
 
 export const flowsQueryKey = (orgId: string) => ['flows', orgId] as const;

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import type { SchemaTreeDTO } from '@integrationbuilder/shared-dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto';
 import { SchemaTree } from './SchemaTree';
 
 describe('SchemaTree', () => {

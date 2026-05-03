@@ -1,4 +1,4 @@
-import type { DataMapperConfigDTO, TransformStepDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO, TransformStepDTO } from '@kineticflux/shared-dto';
 import { applyBuiltinInBrowser } from './transforms/applyBuiltinInBrowser';
 
 export interface PreviewResult {

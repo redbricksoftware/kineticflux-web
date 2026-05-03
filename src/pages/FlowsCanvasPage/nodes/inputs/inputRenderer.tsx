@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { InputTypeENUM, type InputDefinitionDTO, type DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import { InputTypeENUM, type InputDefinitionDTO, type DataMapperConfigDTO } from '@kineticflux/shared-dto';
 import { StringInput } from './StringInput';
 import { MultilineStringInput } from './MultilineStringInput';
 import { BooleanInput } from './BooleanInput';

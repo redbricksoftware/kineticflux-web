@@ -5,7 +5,7 @@ import { UserMenu } from './UserMenu';
 export function Topbar() {
   return (
     <header className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-muted px-4">
-      <Link to="/" className="text-sm font-bold">⬢ integrationbuilder</Link>
+      <Link to="/" className="text-sm font-bold">⬢ Kinetic Flux</Link>
       <OrgLabel />
       <UserMenu />
     </header>

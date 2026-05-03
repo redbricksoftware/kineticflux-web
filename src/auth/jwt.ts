@@ -1,5 +1,5 @@
 import { decodeJwt } from 'jose';
-import type { PermissionENUM } from '@integrationbuilder/shared-dto';
+import type { PermissionENUM } from '@kineticflux/shared-dto';
 
 export interface DecodedAccessToken {
   sub: string;

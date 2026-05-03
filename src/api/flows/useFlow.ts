@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UpdateFlowDTO } from '@integrationbuilder/shared-dto';
+import type { UpdateFlowDTO } from '@kineticflux/shared-dto';
 import { getFlow, patchFlow } from '@/api/flows';
 
 export const flowQueryKey = (orgId: string, flowId: string) => ['flow', orgId, flowId] as const;

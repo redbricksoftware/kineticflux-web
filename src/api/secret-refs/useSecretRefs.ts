@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import type { SecretKindENUM } from '@kineticflux/shared-dto';
 import { createSecretRef, listSecretRefs, type SecretRefSummary } from '@/api/secret-refs';
 
 export const secretRefsKey = (orgId: string, kind?: SecretKindENUM) =>

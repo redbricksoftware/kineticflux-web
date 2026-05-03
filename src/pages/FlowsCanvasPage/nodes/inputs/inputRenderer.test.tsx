@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { InputTypeENUM } from '@integrationbuilder/shared-dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto';
 import { renderInput } from './inputRenderer';
 
 vi.mock('@/components/SecretPicker/SecretPicker', () => ({

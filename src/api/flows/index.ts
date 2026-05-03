@@ -1,4 +1,4 @@
-import type { Flow, UpdateFlowDTO } from '@integrationbuilder/shared-dto';
+import type { Flow, UpdateFlowDTO } from '@kineticflux/shared-dto';
 import { client } from '@/api/client';
 
 export async function getFlow(orgId: string, flowId: string): Promise<Flow> {

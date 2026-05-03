@@ -1,7 +1,7 @@
 import type { DragEvent } from 'react';
 import type { Connection, Edge, Node, ReactFlowInstance } from '@xyflow/react';
-import type { ComponentManifestDTO, ComponentNodeData } from '@integrationbuilder/shared-dto';
-import { COMPONENT_NODE_TYPE, InputTypeENUM } from '@integrationbuilder/shared-dto';
+import type { ComponentManifestDTO, ComponentNodeData } from '@kineticflux/shared-dto';
+import { COMPONENT_NODE_TYPE, InputTypeENUM } from '@kineticflux/shared-dto';
 
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,

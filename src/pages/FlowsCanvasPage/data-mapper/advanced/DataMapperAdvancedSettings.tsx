@@ -1,4 +1,4 @@
-import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
 
 interface Props {
   value: DataMapperConfigDTO;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { RunEvent } from '@integrationbuilder/shared-dto';
+import type { RunEvent } from '@kineticflux/shared-dto';
 import type { RunStatus, VertexStatus } from './runStatus';
 
 export interface RunEventsState {

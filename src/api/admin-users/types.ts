@@ -1,4 +1,4 @@
-import type { RoleENUM } from '@integrationbuilder/shared-dto';
+import type { RoleENUM } from '@kineticflux/shared-dto';
 
 /**
  * Frontend-only response shapes. We mirror the backend DTOs here as plain

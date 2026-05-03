@@ -1,5 +1,5 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { RoleENUM } from '@integrationbuilder/shared-dto';
+import { RoleENUM } from '@kineticflux/shared-dto';
 import { client } from '@/api/client';
 import { normalizeEnvelope, type PaginatedEnvelope } from '@/api/lib/list-envelope';
 import type { ListMembershipsParams, MembershipSummary } from './types';

@@ -3,8 +3,8 @@ import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
-import type { PermissionENUM } from '@integrationbuilder/shared-dto';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@integrationbuilder/shared-dto';
+import type { PermissionENUM } from '@kineticflux/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { CategoryRowDTO } from '@integrationbuilder/shared-dto';
+import type { CategoryRowDTO } from '@kineticflux/shared-dto';
 
 export const CATEGORIES_QUERY_KEY = ['categories'] as const;
 

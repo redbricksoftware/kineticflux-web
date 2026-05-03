@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BuiltinOpENUM } from '@integrationbuilder/shared-dto';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto';
 import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
 
 describe('applyBuiltinInBrowser parity', () => {

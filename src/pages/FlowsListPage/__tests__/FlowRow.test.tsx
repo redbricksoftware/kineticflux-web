@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import type { FlowRowDTO } from '@integrationbuilder/shared-dto';
+import type { FlowRowDTO } from '@kineticflux/shared-dto';
 
 // ── Router mock ───────────────────────────────────────────────────────────────
 

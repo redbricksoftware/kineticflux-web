@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { useParams } from 'react-router';
-import { PermissionENUM } from '@integrationbuilder/shared-dto';
+import { PermissionENUM } from '@kineticflux/shared-dto';
 import { useAuthStore } from '@/auth/authStore';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 

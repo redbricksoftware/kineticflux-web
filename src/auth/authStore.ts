@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import axios from 'axios';
-import { PermissionENUM } from '@integrationbuilder/shared-dto';
+import { PermissionENUM } from '@kineticflux/shared-dto';
 import { tokenStorage } from './tokenStorage';
 import { decodeAccessToken } from './jwt';
 

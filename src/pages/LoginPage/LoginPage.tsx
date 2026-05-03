@@ -39,7 +39,7 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
       <div className="w-full max-w-sm rounded-lg border border-border bg-bg p-6 shadow-sm">
-        <div className="mb-1 text-center font-bold">⬢ integrationbuilder</div>
+        <div className="mb-1 text-center font-bold">⬢ Kinetic Flux</div>
         <div className="mb-5 text-center text-sm text-muted-fg">Sign in to your account</div>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <div className="space-y-1.5">

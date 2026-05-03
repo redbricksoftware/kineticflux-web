@@ -1,4 +1,4 @@
-import type { SchemaTreeDTO, SchemaScalarType } from '@integrationbuilder/shared-dto';
+import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto';
 
 /**
  * Pure JSON schema inference for the Data Mapper paste-sample flow.

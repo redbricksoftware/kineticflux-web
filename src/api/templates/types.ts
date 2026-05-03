@@ -9,5 +9,5 @@ export type {
   TemplateRowDTO,
   UpdateCategoryDTO,
   UpdateTemplateDTO,
-} from '@integrationbuilder/shared-dto';
-export { TemplateScopeENUM } from '@integrationbuilder/shared-dto';
+} from '@kineticflux/shared-dto';
+export { TemplateScopeENUM } from '@kineticflux/shared-dto';

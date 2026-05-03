@@ -1,4 +1,4 @@
-import type { SchemaTreeDTO } from '@integrationbuilder/shared-dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto';
 
 interface Props {
   schema: SchemaTreeDTO;

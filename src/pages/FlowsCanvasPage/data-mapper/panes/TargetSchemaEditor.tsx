@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import type { SchemaTreeDTO, SchemaScalarType } from '@integrationbuilder/shared-dto';
+import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto';
 
 interface Props {
   schema: SchemaTreeDTO;

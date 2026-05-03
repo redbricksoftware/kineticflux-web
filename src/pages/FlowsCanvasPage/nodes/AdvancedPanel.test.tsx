@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@integrationbuilder/shared-dto';
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
 import { AdvancedPanel } from './AdvancedPanel';
 
 vi.mock('@/components/SecretPicker/SecretPicker', () => ({

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import { SecretKindENUM } from '@kineticflux/shared-dto';
 import { SecretPicker } from './SecretPicker';
 
 vi.mock('@/api/secret-refs', () => ({

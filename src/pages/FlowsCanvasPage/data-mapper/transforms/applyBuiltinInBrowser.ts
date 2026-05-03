@@ -1,4 +1,4 @@
-import { BuiltinOpENUM } from '@integrationbuilder/shared-dto';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto';
 
 type Args = Record<string, unknown> | undefined;
 

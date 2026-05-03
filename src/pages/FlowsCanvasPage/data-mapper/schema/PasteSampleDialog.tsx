@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import type { SchemaConfigDTO } from '@integrationbuilder/shared-dto';
+import type { SchemaConfigDTO } from '@kineticflux/shared-dto';
 import { inferSchemaFromSample } from './inferSchemaFromSample';
 
 interface Props {

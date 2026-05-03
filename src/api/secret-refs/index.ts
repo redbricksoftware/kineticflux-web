@@ -1,4 +1,4 @@
-import type { SecretKindENUM } from '@integrationbuilder/shared-dto';
+import type { SecretKindENUM } from '@kineticflux/shared-dto';
 import { client } from '@/api/client';
 
 export interface SecretRefSummary {

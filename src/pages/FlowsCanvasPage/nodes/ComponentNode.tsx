@@ -5,7 +5,7 @@ import { Settings, Plug } from 'lucide-react';
 import {
   InputTypeENUM,
   type ComponentNodeData,
-} from '@integrationbuilder/shared-dto';
+} from '@kineticflux/shared-dto';
 import { useManifest } from '../Palette/useComponentManifests';
 import { useAuthStore } from '@/auth/authStore';
 import { handleColor } from './handleColors';

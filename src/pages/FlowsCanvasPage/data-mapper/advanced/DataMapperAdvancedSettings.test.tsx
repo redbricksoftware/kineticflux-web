@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { DataMapperAdvancedSettings } from './DataMapperAdvancedSettings';
-import type { DataMapperConfigDTO } from '@integrationbuilder/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
 
 const cfg: DataMapperConfigDTO = {
   mode: 'manual',

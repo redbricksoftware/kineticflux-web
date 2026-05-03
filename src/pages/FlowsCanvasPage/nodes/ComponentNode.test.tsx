@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
   ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM,
-} from '@integrationbuilder/shared-dto';
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+} from '@kineticflux/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
 import { ComponentNode } from './ComponentNode';
 import { RunEventsContext } from '../runs/RunEventsContext';
 import type { RunEventsState } from '../runs/useRunEvents';

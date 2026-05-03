@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
-import type { Flow } from '@integrationbuilder/shared-dto';
+import type { Flow } from '@kineticflux/shared-dto';
 import { client } from '@/api/client';
 import { flowsQueryKey } from './useListFlows';
 

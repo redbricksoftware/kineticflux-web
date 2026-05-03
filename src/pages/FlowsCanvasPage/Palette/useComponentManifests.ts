@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
 import { useAuthStore } from '@/auth/authStore';
 import { getComponents } from '@/api/components';
 

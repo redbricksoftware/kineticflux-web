@@ -1,4 +1,4 @@
-import type { TransformStepDTO } from '@integrationbuilder/shared-dto';
+import type { TransformStepDTO } from '@kineticflux/shared-dto';
 
 interface Props {
   steps: TransformStepDTO[];

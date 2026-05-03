@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import type { Flow } from '@integrationbuilder/shared-dto';
+import type { Flow } from '@kineticflux/shared-dto';
 import { useEnableFlow } from '../useEnableFlow';
 
 const mockFlow: Flow = {

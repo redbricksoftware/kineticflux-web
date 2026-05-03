@@ -1,4 +1,4 @@
-import type { PermissionENUM } from '@integrationbuilder/shared-dto';
+import type { PermissionENUM } from '@kineticflux/shared-dto';
 import { mockMemberships } from './memberships';
 import { ROLE_PERMISSIONS } from './permissions';
 

@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react';
-import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
 
 interface Props {
   manifest: ComponentManifestDTO;
