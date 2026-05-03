@@ -29,8 +29,8 @@ export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, i
   const [summary, setSummary] = useState(row?.aiSummary ?? '');
   const [notes, setNotes] = useState(row?.aiSystemPromptNotes ?? '');
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSummary(row?.aiSummary ?? '');
     setNotes(row?.aiSystemPromptNotes ?? '');
   }, [row?.componentId]);

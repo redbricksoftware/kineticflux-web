@@ -11,7 +11,7 @@ const authState: {
   userPermissions: UserPermissionEntry[];
   hasPermission: (orgId: string | null, perm: PermissionENUM) => boolean;
 } = {
-  userPermissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.FLOW_CREATE] }],
+  userPermissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.FLOW_EDIT] }],
   hasPermission(_orgId, _perm) {
     return false;
   },
@@ -175,7 +175,7 @@ describe('TemplatesCatalogModal', () => {
     mockClientGet.mockResolvedValue({ data: mockTemplateDetail });
     mockSavedTemplates.length = 0;
     authState.userPermissions = [
-      { organizationId: 'org-1', permissions: [PermissionENUM.FLOW_CREATE] },
+      { organizationId: 'org-1', permissions: [PermissionENUM.FLOW_EDIT] },
     ];
   });
 

@@ -88,7 +88,7 @@ describe('TemplatesAdminPage', () => {
   it('edit dialog opens when Edit button is clicked', async () => {
     render(withQuery(<TemplatesAdminPage />));
     const editButtons = screen.getAllByRole('button', { name: /^edit$/i });
-    fireEvent.click(editButtons[0]);
+    fireEvent.click(editButtons[0]!);
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       expect(screen.getByLabelText(/^name$/i)).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('TemplatesAdminPage', () => {
 
     render(withQuery(<TemplatesAdminPage />));
     const deleteButtons = screen.getAllByRole('button', { name: /^delete$/i });
-    fireEvent.click(deleteButtons[0]);
+    fireEvent.click(deleteButtons[0]!);
 
     await waitFor(() => {
       expect(mockDeleteMutateAsync).toHaveBeenCalled();

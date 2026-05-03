@@ -27,7 +27,7 @@ describe('scanBlankableFields', () => {
       nodes: [n('1', 'C', { key: { _input_type: 'SecretStrInput', value: 'k' } })],
     });
     expect(out).toHaveLength(1);
-    expect(out[0].fieldName).toBe('key');
+    expect(out[0]!.fieldName).toBe('key');
   });
 
   it('flags TextFileSecretInput input type', () => {
@@ -49,7 +49,7 @@ describe('scanBlankableFields', () => {
       nodes: [n('1', 'C', { ref: { value: '__secretref_abcdef' } })],
     });
     expect(out).toHaveLength(1);
-    expect(out[0].fieldName).toBe('ref');
+    expect(out[0]!.fieldName).toBe('ref');
   });
 
   it('does NOT flag plain text fields', () => {
@@ -77,7 +77,7 @@ describe('scanBlankableFields', () => {
     const out = scanBlankableFields({
       nodes: [n('1', 'C', { secret_thing: { password: true, value: 'x' } })],
     });
-    expect(out[0].fieldDisplayName).toBe('secret_thing');
+    expect(out[0]!.fieldDisplayName).toBe('secret_thing');
   });
 
   it('does not throw on missing template / data shape', () => {

@@ -30,13 +30,13 @@ interface Props {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function RunButton({ flow, orgId, canExecute, dirty, onSave, onStarted }: Props): JSX.Element {
+export function RunButton({ flow, orgId, canExecute, dirty, onSave, onStarted }: Props) {
   const { runStatus } = useRunEventsContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // Compute disabled state + tooltip
-  const isInFlight = runStatus === 'running' || runStatus === 'queued';
+  const isInFlight = runStatus === 'running';
   const disabled =
     !flow.isActive ||
     !canExecute ||

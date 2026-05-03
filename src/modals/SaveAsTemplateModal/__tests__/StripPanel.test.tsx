@@ -162,7 +162,7 @@ describe('StripPanel', () => {
       // Click the checkbox for 'Alpha / API Key' (n1, api_key)
       const checkboxes = screen.getAllByRole('checkbox');
       // checkboxes should be in DOM order: n1/api_key, n1/secret, n2/token, n2/password, n3/cert
-      fireEvent.click(checkboxes[0]);
+      fireEvent.click(checkboxes[0]!);
       expect(onToggle).toHaveBeenCalledWith('n1', 'api_key');
     });
 
@@ -170,7 +170,7 @@ describe('StripPanel', () => {
       const onToggle = vi.fn();
       renderPanel({ onToggle });
       const checkboxes = screen.getAllByRole('checkbox');
-      fireEvent.click(checkboxes[2]);
+      fireEvent.click(checkboxes[2]!);
       expect(onToggle).toHaveBeenCalledTimes(1);
       expect(onToggle).toHaveBeenCalledWith('n2', 'token');
     });

@@ -15,7 +15,7 @@ interface Props {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function FlowRow({ row, canEdit }: Props): JSX.Element {
+export function FlowRow({ row, canEdit }: Props) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 

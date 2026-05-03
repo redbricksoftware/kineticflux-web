@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
-import type { ReactNode } from 'react';
 
 // ── Mock react-router navigate ────────────────────────────────────────────────
 
@@ -55,15 +54,6 @@ function renderDialog(
         <NewFlowDialog orgId={orgId} onClose={onClose} />
       </QueryClientProvider>
     </MemoryRouter>,
-  );
-}
-
-// Helper to wrap async children so they can receive arbitrary children
-function Wrapper({ children }: { children: ReactNode }) {
-  return (
-    <MemoryRouter>
-      <QueryClientProvider client={makeQC()}>{children}</QueryClientProvider>
-    </MemoryRouter>
   );
 }
 

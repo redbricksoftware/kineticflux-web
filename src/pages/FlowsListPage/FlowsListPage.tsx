@@ -8,7 +8,7 @@ import { FlowRow } from './FlowRow';
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function FlowsListPage(): JSX.Element {
+export function FlowsListPage() {
   const orgId = useAuthStore(
     (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
   );

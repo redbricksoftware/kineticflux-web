@@ -232,7 +232,7 @@ describe('SaveAsTemplateModal', () => {
     });
 
     expect(mockCreateMutate).toHaveBeenCalledTimes(1);
-    const callArg = mockCreateMutate.mock.calls[0][0] as {
+    const callArg = mockCreateMutate.mock.calls[0]![0] as {
       orgId: string | undefined;
       body: { name: string; scope: string; categoryIds: string[]; blankedFields: { nodeId: string; fieldName: string }[] };
     };
@@ -313,7 +313,7 @@ describe('SaveAsTemplateModal', () => {
     });
 
     expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
-    const updateArg = mockUpdateMutate.mock.calls[0][0] as { templateId: string };
+    const updateArg = mockUpdateMutate.mock.calls[0]![0] as { templateId: string };
     expect(updateArg.templateId).toBe('t-conflict');
   });
 

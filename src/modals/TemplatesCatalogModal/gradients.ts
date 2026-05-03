@@ -17,9 +17,11 @@ export const GRADIENTS: readonly string[] = [
   'bg-gradient-to-br from-orange-400 to-rose-500',
 ];
 
+const FALLBACK_GRADIENT = GRADIENTS[0] as string;
+
 /** Resolve a gradient index string (e.g. "2") to a Tailwind class string. */
 export function resolveGradient(index: string | null | undefined): string {
-  if (index == null) return GRADIENTS[0];
+  if (index == null) return FALLBACK_GRADIENT;
   const i = parseInt(index, 10);
-  return GRADIENTS[Number.isNaN(i) ? 0 : i % GRADIENTS.length];
+  return GRADIENTS[Number.isNaN(i) ? 0 : i % GRADIENTS.length] ?? FALLBACK_GRADIENT;
 }

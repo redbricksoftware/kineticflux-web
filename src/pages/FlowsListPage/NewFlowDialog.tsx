@@ -35,7 +35,7 @@ function extractErrorMessage(err: unknown): string {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function NewFlowDialog({ orgId, onClose }: Props): JSX.Element {
+export function NewFlowDialog({ orgId, onClose }: Props) {
   const navigate = useNavigate();
   const mutation = useCreateFlow(orgId);
 
