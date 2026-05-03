@@ -1,0 +1,27 @@
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { useAuthStore } from '@/auth/authStore';
+import { getComponents } from '@/api/components';
+
+export const componentsQueryKey = (orgId: string) => ['components', orgId] as const;
+
+export function useComponentManifests(orgId: string) {
+  return useQuery({
+    queryKey: componentsQueryKey(orgId),
+    queryFn: () => getComponents(orgId),
+    enabled: Boolean(orgId),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+  });
+}
+
+export function useManifest(componentId: string): ComponentManifestDTO | undefined {
+  const orgId = useAuthStore(
+    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
+  );
+  const { data } = useComponentManifests(orgId);
+  return useMemo(() => data?.find((m) => m.componentId === componentId), [data, componentId]);
+}

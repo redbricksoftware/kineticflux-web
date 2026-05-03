@@ -1,0 +1,49 @@
+import { describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@integrationbuilder/shared-dto';
+import { useComponentManifests, useManifest } from './useComponentManifests';
+
+const fixture: ComponentManifestDTO[] = [
+  {
+    componentId: 'adp.adp_auth', vendor: 'adp', name: 'adp_auth',
+    displayName: 'ADP Auth', description: 'd', icon: 'plug',
+    category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION,
+    version: 1, inputs: [], outputs: [],
+  },
+];
+
+vi.mock('@/api/components', () => ({
+  getComponents: vi.fn(async () => fixture),
+}));
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: { userPermissions: { organizationId: string | null }[] }) => T) =>
+    sel({ userPermissions: [{ organizationId: 'org-1' }] }),
+}));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+}
+
+describe('useComponentManifests', () => {
+  it('fetches and caches the manifests array', async () => {
+    const { result } = renderHook(() => useComponentManifests('org-1'), { wrapper });
+    await waitFor(() => expect(result.current.data).toEqual(fixture));
+  });
+});
+
+describe('useManifest', () => {
+  it('returns the manifest by componentId', async () => {
+    const { result } = renderHook(() => useManifest('adp.adp_auth'), { wrapper });
+    await waitFor(() => expect(result.current?.componentId).toBe('adp.adp_auth'));
+  });
+
+  it('returns undefined for unknown id', async () => {
+    const { result } = renderHook(() => useManifest('nope'), { wrapper });
+    await waitFor(() => expect(result.current).toBeUndefined());
+  });
+});
