@@ -1,0 +1,70 @@
+import yaml from 'js-yaml';
+import type { SchemaTreeDTO } from '@integrationbuilder/shared-dto';
+
+export interface ParsedOpenApi {
+  endpoints: Array<{ path: string; method: string; statuses: string[] }>;
+  /** Lookup of (path, method, status) -> SchemaTreeDTO. */
+  schemas: Map<string, SchemaTreeDTO>;
+  /** The raw spec for re-display / re-parse. */
+  raw: unknown;
+}
+
+export function parseOpenApi(text: string): ParsedOpenApi {
+  let doc: any;
+  try { doc = JSON.parse(text); } catch { doc = yaml.load(text); }
+  if (!doc || typeof doc !== 'object') throw new Error('Empty or invalid OpenAPI document');
+  const components = doc.components?.schemas ?? {};
+
+  const endpoints: ParsedOpenApi['endpoints'] = [];
+  const schemas = new Map<string, SchemaTreeDTO>();
+
+  for (const [path, ops] of Object.entries(doc.paths ?? {})) {
+    if (!ops || typeof ops !== 'object') continue;
+    for (const [method, op] of Object.entries(ops as Record<string, any>)) {
+      if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue;
+      const responses = (op as any).responses ?? {};
+      const statuses: string[] = [];
+      for (const [status, body] of Object.entries(responses as Record<string, any>)) {
+        const schema = (body as any).content?.['application/json']?.schema;
+        if (!schema) continue;
+        const tree = schemaToTree(schema, components);
+        if (tree) {
+          schemas.set(`${path}|${method.toUpperCase()}|${status}`, tree);
+          statuses.push(status);
+        }
+      }
+      if (statuses.length > 0) endpoints.push({ path, method: method.toUpperCase(), statuses });
+    }
+  }
+  return { endpoints, schemas, raw: doc };
+}
+
+function schemaToTree(node: any, components: any, seen = new Set<string>()): SchemaTreeDTO | null {
+  if (!node) return null;
+  if (node.$ref) {
+    const ref = node.$ref as string;
+    if (seen.has(ref)) return { kind: 'object', optional: false, fields: {} };  // break cycles
+    const m = ref.match(/^#\/components\/schemas\/(.+)$/);
+    if (!m) return null;
+    seen.add(ref);
+    return schemaToTree(components[m[1]!], components, seen);
+  }
+  if (node.type === 'object' || node.properties) {
+    const fields: Record<string, SchemaTreeDTO> = {};
+    const required = new Set<string>(node.required ?? []);
+    for (const [k, v] of Object.entries(node.properties ?? {})) {
+      const t = schemaToTree(v, components, seen);
+      if (t) fields[k] = { ...t, optional: !required.has(k) };
+    }
+    return { kind: 'object', optional: false, fields };
+  }
+  if (node.type === 'array') {
+    const el = schemaToTree(node.items ?? {}, components, seen) ?? { kind: 'scalar', scalarType: 'null', optional: true };
+    return { kind: 'array', optional: false, element: el };
+  }
+  if (node.type === 'string' || node.type === 'number' || node.type === 'integer' || node.type === 'boolean') {
+    const scalarType = node.type === 'integer' ? 'number' : node.type;
+    return { kind: 'scalar', scalarType, optional: false };
+  }
+  return null;
+}

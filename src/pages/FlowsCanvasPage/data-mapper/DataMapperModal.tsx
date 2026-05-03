@@ -8,6 +8,7 @@ import { PreviewPane } from './panes/PreviewPane';
 import { MappingCanvas } from './canvas/MappingCanvas';
 import { ModalToolbar } from './ModalToolbar';
 import { PasteSampleDialog } from './schema/PasteSampleDialog';
+import { SwaggerImportDialog } from './schema/SwaggerImportDialog';
 import { TransformEditor } from './transforms/TransformEditor';
 import { previewMapping } from './runtimePreview';
 
@@ -38,6 +39,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
   const targetPaneRef = useRef<HTMLDivElement>(null);
   const [recordIndex, setRecordIndex] = useState(0);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [swaggerOpen, setSwaggerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [editingMappingId, setEditingMappingId] = useState<string | null>(null);
 
@@ -163,6 +165,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
                 source={cfg.draft.source}
                 recordIndex={recordIndex}
                 onOpenPasteSample={() => setPasteOpen(true)}
+                onOpenSwagger={() => setSwaggerOpen(true)}
               />
             </div>
             {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}
@@ -196,6 +199,12 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
           <PasteSampleDialog
             open={pasteOpen}
             onOpenChange={setPasteOpen}
+            onAccept={cfg.setSource}
+          />
+
+          <SwaggerImportDialog
+            open={swaggerOpen}
+            onOpenChange={setSwaggerOpen}
             onAccept={cfg.setSource}
           />
 

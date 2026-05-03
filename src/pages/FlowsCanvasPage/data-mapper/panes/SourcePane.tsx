@@ -7,9 +7,10 @@ interface Props {
   source: SchemaConfigDTO;
   recordIndex: number;
   onOpenPasteSample: () => void;
+  onOpenSwagger: () => void;
 }
 
-export function SourcePane({ source, recordIndex, onOpenPasteSample }: Props) {
+export function SourcePane({ source, recordIndex, onOpenPasteSample, onOpenSwagger }: Props) {
   const sampleData = source.kind === 'sample' ? source.data : undefined;
   const currentRecord =
     Array.isArray(sampleData) ? (sampleData[recordIndex] ?? null) : sampleData ?? null;
@@ -29,14 +30,24 @@ export function SourcePane({ source, recordIndex, onOpenPasteSample }: Props) {
             className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-zinc-900 data-[state=active]:text-white text-zinc-500"
           >Sample</Tabs.Trigger>
         </Tabs.List>
-        <button
-          type="button"
-          onClick={onOpenPasteSample}
-          className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
-          data-testid="source-paste-sample"
-        >
-          Paste sample…
-        </button>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={onOpenPasteSample}
+            className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
+            data-testid="source-paste-sample"
+          >
+            Paste sample…
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSwagger}
+            className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
+            data-testid="source-import-swagger"
+          >
+            Import OpenAPI…
+          </button>
+        </div>
       </div>
       <div className="text-[10px] text-zinc-500 px-2.5 py-1 bg-zinc-50 border-b border-zinc-100">
         {fieldCount} field{fieldCount === 1 ? '' : 's'} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
