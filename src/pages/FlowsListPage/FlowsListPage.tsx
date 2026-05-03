@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { PermissionENUM } from '@integrationbuilder/shared-dto';
 import { useAuthStore } from '@/auth/authStore';
 import { useListFlows } from '@/api/flows/useListFlows';
+import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';
 import { useFlowFilters } from './useFlowFilters';
 import { FlowRow } from './FlowRow';
-import { NewFlowDialog } from './NewFlowDialog';
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -19,7 +19,7 @@ export function FlowsListPage(): JSX.Element {
   const { data, isLoading, error } = useListFlows(orgId);
   const { search, setSearch, showDisabled, setShowDisabled, filtered } = useFlowFilters(data);
 
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -29,7 +29,7 @@ export function FlowsListPage(): JSX.Element {
         {canEdit && (
           <button
             type="button"
-            onClick={() => setDialogOpen(true)}
+            onClick={() => setCatalogOpen(true)}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             + New Flow
@@ -85,10 +85,11 @@ export function FlowsListPage(): JSX.Element {
         </div>
       )}
 
-      {/* New Flow dialog */}
-      {dialogOpen && (
-        <NewFlowDialog orgId={orgId} onClose={() => setDialogOpen(false)} />
-      )}
+      {/* Catalog modal: blank flow OR clone-from-template */}
+      <TemplatesCatalogModal
+        open={catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+      />
     </div>
   );
 }
