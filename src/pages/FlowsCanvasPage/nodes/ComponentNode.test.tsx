@@ -57,12 +57,11 @@ const baseProps = {
 } as const;
 
 describe('ComponentNode', () => {
-  it('renders header, summary, footer buttons', () => {
+  it('renders header and summary', () => {
     render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
     expect(screen.getByText('ADP Auth')).toBeInTheDocument();
     expect(screen.getByText(/connector · v1/)).toBeInTheDocument();
     expect(screen.getByText(/2 inputs/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /run component/i })).toBeInTheDocument();
   });
 
   it('renders one HANDLE input handle and one output handle', () => {

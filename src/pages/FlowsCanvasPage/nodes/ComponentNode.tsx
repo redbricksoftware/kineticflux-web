@@ -1,7 +1,7 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow } from '@xyflow/react';
 import { useCallback, useMemo } from 'react';
-import { Play, Settings, Plug } from 'lucide-react';
+import { Settings, Plug } from 'lucide-react';
 import {
   InputTypeENUM,
   type ComponentNodeData,
@@ -13,8 +13,6 @@ import { NodeInputForm } from './NodeInputForm';
 import { emitAdvancedClick } from './advancedPanelBus';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
-
-const noop = () => {};
 
 const STATUS_BORDER: Record<VertexStatus, string> = {
   pending: 'border-zinc-300',
@@ -115,16 +113,8 @@ export function ComponentNode({
         <span>{manifest.inputs.length} inputs{summaryAdvanced}</span>
         <span>→ {manifest.outputs.map((o) => o.name).join(', ') || '—'}</span>
       </div>
-      <footer className="px-2 py-1.5 bg-zinc-50 flex gap-1.5">
-        <button
-          type="button"
-          onClick={noop}
-          aria-label="Run component"
-          className="flex-1 inline-flex items-center justify-center gap-1 rounded border border-zinc-300 bg-white px-2 py-1 text-[11px]"
-        >
-          <Play size={11} /> Run
-        </button>
-        {advancedCount > 0 && (
+      {advancedCount > 0 && (
+        <footer className="px-2 py-1.5 bg-zinc-50 flex gap-1.5">
           <button
             type="button"
             onClick={() => emitAdvancedClick(id)}
@@ -133,8 +123,8 @@ export function ComponentNode({
           >
             <Settings size={11} /> Advanced
           </button>
-        )}
-      </footer>
+        </footer>
+      )}
 
       {handleInputs.map((i) => (
         <Handle
