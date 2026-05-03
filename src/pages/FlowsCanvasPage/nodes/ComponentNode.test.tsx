@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -20,9 +20,22 @@ const fakeManifest: ComponentManifestDTO = {
   outputs: [{ type: 'HANDLE', name: 'connection', displayName: 'Conn', handleType: 'ADPConnection' }],
 };
 
+const fakeManifestWithAdvanced: ComponentManifestDTO = {
+  ...fakeManifest,
+  componentId: 'adp.adp_auth_adv',
+  inputs: [
+    ...fakeManifest.inputs,
+    { type: InputTypeENUM.STRING, name: 'advanced_url', displayName: 'Advanced URL', advanced: true },
+  ],
+};
+
 vi.mock('../Palette/useComponentManifests', () => ({
-  useManifest: (id: string) => (id === 'adp.adp_auth' ? fakeManifest : undefined),
-  useComponentManifests: () => ({ data: [fakeManifest] }),
+  useManifest: (id: string) => {
+    if (id === 'adp.adp_auth') return fakeManifest;
+    if (id === 'adp.adp_auth_adv') return fakeManifestWithAdvanced;
+    return undefined;
+  },
+  useComponentManifests: () => ({ data: [fakeManifest, fakeManifestWithAdvanced] }),
 }));
 
 vi.mock('@/auth/authStore', () => ({
@@ -42,14 +55,12 @@ const baseProps = {
 } as const;
 
 describe('ComponentNode', () => {
-  it('renders header, description, summary, footer buttons', () => {
+  it('renders header, summary, footer buttons', () => {
     render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
     expect(screen.getByText('ADP Auth')).toBeInTheDocument();
     expect(screen.getByText(/connector · v1/)).toBeInTheDocument();
-    expect(screen.getByText('OAuth + mTLS')).toBeInTheDocument();
     expect(screen.getByText(/2 inputs/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /run component/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /view component details/i })).toBeInTheDocument();
   });
 
   it('renders one HANDLE input handle and one output handle', () => {
@@ -65,5 +76,25 @@ describe('ComponentNode', () => {
     render(<ComponentNode {...baseProps} data={{ componentId: 'nope.gone' }} />, { wrapper });
     expect(screen.getByText(/unknown component/i)).toBeInTheDocument();
     expect(screen.getByText('nope.gone')).toBeInTheDocument();
+  });
+
+  it('renders inline form rows for non-advanced non-HANDLE inputs', () => {
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
+    // Token URL is a non-advanced STRING input — should appear as a label in NodeInputForm
+    expect(screen.getByText('Token URL')).toBeInTheDocument();
+  });
+
+  it('Advanced button is hidden when there are 0 advanced inputs', () => {
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
+    expect(screen.queryByRole('button', { name: /advanced/i })).toBeNull();
+  });
+
+  it('Advanced button is present and clickable when manifest has advanced inputs', () => {
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth_adv' }} />, { wrapper });
+    const btn = screen.getByRole('button', { name: /advanced/i });
+    expect(btn).toBeInTheDocument();
+    // Clicking the button calls emitAdvancedClick — no assertion needed here since
+    // the bus is module-level and tested independently; just verify it doesn't throw.
+    fireEvent.click(btn);
   });
 });
