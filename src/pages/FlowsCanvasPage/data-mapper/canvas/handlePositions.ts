@@ -1,0 +1,41 @@
+export interface PipAnchor {
+  path: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * Find every [data-mapper-pip="true"] inside `paneEl`, returning their viewport
+ * positions translated into the canvas SVG's local coordinate space.
+ *
+ * - For `side === 'source'`, we look for right-side pips (data-side="right") and
+ *   anchor them at x=0 (left edge of the canvas, abutting the source pane).
+ * - For `side === 'target'`, we look for left-side pips (data-side="left") and
+ *   anchor them at x=canvasWidth (right edge of the canvas, abutting the target pane).
+ */
+export function collectPipAnchors(
+  paneEl: HTMLElement | null,
+  canvasEl: SVGSVGElement | null,
+  side: 'source' | 'target',
+): PipAnchor[] {
+  if (!paneEl || !canvasEl) return [];
+  const canvasRect = canvasEl.getBoundingClientRect();
+  const out: PipAnchor[] = [];
+  const dataSide = side === 'source' ? 'right' : 'left';
+  paneEl.querySelectorAll<HTMLElement>(
+    `[data-mapper-pip="true"][data-side="${dataSide}"]`,
+  ).forEach((el) => {
+    const r = el.getBoundingClientRect();
+    out.push({
+      path: el.dataset['fieldPath']!,
+      x: side === 'source' ? 0 : canvasRect.width,
+      y: r.top + r.height / 2 - canvasRect.top,
+    });
+  });
+  return out;
+}
+
+export function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
+  const mid = (x1 + x2) / 2;
+  return `M ${x1} ${y1} C ${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
+}
