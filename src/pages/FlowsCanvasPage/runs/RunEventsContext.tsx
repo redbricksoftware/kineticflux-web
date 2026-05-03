@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- context + hook co-locate per React context pattern */
 import { createContext, useContext, type ReactNode } from 'react';
 import { useRunEvents, type RunEventsState } from './useRunEvents';
 

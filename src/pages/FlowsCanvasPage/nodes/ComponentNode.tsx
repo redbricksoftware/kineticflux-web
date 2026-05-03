@@ -11,8 +11,20 @@ import { useAuthStore } from '@/auth/authStore';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { emitAdvancedClick } from './advancedPanelBus';
+import { useRunEventsContext } from '../runs/RunEventsContext';
+import type { VertexStatus } from '../runs/runStatus';
 
 const noop = () => {};
+
+const STATUS_BORDER: Record<VertexStatus, string> = {
+  pending: 'border-zinc-300',
+  building: 'border-yellow-500',
+  built: 'border-green-500',
+  failed: 'border-red-500',
+  'failed-handled': 'border-orange-500',
+  cancelled: 'border-red-900',
+  skipped: 'border-zinc-400',
+};
 
 function UnknownNodeFallback({ id }: { id: string }) {
   return (
@@ -39,6 +51,8 @@ export function ComponentNode({
   const organizationId = useAuthStore(
     (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
   );
+  const { vertexStatus } = useRunEventsContext();
+  const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
 
   const setInputValue = useCallback(
     (inputName: string, value: unknown) => {
@@ -71,10 +85,11 @@ export function ComponentNode({
 
   return (
     <div
-      data-status="idle"
+      data-status={status}
       className={[
         'rounded-md border-2 bg-white shadow-sm overflow-hidden w-72',
-        selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-zinc-300',
+        STATUS_BORDER[status],
+        selected ? 'ring-2 ring-indigo-200' : '',
       ].join(' ')}
     >
       <header className="flex items-center gap-2 px-2.5 py-2 bg-gradient-to-r from-blue-100 to-white border-b border-zinc-200">

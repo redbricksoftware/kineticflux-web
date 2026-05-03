@@ -8,6 +8,8 @@ import {
 } from '@integrationbuilder/shared-dto';
 import type { ComponentManifestDTO } from '@integrationbuilder/shared-dto';
 import { ComponentNode } from './ComponentNode';
+import { RunEventsContext } from '../runs/RunEventsContext';
+import type { RunEventsState } from '../runs/useRunEvents';
 
 const fakeManifest: ComponentManifestDTO = {
   componentId: 'adp.adp_auth', vendor: 'adp', name: 'adp_auth',
@@ -96,5 +98,64 @@ describe('ComponentNode', () => {
     // Clicking the button calls emitAdvancedClick — no assertion needed here since
     // the bus is module-level and tested independently; just verify it doesn't throw.
     fireEvent.click(btn);
+  });
+
+  it('reflects vertex status from RunEventsContext via data-status', () => {
+    const state: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['n1', 'building']]),
+      lastEventId: null,
+    };
+    const { container } = render(
+      <RunEventsContext.Provider value={state}>
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />
+      </RunEventsContext.Provider>,
+      { wrapper },
+    );
+    const card = container.querySelector('[data-status]');
+    expect(card?.getAttribute('data-status')).toBe('building');
+  });
+
+  it('uses border-yellow-500 class when building', () => {
+    const state: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['n1', 'building']]),
+      lastEventId: null,
+    };
+    const { container } = render(
+      <RunEventsContext.Provider value={state}>
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />
+      </RunEventsContext.Provider>,
+      { wrapper },
+    );
+    const card = container.querySelector('[data-status="building"]');
+    expect(card?.className).toContain('border-yellow-500');
+  });
+
+  it('defaults to pending status when vertex not in context map', () => {
+    const state: RunEventsState = {
+      runStatus: 'idle',
+      vertexStatus: new Map(),
+      lastEventId: null,
+    };
+    const { container } = render(
+      <RunEventsContext.Provider value={state}>
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />
+      </RunEventsContext.Provider>,
+      { wrapper },
+    );
+    const card = container.querySelector('[data-status]');
+    expect(card?.getAttribute('data-status')).toBe('pending');
+  });
+
+  it('uses ring-2 ring-indigo-200 for selection, not border-indigo-500', () => {
+    const { container } = render(
+      <ComponentNode {...baseProps} selected={true} data={{ componentId: 'adp.adp_auth' }} />,
+      { wrapper },
+    );
+    const card = container.querySelector('[data-status]');
+    expect(card?.className).toContain('ring-2');
+    expect(card?.className).toContain('ring-indigo-200');
+    expect(card?.className).not.toContain('border-indigo-500');
   });
 });

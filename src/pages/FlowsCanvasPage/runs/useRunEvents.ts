@@ -36,6 +36,7 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
     if (!flowRunId) {
       esRef.current?.close();
       esRef.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState({ runStatus: 'idle', vertexStatus: new Map(), lastEventId: null });
       return;
     }
