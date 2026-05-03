@@ -47,4 +47,60 @@ describe('TargetSchemaEditor', () => {
     />);
     expect(screen.getByText(/must be an object in Phase 1/)).toBeInTheDocument();
   });
+
+  it('renames a field and parent re-renders show new name', () => {
+    let schema: SchemaTreeDTO = {
+      kind: 'object', optional: false,
+      fields: {
+        Name: { kind: 'scalar', scalarType: 'string', optional: false },
+      },
+    };
+    const onChange = vi.fn((next: SchemaTreeDTO) => { schema = next; });
+    const { rerender } = render(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'FirstName' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fields: expect.objectContaining({ FirstName: expect.anything() }),
+      }),
+    );
+    rerender(<TargetSchemaEditor schema={schema} onChange={onChange} />);
+    expect((screen.getByTestId('field-name-FirstName') as HTMLInputElement).value).toBe('FirstName');
+  });
+
+  it('rejects rename to empty string and resets input', () => {
+    const onChange = vi.fn();
+    render(<TargetSchemaEditor schema={baseSchema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '   ' } });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe('Name');
+  });
+
+  it('rejects rename collision and resets input', () => {
+    const onChange = vi.fn();
+    const collidingSchema: SchemaTreeDTO = {
+      kind: 'object', optional: false,
+      fields: {
+        Name: { kind: 'scalar', scalarType: 'string', optional: false },
+        Email: { kind: 'scalar', scalarType: 'string', optional: false },
+      },
+    };
+    render(<TargetSchemaEditor schema={collidingSchema} onChange={onChange} />);
+    const input = screen.getByTestId('field-name-Name') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Email' } });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe('Name');
+  });
+
+  it('renders a left-side pip per field for canvas drag-to-target', () => {
+    render(<TargetSchemaEditor schema={baseSchema} onChange={vi.fn()} />);
+    const pip = document.querySelector('[data-mapper-pip="true"]');
+    expect(pip).not.toBeNull();
+    expect(pip!.getAttribute('data-side')).toBe('left');
+    expect(pip!.getAttribute('data-field-path')).toBe('$.Name');
+  });
 });

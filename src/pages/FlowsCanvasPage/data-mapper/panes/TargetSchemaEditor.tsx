@@ -25,11 +25,15 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
     });
   };
 
-  const renameField = (oldName: string, newName: string) => {
-    if (newName === oldName || fields[newName]) return;
+  const renameField = (oldName: string, newName: string, inputEl: HTMLInputElement) => {
+    const trimmed = newName.trim();
+    if (trimmed === oldName || !trimmed || fields[trimmed]) {
+      inputEl.value = oldName;
+      return;
+    }
     const next: Record<string, SchemaTreeDTO> = {};
     for (const [k, v] of Object.entries(fields)) {
-      next[k === oldName ? newName : k] = v;
+      next[k === oldName ? trimmed : k] = v;
     }
     onChange({ ...schema, fields: next });
   };
@@ -55,9 +59,11 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
     <div className="flex flex-col">
       {Object.entries(fields).map(([name, field]) => (
         <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-zinc-50">
+          {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
+          <Pip side="left" path={`$.${name}`} />
           <input
             defaultValue={name}
-            onBlur={(e) => renameField(name, e.target.value)}
+            onBlur={(e) => renameField(name, e.target.value, e.target)}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
             className="flex-1 px-1 py-0.5 border-b border-transparent hover:border-zinc-300 focus:border-indigo-400 outline-none"
             data-testid={`field-name-${name}`}
@@ -97,5 +103,19 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
         <Plus size={12} /> Add field
       </button>
     </div>
+  );
+}
+
+function Pip({ side, path }: { side: 'left' | 'right'; path: string }) {
+  return (
+    <div
+      data-mapper-pip="true"
+      data-field-path={path}
+      data-side={side}
+      className={[
+        'w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_0_1px_#3b82f6]',
+        side === 'right' ? 'ml-auto' : '',
+      ].join(' ')}
+    />
   );
 }
