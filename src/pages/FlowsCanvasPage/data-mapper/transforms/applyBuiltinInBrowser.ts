@@ -48,7 +48,7 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
       if (typeof replacement !== 'string') throw new Error('REGEX_REPLACE requires args.replacement: string');
       let re: RegExp;
       try { re = new RegExp(pattern, typeof flags === 'string' ? flags : ''); }
-      catch (err) { throw new Error(`REGEX_REPLACE: invalid pattern '${pattern}': ${(err as Error).message}`); }
+      catch (err) { throw new Error(`REGEX_REPLACE: invalid pattern '${pattern}': ${(err as Error).message}`, { cause: err }); }
       return (value ?? '').toString().replace(re, replacement);
     }
     default: { const _ex: never = op; throw new Error(`unhandled op ${_ex}`); }

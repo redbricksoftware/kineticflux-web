@@ -22,7 +22,7 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
     catch (e) { setError((e as Error).message); }
   };
 
-  const endpoints = parsed?.endpoints ?? [];
+  const endpoints = useMemo(() => parsed?.endpoints ?? [], [parsed]);
   const selected = useMemo(
     () => endpoints.find(e => `${e.path}|${e.method}` === endpointKey) ?? null,
     [endpoints, endpointKey],

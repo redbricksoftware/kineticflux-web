@@ -1,3 +1,8 @@
+// OpenAPI 3.0 specs are inherently dynamic JSON; using `any` is the pragmatic
+// choice here. We narrow at the boundaries (return type is the typed
+// SchemaTreeDTO).
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import yaml from 'js-yaml';
 import type { SchemaTreeDTO } from '@integrationbuilder/shared-dto';
 
