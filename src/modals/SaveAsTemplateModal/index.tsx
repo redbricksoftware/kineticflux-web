@@ -41,20 +41,14 @@ export interface SaveAsTemplateModalProps {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function isPasswordField(info: BlankableFieldInfo, nodes: unknown[]): boolean {
-  const node = nodes.find((n: unknown) => {
-    if (!n || typeof n !== 'object') return false;
-    return (n as Record<string, unknown>).id === info.nodeId;
-  });
-  if (!node) return false;
-  const data = (node as Record<string, unknown>).data;
-  if (!data || typeof data !== 'object') return false;
-  const nodeInner = (data as Record<string, unknown>).node;
-  if (!nodeInner || typeof nodeInner !== 'object') return false;
-  const template = (nodeInner as Record<string, unknown>).template;
-  if (!template || typeof template !== 'object') return false;
-  const fcfg = (template as Record<string, unknown>)[info.fieldName];
-  return !!fcfg && typeof fcfg === 'object' && (fcfg as Record<string, unknown>).password === true;
+function buildNodesById(nodes: unknown[]): Map<string, Record<string, unknown>> {
+  const map = new Map<string, Record<string, unknown>>();
+  for (const n of nodes) {
+    if (n && typeof n === 'object' && typeof (n as Record<string, unknown>).id === 'string') {
+      map.set((n as Record<string, unknown>).id as string, n as Record<string, unknown>);
+    }
+  }
+  return map;
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
@@ -66,7 +60,6 @@ export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModal
 
 function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalProps) {
   const pushAlert = useAlertStore((s) => s.push);
-  const userPermissions = useAuthStore((s) => s.userPermissions);
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
   // ── Eligibility ────────────────────────────────────────────────────────────
@@ -78,24 +71,12 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
     !!flow.organizationId &&
     hasPermission(flow.organizationId, PermissionENUM.TEMPLATE_CREATE_ORG);
 
-  // Also check if user has org permission globally (any entry with TEMPLATE_CREATE_ORG)
-  const canOrgGeneral = useMemo(
-    () =>
-      userPermissions.some(
-        (e) =>
-          e.organizationId !== null &&
-          e.permissions.includes(PermissionENUM.TEMPLATE_CREATE_ORG),
-      ),
-    [userPermissions],
-  );
-
-  const eligibleForBoth = canPlatform && (canOrg || canOrgGeneral);
+  const eligibleForBoth = canPlatform && canOrg;
 
   // Default scope: prefer ORG when the user can save there, else Platform
-  const defaultScope: TemplateScopeENUM =
-    canOrg || canOrgGeneral ? TemplateScopeENUM.ORG : TemplateScopeENUM.PLATFORM;
+  const defaultScope: TemplateScopeENUM = canOrg ? TemplateScopeENUM.ORG : TemplateScopeENUM.PLATFORM;
 
-  const noEligibleScope = !canPlatform && !canOrg && !canOrgGeneral;
+  const noEligibleScope = !canPlatform && !canOrg;
 
   // ── Form state ─────────────────────────────────────────────────────────────
 
@@ -124,20 +105,29 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
 
   // ── Scan blankable fields ──────────────────────────────────────────────────
 
-  const nodes = flow.data?.nodes ?? [];
+  const nodes = useMemo(() => flow.data?.nodes ?? [], [flow.data?.nodes]);
+
+  const nodesById = useMemo(() => buildNodesById(nodes as unknown[]), [nodes]);
+
   const scanResult = useMemo(
-    () =>
-      scanBlankableFields({
-        nodes: nodes as unknown[],
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(nodes)],
+    () => scanBlankableFields({ nodes: nodes as unknown[] }),
+    [nodes],
   );
 
   const isLocked = useCallback(
-    (info: BlankableFieldInfo) => isPasswordField(info, nodes as unknown[]),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [nodes],
+    (info: BlankableFieldInfo) => {
+      const node = nodesById.get(info.nodeId);
+      if (!node) return false;
+      const data = node.data;
+      if (!data || typeof data !== 'object') return false;
+      const nodeInner = (data as Record<string, unknown>).node;
+      if (!nodeInner || typeof nodeInner !== 'object') return false;
+      const template = (nodeInner as Record<string, unknown>).template;
+      if (!template || typeof template !== 'object') return false;
+      const fcfg = (template as Record<string, unknown>)[info.fieldName];
+      return !!fcfg && typeof fcfg === 'object' && (fcfg as Record<string, unknown>).password === true;
+    },
+    [nodesById],
   );
 
   function handleToggle(nodeId: string, fieldName: string) {
@@ -421,3 +411,5 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
     </>
   );
 }
+
+export default SaveAsTemplateModal;
