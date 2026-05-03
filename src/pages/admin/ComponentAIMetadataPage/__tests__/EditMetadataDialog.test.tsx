@@ -1,0 +1,82 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import {
+  ComponentAIMetadataSourceENUM,
+  type ComponentAIMetadataRowDTO,
+} from '@/api/component-ai-metadata/types';
+import { EditMetadataDialog } from '../EditMetadataDialog';
+
+function makeRow(overrides: Partial<ComponentAIMetadataRowDTO> = {}): ComponentAIMetadataRowDTO {
+  return {
+    componentId: 'test.demo',
+    displayName: 'Demo',
+    category: 'connector',
+    aiSummary: null,
+    aiSystemPromptNotes: null,
+    summarySource: ComponentAIMetadataSourceENUM.UNSET,
+    notesSource: ComponentAIMetadataSourceENUM.UNSET,
+    isOrphan: false,
+    ...overrides,
+  };
+}
+
+describe('EditMetadataDialog', () => {
+  it('shows manifest-default note for fields with source=MANIFEST', () => {
+    render(
+      <EditMetadataDialog
+        row={makeRow({ aiSummary: 'manifest summary', summarySource: ComponentAIMetadataSourceENUM.MANIFEST })}
+        onClose={() => {}}
+        onSave={async () => {}}
+        onDelete={async () => {}}
+      />,
+    );
+    expect(screen.getByText(/Showing manifest default/i)).toBeInTheDocument();
+  });
+
+  it('submit normalizes empty strings to null in payload', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <EditMetadataDialog
+        row={makeRow()}
+        onClose={() => {}}
+        onSave={onSave}
+        onDelete={async () => {}}
+      />,
+    );
+    const summary = screen.getByLabelText(/AI Summary/i);
+    fireEvent.change(summary, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save/i }));
+    await Promise.resolve();
+    expect(onSave).toHaveBeenCalledWith('test.demo', {
+      aiSummary: null,
+      aiSystemPromptNotes: null,
+    });
+  });
+
+  it('shows "Remove orphan" button when row.isOrphan and source=DB', () => {
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+    render(
+      <EditMetadataDialog
+        row={makeRow({ isOrphan: true, aiSummary: 'orphaned', summarySource: ComponentAIMetadataSourceENUM.DB })}
+        onClose={() => {}}
+        onSave={async () => {}}
+        onDelete={onDelete}
+      />,
+    );
+    const button = screen.getByRole('button', { name: /Remove orphan/i });
+    fireEvent.click(button);
+    expect(onDelete).toHaveBeenCalledWith('test.demo');
+  });
+
+  it('shows "Revert to default" button when not orphan and source=DB', () => {
+    render(
+      <EditMetadataDialog
+        row={makeRow({ aiSummary: 'admin set', summarySource: ComponentAIMetadataSourceENUM.DB })}
+        onClose={() => {}}
+        onSave={async () => {}}
+        onDelete={async () => {}}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Revert to default/i })).toBeInTheDocument();
+  });
+});
