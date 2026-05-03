@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
@@ -45,6 +45,35 @@ vi.mock('@/api/flows', () => ({
   patchFlow: vi.fn(),
 }));
 import { getFlow } from '@/api/flows';
+
+// ------------------------------------------------------------------
+// Mock @/api/runs — cancelRun
+// ------------------------------------------------------------------
+vi.mock('@/api/runs', () => ({
+  cancelRun: vi.fn().mockResolvedValue(undefined),
+}));
+import { cancelRun } from '@/api/runs';
+
+// ------------------------------------------------------------------
+// Mock ./runs/RunEventsContext — control runStatus for StopButton tests
+// ------------------------------------------------------------------
+let mockRunStatus: string = 'idle';
+vi.mock('./runs/RunEventsContext', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  return {
+    RunEventsProvider: ({ children }: { children: unknown }) => children,
+    useRunEventsContext: () => ({
+      runStatus: mockRunStatus,
+      vertexStatus: new Map(),
+      lastEventId: null,
+    }),
+    RunEventsContext: {
+      Provider: ({ children }: { children: unknown }) =>
+        React.createElement(React.Fragment, null, children),
+    },
+  };
+});
 
 // ------------------------------------------------------------------
 // Mock Palette to avoid nested API calls
@@ -237,5 +266,81 @@ describe('FlowsCanvasPage', () => {
     const closeBtn = screen.getByRole('button', { name: /close advanced panel/i });
     await act(async () => { closeBtn.click(); });
     await waitFor(() => expect(screen.queryByText('Adv URL')).not.toBeInTheDocument());
+  });
+
+  // ------------------------------------------------------------------
+  // Task 21: StopButton tests
+  // ------------------------------------------------------------------
+
+  it('stop button is hidden when runStatus is idle', async () => {
+    mockRunStatus = 'idle';
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    render(wrap(<FlowsCanvasPage />));
+    await waitFor(() => expect(getFlow).toHaveBeenCalled());
+    expect(screen.queryByTestId('stop-button')).toBeNull();
+  });
+
+  it('stop button is visible when runStatus is running (requires active run id)', async () => {
+    mockRunStatus = 'running';
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    // Pass ?run=fr-1 in the URL so activeFlowRunId is set
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+          <Routes>
+            <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // Wait for the canvas to render (react-flow div appears when loading resolves)
+    await screen.findByTestId('react-flow');
+    expect(screen.getByTestId('stop-button')).toBeInTheDocument();
+  });
+
+  it('stop button click calls cancelRun with orgId and activeFlowRunId', async () => {
+    mockRunStatus = 'running';
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/flows/f?run=fr-42']}>
+          <Routes>
+            <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('react-flow');
+    const stopBtn = screen.getByTestId('stop-button');
+    await act(async () => { fireEvent.click(stopBtn); });
+    expect(cancelRun).toHaveBeenCalledWith('o', 'fr-42');
+  });
+
+  it('AdvancedPanel still works alongside StopButton (panel test)', async () => {
+    mockRunStatus = 'running';
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+          <Routes>
+            <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('save-button');
+    // stop button also present
+    expect(screen.getByTestId('stop-button')).toBeInTheDocument();
+    // advanced panel can still be opened
+    const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
+    await act(async () => { emitAdvancedClick('n1'); });
+    await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
   });
 });

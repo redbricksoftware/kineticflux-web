@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
@@ -18,6 +18,8 @@ import { setAdvancedClickListener } from './nodes/advancedPanelBus';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
+import { RunEventsProvider } from './runs/RunEventsContext';
+import { StopButton } from './StopButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -28,6 +30,11 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
+
+  // Spec B foundation: reads activeFlowRunId from ?run=<id> query param.
+  // TODO(Spec B-integration): wire to Run button POST /flows/:id/runs response.
+  const [searchParams] = useSearchParams();
+  const activeFlowRunId = searchParams.get('run');
 
   const { data: flow, isLoading, error } = useFlow(organizationId, flowId);
   const patch = usePatchFlow(organizationId, flowId);
@@ -132,61 +139,64 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   return (
     <div className="h-full w-full flex">
       <Palette />
-      <div
-        className="flex-1 relative"
-        data-testid="flow-canvas-drop"
-        onDragOver={canEdit ? onDragOver : undefined}
-        onDrop={canEdit ? onDrop : undefined}
-      >
-        <ReactFlow
-          nodeTypes={nodeTypes}
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={canEdit ? onNodesChange : undefined}
-          onEdgesChange={canEdit ? onEdgesChange : undefined}
-          onConnect={canEdit ? onConnect : undefined}
-          isValidConnection={canEdit ? isValidConnection : undefined}
-          onInit={setRfInstance}
-          fitView
+      <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
+        <div
+          className="flex-1 relative"
+          data-testid="flow-canvas-drop"
+          onDragOver={canEdit ? onDragOver : undefined}
+          onDrop={canEdit ? onDrop : undefined}
         >
-          <Background />
-          <Controls />
-          <MiniMap />
-        </ReactFlow>
-        {canEdit && (
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!dirty || patch.isPending}
-              data-testid="save-button"
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
-            >
-              {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
-            </button>
-            {errorMsg && (
-              <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
-            )}
-          </div>
+          <ReactFlow
+            nodeTypes={nodeTypes}
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={canEdit ? onNodesChange : undefined}
+            onEdgesChange={canEdit ? onEdgesChange : undefined}
+            onConnect={canEdit ? onConnect : undefined}
+            isValidConnection={canEdit ? isValidConnection : undefined}
+            onInit={setRfInstance}
+            fitView
+          >
+            <Background />
+            <Controls />
+            <MiniMap />
+          </ReactFlow>
+          {canEdit && (
+            <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={!dirty || patch.isPending}
+                data-testid="save-button"
+                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              >
+                {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+              </button>
+              {errorMsg && (
+                <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
+              )}
+            </div>
+          )}
+          <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
+        </div>
+        {openPanelNode && openPanelManifest && (
+          <AdvancedPanel
+            manifest={openPanelManifest}
+            data={(openPanelNode.data as Record<string, unknown>) ?? {}}
+            organizationId={organizationId}
+            onClose={() => setOpenPanelNodeId(null)}
+            onChange={(inputName, value) => {
+              setNodes((nds) =>
+                nds.map((n) =>
+                  n.id === openPanelNode.id
+                    ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
+                    : n,
+                ),
+              );
+            }}
+          />
         )}
-      </div>
-      {openPanelNode && openPanelManifest && (
-        <AdvancedPanel
-          manifest={openPanelManifest}
-          data={(openPanelNode.data as Record<string, unknown>) ?? {}}
-          organizationId={organizationId}
-          onClose={() => setOpenPanelNodeId(null)}
-          onChange={(inputName, value) => {
-            setNodes((nds) =>
-              nds.map((n) =>
-                n.id === openPanelNode.id
-                  ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
-                  : n,
-              ),
-            );
-          }}
-        />
-      )}
+      </RunEventsProvider>
     </div>
   );
 }
