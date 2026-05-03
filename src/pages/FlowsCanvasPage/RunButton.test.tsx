@@ -1,0 +1,186 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RunButton } from './RunButton';
+import { RunEventsContext } from './runs/RunEventsContext';
+import type { RunStatus } from './runs/runStatus';
+
+// ------------------------------------------------------------------
+// Mock @/api/client — intercept POST requests in tests
+// ------------------------------------------------------------------
+vi.mock('@/api/client', () => {
+  const postMock = vi.fn();
+  return {
+    client: { post: postMock },
+    __postMock: postMock,
+  };
+});
+
+import * as clientModule from '@/api/client';
+const postMock = (clientModule as unknown as { __postMock: ReturnType<typeof vi.fn> }).__postMock;
+
+// ------------------------------------------------------------------
+// Helpers
+// ------------------------------------------------------------------
+
+function makeRunStatus(runStatus: RunStatus) {
+  return {
+    runStatus,
+    vertexStatus: new Map<string, import('./runs/runStatus').VertexStatus>(),
+    lastEventId: null,
+  };
+}
+
+const defaultFlow = { flowId: 'flow-1', isActive: true };
+const defaultOrgId = 'org-1';
+
+function wrap(ui: React.ReactNode, runStatus: RunStatus = 'idle') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return (
+    <QueryClientProvider client={qc}>
+      <RunEventsContext.Provider value={makeRunStatus(runStatus)}>
+        {ui}
+      </RunEventsContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+// ------------------------------------------------------------------
+// Tests
+// ------------------------------------------------------------------
+
+describe('RunButton', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('click POSTs and calls onStarted with returned flowRunId', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-abc' } });
+    const onStarted = vi.fn();
+
+    render(wrap(
+      <RunButton
+        flow={defaultFlow}
+        orgId={defaultOrgId}
+        canExecute={true}
+        dirty={false}
+        onStarted={onStarted}
+      />,
+      'idle',
+    ));
+
+    const btn = screen.getByTestId('run-button');
+    expect(btn).not.toBeDisabled();
+
+    await act(async () => { btn.click(); });
+
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-abc'));
+    expect(postMock).toHaveBeenCalledWith(
+      `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
+      { inputs: {} },
+    );
+  });
+
+  it('is disabled when flow.isActive is false', () => {
+    render(wrap(
+      <RunButton
+        flow={{ ...defaultFlow, isActive: false }}
+        orgId={defaultOrgId}
+        canExecute={true}
+        dirty={false}
+        onStarted={vi.fn()}
+      />,
+    ));
+
+    const btn = screen.getByTestId('run-button');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'Flow is disabled — enable it to run.');
+  });
+
+  it('is disabled when run is already in flight', () => {
+    render(wrap(
+      <RunButton
+        flow={defaultFlow}
+        orgId={defaultOrgId}
+        canExecute={true}
+        dirty={false}
+        onStarted={vi.fn()}
+      />,
+      'running',
+    ));
+
+    const btn = screen.getByTestId('run-button');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'A run is already in flight.');
+  });
+
+  it('is disabled when canExecute is false', () => {
+    render(wrap(
+      <RunButton
+        flow={defaultFlow}
+        orgId={defaultOrgId}
+        canExecute={false}
+        dirty={false}
+        onStarted={vi.fn()}
+      />,
+    ));
+
+    const btn = screen.getByTestId('run-button');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', 'You do not have permission to run flows.');
+  });
+
+  it('dirty=true opens confirm dialog with "unsaved changes" text', async () => {
+    render(wrap(
+      <RunButton
+        flow={defaultFlow}
+        orgId={defaultOrgId}
+        canExecute={true}
+        dirty={true}
+        onStarted={vi.fn()}
+      />,
+    ));
+
+    const btn = screen.getByTestId('run-button');
+    await act(async () => { btn.click(); });
+
+    // The dialog element carries aria-label="Save before running"; accessible name
+    // from aria-labelledby (the DialogTitle) takes priority in the DOM name
+    // computation, so we query by the title text that aria-labelledby points to.
+    expect(screen.getByRole('dialog', { name: 'You have unsaved changes' })).toBeInTheDocument();
+    expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
+  });
+
+  it('Save & Run path: calls onSave then onStarted', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onStarted = vi.fn();
+
+    render(wrap(
+      <RunButton
+        flow={defaultFlow}
+        orgId={defaultOrgId}
+        canExecute={true}
+        dirty={true}
+        onSave={onSave}
+        onStarted={onStarted}
+      />,
+    ));
+
+    // Open the dialog
+    const btn = screen.getByTestId('run-button');
+    await act(async () => { btn.click(); });
+
+    expect(screen.getByRole('dialog', { name: 'You have unsaved changes' })).toBeInTheDocument();
+
+    // Click Save & Run
+    const saveAndRunBtn = screen.getByRole('button', { name: /save & run/i });
+    await act(async () => { saveAndRunBtn.click(); });
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
+
+    // Dialog should be closed
+    expect(screen.queryByRole('dialog', { name: 'Save before running' })).not.toBeInTheDocument();
+  });
+});
