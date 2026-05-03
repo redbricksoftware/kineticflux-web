@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as LucideIcons from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,8 +26,10 @@ interface Props {
 
 function resolveIcon(name: string): LucideIcons.LucideIcon | null {
   const icon = (LucideIcons as Record<string, unknown>)[name];
-  if (typeof icon === 'function') return icon as LucideIcons.LucideIcon;
-  return null;
+  // Lucide icons are React.forwardRef exotics: typeof === 'object', not 'function'.
+  // Accept any non-nullish value that's a function or an object with $$typeof.
+  if (!icon) return null;
+  return icon as LucideIcons.LucideIcon;
 }
 
 export default function IconPickerField({ value, onChange }: Props) {
@@ -36,7 +38,7 @@ export default function IconPickerField({ value, onChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const activeIconName = value || DEFAULT_ICON;
-  const ActiveIcon = resolveIcon(activeIconName) ?? resolveIcon(DEFAULT_ICON)!;
+  const activeIconCmp = resolveIcon(activeIconName) ?? resolveIcon(DEFAULT_ICON);
 
   const filtered = COMMON_ICONS.filter((name) =>
     name.toLowerCase().includes(query.toLowerCase()),
@@ -71,7 +73,7 @@ export default function IconPickerField({ value, onChange }: Props) {
           className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-muted text-fg"
           aria-hidden="true"
         >
-          <ActiveIcon size={18} />
+          {activeIconCmp ? React.createElement(activeIconCmp, { size: 18 }) : null}
         </span>
         <Button
           type="button"
@@ -134,7 +136,7 @@ export default function IconPickerField({ value, onChange }: Props) {
                     setOpen(false);
                   }}
                 >
-                  <Icon size={16} />
+                  {React.createElement(Icon, { size: 16 })}
                 </button>
               );
             })}

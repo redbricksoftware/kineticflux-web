@@ -32,7 +32,7 @@ export default function GradientPickerField({ value, onChange }: Props) {
           className={cn(
             'h-10 w-full rounded-md transition-shadow',
             cls,
-            value === String(i) && 'ring-2 ring-offset-2 ring-foreground',
+            value === String(i) && 'ring-2 ring-offset-2 ring-fg',
           )}
           onClick={() => onChange(String(i))}
         />
