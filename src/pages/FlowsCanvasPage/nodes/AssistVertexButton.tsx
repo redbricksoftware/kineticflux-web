@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { type MouseEvent, useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 
@@ -8,41 +8,95 @@ interface Props {
 }
 
 /**
- * Per-vertex ✦ button that opens the (single-instance) Component Assist
+ * Per-vertex button that opens the (single-instance) Component Assist
  * popover for this vertex.
  *
  * Visibility — the button is hidden when the vertex's manifest opts out via
  * `assistEnabled === false`. Default (`undefined` / `true`) shows it.
  *
  * Single-instance discipline — only one popover is ever open. If a different
- * vertex's popover is open we ask the user to confirm closing it before
- * stealing focus; otherwise we just `open(vertexId)`. `stopPropagation` keeps
- * the click from selecting/dragging the underlying xyflow node.
+ * vertex's popover is open, an inline confirm renders above the button instead
+ * of using native window.confirm (which is jarring in a flow editor). The
+ * confirm auto-dismisses after 4 seconds or on click-outside.
+ *
+ * `stopPropagation` keeps the click from selecting/dragging the xyflow node.
  */
 export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const open = useComponentAssistStore((s) => s.open);
+  const [confirmPending, setConfirmPending] = useState(false);
+
   if (assistEnabled === false) return null;
+
   const isOpen = openVertexId === vertexId;
+
+  // Auto-dismiss confirm after 4 seconds.
+  useEffect(() => {
+    if (!confirmPending) return;
+    const t = setTimeout(() => setConfirmPending(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmPending]);
+
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (openVertexId && openVertexId !== vertexId) {
-      // eslint-disable-next-line no-alert
-      if (!confirm('Close the open Assist popover?')) return;
+      setConfirmPending(true);
+      return;
     }
     open(vertexId);
   };
+
+  const onConfirmYes = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    setConfirmPending(false);
+    open(vertexId);
+  };
+
+  const onConfirmCancel = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    setConfirmPending(false);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title="Ask Assist about this node"
-      aria-label="Ask Assist about this node"
-      data-testid="assist-vertex-button"
-      aria-pressed={isOpen}
-      className={`inline-flex h-5 w-5 items-center justify-center rounded hover:bg-zinc-100 hover:text-zinc-900 ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500'}`}
-    >
-      <Sparkles size={12} />
-    </button>
+    <div className="relative inline-flex flex-col items-end">
+      {confirmPending && (
+        <div
+          className="absolute bottom-full mb-1 right-0 z-50 w-52 rounded border bg-white p-2 shadow-md text-xs"
+          data-testid="assist-vertex-confirm"
+        >
+          <p className="mb-1.5 leading-snug">
+            Close current Assist and ask about this node?
+          </p>
+          <div className="flex justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={onConfirmCancel}
+              className="rounded border px-2 py-0.5 hover:bg-gray-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={onConfirmYes}
+              className="rounded border bg-zinc-900 px-2 py-0.5 text-white hover:bg-zinc-700"
+              data-testid="assist-vertex-confirm-yes"
+            >
+              Yes
+            </button>
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onClick}
+        title="Ask Assist about this node"
+        aria-label="Ask Assist about this node"
+        aria-pressed={isOpen}
+        data-testid="assist-vertex-button"
+        className={`inline-flex h-5 w-5 items-center justify-center rounded hover:bg-zinc-100 hover:text-zinc-900 ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500'}`}
+      >
+        <Sparkles size={12} />
+      </button>
+    </div>
   );
 }
