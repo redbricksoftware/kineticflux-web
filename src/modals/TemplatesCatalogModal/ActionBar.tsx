@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -7,11 +8,18 @@ export interface ActionBarProps {
   submitting?: boolean;
   onCancel: () => void;
   onStartBuilding: () => void;
+  onBuildWithAssist: () => void;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function ActionBar({ selectedKey, submitting = false, onCancel, onStartBuilding }: ActionBarProps) {
+export function ActionBar({
+  selectedKey,
+  submitting = false,
+  onCancel,
+  onStartBuilding,
+  onBuildWithAssist,
+}: ActionBarProps) {
   const disabled = selectedKey === null || submitting;
 
   return (
@@ -23,6 +31,16 @@ export function ActionBar({ selectedKey, submitting = false, onCancel, onStartBu
         disabled={submitting}
       >
         Cancel
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onBuildWithAssist}
+        disabled={disabled}
+        aria-disabled={disabled}
+      >
+        <Sparkles size={16} aria-hidden="true" className="mr-1.5" />
+        Build with Assist
       </Button>
       <Button
         type="button"

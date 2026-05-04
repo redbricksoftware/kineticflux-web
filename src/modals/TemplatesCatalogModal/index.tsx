@@ -6,6 +6,7 @@ import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { client } from '@/api/client';
 import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { useAlertStore } from '@/stores/alertStore';
+import { useAssistantStore } from '@/stores/assistantStore';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Sidebar } from './Sidebar';
 import { GetStartedContent } from './GetStartedContent';
@@ -70,49 +71,74 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
 
   // ── Start building ──────────────────────────────────────────────────────────
 
+  /**
+   * Apply the selected template (or blank choice) to create a new flow.
+   * Returns the new flow on success, or null on failure / no selection.
+   * Caller is responsible for navigation + closing the modal.
+   */
+  async function applySelection(): Promise<Flow | null> {
+    if (!selectedKey || !orgId) return null;
+
+    if (selectedKey === 'blank') {
+      const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
+        name: 'New flow',
+        data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+        basedOnTemplateId: null,
+      });
+      return res.data;
+    }
+
+    const templateId = extractTemplateId(selectedKey);
+    if (!templateId) return null;
+
+    let detail = selectedTemplateDetail;
+    if (!detail) {
+      const detailRes = await client.get<typeof selectedTemplateDetail>(
+        `/templates/${encodeURIComponent(templateId)}`,
+      );
+      detail = detailRes.data;
+    }
+    if (!detail) {
+      pushAlert({ variant: 'error', title: 'Failed to load template details' });
+      return null;
+    }
+
+    const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
+      name: `${detail.name} (copy)`,
+      data: {
+        nodes: detail.nodes,
+        edges: detail.edges,
+        viewport: { x: 0, y: 0, zoom: 1 },
+      },
+      basedOnTemplateId: templateId,
+    });
+    return res.data;
+  }
+
   async function handleStartBuilding() {
     if (!selectedKey || !orgId) return;
     setSubmitting(true);
-
     try {
-      if (selectedKey === 'blank') {
-        // Blank flow — POST with minimal data
-        const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-          name: 'New flow',
-          data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
-          basedOnTemplateId: null,
-        });
-        await navigate(`/flows/${res.data.flowId}`);
-      } else {
-        const templateId = extractTemplateId(selectedKey);
-        if (!templateId) return;
-
-        // Fetch detail if not already loaded
-        let detail = selectedTemplateDetail;
-        if (!detail) {
-          const detailRes = await client.get<typeof selectedTemplateDetail>(
-            `/templates/${encodeURIComponent(templateId)}`,
-          );
-          detail = detailRes.data;
-        }
-
-        if (!detail) {
-          pushAlert({ variant: 'error', title: 'Failed to load template details' });
-          return;
-        }
-
-        const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-          name: `${detail.name} (copy)`,
-          data: {
-            nodes: detail.nodes,
-            edges: detail.edges,
-            viewport: { x: 0, y: 0, zoom: 1 },
-          },
-          basedOnTemplateId: templateId,
-        });
-        await navigate(`/flows/${res.data.flowId}`);
-      }
+      const flow = await applySelection();
+      if (!flow) return;
+      await navigate(`/flows/${flow.flowId}`);
       onClose();
+    } catch {
+      pushAlert({ variant: 'error', title: 'Failed to create flow' });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleBuildWithAssist() {
+    if (!selectedKey || !orgId) return;
+    setSubmitting(true);
+    try {
+      const flow = await applySelection();
+      if (!flow) return;
+      await navigate(`/flows/${flow.flowId}`);
+      onClose();
+      useAssistantStore.getState().open('fullscreen');
     } catch {
       pushAlert({ variant: 'error', title: 'Failed to create flow' });
     } finally {
@@ -151,6 +177,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
         submitting={submitting}
         onCancel={onClose}
         onStartBuilding={() => void handleStartBuilding()}
+        onBuildWithAssist={() => void handleBuildWithAssist()}
       />
     </div>
   );
