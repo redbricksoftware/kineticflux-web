@@ -28,7 +28,23 @@ describe('Header', () => {
 
   it('toggles layout when the mode button is clicked', async () => {
     render(<Header orgId="org-1" flowId="flow-1" />);
-    await userEvent.click(screen.getByRole('button', { name: /fullscreen/i }));
+    await userEvent.click(screen.getByRole('button', { name: /switch to fullscreen/i }));
     expect(useAssistantStore.getState().layoutMode).toBe('fullscreen');
+  });
+
+  it('layout-toggle has accessible name "Switch to fullscreen" when in panel mode', () => {
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByRole('button', { name: 'Switch to fullscreen' })).toBeInTheDocument();
+  });
+
+  it('layout-toggle has accessible name "Switch to panel" when in fullscreen mode', () => {
+    useAssistantStore.setState({ layoutMode: 'fullscreen' });
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByRole('button', { name: 'Switch to panel' })).toBeInTheDocument();
+  });
+
+  it('reset button has accessible name "Reset conversation"', () => {
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByRole('button', { name: 'Reset conversation' })).toBeInTheDocument();
   });
 });

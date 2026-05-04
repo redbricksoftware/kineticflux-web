@@ -40,13 +40,19 @@ export function Header({ orgId, flowId }: Props) {
         <button
           type="button"
           className="text-xs underline"
+          aria-label={layoutMode === 'panel' ? 'Switch to fullscreen' : 'Switch to panel'}
           onClick={() =>
             setLayout(layoutMode === 'panel' ? 'fullscreen' : 'panel')
           }
         >
           {layoutMode === 'panel' ? 'Fullscreen' : 'Panel'}
         </button>
-        <button type="button" className="text-xs underline" onClick={onReset}>
+        <button
+          type="button"
+          className="text-xs underline"
+          aria-label="Reset conversation"
+          onClick={onReset}
+        >
           Reset
         </button>
         <button
