@@ -1,7 +1,9 @@
 import { type FormEvent, useRef, useEffect } from 'react';
+import { Sparkles } from 'lucide-react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
 import { ProposalBlock } from './proposal-block';
+import { humanizeAssistError } from '../AssistantPanel/humanizeAssistError';
 
 /**
  * Single-instance popover for the per-vertex "✦ Assist this node" feature.
@@ -73,7 +75,10 @@ export function ComponentAssistPopover({
       className="absolute right-4 top-20 z-30 w-80 rounded border bg-white shadow-lg"
     >
       <div className="flex items-center justify-between border-b px-2 py-1">
-        <span className="text-sm font-semibold">✦ Assist this node</span>
+        <span className="flex items-center gap-1 text-sm font-semibold">
+          <Sparkles size={14} aria-hidden="true" />
+          Assist this node
+        </span>
         <button
           type="button"
           onClick={close}
@@ -114,7 +119,8 @@ export function ComponentAssistPopover({
       )}
       {error && (
         <div className="p-2 text-xs text-red-700">
-          {error.code}: {error.message}
+          <div className="font-medium">{humanizeAssistError(error.code)}</div>
+          <div className="text-[10px] text-red-500 mt-0.5">{error.code}: {error.message}</div>
         </div>
       )}
     </div>
