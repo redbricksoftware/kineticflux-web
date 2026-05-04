@@ -5,6 +5,8 @@ import type {
   AssistFormSubmissionValues,
 } from './types';
 
+const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+
 export async function fetchConversation(
   orgId: string,
   flowId: string,
@@ -43,9 +45,15 @@ export interface PostMessageBody {
 /**
  * Returns the SSE URL — caller passes this to fetchEventSource. The body MUST
  * be POST'd as JSON; fetchEventSource supports POST natively.
+ *
+ * The returned URL is prefixed with `VITE_API_BASE_URL` so it resolves against
+ * the API origin (absolute when the env var is set, otherwise same-origin
+ * relative). `fetchEventSource` does not honor the axios `client.defaults.baseURL`
+ * — it resolves bare paths against `window.origin` — so the prefix must be
+ * baked into the URL here. Mirrors the pattern in `useRunEvents.ts`.
  */
 export function messagesUrl(orgId: string, flowId: string): string {
-  return `/organizations/${orgId}/flows/${flowId}/assist/messages`;
+  return `${apiBase}/organizations/${orgId}/flows/${flowId}/assist/messages`;
 }
 
 export async function postSecretFromForm(
