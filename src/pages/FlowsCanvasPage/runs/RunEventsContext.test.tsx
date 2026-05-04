@@ -1,29 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { RunEventsProvider, useRunEventsContext, RunEventsContext } from './RunEventsContext';
 import type { RunEventsState } from './useRunEvents';
 
-// Stub EventSource so useRunEvents doesn't error
-class StubEventSource {
-  static instances: StubEventSource[] = [];
-  listeners: Map<string, EventListener[]> = new Map();
-  closed = false;
-  constructor() { StubEventSource.instances.push(this); }
-  addEventListener() {}
-  removeEventListener() {}
-  close() { this.closed = true; }
-}
-
-const originalEventSource = (global as unknown as { EventSource: unknown }).EventSource;
-
-beforeEach(() => {
-  StubEventSource.instances = [];
-  (global as unknown as { EventSource: typeof StubEventSource }).EventSource = StubEventSource;
-});
-
-afterEach(() => {
-  (global as unknown as { EventSource: unknown }).EventSource = originalEventSource;
-});
+// Stub fetchEventSource so useRunEvents doesn't open a real connection
+vi.mock('@microsoft/fetch-event-source', () => ({
+  fetchEventSource: vi.fn(() => new Promise(() => {})),
+}));
 
 function DisplayStatus() {
   const { runStatus, vertexStatus } = useRunEventsContext();

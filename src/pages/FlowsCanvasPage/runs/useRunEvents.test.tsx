@@ -1,81 +1,74 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useRunEvents } from './useRunEvents';
 
-// Stub EventSource as a class with mock dispatch helpers.
-class StubEventSource {
-  static instances: StubEventSource[] = [];
+interface CapturedCall {
   url: string;
-  onmessage: ((ev: MessageEvent) => void) | null = null;
-  onerror: ((ev: Event) => void) | null = null;
-  listeners: Map<string, EventListener[]> = new Map();
-  closed = false;
-
-  constructor(url: string) {
-    this.url = url;
-    StubEventSource.instances.push(this);
-  }
-
-  addEventListener(type: string, listener: EventListener) {
-    const arr = this.listeners.get(type) ?? [];
-    arr.push(listener);
-    this.listeners.set(type, arr);
-  }
-
-  removeEventListener(type: string, listener: EventListener) {
-    const arr = this.listeners.get(type) ?? [];
-    this.listeners.set(type, arr.filter((l) => l !== listener));
-  }
-
-  dispatch(type: string, data: unknown, id = '1-0') {
-    const ev = new MessageEvent(type, { data: JSON.stringify(data), lastEventId: id });
-    (this.listeners.get(type) ?? []).forEach((l) => l(ev));
-  }
-
-  close() {
-    this.closed = true;
-  }
+  init: {
+    headers?: Record<string, string>;
+    onmessage?: (ev: { event: string; data: string; id: string }) => void;
+    onopen?: (res: Response) => Promise<void>;
+    signal?: AbortSignal;
+  };
 }
 
-const originalEventSource = (global as unknown as { EventSource: unknown }).EventSource;
+const captured: CapturedCall[] = [];
+
+vi.mock('@microsoft/fetch-event-source', () => ({
+  fetchEventSource: vi.fn((url: string, init: CapturedCall['init']) => {
+    captured.push({ url, init });
+    return new Promise(() => {});
+  }),
+}));
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: {
+    getState: () => ({ accessToken: 'test-token', refreshAccessToken: vi.fn() }),
+  },
+}));
+
+import { useRunEvents } from './useRunEvents';
 
 beforeEach(() => {
-  StubEventSource.instances = [];
-  (global as unknown as { EventSource: typeof StubEventSource }).EventSource = StubEventSource;
+  captured.length = 0;
 });
 
-afterEach(() => {
-  (global as unknown as { EventSource: unknown }).EventSource = originalEventSource;
-});
+function dispatch(call: CapturedCall, type: string, data: unknown, id = '1-0') {
+  call.init.onmessage?.({ event: type, data: JSON.stringify(data), id });
+}
 
 describe('useRunEvents', () => {
-  it('opens an EventSource against the right URL', () => {
+  it('opens an SSE stream against the right URL', () => {
     renderHook(() => useRunEvents('org-1', 'fr-1'));
-    expect(StubEventSource.instances[0]!.url).toContain('/organizations/org-1/runs/fr-1/events');
+    expect(captured[0]?.url).toContain('/organizations/org-1/runs/fr-1/events');
   });
 
-  it('does not open an EventSource when flowRunId is null', () => {
+  it('attaches an Authorization: Bearer header from authStore', () => {
+    renderHook(() => useRunEvents('org-1', 'fr-1'));
+    expect(captured[0]?.init.headers?.Authorization).toBe('Bearer test-token');
+  });
+
+  it('does not open a stream when flowRunId is null', () => {
     renderHook(() => useRunEvents('org-1', null));
-    expect(StubEventSource.instances).toHaveLength(0);
+    expect(captured).toHaveLength(0);
   });
 
   it('updates vertexStatus on vertex-* events', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0]!;
+    const call = captured[0]!;
     act(() => {
-      es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
-      es.dispatch('vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'v1', ts: 't' });
+      dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
+      dispatch(call, 'vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'v1', ts: 't' });
     });
     expect(result.current.vertexStatus.get('v1')).toBe('building');
     act(() => {
-      es.dispatch('vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'v1', ts: 't' });
+      dispatch(call, 'vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'v1', ts: 't' });
     });
     expect(result.current.vertexStatus.get('v1')).toBe('built');
   });
 
   it('maps all vertex event types correctly', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0]!;
+    const call = captured[0]!;
     const cases: Array<[string, unknown, string]> = [
       ['vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'va', ts: 't' }, 'building'],
       ['vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'vb', ts: 't' }, 'built'],
@@ -85,9 +78,7 @@ describe('useRunEvents', () => {
       ['vertex-skipped', { type: 'vertex-skipped', runId: 'fr-1', vertexId: 'vf', ts: 't', reason: 'upstream-failed' }, 'skipped'],
     ];
     act(() => {
-      for (const [evType, data] of cases) {
-        es.dispatch(evType, data);
-      }
+      for (const [evType, data] of cases) dispatch(call, evType, data);
     });
     expect(result.current.vertexStatus.get('va')).toBe('building');
     expect(result.current.vertexStatus.get('vb')).toBe('built');
@@ -104,19 +95,19 @@ describe('useRunEvents', () => {
 
   it('sets runStatus to running on run-started', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0]!;
+    const call = captured[0]!;
     act(() => {
-      es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
+      dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
     });
     expect(result.current.runStatus).toBe('running');
   });
 
   it('flips runStatus on run-finished', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0]!;
+    const call = captured[0]!;
     act(() => {
-      es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
-      es.dispatch('run-finished', { type: 'run-finished', runId: 'fr-1', ts: 't', status: 'SUCCEEDED' });
+      dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
+      dispatch(call, 'run-finished', { type: 'run-finished', runId: 'fr-1', ts: 't', status: 'SUCCEEDED' });
     });
     expect(result.current.runStatus).toBe('succeeded');
   });
@@ -130,29 +121,30 @@ describe('useRunEvents', () => {
     ];
     for (const [apiStatus, expected] of cases) {
       const { result } = renderHook(() => useRunEvents('org-1', `fr-${apiStatus}`));
-      const es = StubEventSource.instances[StubEventSource.instances.length - 1]!;
+      const call = captured[captured.length - 1]!;
       act(() => {
-        es.dispatch('run-finished', { type: 'run-finished', runId: `fr-${apiStatus}`, ts: 't', status: apiStatus });
+        dispatch(call, 'run-finished', { type: 'run-finished', runId: `fr-${apiStatus}`, ts: 't', status: apiStatus });
       });
       expect(result.current.runStatus).toBe(expected);
     }
   });
 
-  it('closes EventSource when flowRunId becomes null', () => {
+  it('aborts the stream when flowRunId becomes null', () => {
     const { rerender } = renderHook(
       ({ id }: { id: string | null }) => useRunEvents('org-1', id),
       { initialProps: { id: 'fr-1' as string | null } },
     );
-    const es = StubEventSource.instances[0]!;
+    const signal = captured[0]!.init.signal!;
+    expect(signal.aborted).toBe(false);
     rerender({ id: null });
-    expect(es.closed).toBe(true);
+    expect(signal.aborted).toBe(true);
   });
 
   it('records lastEventId from SSE frames', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
-    const es = StubEventSource.instances[0]!;
+    const call = captured[0]!;
     act(() => {
-      es.dispatch('run-started', { type: 'run-started', runId: 'fr-1', ts: 't' }, '5-0');
+      dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' }, '5-0');
     });
     expect(result.current.lastEventId).toBe('5-0');
   });
