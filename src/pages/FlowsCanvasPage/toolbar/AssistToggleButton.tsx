@@ -16,6 +16,7 @@ export function AssistToggleButton() {
     <button
       type="button"
       aria-pressed={isOpen}
+      aria-label="Toggle Assist"
       title="Toggle Assist"
       data-testid="assist-toggle-button"
       onClick={() => (isOpen ? close() : open('panel'))}
