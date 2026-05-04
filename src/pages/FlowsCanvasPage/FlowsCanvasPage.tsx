@@ -11,6 +11,7 @@ import { BookmarkPlus } from 'lucide-react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
 import { useAuthStore } from '@/auth/authStore';
@@ -22,12 +23,19 @@ import { setAdvancedClickListener } from './nodes/advancedPanelBus';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
-import { RunEventsProvider } from './runs/RunEventsContext';
+import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
+import { RunInspectorPanel } from './runs/RunInspectorPanel';
+import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
+
+type RightPanel =
+  | { kind: 'advanced'; nodeId: string }
+  | { kind: 'run-inspector'; nodeId: string }
+  | null;
 
 function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const organizationId = useAuthStore(
@@ -53,14 +61,14 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [initialViewport, setInitialViewport] = useState<Viewport | null>(null);
   const [dirty, setDirty] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [openPanelNodeId, setOpenPanelNodeId] = useState<string | null>(null);
+  const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
 
   useUnsavedChangesGuard(dirty && canEdit);
 
   // Register the advanced panel click listener from ComponentNode's bus
   useEffect(() => {
-    setAdvancedClickListener((nodeId) => setOpenPanelNodeId(nodeId));
+    setAdvancedClickListener((nodeId) => setRightPanel({ kind: 'advanced', nodeId }));
     return () => setAdvancedClickListener(null);
   }, []);
 
@@ -80,13 +88,13 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   // Close panel when its node is no longer selected
   useEffect(() => {
-    if (!openPanelNodeId) return;
-    const node = nodes.find((n) => n.id === openPanelNodeId);
+    if (!rightPanel) return;
+    const node = nodes.find((n) => n.id === rightPanel.nodeId);
     if (!node || node.selected !== true) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOpenPanelNodeId(null);
+      setRightPanel(null);
     }
-  }, [nodes, openPanelNodeId]);
+  }, [nodes, rightPanel]);
 
   const onNodesChange: typeof onNodesChangeRaw = (changes) => {
     onNodesChangeRaw(changes);
@@ -133,14 +141,23 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     [rfInstance, setNodes, setDirty],
   );
 
-  // Advanced panel state
+  // Right-panel state derivation
   const openPanelNode = useMemo(
-    () => (openPanelNodeId ? nodes.find((n) => n.id === openPanelNodeId) ?? null : null),
-    [nodes, openPanelNodeId],
+    () => (rightPanel ? nodes.find((n) => n.id === rightPanel.nodeId) ?? null : null),
+    [nodes, rightPanel],
   );
   const openPanelManifest = openPanelNode
     ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
     : undefined;
+
+  // Open the run inspector when the user clicks a node during an active run
+  const handleNodeClick = useCallback(
+    (_e: React.MouseEvent, node: Node) => {
+      if (!activeFlowRunId) return;
+      setRightPanel({ kind: 'run-inspector', nodeId: node.id });
+    },
+    [activeFlowRunId],
+  );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
   if (error) return <div role="alert" className="p-4 text-sm text-red-600">Failed to load flow.</div>;
@@ -164,6 +181,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             onConnect={canEdit ? onConnect : undefined}
             isValidConnection={canEdit ? isValidConnection : undefined}
             onInit={setRfInstance}
+            onNodeClick={handleNodeClick}
             fitView
           >
             <Background />
@@ -171,6 +189,18 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             <MiniMap />
           </ReactFlow>
           <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+            {activeFlowRunId && (
+              <RunErrorPill
+                orgId={organizationId}
+                flowRunId={activeFlowRunId}
+                onJumpToVertex={(vid) => {
+                  if (rfInstance) {
+                    rfInstance.fitView({ nodes: [{ id: vid }], duration: 300 });
+                  }
+                  setRightPanel({ kind: 'run-inspector', nodeId: vid });
+                }}
+              />
+            )}
             {canEdit && (
               <>
                 {flow && (
@@ -224,12 +254,12 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
         </div>
-        {openPanelNode && openPanelManifest && (
+        {rightPanel?.kind === 'advanced' && openPanelNode && openPanelManifest && (
           <AdvancedPanel
             manifest={openPanelManifest}
             data={(openPanelNode.data as Record<string, unknown>) ?? {}}
             organizationId={organizationId}
-            onClose={() => setOpenPanelNodeId(null)}
+            onClose={() => setRightPanel(null)}
             onChange={(inputName, value) => {
               setNodes((nds) =>
                 nds.map((n) =>
@@ -241,8 +271,38 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             }}
           />
         )}
+        {rightPanel?.kind === 'run-inspector' && openPanelNode && openPanelManifest && activeFlowRunId && (
+          <RunInspectorPanelContextWrapper
+            orgId={organizationId}
+            flowRunId={activeFlowRunId}
+            nodeId={rightPanel.nodeId}
+            nodeData={(openPanelNode.data as Record<string, unknown>) ?? {}}
+            manifest={openPanelManifest}
+            edges={edges}
+            onClose={() => setRightPanel(null)}
+          />
+        )}
       </RunEventsProvider>
     </div>
+  );
+}
+
+function RunInspectorPanelContextWrapper(props: {
+  orgId: string;
+  flowRunId: string;
+  nodeId: string;
+  nodeData: Record<string, unknown>;
+  manifest: ComponentManifestDTO;
+  edges: ReadonlyArray<Edge>;
+  onClose: () => void;
+}) {
+  const { vertexErrors, vertexOutputSummaries } = useRunEventsContext();
+  return (
+    <RunInspectorPanel
+      {...props}
+      sseError={vertexErrors.get(props.nodeId)}
+      outputSummary={vertexOutputSummaries.get(props.nodeId)}
+    />
   );
 }
 

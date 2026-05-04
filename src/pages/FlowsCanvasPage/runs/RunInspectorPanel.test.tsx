@@ -44,6 +44,8 @@ describe('RunInspectorPanel', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     renderWithCtx(ctx, (
@@ -69,6 +71,8 @@ describe('RunInspectorPanel', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     renderWithCtx(ctx, (
@@ -93,6 +97,8 @@ describe('RunInspectorPanel', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'built']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     renderWithCtx(ctx, (
@@ -119,6 +125,8 @@ describe('RunInspectorPanel', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'built']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     renderWithCtx(ctx, (
@@ -156,6 +164,8 @@ describe('RunInspectorPanel', () => {
     const ctx: RunEventsState = {
       runStatus: 'failed',
       vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     renderWithCtx(ctx, (

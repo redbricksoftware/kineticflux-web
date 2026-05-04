@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent, RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import { useAuthStore } from '@/auth/authStore';
 import type { RunStatus, VertexStatus } from './runStatus';
 
 export interface RunEventsState {
   runStatus: RunStatus;
   vertexStatus: ReadonlyMap<string, VertexStatus>;
+  vertexErrors: ReadonlyMap<string, RunErrorSummary>;
+  vertexOutputSummaries: ReadonlyMap<string, VertexOutputSummary>;
   lastEventId: string | null;
 }
 
@@ -35,6 +37,8 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
   const [state, setState] = useState<RunEventsState>({
     runStatus: 'idle',
     vertexStatus: new Map(),
+    vertexErrors: new Map(),
+    vertexOutputSummaries: new Map(),
     lastEventId: null,
   });
   const abortRef = useRef<AbortController | null>(null);
@@ -46,7 +50,13 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
       abortRef.current = null;
       lastEventIdRef.current = null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setState({ runStatus: 'idle', vertexStatus: new Map(), lastEventId: null });
+      setState({
+        runStatus: 'idle',
+        vertexStatus: new Map(),
+        vertexErrors: new Map(),
+        vertexOutputSummaries: new Map(),
+        lastEventId: null,
+      });
       return;
     }
 
@@ -60,6 +70,8 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
       lastEventIdRef.current = evId ?? lastEventIdRef.current;
       setState((prev) => {
         const nextVertexStatus = new Map(prev.vertexStatus);
+        const nextVertexErrors = new Map(prev.vertexErrors);
+        const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
         let nextRunStatus = prev.runStatus;
         if (parsed.type === 'run-started') {
           nextRunStatus = 'running';
@@ -68,10 +80,18 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
         } else if ('vertexId' in parsed) {
           const vs = VERTEX_STATUS_BY_EVENT[parsed.type];
           if (vs) nextVertexStatus.set(parsed.vertexId, vs);
+          if (parsed.type === 'vertex-failed' || parsed.type === 'vertex-failed-handled') {
+            nextVertexErrors.set(parsed.vertexId, parsed.error);
+          }
+          if (parsed.type === 'vertex-built' && parsed.outputSummary) {
+            nextVertexOutputSummaries.set(parsed.vertexId, parsed.outputSummary);
+          }
         }
         return {
           runStatus: nextRunStatus,
           vertexStatus: nextVertexStatus,
+          vertexErrors: nextVertexErrors,
+          vertexOutputSummaries: nextVertexOutputSummaries,
           lastEventId: evId ?? prev.lastEventId,
         };
       });

@@ -14,8 +14,32 @@ vi.mock('@xyflow/react', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
   return {
-    ReactFlow: ({ children }: { children?: React.ReactNode }) =>
-      React.createElement('div', { 'data-testid': 'react-flow' }, children),
+    ReactFlow: ({
+      children,
+      nodes,
+      onNodeClick,
+    }: {
+      children?: React.ReactNode;
+      nodes?: { id: string }[];
+      onNodeClick?: (e: React.MouseEvent, node: { id: string }) => void;
+    }) =>
+      React.createElement(
+        'div',
+        { 'data-testid': 'react-flow' },
+        ...(nodes ?? []).map((n) =>
+          React.createElement(
+            'button',
+            {
+              key: n.id,
+              type: 'button',
+              'data-testid': `mock-node-${n.id}`,
+              onClick: (e: React.MouseEvent) => onNodeClick?.(e, n),
+            },
+            n.id,
+          ),
+        ),
+        children,
+      ),
     ReactFlowProvider: ({ children }: { children?: React.ReactNode }) =>
       React.createElement(React.Fragment, null, children),
     Background: () => null,
@@ -66,6 +90,8 @@ vi.mock('./runs/RunEventsContext', () => {
     useRunEventsContext: () => ({
       runStatus: mockRunStatus,
       vertexStatus: new Map(),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     }),
     RunEventsContext: {
@@ -342,5 +368,89 @@ describe('FlowsCanvasPage', () => {
     const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
     await act(async () => { emitAdvancedClick('n1'); });
     await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
+  });
+
+  // ------------------------------------------------------------------
+  // Task 10: run-inspector wiring tests
+  // ------------------------------------------------------------------
+  describe('run-inspector wiring', () => {
+    it('opens RunInspectorPanel on node click when a run is active', async () => {
+      mockRunStatus = 'running';
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      // Wait for the flow to load and the node to be rendered by the mocked ReactFlow
+      const nodeBtn = await screen.findByTestId('mock-node-n1');
+      await act(async () => { fireEvent.click(nodeBtn); });
+      await waitFor(() =>
+        expect(screen.getByTestId('run-inspector-panel')).toBeInTheDocument(),
+      );
+    });
+
+    it('does not open RunInspectorPanel on node click when no run is active', async () => {
+      mockRunStatus = 'idle';
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      const nodeBtn = await screen.findByTestId('mock-node-n1');
+      await act(async () => { fireEvent.click(nodeBtn); });
+      // Allow any async state updates to flush
+      await act(async () => { await Promise.resolve(); });
+      expect(screen.queryByTestId('run-inspector-panel')).toBeNull();
+    });
+
+    it('renders RunErrorPill only when status is failed/timed_out and a run is active', async () => {
+      mockRunStatus = 'failed';
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('react-flow');
+      expect(screen.getByTestId('run-error-pill')).toBeInTheDocument();
+    });
+
+    it('does not render RunErrorPill when no run is active', async () => {
+      mockRunStatus = 'failed';
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('react-flow');
+      expect(screen.queryByTestId('run-error-pill')).toBeNull();
+    });
   });
 });

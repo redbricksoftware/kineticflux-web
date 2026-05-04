@@ -5,6 +5,8 @@ import { useRunEvents, type RunEventsState } from './useRunEvents';
 export const RunEventsContext = createContext<RunEventsState>({
   runStatus: 'idle',
   vertexStatus: new Map(),
+  vertexErrors: new Map(),
+  vertexOutputSummaries: new Map(),
   lastEventId: null,
 });
 

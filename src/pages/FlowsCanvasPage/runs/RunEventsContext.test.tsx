@@ -49,6 +49,8 @@ describe('RunEventsContext', () => {
     const mockState: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v1', 'building']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: '3-0',
     };
     render(
