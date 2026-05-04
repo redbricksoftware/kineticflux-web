@@ -12,6 +12,11 @@ import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
+import { SettingsLayout } from '@/pages/settings/SettingsLayout';
+// AssistOrgConfigPage is implemented in Task 19 — import kept for route registration
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-expect-error Task 19 not yet implemented
+import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
@@ -32,7 +37,19 @@ export const router = createBrowserRouter(
         <Route path="/" element={<Navigate to="/flows" replace />} />
         <Route path="/flows" element={<FlowsListPage />} />
         <Route path="/flows/:id" element={<FlowsCanvasPage />} />
-        <Route path="/settings/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsLayout />}>
+          <Route path="profile" element={<ProfilePage />} />
+        </Route>
+        <Route
+          path="/organizations/:orgId/settings"
+          element={
+            <RequirePermission permissions={[PermissionENUM.ASSIST_ORG_CONFIGURE]}>
+              <SettingsLayout />
+            </RequirePermission>
+          }
+        >
+          <Route path="assist" element={<AssistOrgConfigPage />} />
+        </Route>
         <Route
           element={
             <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
