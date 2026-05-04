@@ -13,9 +13,6 @@ import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
-// AssistOrgConfigPage is implemented in Task 19 — import kept for route registration
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error Task 19 not yet implemented
 import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
