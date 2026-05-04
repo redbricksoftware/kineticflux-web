@@ -2,7 +2,7 @@ import React from 'react';
 import * as LucideIcons from 'lucide-react';
 import { FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { TemplateRowDTO } from '@kineticflux/shared-dto';
+import type { TemplateRowDTO } from '@kineticflux/shared-dto/dist/templates/template.entity';
 import { resolveGradient } from './gradients';
 
 // ── Types ─────────────────────────────────────────────────────────────────────

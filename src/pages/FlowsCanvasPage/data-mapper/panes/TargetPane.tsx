@@ -1,5 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
-import type { SchemaConfigDTO, SchemaTreeDTO } from '@kineticflux/shared-dto';
+import type { SchemaConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
 import { TargetSchemaEditor } from './TargetSchemaEditor';
 import { SampleJson } from './SampleJson';
 

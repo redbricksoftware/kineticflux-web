@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
-import { ComponentCategoryENUM } from '@kineticflux/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { PaletteItem } from './PaletteItem';
 
 const CATEGORY_ORDER: ReadonlyArray<{ key: ComponentCategoryENUM; label: string }> = [

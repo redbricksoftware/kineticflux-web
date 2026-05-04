@@ -1,9 +1,7 @@
 import { useState, useCallback } from 'react';
-import type {
-  DataMapperConfigDTO,
-  FieldMappingDTO,
-  SchemaConfigDTO,
-} from '@kineticflux/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import type { FieldMappingDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/field-mapping.dto';
+import type { SchemaConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
 
 export interface UseMapperConfigResult {
   draft: DataMapperConfigDTO;

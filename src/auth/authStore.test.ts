@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { PermissionENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from './authStore';
 import { ACME_ORG_ID } from '@/mocks/fixtures/organizations';
 

@@ -1,4 +1,4 @@
-import type { PermissionENUM } from '@kineticflux/shared-dto';
+import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { mockMemberships } from './memberships';
 import { ROLE_PERMISSIONS } from './permissions';
 

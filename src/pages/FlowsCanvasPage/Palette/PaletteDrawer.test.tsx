@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { PaletteDrawer } from './PaletteDrawer';
 
 const fixture: ComponentManifestDTO[] = [

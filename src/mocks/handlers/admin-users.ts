@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { mockUsers, MOCK_PASSWORD, type MockUser } from '../fixtures/users';
 import { mockMemberships, type MockMembership } from '../fixtures/memberships';
 import { ROLE_PERMISSIONS } from '../fixtures/permissions';

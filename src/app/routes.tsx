@@ -1,5 +1,5 @@
 import { Outlet, Route, Routes as RRRoutes, Navigate } from 'react-router';
-import { PermissionENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';

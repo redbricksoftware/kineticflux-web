@@ -3,7 +3,7 @@ import * as LucideIcons from 'lucide-react';
 import { Bookmark, LayoutGrid, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useListCategories } from '@/api/categories/useListCategories';
-import type { CategoryRowDTO } from '@kineticflux/shared-dto';
+import type { CategoryRowDTO } from '@kineticflux/shared-dto/dist/templates/category.entity';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

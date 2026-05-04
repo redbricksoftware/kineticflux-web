@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import {
   Dialog,
   DialogContent,

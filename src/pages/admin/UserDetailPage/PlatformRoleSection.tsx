@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {

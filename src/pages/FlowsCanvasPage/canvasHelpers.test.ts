@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type React from 'react';
-import {
-  COMPONENT_NODE_TYPE, ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM,
-} from '@kineticflux/shared-dto';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { buildIsValidConnection, buildOnDrop } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { FieldMappingDTO } from '@kineticflux/shared-dto';
+import type { FieldMappingDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/field-mapping.dto';
 import { collectPipAnchors, bezierPath, type PipAnchor } from './handlePositions';
 import { PillChain } from '../transforms/PillChain';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SecretKindENUM } from '@kineticflux/shared-dto';
+import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 
 interface Props {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PermissionENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';

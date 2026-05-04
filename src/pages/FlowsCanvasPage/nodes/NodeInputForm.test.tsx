@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { NodeInputForm } from './NodeInputForm';
 
 vi.mock('@/components/SecretPicker/SecretPicker', () => ({

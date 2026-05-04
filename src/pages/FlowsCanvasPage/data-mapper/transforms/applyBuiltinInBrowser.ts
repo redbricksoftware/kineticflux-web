@@ -1,4 +1,4 @@
-import { BuiltinOpENUM } from '@kineticflux/shared-dto';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto/dist/components/data-mapper/builtin-op.enum';
 
 type Args = Record<string, unknown> | undefined;
 

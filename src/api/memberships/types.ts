@@ -1,4 +1,4 @@
-import type { RoleENUM } from '@kineticflux/shared-dto';
+import type { RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 
 /**
  * Frontend-only membership response shapes. Server joins user info onto

@@ -1,5 +1,6 @@
-import type { ComponentManifestDTO, DataMapperConfigDTO } from '@kineticflux/shared-dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { X } from 'lucide-react';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';

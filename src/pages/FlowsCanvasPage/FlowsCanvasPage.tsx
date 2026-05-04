@@ -8,8 +8,10 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BookmarkPlus } from 'lucide-react';
-import { PermissionENUM, COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto';
-import type { ComponentNodeData, FlowGraph } from '@kineticflux/shared-dto';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';

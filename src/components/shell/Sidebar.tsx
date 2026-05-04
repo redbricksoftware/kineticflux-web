@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { PermissionENUM } from '@kineticflux/shared-dto';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { cn } from '@/lib/utils';
 

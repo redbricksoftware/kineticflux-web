@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import yaml from 'js-yaml';
-import type { SchemaTreeDTO } from '@kineticflux/shared-dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
 
 export interface ParsedOpenApi {
   endpoints: Array<{ path: string; method: string; statuses: string[] }>;

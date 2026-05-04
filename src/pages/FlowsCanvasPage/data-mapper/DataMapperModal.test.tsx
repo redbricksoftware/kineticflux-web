@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import { DataMapperModal } from './DataMapperModal';
 
 const initial: DataMapperConfigDTO = {

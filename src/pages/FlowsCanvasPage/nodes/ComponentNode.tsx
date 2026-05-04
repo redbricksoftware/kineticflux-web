@@ -2,10 +2,8 @@ import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow } from '@xyflow/react';
 import { useCallback, useMemo } from 'react';
 import { Settings, Plug } from 'lucide-react';
-import {
-  InputTypeENUM,
-  type ComponentNodeData,
-} from '@kineticflux/shared-dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useManifest } from '../Palette/useComponentManifests';
 import { useAuthStore } from '@/auth/authStore';
 import { handleColor } from './handleColors';

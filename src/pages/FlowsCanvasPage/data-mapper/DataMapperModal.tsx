@@ -1,6 +1,9 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import type { DataMapperConfigDTO, FieldMappingDTO, SchemaTreeDTO, TransformStepDTO } from '@kineticflux/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import type { FieldMappingDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/field-mapping.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
+import type { TransformStepDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/transform-step.dto';
 import { useMapperConfig } from './useMapperConfig';
 import { SourcePane } from './panes/SourcePane';
 import { TargetPane } from './panes/TargetPane';

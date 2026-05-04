@@ -1,7 +1,9 @@
 import type { DragEvent } from 'react';
 import type { Connection, Edge, Node, ReactFlowInstance } from '@xyflow/react';
-import type { ComponentManifestDTO, ComponentNodeData } from '@kineticflux/shared-dto';
-import { COMPONENT_NODE_TYPE, InputTypeENUM } from '@kineticflux/shared-dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,

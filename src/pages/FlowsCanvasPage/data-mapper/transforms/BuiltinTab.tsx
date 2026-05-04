@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trash2, ChevronUp, ChevronDown, Plus } from 'lucide-react';
-import { BuiltinOpENUM, type TransformStepDTO } from '@kineticflux/shared-dto';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto/dist/components/data-mapper/builtin-op.enum';
+import type { TransformStepDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
 
 interface Props {

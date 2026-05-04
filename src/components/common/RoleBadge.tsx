@@ -1,4 +1,4 @@
-import { RoleENUM } from '@kineticflux/shared-dto';
+import { RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { cn } from '@/lib/utils';
 
 export interface RoleBadgeProps {

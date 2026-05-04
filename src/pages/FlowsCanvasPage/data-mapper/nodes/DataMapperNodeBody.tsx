@@ -1,5 +1,5 @@
 import { Shuffle } from 'lucide-react';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 
 interface Props {
   config: DataMapperConfigDTO | undefined;
