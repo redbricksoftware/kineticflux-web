@@ -10,7 +10,7 @@ import { useAuthStore } from '@/auth/authStore';
  * `/organizations/:orgId/flows/:flowId/component-assist/stream` and reads
  * server-sent events. The endpoint streams a single proposal flow:
  *
- *   tool-result  → { callId, patch, rationale } — the suggested config update
+ *   tool-result  → { messageId, callId, result: { patch, rationale } } — the suggested config update
  *   error        → { code, message }
  *   done         → terminator (no payload)
  *
@@ -27,9 +27,12 @@ import { useAuthStore } from '@/auth/authStore';
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 interface ToolResultEventData {
+  messageId: string;
   callId: string;
-  patch: Record<string, unknown>;
-  rationale: string;
+  result: {
+    patch: Record<string, unknown>;
+    rationale: string;
+  };
 }
 
 interface ErrorEventData {
@@ -77,8 +80,8 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
               const data = JSON.parse(ev.data) as ToolResultEventData;
               useComponentAssistStore.getState().setProposal({
                 callId: data.callId,
-                patch: data.patch,
-                rationale: data.rationale,
+                patch: data.result.patch,
+                rationale: data.result.rationale,
               });
             } else if (ev.event === 'error') {
               if (!ev.data) return;
