@@ -8,6 +8,7 @@ import { useRunError } from '@/api/runs/useRunError';
 import { useRunEventsContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
+import type { VertexStatus } from './runStatus';
 
 const AUTO_FETCH_THRESHOLD = 8192;
 
@@ -42,7 +43,6 @@ export function RunInspectorPanel(props: Props) {
     enabled: isBuilt && sizeUnderThreshold,
   });
 
-  // Manual-load button uses the same hook with enabled=true (driven by state).
   const errorQ = useRunError({
     orgId,
     flowRunId,
@@ -169,13 +169,14 @@ function InputRowView({ row }: { row: InputRow }) {
   );
 }
 
-function ManualLoadOutput(props: { orgId: string; flowRunId: string; vertexId: string; status: string | undefined }) {
+function ManualLoadOutput(props: { orgId: string; flowRunId: string; vertexId: string; status: VertexStatus | undefined }) {
   const [load, setLoad] = useState(false);
+  // Re-uses the same query key as the parent's idle hook; react-query dedupes the cache entry.
   const q = useVertexOutput({
     orgId: props.orgId,
     flowRunId: props.flowRunId,
     vertexId: props.vertexId,
-    status: props.status as never,
+    status: props.status,
     enabled: load,
   });
   if (!load) {

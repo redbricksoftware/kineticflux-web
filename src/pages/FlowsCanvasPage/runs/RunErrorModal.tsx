@@ -1,5 +1,10 @@
-import { X } from 'lucide-react';
 import { useRunError } from '@/api/runs/useRunError';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useRunEventsContext } from './RunEventsContext';
 import { JsonTree } from './JsonTree';
 
@@ -20,14 +25,14 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
   });
   const err = data?.error;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-modal="true">
-      <div className="w-[640px] max-h-[80vh] overflow-auto rounded-md bg-white p-4 shadow-xl">
-        <div className="flex items-center justify-between border-b border-zinc-200 pb-2">
-          <strong className="text-sm">Run error</strong>
-          <button type="button" onClick={onClose} aria-label="Close error modal" className="text-zinc-500 hover:text-zinc-900">
-            <X size={14} />
-          </button>
-        </div>
+    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+      <DialogContent
+        className="w-[640px] max-w-[640px] max-h-[80vh] overflow-auto p-4"
+        aria-describedby={undefined}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-sm">Run error</DialogTitle>
+        </DialogHeader>
         {isLoading && <div className="mt-3 text-sm text-zinc-500">Loading…</div>}
         {isError && (
           <div role="alert" className="mt-3 flex items-center justify-between rounded bg-amber-50 p-2 text-sm text-amber-900">
@@ -53,7 +58,7 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
             )}
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
