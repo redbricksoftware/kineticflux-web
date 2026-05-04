@@ -1,0 +1,95 @@
+import { useState, type FormEvent } from 'react';
+import { useComponentAssistStore } from '@/stores/componentAssistStore';
+import { useComponentAssistStream } from './hooks/useComponentAssistStream';
+import { ProposalBlock } from './proposal-block';
+
+/**
+ * Single-instance popover for the per-vertex "✦ Assist this node" feature.
+ *
+ * Mounts once on `FlowsCanvasPage`; renders nothing when no vertex is open.
+ * The vertex-level ✦ button (`AssistVertexButton`) drives `open(vertexId)` on
+ * the shared `componentAssistStore`, which this popover subscribes to so only
+ * one popover is ever visible regardless of how many vertices exist.
+ *
+ * The form submits the user's prompt to `useComponentAssistStream`, which
+ * POSTs to `/component-assist/stream` and pushes a single `tool-result`
+ * (proposal) or `error` event back into the store. While the stream is
+ * in-flight we render a "Thinking…" affordance; once a proposal arrives we
+ * delegate to `ProposalBlock` for the Apply / Dismiss actions.
+ */
+export function ComponentAssistPopover({
+  orgId,
+  flowId,
+}: {
+  orgId: string;
+  flowId: string;
+}) {
+  const openVertexId = useComponentAssistStore((s) => s.openVertexId);
+  const userPrompt = useComponentAssistStore((s) => s.userPrompt);
+  const setUserPrompt = useComponentAssistStore((s) => s.setUserPrompt);
+  const streaming = useComponentAssistStore((s) => s.streaming);
+  const proposal = useComponentAssistStore((s) => s.proposal);
+  const error = useComponentAssistStore((s) => s.error);
+  const close = useComponentAssistStore((s) => s.close);
+  const stream = useComponentAssistStream(orgId, flowId);
+  const [submitted, setSubmitted] = useState(false);
+
+  if (!openVertexId) return null;
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!userPrompt.trim()) return;
+    setSubmitted(true);
+    await stream(openVertexId, userPrompt);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Component Assist"
+      className="absolute right-4 top-20 z-30 w-80 rounded border bg-white shadow-lg"
+    >
+      <div className="flex items-center justify-between border-b px-2 py-1">
+        <span className="text-sm font-semibold">✦ Assist this node</span>
+        <button
+          type="button"
+          onClick={() => {
+            setSubmitted(false);
+            close();
+          }}
+          aria-label="Close popover"
+          className="text-sm"
+        >
+          ×
+        </button>
+      </div>
+      {!submitted && (
+        <form onSubmit={onSubmit} className="space-y-2 p-2">
+          <textarea
+            rows={3}
+            placeholder="What should I do for this node?"
+            value={userPrompt}
+            onChange={(e) => setUserPrompt(e.target.value)}
+            className="w-full rounded border px-2 py-1 text-sm"
+          />
+          <button
+            type="submit"
+            disabled={!userPrompt.trim()}
+            className="rounded border px-2 py-1 text-sm disabled:opacity-50"
+          >
+            Ask
+          </button>
+        </form>
+      )}
+      {submitted && streaming && (
+        <div className="p-2 text-xs text-gray-500">Thinking…</div>
+      )}
+      {proposal && <ProposalBlock vertexId={openVertexId} proposal={proposal} />}
+      {error && (
+        <div className="p-2 text-xs text-red-700">
+          {error.code}: {error.message}
+        </div>
+      )}
+    </div>
+  );
+}

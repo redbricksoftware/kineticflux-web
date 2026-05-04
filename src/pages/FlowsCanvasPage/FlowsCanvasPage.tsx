@@ -15,6 +15,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/componen
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
+import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
@@ -295,6 +296,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         )}
       </RunEventsProvider>
       <AssistantPanel />
+      <ComponentAssistPopover orgId={organizationId} flowId={flowId} />
     </div>
   );
 }

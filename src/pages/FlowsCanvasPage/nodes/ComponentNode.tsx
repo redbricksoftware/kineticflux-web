@@ -9,6 +9,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { emitAdvancedClick } from './advancedPanelBus';
+import { AssistVertexButton } from './AssistVertexButton';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
 
@@ -98,6 +99,7 @@ export function ComponentNode({
             {manifest.category.toLowerCase()} · v{manifest.version}
           </div>
         </div>
+        <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />
       </header>
 
       <NodeInputForm
