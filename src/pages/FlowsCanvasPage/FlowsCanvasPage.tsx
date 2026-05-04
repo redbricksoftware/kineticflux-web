@@ -14,7 +14,9 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
+import { AssistantPanel } from '@/modals/AssistantPanel';
 import { useAuthStore } from '@/auth/authStore';
+import { useAssistantStore } from '@/stores/assistantStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
@@ -28,6 +30,7 @@ import { RunInspectorPanel } from './runs/RunInspectorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
+import { AssistToggleButton } from './toolbar/AssistToggleButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -71,6 +74,13 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     setAdvancedClickListener((nodeId) => setRightPanel({ kind: 'advanced', nodeId }));
     return () => setAdvancedClickListener(null);
   }, []);
+
+  // Tell the assistant store which flow is active while this page is mounted
+  const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
+  useEffect(() => {
+    setActiveFlow(flowId);
+    return () => setActiveFlow(null);
+  }, [flowId, setActiveFlow]);
 
   useEffect(() => {
     if (!flow) return;
@@ -222,6 +232,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 >
                   {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
                 </button>
+                <AssistToggleButton />
                 {errorMsg && (
                   <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
                 )}
@@ -283,6 +294,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           />
         )}
       </RunEventsProvider>
+      <AssistantPanel />
     </div>
   );
 }
