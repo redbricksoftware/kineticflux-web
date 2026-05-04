@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from '../header';
-import { useAssistantStore } from '../../../stores/assistantStore';
+import { useAssistantStore } from '@/stores/assistantStore';
 
 // Mock postReset so the Reset button doesn't actually fetch.
 vi.mock('@/api/assist', () => ({

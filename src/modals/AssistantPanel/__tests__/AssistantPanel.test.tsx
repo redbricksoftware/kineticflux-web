@@ -3,11 +3,11 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AssistantPanel } from '../index';
-import { useAssistantStore } from '../../../stores/assistantStore';
+import { useAssistantStore } from '@/stores/assistantStore';
 
 // Mock the assist API to avoid real HTTP. fetchConversation is hit by
 // useAssistConversation (via PanelShell/FullscreenShell) on mount.
-vi.mock('../../../api/assist', () => ({
+vi.mock('@/api/assist', () => ({
   fetchConversation: vi.fn().mockResolvedValue({
     id: 'c-1',
     organizationId: 'org-1',
