@@ -4,6 +4,7 @@ import { TextBlock } from './blocks/TextBlock';
 import { ToolCallBlock } from './blocks/ToolCallBlock';
 import { ToolResultBlock } from './blocks/ToolResultBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
+import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
@@ -37,9 +38,9 @@ export function ConversationThread({ orgId, flowId }: Props) {
 
 function renderBlock(
   b: AssistMessageBlock,
-  _messageId: string,
-  _orgId: string,
-  _flowId: string,
+  messageId: string,
+  orgId: string,
+  flowId: string,
   idx: number,
 ) {
   switch (b.kind) {
@@ -50,11 +51,15 @@ function renderBlock(
     case 'tool-result':
       return <ToolResultBlock key={idx} result={b.result} />;
     case 'form-prompt':
-      // stub — replaced by T30
       return (
-        <div key={idx} className="text-xs text-gray-400 italic">
-          Form prompt (T30)
-        </div>
+        <FormPromptBlock
+          key={idx}
+          messageId={messageId}
+          callId={b.callId}
+          form={b.form}
+          orgId={orgId}
+          flowId={flowId}
+        />
       );
     case 'form-submission':
       return <FormSubmissionBlock key={idx} values={b.values} />;
