@@ -43,16 +43,21 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
     set({ layoutMode: mode });
   },
   setConversation(conversationId, messages) {
-    const total = messages.reduce(
-      (acc, m) => acc + (m.costUsd ? Number.parseFloat(m.costUsd) : 0),
-      0,
-    );
+    const total = messages.reduce((acc, m) => {
+      const n = m.costUsd ? Number.parseFloat(m.costUsd) : 0;
+      return acc + (Number.isFinite(n) ? n : 0);
+    }, 0);
     set({ conversationId, messages, totalCostUsd: total });
   },
   appendMessage(m) {
     set((s) => ({
       messages: [...s.messages, m],
-      totalCostUsd: s.totalCostUsd + (m.costUsd ? Number.parseFloat(m.costUsd) : 0),
+      totalCostUsd:
+        s.totalCostUsd +
+        (() => {
+          const n = m.costUsd ? Number.parseFloat(m.costUsd) : 0;
+          return Number.isFinite(n) ? n : 0;
+        })(),
     }));
   },
   setStreaming(s) {

@@ -37,4 +37,14 @@ describe('assistantStore', () => {
     expect(useAssistantStore.getState().messages).toEqual([]);
     expect(useAssistantStore.getState().totalCostUsd).toBe(0);
   });
+
+  it('NaN-safe: malformed costUsd does not poison totalCostUsd', () => {
+    useAssistantStore.getState().setConversation('c-1', [
+      { id: 'm-1', conversationId: 'c-1', organizationId: 'o-1', role: 'ASSISTANT' as never, blocks: [], inputTokens: null, outputTokens: null, costUsd: 'abc', modelId: null, createdAt: '' },
+      { id: 'm-2', conversationId: 'c-1', organizationId: 'o-1', role: 'ASSISTANT' as never, blocks: [], inputTokens: null, outputTokens: null, costUsd: '0.01', modelId: null, createdAt: '' },
+    ]);
+    expect(useAssistantStore.getState().totalCostUsd).toBe(0.01);
+    useAssistantStore.getState().appendMessage({ id: 'm-3', conversationId: 'c-1', organizationId: 'o-1', role: 'ASSISTANT' as never, blocks: [], inputTokens: null, outputTokens: null, costUsd: 'NaN', modelId: null, createdAt: '' });
+    expect(useAssistantStore.getState().totalCostUsd).toBe(0.01);
+  });
 });
