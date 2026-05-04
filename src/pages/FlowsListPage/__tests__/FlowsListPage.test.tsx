@@ -91,7 +91,7 @@ function makeQC() {
 function renderPage() {
   return render(
     <QueryClientProvider client={makeQC()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/flows']}>
         <FlowsListPage />
       </MemoryRouter>
     </QueryClientProvider>,

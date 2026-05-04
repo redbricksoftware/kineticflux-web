@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';
 import { useFlowFilters } from './useFlowFilters';
@@ -9,9 +10,7 @@ import { FlowRow } from './FlowRow';
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function FlowsListPage() {
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
   const canEdit = hasPermission(orgId, PermissionENUM.FLOW_EDIT);
