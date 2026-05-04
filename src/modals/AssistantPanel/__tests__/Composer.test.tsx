@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Composer } from '../composer';
 import { useAssistantStore } from '@/stores/assistantStore';
@@ -43,5 +43,15 @@ describe('Composer', () => {
     await userEvent.type(screen.getByPlaceholderText(/ask assist/i), 'hello');
     await userEvent.click(screen.getByRole('button', { name: /send/i }));
     expect(sendUserTextMock).toHaveBeenCalledWith('hello');
+  });
+
+  it('clears the input after submit', async () => {
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    const input = screen.getByPlaceholderText(/ask assist/i);
+    await userEvent.type(input, 'hello');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+    await waitFor(() => {
+      expect((input as HTMLInputElement).value).toBe('');
+    });
   });
 });
