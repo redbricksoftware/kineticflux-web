@@ -1,0 +1,164 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+
+// ---------------------------------------------------------------------------
+// fetchEventSource mock — captures calls so tests can inspect config and
+// invoke lifecycle callbacks (onopen, onmessage, onerror) manually.
+// ---------------------------------------------------------------------------
+interface CapturedCall {
+  url: string;
+  init: {
+    headers?: Record<string, string>;
+    onopen?: (res: { ok: boolean; status: number; headers: { get: (k: string) => string | null } }) => Promise<void>;
+    onerror?: (err: unknown) => void;
+    signal?: AbortSignal;
+  };
+}
+
+const captured: CapturedCall[] = [];
+
+vi.mock('@microsoft/fetch-event-source', () => ({
+  fetchEventSource: vi.fn((url: string, init: CapturedCall['init']) => {
+    captured.push({ url, init });
+    return new Promise(() => {});
+  }),
+}));
+
+const mockRefreshAccessToken = vi.fn().mockResolvedValue(undefined);
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: {
+    getState: () => ({
+      accessToken: 'initial-token',
+      refreshAccessToken: mockRefreshAccessToken,
+    }),
+  },
+}));
+
+// assistantStore — provide minimal state so consume() doesn't throw.
+vi.mock('../../../stores/assistantStore', () => ({
+  useAssistantStore: {
+    getState: () => ({
+      appendMessage: vi.fn(),
+      setStreaming: vi.fn(),
+      addCost: vi.fn(),
+    }),
+  },
+}));
+
+vi.mock('../../../api/assist', () => ({
+  messagesUrl: (orgId: string, flowId: string) =>
+    `/organizations/${orgId}/flows/${flowId}/assist/messages`,
+}));
+
+import { useAssistStream } from '../hooks/useAssistStream';
+
+beforeEach(() => {
+  captured.length = 0;
+  mockRefreshAccessToken.mockClear();
+});
+
+// ---------------------------------------------------------------------------
+// Helper to build a fake Response-like object for onopen
+// ---------------------------------------------------------------------------
+function fakeResponse(status: number, contentType = 'text/event-stream') {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (k: string) => (k === 'content-type' ? contentType : null) },
+  };
+}
+
+describe('useAssistStream', () => {
+  it('exports sendUserText and submitForm', () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    expect(typeof result.current.sendUserText).toBe('function');
+    expect(typeof result.current.submitForm).toBe('function');
+  });
+
+  it('opens SSE against the correct URL', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    expect(captured[0]?.url).toContain('/organizations/org-1/flows/flow-1/assist/messages');
+  });
+
+  it('attaches Authorization: Bearer header from authStore', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    expect(captured[0]?.init.headers?.Authorization).toBe('Bearer initial-token');
+  });
+
+  it('onopen resolves silently for 200 text/event-stream', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen } = captured[0]!.init;
+    await expect(onopen!(fakeResponse(200))).resolves.toBeUndefined();
+  });
+
+  it('onopen calls refreshAccessToken and throws RetriableError on 401', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen } = captured[0]!.init;
+    await expect(onopen!(fakeResponse(401))).rejects.toThrow('auth refreshed, retry');
+    expect(mockRefreshAccessToken).toHaveBeenCalledOnce();
+  });
+
+  it('onopen throws FatalError (non-retryable) for non-401 4xx', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen } = captured[0]!.init;
+    await expect(onopen!(fakeResponse(403))).rejects.toThrow('SSE rejected: 403');
+    expect(mockRefreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  it('onopen throws RetriableError for 5xx', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen } = captured[0]!.init;
+    await expect(onopen!(fakeResponse(503))).rejects.toThrow('SSE non-OK: 503');
+    expect(mockRefreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  it('onerror re-throws when error is FatalError', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onerror } = captured[0]!.init;
+    // FatalError is not exported but we can verify by name from the thrown error
+    // Trigger it by passing something that looks like a FatalError via onopen
+    const { onopen } = captured[0]!.init;
+    let fatalErr: unknown;
+    try {
+      await onopen!(fakeResponse(403));
+    } catch (e) {
+      fatalErr = e;
+    }
+    expect(fatalErr).toBeDefined();
+    expect((fatalErr as Error).message).toContain('SSE rejected');
+    // onerror should rethrow it
+    expect(() => onerror!(fatalErr)).toThrow('SSE rejected');
+  });
+
+  it('onerror does not throw for generic network errors (allows library retry)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onerror } = captured[0]!.init;
+    // A plain Error (network glitch) should not throw — returns undefined
+    expect(() => onerror!(new Error('network failure'))).not.toThrow();
+  });
+});

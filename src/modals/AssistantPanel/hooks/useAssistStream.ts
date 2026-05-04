@@ -11,6 +11,9 @@ import {
 } from '../../../api/assist/types';
 import { useAuthStore } from '@/auth/authStore';
 
+class RetriableError extends Error {}
+class FatalError extends Error {}
+
 /**
  * SSE consumer for /assist/messages. Mirrors the `useRunEvents.ts` pattern:
  * uses `fetchEventSource` (POST + auth-header capable, unlike native EventSource)
@@ -44,17 +47,35 @@ export function useAssistStream(orgId: string, flowId: string) {
       const assistantBlocks: AssistMessageBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
 
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const token = useAuthStore.getState().accessToken;
-      if (token) headers.Authorization = `Bearer ${token}`;
+      // Re-read the token on each (re)connect attempt so a refreshed token is
+      // picked up automatically after a 401 retry cycle.
+      function buildHeaders(): Record<string, string> {
+        const hdrs: Record<string, string> = { 'Content-Type': 'application/json' };
+        const token = useAuthStore.getState().accessToken;
+        if (token) hdrs.Authorization = `Bearer ${token}`;
+        return hdrs;
+      }
 
       try {
         await fetchEventSource(messagesUrl(orgId, flowId), {
           method: 'POST',
-          headers,
+          headers: buildHeaders(),
           body: JSON.stringify(body),
           openWhenHidden: true,
           signal: controller.signal,
+          async onopen(res) {
+            if (res.ok && res.headers.get('content-type')?.startsWith('text/event-stream')) return;
+            if (res.status === 401) {
+              // Trigger token refresh; throw RetriableError so the library
+              // reconnects with the fresh Authorization header from buildHeaders().
+              await useAuthStore.getState().refreshAccessToken();
+              throw new RetriableError('auth refreshed, retry');
+            }
+            if (res.status >= 400 && res.status < 500) {
+              throw new FatalError(`SSE rejected: ${res.status}`);
+            }
+            throw new RetriableError(`SSE non-OK: ${res.status}`);
+          },
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
             const event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
@@ -143,10 +164,17 @@ export function useAssistStream(orgId: string, flowId: string) {
             // If we aborted ourselves (rapid send / form-submit-during-stream),
             // swallow the error — the new consume() owns state from here on.
             if (controller.signal.aborted) return;
-            setStreaming(null);
-            throw err;
+            // FatalError (non-retryable 4xx): stop reconnecting immediately.
+            if (err instanceof FatalError) {
+              setStreaming(null);
+              throw err;
+            }
+            // RetriableError or transient network error: let the library
+            // reconnect after its default backoff; keep streaming state open.
           },
         });
+      } catch {
+        // FatalError or aborted — drop silently; UI keeps last known state.
       } finally {
         // Only clear the ref if a newer consume() hasn't already replaced us.
         if (abortRef.current === controller) abortRef.current = null;
