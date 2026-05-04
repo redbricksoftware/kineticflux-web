@@ -6,16 +6,14 @@ import { ACME_ORG_ID } from '@/mocks/fixtures/organizations';
 describe('authStore', () => {
   beforeEach(() => {
     useAuthStore.getState().reset();
-    localStorage.clear();
   });
 
   describe('login', () => {
-    it('stores tokens, decodes user permissions, sets isAuthenticated', async () => {
+    it('stores access token, decodes user permissions, sets isAuthenticated', async () => {
       await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
       const s = useAuthStore.getState();
       expect(s.isAuthenticated).toBe(true);
       expect(s.accessToken).toBeTruthy();
-      expect(s.refreshToken).toBeTruthy();
       expect(s.user?.emailOrUserName).toBe('bryce@acme.com');
       expect(s.userPermissions.length).toBeGreaterThan(0);
     });
@@ -49,13 +47,12 @@ describe('authStore', () => {
   });
 
   describe('logout', () => {
-    it('clears tokens and isAuthenticated', async () => {
+    it('clears access token and isAuthenticated', async () => {
       await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
       await useAuthStore.getState().logout();
       const s = useAuthStore.getState();
       expect(s.isAuthenticated).toBe(false);
       expect(s.accessToken).toBeNull();
-      expect(localStorage.getItem('ib.accessToken')).toBeNull();
     });
   });
 });

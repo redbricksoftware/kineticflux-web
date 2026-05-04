@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import axios from 'axios';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import { tokenStorage } from './tokenStorage';
 import { decodeAccessToken } from './jwt';
 
 export interface AuthUser {
@@ -20,7 +19,6 @@ export interface UserPermissionEntry {
 export interface AuthStore {
   user: AuthUser | null;
   accessToken: string | null;
-  refreshToken: string | null;
   userPermissions: UserPermissionEntry[];
   isAuthenticated: boolean;
 
@@ -28,38 +26,47 @@ export interface AuthStore {
   logout(): Promise<void>;
   refreshAccessToken(): Promise<void>;
   hasPermission(orgId: string | null, perm: PermissionENUM): boolean;
-  rehydrate(): void;
+  rehydrate(): Promise<void>;
   reset(): void;
 }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
+// All auth-cookie-touching requests must ride with credentials so the browser
+// includes/accepts the kf_refresh HttpOnly cookie set by svc.
+const authClient = axios.create({ withCredentials: true });
+
 export const useAuthStore = create<AuthStore>((set, get) => {
-  function applyTokens(accessToken: string, refreshToken: string, user: AuthUser | null) {
+  function applyAccessToken(accessToken: string, user: AuthUser | null) {
     const decoded = decodeAccessToken(accessToken);
-    tokenStorage.set(accessToken, refreshToken);
     set({
       accessToken,
-      refreshToken,
       user,
       userPermissions: decoded.userPermissions,
       isAuthenticated: true,
     });
   }
 
+  function clearAuthState() {
+    set({
+      accessToken: null,
+      user: null,
+      userPermissions: [],
+      isAuthenticated: false,
+    });
+  }
+
   return {
     user: null,
     accessToken: null,
-    refreshToken: null,
     userPermissions: [],
     isAuthenticated: false,
 
     async login({ emailOrUserName, password }) {
-      const res = await axios.post(`${apiBase}/auth/login`, { emailOrUserName, password });
-      // Real backend returns only { accessToken, refreshToken } per Phase 2;
-      // mocks may include a `user` object. When absent, derive a minimal user
-      // record from the JWT — the full profile (name, theme, language) loads
-      // on first /auth/profile fetch.
+      const res = await authClient.post(`${apiBase}/auth/login`, { emailOrUserName, password });
+      // Real backend returns { accessToken, user } and sets kf_refresh cookie;
+      // mocks may shape user differently. When absent, derive a minimal user
+      // record from the JWT — the full profile loads on first /auth/profile fetch.
       const decoded = decodeAccessToken(res.data.accessToken);
       const userFromJwt: AuthUser = res.data.user ?? {
         userId: decoded.sub,
@@ -68,31 +75,21 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         preferredLanguage: 'en',
         preferredTheme: 'light',
       };
-      applyTokens(res.data.accessToken, res.data.refreshToken, userFromJwt);
+      applyAccessToken(res.data.accessToken, userFromJwt);
     },
 
     async logout() {
-      const refreshTok = get().refreshToken;
       try {
-        if (refreshTok) await axios.post(`${apiBase}/auth/logout`, { refreshToken: refreshTok });
+        await authClient.post(`${apiBase}/auth/logout`);
       } catch {
         // best-effort; clear locally regardless
       }
-      tokenStorage.clear();
-      set({
-        accessToken: null,
-        refreshToken: null,
-        user: null,
-        userPermissions: [],
-        isAuthenticated: false,
-      });
+      clearAuthState();
     },
 
     async refreshAccessToken() {
-      const refreshTok = get().refreshToken ?? tokenStorage.getRefreshToken();
-      if (!refreshTok) throw new Error('No refresh token');
-      const res = await axios.post(`${apiBase}/auth/refresh_token`, { refreshToken: refreshTok });
-      applyTokens(res.data.accessToken, res.data.refreshToken, get().user);
+      const res = await authClient.post(`${apiBase}/auth/refresh_token`);
+      applyAccessToken(res.data.accessToken, get().user);
     },
 
     hasPermission(orgId, perm) {
@@ -106,39 +103,19 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       return false;
     },
 
-    rehydrate() {
-      const access = tokenStorage.getAccessToken();
-      const refresh = tokenStorage.getRefreshToken();
-      if (!access || !refresh) return;
+    async rehydrate() {
+      // The kf_refresh cookie is HttpOnly — the only way to know whether we have
+      // a live session is to ask the server. On 200 we receive a fresh access
+      // token; on 401 we stay logged out and let RequireAuth route as needed.
       try {
-        const decoded = decodeAccessToken(access);
-        set({
-          accessToken: access,
-          refreshToken: refresh,
-          userPermissions: decoded.userPermissions,
-          isAuthenticated: true,
-          user: {
-            userId: decoded.sub,
-            emailOrUserName: decoded.username,
-            name: '',
-            preferredLanguage: 'en',
-            preferredTheme: 'light',
-          },
-        });
+        await get().refreshAccessToken();
       } catch {
-        tokenStorage.clear();
+        clearAuthState();
       }
     },
 
     reset() {
-      tokenStorage.clear();
-      set({
-        accessToken: null,
-        refreshToken: null,
-        user: null,
-        userPermissions: [],
-        isAuthenticated: false,
-      });
+      clearAuthState();
     },
   };
 });

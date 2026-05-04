@@ -3,7 +3,7 @@ import { useAuthStore } from '@/auth/authStore';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
-export const client = axios.create({ baseURL: apiBase });
+export const client = axios.create({ baseURL: apiBase, withCredentials: true });
 
 client.interceptors.request.use((cfg) => {
   const token = useAuthStore.getState().accessToken;

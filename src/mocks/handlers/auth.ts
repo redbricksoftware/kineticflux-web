@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { findUserByEmail, findUserById, MOCK_PASSWORD } from '../fixtures/users';
 import { computeUserPermissions, signMockAccessToken, makeMockRefreshToken } from '../fixtures/jwt';
 
+const REFRESH_COOKIE = 'kf_refresh';
 const refreshSessions = new Map<string, { userId: string }>();
 
 function decodeBearer(authHeader: string | null): { sub: string } | null {
@@ -15,6 +16,15 @@ function decodeBearer(authHeader: string | null): { sub: string } | null {
   }
 }
 
+function setRefreshCookie(token: string): string {
+  // Path=/auth scopes the cookie to auth endpoints only, matching svc.
+  return `${REFRESH_COOKIE}=${token}; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=2592000`;
+}
+
+function clearRefreshCookie(): string {
+  return `${REFRESH_COOKIE}=; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
 export const authHandlers = [
   http.post('/auth/login', async ({ request }) => {
     const body = (await request.json()) as { emailOrUserName: string; password: string };
@@ -25,38 +35,52 @@ export const authHandlers = [
     const accessToken = await signMockAccessToken(user.userId, user.emailOrUserName);
     const refreshToken = makeMockRefreshToken();
     refreshSessions.set(refreshToken, { userId: user.userId });
-    return HttpResponse.json({
-      accessToken,
-      refreshToken,
-      user: {
-        userId: user.userId,
-        emailOrUserName: user.emailOrUserName,
-        name: user.name,
-        preferredLanguage: user.preferredLanguage,
-        preferredTheme: user.preferredTheme,
+    return HttpResponse.json(
+      {
+        accessToken,
+        user: {
+          userId: user.userId,
+          emailOrUserName: user.emailOrUserName,
+          name: user.name,
+          preferredLanguage: user.preferredLanguage,
+          preferredTheme: user.preferredTheme,
+        },
       },
-    });
+      { headers: { 'Set-Cookie': setRefreshCookie(refreshToken) } },
+    );
   }),
 
-  http.post('/auth/refresh_token', async ({ request }) => {
-    const body = (await request.json()) as { refreshToken: string };
-    const session = refreshSessions.get(body.refreshToken);
-    if (!session) {
+  http.post('/auth/refresh_token', async ({ cookies }) => {
+    const refreshToken = cookies[REFRESH_COOKIE];
+    const session = refreshToken ? refreshSessions.get(refreshToken) : undefined;
+    if (!refreshToken || !session) {
       return HttpResponse.json({ message: 'Invalid refresh token' }, { status: 401 });
     }
     const user = findUserById(session.userId);
     if (!user) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
     const accessToken = await signMockAccessToken(user.userId, user.emailOrUserName);
     const newRefresh = makeMockRefreshToken();
-    refreshSessions.delete(body.refreshToken);
+    refreshSessions.delete(refreshToken);
     refreshSessions.set(newRefresh, { userId: user.userId });
-    return HttpResponse.json({ accessToken, refreshToken: newRefresh });
+    return HttpResponse.json(
+      {
+        accessToken,
+        user: {
+          userId: user.userId,
+          emailOrUserName: user.emailOrUserName,
+          name: user.name,
+          preferredLanguage: user.preferredLanguage,
+          preferredTheme: user.preferredTheme,
+        },
+      },
+      { headers: { 'Set-Cookie': setRefreshCookie(newRefresh) } },
+    );
   }),
 
-  http.post('/auth/logout', async ({ request }) => {
-    const body = (await request.json().catch(() => ({}))) as { refreshToken?: string };
-    if (body.refreshToken) refreshSessions.delete(body.refreshToken);
-    return new HttpResponse(null, { status: 204 });
+  http.post('/auth/logout', async ({ cookies }) => {
+    const refreshToken = cookies[REFRESH_COOKIE];
+    if (refreshToken) refreshSessions.delete(refreshToken);
+    return new HttpResponse(null, { status: 204, headers: { 'Set-Cookie': clearRefreshCookie() } });
   }),
 
   http.get('/auth/profile', async ({ request }) => {
