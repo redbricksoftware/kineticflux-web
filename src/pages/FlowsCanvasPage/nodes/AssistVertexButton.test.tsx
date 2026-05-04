@@ -1,8 +1,19 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AssistVertexButton } from './AssistVertexButton';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
+
+// useActiveOrgId uses react-router hooks; mock at module level so no Router
+// wrapper is needed in these unit tests.
+vi.mock('@/auth/useActiveOrgId', () => ({
+  useActiveOrgId: vi.fn().mockReturnValue('org-1'),
+}));
+
+// Default: Assist is available. Individual tests can override via mockReturnValue.
+vi.mock('@/hooks/useAssistAvailability', () => ({
+  useAssistAvailability: vi.fn().mockReturnValue({ available: true, reason: null }),
+}));
 
 function resetStore(openVertexId: string | null = null) {
   useComponentAssistStore.setState({

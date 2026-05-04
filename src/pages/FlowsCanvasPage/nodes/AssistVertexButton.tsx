@@ -1,6 +1,8 @@
 import { type MouseEvent, useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
+import { useAssistAvailability } from '@/hooks/useAssistAvailability';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 
 interface Props {
   vertexId: string;
@@ -11,8 +13,10 @@ interface Props {
  * Per-vertex button that opens the (single-instance) Component Assist
  * popover for this vertex.
  *
- * Visibility — the button is hidden when the vertex's manifest opts out via
- * `assistEnabled === false`. Default (`undefined` / `true`) shows it.
+ * Visibility — the button is hidden when:
+ *   - the vertex's manifest opts out via `assistEnabled === false`, OR
+ *   - the org's Assist availability check returns unavailable.
+ * Default (`undefined` / `true`) defers to availability.
  *
  * Single-instance discipline — only one popover is ever open. If a different
  * vertex's popover is open, an inline confirm renders above the button instead
@@ -25,8 +29,11 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const open = useComponentAssistStore((s) => s.open);
   const [confirmPending, setConfirmPending] = useState(false);
+  const orgId = useActiveOrgId();
+  const { available } = useAssistAvailability(orgId ?? undefined);
 
   if (assistEnabled === false) return null;
+  if (!available) return null;
 
   const isOpen = openVertexId === vertexId;
 
