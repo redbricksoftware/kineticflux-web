@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from '../header';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { postReset } from '@/api/assist';
 
 // Mock postReset so the Reset button doesn't actually fetch.
 vi.mock('@/api/assist', () => ({
@@ -46,5 +47,22 @@ describe('Header', () => {
   it('reset button has accessible name "Reset conversation"', () => {
     render(<Header orgId="org-1" flowId="flow-1" />);
     expect(screen.getByRole('button', { name: 'Reset conversation' })).toBeInTheDocument();
+  });
+
+  it('clicking Reset calls postReset and updates the conversation via setConversation', async () => {
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reset conversation' }));
+    await waitFor(() => {
+      expect(postReset).toHaveBeenCalledWith('org-1', 'flow-1');
+    });
+    // setConversation replaces the conversationId and clears messages
+    expect(useAssistantStore.getState().conversationId).toBe('c-2');
+    expect(useAssistantStore.getState().messages).toHaveLength(0);
+  });
+
+  it('clicking Close sets layoutMode to closed', async () => {
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(useAssistantStore.getState().layoutMode).toBe('closed');
   });
 });
