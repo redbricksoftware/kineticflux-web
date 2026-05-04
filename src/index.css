@@ -11,6 +11,15 @@
   --color-primary-fg: oklch(98% 0 0);
   --color-destructive: oklch(60% 0.22 25);
   --color-ring: oklch(70% 0 0);
+
+  /* shadcn-style aliases — keep both forms resolvable so existing components don't render with no color. */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-fg);
+  --color-primary-foreground: var(--color-primary-fg);
+  --color-muted-foreground: var(--color-muted-fg);
+  --color-accent: var(--color-muted);
+  --color-accent-foreground: var(--color-fg);
+
   --radius: 0.5rem;
 }
 

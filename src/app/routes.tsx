@@ -1,4 +1,10 @@
-import { Outlet, Route, Routes as RRRoutes, Navigate } from 'react-router';
+import {
+  Outlet,
+  Route,
+  Navigate,
+  createBrowserRouter,
+  createRoutesFromElements,
+} from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
@@ -16,9 +22,9 @@ import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
-export function Routes() {
-  return (
-    <RRRoutes>
+export const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
@@ -42,6 +48,6 @@ export function Routes() {
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
-    </RRRoutes>
-  );
-}
+    </Route>,
+  ),
+);

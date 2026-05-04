@@ -11,7 +11,7 @@ interface NavItem {
 }
 
 const items: NavItem[] = [
-  { to: '/flows/demo', label: 'Flows', icon: '⤳' },
+  { to: '/flows', label: 'Flows', icon: '⤳' },
   { to: '/admin/users', label: 'Users', icon: '👥', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
   { to: '/admin/organizations', label: 'Organizations', icon: '🏢', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
   { to: '/admin/component-ai-metadata', label: 'Component AI', icon: '🤖', requiredPermission: PermissionENUM.PLATFORM_ADMIN },
