@@ -166,6 +166,34 @@ describe('ComponentAssistPopover', () => {
     expect(useComponentAssistStore.getState().openVertexId).toBeNull();
   });
 
+  it('focuses textarea when popover opens', () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1' });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    const textarea = screen.getByPlaceholderText(/what should i do for this node/i);
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('Escape key closes the popover', async () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1' });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(useComponentAssistStore.getState().openVertexId).toBeNull();
+  });
+
   it('close-then-reopen of the same vertex re-renders the prompt form (no submitted-state desync)', async () => {
     // Repro for the desync bug: open → submit → proposal lands → Dismiss →
     // reopen same vertex → blank popover with no form. Now `submitted` is

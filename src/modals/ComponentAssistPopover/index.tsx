@@ -1,4 +1,4 @@
-import { type FormEvent } from 'react';
+import { type FormEvent, useRef, useEffect } from 'react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
 import { ProposalBlock } from './proposal-block';
@@ -40,6 +40,22 @@ export function ComponentAssistPopover({
   const close = useComponentAssistStore((s) => s.close);
   const stream = useComponentAssistStream(orgId, flowId);
 
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Focus textarea on open.
+  useEffect(() => {
+    textareaRef.current?.focus();
+  }, []);
+
+  // Close on Escape.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [close]);
+
   if (!openVertexId) return null;
 
   const submitted = streaming || !!proposal || !!error;
@@ -70,6 +86,7 @@ export function ComponentAssistPopover({
       {!submitted && (
         <form onSubmit={onSubmit} className="space-y-2 p-2">
           <textarea
+            ref={textareaRef}
             rows={3}
             placeholder="What should I do for this node?"
             value={userPrompt}
