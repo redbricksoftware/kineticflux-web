@@ -71,7 +71,7 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         data-testid="secret-picker-select"
-        className="rounded border px-2 py-1 text-sm"
+        className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
       >
         <option value="">— pick a secret —</option>
         {(refs ?? []).map((r) => (
@@ -82,7 +82,7 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
         type="button"
         onClick={() => setMode('create')}
         data-testid="secret-picker-new"
-        className="rounded border px-2 py-1 text-sm"
+        className="shrink-0 rounded border px-2 py-1 text-sm"
       >
         + New
       </button>

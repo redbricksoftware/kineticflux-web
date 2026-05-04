@@ -130,7 +130,12 @@ export function ComponentNode({
           id={i.name}
           type="target"
           position={Position.Left}
-          style={{ background: handleColor(i.accepts) }}
+          style={{
+            background: handleColor(i.accepts),
+            width: 14,
+            height: 14,
+            border: '2px solid white',
+          }}
         />
       ))}
       {manifest.outputs.map((o) => (
@@ -143,6 +148,9 @@ export function ComponentNode({
             background: handleColor(
               o.type === 'HANDLE' ? o.handleType : 'data',
             ),
+            width: 14,
+            height: 14,
+            border: '2px solid white',
           }}
         />
       ))}
