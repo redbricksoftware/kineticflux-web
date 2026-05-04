@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { messagesUrl } from '../../../api/assist';
 import { useAssistantStore } from '../../../stores/assistantStore';
@@ -23,11 +23,22 @@ import { useAuthStore } from '@/auth/authStore';
  *  - `done` otherwise resets `streaming` to null (composer unlocked).
  */
 export function useAssistStream(orgId: string, flowId: string) {
+  // Tracks the current in-flight stream so a rapid follow-up send / form-submit
+  // can abort the previous stream before kicking off a new one. Without this,
+  // the older stream's `onmessage` handler keeps mutating the assistant store
+  // (text-delta accumulation, block pushes), producing visibly garbled blocks.
+  const abortRef = useRef<AbortController | null>(null);
+
   const consume = useCallback(
     async (body: {
       text?: string;
       formSubmission?: { callId: string; values: AssistFormSubmissionValues };
     }) => {
+      // Abort any in-flight stream before starting a new one.
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       const { appendMessage, setStreaming, addCost } = useAssistantStore.getState();
       let inflight: AssistMessageDTO | null = null;
       const assistantBlocks: AssistMessageBlock[] = [];
@@ -37,100 +48,109 @@ export function useAssistStream(orgId: string, flowId: string) {
       const token = useAuthStore.getState().accessToken;
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      await fetchEventSource(messagesUrl(orgId, flowId), {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-        openWhenHidden: true,
-        onmessage(ev) {
-          if (!ev.event || !ev.data) return;
-          const event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
-          if (event.type === 'text-delta') {
-            if (!inflight) {
-              inflight = {
-                id: event.messageId,
-                conversationId: '',
-                organizationId: '',
-                role: AssistMessageRoleENUM.ASSISTANT,
-                blocks: [],
-                inputTokens: null,
-                outputTokens: null,
-                costUsd: null,
-                modelId: null,
-                createdAt: new Date().toISOString(),
-              };
-              appendMessage(inflight);
-            }
-            const last = assistantBlocks.at(-1);
-            if (last && last.kind === 'text') last.text += event.delta;
-            else assistantBlocks.push({ kind: 'text', text: event.delta });
-            inflight.blocks = [...assistantBlocks];
-          } else if (event.type === 'tool-call') {
-            assistantBlocks.push({
-              kind: 'tool-call',
-              callId: event.callId,
-              toolName: event.toolName,
-              args: event.args,
-            });
-            if (inflight) inflight.blocks = [...assistantBlocks];
-          } else if (event.type === 'tool-result') {
-            assistantBlocks.push({
-              kind: 'tool-result',
-              callId: event.callId,
-              result: event.result,
-            });
-            if (inflight) inflight.blocks = [...assistantBlocks];
-          } else if (event.type === 'form-prompt') {
-            assistantBlocks.push({
-              kind: 'form-prompt',
-              callId: event.callId,
-              form: event.form,
-            });
-            if (inflight) inflight.blocks = [...assistantBlocks];
-            setStreaming({
-              messageId: inflight?.id ?? '',
-              pendingFormCallId: event.callId,
-            });
-          } else if (event.type === 'form-submission') {
-            assistantBlocks.push({
-              kind: 'form-submission',
-              callId: event.callId,
-              values: event.values,
-            });
-            if (inflight) inflight.blocks = [...assistantBlocks];
-          } else if (event.type === 'usage') {
-            if (inflight) {
-              inflight.inputTokens = event.inputTokens;
-              inflight.outputTokens = event.outputTokens;
-              inflight.costUsd = event.costUsd;
-              inflight.modelId = event.modelId;
-              if (event.costUsd) {
-                const n = Number.parseFloat(event.costUsd);
-                if (Number.isFinite(n)) addCost(n);
+      try {
+        await fetchEventSource(messagesUrl(orgId, flowId), {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          openWhenHidden: true,
+          signal: controller.signal,
+          onmessage(ev) {
+            if (!ev.event || !ev.data) return;
+            const event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
+            if (event.type === 'text-delta') {
+              if (!inflight) {
+                inflight = {
+                  id: event.messageId,
+                  conversationId: '',
+                  organizationId: '',
+                  role: AssistMessageRoleENUM.ASSISTANT,
+                  blocks: [],
+                  inputTokens: null,
+                  outputTokens: null,
+                  costUsd: null,
+                  modelId: null,
+                  createdAt: new Date().toISOString(),
+                };
+                appendMessage(inflight);
               }
+              const last = assistantBlocks.at(-1);
+              if (last && last.kind === 'text') last.text += event.delta;
+              else assistantBlocks.push({ kind: 'text', text: event.delta });
+              inflight.blocks = [...assistantBlocks];
+            } else if (event.type === 'tool-call') {
+              assistantBlocks.push({
+                kind: 'tool-call',
+                callId: event.callId,
+                toolName: event.toolName,
+                args: event.args,
+              });
+              if (inflight) inflight.blocks = [...assistantBlocks];
+            } else if (event.type === 'tool-result') {
+              assistantBlocks.push({
+                kind: 'tool-result',
+                callId: event.callId,
+                result: event.result,
+              });
+              if (inflight) inflight.blocks = [...assistantBlocks];
+            } else if (event.type === 'form-prompt') {
+              assistantBlocks.push({
+                kind: 'form-prompt',
+                callId: event.callId,
+                form: event.form,
+              });
+              if (inflight) inflight.blocks = [...assistantBlocks];
+              setStreaming({
+                messageId: inflight?.id ?? '',
+                pendingFormCallId: event.callId,
+              });
+            } else if (event.type === 'form-submission') {
+              assistantBlocks.push({
+                kind: 'form-submission',
+                callId: event.callId,
+                values: event.values,
+              });
+              if (inflight) inflight.blocks = [...assistantBlocks];
+            } else if (event.type === 'usage') {
+              if (inflight) {
+                inflight.inputTokens = event.inputTokens;
+                inflight.outputTokens = event.outputTokens;
+                inflight.costUsd = event.costUsd;
+                inflight.modelId = event.modelId;
+                if (event.costUsd) {
+                  const n = Number.parseFloat(event.costUsd);
+                  if (Number.isFinite(n)) addCost(n);
+                }
+              }
+            } else if (event.type === 'error') {
+              assistantBlocks.push({
+                kind: 'error',
+                code: event.code,
+                message: event.message,
+              });
+              if (inflight) inflight.blocks = [...assistantBlocks];
+            } else if (event.type === 'done') {
+              const last = assistantBlocks.at(-1);
+              const pending = last && last.kind === 'form-prompt' ? last.callId : null;
+              setStreaming(
+                pending
+                  ? { messageId: inflight?.id ?? '', pendingFormCallId: pending }
+                  : null,
+              );
             }
-          } else if (event.type === 'error') {
-            assistantBlocks.push({
-              kind: 'error',
-              code: event.code,
-              message: event.message,
-            });
-            if (inflight) inflight.blocks = [...assistantBlocks];
-          } else if (event.type === 'done') {
-            const last = assistantBlocks.at(-1);
-            const pending = last && last.kind === 'form-prompt' ? last.callId : null;
-            setStreaming(
-              pending
-                ? { messageId: inflight?.id ?? '', pendingFormCallId: pending }
-                : null,
-            );
-          }
-        },
-        onerror(err) {
-          setStreaming(null);
-          throw err;
-        },
-      });
+          },
+          onerror(err) {
+            // If we aborted ourselves (rapid send / form-submit-during-stream),
+            // swallow the error — the new consume() owns state from here on.
+            if (controller.signal.aborted) return;
+            setStreaming(null);
+            throw err;
+          },
+        });
+      } finally {
+        // Only clear the ref if a newer consume() hasn't already replaced us.
+        if (abortRef.current === controller) abortRef.current = null;
+      }
     },
     [orgId, flowId],
   );
