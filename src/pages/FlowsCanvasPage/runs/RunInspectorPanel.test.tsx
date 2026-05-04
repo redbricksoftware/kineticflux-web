@@ -1,0 +1,178 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { RunEventsContext } from './RunEventsContext';
+import type { RunEventsState } from './useRunEvents';
+import { RunInspectorPanel } from './RunInspectorPanel';
+
+vi.mock('@/api/client', () => ({
+  client: { get: vi.fn() },
+}));
+import { client } from '@/api/client';
+
+const manifest: ComponentManifestDTO = {
+  componentId: 'http.request',
+  vendor: 'http',
+  name: 'request',
+  displayName: 'HTTP Request',
+  description: '',
+  icon: 'globe',
+  category: 'OTHER',
+  kind: 'ACTION',
+  version: 1,
+  outputs: [],
+  inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' }],
+} as unknown as ComponentManifestDTO;
+
+function renderWithCtx(ctx: RunEventsState, ui: React.ReactElement) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <RunEventsContext.Provider value={ctx}>{ui}</RunEventsContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('RunInspectorPanel', () => {
+  beforeEach(() => {
+    vi.mocked(client.get).mockReset();
+  });
+
+  it('renders the failed-status header and SSE error summary', () => {
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      lastEventId: null,
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ url: 'https://x' }}
+        manifest={manifest}
+        edges={[]}
+        sseError={{ errorType: 'TimeoutError', message: 'Read timeout after 30s' }}
+        outputSummary={undefined}
+        onClose={() => {}}
+      />
+    ));
+    expect(screen.getByText('HTTP Request')).toBeInTheDocument();
+    expect(screen.getByText('failed')).toBeInTheDocument();
+    expect(screen.getByText('TimeoutError')).toBeInTheDocument();
+    expect(screen.getByText(/Read timeout after 30s/)).toBeInTheDocument();
+  });
+
+  it('shows inputs in the snapshot — value rows by default', () => {
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      lastEventId: null,
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ url: 'https://x' }}
+        manifest={manifest}
+        edges={[]}
+        sseError={{ errorType: 'X', message: 'Y' }}
+        outputSummary={undefined}
+        onClose={() => {}}
+      />
+    ));
+    expect(screen.getByText('URL')).toBeInTheDocument();
+    expect(screen.getByText('https://x')).toBeInTheDocument();
+  });
+
+  it('auto-fetches the full output when summary size <= 8192', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce({ data: { output: { hello: 'world' } } } as never);
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'built']]),
+      lastEventId: null,
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ url: 'https://x' }}
+        manifest={manifest}
+        edges={[]}
+        sseError={undefined}
+        outputSummary={{ keys: ['hello'], size: 4012 }}
+        onClose={() => {}}
+      />
+    ));
+    await act(async () => { await Promise.resolve(); });
+    expect(client.get).toHaveBeenCalledWith(
+      '/organizations/org-1/runs/fr-1/vertices/v-1/output',
+    );
+  });
+
+  it('shows a Load button when summary size > 8192 and fetches on click', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce({ data: { output: { big: true } } } as never);
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'built']]),
+      lastEventId: null,
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ url: 'https://x' }}
+        manifest={manifest}
+        edges={[]}
+        sseError={undefined}
+        outputSummary={{ keys: ['big'], size: 100_000 }}
+        onClose={() => {}}
+      />
+    ));
+    expect(client.get).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /load full output/i }));
+    await act(async () => { await Promise.resolve(); });
+    expect(client.get).toHaveBeenCalledWith(
+      '/organizations/org-1/runs/fr-1/vertices/v-1/output',
+    );
+  });
+
+  it('fetches /error when the run is terminal-failed and renders stack only when details.vertexId matches', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce({
+      data: {
+        error: {
+          type: 'ComponentExecutionError',
+          message: 'boom',
+          stack: 'at httpRequest:1\nat run',
+          details: { vertexId: 'v-1', componentType: 'http_request' },
+        },
+      },
+    } as never);
+    const ctx: RunEventsState = {
+      runStatus: 'failed',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      lastEventId: null,
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{ url: 'https://x' }}
+        manifest={manifest}
+        edges={[]}
+        sseError={{ errorType: 'ComponentExecutionError', message: 'boom' }}
+        outputSummary={undefined}
+        onClose={() => {}}
+      />
+    ));
+    await act(async () => { await Promise.resolve(); });
+    expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/fr-1/error');
+    expect(await screen.findByText(/at httpRequest:1/)).toBeInTheDocument();
+  });
+});
