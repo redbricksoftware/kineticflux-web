@@ -89,7 +89,18 @@ export const useAuthStore = create<AuthStore>((set, get) => {
 
     async refreshAccessToken() {
       const res = await authClient.post(`${apiBase}/auth/refresh_token`);
-      applyAccessToken(res.data.accessToken, get().user);
+      // svc returns { accessToken, user } from refresh_token (same shape as login).
+      // On page reload get().user is null, so we must take the user from the
+      // response — otherwise the UserMenu falls back to its '?' placeholder.
+      const decoded = decodeAccessToken(res.data.accessToken);
+      const userFromResponse: AuthUser = res.data.user ?? get().user ?? {
+        userId: decoded.sub,
+        emailOrUserName: decoded.username,
+        name: '',
+        preferredLanguage: 'en',
+        preferredTheme: 'light',
+      };
+      applyAccessToken(res.data.accessToken, userFromResponse);
     },
 
     hasPermission(orgId, perm) {
