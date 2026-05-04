@@ -9,13 +9,16 @@ export interface RunPartialResponse {
 
 export function useRunPartial(args: { orgId: string; flowId: string }) {
   return useMutation({
-    mutationFn: async (input: { targetVertexId: string }): Promise<RunPartialResponse> => {
+    mutationFn: async (input: { targetVertexId: string; reuseStrategy?: 'REUSE' | 'RERUN_ALL' }): Promise<RunPartialResponse> => {
       const res = await fetch(
         `${apiBase}/organizations/${args.orgId}/flows/${args.flowId}/runs/partial`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ targetVertexId: input.targetVertexId }),
+          body: JSON.stringify({
+            targetVertexId: input.targetVertexId,
+            ...(input.reuseStrategy ? { reuseStrategy: input.reuseStrategy } : {}),
+          }),
           credentials: 'include',
         },
       );
