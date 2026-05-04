@@ -41,7 +41,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
       {messages.map((m) => (
         <div key={m.id} data-role={m.role} className="text-sm">
           {m.blocks.map((b, i) => renderBlock(b, m.id, orgId, flowId, i))}
-          {m.costUsd && (
+          {m.costUsd && Number.isFinite(Number(m.costUsd)) && (
             <div
               className="text-[10px] text-gray-400 mt-1"
               title={`${m.inputTokens} in / ${m.outputTokens} out`}
