@@ -37,7 +37,7 @@ function formatDate(iso: string): string {
 }
 
 export function PlatformRoleSection({ userId, memberships }: PlatformRoleSectionProps) {
-  const platformMemberships = memberships.filter((m) => m.organizationId === null && m.isActive);
+  const platformMemberships = (memberships ?? []).filter((m) => m.organizationId === null && m.isActive);
   const grantMutation = useGrantPlatformRole(userId);
   const revokeMutation = useRevokePlatformRole(userId);
   const pushAlert = useAlertStore((s) => s.push);
