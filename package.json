@@ -13,7 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@kineticflux/shared-dto": "github:redbricksoftware/kineticflux-shared-dto#main",
+    "@kineticflux/shared-dto": "github:redbricksoftware/kineticflux-shared-dto",
     "@microsoft/fetch-event-source": "^2.0.1",
     "@radix-ui/react-avatar": "^1.1.2",
     "@radix-ui/react-dialog": "^1.1.4",
