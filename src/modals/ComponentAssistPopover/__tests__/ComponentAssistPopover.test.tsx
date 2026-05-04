@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComponentAssistPopover } from '../index';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -12,31 +12,47 @@ vi.mock('../hooks/useComponentAssistStream', () => ({
   useComponentAssistStream: () => streamMock,
 }));
 
+const onApplyPatchMock = vi.fn();
+
+function resetStore() {
+  useComponentAssistStore.setState({
+    openVertexId: null,
+    userPrompt: '',
+    streaming: false,
+    proposal: null,
+    error: null,
+    userEditedFields: new Set<string>(),
+    abortController: null,
+  });
+}
+
 describe('ComponentAssistPopover', () => {
   beforeEach(() => {
     streamMock.mockClear();
-    // Reset to a fully closed/empty state before each test so the popover's
-    // openVertexId-gated render is exercised cleanly.
-    useComponentAssistStore.setState({
-      openVertexId: null,
-      userPrompt: '',
-      streaming: false,
-      proposal: null,
-      error: null,
-      userEditedFields: new Set<string>(),
-    });
+    onApplyPatchMock.mockClear();
+    resetStore();
   });
 
   it('renders nothing when no vertex is open', () => {
     const { container } = render(
-      <ComponentAssistPopover orgId="org-1" flowId="flow-1" />,
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
     );
     expect(container).toBeEmptyDOMElement();
   });
 
   it('shows the prompt form when a vertex is opened and fires stream callback with (vertexId, prompt) on submit', async () => {
     useComponentAssistStore.setState({ openVertexId: 'v-1' });
-    render(<ComponentAssistPopover orgId="org-1" flowId="flow-1" />);
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
 
     expect(screen.getByRole('dialog', { name: /component assist/i })).toBeInTheDocument();
     const textarea = screen.getByPlaceholderText(/what should i do for this node/i);
@@ -56,12 +72,157 @@ describe('ComponentAssistPopover', () => {
         rationale: 'Use POST because the action creates a resource.',
       },
     });
-    render(<ComponentAssistPopover orgId="org-1" flowId="flow-1" />);
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
 
     expect(
       screen.getByText(/use post because the action creates a resource/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^apply$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^dismiss$/i })).toBeInTheDocument();
+  });
+
+  it('clicking Apply with no userEditedFields calls onApplyPatch with the full patch and closes the popover', async () => {
+    useComponentAssistStore.setState({
+      openVertexId: 'v-1',
+      proposal: {
+        callId: 'call-abc',
+        patch: { method: 'POST', url: 'https://example.com' },
+        rationale: 'Configure as POST to example.com.',
+      },
+    });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
+
+    expect(onApplyPatchMock).toHaveBeenCalledTimes(1);
+    expect(onApplyPatchMock).toHaveBeenCalledWith('v-1', {
+      method: 'POST',
+      url: 'https://example.com',
+    });
+    // close() runs after applying — popover should be hidden.
+    expect(useComponentAssistStore.getState().openVertexId).toBeNull();
+  });
+
+  it('Close button aborts an in-flight stream via the store-held AbortController', async () => {
+    const controller = new AbortController();
+    const abortSpy = vi.spyOn(controller, 'abort');
+    useComponentAssistStore.setState({
+      openVertexId: 'v-1',
+      streaming: true,
+      abortController: controller,
+    });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /close popover/i }));
+
+    expect(abortSpy).toHaveBeenCalledTimes(1);
+    expect(useComponentAssistStore.getState().openVertexId).toBeNull();
+    expect(useComponentAssistStore.getState().abortController).toBeNull();
+  });
+
+  it('Dismiss inside ProposalBlock aborts an in-flight stream', async () => {
+    // Edge case: a proposal arrived but a follow-up stream is still in flight
+    // (or never received `done`). Dismiss must still cancel it.
+    const controller = new AbortController();
+    const abortSpy = vi.spyOn(controller, 'abort');
+    useComponentAssistStore.setState({
+      openVertexId: 'v-1',
+      proposal: {
+        callId: 'call-abc',
+        patch: { method: 'POST' },
+        rationale: 'Configure as POST.',
+      },
+      abortController: controller,
+    });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /^dismiss$/i }));
+
+    expect(abortSpy).toHaveBeenCalledTimes(1);
+    expect(useComponentAssistStore.getState().openVertexId).toBeNull();
+  });
+
+  it('close-then-reopen of the same vertex re-renders the prompt form (no submitted-state desync)', async () => {
+    // Repro for the desync bug: open → submit → proposal lands → Dismiss →
+    // reopen same vertex → blank popover with no form. Now `submitted` is
+    // derived from store state, so close() (which clears proposal) restores
+    // the form on next open().
+    const { rerender } = render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+
+    // Open + submit + proposal arrives
+    act(() => {
+      useComponentAssistStore.getState().open('v-1');
+    });
+    rerender(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    act(() => {
+      useComponentAssistStore.setState({
+        proposal: {
+          callId: 'call-abc',
+          patch: { method: 'POST' },
+          rationale: 'Set POST.',
+        },
+      });
+    });
+    rerender(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /^dismiss$/i })).toBeInTheDocument();
+
+    // Dismiss → close → reopen same vertex
+    await userEvent.click(screen.getByRole('button', { name: /^dismiss$/i }));
+    act(() => {
+      useComponentAssistStore.getState().open('v-1');
+    });
+    rerender(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+
+    // Form should be back, no proposal/error/streaming UI.
+    expect(screen.getByPlaceholderText(/what should i do for this node/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^dismiss$/i })).not.toBeInTheDocument();
   });
 });

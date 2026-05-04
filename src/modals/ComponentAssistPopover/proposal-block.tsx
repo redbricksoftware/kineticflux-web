@@ -1,8 +1,10 @@
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
+import { useAlertStore } from '@/stores/alertStore';
 
 interface Props {
   vertexId: string;
   proposal: { callId: string; patch: Record<string, unknown>; rationale: string };
+  onApplyPatch: (vertexId: string, applied: Record<string, unknown>) => void;
 }
 
 /**
@@ -11,21 +13,16 @@ interface Props {
  *
  * "Apply" partitions `proposal.patch` into `applied` (free fields) vs
  * `skipped` (fields the user touched between request-time and apply-time, as
- * tracked in `userEditedFields` on the store). The skipped set is surfaced
- * via `console.info` for now; a future task will replace this with a toast or
- * inline notice once we have a notification primitive on the canvas page.
- *
- * NOTE — `applyConfigPatchToVertex` is intentionally NOT wired here. The
- * canvas-state mutation API (likely `setNodes` on the xyflow instance, or a
- * dedicated `flowEditorStore`) is owned by the canvas renderer and the
- * integration is being deferred to a follow-up task. Until then "Apply" only
- * computes the partition and closes the popover so the user-facing flow is
- * complete and the data shape is ready for the eventual wire-up.
+ * tracked in `userEditedFields` on the store). The applied subset is handed
+ * back to the canvas via `onApplyPatch` (the canvas owns the xyflow node
+ * mutation + dirty-flag wiring; we never reach into a global flow store from
+ * here). The skipped set is surfaced as an info alert so the user knows we
+ * didn't clobber their edits.
  */
-export function ProposalBlock({ vertexId, proposal }: Props) {
-  void vertexId;
+export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
   const userEditedFields = useComponentAssistStore((s) => s.userEditedFields);
   const close = useComponentAssistStore((s) => s.close);
+  const pushAlert = useAlertStore((s) => s.push);
 
   const onApply = () => {
     const skipped: string[] = [];
@@ -37,16 +34,15 @@ export function ProposalBlock({ vertexId, proposal }: Props) {
         applied[k] = v;
       }
     }
-    // TODO: wire to the canvas store's vertex-config mutation API
-    // (e.g. setNodes on the xyflow instance, or a `flowEditorStore`
-    // helper). For now we only compute the partition + close — the actual
-    // patch application is deferred to a follow-up task.
-    void applied;
+    if (Object.keys(applied).length > 0) {
+      onApplyPatch(vertexId, applied);
+    }
     if (skipped.length) {
-      // eslint-disable-next-line no-console
-      console.info(
-        `${skipped.length} field${skipped.length > 1 ? 's' : ''} skipped — you edited it during the proposal.`,
-      );
+      pushAlert({
+        variant: 'info',
+        title: `${skipped.length} field${skipped.length > 1 ? 's' : ''} skipped`,
+        description: `You edited ${skipped.join(', ')} during the proposal — kept your value.`,
+      });
     }
     close();
   };

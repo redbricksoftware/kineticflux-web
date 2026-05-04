@@ -152,6 +152,27 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     [rfInstance, setNodes, setDirty],
   );
 
+  // Apply an Assist-popover patch to the named vertex. Mirrors the input-edit
+  // pathway in `ComponentNode.setInputValue` and `AdvancedPanel.onChange` —
+  // node.data is flat (input values keyed by inputName), no `config` nesting.
+  // Marks the flow dirty so the Save button lights up.
+  const applyConfigPatchToVertex = useCallback(
+    (vertexId: string, applied: Record<string, unknown>) => {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === vertexId
+            ? {
+                ...n,
+                data: { ...(n.data as Record<string, unknown>), ...applied },
+              }
+            : n,
+        ),
+      );
+      setDirty(true);
+    },
+    [setNodes],
+  );
+
   // Right-panel state derivation
   const openPanelNode = useMemo(
     () => (rightPanel ? nodes.find((n) => n.id === rightPanel.nodeId) ?? null : null),
@@ -296,7 +317,11 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         )}
       </RunEventsProvider>
       <AssistantPanel />
-      <ComponentAssistPopover orgId={organizationId} flowId={flowId} />
+      <ComponentAssistPopover
+        orgId={organizationId}
+        flowId={flowId}
+        onApplyPatch={applyConfigPatchToVertex}
+      />
     </div>
   );
 }

@@ -31,6 +31,11 @@ interface ComponentAssistStoreState {
   proposal: ComponentAssistProposal | null;
   error: ComponentAssistError | null;
   userEditedFields: Set<string>;
+  // The AbortController of the current in-flight SSE stream, if any. Stored
+  // here (rather than as a ref inside the hook) so `close()` can abort the
+  // stream when the user dismisses the popover mid-flight — otherwise the
+  // SSE request leaks until the server completes.
+  abortController: AbortController | null;
 
   open(vertexId: string): void;
   close(): void;
@@ -39,6 +44,7 @@ interface ComponentAssistStoreState {
   setProposal(proposal: ComponentAssistProposal | null): void;
   setError(error: ComponentAssistError | null): void;
   noteUserEdit(fieldName: string): void;
+  setAbortController(controller: AbortController | null): void;
   reset(): void;
 }
 
@@ -48,9 +54,10 @@ const emptyState = {
   proposal: null,
   error: null,
   userEditedFields: new Set<string>(),
+  abortController: null,
 } as const;
 
-export const useComponentAssistStore = create<ComponentAssistStoreState>((set) => ({
+export const useComponentAssistStore = create<ComponentAssistStoreState>((set, get) => ({
   openVertexId: null,
   ...emptyState,
 
@@ -58,6 +65,9 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set) =
     // Reset all per-popover state on open so a previous proposal/edit-set never
     // bleeds into a new invocation (especially when re-opening a different
     // vertex's popover after dismissing the prior one without applying).
+    // Abort any prior in-flight stream too — opening a new vertex implicitly
+    // discards the previous response.
+    get().abortController?.abort();
     set({
       openVertexId: vertexId,
       userPrompt: '',
@@ -65,10 +75,12 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set) =
       proposal: null,
       error: null,
       userEditedFields: new Set<string>(),
+      abortController: null,
     });
   },
 
   close() {
+    get().abortController?.abort();
     set({
       openVertexId: null,
       userPrompt: '',
@@ -76,6 +88,7 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set) =
       proposal: null,
       error: null,
       userEditedFields: new Set<string>(),
+      abortController: null,
     });
   },
 
@@ -105,7 +118,12 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set) =
     });
   },
 
+  setAbortController(controller) {
+    set({ abortController: controller });
+  },
+
   reset() {
+    get().abortController?.abort();
     set({
       openVertexId: null,
       userPrompt: '',
@@ -113,6 +131,7 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set) =
       proposal: null,
       error: null,
       userEditedFields: new Set<string>(),
+      abortController: null,
     });
   },
 }));

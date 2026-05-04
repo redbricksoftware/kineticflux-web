@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { useComponentAssistStore } from '../../../stores/componentAssistStore';
 import { useAuthStore } from '@/auth/authStore';
@@ -19,9 +19,11 @@ import { useAuthStore } from '@/auth/authStore';
  *    paths against `window.origin`, not the axios `client.defaults.baseURL`.
  *  - Auth uses `useAuthStore.getState().accessToken` (Bearer header) — same
  *    as `useAssistStream` and `useRunEvents`.
- *  - `AbortController` cancels the prior in-flight stream when the user
- *    re-asks before the previous response finishes; the abort is swallowed
- *    in `onerror` so the new consume() owns state from there.
+ *  - The AbortController is stored on `componentAssistStore` (not a local
+ *    ref) so `store.close()` can abort the in-flight stream when the user
+ *    dismisses the popover mid-flight. Aborting on rapid re-ask is handled
+ *    the same way: a new consume() reads the prior controller off the store
+ *    and aborts it before installing its own.
  */
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -41,24 +43,17 @@ interface ErrorEventData {
 }
 
 export function useComponentAssistStream(orgId: string, flowId: string) {
-  // Tracks the current in-flight stream so a rapid re-ask aborts the previous
-  // stream before kicking off a new one. Without this, the older stream's
-  // `onmessage` handler keeps mutating the popover store after a new request
-  // started, producing a stale proposal flashing over the new one.
-  const abortRef = useRef<AbortController | null>(null);
-
   return useCallback(
     async (vertexId: string, userPrompt: string) => {
-      // Abort any in-flight stream before starting a new one.
-      abortRef.current?.abort();
+      // Abort any in-flight stream (rapid re-ask) before starting a new one,
+      // then publish the new controller so close() can find it.
+      const store = useComponentAssistStore.getState();
+      store.abortController?.abort();
       const controller = new AbortController();
-      abortRef.current = controller;
-
-      const { setStreaming, setProposal, setError } =
-        useComponentAssistStore.getState();
-      setStreaming(true);
-      setProposal(null);
-      setError(null);
+      store.setAbortController(controller);
+      store.setStreaming(true);
+      store.setProposal(null);
+      store.setError(null);
 
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       const token = useAuthStore.getState().accessToken;
@@ -95,12 +90,12 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
             }
           },
           onerror(err) {
-            // Self-aborted (rapid re-ask): swallow — the new consume() owns
-            // state from here on.
+            // Self-aborted (rapid re-ask or popover close): swallow — whoever
+            // aborted owns state from here on.
             if (controller.signal.aborted) return;
-            const store = useComponentAssistStore.getState();
-            store.setStreaming(false);
-            store.setError({
+            const s = useComponentAssistStore.getState();
+            s.setStreaming(false);
+            s.setError({
               code: 'STREAM_ERROR',
               message: err instanceof Error ? err.message : 'Stream failed',
             });
@@ -109,8 +104,12 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
           },
         });
       } finally {
-        // Only clear the ref if a newer call hasn't already replaced us.
-        if (abortRef.current === controller) abortRef.current = null;
+        // Only clear the store's controller if it's still ours — a newer
+        // consume() may have already replaced it.
+        const current = useComponentAssistStore.getState().abortController;
+        if (current === controller) {
+          useComponentAssistStore.getState().setAbortController(null);
+        }
       }
     },
     [orgId, flowId],

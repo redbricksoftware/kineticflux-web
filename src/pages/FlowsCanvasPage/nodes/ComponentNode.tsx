@@ -12,6 +12,7 @@ import { emitAdvancedClick } from './advancedPanelBus';
 import { AssistVertexButton } from './AssistVertexButton';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
+import { useComponentAssistStore } from '@/stores/componentAssistStore';
 
 const STATUS_BORDER: Record<VertexStatus, string> = {
   pending: 'border-zinc-300',
@@ -63,6 +64,14 @@ export function ComponentNode({
             : n,
         ),
       );
+      // If the Assist popover is currently asking about THIS vertex, record
+      // the field as user-edited so a returning proposal won't clobber it.
+      // Reading the store imperatively (getState) avoids re-rendering this
+      // component on every popover open/close.
+      const assistStore = useComponentAssistStore.getState();
+      if (assistStore.openVertexId === id) {
+        assistStore.noteUserEdit(inputName);
+      }
     },
     [id, setNodes],
   );

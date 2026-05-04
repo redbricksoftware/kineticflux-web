@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { type FormEvent } from 'react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
 import { ProposalBlock } from './proposal-block';
@@ -16,13 +16,20 @@ import { ProposalBlock } from './proposal-block';
  * (proposal) or `error` event back into the store. While the stream is
  * in-flight we render a "Thinking…" affordance; once a proposal arrives we
  * delegate to `ProposalBlock` for the Apply / Dismiss actions.
+ *
+ * "Submitted" (i.e. swap the form for streaming/proposal/error UI) is derived
+ * from store state — `streaming || proposal || error` — rather than tracked
+ * separately. This avoids a desync where Dismiss inside ProposalBlock would
+ * leave a stale local `submitted=true`, hiding the form on re-open.
  */
 export function ComponentAssistPopover({
   orgId,
   flowId,
+  onApplyPatch,
 }: {
   orgId: string;
   flowId: string;
+  onApplyPatch: (vertexId: string, applied: Record<string, unknown>) => void;
 }) {
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const userPrompt = useComponentAssistStore((s) => s.userPrompt);
@@ -32,14 +39,14 @@ export function ComponentAssistPopover({
   const error = useComponentAssistStore((s) => s.error);
   const close = useComponentAssistStore((s) => s.close);
   const stream = useComponentAssistStream(orgId, flowId);
-  const [submitted, setSubmitted] = useState(false);
 
   if (!openVertexId) return null;
+
+  const submitted = streaming || !!proposal || !!error;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!userPrompt.trim()) return;
-    setSubmitted(true);
     await stream(openVertexId, userPrompt);
   };
 
@@ -53,10 +60,7 @@ export function ComponentAssistPopover({
         <span className="text-sm font-semibold">✦ Assist this node</span>
         <button
           type="button"
-          onClick={() => {
-            setSubmitted(false);
-            close();
-          }}
+          onClick={close}
           aria-label="Close popover"
           className="text-sm"
         >
@@ -81,10 +85,16 @@ export function ComponentAssistPopover({
           </button>
         </form>
       )}
-      {submitted && streaming && (
+      {streaming && !proposal && !error && (
         <div className="p-2 text-xs text-gray-500">Thinking…</div>
       )}
-      {proposal && <ProposalBlock vertexId={openVertexId} proposal={proposal} />}
+      {proposal && (
+        <ProposalBlock
+          vertexId={openVertexId}
+          proposal={proposal}
+          onApplyPatch={onApplyPatch}
+        />
+      )}
       {error && (
         <div className="p-2 text-xs text-red-700">
           {error.code}: {error.message}
