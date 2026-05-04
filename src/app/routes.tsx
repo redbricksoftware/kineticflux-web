@@ -18,6 +18,7 @@ import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/Organizations
 import { OrganizationDetailPage } from '@/pages/admin/OrganizationDetailPage/OrganizationDetailPage';
 import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/ComponentAIMetadataPage';
 import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAdminPage';
+import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
@@ -45,6 +46,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/organizations/:orgId" element={<OrganizationDetailPage />} />
           <Route path="/admin/component-ai-metadata" element={<ComponentAIMetadataPage />} />
           <Route path="/admin/templates" element={<TemplatesAdminPage />} />
+          <Route path="/admin/assist-config" element={<AssistConfigPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
