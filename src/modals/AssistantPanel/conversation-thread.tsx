@@ -1,3 +1,4 @@
+import { useRef, useState, useEffect } from 'react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistConversation } from './hooks/useAssistConversation';
 import { TextBlock } from './blocks/TextBlock';
@@ -17,8 +18,26 @@ export function ConversationThread({ orgId, flowId }: Props) {
   const messages = useAssistantStore((s) => s.messages);
   useAssistConversation(orgId, flowId);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [pinnedToBottom, setPinnedToBottom] = useState(true);
+
+  const lastBlocksLength = messages.at(-1)?.blocks.length ?? 0;
+
+  useEffect(() => {
+    if (pinnedToBottom && containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [messages, lastBlocksLength, pinnedToBottom]);
+
+  const onScroll = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setPinnedToBottom(distanceFromBottom < 50);
+  };
+
   return (
-    <div className="p-3 space-y-4">
+    <div ref={containerRef} onScroll={onScroll} className="overflow-y-auto p-3 space-y-4">
       {messages.map((m) => (
         <div key={m.id} data-role={m.role} className="text-sm">
           {m.blocks.map((b, i) => renderBlock(b, m.id, orgId, flowId, i))}
