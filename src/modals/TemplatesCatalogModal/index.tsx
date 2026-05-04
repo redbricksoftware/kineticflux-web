@@ -138,6 +138,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       if (!flow) return;
       await navigate(`/flows/${flow.flowId}`);
       onClose();
+      useAssistantStore.getState().setActiveFlow(flow.flowId);
       useAssistantStore.getState().open('fullscreen');
     } catch {
       pushAlert({ variant: 'error', title: 'Failed to create flow' });
