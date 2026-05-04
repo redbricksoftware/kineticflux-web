@@ -194,6 +194,38 @@ describe('ComponentAssistPopover', () => {
     expect(useComponentAssistStore.getState().openVertexId).toBeNull();
   });
 
+  it('shows "Thinking…" affordance while streaming with no proposal', () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1', streaming: true });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    expect(screen.getByText(/thinking…/i)).toBeInTheDocument();
+    // form should be hidden while streaming
+    expect(screen.queryByPlaceholderText(/what should i do for this node/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the error block when error state is set', () => {
+    useComponentAssistStore.setState({
+      openVertexId: 'v-1',
+      error: { code: 'STREAM_ERROR', message: 'connection lost' },
+    });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    // humanizeAssistError maps STREAM_ERROR to a friendly message
+    expect(screen.getByText(/lost connection while talking/i)).toBeInTheDocument();
+    // raw code still visible as secondary debug line
+    expect(screen.getByText(/STREAM_ERROR/)).toBeInTheDocument();
+  });
+
   it('close-then-reopen of the same vertex re-renders the prompt form (no submitted-state desync)', async () => {
     // Repro for the desync bug: open → submit → proposal lands → Dismiss →
     // reopen same vertex → blank popover with no form. Now `submitted` is
