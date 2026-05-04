@@ -23,6 +23,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const open = useComponentAssistStore((s) => s.open);
   if (assistEnabled === false) return null;
+  const isOpen = openVertexId === vertexId;
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (openVertexId && openVertexId !== vertexId) {
@@ -38,7 +39,8 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
       title="Ask Assist about this node"
       aria-label="Ask Assist about this node"
       data-testid="assist-vertex-button"
-      className="inline-flex h-5 w-5 items-center justify-center rounded text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+      aria-pressed={isOpen}
+      className={`inline-flex h-5 w-5 items-center justify-center rounded hover:bg-zinc-100 hover:text-zinc-900 ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500'}`}
     >
       <Sparkles size={12} />
     </button>

@@ -20,7 +20,7 @@ export function AssistToggleButton() {
       title="Toggle Assist"
       data-testid="assist-toggle-button"
       onClick={() => (isOpen ? close() : open('panel'))}
-      className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+      className={`rounded-md border border-border px-2 py-1.5 text-sm font-medium hover:bg-accent ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'bg-background text-foreground'}`}
     >
       <Sparkles className="h-4 w-4" />
     </button>
