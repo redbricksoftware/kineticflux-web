@@ -27,6 +27,8 @@ function makeRunStatus(runStatus: RunStatus) {
   return {
     runStatus,
     vertexStatus: new Map<string, import('./runs/runStatus').VertexStatus>(),
+    vertexErrors: new Map(),
+    vertexOutputSummaries: new Map(),
     lastEventId: null,
   };
 }

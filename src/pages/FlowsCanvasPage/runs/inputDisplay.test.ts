@@ -42,7 +42,7 @@ describe('buildInputRows', () => {
   it('renders HANDLE inputs fed by an incoming edge as upstream rows', () => {
     const manifest = {
       ...baseManifest,
-      inputs: [{ type: InputTypeENUM.HANDLE, name: 'body', displayName: 'Body', handleType: 'json' }],
+      inputs: [{ type: InputTypeENUM.HANDLE, name: 'body', displayName: 'Body', accepts: 'json' }],
     } as ComponentManifestDTO;
     const edges: Edge[] = [
       {
@@ -86,7 +86,7 @@ describe('buildInputRows', () => {
       inputs: [{ type: InputTypeENUM.STRING, name: 'raw_field' }],
     } as unknown as ComponentManifestDTO;
     const rows = buildInputRows(manifest, { raw_field: 'v' }, [], 'this-vertex');
-    expect(rows[0].label).toBe('raw_field');
+    expect(rows[0]?.label).toBe('raw_field');
   });
 
   it('drops manifest inputs with no value and no incoming edge', () => {

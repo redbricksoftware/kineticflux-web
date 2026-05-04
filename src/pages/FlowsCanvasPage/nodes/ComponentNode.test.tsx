@@ -101,6 +101,8 @@ describe('ComponentNode', () => {
     const state: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['n1', 'building']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     const { container } = render(
@@ -117,6 +119,8 @@ describe('ComponentNode', () => {
     const state: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['n1', 'building']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     const { container } = render(
@@ -133,6 +137,8 @@ describe('ComponentNode', () => {
     const state: RunEventsState = {
       runStatus: 'idle',
       vertexStatus: new Map(),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
       lastEventId: null,
     };
     const { container } = render(

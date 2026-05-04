@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { ConversationThread } from '../conversation-thread';
 import { useAssistantStore } from '../../../stores/assistantStore';
+import { AssistMessageRoleENUM } from '../../../api/assist/types';
 
 // Mock all child blocks — they are not under test here.
 vi.mock('../hooks/useAssistConversation', () => ({
@@ -15,7 +16,18 @@ vi.mock('../blocks/FormPromptBlock', () => ({ FormPromptBlock: () => null }));
 vi.mock('../blocks/FormSubmissionBlock', () => ({ FormSubmissionBlock: () => null }));
 
 function makeMessage(id: string) {
-  return { id, role: 'assistant' as const, blocks: [{ kind: 'text' as const, text: 'hi' }] };
+  return {
+    id,
+    conversationId: 'c-1',
+    organizationId: 'org-1',
+    role: AssistMessageRoleENUM.ASSISTANT,
+    blocks: [{ kind: 'text' as const, text: 'hi' }],
+    inputTokens: null,
+    outputTokens: null,
+    costUsd: null,
+    modelId: null,
+    createdAt: '2026-05-04T00:00:00.000Z',
+  };
 }
 
 function mockScrollable(el: HTMLElement) {
