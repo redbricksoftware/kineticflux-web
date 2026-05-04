@@ -5,6 +5,7 @@ import { Composer } from './composer';
 import { useAssistContext } from './hooks/useAssistContext';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useGreet } from './hooks/useGreet';
+import { useAssistConversation } from './hooks/useAssistConversation';
 
 /**
  * Fullscreen takeover layout — 2/3 chat column on the left, 1/3 read-only flow
@@ -12,21 +13,23 @@ import { useGreet } from './hooks/useGreet';
  *
  * Auto-greet: when the user enters fullscreen with an empty conversation
  * (e.g. via "Build with Assist" from the templates modal), fire `useGreet`
- * once. The hook is idempotent and swallows 409 if a stale conversation
- * already greeted, so re-firing on remount is safe. PanelShell deliberately
+ * once. Gated on `q.isSuccess` to prevent a POST /assist/greet racing the
+ * initial GET /assist/conversation — for a flow with a populated conversation
+ * the GET would return messages and greet is a no-op, but without the gate a
+ * 409 would be fired and swallowed, producing noise. PanelShell deliberately
  * does NOT do this — slide-out mode stays silent until the user types.
  */
 export function FullscreenShell() {
   const { orgId, flowId } = useAssistContext();
   const messagesLength = useAssistantStore((s) => s.messages.length);
   const greet = useGreet(orgId, flowId);
+  const q = useAssistConversation(orgId, flowId);
 
   useEffect(() => {
-    if (messagesLength === 0) void greet();
-    // We deliberately depend on messagesLength === 0 to avoid re-firing once
-    // messages arrive. useGreet swallows 409 if a stale conversation already
-    // greeted.
-  }, [messagesLength, greet]);
+    if (q.isSuccess && messagesLength === 0) void greet();
+    // Gate on q.isSuccess so we don't race the initial GET. useGreet swallows
+    // 409 if a stale conversation already greeted.
+  }, [q.isSuccess, messagesLength, greet]);
 
   return (
     <div className="fixed inset-0 grid grid-cols-3 bg-white z-50">
