@@ -77,7 +77,7 @@ describe('ProposalBlock', () => {
     expect(useAlertStore.getState().alerts).toHaveLength(1);
   });
 
-  it('Apply with no skipped fields calls onApplyPatch and emits no alert', async () => {
+  it('Apply with no skipped fields calls onApplyPatch and emits a success toast', async () => {
     render(
       <ProposalBlock
         vertexId="v-1"
@@ -93,6 +93,8 @@ describe('ProposalBlock', () => {
     await userEvent.click(screen.getByRole('button', { name: /^apply$/i }));
 
     expect(onApplyPatchMock).toHaveBeenCalledWith('v-1', { method: 'POST' });
-    expect(useAlertStore.getState().alerts).toHaveLength(0);
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.title).toMatch(/applied 1 field/i);
   });
 });

@@ -36,6 +36,13 @@ export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
     }
     if (Object.keys(applied).length > 0) {
       onApplyPatch(vertexId, applied);
+      if (skipped.length === 0) {
+        const n = Object.keys(applied).length;
+        pushAlert({
+          variant: 'info',
+          title: `Applied ${n} field${n > 1 ? 's' : ''}`,
+        });
+      }
     }
     if (skipped.length) {
       pushAlert({
