@@ -1,0 +1,75 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  AssistOrgConfigViewDTO,
+  UpdateAssistOrgConfigDTO,
+} from '@kineticflux/shared-dto/dist/assist/assistOrgConfig.entity';
+import type {
+  AssistPlatformConfigViewDTO,
+  UpdateAssistPlatformConfigDTO,
+} from '@kineticflux/shared-dto/dist/assist/assistPlatformConfig.entity';
+import { client } from '@/api/client';
+
+const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
+const ORG_KEY = (orgId: string) => ['assistConfig', 'org', orgId] as const;
+const MODELS_KEY = ['assistConfig', 'models'] as const;
+
+export interface AssistModelEntry {
+  id: string;
+  label: string;
+  inputPricePerMTok: string;
+  outputPricePerMTok: string;
+}
+
+export function usePlatformAssistConfig() {
+  return useQuery({
+    queryKey: PLATFORM_KEY,
+    queryFn: async (): Promise<AssistPlatformConfigViewDTO> => {
+      const res = await client.get<AssistPlatformConfigViewDTO>('/admin/assist-config');
+      return res.data;
+    },
+  });
+}
+
+export function useAssistModels() {
+  return useQuery({
+    queryKey: MODELS_KEY,
+    queryFn: async (): Promise<AssistModelEntry[]> => {
+      const res = await client.get<AssistModelEntry[]>('/admin/assist-config/models');
+      return res.data;
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useUpdatePlatformAssistConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: UpdateAssistPlatformConfigDTO): Promise<AssistPlatformConfigViewDTO> => {
+      const res = await client.patch<AssistPlatformConfigViewDTO>('/admin/assist-config', body);
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: PLATFORM_KEY }),
+  });
+}
+
+export function useOrgAssistConfig(orgId: string | undefined) {
+  return useQuery({
+    queryKey: orgId ? ORG_KEY(orgId) : ['assistConfig', 'org', '__none__'],
+    queryFn: async (): Promise<AssistOrgConfigViewDTO> => {
+      const res = await client.get<AssistOrgConfigViewDTO>(`/organizations/${orgId}/assist-config`);
+      return res.data;
+    },
+    enabled: Boolean(orgId),
+  });
+}
+
+export function useUpdateOrgAssistConfig(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: UpdateAssistOrgConfigDTO): Promise<AssistOrgConfigViewDTO> => {
+      const res = await client.patch<AssistOrgConfigViewDTO>(`/organizations/${orgId}/assist-config`, body);
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ORG_KEY(orgId) }),
+  });
+}
