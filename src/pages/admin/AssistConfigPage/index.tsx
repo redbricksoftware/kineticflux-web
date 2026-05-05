@@ -77,6 +77,8 @@ export function AssistConfigPage() {
             onChange={(e) => {
               setProvider(e.target.value as AssistProviderENUM);
               setModelId('');
+              setApiKey('');
+              setRotating(false);
             }}
           >
             <option value={AssistProviderENUM.ANTHROPIC}>Anthropic</option>
@@ -108,7 +110,7 @@ export function AssistConfigPage() {
               onChange={(e) => setModelId(e.target.value)}
             >
               <option value="">
-                {ollamaModels.isLoading ? '— loading…' : ollamaModels.data?.length === 0 ? '— Ollama unavailable —' : '— pick a model —'}
+                {ollamaModels.isLoading ? '— loading…' : !ollamaModels.data?.length ? '— Ollama unavailable —' : '— pick a model —'}
               </option>
               {ollamaModels.data?.map((m) => (
                 <option key={m} value={m}>{m}</option>

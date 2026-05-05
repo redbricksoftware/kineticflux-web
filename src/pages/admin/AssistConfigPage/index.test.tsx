@@ -122,4 +122,22 @@ describe('AssistConfigPage', () => {
     await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
     expect(screen.getByRole('option', { name: 'gemma4:latest' })).toBeInTheDocument();
   });
+
+  it('sends correct payload when Ollama is selected and submitted', async () => {
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdatePlatformAssistConfig.mockReturnValue({ mutateAsync: mutate, isPending: false });
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    await user.selectOptions(screen.getByTestId('model-select'), 'gemma4:latest');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith({
+        provider: 'OLLAMA',
+        modelId: 'gemma4:latest',
+        apiKey: undefined,
+        baseUrl: 'http://localhost:11434',
+      }),
+    );
+  });
 });
