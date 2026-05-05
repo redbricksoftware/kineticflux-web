@@ -32,6 +32,7 @@ export function FlowInfoModal({
 
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(initialName);
     setDescription(initialDescription ?? '');
     setErrorMsg(null);

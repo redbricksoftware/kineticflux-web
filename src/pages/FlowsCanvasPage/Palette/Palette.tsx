@@ -23,6 +23,7 @@ export function Palette({ selectedNodes = [], manifestsById }: Props) {
 
   // Reset manual override whenever the underlying selection changes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setManualOverride(false);
   }, [selectedNodes]);
 
