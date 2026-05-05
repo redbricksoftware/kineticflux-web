@@ -8,7 +8,8 @@ import { AssistOrgConfigPage } from './AssistOrgConfigPage';
 vi.mock('@/api/assistConfig', () => ({
   useOrgAssistConfig: vi.fn(),
   useUpdateOrgAssistConfig: vi.fn(),
-  useAssistModels: vi.fn().mockReturnValue({ data: [] }),
+  useAssistModels: vi.fn(),
+  useOrgOllamaModels: vi.fn(),
 }));
 
 vi.mock('@/auth/authStore', () => ({
@@ -17,6 +18,8 @@ vi.mock('@/auth/authStore', () => ({
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const api = vi.mocked(await import('@/api/assistConfig')) as any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mocks = api;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const auth = vi.mocked(await import('@/auth/authStore')) as any;
 
@@ -37,19 +40,22 @@ function wrap(orgId = 'org-1') {
 }
 
 beforeEach(() => {
-  api.useOrgAssistConfig.mockReturnValue({
+  mocks.useOrgAssistConfig.mockReturnValue({
     data: {
       mode: 'ORG_KEY',
       provider: 'ANTHROPIC',
       modelId: 'claude-opus-4-7',
       hasApiKey: true,
       updatedAt: null,
+      baseUrl: null,
     },
     isLoading: false,
   });
-  api.useUpdateOrgAssistConfig.mockReturnValue({
+  mocks.useUpdateOrgAssistConfig.mockReturnValue({
     mutateAsync: vi.fn().mockResolvedValue(undefined),
   });
+  mocks.useOrgOllamaModels.mockReturnValue({ data: ['gemma4:latest'], isLoading: false });
+  mocks.useAssistModels.mockReturnValue({ data: [], isLoading: false });
   // Default: not a platform admin
   auth.useAuthStore.mockImplementation(
     (selector: (s: { hasPermission: (orgId: string | null, perm: string) => boolean }) => unknown) =>
@@ -75,7 +81,7 @@ describe('AssistOrgConfigPage', () => {
 
   it('asks for confirmation before sending mode change PATCH', async () => {
     const mutate = vi.fn().mockResolvedValue(undefined);
-    api.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
+    mocks.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
     render(wrap());
     await userEvent.click(screen.getByTestId('mode-card-DISABLED'));
     expect(screen.getByRole('dialog', { name: /confirm assist mode change/i })).toBeInTheDocument();
@@ -85,11 +91,33 @@ describe('AssistOrgConfigPage', () => {
   });
 
   it('hides org key form when mode is not ORG_KEY', () => {
-    api.useOrgAssistConfig.mockReturnValue({
-      data: { mode: 'PLATFORM_KEY', provider: null, modelId: null, hasApiKey: false, updatedAt: null },
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: { mode: 'PLATFORM_KEY', provider: null, modelId: null, hasApiKey: false, updatedAt: null, baseUrl: null },
       isLoading: false,
     });
     render(wrap());
     expect(screen.queryByText('Organization API Key')).not.toBeInTheDocument();
+  });
+
+  it('OrgKeyForm: shows Ollama option in provider dropdown', () => {
+    // Setup: mode is ORG_KEY so OrgKeyForm renders
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
+      isLoading: false,
+    });
+    render(wrap());
+    expect(screen.getByRole('option', { name: /ollama/i })).toBeInTheDocument();
+  });
+
+  it('OrgKeyForm: hides API key and shows baseUrl input when Ollama selected', async () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    render(wrap());
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    expect(screen.queryByTestId('apikey-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('baseurl-input')).toBeInTheDocument();
   });
 });
