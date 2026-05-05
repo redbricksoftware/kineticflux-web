@@ -14,20 +14,27 @@ const CATEGORY_ORDER: ReadonlyArray<{ key: ComponentCategoryENUM; label: string 
 
 interface Props {
   manifests: ReadonlyArray<ComponentManifestDTO>;
+  compatibleIds?: ReadonlySet<string> | null;
+  onShowAll?: () => void;
 }
 
-export function PaletteDrawer({ manifests }: Props) {
+export function PaletteDrawer({ manifests, compatibleIds = null, onShowAll }: Props) {
   const [search, setSearch] = useState('');
+
+  const compatibilityFiltered = useMemo(() => {
+    if (compatibleIds === null) return manifests;
+    return manifests.filter((m) => compatibleIds.has(m.componentId));
+  }, [manifests, compatibleIds]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return manifests;
-    return manifests.filter((m) =>
+    if (!q) return compatibilityFiltered;
+    return compatibilityFiltered.filter((m) =>
       m.displayName.toLowerCase().includes(q) ||
       m.name.toLowerCase().includes(q) ||
       m.description.toLowerCase().includes(q),
     );
-  }, [manifests, search]);
+  }, [compatibilityFiltered, search]);
 
   const grouped = useMemo(() => {
     const map = new Map<ComponentCategoryENUM, ComponentManifestDTO[]>();
@@ -42,6 +49,18 @@ export function PaletteDrawer({ manifests }: Props) {
 
   return (
     <div className="w-60 border-r border-zinc-200 bg-white p-2 flex flex-col gap-2">
+      {compatibleIds !== null && (
+        <div className="flex items-center justify-between rounded bg-zinc-100 px-2 py-1 text-[10px]">
+          <span className="text-zinc-600">Compatible with selection</span>
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="font-medium text-blue-700 hover:underline"
+          >
+            Show all
+          </button>
+        </div>
+      )}
       <input
         type="search"
         placeholder="Search components…"
@@ -51,6 +70,11 @@ export function PaletteDrawer({ manifests }: Props) {
         className="w-full rounded border border-zinc-200 px-2 py-1 text-xs"
       />
       <div className="flex flex-col gap-3 overflow-y-auto">
+        {compatibleIds !== null && filtered.length === 0 && (
+          <p className="px-2 py-1 text-xs text-zinc-500">
+            No compatible components for this selection.
+          </p>
+        )}
         {CATEGORY_ORDER.map(({ key, label }) => {
           const items = grouped.get(key);
           if (!items || items.length === 0) return null;

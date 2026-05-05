@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
@@ -43,5 +43,56 @@ describe('PaletteDrawer', () => {
     expect(screen.getByText('ADP Trigger')).toBeInTheDocument();
     fireEvent.change(search, { target: { value: 'AUTH' } });
     expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+  });
+});
+
+describe('PaletteDrawer compatibility filter', () => {
+  it('shows a "Compatible with selection" pill with a Show all button when compatibleIds is set', () => {
+    const onShowAll = vi.fn();
+    render(
+      <PaletteDrawer
+        manifests={fixture}
+        compatibleIds={new Set(['adp.a'])}
+        onShowAll={onShowAll}
+      />,
+    );
+    expect(screen.getByText(/compatible with selection/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /show all/i }));
+    expect(onShowAll).toHaveBeenCalled();
+  });
+
+  it('hides items whose componentId is not in compatibleIds', () => {
+    render(
+      <PaletteDrawer
+        manifests={fixture}
+        compatibleIds={new Set(['adp.a'])}
+        onShowAll={() => {}}
+      />,
+    );
+    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    expect(screen.queryByText('ADP Trigger')).not.toBeInTheDocument();
+    expect(screen.queryByText('Conditional')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty-state message when compatibleIds yields no matches', () => {
+    render(
+      <PaletteDrawer
+        manifests={fixture}
+        compatibleIds={new Set<string>()}
+        onShowAll={() => {}}
+      />,
+    );
+    expect(screen.getByText(/no compatible components/i)).toBeInTheDocument();
+  });
+
+  it('does not render the pill when compatibleIds is null', () => {
+    render(
+      <PaletteDrawer
+        manifests={fixture}
+        compatibleIds={null}
+        onShowAll={() => {}}
+      />,
+    );
+    expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
   });
 });
