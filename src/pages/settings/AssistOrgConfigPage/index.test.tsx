@@ -120,4 +120,24 @@ describe('AssistOrgConfigPage', () => {
     expect(screen.queryByTestId('apikey-input')).not.toBeInTheDocument();
     expect(screen.getByTestId('baseurl-input')).toBeInTheDocument();
   });
+
+  it('OrgKeyForm: submits correct payload when Ollama is selected', async () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
+      isLoading: false,
+    });
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
+    const user = userEvent.setup();
+    render(wrap());
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'OLLAMA',
+        baseUrl: 'http://localhost:11434',
+        apiKey: undefined,
+      }),
+    );
+  });
 });

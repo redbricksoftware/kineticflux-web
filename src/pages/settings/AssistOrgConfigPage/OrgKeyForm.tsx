@@ -100,7 +100,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             onChange={(e) => setModelId(e.target.value)}
           >
             <option value="">
-              {ollamaModels.isLoading ? '— loading…' : ollamaModels.data?.length === 0 ? '— Ollama unavailable —' : '— pick a model —'}
+              {ollamaModels.isLoading ? '— loading…' : (!ollamaModels.data || ollamaModels.data.length === 0) ? '— Ollama unavailable —' : '— pick a model —'}
             </option>
             {ollamaModels.data?.map((m) => (
               <option key={m} value={m}>{m}</option>
