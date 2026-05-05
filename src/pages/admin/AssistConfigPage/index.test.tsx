@@ -8,6 +8,7 @@ vi.mock('@/api/assistConfig', () => ({
   usePlatformAssistConfig: vi.fn(),
   useAssistModels: vi.fn(),
   useUpdatePlatformAssistConfig: vi.fn(),
+  useOllamaModels: vi.fn(),
 }));
 
 vi.mock('@/stores/alertStore', () => ({
@@ -54,6 +55,7 @@ beforeEach(() => {
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     isPending: false,
   });
+  mocks.useOllamaModels.mockReturnValue({ data: ['gemma4:latest', 'llama3.2:latest'], isLoading: false });
 });
 
 describe('AssistConfigPage', () => {
@@ -88,7 +90,36 @@ describe('AssistConfigPage', () => {
         provider: 'ANTHROPIC',
         modelId: 'claude-sonnet-4-6',
         apiKey: undefined,
+        baseUrl: undefined,
       }),
     );
+  });
+
+  it('shows Ollama option in provider dropdown', () => {
+    render(wrap(<AssistConfigPage />));
+    const select = screen.getByTestId('provider-select');
+    expect(select).toContainElement(screen.getByRole('option', { name: /ollama/i }));
+  });
+
+  it('hides API key section when Ollama is selected', async () => {
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    expect(screen.queryByLabelText(/api key/i)).not.toBeInTheDocument();
+  });
+
+  it('shows base URL input with default when Ollama is selected', async () => {
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    const baseUrlInput = screen.getByTestId('baseurl-input');
+    expect(baseUrlInput).toHaveValue('http://localhost:11434');
+  });
+
+  it('shows Ollama model dropdown populated from useOllamaModels when Ollama is selected', async () => {
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    expect(screen.getByRole('option', { name: 'gemma4:latest' })).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/dist/shared/enums/assistProvider.enum';
 import {
   useAssistModels,
+  useOllamaModels,
   usePlatformAssistConfig,
   useUpdatePlatformAssistConfig,
 } from '@/api/assistConfig';
@@ -17,24 +18,29 @@ export function AssistConfigPage() {
   const [provider, setProvider] = useState<AssistProviderENUM | ''>('');
   const [modelId, setModelId] = useState<string>('');
   const [apiKey, setApiKey] = useState<string>('');
+  const [baseUrl, setBaseUrl] = useState<string>('http://localhost:11434');
   const [rotating, setRotating] = useState(false);
+
+  const isOllama = provider === AssistProviderENUM.OLLAMA;
+  const ollamaModels = useOllamaModels(baseUrl, isOllama);
 
   useEffect(() => {
     if (cfg.data) {
       setProvider(cfg.data.provider ?? AssistProviderENUM.ANTHROPIC);
       setModelId(cfg.data.modelId ?? '');
+      setBaseUrl(cfg.data.baseUrl ?? 'http://localhost:11434');
     }
   }, [cfg.data]);
 
   if (cfg.isLoading || models.isLoading) return <div className="p-6 text-sm text-muted-fg">Loading...</div>;
-
   if (cfg.isError) return <div className="p-6 text-sm text-destructive">Failed to load Assist configuration.</div>;
 
   const hasKey = Boolean(cfg.data?.hasApiKey);
   const dirty =
     provider !== (cfg.data?.provider ?? AssistProviderENUM.ANTHROPIC) ||
     modelId !== (cfg.data?.modelId ?? '') ||
-    apiKey.length > 0;
+    apiKey.length > 0 ||
+    (isOllama && baseUrl !== (cfg.data?.baseUrl ?? 'http://localhost:11434'));
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -50,7 +56,8 @@ export function AssistConfigPage() {
             await update.mutateAsync({
               provider: provider || undefined,
               modelId: modelId || undefined,
-              apiKey: apiKey || undefined,
+              apiKey: (!isOllama && apiKey) ? apiKey : undefined,
+              baseUrl: isOllama ? baseUrl : undefined,
             });
             setApiKey('');
             setRotating(false);
@@ -67,60 +74,96 @@ export function AssistConfigPage() {
             data-testid="provider-select"
             className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
             value={provider}
-            onChange={(e) => setProvider(e.target.value as AssistProviderENUM)}
+            onChange={(e) => {
+              setProvider(e.target.value as AssistProviderENUM);
+              setModelId('');
+            }}
           >
             <option value={AssistProviderENUM.ANTHROPIC}>Anthropic</option>
+            <option value={AssistProviderENUM.OLLAMA}>Ollama (local)</option>
           </select>
         </label>
+
+        {isOllama && (
+          <label className="block">
+            <span className="text-sm font-medium text-fg">Ollama base URL</span>
+            <input
+              type="text"
+              data-testid="baseurl-input"
+              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+              value={baseUrl}
+              onChange={(e) => { setBaseUrl(e.target.value); setModelId(''); }}
+              placeholder="http://localhost:11434"
+            />
+          </label>
+        )}
 
         <label className="block">
           <span className="text-sm font-medium text-fg">Model</span>
-          <select
-            data-testid="model-select"
-            className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
-            value={modelId}
-            onChange={(e) => setModelId(e.target.value)}
-          >
-            <option value="">— pick a model —</option>
-            {models.data?.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label} (${m.inputPricePerMTok} in / ${m.outputPricePerMTok} out per MTok)
+          {isOllama ? (
+            <select
+              data-testid="model-select"
+              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+            >
+              <option value="">
+                {ollamaModels.isLoading ? '— loading…' : ollamaModels.data?.length === 0 ? '— Ollama unavailable —' : '— pick a model —'}
               </option>
-            ))}
-          </select>
+              {ollamaModels.data?.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          ) : (
+            <select
+              data-testid="model-select"
+              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+            >
+              <option value="">— pick a model —</option>
+              {models.data?.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label} (${m.inputPricePerMTok} in / ${m.outputPricePerMTok} out per MTok)
+                </option>
+              ))}
+            </select>
+          )}
         </label>
 
-        <div className="block">
-          <span className="text-sm font-medium text-fg">API key</span>
-          {hasKey && !rotating ? (
-            <div className="mt-1 flex items-center gap-2">
+        {!isOllama && (
+          <div className="block">
+            <span className="text-sm font-medium text-fg">API key</span>
+            {hasKey && !rotating ? (
+              <div className="mt-1 flex items-center gap-2">
+                <input
+                  className="flex-1 rounded border border-border bg-bg px-2 py-1.5 text-sm text-muted-fg"
+                  value="••••••••••"
+                  readOnly
+                  aria-label="Current API key (masked)"
+                />
+                <button
+                  type="button"
+                  onClick={() => setRotating(true)}
+                  className="text-sm underline text-fg hover:text-muted-fg"
+                >
+                  Rotate key
+                </button>
+              </div>
+            ) : (
               <input
-                className="flex-1 rounded border border-border bg-bg px-2 py-1.5 text-sm text-muted-fg"
-                value="••••••••••"
-                readOnly
-                aria-label="Current API key (masked)"
+                type="password"
+                autoComplete="off"
+                data-testid="apikey-input"
+                className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder={hasKey ? 'New API key' : 'sk-ant-...'}
+                aria-label="API key"
               />
-              <button
-                type="button"
-                onClick={() => setRotating(true)}
-                className="text-sm underline text-fg hover:text-muted-fg"
-              >
-                Rotate key
-              </button>
-            </div>
-          ) : (
-            <input
-              type="password"
-              autoComplete="off"
-              data-testid="apikey-input"
-              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder={hasKey ? 'New API key' : 'sk-ant-...'}
-              aria-label="API key"
-            />
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         <button
           type="submit"
