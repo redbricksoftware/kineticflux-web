@@ -155,6 +155,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
     [manifests],
   );
+  const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const isValidConnection: IsValidConnection<Edge> = useMemo(
     () => buildIsValidConnection(nodes, manifestsById),
     [nodes, manifestsById],
@@ -209,7 +210,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   return (
     <div className="h-full w-full flex">
-      <Palette />
+      <Palette selectedNodes={selectedNodes} manifestsById={manifestsById} />
       <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
         <div
           className="flex-1 relative"

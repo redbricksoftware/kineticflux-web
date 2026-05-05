@@ -102,10 +102,14 @@ vi.mock('./runs/RunEventsContext', () => {
 });
 
 // ------------------------------------------------------------------
-// Mock Palette to avoid nested API calls
+// Mock Palette to avoid nested API calls; capture props for assertions
 // ------------------------------------------------------------------
+let lastPaletteProps: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> } | null = null;
 vi.mock('./Palette/Palette', () => ({
-  Palette: () => null,
+  Palette: (props: { selectedNodes?: ReadonlyArray<{ id: string }>; manifestsById?: ReadonlyMap<string, unknown> }) => {
+    lastPaletteProps = props;
+    return null;
+  },
 }));
 
 // ------------------------------------------------------------------
@@ -231,7 +235,10 @@ const wrap = (ui: React.ReactNode) => {
 // Tests
 // ------------------------------------------------------------------
 describe('FlowsCanvasPage', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    lastPaletteProps = null;
+  });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
@@ -480,6 +487,36 @@ describe('FlowsCanvasPage', () => {
       render(wrap(<FlowsCanvasPage />));
       await waitFor(() => expect(getFlow).toHaveBeenCalled());
       expect(screen.queryByRole('button', { name: /flow info/i })).not.toBeInTheDocument();
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Task C4: Palette selection wiring
+  // ------------------------------------------------------------------
+  describe('Palette selection wiring', () => {
+    it('passes selectedNodes (filtered to node.selected) and manifestsById to Palette', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+
+      render(wrap(<FlowsCanvasPage />));
+      await waitFor(() => expect(getFlow).toHaveBeenCalled());
+      await waitFor(() => expect(lastPaletteProps).not.toBeNull());
+
+      // flowWithNode has one selected node (n1)
+      expect(lastPaletteProps?.selectedNodes?.map((n) => n.id)).toEqual(['n1']);
+      // manifestsById should be the manifest map (covers test.comp at minimum)
+      expect(lastPaletteProps?.manifestsById?.has('test.comp')).toBe(true);
+    });
+
+    it('passes empty selectedNodes when no nodes are selected', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+
+      render(wrap(<FlowsCanvasPage />));
+      await waitFor(() => expect(getFlow).toHaveBeenCalled());
+      await waitFor(() => expect(lastPaletteProps).not.toBeNull());
+
+      expect(lastPaletteProps?.selectedNodes ?? []).toHaveLength(0);
     });
   });
 });
