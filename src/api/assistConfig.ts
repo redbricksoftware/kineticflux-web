@@ -12,6 +12,8 @@ import { client } from '@/api/client';
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
 const ORG_KEY = (orgId: string) => ['assistConfig', 'org', orgId] as const;
 const MODELS_KEY = ['assistConfig', 'models'] as const;
+const OLLAMA_MODELS_KEY = (baseUrl: string) => ['assistConfig', 'ollamaModels', baseUrl] as const;
+const ORG_OLLAMA_MODELS_KEY = (orgId: string, baseUrl: string) => ['assistConfig', 'orgOllamaModels', orgId, baseUrl] as const;
 
 export interface AssistModelEntry {
   id: string;
@@ -49,6 +51,34 @@ export function useUpdatePlatformAssistConfig() {
       return res.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: PLATFORM_KEY }),
+  });
+}
+
+export function useOllamaModels(baseUrl: string, enabled: boolean) {
+  return useQuery({
+    queryKey: OLLAMA_MODELS_KEY(baseUrl),
+    queryFn: async (): Promise<string[]> => {
+      const res = await client.get<{ models: string[] }>(
+        `/admin/assist-config/ollama-models?baseUrl=${encodeURIComponent(baseUrl)}`,
+      );
+      return res.data.models;
+    },
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
+export function useOrgOllamaModels(orgId: string, baseUrl: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ORG_OLLAMA_MODELS_KEY(orgId, baseUrl),
+    queryFn: async (): Promise<string[]> => {
+      const res = await client.get<{ models: string[] }>(
+        `/organizations/${orgId}/assist-config/ollama-models?baseUrl=${encodeURIComponent(baseUrl)}`,
+      );
+      return res.data.models;
+    },
+    enabled: Boolean(orgId) && enabled,
+    staleTime: 30_000,
   });
 }
 
