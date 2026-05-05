@@ -10,6 +10,7 @@ import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { emitAdvancedClick } from './advancedPanelBus';
 import { AssistVertexButton } from './AssistVertexButton';
+import { VertexRunButton } from './VertexRunButton';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -109,6 +110,7 @@ export function ComponentNode({
           </div>
         </div>
         <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />
+        <VertexRunButton vertexId={id} />
       </header>
 
       <NodeInputForm

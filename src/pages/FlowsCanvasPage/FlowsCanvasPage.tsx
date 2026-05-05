@@ -24,6 +24,7 @@ import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
 import { setAdvancedClickListener } from './nodes/advancedPanelBus';
+import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
@@ -213,6 +214,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     <div className="h-full w-full flex">
       <Palette selectedNodes={selectedNodes} manifestsById={manifestsById} />
       <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
+        <CanvasRunControlsProvider
+          value={{
+            flowId,
+            canExecute,
+            dirty,
+            ensureSaved: handleSave,
+            onRunStarted: (flowRunId) => setSearchParams({ run: flowRunId }),
+          }}
+        >
         <div
           className="flex-1 relative"
           data-testid="flow-canvas-drop"
@@ -349,6 +359,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             onClose={() => setRightPanel(null)}
           />
         )}
+        </CanvasRunControlsProvider>
       </RunEventsProvider>
       <AssistantPanel />
       <ComponentAssistPopover

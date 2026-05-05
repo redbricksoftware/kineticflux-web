@@ -52,8 +52,8 @@ describe('usePartialRunPreview', () => {
       () => usePartialRunPreview({ orgId: 'o', flowId: 'f' }),
       { wrapper: wrap },
     );
-    await expect(result.current.mutateAsync({ targetVertexId: 'trig-1' })).rejects.toThrow(
-      'Preview failed: 400 NO_PRIOR_RUN',
-    );
+    await expect(result.current.mutateAsync({ targetVertexId: 'trig-1' })).rejects.toMatchObject({
+      response: { status: 400, data: { code: 'NO_PRIOR_RUN' } },
+    });
   });
 });

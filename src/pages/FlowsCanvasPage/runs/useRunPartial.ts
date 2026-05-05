@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-
-const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+import type { AxiosError } from 'axios';
+import { client } from '@/api/client';
 
 export interface RunPartialResponse {
   flowRunId: string;
@@ -8,25 +8,19 @@ export interface RunPartialResponse {
 }
 
 export function useRunPartial(args: { orgId: string; flowId: string }) {
-  return useMutation({
-    mutationFn: async (input: { targetVertexId: string; reuseStrategy?: 'REUSE' | 'RERUN_ALL' }): Promise<RunPartialResponse> => {
-      const res = await fetch(
-        `${apiBase}/organizations/${args.orgId}/flows/${args.flowId}/runs/partial`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            targetVertexId: input.targetVertexId,
-            ...(input.reuseStrategy ? { reuseStrategy: input.reuseStrategy } : {}),
-          }),
-          credentials: 'include',
-        },
+  return useMutation<
+    RunPartialResponse,
+    AxiosError<unknown>,
+    { targetVertexId: string; reuseStrategy?: 'REUSE' | 'RERUN_ALL' }
+  >({
+    mutationFn: async (input) => {
+      const body: Record<string, unknown> = { targetVertexId: input.targetVertexId };
+      if (input.reuseStrategy) body.reuseStrategy = input.reuseStrategy;
+      const res = await client.post<RunPartialResponse>(
+        `/organizations/${args.orgId}/flows/${args.flowId}/runs/partial`,
+        body,
       );
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({})) as { code?: string };
-        throw new Error(`Partial run failed: ${res.status} ${body?.code ?? ''}`.trim());
-      }
-      return res.json() as Promise<RunPartialResponse>;
+      return res.data;
     },
   });
 }
