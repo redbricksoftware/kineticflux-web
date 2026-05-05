@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AssistMessageDTO } from '../api/assist/types';
+import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 
 export type AssistLayoutMode = 'closed' | 'panel' | 'fullscreen';
 
@@ -10,6 +11,16 @@ interface AssistantStoreState {
   messages: AssistMessageDTO[];
   streaming: { messageId: string; pendingFormCallId: string | null } | null;
   totalCostUsd: number;
+  /**
+   * Latest flow graph snapshot pushed by svc after a successful mutation tool.
+   * The canvas observes this and applies it via setNodes/setEdges so the user
+   * sees per-tool changes accumulate without waiting for end-of-turn
+   * persistence + useFlow refetch.
+   *
+   * Cleared on `setActiveFlow` (navigation) so a snapshot from one flow can't
+   * leak into another.
+   */
+  latestFlowSnapshot: FlowGraph | null;
 
   setActiveFlow(flowId: string | null): void;
   open(mode: 'panel' | 'fullscreen'): void;
@@ -17,8 +28,17 @@ interface AssistantStoreState {
   setLayout(mode: AssistLayoutMode): void;
   setConversation(conversationId: string, messages: AssistMessageDTO[]): void;
   appendMessage(m: AssistMessageDTO): void;
+  /**
+   * Patch a stored message by id and produce a new `messages` array so
+   * subscribers re-render. SSE handlers must use this for per-event updates
+   * (text-delta accumulation, tool blocks, usage). Direct in-place mutation
+   * of `messages[i]` does NOT trigger re-renders because the selector
+   * `(s) => s.messages` compares by reference.
+   */
+  updateMessage(messageId: string, patch: Partial<AssistMessageDTO>): void;
   setStreaming(s: AssistantStoreState['streaming']): void;
   addCost(usd: number): void;
+  setLatestFlowSnapshot(graph: FlowGraph | null): void;
 }
 
 export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
@@ -28,10 +48,11 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   messages: [],
   streaming: null,
   totalCostUsd: 0,
+  latestFlowSnapshot: null,
 
   setActiveFlow(flowId) {
     if (flowId === get().flowId) return;
-    set({ flowId, conversationId: null, messages: [], streaming: null, totalCostUsd: 0 });
+    set({ flowId, conversationId: null, messages: [], streaming: null, totalCostUsd: 0, latestFlowSnapshot: null });
   },
   open(mode) {
     set({ layoutMode: mode });
@@ -60,10 +81,18 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
         })(),
     }));
   },
+  updateMessage(messageId, patch) {
+    set((s) => ({
+      messages: s.messages.map((m) => (m.id === messageId ? { ...m, ...patch } : m)),
+    }));
+  },
   setStreaming(s) {
     set({ streaming: s });
   },
   addCost(usd) {
     set((s) => ({ totalCostUsd: s.totalCostUsd + usd }));
+  },
+  setLatestFlowSnapshot(graph) {
+    set({ latestFlowSnapshot: graph });
   },
 }));

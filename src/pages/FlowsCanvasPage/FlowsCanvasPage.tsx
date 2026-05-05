@@ -83,6 +83,17 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     return () => setActiveFlow(null);
   }, [flowId, setActiveFlow]);
 
+  // Live-apply assist tool snapshots so per-tool mutations render on the
+  // canvas as they happen. Don't touch dirty state — assist persists at
+  // end-of-turn via flowsService.updateData, after which useFlow refetches
+  // and the existing `flow`-driven effect below resyncs cleanly.
+  const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
+  useEffect(() => {
+    if (!latestFlowSnapshot) return;
+    setNodes(latestFlowSnapshot.nodes as Node[]);
+    setEdges(latestFlowSnapshot.edges as Edge[]);
+  }, [latestFlowSnapshot, setNodes, setEdges]);
+
   useEffect(() => {
     if (!flow) return;
     const graph = flow.data as FlowGraph;

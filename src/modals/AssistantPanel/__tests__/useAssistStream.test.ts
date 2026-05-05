@@ -40,8 +40,11 @@ vi.mock('../../../stores/assistantStore', () => ({
   useAssistantStore: {
     getState: () => ({
       appendMessage: vi.fn(),
+      updateMessage: vi.fn(),
       setStreaming: vi.fn(),
       addCost: vi.fn(),
+      setLatestFlowSnapshot: vi.fn(),
+      streaming: null,
     }),
   },
 }));

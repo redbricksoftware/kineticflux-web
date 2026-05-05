@@ -14,6 +14,11 @@ import { useAuthStore } from '@/auth/authStore';
 class RetriableError extends Error {}
 class FatalError extends Error {}
 
+const DEV = import.meta.env.DEV;
+function devLog(...args: unknown[]): void {
+  if (DEV) console.debug('[assist]', ...args);
+}
+
 /**
  * SSE consumer for /assist/messages. Mirrors the `useRunEvents.ts` pattern:
  * uses `fetchEventSource` (POST + auth-header capable, unlike native EventSource)
@@ -42,10 +47,33 @@ export function useAssistStream(orgId: string, flowId: string) {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      const { appendMessage, setStreaming, addCost } = useAssistantStore.getState();
+      const { appendMessage, updateMessage, setStreaming, addCost, setLatestFlowSnapshot } = useAssistantStore.getState();
       let inflight: AssistMessageDTO | null = null;
       const assistantBlocks: AssistMessageBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
+      devLog('consume start', body);
+
+      // Lazily allocates the inflight assistant message and appends it to the
+      // store. Used by both `text-delta` (first delta of a normal turn) and
+      // `error` (terminal errors that fire before any delta — without this,
+      // the error block would be pushed to a local array and never rendered).
+      const ensureInflight = (messageId: string): AssistMessageDTO => {
+        if (inflight) return inflight;
+        inflight = {
+          id: messageId || `local-error-${Date.now()}`,
+          conversationId: '',
+          organizationId: '',
+          role: AssistMessageRoleENUM.ASSISTANT,
+          blocks: [],
+          inputTokens: null,
+          outputTokens: null,
+          costUsd: null,
+          modelId: null,
+          createdAt: new Date().toISOString(),
+        };
+        appendMessage(inflight);
+        return inflight;
+      };
 
       // Re-read the token on each (re)connect attempt so a refreshed token is
       // picked up automatically after a 401 retry cycle.
@@ -64,12 +92,20 @@ export function useAssistStream(orgId: string, flowId: string) {
           openWhenHidden: true,
           signal: controller.signal,
           async onopen(res) {
-            if (res.ok && res.headers.get('content-type')?.startsWith('text/event-stream')) return;
+            const contentType = res.headers.get('content-type') ?? '';
+            devLog('onopen', { status: res.status, contentType });
+            if (res.ok && contentType.startsWith('text/event-stream')) return;
             if (res.status === 401) {
               // Trigger token refresh; throw RetriableError so the library
               // reconnects with the fresh Authorization header from buildHeaders().
               await useAuthStore.getState().refreshAccessToken();
               throw new RetriableError('auth refreshed, retry');
+            }
+            // 200 OK with a non-event-stream content type means our request
+            // hit the SPA shell (proxy misconfig) instead of svc — treat as
+            // fatal so we surface it instead of silently retrying forever.
+            if (res.ok) {
+              throw new FatalError(`SSE wrong content-type: ${contentType || '(none)'}`);
             }
             if (res.status >= 400 && res.status < 500) {
               throw new FatalError(`SSE rejected: ${res.status}`);
@@ -79,26 +115,17 @@ export function useAssistStream(orgId: string, flowId: string) {
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
             const event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
+            devLog('event', event.type, event);
+            // Per-event mutations route through `updateMessage` so the store
+            // produces a new `messages` array reference each time —
+            // mutating `inflight.blocks` in place doesn't re-render because
+            // the Zustand selector compares by reference (Object.is).
             if (event.type === 'text-delta') {
-              if (!inflight) {
-                inflight = {
-                  id: event.messageId,
-                  conversationId: '',
-                  organizationId: '',
-                  role: AssistMessageRoleENUM.ASSISTANT,
-                  blocks: [],
-                  inputTokens: null,
-                  outputTokens: null,
-                  costUsd: null,
-                  modelId: null,
-                  createdAt: new Date().toISOString(),
-                };
-                appendMessage(inflight);
-              }
+              const msg = ensureInflight(event.messageId);
               const last = assistantBlocks.at(-1);
               if (last && last.kind === 'text') last.text += event.delta;
               else assistantBlocks.push({ kind: 'text', text: event.delta });
-              inflight.blocks = [...assistantBlocks];
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'tool-call') {
               assistantBlocks.push({
                 kind: 'tool-call',
@@ -106,21 +133,27 @@ export function useAssistStream(orgId: string, flowId: string) {
                 toolName: event.toolName,
                 args: event.args,
               });
-              if (inflight) inflight.blocks = [...assistantBlocks];
+              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'tool-result') {
               assistantBlocks.push({
                 kind: 'tool-result',
                 callId: event.callId,
                 result: event.result,
               });
-              if (inflight) inflight.blocks = [...assistantBlocks];
+              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'flow-snapshot') {
+              // Server pushed the working flow graph after a successful
+              // mutation tool. Stash it on the store; the canvas observes and
+              // applies via setNodes/setEdges so the user sees per-tool
+              // updates without waiting for the end-of-turn refetch.
+              setLatestFlowSnapshot(event.graph);
             } else if (event.type === 'form-prompt') {
               assistantBlocks.push({
                 kind: 'form-prompt',
                 callId: event.callId,
                 form: event.form,
               });
-              if (inflight) inflight.blocks = [...assistantBlocks];
+              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
               setStreaming({
                 messageId: inflight?.id ?? '',
                 pendingFormCallId: event.callId,
@@ -131,25 +164,31 @@ export function useAssistStream(orgId: string, flowId: string) {
                 callId: event.callId,
                 values: event.values,
               });
-              if (inflight) inflight.blocks = [...assistantBlocks];
+              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'usage') {
               if (inflight) {
-                inflight.inputTokens = event.inputTokens;
-                inflight.outputTokens = event.outputTokens;
-                inflight.costUsd = event.costUsd;
-                inflight.modelId = event.modelId;
+                updateMessage(inflight.id, {
+                  inputTokens: event.inputTokens,
+                  outputTokens: event.outputTokens,
+                  costUsd: event.costUsd,
+                  modelId: event.modelId,
+                });
                 if (event.costUsd) {
                   const n = Number.parseFloat(event.costUsd);
                   if (Number.isFinite(n)) addCost(n);
                 }
               }
             } else if (event.type === 'error') {
+              // Lazy-allocate so terminal errors (fired before any text-delta)
+              // get rendered. Without this the error block was pushed to a
+              // local array and silently dropped from the UI.
+              const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'error',
                 code: event.code,
                 message: event.message,
               });
-              if (inflight) inflight.blocks = [...assistantBlocks];
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'done') {
               const last = assistantBlocks.at(-1);
               const pending = last && last.kind === 'form-prompt' ? last.callId : null;
@@ -160,12 +199,28 @@ export function useAssistStream(orgId: string, flowId: string) {
               );
             }
           },
+          onclose() {
+            // The server end()'d the stream (normal completion via `done`,
+            // or after the controller's catch emitted an error and closed).
+            // Without an explicit onclose handler the library auto-reconnects,
+            // which would resend the user's turn indefinitely on a hard error.
+            devLog('stream closed by server');
+          },
           onerror(err) {
             // If we aborted ourselves (rapid send / form-submit-during-stream),
             // swallow the error — the new consume() owns state from here on.
             if (controller.signal.aborted) return;
+            devLog('stream onerror', err);
             // FatalError (non-retryable 4xx): stop reconnecting immediately.
             if (err instanceof FatalError) {
+              if (DEV) console.error('[assist] fatal stream error', err);
+              const msg = ensureInflight('');
+              assistantBlocks.push({
+                kind: 'error',
+                code: 'stream_fatal',
+                message: err.message,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
               setStreaming(null);
               throw err;
             }
@@ -173,9 +228,19 @@ export function useAssistStream(orgId: string, flowId: string) {
             // reconnect after its default backoff; keep streaming state open.
           },
         });
-      } catch {
-        // FatalError or aborted — drop silently; UI keeps last known state.
+        devLog('consume completed');
+      } catch (err) {
+        // FatalError or aborted — drop silently from UI but log in dev so
+        // network/auth/proxy issues don't disappear into a black hole.
+        if (DEV && !controller.signal.aborted) {
+          console.error('[assist] consume threw', err);
+        }
       } finally {
+        // Always reset streaming state when the stream terminates — without
+        // this, a terminal error leaves `streaming` non-null forever and the
+        // UI shows stale "connecting" state on subsequent turns.
+        const cur = useAssistantStore.getState().streaming;
+        if (cur && !cur.pendingFormCallId) setStreaming(null);
         // Only clear the ref if a newer consume() hasn't already replaced us.
         if (abortRef.current === controller) abortRef.current = null;
       }
