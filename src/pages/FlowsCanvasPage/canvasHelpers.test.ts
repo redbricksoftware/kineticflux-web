@@ -99,6 +99,23 @@ describe('buildOnDrop', () => {
     expect(setDirty).not.toHaveBeenCalled();
   });
 
+  it('seeds an empty DataMapperConfigDTO when dropping core.data-mapper', () => {
+    const setNodes = vi.fn();
+    const setDirty = vi.fn();
+    const onDrop = buildOnDrop({ rfInstance, setNodes, setDirty });
+    const event = {
+      preventDefault: vi.fn(),
+      clientX: 0, clientY: 0,
+      dataTransfer: { getData: vi.fn(() => 'core.data-mapper') },
+    } as unknown as React.DragEvent<HTMLDivElement>;
+    onDrop(event);
+    const updater = setNodes.mock.calls[0]![0] as (nds: unknown[]) => unknown[];
+    const result = updater([]) as Array<{ data?: { componentId?: string; config?: { mode?: string; mappings?: unknown[] } } }>;
+    expect(result[0]!.data?.componentId).toBe('core.data-mapper');
+    expect(result[0]!.data?.config?.mode).toBe('manual');
+    expect(result[0]!.data?.config?.mappings).toEqual([]);
+  });
+
   it('does nothing when rfInstance is null', () => {
     const setNodes = vi.fn();
     const setDirty = vi.fn();

@@ -27,6 +27,7 @@ import { setAdvancedClickListener } from './nodes/advancedPanelBus';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
+import { formatFlowSaveError } from './saveErrors';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
 import { RunInspectorPanel } from './runs/RunInspectorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
@@ -145,7 +146,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
       await patch.mutateAsync({ data });
       setDirty(false);
     } catch (err) {
-      setErrorMsg((err as Error).message);
+      setErrorMsg(formatFlowSaveError(err));
     }
   };
 

@@ -4,6 +4,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
@@ -45,11 +46,22 @@ export function buildOnDrop(deps: DropDeps): (e: DragEvent<HTMLDivElement>) => v
       id: crypto.randomUUID(),
       type: COMPONENT_NODE_TYPE,
       position,
-      data: { componentId } satisfies ComponentNodeData,
+      data: buildInitialNodeData(componentId),
     };
     deps.setNodes((nds) => nds.concat(newNode));
     deps.setDirty(true);
   };
+}
+
+// Seed manifest-required scaffolding so a fresh node passes svc validation
+// the moment the user clicks Save. Components whose manifest declares a
+// non-trivial required config (e.g. Data Mapper's DATA_MAPPER_CONFIG input)
+// would otherwise 422 with MISSING_REQUIRED_INPUT until the modal is opened.
+function buildInitialNodeData(componentId: string): ComponentNodeData {
+  if (componentId === 'core.data-mapper') {
+    return { componentId, config: EMPTY_DATA_MAPPER_CONFIG } satisfies ComponentNodeData;
+  }
+  return { componentId } satisfies ComponentNodeData;
 }
 
 export function onDragOver(e: DragEvent<HTMLDivElement>): void {
