@@ -7,13 +7,14 @@ import {
   type Connection, type Edge, type IsValidConnection, type Node, type ReactFlowInstance, type Viewport,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { BookmarkPlus } from 'lucide-react';
+import { BookmarkPlus, Settings } from 'lucide-react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
+import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
@@ -67,6 +68,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [flowInfoOpen, setFlowInfoOpen] = useState(false);
 
   useUnsavedChangesGuard(dirty && canEdit);
 
@@ -265,6 +267,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 >
                   {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
                 </button>
+                <button
+                  type="button"
+                  aria-label="Flow info"
+                  title="Flow info"
+                  onClick={() => setFlowInfoOpen(true)}
+                  className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
                 <AssistToggleButton />
                 {errorMsg && (
                   <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
@@ -294,6 +305,16 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                   ? { nodes: flow.data.nodes, edges: flow.data.edges }
                   : undefined,
               }}
+            />
+          )}
+          {canEdit && flow && (
+            <FlowInfoModal
+              open={flowInfoOpen}
+              organizationId={organizationId}
+              flowId={flowId}
+              initialName={flow.name}
+              initialDescription={flow.description ?? null}
+              onClose={() => setFlowInfoOpen(false)}
             />
           )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />

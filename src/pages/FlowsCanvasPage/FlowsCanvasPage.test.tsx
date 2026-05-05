@@ -453,4 +453,33 @@ describe('FlowsCanvasPage', () => {
       expect(screen.queryByTestId('run-error-pill')).toBeNull();
     });
   });
+
+  // ------------------------------------------------------------------
+  // Task B4: Flow info gear button
+  // ------------------------------------------------------------------
+  describe('Flow info modal', () => {
+    it('shows a Flow info gear button for editors and opens the modal with current values', async () => {
+      setPermissions(['FLOW_EDIT']);
+      const flowWithDesc = {
+        ...emptyFlow,
+        name: 'My Test Flow',
+        description: 'A description',
+      };
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithDesc);
+
+      render(wrap(<FlowsCanvasPage />));
+      fireEvent.click(await screen.findByRole('button', { name: /flow info/i }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByLabelText(/name/i)).toHaveValue('My Test Flow');
+      expect(screen.getByLabelText(/description/i)).toHaveValue('A description');
+    });
+
+    it('does not render the Flow info gear button for non-editors', async () => {
+      setPermissions([]);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+      render(wrap(<FlowsCanvasPage />));
+      await waitFor(() => expect(getFlow).toHaveBeenCalled());
+      expect(screen.queryByRole('button', { name: /flow info/i })).not.toBeInTheDocument();
+    });
+  });
 });
