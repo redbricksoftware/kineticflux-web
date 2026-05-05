@@ -124,4 +124,20 @@ describe('FlowRow', () => {
 
     expect(screen.getByTestId('flow-row-flow-abc')).toBeInTheDocument();
   });
+
+  // ── Test 6: Edit info menu item ───────────────────────────────────────────
+
+  it('shows "Edit info" menu item when canEdit and opens the modal on click', async () => {
+    renderRow(activeRow, true);
+    fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /edit info/i }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText(/name/i)).toHaveValue('My Test Flow');
+  });
+
+  it('hides "Edit info" when canEdit is false', () => {
+    renderRow(activeRow, false);
+    // Menu button itself isn't rendered when canEdit is false.
+    expect(screen.queryByRole('button', { name: /menu/i })).not.toBeInTheDocument();
+  });
 });

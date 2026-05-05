@@ -5,6 +5,7 @@ import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { cn } from '@/lib/utils';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
+import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,7 @@ interface Props {
 export function FlowRow({ row, canEdit }: Props) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [editInfoOpen, setEditInfoOpen] = useState(false);
 
   const disableFlow = useDisableFlow(row.organizationId);
   const enableFlow = useEnableFlow(row.organizationId);
@@ -69,6 +71,18 @@ export function FlowRow({ row, canEdit }: Props) {
         )}
       </div>
 
+      {/* Edit info modal */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <FlowInfoModal
+          open={editInfoOpen}
+          organizationId={row.organizationId}
+          flowId={row.flowId}
+          initialName={row.name}
+          initialDescription={row.description}
+          onClose={() => setEditInfoOpen(false)}
+        />
+      </div>
+
       {/* Menu */}
       {canEdit && (
         <div
@@ -92,6 +106,18 @@ export function FlowRow({ row, canEdit }: Props) {
               role="menu"
               className="absolute right-0 top-full z-10 mt-1 min-w-[120px] rounded-md border border-border bg-background py-1 shadow-md"
             >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuOpen(false);
+                  setEditInfoOpen(true);
+                }}
+                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                Edit info
+              </button>
               <button
                 type="button"
                 role="menuitem"
