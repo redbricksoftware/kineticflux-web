@@ -32,17 +32,17 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const orgId = useActiveOrgId();
   const { available } = useAssistAvailability(orgId ?? undefined);
 
-  if (assistEnabled === false) return null;
-  if (!available) return null;
-
-  const isOpen = openVertexId === vertexId;
-
   // Auto-dismiss confirm after 4 seconds.
   useEffect(() => {
     if (!confirmPending) return;
     const t = setTimeout(() => setConfirmPending(false), 4000);
     return () => clearTimeout(t);
   }, [confirmPending]);
+
+  if (assistEnabled === false) return null;
+  if (!available) return null;
+
+  const isOpen = openVertexId === vertexId;
 
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
