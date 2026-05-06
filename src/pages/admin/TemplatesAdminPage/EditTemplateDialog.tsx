@@ -37,6 +37,8 @@ function EditTemplateForm({
   const [description, setDescription] = useState(row.description ?? '');
   const [icon, setIcon] = useState(row.icon ?? '');
   const [gradient, setGradient] = useState(row.gradient ?? '');
+  const [aiSummary, setAiSummary] = useState(row.aiSummary ?? '');
+  const [aiUsageNotes, setAiUsageNotes] = useState(row.aiUsageNotes ?? '');
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
     row.categories.map((c) => c.categoryId),
   );
@@ -54,6 +56,8 @@ function EditTemplateForm({
       description: description.trim() === '' ? null : description.trim(),
       icon: icon.trim() === '' ? null : icon.trim(),
       gradient: gradient.trim() === '' ? null : gradient.trim(),
+      aiSummary: aiSummary.trim() === '' ? null : aiSummary.trim(),
+      aiUsageNotes: aiUsageNotes.trim() === '' ? null : aiUsageNotes.trim(),
       categoryIds: selectedCategoryIds,
     };
     void onSave(row.templateId, body);
@@ -133,6 +137,32 @@ function EditTemplateForm({
           </div>
         </div>
       )}
+
+      <div className="flex flex-col gap-2 rounded border border-dashed border-slate-200 p-3">
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          AI Metadata
+        </span>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="edit-template-ai-summary">AI Summary</Label>
+          <Textarea
+            id="edit-template-ai-summary"
+            value={aiSummary}
+            onChange={(e) => setAiSummary(e.target.value)}
+            rows={2}
+            placeholder="Short description shown to the AI agent when selecting templates."
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="edit-template-ai-usage-notes">AI Usage Notes</Label>
+          <Textarea
+            id="edit-template-ai-usage-notes"
+            value={aiUsageNotes}
+            onChange={(e) => setAiUsageNotes(e.target.value)}
+            rows={3}
+            placeholder="Free-form guidance: when and how to use this template."
+          />
+        </div>
+      </div>
 
       <DialogFooter className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>

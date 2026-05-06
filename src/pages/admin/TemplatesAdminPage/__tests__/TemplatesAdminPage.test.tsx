@@ -20,6 +20,8 @@ const rowsFixture: TemplateRowDTO[] = [
     createdAt: new Date('2025-01-01'),
     updatedBy: null,
     updatedAt: new Date('2025-01-01'),
+    aiSummary: 'Sends a Slack message via webhook.',
+    aiUsageNotes: 'Use for real-time notifications.',
   },
   {
     templateId: 'bbbbbbbb-0000-0000-0000-000000000002',
@@ -35,6 +37,8 @@ const rowsFixture: TemplateRowDTO[] = [
     createdAt: new Date('2025-02-01'),
     updatedBy: null,
     updatedAt: new Date('2025-02-01'),
+    aiSummary: null,
+    aiUsageNotes: null,
   },
 ];
 
@@ -112,5 +116,15 @@ describe('TemplatesAdminPage', () => {
         }),
       );
     });
+  });
+
+  it('EditTemplateDialog shows AI Summary and AI Usage Notes fields', async () => {
+    render(withQuery(<TemplatesAdminPage />));
+    const editButtons = screen.getAllByRole('button', { name: /^edit$/i });
+    fireEvent.click(editButtons[0]!);
+
+    expect(await screen.findByLabelText(/ai summary/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/ai usage notes/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/ai summary/i)).toHaveValue('Sends a Slack message via webhook.');
   });
 });
