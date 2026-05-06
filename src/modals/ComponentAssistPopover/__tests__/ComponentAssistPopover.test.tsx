@@ -17,6 +17,7 @@ const onApplyPatchMock = vi.fn();
 function resetStore() {
   useComponentAssistStore.setState({
     openVertexId: null,
+    anchorPos: null,
     userPrompt: '',
     streaming: false,
     proposal: null,
@@ -284,5 +285,35 @@ describe('ComponentAssistPopover', () => {
     // Form should be back, no proposal/error/streaming UI.
     expect(screen.getByPlaceholderText(/what should i do for this node/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^dismiss$/i })).not.toBeInTheDocument();
+  });
+
+  it('positions popover at anchorPos when provided', () => {
+    useComponentAssistStore.setState({
+      openVertexId: 'v-1',
+      anchorPos: { x: 350, y: 90 },
+    });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveStyle({ left: '350px', top: '90px' });
+  });
+
+  it('falls back to static position classes when anchorPos is null', () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1', anchorPos: null });
+    render(
+      <ComponentAssistPopover
+        orgId="org-1"
+        flowId="flow-1"
+        onApplyPatch={onApplyPatchMock}
+      />,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('right-4');
+    expect(dialog).toHaveClass('top-20');
   });
 });

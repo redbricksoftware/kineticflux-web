@@ -34,6 +34,7 @@ export function ComponentAssistPopover({
   onApplyPatch: (vertexId: string, applied: Record<string, unknown>) => void;
 }) {
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
+  const anchorPos = useComponentAssistStore((s) => s.anchorPos);
   const userPrompt = useComponentAssistStore((s) => s.userPrompt);
   const setUserPrompt = useComponentAssistStore((s) => s.setUserPrompt);
   const streaming = useComponentAssistStore((s) => s.streaming);
@@ -72,7 +73,12 @@ export function ComponentAssistPopover({
     <div
       role="dialog"
       aria-label="Component Assist"
-      className="absolute right-4 top-20 z-30 w-80 rounded border bg-white shadow-lg"
+      className={
+        anchorPos
+          ? 'absolute z-30 w-80 rounded border bg-white shadow-lg'
+          : 'absolute right-4 top-20 z-30 w-80 rounded border bg-white shadow-lg'
+      }
+      style={anchorPos ? { left: anchorPos.x, top: anchorPos.y } : undefined}
     >
       <div className="flex items-center justify-between border-b px-2 py-1">
         <span className="flex items-center gap-1 text-sm font-semibold">
