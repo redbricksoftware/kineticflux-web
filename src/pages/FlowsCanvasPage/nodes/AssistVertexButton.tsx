@@ -1,4 +1,4 @@
-import { type MouseEvent, useState, useEffect } from 'react';
+import { type MouseEvent, useState, useEffect, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useReactFlow } from '@xyflow/react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -46,13 +46,13 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
 
   const isOpen = openVertexId === vertexId;
 
-  function computeAnchor(): { x: number; y: number } | undefined {
+  const computeAnchor = useCallback((): { x: number; y: number } | undefined => {
     const node = rf.getNode(vertexId);
     if (!node) return undefined;
     const flowX = node.position.x + (node.measured?.width ?? 0);
     const flowY = node.position.y;
     return rf.flowToScreenPosition({ x: flowX, y: flowY });
-  }
+  }, [rf, vertexId]);
 
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
