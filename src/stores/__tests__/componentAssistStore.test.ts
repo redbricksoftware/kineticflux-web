@@ -4,6 +4,7 @@ import { useComponentAssistStore } from '../componentAssistStore';
 function reset() {
   useComponentAssistStore.setState({
     openVertexId: null,
+    anchorPos: null,
     userPrompt: '',
     streaming: false,
     proposal: null,
@@ -59,5 +60,18 @@ describe('componentAssistStore', () => {
     const after = useComponentAssistStore.getState().userEditedFields;
     expect(after).not.toBe(before);
     expect(after.has('method')).toBe(true);
+  });
+
+  it('open() with anchor stores computed DOM position', () => {
+    useComponentAssistStore.getState().open('v-1', { x: 450, y: 120 });
+
+    expect(useComponentAssistStore.getState().openVertexId).toBe('v-1');
+    expect(useComponentAssistStore.getState().anchorPos).toEqual({ x: 450, y: 120 });
+  });
+
+  it('open() without anchor stores null anchorPos', () => {
+    useComponentAssistStore.getState().open('v-2');
+
+    expect(useComponentAssistStore.getState().anchorPos).toBeNull();
   });
 });

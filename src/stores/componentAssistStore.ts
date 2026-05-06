@@ -26,6 +26,7 @@ export interface ComponentAssistError {
 
 interface ComponentAssistStoreState {
   openVertexId: string | null;
+  anchorPos: { x: number; y: number } | null;
   userPrompt: string;
   streaming: boolean;
   proposal: ComponentAssistProposal | null;
@@ -37,7 +38,7 @@ interface ComponentAssistStoreState {
   // SSE request leaks until the server completes.
   abortController: AbortController | null;
 
-  open(vertexId: string): void;
+  open(vertexId: string, anchor?: { x: number; y: number }): void;
   close(): void;
   setUserPrompt(text: string): void;
   setStreaming(streaming: boolean): void;
@@ -49,6 +50,7 @@ interface ComponentAssistStoreState {
 }
 
 const emptyState = {
+  anchorPos: null,
   userPrompt: '',
   streaming: false,
   proposal: null,
@@ -61,7 +63,7 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set, g
   openVertexId: null,
   ...emptyState,
 
-  open(vertexId) {
+  open(vertexId, anchor) {
     // Reset all per-popover state on open so a previous proposal/edit-set never
     // bleeds into a new invocation (especially when re-opening a different
     // vertex's popover after dismissing the prior one without applying).
@@ -70,6 +72,7 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set, g
     get().abortController?.abort();
     set({
       openVertexId: vertexId,
+      anchorPos: anchor ?? null,
       userPrompt: '',
       streaming: false,
       proposal: null,
@@ -83,6 +86,7 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set, g
     get().abortController?.abort();
     set({
       openVertexId: null,
+      anchorPos: null,
       userPrompt: '',
       streaming: false,
       proposal: null,
@@ -126,6 +130,7 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set, g
     get().abortController?.abort();
     set({
       openVertexId: null,
+      anchorPos: null,
       userPrompt: '',
       streaming: false,
       proposal: null,
