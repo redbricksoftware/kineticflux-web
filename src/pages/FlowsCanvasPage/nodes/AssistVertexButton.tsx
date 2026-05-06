@@ -49,13 +49,9 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   function computeAnchor(): { x: number; y: number } | undefined {
     const node = rf.getNode(vertexId);
     if (!node) return undefined;
-    const viewport = rf.getViewport();
     const flowX = node.position.x + (node.measured?.width ?? 0);
     const flowY = node.position.y;
-    return {
-      x: flowX * viewport.zoom + viewport.x,
-      y: flowY * viewport.zoom + viewport.y,
-    };
+    return rf.flowToScreenPosition({ x: flowX, y: flowY });
   }
 
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
