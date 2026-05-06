@@ -1,5 +1,6 @@
 import { type MouseEvent, useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useReactFlow } from '@xyflow/react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -31,6 +32,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const [confirmPending, setConfirmPending] = useState(false);
   const orgId = useActiveOrgId();
   const { available } = useAssistAvailability(orgId ?? undefined);
+  const rf = useReactFlow();
 
   // Auto-dismiss confirm after 4 seconds.
   useEffect(() => {
@@ -44,19 +46,31 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
 
   const isOpen = openVertexId === vertexId;
 
+  function computeAnchor(): { x: number; y: number } | undefined {
+    const node = rf.getNode(vertexId);
+    if (!node) return undefined;
+    const viewport = rf.getViewport();
+    const flowX = node.position.x + (node.measured?.width ?? 0);
+    const flowY = node.position.y;
+    return {
+      x: flowX * viewport.zoom + viewport.x,
+      y: flowY * viewport.zoom + viewport.y,
+    };
+  }
+
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (openVertexId && openVertexId !== vertexId) {
       setConfirmPending(true);
       return;
     }
-    open(vertexId);
+    open(vertexId, computeAnchor());
   };
 
   const onConfirmYes = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     setConfirmPending(false);
-    open(vertexId);
+    open(vertexId, computeAnchor());
   };
 
   const onConfirmCancel = (e: MouseEvent<HTMLButtonElement>) => {
