@@ -51,7 +51,14 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
     if (!node) return undefined;
     const flowX = node.position.x + (node.measured?.width ?? 0);
     const flowY = node.position.y;
-    return rf.flowToScreenPosition({ x: flowX, y: flowY });
+    const screenPos = rf.flowToScreenPosition({ x: flowX, y: flowY });
+    const MARGIN = 16;
+    const POPOVER_W = 320; // matches w-80
+    const POPOVER_H = 300; // conservative estimate
+    return {
+      x: Math.min(Math.max(MARGIN, screenPos.x), window.innerWidth - POPOVER_W - MARGIN),
+      y: Math.min(Math.max(MARGIN, screenPos.y), window.innerHeight - POPOVER_H - MARGIN),
+    };
   }, [rf, vertexId]);
 
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
