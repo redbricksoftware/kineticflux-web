@@ -55,9 +55,11 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
     const MARGIN = 16;
     const POPOVER_W = 320; // matches w-80
     const POPOVER_H = 300; // conservative estimate
+    const maxX = Math.max(MARGIN, window.innerWidth - POPOVER_W - MARGIN);
+    const maxY = Math.max(MARGIN, window.innerHeight - POPOVER_H - MARGIN);
     return {
-      x: Math.min(Math.max(MARGIN, screenPos.x), window.innerWidth - POPOVER_W - MARGIN),
-      y: Math.min(Math.max(MARGIN, screenPos.y), window.innerHeight - POPOVER_H - MARGIN),
+      x: Math.min(Math.max(MARGIN, screenPos.x), maxX),
+      y: Math.min(Math.max(MARGIN, screenPos.y), maxY),
     };
   }, [rf, vertexId]);
 
