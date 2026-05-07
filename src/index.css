@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
+/* Make dark: utilities respond to the .dark class (set by useTheme hook)
+   rather than the default prefers-color-scheme media query. */
+@variant dark (&:where(.dark, .dark *));
+
 @theme {
+  /* ── Light mode (default) ───────────────────────────────────────── */
   --color-bg: oklch(99% 0 0);
   --color-fg: oklch(20% 0 0);
   --color-muted: oklch(96% 0 0);
@@ -11,8 +16,10 @@
   --color-primary-fg: oklch(98% 0 0);
   --color-destructive: oklch(60% 0.22 25);
   --color-ring: oklch(70% 0 0);
+  --color-sidebar-bg: oklch(96% 0 0);
+  --color-card-bg: oklch(100% 0 0);
 
-  /* shadcn-style aliases — keep both forms resolvable so existing components don't render with no color. */
+  /* shadcn-style aliases */
   --color-background: var(--color-bg);
   --color-foreground: var(--color-fg);
   --color-primary-foreground: var(--color-primary-fg);
@@ -22,6 +29,31 @@
 
   --radius: 0.5rem;
   --font-sans: 'Inter', sans-serif;
+}
+
+/* ── Dark mode token overrides ──────────────────────────────────────── */
+/* Applied when <html> has the .dark class (set by useTheme hook).      */
+html.dark {
+  --color-bg: #151E2D;
+  --color-fg: #E5E7EB;
+  --color-muted: #1E2A3A;
+  --color-muted-fg: oklch(58% 0 0);
+  --color-border: #2A3A50;
+  --color-input: #2A3A50;
+  --color-primary: #0B4B2A;
+  --color-primary-fg: #FAFAFA;
+  --color-destructive: oklch(55% 0.22 25);
+  --color-ring: #3F5765;
+  --color-sidebar-bg: #0F1623;
+  --color-card-bg: #1A2537;
+
+  /* aliases */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-fg);
+  --color-primary-foreground: var(--color-primary-fg);
+  --color-muted-foreground: var(--color-muted-fg);
+  --color-accent: #E9C46A;
+  --color-accent-foreground: #111827;
 }
 
 html, body, #root {
