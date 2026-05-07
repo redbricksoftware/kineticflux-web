@@ -35,7 +35,7 @@ export function TemplateCard({ template, selected, onSelect }: TemplateCardProps
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        'flex flex-col overflow-hidden rounded-lg border bg-background text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        'flex w-full h-full flex-col overflow-hidden rounded-lg border bg-background text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
         selected
           ? 'border-primary ring-2 ring-primary ring-offset-1 shadow-md'
           : 'border-border',

@@ -33,7 +33,7 @@ export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentPr
           aria-label="Template options"
         >
           {/* Pinned blank-flow card */}
-          <div role="listitem">
+          <div role="listitem" className="h-full">
             <BlankFlowCard
               selected={selectedKey === 'blank'}
               onSelect={() => onSelect(selectedKey === 'blank' ? null : 'blank')}
@@ -42,7 +42,7 @@ export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentPr
 
           {/* First 6 platform templates */}
           {featured.map((tpl) => (
-            <div key={tpl.templateId} role="listitem">
+            <div key={tpl.templateId} role="listitem" className="h-full">
               <TemplateCard
                 template={tpl}
                 selected={selectedKey === `tpl:${tpl.templateId}`}

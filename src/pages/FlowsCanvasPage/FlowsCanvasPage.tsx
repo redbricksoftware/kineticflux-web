@@ -151,6 +151,20 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     }
   };
 
+  // Cmd+S / Ctrl+S keyboard shortcut to save
+  useEffect(() => {
+    if (!canEdit) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        void handleSave();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, rfInstance, patch]);
+
   // Manifest-aware isValidConnection + drop handler
   const { data: manifests } = useComponentManifests(organizationId);
   const manifestsById = useMemo(

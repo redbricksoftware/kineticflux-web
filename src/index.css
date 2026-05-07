@@ -21,6 +21,7 @@
   --color-accent-foreground: var(--color-fg);
 
   --radius: 0.5rem;
+  --font-sans: 'Inter', sans-serif;
 }
 
 html, body, #root {

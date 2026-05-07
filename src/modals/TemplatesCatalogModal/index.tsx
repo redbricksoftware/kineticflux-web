@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
@@ -7,6 +8,7 @@ import { client } from '@/api/client';
 import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { flowsQueryKey } from '@/api/flows/useListFlows';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Sidebar } from './Sidebar';
 import { GetStartedContent } from './GetStartedContent';
@@ -41,6 +43,7 @@ function extractTemplateId(selectedKey: string): string | undefined {
 function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const orgId = useOrgId();
+  const qc = useQueryClient();
   const pushAlert = useAlertStore((s) => s.push);
 
   const [activeNavKey, setActiveNavKey] = useState<string>('get-started');
@@ -121,6 +124,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     try {
       const flow = await applySelection();
       if (!flow) return;
+      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       await navigate(`/flows/${flow.flowId}`);
       onClose();
     } catch {
@@ -136,6 +140,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     try {
       const flow = await applySelection();
       if (!flow) return;
+      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       await navigate(`/flows/${flow.flowId}`);
       onClose();
       useAssistantStore.getState().setActiveFlow(flow.flowId);
@@ -191,7 +196,7 @@ export function TemplatesCatalogModal({ open, onClose }: TemplatesCatalogModalPr
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <DialogContent
-        className="flex flex-col p-0 max-w-3xl h-[80vh] overflow-hidden [&>button]:hidden"
+        className="flex flex-col p-0 max-w-5xl h-[80vh] overflow-hidden [&>button]:hidden"
         aria-describedby={undefined}
       >
         {/* Visually hidden title satisfies Radix a11y requirement; visible title is in the header */}

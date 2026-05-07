@@ -41,11 +41,6 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
     return () => clearTimeout(t);
   }, [confirmPending]);
 
-  if (assistEnabled === false) return null;
-  if (!available) return null;
-
-  const isOpen = openVertexId === vertexId;
-
   const computeAnchor = useCallback((): { x: number; y: number } | undefined => {
     const node = rf.getNode(vertexId);
     if (!node) return undefined;
@@ -62,6 +57,11 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
       y: Math.min(Math.max(MARGIN, screenPos.y), maxY),
     };
   }, [rf, vertexId]);
+
+  if (assistEnabled === false) return null;
+  if (!available) return null;
+
+  const isOpen = openVertexId === vertexId;
 
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();

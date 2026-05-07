@@ -102,6 +102,12 @@ export function ComponentAssistPopover({
             placeholder="What should I do for this node?"
             value={userPrompt}
             onChange={(e) => setUserPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (userPrompt.trim()) void onSubmit(e as unknown as FormEvent);
+              }
+            }}
             className="w-full rounded border px-2 py-1 text-sm"
           />
           <button
