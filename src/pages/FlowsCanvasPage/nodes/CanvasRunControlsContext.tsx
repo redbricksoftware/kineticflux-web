@@ -3,6 +3,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 
 export interface CanvasRunControls {
   flowId: string | null;
+  activeFlowRunId: string | null;
   canExecute: boolean;
   dirty: boolean;
   ensureSaved: () => Promise<void>;
@@ -14,6 +15,7 @@ const noop = (): void => {};
 
 export const CanvasRunControlsContext = createContext<CanvasRunControls>({
   flowId: null,
+  activeFlowRunId: null,
   canExecute: false,
   dirty: false,
   ensureSaved: noopAsync,

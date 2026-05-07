@@ -24,15 +24,13 @@ import { useThemeStore } from '@/stores/themeStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
-import { AdvancedPanel } from './nodes/AdvancedPanel';
-import { setAdvancedClickListener } from './nodes/advancedPanelBus';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
 import { formatFlowSaveError } from './saveErrors';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
-import { RunInspectorPanel } from './runs/RunInspectorPanel';
+import { NodeEditorPanel } from './NodeEditorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
@@ -42,10 +40,7 @@ import { AssistToggleButton } from './toolbar/AssistToggleButton';
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow default)
 
-type RightPanel =
-  | { kind: 'advanced'; nodeId: string }
-  | { kind: 'run-inspector'; nodeId: string }
-  | null;
+type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;
 
 function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const organizationId = useAuthStore(
@@ -83,12 +78,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   useUnsavedChangesGuard(dirty && canEdit);
 
-  // Register the advanced panel click listener from ComponentNode's bus
-  useEffect(() => {
-    setAdvancedClickListener((nodeId) => setRightPanel({ kind: 'advanced', nodeId }));
-    return () => setAdvancedClickListener(null);
-  }, []);
-
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
   useEffect(() => {
@@ -121,13 +110,22 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     if (rfInstance && initialViewport) rfInstance.setViewport(initialViewport);
   }, [rfInstance, initialViewport]);
 
-  // Close panel when its node is no longer selected
+  // Drive the right-side editor panel from xyflow selection state.
+  // - Exactly 1 node selected → open the editor for it (preserve initialTab if
+  //   the panel was just opened by RunErrorPill jump-to-vertex).
+  // - 0 or >1 nodes selected → close.
   useEffect(() => {
-    if (!rightPanel) return;
-    const node = nodes.find((n) => n.id === rightPanel.nodeId);
-    if (!node || node.selected !== true) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRightPanel(null);
+    const selected = nodes.filter((n) => n.selected);
+    if (selected.length !== 1) {
+      if (rightPanel !== null) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setRightPanel(null);
+      }
+      return;
+    }
+    const onlyId = selected[0]!.id;
+    if (!rightPanel || rightPanel.nodeId !== onlyId) {
+      setRightPanel({ nodeId: onlyId });
     }
   }, [nodes, rightPanel]);
 
@@ -192,7 +190,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
 
   // Apply an Assist-popover patch to the named vertex. Mirrors the input-edit
-  // pathway in `ComponentNode.setInputValue` and `AdvancedPanel.onChange` —
+  // pathway in `ComponentNode.setInputValue` and `NodeEditorPanel.onChange` —
   // node.data is flat (input values keyed by inputName), no `config` nesting.
   // Marks the flow dirty so the Save button lights up.
   const applyConfigPatchToVertex = useCallback(
@@ -221,13 +219,19 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
     : undefined;
 
-  // Open the run inspector when the user clicks a node during an active run
-  const handleNodeClick = useCallback(
-    (_e: React.MouseEvent, node: Node) => {
-      if (!activeFlowRunId) return;
-      setRightPanel({ kind: 'run-inspector', nodeId: node.id });
+  // Select the failing vertex (which auto-opens the editor panel) and jump to
+  // the Output tab so the error is visible immediately.
+  const jumpToVertex = useCallback(
+    (vid: string) => {
+      if (rfInstance) {
+        rfInstance.fitView({ nodes: [{ id: vid }], duration: 300 });
+      }
+      setNodes((nds) =>
+        nds.map((n) => (n.id === vid ? { ...n, selected: true } : { ...n, selected: false })),
+      );
+      setRightPanel({ nodeId: vid, initialTab: 'output' });
     },
-    [activeFlowRunId],
+    [rfInstance, setNodes],
   );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
@@ -240,6 +244,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         <CanvasRunControlsProvider
           value={{
             flowId,
+            activeFlowRunId,
             canExecute,
             dirty,
             ensureSaved: handleSave,
@@ -264,7 +269,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             onConnect={canEdit ? onConnect : undefined}
             isValidConnection={canEdit ? isValidConnection : undefined}
             onInit={setRfInstance}
-            onNodeClick={handleNodeClick}
             fitView
           >
             <Background color="var(--color-border)" />
@@ -276,12 +280,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               <RunErrorPill
                 orgId={organizationId}
                 flowRunId={activeFlowRunId}
-                onJumpToVertex={(vid) => {
-                  if (rfInstance) {
-                    rfInstance.fitView({ nodes: [{ id: vid }], duration: 300 });
-                  }
-                  setRightPanel({ kind: 'run-inspector', nodeId: vid });
-                }}
+                onJumpToVertex={jumpToVertex}
               />
             )}
             {canEdit && (
@@ -357,12 +356,23 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
         </div>
-        {rightPanel?.kind === 'advanced' && openPanelNode && openPanelManifest && (
-          <AdvancedPanel
+        {rightPanel && openPanelNode && openPanelManifest && (
+          <NodeEditorPanelContextWrapper
+            key={rightPanel.nodeId}
+            orgId={organizationId}
+            flowRunId={activeFlowRunId}
+            nodeId={rightPanel.nodeId}
+            nodeData={(openPanelNode.data as Record<string, unknown>) ?? {}}
             manifest={openPanelManifest}
-            data={(openPanelNode.data as Record<string, unknown>) ?? {}}
-            organizationId={organizationId}
-            onClose={() => setRightPanel(null)}
+            edges={edges}
+            initialTab={rightPanel.initialTab}
+            onClose={() => {
+              // Clear xyflow's selection so the panel doesn't immediately reopen.
+              setNodes((nds) =>
+                nds.map((n) => (n.selected ? { ...n, selected: false } : n)),
+              );
+              setRightPanel(null);
+            }}
             onChange={(inputName, value) => {
               setNodes((nds) =>
                 nds.map((n) =>
@@ -371,18 +381,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                     : n,
                 ),
               );
+              setDirty(true);
             }}
-          />
-        )}
-        {rightPanel?.kind === 'run-inspector' && openPanelNode && openPanelManifest && activeFlowRunId && (
-          <RunInspectorPanelContextWrapper
-            orgId={organizationId}
-            flowRunId={activeFlowRunId}
-            nodeId={rightPanel.nodeId}
-            nodeData={(openPanelNode.data as Record<string, unknown>) ?? {}}
-            manifest={openPanelManifest}
-            edges={edges}
-            onClose={() => setRightPanel(null)}
           />
         )}
         </CanvasRunControlsProvider>
@@ -397,18 +397,20 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
 }
 
-function RunInspectorPanelContextWrapper(props: {
+function NodeEditorPanelContextWrapper(props: {
   orgId: string;
-  flowRunId: string;
+  flowRunId: string | null;
   nodeId: string;
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;
   edges: ReadonlyArray<Edge>;
+  initialTab?: 'config' | 'advanced' | 'output';
   onClose: () => void;
+  onChange: (inputName: string, value: unknown) => void;
 }) {
   const { vertexErrors, vertexOutputSummaries } = useRunEventsContext();
   return (
-    <RunInspectorPanel
+    <NodeEditorPanel
       {...props}
       sseError={vertexErrors.get(props.nodeId)}
       outputSummary={vertexOutputSummaries.get(props.nodeId)}

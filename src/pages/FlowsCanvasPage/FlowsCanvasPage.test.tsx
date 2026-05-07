@@ -58,6 +58,7 @@ vi.mock('@xyflow/react', () => {
       setNodes: vi.fn(),
       toObject: vi.fn(() => ({ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })),
     }),
+    ConnectionLineType: { Bezier: 'default', SimpleBezier: 'simplebezier', Step: 'step', SmoothStep: 'smoothstep', Straight: 'straight' },
   };
 });
 
@@ -273,32 +274,35 @@ describe('FlowsCanvasPage', () => {
     addSpy.mockRestore();
   });
 
-  it('opens AdvancedPanel when emitAdvancedClick fires for a selected node', async () => {
+  it('opens NodeEditorPanel when a single node is selected', async () => {
     setPermissions(['FLOW_EDIT']);
+    // flowWithNode already has n1 with selected: true
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
     render(wrap(<FlowsCanvasPage />));
-    // Wait for the save button to appear — means the flow loaded and nodes were set
     await screen.findByTestId('save-button');
 
-    const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
-    await act(async () => { emitAdvancedClick('n1'); });
-
-    await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
+    );
+    // Default tab is Config — non-advanced URL field is rendered
+    expect(screen.getByText('URL')).toBeInTheDocument();
   });
 
-  it('closes AdvancedPanel when the × button is clicked', async () => {
+  it('closes NodeEditorPanel when the × button is clicked', async () => {
     setPermissions(['FLOW_EDIT']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
     render(wrap(<FlowsCanvasPage />));
     await screen.findByTestId('save-button');
 
-    const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
-    await act(async () => { emitAdvancedClick('n1'); });
-    await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
+    );
 
-    const closeBtn = screen.getByRole('button', { name: /close advanced panel/i });
+    const closeBtn = screen.getByRole('button', { name: /close editor/i });
     await act(async () => { closeBtn.click(); });
-    await waitFor(() => expect(screen.queryByText('Adv URL')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByTestId('node-editor-panel')).not.toBeInTheDocument(),
+    );
   });
 
   // ------------------------------------------------------------------
@@ -354,7 +358,7 @@ describe('FlowsCanvasPage', () => {
     expect(cancelRun).toHaveBeenCalledWith('o', 'fr-42');
   });
 
-  it('AdvancedPanel still works alongside StopButton (panel test)', async () => {
+  it('NodeEditorPanel still opens alongside StopButton during a run', async () => {
     mockRunStatus = 'running';
     setPermissions(['FLOW_EDIT']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
@@ -369,59 +373,25 @@ describe('FlowsCanvasPage', () => {
       </QueryClientProvider>,
     );
     await screen.findByTestId('save-button');
-    // stop button also present
     expect(screen.getByTestId('stop-button')).toBeInTheDocument();
-    // advanced panel can still be opened
-    const { emitAdvancedClick } = await import('./nodes/advancedPanelBus');
-    await act(async () => { emitAdvancedClick('n1'); });
-    await waitFor(() => expect(screen.getByText('Adv URL')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
+    );
   });
 
   // ------------------------------------------------------------------
-  // Task 10: run-inspector wiring tests
+  // NodeEditorPanel + run wiring
   // ------------------------------------------------------------------
-  describe('run-inspector wiring', () => {
-    it('opens RunInspectorPanel on node click when a run is active', async () => {
-      mockRunStatus = 'running';
-      setPermissions(['FLOW_EDIT']);
-      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      render(
-        <QueryClientProvider client={qc}>
-          <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
-            <Routes>
-              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
-            </Routes>
-          </MemoryRouter>
-        </QueryClientProvider>,
-      );
-      // Wait for the flow to load and the node to be rendered by the mocked ReactFlow
-      const nodeBtn = await screen.findByTestId('mock-node-n1');
-      await act(async () => { fireEvent.click(nodeBtn); });
-      await waitFor(() =>
-        expect(screen.getByTestId('run-inspector-panel')).toBeInTheDocument(),
-      );
-    });
-
-    it('does not open RunInspectorPanel on node click when no run is active', async () => {
+  describe('node editor + run wiring', () => {
+    it('does not show the Output tab when there is no active run', async () => {
       mockRunStatus = 'idle';
       setPermissions(['FLOW_EDIT']);
       (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
-      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      render(
-        <QueryClientProvider client={qc}>
-          <MemoryRouter initialEntries={['/flows/f']}>
-            <Routes>
-              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
-            </Routes>
-          </MemoryRouter>
-        </QueryClientProvider>,
+      render(wrap(<FlowsCanvasPage />));
+      await waitFor(() =>
+        expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
       );
-      const nodeBtn = await screen.findByTestId('mock-node-n1');
-      await act(async () => { fireEvent.click(nodeBtn); });
-      // Allow any async state updates to flush
-      await act(async () => { await Promise.resolve(); });
-      expect(screen.queryByTestId('run-inspector-panel')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Output/ })).toBeNull();
     });
 
     it('renders RunErrorPill only when status is failed/timed_out and a run is active', async () => {

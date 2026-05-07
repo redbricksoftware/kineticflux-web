@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -83,18 +83,9 @@ describe('ComponentNode', () => {
     expect(screen.getByText('Token URL')).toBeInTheDocument();
   });
 
-  it('Advanced button is hidden when there are 0 advanced inputs', () => {
-    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
-    expect(screen.queryByRole('button', { name: /advanced/i })).toBeNull();
-  });
-
-  it('Advanced button is present and clickable when manifest has advanced inputs', () => {
+  it('does not render an Advanced button (panel auto-opens on selection)', () => {
     render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth_adv' }} />, { wrapper });
-    const btn = screen.getByRole('button', { name: /advanced/i });
-    expect(btn).toBeInTheDocument();
-    // Clicking the button calls emitAdvancedClick — no assertion needed here since
-    // the bus is module-level and tested independently; just verify it doesn't throw.
-    fireEvent.click(btn);
+    expect(screen.queryByRole('button', { name: /open advanced panel/i })).toBeNull();
   });
 
   it('reflects vertex status from RunEventsContext via data-status', () => {

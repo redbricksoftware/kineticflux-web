@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { AdvancedPanel } from './AdvancedPanel';
@@ -25,14 +25,46 @@ const manifest: ComponentManifestDTO = {
 
 describe('AdvancedPanel', () => {
   it('renders only advanced inputs', () => {
-    render(<AdvancedPanel manifest={manifest} data={{}} organizationId="o" onClose={vi.fn()} onChange={vi.fn()} />);
+    render(
+      <AdvancedPanel
+        manifest={manifest}
+        data={{}}
+        organizationId="o"
+        onClose={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
     expect(screen.getByText('Token URL')).toBeInTheDocument();
     expect(screen.queryByText('Normal')).not.toBeInTheDocument();
   });
-  it('calls onClose when × is clicked', () => {
-    const onClose = vi.fn();
-    render(<AdvancedPanel manifest={manifest} data={{}} organizationId="o" onClose={onClose} onChange={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /close/i }));
-    expect(onClose).toHaveBeenCalled();
+
+  it('renders the displayName subtitle', () => {
+    render(
+      <AdvancedPanel
+        manifest={manifest}
+        data={{}}
+        organizationId="o"
+        onClose={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/X — additional configuration/)).toBeInTheDocument();
+  });
+
+  it('renders empty-state message when no advanced inputs exist', () => {
+    const noAdvanced: ComponentManifestDTO = {
+      ...manifest,
+      inputs: [{ type: InputTypeENUM.STRING, name: 'normal', displayName: 'Normal' }],
+    };
+    render(
+      <AdvancedPanel
+        manifest={noAdvanced}
+        data={{}}
+        organizationId="o"
+        onClose={vi.fn()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/No advanced inputs/)).toBeInTheDocument();
   });
 });

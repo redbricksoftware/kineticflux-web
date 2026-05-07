@@ -40,7 +40,7 @@ describe('RunInspectorPanel', () => {
     vi.mocked(client.get).mockReset();
   });
 
-  it('renders the failed-status header and SSE error summary', () => {
+  it('renders the SSE error summary on failure', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'failed']]),
@@ -58,11 +58,8 @@ describe('RunInspectorPanel', () => {
         edges={[]}
         sseError={{ errorType: 'TimeoutError', message: 'Read timeout after 30s' }}
         outputSummary={undefined}
-        onClose={() => {}}
       />
     ));
-    expect(screen.getByText('HTTP Request')).toBeInTheDocument();
-    expect(screen.getByText('failed')).toBeInTheDocument();
     expect(screen.getByText('TimeoutError')).toBeInTheDocument();
     expect(screen.getByText(/Read timeout after 30s/)).toBeInTheDocument();
   });
@@ -85,7 +82,6 @@ describe('RunInspectorPanel', () => {
         edges={[]}
         sseError={{ errorType: 'X', message: 'Y' }}
         outputSummary={undefined}
-        onClose={() => {}}
       />
     ));
     expect(screen.getByText('URL')).toBeInTheDocument();
@@ -111,7 +107,6 @@ describe('RunInspectorPanel', () => {
         edges={[]}
         sseError={undefined}
         outputSummary={{ keys: ['hello'], size: 4012 }}
-        onClose={() => {}}
       />
     ));
     await act(async () => { await Promise.resolve(); });
@@ -139,7 +134,6 @@ describe('RunInspectorPanel', () => {
         edges={[]}
         sseError={undefined}
         outputSummary={{ keys: ['big'], size: 100_000 }}
-        onClose={() => {}}
       />
     ));
     expect(client.get).not.toHaveBeenCalled();
@@ -178,7 +172,6 @@ describe('RunInspectorPanel', () => {
         edges={[]}
         sseError={{ errorType: 'ComponentExecutionError', message: 'boom' }}
         outputSummary={undefined}
-        onClose={() => {}}
       />
     ));
     await act(async () => { await Promise.resolve(); });

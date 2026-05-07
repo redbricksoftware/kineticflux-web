@@ -31,6 +31,7 @@ function wrap(
 ) {
   const value: CanvasRunControls = {
     flowId: 'flow-1',
+    activeFlowRunId: null,
     canExecute: true,
     dirty: false,
     ensureSaved: vi.fn(async () => {}),
