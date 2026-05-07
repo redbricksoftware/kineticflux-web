@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useProfile } from '@/api/auth/useProfile';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useChangePassword } from '@/api/auth/useChangePassword';
 import { useAlertStore } from '@/stores/alertStore';
+import { useThemeStore, type ThemePref } from '@/stores/themeStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 interface ProfileForm {
   name: string;
@@ -27,6 +29,7 @@ export function ProfilePage() {
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
   const pushAlert = useAlertStore((s) => s.push);
+  const setPref = useThemeStore((s) => s.setPref);
 
   const profileForm = useForm<ProfileForm>({
     defaultValues: { name: '', preferredLanguage: 'en', preferredTheme: 'light' },
@@ -47,6 +50,8 @@ export function ProfilePage() {
 
   const onSaveProfile = profileForm.handleSubmit(async (values) => {
     await updateProfile.mutateAsync(values);
+    // Keep the local store in sync after a successful save
+    setPref(values.preferredTheme as ThemePref);
     pushAlert({ variant: 'success', title: 'Profile updated' });
   });
 
@@ -99,8 +104,22 @@ export function ProfilePage() {
                 <Input id="lang" {...profileForm.register('preferredLanguage')} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="theme">Preferred theme</Label>
-                <Input id="theme" {...profileForm.register('preferredTheme')} />
+                <Label>Preferred theme</Label>
+                <div className="pt-1">
+                  <Controller
+                    control={profileForm.control}
+                    name="preferredTheme"
+                    render={({ field }) => (
+                      <ThemeToggle
+                        value={field.value as ThemePref}
+                        onChange={(pref) => {
+                          field.onChange(pref);
+                          setPref(pref);
+                        }}
+                      />
+                    )}
+                  />
+                </div>
               </div>
             </div>
             <Button type="submit" disabled={updateProfile.isPending || !profileForm.formState.isDirty}>

@@ -2,8 +2,11 @@ import { Outlet } from 'react-router';
 import { Topbar } from './Topbar';
 import { Sidebar } from './Sidebar';
 import { Toaster } from './Toaster';
+import { useTheme } from '@/hooks/useTheme';
 
 export function AppShell() {
+  useTheme();
+
   return (
     <div className="flex h-screen flex-col">
       <Topbar />

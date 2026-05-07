@@ -11,6 +11,9 @@ import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
+import { HomePage } from '@/pages/HomePage/HomePage';
+import { LogsPage } from '@/pages/LogsPage/LogsPage';
+import { SchedulesPage } from '@/pages/SchedulesPage/SchedulesPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
@@ -31,9 +34,14 @@ export const router = createBrowserRouter(
       <Route path="/login" element={<LoginPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-        <Route path="/" element={<Navigate to="/flows" replace />} />
+        <Route path="/" element={<Navigate to="/home" replace />} />
+        <Route path="/home" element={<HomePage />} />
         <Route path="/flows" element={<FlowsListPage />} />
         <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+        <Route path="/logs" element={<LogsPage />} />
+        <Route path="/schedules" element={<SchedulesPage />} />
+        {/* /secrets — placeholder redirect until SecretsPage is built */}
+        <Route path="/secrets" element={<Navigate to="/settings/profile" replace />} />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route path="profile" element={<ProfilePage />} />
         </Route>

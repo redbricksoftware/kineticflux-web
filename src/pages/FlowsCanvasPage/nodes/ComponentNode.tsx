@@ -27,7 +27,7 @@ const STATUS_BORDER: Record<VertexStatus, string> = {
 
 function UnknownNodeFallback({ id }: { id: string }) {
   return (
-    <div className="rounded-md border-2 border-red-500 bg-white p-2 text-xs text-red-700" role="alert">
+    <div className="rounded-md border-2 border-red-500 bg-card-bg p-2 text-xs text-red-600 dark:text-red-400" role="alert">
       <div className="font-semibold">Unknown component</div>
       <div className="font-mono text-[10px]">{id}</div>
     </div>
@@ -94,18 +94,18 @@ export function ComponentNode({
     <div
       data-status={status}
       className={[
-        'rounded-md border-2 bg-white shadow-sm overflow-hidden w-72',
+        'rounded-md border-2 bg-card-bg shadow-sm overflow-hidden w-72',
         STATUS_BORDER[status],
-        selected ? 'ring-2 ring-indigo-200' : '',
+        selected ? 'ring-2 ring-indigo-300 dark:ring-indigo-800' : '',
       ].join(' ')}
     >
-      <header className="flex items-center gap-2 px-2.5 py-2 bg-gradient-to-r from-blue-100 to-white border-b border-zinc-200">
-        <span className="w-5 h-5 bg-white rounded flex items-center justify-center">
+      <header className="flex items-center gap-2 px-2.5 py-2 bg-linear-to-r from-blue-50 to-card-bg dark:from-[#1E2A3A] dark:to-card-bg border-b border-border">
+        <span className="w-5 h-5 bg-card-bg rounded flex items-center justify-center text-muted-fg">
           <ComponentIcon name={manifest.icon} />
         </span>
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold leading-tight">{manifest.displayName}</div>
-          <div className="text-[10px] text-zinc-500 leading-tight">
+          <div className="text-xs font-semibold leading-tight text-fg">{manifest.displayName}</div>
+          <div className="text-[10px] text-muted-fg leading-tight">
             {manifest.category.toLowerCase()} · v{manifest.version}
           </div>
         </div>
@@ -120,17 +120,17 @@ export function ComponentNode({
         onChange={setInputValue}
       />
 
-      <div className="px-2.5 py-1 text-[10px] text-zinc-500 flex justify-between border-b border-zinc-100">
+      <div className="px-2.5 py-1 text-[10px] text-muted-fg flex justify-between border-b border-border">
         <span>{manifest.inputs.length} inputs{summaryAdvanced}</span>
         <span>→ {manifest.outputs.map((o) => o.name).join(', ') || '—'}</span>
       </div>
       {advancedCount > 0 && (
-        <footer className="px-2 py-1.5 bg-zinc-50 flex gap-1.5">
+        <footer className="px-2 py-1.5 bg-muted flex gap-1.5">
           <button
             type="button"
             onClick={() => emitAdvancedClick(id)}
             aria-label="Open advanced panel"
-            className="flex-1 inline-flex items-center justify-center gap-1 rounded border border-zinc-300 bg-white px-2 py-1 text-[11px]"
+            className="flex-1 inline-flex items-center justify-center gap-1 rounded border border-border bg-card-bg px-2 py-1 text-[11px] text-fg hover:bg-border"
           >
             <Settings size={11} /> Advanced
           </button>
@@ -147,7 +147,7 @@ export function ComponentNode({
             background: handleColor(i.accepts),
             width: 14,
             height: 14,
-            border: '2px solid white',
+            border: '2px solid var(--color-card-bg)',
           }}
         />
       ))}
@@ -163,7 +163,7 @@ export function ComponentNode({
             ),
             width: 14,
             height: 14,
-            border: '2px solid white',
+            border: '2px solid var(--color-card-bg)',
           }}
         />
       ))}

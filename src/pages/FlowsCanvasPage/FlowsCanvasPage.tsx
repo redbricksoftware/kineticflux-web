@@ -5,6 +5,7 @@ import {
   Background, Controls, MiniMap,
   addEdge, useNodesState, useEdgesState,
   type Connection, type Edge, type IsValidConnection, type Node, type ReactFlowInstance, type Viewport,
+  ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BookmarkPlus, Settings } from 'lucide-react';
@@ -19,6 +20,7 @@ import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { useThemeStore } from '@/stores/themeStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
@@ -38,6 +40,7 @@ import { AssistToggleButton } from './toolbar/AssistToggleButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
+const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow default)
 
 type RightPanel =
   | { kind: 'advanced'; nodeId: string }
@@ -54,6 +57,12 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const canSaveTemplate =
     hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM) ||
     (organizationId ? hasPermission(organizationId, PermissionENUM.TEMPLATE_CREATE_ORG) : false);
+
+  const themePref = useThemeStore((s) => s.pref);
+  const rfColorMode = useMemo((): 'light' | 'dark' | 'system' => {
+    if (themePref === 'system') return 'system';
+    return themePref;
+  }, [themePref]);
 
   // activeFlowRunId is set by the RunButton via setSearchParams on successful run kickoff.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -247,6 +256,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             nodeTypes={nodeTypes}
             nodes={nodes}
             edges={edges}
+            defaultEdgeOptions={defaultEdgeOptions}
+            connectionLineType={ConnectionLineType.Bezier}
+            colorMode={rfColorMode}
             onNodesChange={canEdit ? onNodesChange : undefined}
             onEdgesChange={canEdit ? onEdgesChange : undefined}
             onConnect={canEdit ? onConnect : undefined}
@@ -255,9 +267,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             onNodeClick={handleNodeClick}
             fitView
           >
-            <Background />
+            <Background color="var(--color-border)" />
             <Controls />
-            <MiniMap />
+            <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
           </ReactFlow>
           <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
             {activeFlowRunId && (
