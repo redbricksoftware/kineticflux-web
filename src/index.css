@@ -67,3 +67,19 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+@keyframes kf-running-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(59 130 246 / 0); }
+  50%      { box-shadow: 0 0 0 6px rgb(59 130 246 / 0.45); }
+}
+
+.kf-running-pulse {
+  animation: kf-running-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kf-running-pulse {
+    animation: none;
+    box-shadow: 0 0 0 4px rgb(59 130 246 / 0.35);
+  }
+}

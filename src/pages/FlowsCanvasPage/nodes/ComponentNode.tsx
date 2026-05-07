@@ -19,7 +19,7 @@ import { JsonTree } from '../runs/JsonTree';
 
 const STATUS_BORDER: Record<VertexStatus, string> = {
   pending: 'border-zinc-300',
-  building: 'border-yellow-500',
+  building: 'border-zinc-300',
   built: 'border-green-500',
   failed: 'border-red-500',
   'failed-handled': 'border-orange-500',
@@ -179,6 +179,7 @@ export function ComponentNode({
         className={[
           'rounded-md border-2 bg-card-bg shadow-sm overflow-hidden w-72',
           STATUS_BORDER[status],
+          status === 'building' ? 'kf-running-pulse' : '',
           selected ? 'ring-2 ring-indigo-300 dark:ring-indigo-800' : '',
         ].join(' ')}
       >
