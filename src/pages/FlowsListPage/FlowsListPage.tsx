@@ -24,6 +24,7 @@ export function FlowsListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     if (searchParams.get('new') === '1') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (canEdit) setCatalogOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('new');

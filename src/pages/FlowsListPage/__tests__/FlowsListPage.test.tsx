@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+
+function LocationProbe() {
+  const loc = useLocation();
+  return <div data-testid="location-search">{loc.search}</div>;
+}
 
 // ── Router mock ───────────────────────────────────────────────────────────────
 
@@ -218,11 +223,14 @@ describe('FlowsListPage', () => {
       <QueryClientProvider client={makeQC()}>
         <MemoryRouter initialEntries={['/flows?new=1']}>
           <FlowsListPage />
+          <LocationProbe />
         </MemoryRouter>
       </QueryClientProvider>,
     );
     const heading = await screen.findByRole('heading', { name: /^templates$/i, level: 1 });
     expect(heading).toBeInTheDocument();
+    // Mount effect strips the param so a refresh doesn't reopen the modal.
+    expect(screen.getByTestId('location-search').textContent).not.toContain('new=1');
   });
 
   it('does not open catalog when user lacks FLOW_EDIT', () => {
