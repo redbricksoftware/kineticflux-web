@@ -52,6 +52,7 @@ const activeRow: FlowRowDTO = {
   basedOnTemplateId: null,
   createdAt: null,
   updatedAt: null,
+  componentIds: [],
 };
 
 const inactiveRow: FlowRowDTO = {

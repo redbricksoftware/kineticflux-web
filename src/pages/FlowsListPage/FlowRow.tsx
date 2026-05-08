@@ -1,19 +1,15 @@
-import React, { useState } from 'react';
+import { createElement, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { MoreHorizontal } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { cn } from '@/lib/utils';
+import { resolveIcon } from '@/lib/resolveIcon';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
-
-function resolveIcon(name: string | null): React.ComponentType<{ size?: number }> | null {
-  if (!name) return null;
-  const cmp = (LucideIcons as Record<string, unknown>)[name];
-  return (cmp ?? null) as React.ComponentType<{ size?: number }> | null;
-}
+import { useComponentManifests } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
+import { useAuthStore } from '@/auth/authStore';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -31,6 +27,12 @@ export function FlowRow({ row, canEdit }: Props) {
 
   const disableFlow = useDisableFlow(row.organizationId);
   const enableFlow = useEnableFlow(row.organizationId);
+
+  const orgId = useAuthStore(
+    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
+  );
+  const { data: manifests } = useComponentManifests(orgId);
+  const manifestsById = new Map((manifests ?? []).map((m) => [m.componentId, m]));
 
   function handleRowClick() {
     navigate(`/flows/${row.flowId}`);
@@ -70,8 +72,8 @@ export function FlowRow({ row, canEdit }: Props) {
         aria-hidden="true"
       >
         {(() => {
-          const Icon = resolveIcon(row.icon);
-          return Icon ? <Icon size={16} /> : null;
+          const iconCmp = resolveIcon(row.icon);
+          return iconCmp ? createElement(iconCmp, { size: 16 }) : null;
         })()}
       </div>
 
@@ -87,6 +89,24 @@ export function FlowRow({ row, canEdit }: Props) {
         </div>
         {row.description !== null && (
           <span className="text-sm text-muted-foreground line-clamp-1">{row.description}</span>
+        )}
+        {row.componentIds.length > 0 && (
+          <div className="flex items-center gap-1 mt-0.5" aria-label="Components in this flow">
+            {row.componentIds.map((cid) => {
+              const manifest = manifestsById.get(cid);
+              const iconCmp = resolveIcon(manifest?.icon ?? null);
+              return (
+                <span
+                  key={cid}
+                  title={manifest?.displayName ?? cid}
+                  className="text-muted-foreground"
+                  aria-hidden="true"
+                >
+                  {iconCmp ? createElement(iconCmp, { size: 12 }) : null}
+                </span>
+              );
+            })}
+          </div>
         )}
       </div>
 

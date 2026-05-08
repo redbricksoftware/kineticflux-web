@@ -114,6 +114,7 @@ const makeRow = (overrides: Partial<FlowRowDTO> = {}): FlowRowDTO => ({
   basedOnTemplateId: null,
   createdAt: null,
   updatedAt: null,
+  componentIds: [],
   ...overrides,
 });
 
