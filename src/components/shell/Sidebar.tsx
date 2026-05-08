@@ -15,6 +15,7 @@ import {
   Sparkles,
   Shield,
   Settings,
+  User,
   Plus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -76,6 +77,9 @@ export function Sidebar() {
 
   const [flowsOpen, setFlowsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const canConfigureAssist = has(primaryOrgId, PermissionENUM.ASSIST_ORG_CONFIGURE);
 
   const navigate = useNavigate();
 
@@ -87,7 +91,6 @@ export function Sidebar() {
       <NavItem to="/home" icon={Home} label="Home" end />
       <NavItem to="/logs" icon={ScrollText} label="Runs &amp; Logs" />
       <NavItem to="/schedules" icon={Calendar} label="Schedules" />
-      <NavItem to="/settings/profile" icon={Settings} label="Settings" />
 
       {/* ── WORKFLOWS ── */}
       <SectionHeader label="Workflows" />
@@ -189,9 +192,31 @@ export function Sidebar() {
         </>
       )}
 
-      {/* ── Secrets (future) ── */}
-      <div className="mt-auto pt-3">
-        <NavItem to="/secrets" icon={KeyRound} label="Secrets" />
+      {/* ── SETTINGS ── */}
+      <div className="mt-auto pt-3 border-t border-border">
+        <button
+          type="button"
+          onClick={() => setSettingsOpen((o) => !o)}
+          className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+        >
+          <Settings size={15} strokeWidth={1.75} />
+          <span className="flex-1 text-left">Settings</span>
+          {settingsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        </button>
+
+        {settingsOpen && (
+          <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
+            <NavItem to="/settings/profile" icon={User} label="Profile" />
+            {canConfigureAssist && primaryOrgId && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/assist`}
+                icon={Sparkles}
+                label="Assist Config"
+              />
+            )}
+            <NavItem to="/secrets" icon={KeyRound} label="Secrets" />
+          </div>
+        )}
       </div>
     </nav>
   );
