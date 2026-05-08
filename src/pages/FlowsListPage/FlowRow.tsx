@@ -1,11 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { MoreHorizontal } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { cn } from '@/lib/utils';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
+import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
+
+function resolveIcon(name: string | null): React.ComponentType<{ size?: number }> | null {
+  if (!name) return null;
+  const cmp = (LucideIcons as Record<string, unknown>)[name];
+  return (cmp ?? null) as React.ComponentType<{ size?: number }> | null;
+}
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -56,8 +64,19 @@ export function FlowRow({ row, canEdit }: Props) {
         !row.isActive && 'opacity-60',
       )}
     >
+      {/* Icon swatch */}
+      <div
+        className={`mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white ${resolveGradient(row.gradient)}`}
+        aria-hidden="true"
+      >
+        {(() => {
+          const Icon = resolveIcon(row.icon);
+          return Icon ? <Icon size={16} /> : null;
+        })()}
+      </div>
+
       {/* Main content */}
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
           <span className="font-medium leading-tight">{row.name}</span>
           {!row.isActive && (

@@ -22,17 +22,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { cn } from '@/lib/utils';
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Deterministic hue (0-360) derived from a UUID string. */
-function flowHue(flowId: string): number {
-  let hash = 0;
-  for (let i = 0; i < flowId.length; i++) {
-    hash = (hash * 31 + flowId.charCodeAt(i)) >>> 0;
-  }
-  return hash % 360;
-}
+import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
@@ -152,8 +142,8 @@ export function Sidebar() {
                 }
               >
                 <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ background: `hsl(${flowHue(flow.flowId)}, 60%, 55%)` }}
+                  className={`h-2 w-2 shrink-0 rounded-full ${resolveGradient(flow.gradient)}`}
+                  aria-hidden="true"
                 />
                 <span className="truncate text-xs">{flow.name}</span>
               </NavLink>
