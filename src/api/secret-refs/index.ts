@@ -24,3 +24,7 @@ export async function createSecretRef(
   const res = await client.post<SecretRefSummary>(`/organizations/${orgId}/secret-refs`, body);
   return res.data;
 }
+
+export async function deleteSecretRef(orgId: string, secretRefId: string): Promise<void> {
+  await client.delete(`/organizations/${orgId}/secret-refs/${secretRefId}`);
+}

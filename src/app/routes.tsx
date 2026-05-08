@@ -24,6 +24,7 @@ import { OrganizationDetailPage } from '@/pages/admin/OrganizationDetailPage/Org
 import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/ComponentAIMetadataPage';
 import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAdminPage';
 import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
+import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
@@ -40,8 +41,7 @@ export const router = createBrowserRouter(
         <Route path="/flows/:id" element={<FlowsCanvasPage />} />
         <Route path="/logs" element={<LogsPage />} />
         <Route path="/schedules" element={<SchedulesPage />} />
-        {/* /secrets — placeholder redirect until SecretsPage is built */}
-        <Route path="/secrets" element={<Navigate to="/settings/profile" replace />} />
+        <Route path="/secrets" element={<SecretsPage />} />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route path="profile" element={<ProfilePage />} />
         </Route>
