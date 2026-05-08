@@ -11,7 +11,7 @@ export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: UpdateProfilePayload) =>
-      (await client.post('/auth/update-profile', payload)).data,
+      (await client.patch('/auth/update-profile', payload)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['auth', 'profile'] }),
   });
 }

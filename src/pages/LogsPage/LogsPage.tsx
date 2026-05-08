@@ -72,7 +72,9 @@ function exportCsv(runs: FlowRun[], flowsById: Map<string, { name: string }>) {
       dur,
     ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
   });
-  const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv' });
+  // Prepend UTF-8 BOM so Excel doesn't decode as Mac Roman (turns — into ‚Äî).
+  const csv = '﻿' + [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
