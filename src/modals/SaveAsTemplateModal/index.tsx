@@ -23,7 +23,7 @@ import { scanBlankableFields } from './scanBlankableFields';
 import type { BlankableFieldInfo } from './scanBlankableFields';
 import type { TemplateRowDTO } from '@/api/templates/types';
 import IconPickerField from '@/components/common/IconPickerField';
-import GradientPickerField from './GradientPickerField';
+import GradientPickerField from '@/components/common/GradientPickerField';
 import StripPanel from './StripPanel';
 import { ConfirmOverwriteDialog } from './ConfirmOverwriteDialog';
 
