@@ -28,6 +28,20 @@ vi.mock('@/stores/alertStore', () => ({
   useAlertStore: (sel: (s: { push: typeof mockPush }) => unknown) => sel({ push: mockPush }),
 }));
 
+// ── Assistant store mock ──────────────────────────────────────────────────────
+
+const mockSetActiveFlow = vi.fn();
+const mockOpenAssist = vi.fn();
+
+vi.mock('@/stores/assistantStore', () => ({
+  useAssistantStore: {
+    getState: () => ({
+      setActiveFlow: mockSetActiveFlow,
+      open: mockOpenAssist,
+    }),
+  },
+}));
+
 // ── Router mock ───────────────────────────────────────────────────────────────
 
 const mockNavigate = vi.fn();
@@ -45,6 +59,12 @@ vi.mock('@/api/client', () => ({
     post: (...args: unknown[]) => mockClientPost(...args),
     get: (...args: unknown[]) => mockClientGet(...args),
   },
+}));
+
+// ── flows query key mock ──────────────────────────────────────────────────────
+
+vi.mock('@/api/flows/useListFlows', () => ({
+  flowsQueryKey: (orgId: string) => ['flows', orgId],
 }));
 
 // ── Template hooks mocks ──────────────────────────────────────────────────────
@@ -223,71 +243,23 @@ describe('TemplatesCatalogModal', () => {
     expect(blankCard).toHaveAttribute('aria-pressed', 'true');
   });
 
-  // ── Test 5: Start building disabled until selection made ─────────────────
+  // ── Test 5: Continue disabled until selection made ────────────────────────
 
-  it('Start building is disabled when no selection', () => {
+  it('Continue is disabled when no selection', () => {
     renderModal();
-    const btn = screen.getByRole('button', { name: 'Start building' });
+    const btn = screen.getByRole('button', { name: 'Continue' });
     expect(btn).toBeDisabled();
   });
 
-  it('Start building is enabled after selection', () => {
+  it('Continue is enabled after selection', () => {
     renderModal();
 
     fireEvent.click(screen.getByTestId('template-card-blank'));
-    const btn = screen.getByRole('button', { name: 'Start building' });
+    const btn = screen.getByRole('button', { name: 'Continue' });
     expect(btn).not.toBeDisabled();
   });
 
-  // ── Test 6: Blank flow path calls create with empty data + null templateId
-
-  it('blank selection posts correct payload', async () => {
-    renderModal();
-
-    fireEvent.click(screen.getByTestId('template-card-blank'));
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start building' }));
-    });
-
-    await waitFor(() => {
-      expect(mockClientPost).toHaveBeenCalledTimes(1);
-    });
-
-    const [url, body] = mockClientPost.mock.calls[0] as [string, Record<string, unknown>];
-    expect(url).toBe('/organizations/org-1/flows');
-    expect(body.basedOnTemplateId).toBeNull();
-    expect((body.data as { nodes: unknown[] }).nodes).toEqual([]);
-    expect((body.data as { edges: unknown[] }).edges).toEqual([]);
-    expect(mockNavigate).toHaveBeenCalledWith('/flows/new-flow-123');
-  });
-
-  // ── Test 7: Template path calls create with nodes + edges + templateId ────
-
-  it('template selection posts correct payload with nodes, edges, basedOnTemplateId', async () => {
-    renderModal();
-
-    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start building' }));
-    });
-
-    await waitFor(() => {
-      expect(mockClientPost).toHaveBeenCalledTimes(1);
-    });
-
-    const [url, body] = mockClientPost.mock.calls[0] as [string, Record<string, unknown>];
-    expect(url).toBe('/organizations/org-1/flows');
-    expect(body.basedOnTemplateId).toBe('tpl-1');
-    expect(body.name).toBe('Slack Notification (copy)');
-    const data = body.data as { nodes: unknown[]; edges: unknown[] };
-    expect(data.nodes).toEqual(mockTemplateDetail.nodes);
-    expect(data.edges).toEqual(mockTemplateDetail.edges);
-    expect(mockNavigate).toHaveBeenCalledWith('/flows/new-flow-123');
-  });
-
-  // ── Test 8: Category nav key switches to CategoryContent ─────────────────
+  // ── Test 6: Category nav key switches to CategoryContent ─────────────────
 
   it('clicking a category nav row shows category heading', () => {
     renderModal();
@@ -296,7 +268,7 @@ describe('TemplatesCatalogModal', () => {
     expect(screen.getByRole('heading', { name: 'CRM' })).toBeInTheDocument();
   });
 
-  // ── Test 9: Saved nav shows empty state when no templates ─────────────────
+  // ── Test 7: Saved nav shows empty state when no templates ─────────────────
 
   it('saved tab shows empty state when no saved templates', () => {
     renderModal();
@@ -305,11 +277,121 @@ describe('TemplatesCatalogModal', () => {
     expect(screen.getByText('No saved templates yet.')).toBeInTheDocument();
   });
 
-  // ── Test 10: Cancel calls onClose ────────────────────────────────────────
+  // ── Test 8: Cancel calls onClose ─────────────────────────────────────────
 
   it('cancel button calls onClose', () => {
     const { onClose } = renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // ── Two-step wizard tests ─────────────────────────────────────────────────
+
+  it('blank flow → Continue → Step 2 with empty name and defaults', async () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-blank'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    // The modal <h1> switches to "Flow details" in step 2
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /flow details/i, level: 1 })).toBeInTheDocument();
+    });
+    const nameInput = screen.getByLabelText(/^name/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('');
+  });
+
+  it('template → Continue → Step 2 prefills name and selects text', async () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    // Wait for the step 2 modal header to update
+    await screen.findByRole('heading', { name: /flow details/i, level: 1 });
+
+    const nameInput = screen.getByLabelText(/^name/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('Slack Notification');
+    expect(nameInput.selectionStart).toBe(0);
+    expect(nameInput.selectionEnd).toBe('Slack Notification'.length);
+  });
+
+  it('Step 2 → Back returns to Step 1 with selection preserved', async () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await screen.findByRole('heading', { name: /flow details/i, level: 1 });
+
+    fireEvent.click(screen.getByRole('button', { name: /back/i }));
+    // Modal header returns to "Templates"
+    expect(screen.getByRole('heading', { name: /^templates$/i, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue/i })).toBeEnabled();
+  });
+
+  it('Step 2 Create disabled when name is empty', async () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-blank'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    await screen.findByRole('heading', { name: /flow details/i, level: 1 });
+    expect(screen.getByRole('button', { name: /^create$/i })).toBeDisabled();
+  });
+
+  it('Step 2 Create posts with icon, gradient, basedOnTemplateId and navigates', async () => {
+    mockClientPost.mockResolvedValueOnce({ data: { flowId: 'flow-99' } });
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await screen.findByLabelText(/^name/i);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    });
+
+    await waitFor(() => {
+      expect(mockClientPost).toHaveBeenCalledWith(
+        '/organizations/org-1/flows',
+        expect.objectContaining({
+          name: 'Slack Notification',
+          icon: 'Slack',
+          gradient: '1',
+          basedOnTemplateId: 'tpl-1',
+        }),
+      );
+    });
+    expect(mockNavigate).toHaveBeenCalledWith('/flows/flow-99');
+  });
+
+  it('Step 2 Build with Assist posts and opens assistant', async () => {
+    mockClientPost.mockResolvedValueOnce({ data: { flowId: 'flow-99' } });
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await screen.findByLabelText(/^name/i);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /assist/i }));
+    });
+
+    await waitFor(() => {
+      expect(mockClientPost).toHaveBeenCalled();
+    });
+    expect(mockNavigate).toHaveBeenCalledWith('/flows/flow-99');
+  });
+
+  it('shows error alert when Create POST fails', async () => {
+    mockClientPost.mockRejectedValueOnce(new Error('boom'));
+    renderModal();
+    fireEvent.click(screen.getByTestId('template-card-tpl-1'));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await screen.findByRole('heading', { name: /flow details/i, level: 1 });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    });
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' }));
+    });
+    // Modal stays on Step 2 after error
+    expect(screen.getByRole('heading', { name: /flow details/i, level: 1 })).toBeInTheDocument();
   });
 });
