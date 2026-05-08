@@ -79,6 +79,8 @@ export function FlowRow({ row, canEdit }: Props) {
           flowId={row.flowId}
           initialName={row.name}
           initialDescription={row.description}
+          initialIcon={row.icon}
+          initialGradient={row.gradient}
           onClose={() => setEditInfoOpen(false)}
         />
       </div>

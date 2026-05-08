@@ -8,6 +8,8 @@ import { flowsQueryKey } from './useListFlows';
 export interface UpdateFlowInfoArgs {
   name: string;
   description: string | null;
+  icon?: string;
+  gradient?: string;
 }
 
 export function useUpdateFlowInfo(orgId: string, flowId: string) {

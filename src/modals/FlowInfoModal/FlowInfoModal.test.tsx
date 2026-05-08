@@ -79,10 +79,12 @@ describe('FlowInfoModal', () => {
     await waitFor(() => {
       expect(client.patch).toHaveBeenCalledWith(
         '/organizations/org-1/flows/flow-1',
-        { name: 'Renamed', description: 'New description' },
+        expect.objectContaining({ name: 'Renamed', description: 'New description' }),
       );
     });
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ name: 'Renamed', description: 'New description' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Renamed', description: 'New description' }),
+    ));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
@@ -96,7 +98,36 @@ describe('FlowInfoModal', () => {
     await waitFor(() => {
       expect(client.patch).toHaveBeenCalledWith(
         '/organizations/org-1/flows/flow-1',
-        { name: 'Old name', description: null },
+        expect.objectContaining({ name: 'Old name', description: null }),
+      );
+    });
+  });
+
+  it('pre-fills icon and gradient from initial values', () => {
+    renderModal({
+      initialIcon: 'Mail',
+      initialGradient: '3',
+    });
+    // Gradient index 3 → aria-label "Gradient 4"
+    expect(screen.getByRole('button', { name: /gradient 4/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('sends icon and gradient in PATCH body when changed', async () => {
+    vi.mocked(client.patch).mockResolvedValueOnce({ data: mockFlow });
+    renderModal({
+      initialIcon: 'Workflow',
+      initialGradient: '0',
+    });
+
+    // Change gradient to index 5 (Gradient 6)
+    fireEvent.click(screen.getByRole('button', { name: /gradient 6/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => {
+      expect(client.patch).toHaveBeenCalledWith(
+        '/organizations/org-1/flows/flow-1',
+        expect.objectContaining({ icon: 'Workflow', gradient: '5' }),
       );
     });
   });

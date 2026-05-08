@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { AxiosError } from 'axios';
 import { useUpdateFlowInfo } from '@/api/flows/useUpdateFlowInfo';
+import IconPickerField from '@/components/common/IconPickerField';
+import GradientPickerField from '@/components/common/GradientPickerField';
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
@@ -11,8 +13,10 @@ interface Props {
   flowId: string;
   initialName: string;
   initialDescription: string | null;
+  initialIcon?: string | null;
+  initialGradient?: string | null;
   onClose: () => void;
-  onSaved?: (saved: { name: string; description: string | null }) => void;
+  onSaved?: (saved: { name: string; description: string | null; icon: string; gradient: string }) => void;
 }
 
 export function FlowInfoModal({
@@ -21,11 +25,15 @@ export function FlowInfoModal({
   flowId,
   initialName,
   initialDescription,
+  initialIcon,
+  initialGradient,
   onClose,
   onSaved,
 }: Props) {
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription ?? '');
+  const [icon, setIcon] = useState(initialIcon ?? 'Workflow');
+  const [gradient, setGradient] = useState(initialGradient ?? '0');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const update = useUpdateFlowInfo(organizationId, flowId);
@@ -35,8 +43,10 @@ export function FlowInfoModal({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(initialName);
     setDescription(initialDescription ?? '');
+    setIcon(initialIcon ?? 'Workflow');
+    setGradient(initialGradient ?? '0');
     setErrorMsg(null);
-  }, [open, initialName, initialDescription]);
+  }, [open, initialName, initialDescription, initialIcon, initialGradient]);
 
   if (!open) return null;
 
@@ -48,6 +58,8 @@ export function FlowInfoModal({
     const body = {
       name: trimmedName,
       description: description.length === 0 ? null : description,
+      icon,
+      gradient,
     };
     try {
       await update.mutateAsync(body);
@@ -93,6 +105,16 @@ export function FlowInfoModal({
             className="w-full resize-y rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
         </label>
+
+        <div className="mb-3 space-y-1.5">
+          <span className="mb-1 block text-sm font-medium">Icon</span>
+          <IconPickerField value={icon} onChange={setIcon} />
+        </div>
+
+        <div className="mb-3 space-y-1.5">
+          <span className="mb-1 block text-sm font-medium">Color</span>
+          <GradientPickerField value={gradient} onChange={setGradient} />
+        </div>
 
         {errorMsg && (
           <p role="alert" className="mb-3 rounded bg-red-50 px-2 py-1 text-sm text-red-900">

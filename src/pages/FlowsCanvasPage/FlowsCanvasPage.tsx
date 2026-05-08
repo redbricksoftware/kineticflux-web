@@ -351,6 +351,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               flowId={flowId}
               initialName={flow.name}
               initialDescription={flow.description ?? null}
+              initialIcon={flow.icon}
+              initialGradient={flow.gradient}
               onClose={() => setFlowInfoOpen(false)}
             />
           )}
