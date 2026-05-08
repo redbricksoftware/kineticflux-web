@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -19,6 +20,18 @@ export function FlowsListPage() {
   const { search, setSearch, showDisabled, setShowDisabled, filtered } = useFlowFilters(data);
 
   const [catalogOpen, setCatalogOpen] = useState(false);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      if (canEdit) setCatalogOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('new');
+      setSearchParams(next, { replace: true });
+    }
+    // Run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">

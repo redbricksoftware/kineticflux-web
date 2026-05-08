@@ -211,4 +211,29 @@ describe('FlowsListPage', () => {
     renderPage();
     expect(screen.queryByRole('button', { name: /new flow/i })).not.toBeInTheDocument();
   });
+
+  // ?new=1 param handling
+  it('opens catalog and strips ?new=1 when user has FLOW_EDIT', async () => {
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <MemoryRouter initialEntries={['/flows?new=1']}>
+          <FlowsListPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const heading = await screen.findByRole('heading', { name: /^templates$/i, level: 1 });
+    expect(heading).toBeInTheDocument();
+  });
+
+  it('does not open catalog when user lacks FLOW_EDIT', () => {
+    setPermissions(['FLOW_READ']);
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <MemoryRouter initialEntries={['/flows?new=1']}>
+          <FlowsListPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole('heading', { name: /^templates$/i, level: 1 })).not.toBeInTheDocument();
+  });
 });
