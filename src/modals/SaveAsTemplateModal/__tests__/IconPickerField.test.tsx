@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import IconPickerField from '../IconPickerField';
+import IconPickerField from '@/components/common/IconPickerField';
 
 describe('IconPickerField', () => {
   it('renders the trigger button without crashing for a valid icon name', () => {
