@@ -16,6 +16,7 @@ import { AllTemplatesContent } from './AllTemplatesContent';
 import { SavedTemplatesContent } from './SavedTemplatesContent';
 import { CategoryContent } from './CategoryContent';
 import { ActionBar } from './ActionBar';
+import { FlowDetailsStep, type FlowDetailsForm } from './FlowDetailsStep';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -48,17 +49,14 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
 
   const [activeNavKey, setActiveNavKey] = useState<string>('get-started');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [step, setStep] = useState<1 | 2>(1);
   const [submitting, setSubmitting] = useState(false);
 
-  // Pre-fetch template detail when a tpl: key is selected (for faster start building).
   const selectedTemplateId = selectedKey ? extractTemplateId(selectedKey) : undefined;
   const { data: selectedTemplateDetail } = useGetTemplate(selectedTemplateId);
 
-  // ── Content pane ────────────────────────────────────────────────────────────
-
   function renderContent() {
     const sharedProps = { selectedKey, onSelect: setSelectedKey };
-
     switch (activeNavKey) {
       case 'get-started':
         return <GetStartedContent {...sharedProps} />;
@@ -67,24 +65,32 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       case 'saved':
         return <SavedTemplatesContent {...sharedProps} />;
       default:
-        // Per-category
         return <CategoryContent categoryName={activeNavKey} {...sharedProps} />;
     }
   }
 
-  // ── Start building ──────────────────────────────────────────────────────────
+  function buildInitialDetails(): FlowDetailsForm {
+    const detail = selectedTemplateDetail;
+    if (selectedKey === 'blank' || !detail) {
+      return { name: '', description: '', icon: 'Workflow', gradient: '0' };
+    }
+    return {
+      name: detail.name,
+      description: detail.description ?? '',
+      icon: detail.icon ?? 'Workflow',
+      gradient: detail.gradient ?? '0',
+    };
+  }
 
-  /**
-   * Apply the selected template (or blank choice) to create a new flow.
-   * Returns the new flow on success, or null on failure / no selection.
-   * Caller is responsible for navigation + closing the modal.
-   */
-  async function applySelection(): Promise<Flow | null> {
+  async function applySelection(form: FlowDetailsForm): Promise<Flow | null> {
     if (!selectedKey || !orgId) return null;
 
     if (selectedKey === 'blank') {
       const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-        name: 'New flow',
+        name: form.name,
+        description: form.description || undefined,
+        icon: form.icon,
+        gradient: form.gradient,
         data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
         basedOnTemplateId: null,
       });
@@ -107,7 +113,10 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     }
 
     const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
-      name: `${detail.name} (copy)`,
+      name: form.name,
+      description: form.description || undefined,
+      icon: form.icon,
+      gradient: form.gradient,
       data: {
         nodes: detail.nodes,
         edges: detail.edges,
@@ -118,11 +127,11 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     return res.data;
   }
 
-  async function handleStartBuilding() {
+  async function handleCreate(form: FlowDetailsForm) {
     if (!selectedKey || !orgId) return;
     setSubmitting(true);
     try {
-      const flow = await applySelection();
+      const flow = await applySelection(form);
       if (!flow) return;
       qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       await navigate(`/flows/${flow.flowId}`);
@@ -134,11 +143,11 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     }
   }
 
-  async function handleBuildWithAssist() {
+  async function handleCreateWithAssist(form: FlowDetailsForm) {
     if (!selectedKey || !orgId) return;
     setSubmitting(true);
     try {
-      const flow = await applySelection();
+      const flow = await applySelection(form);
       if (!flow) return;
       qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
       await navigate(`/flows/${flow.flowId}`);
@@ -152,13 +161,12 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     }
   }
 
-  // ── Render ──────────────────────────────────────────────────────────────────
-
   return (
     <div className="flex h-full flex-col">
-      {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h1 className="text-base font-semibold text-foreground">Templates</h1>
+        <h1 className="text-base font-semibold text-foreground">
+          {step === 1 ? 'Templates' : 'Flow details'}
+        </h1>
         <button
           type="button"
           aria-label="Close dialog"
@@ -169,22 +177,28 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      {/* Body */}
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar activeKey={activeNavKey} onSelect={setActiveNavKey} />
-        <div className="flex-1 overflow-y-auto p-5">
-          {renderContent()}
-        </div>
-      </div>
-
-      {/* Action bar */}
-      <ActionBar
-        selectedKey={selectedKey}
-        submitting={submitting}
-        onCancel={onClose}
-        onStartBuilding={() => void handleStartBuilding()}
-        onBuildWithAssist={() => void handleBuildWithAssist()}
-      />
+      {step === 1 ? (
+        <>
+          <div className="flex flex-1 overflow-hidden">
+            <Sidebar activeKey={activeNavKey} onSelect={setActiveNavKey} />
+            <div className="flex-1 overflow-y-auto p-5">{renderContent()}</div>
+          </div>
+          <ActionBar
+            selectedKey={selectedKey}
+            submitting={submitting}
+            onCancel={onClose}
+            onContinue={() => setStep(2)}
+          />
+        </>
+      ) : (
+        <FlowDetailsStep
+          initial={buildInitialDetails()}
+          submitting={submitting}
+          onBack={() => setStep(1)}
+          onCreate={(form) => void handleCreate(form)}
+          onCreateWithAssist={(form) => void handleCreateWithAssist(form)}
+        />
+      )}
     </div>
   );
 }
