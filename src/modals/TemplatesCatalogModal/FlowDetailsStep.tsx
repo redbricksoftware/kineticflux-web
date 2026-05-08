@@ -55,10 +55,8 @@ export function FlowDetailsStep({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto px-5 py-5">
-        <h2 className="mb-4 text-base font-semibold">Flow details</h2>
-
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="flow-details-name">
