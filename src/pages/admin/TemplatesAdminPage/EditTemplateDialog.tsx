@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import IconPickerField from '@/components/common/IconPickerField';
+import GradientPickerField from '@/components/common/GradientPickerField';
 import type { TemplateRowDTO, PatchTemplateDTO, CategoryRowDTO } from '@/api/templates/types';
 import { CATEGORY_PALETTE } from '@/modals/TemplatesCatalogModal/categoryPalette';
 
@@ -36,7 +38,7 @@ function EditTemplateForm({
   const [name, setName] = useState(row.name);
   const [description, setDescription] = useState(row.description ?? '');
   const [icon, setIcon] = useState(row.icon ?? '');
-  const [gradient, setGradient] = useState(row.gradient ?? '');
+  const [gradient, setGradient] = useState(row.gradient ?? '0');
   const [aiSummary, setAiSummary] = useState(row.aiSummary ?? '');
   const [aiUsageNotes, setAiUsageNotes] = useState(row.aiUsageNotes ?? '');
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
@@ -87,27 +89,14 @@ function EditTemplateForm({
         />
       </div>
 
-      <div className="flex gap-3">
-        <div className="flex flex-1 flex-col gap-1">
-          <Label htmlFor="edit-template-icon">Icon</Label>
-          <Input
-            id="edit-template-icon"
-            value={icon}
-            onChange={(e) => setIcon(e.target.value)}
-            maxLength={64}
-            placeholder="e.g. ⚙"
-          />
-        </div>
-        <div className="flex flex-1 flex-col gap-1">
-          <Label htmlFor="edit-template-gradient">Gradient</Label>
-          <Input
-            id="edit-template-gradient"
-            value={gradient}
-            onChange={(e) => setGradient(e.target.value)}
-            maxLength={32}
-            placeholder="e.g. from-blue-500"
-          />
-        </div>
+      <div className="flex flex-col gap-1">
+        <Label>Icon</Label>
+        <IconPickerField value={icon} onChange={setIcon} />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <Label>Color</Label>
+        <GradientPickerField value={gradient} onChange={setGradient} />
       </div>
 
       {categories.length > 0 && (
