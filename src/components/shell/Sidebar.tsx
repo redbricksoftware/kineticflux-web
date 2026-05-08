@@ -162,7 +162,7 @@ export function Sidebar() {
             {canEdit && (
               <button
                 type="button"
-                onClick={() => navigate('/flows')}
+                onClick={() => navigate('/flows?new=1')}
                 className="flex h-7 items-center gap-2 rounded-md px-1.5 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
               >
                 <Plus size={12} />
