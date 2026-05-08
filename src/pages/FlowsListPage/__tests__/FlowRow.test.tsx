@@ -46,6 +46,8 @@ const activeRow: FlowRowDTO = {
   organizationId: 'org-1',
   name: 'My Test Flow',
   description: 'A description here',
+  icon: null,
+  gradient: null,
   isActive: true,
   basedOnTemplateId: null,
   createdAt: null,

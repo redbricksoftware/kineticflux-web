@@ -12,6 +12,8 @@ const mockFlow: Flow = {
   data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
   isActive: true,
   description: null,
+  icon: null,
+  gradient: null,
   basedOnTemplateId: null,
   basedOnTemplate: null,
   organization: null as never,

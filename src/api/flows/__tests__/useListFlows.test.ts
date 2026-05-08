@@ -11,6 +11,8 @@ const mockFlows: FlowRowDTO[] = [
     organizationId: 'org-1',
     name: 'My Flow',
     description: null,
+    icon: null,
+    gradient: null,
     isActive: true,
     basedOnTemplateId: null,
     createdAt: null,
