@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import {
   Search, Download, X, Clock, ChevronUp, ChevronDown,
 } from 'lucide-react';
@@ -8,7 +8,17 @@ import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shar
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
+import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
 import { cn } from '@/lib/utils';
+
+const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
+
+function parseStatusParam(raw: string | null): Set<RunStatusENUM> {
+  if (!raw) return new Set();
+  const valid = new Set(Object.values(RunStatusENUM));
+  const parts = raw.split(',').map((s) => s.trim()).filter(Boolean) as RunStatusENUM[];
+  return new Set(parts.filter((p) => valid.has(p)));
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -191,16 +201,41 @@ export function LogsPage() {
   );
 
   // ── Filters ──
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [filterStatus, setFilterStatus] = useState<RunStatusENUM | ''>('');
+  const [filterStatuses, setFilterStatuses] = useState<Set<RunStatusENUM>>(() =>
+    parseStatusParam(searchParams.get('status')),
+  );
   const [filterTrigger, setFilterTrigger] = useState<RunTriggerENUM | ''>('');
   const [filterFlowId, setFilterFlowId] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'enqueuedAt', dir: 'desc' });
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
+
+  // Sync filterStatuses → URL.
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (filterStatuses.size === 0) {
+      next.delete('status');
+    } else {
+      next.set('status', [...filterStatuses].join(','));
+    }
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [filterStatuses, searchParams, setSearchParams]);
+
+  function toggleStatus(s: RunStatusENUM) {
+    setFilterStatuses((prev) => {
+      const next = new Set(prev);
+      if (next.has(s)) next.delete(s); else next.add(s);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     let result = runs ?? [];
-    if (filterStatus)  result = result.filter((r) => r.status === filterStatus);
+    if (filterStatuses.size > 0) result = result.filter((r) => filterStatuses.has(r.status));
     if (filterTrigger) result = result.filter((r) => r.triggeredBy === filterTrigger);
     if (filterFlowId)  result = result.filter((r) => r.flowId === filterFlowId);
     if (search.trim()) {
@@ -225,7 +260,7 @@ export function LogsPage() {
       }
       return sort.dir === 'asc' ? cmp : -cmp;
     });
-  }, [runs, filterStatus, filterTrigger, filterFlowId, search, sort, flowsById]);
+  }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById]);
 
   const selectedRun = useMemo(
     () => filtered.find((r) => r.flowRunId === selectedRunId) ?? null,
@@ -241,7 +276,7 @@ export function LogsPage() {
     return sort.dir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
   }
 
-  const hasActiveFilters = filterStatus || filterTrigger || filterFlowId || search;
+  const hasActiveFilters = filterStatuses.size > 0 || filterTrigger || filterFlowId || search;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -261,17 +296,28 @@ export function LogsPage() {
           />
         </div>
 
-        {/* Status filter */}
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value as RunStatusENUM | '')}
-          className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-fg focus:outline-none"
-        >
-          <option value="">All statuses</option>
-          {Object.values(RunStatusENUM).map((s) => (
-            <option key={s} value={s}>{STATUS_LABELS[s]}</option>
-          ))}
-        </select>
+        {/* Status filter (multi-select chips) */}
+        <div className="flex flex-wrap items-center gap-1">
+          {Object.values(RunStatusENUM).map((s) => {
+            const active = filterStatuses.has(s);
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => toggleStatus(s)}
+                aria-pressed={active}
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors',
+                  active
+                    ? cn('border-transparent', STATUS_STYLES[s])
+                    : 'border-border bg-card-bg text-muted-fg hover:text-fg',
+                )}
+              >
+                {STATUS_LABELS[s]}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Trigger filter */}
         <select
@@ -301,7 +347,7 @@ export function LogsPage() {
         {hasActiveFilters && (
           <button
             type="button"
-            onClick={() => { setSearch(''); setFilterStatus(''); setFilterTrigger(''); setFilterFlowId(''); }}
+            onClick={() => { setSearch(''); setFilterStatuses(new Set()); setFilterTrigger(''); setFilterFlowId(''); }}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-fg hover:text-fg"
           >
             <X size={11} /> Clear
@@ -355,6 +401,7 @@ export function LogsPage() {
                   </th>
                   <th className="px-4 py-2.5">Cost</th>
                   <th className="px-4 py-2.5 text-right">Duration</th>
+                  <th className="w-10 px-2 py-2.5" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
@@ -398,6 +445,19 @@ export function LogsPage() {
                       <td className="px-4 py-2.5"><TriggerBadge trigger={run.triggeredBy} /></td>
                       <td className="px-4 py-2.5 text-muted-fg">—</td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{durationLabel(run)}</td>
+                      <td className="px-2 py-2.5 text-right">
+                        {CANCELLABLE_STATUSES.has(run.status) ? (
+                          <button
+                            type="button"
+                            aria-label="Cancel run"
+                            title="Cancel run"
+                            onClick={(e) => { e.stopPropagation(); setCancelTarget(run); }}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-fg hover:bg-muted hover:text-red-600"
+                          >
+                            <X size={14} />
+                          </button>
+                        ) : null}
+                      </td>
                     </tr>
                   );
                 })}
@@ -415,6 +475,14 @@ export function LogsPage() {
           />
         )}
       </div>
+
+      <CancelRunModal
+        open={cancelTarget !== null}
+        organizationId={orgId}
+        flowRunId={cancelTarget?.flowRunId ?? ''}
+        flowName={cancelTarget ? (flowsById.get(cancelTarget.flowId)?.name ?? cancelTarget.flowId) : ''}
+        onClose={() => setCancelTarget(null)}
+      />
     </div>
   );
 }

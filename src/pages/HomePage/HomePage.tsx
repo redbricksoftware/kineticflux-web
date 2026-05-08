@@ -84,9 +84,10 @@ interface StatCardProps {
   label: string;
   value: number | string;
   accent?: 'default' | 'green' | 'red' | 'amber';
+  to?: string;
 }
 
-function StatCard({ icon, label, value, accent = 'default' }: StatCardProps) {
+function StatCard({ icon, label, value, accent = 'default', to }: StatCardProps) {
   const valueColor = {
     default: 'text-fg',
     green: 'text-green-600 dark:text-green-400',
@@ -94,8 +95,8 @@ function StatCard({ icon, label, value, accent = 'default' }: StatCardProps) {
     amber: 'text-amber-600 dark:text-amber-400',
   }[accent];
 
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-card-bg p-4">
+  const body = (
+    <>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-fg">
         {icon}
       </div>
@@ -105,8 +106,23 @@ function StatCard({ icon, label, value, accent = 'default' }: StatCardProps) {
           {value}
         </p>
       </div>
-    </div>
+    </>
   );
+
+  const baseCls = 'flex items-center gap-3 rounded-lg border border-border bg-card-bg p-4';
+
+  if (to) {
+    return (
+      <Link
+        to={to}
+        className={cn(baseCls, 'transition-colors hover:border-primary/40 hover:bg-muted')}
+      >
+        {body}
+      </Link>
+    );
+  }
+
+  return <div className={baseCls}>{body}</div>;
 }
 
 // ── HomePage ──────────────────────────────────────────────────────────────────
@@ -142,23 +158,27 @@ export function HomePage() {
           label="Active runs"
           value={stats.running}
           accent={stats.running > 0 ? 'amber' : 'default'}
+          to={`/logs?status=${RunStatusENUM.RUNNING},${RunStatusENUM.QUEUED}`}
         />
         <StatCard
           icon={<AlertCircle size={18} />}
           label="Errors"
           value={stats.failed}
           accent={stats.failed > 0 ? 'red' : 'default'}
+          to={`/logs?status=${RunStatusENUM.FAILED},${RunStatusENUM.TIMED_OUT}`}
         />
         <StatCard
           icon={<CheckCircle2 size={18} />}
           label="Completed"
           value={stats.succeeded}
           accent={stats.succeeded > 0 ? 'green' : 'default'}
+          to={`/logs?status=${RunStatusENUM.SUCCEEDED}`}
         />
         <StatCard
           icon={<Workflow size={18} />}
           label="Flows"
           value={flows?.length ?? '—'}
+          to="/flows"
         />
       </div>
 
