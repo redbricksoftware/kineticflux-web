@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function Palette({ selectedNodes = [], manifestsById }: Props) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [manualOverride, setManualOverride] = useState(false);
 
   const orgId = useAuthStore(
