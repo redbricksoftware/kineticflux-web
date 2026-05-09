@@ -10,6 +10,18 @@ vi.mock('@/auth/useActiveOrgId', () => ({
   useActiveOrgId: vi.fn().mockReturnValue('org-1'),
 }));
 
+// useReactFlow requires ReactFlowProvider; mock to avoid provider boilerplate.
+vi.mock('@xyflow/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@xyflow/react')>();
+  return {
+    ...actual,
+    useReactFlow: vi.fn().mockReturnValue({
+      getNode: vi.fn().mockReturnValue(undefined),
+      flowToScreenPosition: vi.fn().mockReturnValue({ x: 100, y: 100 }),
+    }),
+  };
+});
+
 // Default: Assist is available. Individual tests can override via mockReturnValue.
 vi.mock('@/hooks/useAssistAvailability', () => ({
   useAssistAvailability: vi.fn().mockReturnValue({ available: true, reason: null }),

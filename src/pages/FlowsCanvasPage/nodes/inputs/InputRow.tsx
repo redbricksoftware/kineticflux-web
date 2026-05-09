@@ -1,21 +1,32 @@
 import type { ReactNode } from 'react';
+import { ConnectedInputBadge } from './ConnectedInputBadge';
 
 interface Props {
   label: string;
   required?: boolean;
   info?: string;
   error?: string;
+  /** When supplied, the badge replaces the editor child (the input is wired). */
+  connected?: { upstreamLabel: string; sourceHandle: string; onClick?: () => void };
   children: ReactNode;
 }
 
-export function InputRow({ label, required, info, error, children }: Props) {
+export function InputRow({ label, required, info, error, connected, children }: Props) {
   return (
     <label className="flex flex-col gap-1 text-[11px]">
       <span className="font-medium text-zinc-900">
         {label}
         {required && <span aria-label="required" className="ml-0.5 text-red-500">*</span>}
       </span>
-      {children}
+      {connected ? (
+        <ConnectedInputBadge
+          upstreamLabel={connected.upstreamLabel}
+          sourceHandle={connected.sourceHandle}
+          onClick={connected.onClick}
+        />
+      ) : (
+        children
+      )}
       {info && <span className="text-[10px] text-zinc-500">{info}</span>}
       {error && <span role="alert" className="text-[10px] text-red-600">{error}</span>}
     </label>

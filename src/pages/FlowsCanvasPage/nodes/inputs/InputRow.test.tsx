@@ -24,3 +24,27 @@ describe('InputRow', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('must be set');
   });
 });
+
+describe('InputRow — connected state', () => {
+  it('renders the connected badge instead of the editor when `connected` is supplied', () => {
+    render(
+      <InputRow
+        label="Input"
+        connected={{ upstreamLabel: 'LLM #1', sourceHandle: 'llm' }}
+      >
+        <input data-testid="editor" />
+      </InputRow>,
+    );
+    expect(screen.queryByTestId('editor')).toBeNull();
+    expect(screen.getByText(/from LLM #1\.llm/i)).toBeInTheDocument();
+  });
+
+  it('renders the editor when `connected` is undefined', () => {
+    render(
+      <InputRow label="Input">
+        <input data-testid="editor" />
+      </InputRow>,
+    );
+    expect(screen.getByTestId('editor')).toBeInTheDocument();
+  });
+});

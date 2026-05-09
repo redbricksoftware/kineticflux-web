@@ -25,3 +25,18 @@ export function useManifest(componentId: string): ComponentManifestDTO | undefin
   const { data } = useComponentManifests(orgId);
   return useMemo(() => data?.find((m) => m.componentId === componentId), [data, componentId]);
 }
+
+/** Returns all manifests keyed by componentId. Stable reference when data hasn't changed. */
+export function useManifests(): Map<string, ComponentManifestDTO> {
+  const orgId = useAuthStore(
+    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
+  );
+  const { data } = useComponentManifests(orgId);
+  return useMemo(() => {
+    const map = new Map<string, ComponentManifestDTO>();
+    if (data) {
+      for (const m of data) map.set(m.componentId, m);
+    }
+    return map;
+  }, [data]);
+}

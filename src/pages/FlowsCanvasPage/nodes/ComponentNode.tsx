@@ -1,10 +1,10 @@
 import type { NodeProps } from '@xyflow/react';
-import { Handle, Position, useReactFlow } from '@xyflow/react';
-import { useCallback, useState } from 'react';
+import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Plug, Eye, ArrowRightLeft, X } from 'lucide-react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import { useManifest } from '../Palette/useComponentManifests';
+import { useManifest, useManifests } from '../Palette/useComponentManifests';
 import { useAuthStore } from '@/auth/authStore';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
@@ -19,13 +19,16 @@ import { JsonTree } from '../runs/JsonTree';
 
 const STATUS_BORDER: Record<VertexStatus, string> = {
   pending: 'border-zinc-300',
-  building: 'border-zinc-300',
+  building: 'border-yellow-500',
   built: 'border-green-500',
   failed: 'border-red-500',
   'failed-handled': 'border-orange-500',
   cancelled: 'border-red-900',
   skipped: 'border-zinc-400',
 };
+
+/** Approximate header height in px — used to offset handle dots from node top. */
+const HEADER_HEIGHT_PX = 40;
 
 function UnknownNodeFallback({ id }: { id: string }) {
   return (
@@ -143,6 +146,47 @@ export function ComponentNode({
   const outputSummary = vertexOutputSummaries.get(id);
   const [previewOpen, setPreviewOpen] = useState(false);
 
+  // ── Incoming-edges map ──────────────────────────────────────────────────────
+  const allEdges = useEdges();
+  const allNodes = useNodes();
+  const manifestsById = useManifests();
+
+  const incomingByInput = useMemo(() => {
+    const map = new Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>();
+    for (const e of allEdges) {
+      if (e.target !== id) continue;
+      const upstream = allNodes.find((n) => n.id === e.source);
+      if (!upstream) continue;
+      const upstreamData = upstream.data as ComponentNodeData;
+      const upstreamManifest = manifestsById.get(upstreamData.componentId);
+      const label = upstreamManifest?.displayName ?? upstreamData.componentId;
+      if (typeof e.targetHandle === 'string') {
+        map.set(e.targetHandle, {
+          upstreamLabel: label,
+          sourceHandle: typeof e.sourceHandle === 'string' ? e.sourceHandle : '',
+          upstreamNodeId: e.source,
+        });
+      }
+    }
+    return map;
+  }, [allEdges, allNodes, id, manifestsById]);
+
+  // ── Handle-dot row anchoring ────────────────────────────────────────────────
+  const formRef = useRef<HTMLDivElement>(null);
+  const [rowOffsets, setRowOffsets] = useState<Map<string, number>>(new Map());
+
+  useLayoutEffect(() => {
+    const root = formRef.current;
+    if (!root) return;
+    const rows = root.querySelectorAll<HTMLElement>('[data-input-row][data-input-name]');
+    const next = new Map<string, number>();
+    for (const r of Array.from(rows)) {
+      const name = r.getAttribute('data-input-name')!;
+      next.set(name, r.offsetTop + r.offsetHeight / 2);
+    }
+    setRowOffsets(next);
+  }, [manifest?.inputs.length, incomingByInput.size]);
+
   const setInputValue = useCallback(
     (inputName: string, value: unknown) => {
       setNodes((nds) =>
@@ -165,12 +209,21 @@ export function ComponentNode({
 
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
-  const handleInputs = manifest.inputs.filter((i) => i.type === InputTypeENUM.HANDLE);
   const advancedCount = manifest.inputs.filter(
-    (i) => i.type !== InputTypeENUM.HANDLE && 'advanced' in i && i.advanced === true,
+    (i) => 'advanced' in i && i.advanced === true,
   ).length;
   const isBuilt = status === 'built';
   const showPreviewEye = isBuilt && !!activeFlowRunId;
+
+  // Inputs that get a handle dot: non-advanced, non-SECRET, non-SECRET_FILE,
+  // and not marked noHandle.
+  const wirableInputs = manifest.inputs.filter(
+    (i) =>
+      !('advanced' in i && i.advanced === true) &&
+      !('noHandle' in i && (i as { noHandle?: boolean }).noHandle === true) &&
+      i.type !== InputTypeENUM.SECRET &&
+      i.type !== InputTypeENUM.SECRET_FILE,
+  );
 
   return (
     <>
@@ -180,7 +233,7 @@ export function ComponentNode({
           'rounded-md border-2 bg-card-bg shadow-sm overflow-hidden w-72',
           STATUS_BORDER[status],
           status === 'building' ? 'kf-running-pulse' : '',
-          selected ? 'ring-2 ring-indigo-300 dark:ring-indigo-800' : '',
+          selected ? 'ring-2 ring-indigo-200 dark:ring-indigo-800' : '',
         ].join(' ')}
       >
         <header className="flex items-center gap-2 px-2.5 py-2 bg-linear-to-r from-blue-50 to-card-bg dark:from-[#1E2A3A] dark:to-card-bg border-b border-border">
@@ -197,12 +250,18 @@ export function ComponentNode({
           <VertexRunButton vertexId={id} />
         </header>
 
-        <NodeInputForm
-          manifest={manifest}
-          data={(data as Record<string, unknown>) ?? {}}
-          organizationId={organizationId}
-          onChange={setInputValue}
-        />
+        <div ref={formRef}>
+          <NodeInputForm
+            manifest={manifest}
+            data={(data as Record<string, unknown>) ?? {}}
+            organizationId={organizationId}
+            incomingByInput={incomingByInput}
+            onChange={setInputValue}
+            onUpstreamSelect={(upstreamId) =>
+              setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === upstreamId })))
+            }
+          />
+        </div>
 
         {/* Footer icon bar */}
         <footer className="flex items-center border-t border-border bg-muted px-2 py-1">
@@ -239,20 +298,33 @@ export function ComponentNode({
           </div>
         </footer>
 
-        {handleInputs.map((i) => (
-          <Handle
-            key={i.name}
-            id={i.name}
-            type="target"
-            position={Position.Left}
-            style={{
-              background: handleColor(i.accepts),
-              width: 14,
-              height: 14,
-              border: '2px solid var(--color-card-bg)',
-            }}
-          />
-        ))}
+        {/* Target handles — one per wirable input, anchored to its row */}
+        {wirableInputs.map((i) => {
+          const offset = rowOffsets.get(i.name);
+          // Render at a fallback position (top) until layout runs
+          const topPx = offset != null ? HEADER_HEIGHT_PX + offset : HEADER_HEIGHT_PX + 8;
+          const color =
+            i.type === InputTypeENUM.HANDLE
+              ? handleColor((i as { accepts: string | readonly string[] }).accepts)
+              : handleColor('data');
+          return (
+            <Handle
+              key={i.name}
+              id={i.name}
+              type="target"
+              position={Position.Left}
+              style={{
+                top: topPx,
+                background: color,
+                width: 12,
+                height: 12,
+                border: '2px solid var(--color-card-bg)',
+              }}
+            />
+          );
+        })}
+
+        {/* Source handles — one per output */}
         {manifest.outputs.map((o) => (
           <Handle
             key={o.name}
@@ -285,4 +357,3 @@ export function ComponentNode({
     </>
   );
 }
-

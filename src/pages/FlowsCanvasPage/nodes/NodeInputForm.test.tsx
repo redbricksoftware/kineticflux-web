@@ -25,14 +25,31 @@ const manifest: ComponentManifestDTO = {
 };
 
 describe('NodeInputForm', () => {
-  it('renders only non-advanced, non-HANDLE inputs', () => {
+  it('renders non-advanced inputs including HANDLE inputs (HANDLE row has no editor, just a label)', () => {
     render(<NodeInputForm manifest={manifest} data={{ inline: '', adv: '' }} organizationId="o" onChange={vi.fn()} />);
     expect(screen.getByText('Inline')).toBeInTheDocument();
+    // Advanced inputs are still hidden
     expect(screen.queryByText('Adv')).not.toBeInTheDocument();
-    expect(screen.queryByText('H')).not.toBeInTheDocument();
+    // HANDLE inputs now render as a row (the handle dot is supplied by ComponentNode, not NodeInputForm)
+    expect(screen.getByText('H')).toBeInTheDocument();
   });
   it('marks required inputs with *', () => {
     render(<NodeInputForm manifest={manifest} data={{}} organizationId="o" onChange={vi.fn()} />);
     expect(screen.getByLabelText(/required/i)).toBeInTheDocument();
+  });
+  it('renders connected badge instead of editor when incomingByInput has entry for that input', () => {
+    const incoming = new Map([
+      ['inline', { upstreamLabel: 'Node A', sourceHandle: 'out', upstreamNodeId: 'a1' }],
+    ]);
+    render(
+      <NodeInputForm
+        manifest={manifest}
+        data={{ inline: '' }}
+        organizationId="o"
+        onChange={vi.fn()}
+        incomingByInput={incoming}
+      />,
+    );
+    expect(screen.getByText(/from Node A\.out/i)).toBeInTheDocument();
   });
 });
