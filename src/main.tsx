@@ -1,3 +1,4 @@
+import '@/i18n/index'; // side-effect: initializes i18next synchronously before first render
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/app/App';

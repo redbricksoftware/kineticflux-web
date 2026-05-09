@@ -1,5 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import { setupI18nForTests } from '@/i18n/testUtils';
+
+setupI18nForTests();
 import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 
