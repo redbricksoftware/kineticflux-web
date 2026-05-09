@@ -1,0 +1,60 @@
+import type { CatalogConnectorDTO } from '@kineticflux/shared-dto/dist/connectors/connector.dto';
+import type {
+  ConnectorInstanceRowDTO,
+  CreateConnectorInstanceDTO,
+  UpdateConnectorInstanceDTO,
+} from '@kineticflux/shared-dto/dist/connectors/connectorInstance.dto';
+import { client } from '@/api/client';
+
+export type { CatalogConnectorDTO };
+export type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO };
+
+export async function listCatalog(): Promise<CatalogConnectorDTO[]> {
+  const res = await client.get<CatalogConnectorDTO[]>('/connectors');
+  return res.data;
+}
+
+export async function listConnectorInstances(orgId: string): Promise<ConnectorInstanceRowDTO[]> {
+  const res = await client.get<ConnectorInstanceRowDTO[]>(`/organizations/${orgId}/connectors`);
+  return res.data;
+}
+
+export async function getConnectorInstance(
+  orgId: string,
+  connectorInstanceId: string,
+): Promise<ConnectorInstanceRowDTO> {
+  const res = await client.get<ConnectorInstanceRowDTO>(
+    `/organizations/${orgId}/connectors/${connectorInstanceId}`,
+  );
+  return res.data;
+}
+
+export async function createConnectorInstance(
+  orgId: string,
+  body: CreateConnectorInstanceDTO,
+): Promise<ConnectorInstanceRowDTO> {
+  const res = await client.post<ConnectorInstanceRowDTO>(
+    `/organizations/${orgId}/connectors`,
+    body,
+  );
+  return res.data;
+}
+
+export async function updateConnectorInstance(
+  orgId: string,
+  connectorInstanceId: string,
+  body: UpdateConnectorInstanceDTO,
+): Promise<ConnectorInstanceRowDTO> {
+  const res = await client.patch<ConnectorInstanceRowDTO>(
+    `/organizations/${orgId}/connectors/${connectorInstanceId}`,
+    body,
+  );
+  return res.data;
+}
+
+export async function deleteConnectorInstance(
+  orgId: string,
+  connectorInstanceId: string,
+): Promise<void> {
+  await client.delete(`/organizations/${orgId}/connectors/${connectorInstanceId}`);
+}

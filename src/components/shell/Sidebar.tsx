@@ -17,6 +17,7 @@ import {
   Settings,
   User,
   Plus,
+  Plug,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -215,6 +216,13 @@ export function Sidebar() {
               />
             )}
             <NavItem to="/secrets" icon={KeyRound} label="Secrets" />
+            {primaryOrgId && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/connectors`}
+                icon={Plug}
+                label="Connectors"
+              />
+            )}
           </div>
         )}
       </div>

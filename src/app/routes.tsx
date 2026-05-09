@@ -17,6 +17,7 @@ import { SchedulesPage } from '@/pages/SchedulesPage/SchedulesPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
+import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
@@ -45,15 +46,16 @@ export const router = createBrowserRouter(
         <Route path="/settings" element={<SettingsLayout />}>
           <Route path="profile" element={<ProfilePage />} />
         </Route>
-        <Route
-          path="/organizations/:orgId/settings"
-          element={
-            <RequirePermission permissions={[PermissionENUM.ASSIST_ORG_CONFIGURE]}>
-              <SettingsLayout />
-            </RequirePermission>
-          }
-        >
-          <Route path="assist" element={<AssistOrgConfigPage />} />
+        <Route path="/organizations/:orgId/settings" element={<SettingsLayout />}>
+          <Route
+            path="assist"
+            element={
+              <RequirePermission permissions={[PermissionENUM.ASSIST_ORG_CONFIGURE]}>
+                <AssistOrgConfigPage />
+              </RequirePermission>
+            }
+          />
+          <Route path="connectors" element={<ConnectorsPage />} />
         </Route>
         <Route
           element={
