@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import {
   Dialog,
@@ -19,12 +19,11 @@ import { useUpdateTemplate } from '@/api/templates/useUpdateTemplate';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { useListCategories } from '@/api/categories/useListCategories';
 import { CATEGORY_PALETTE } from '@/modals/TemplatesCatalogModal/categoryPalette';
-import { scanBlankableFields } from './scanBlankableFields';
-import type { BlankableFieldInfo } from './scanBlankableFields';
+import { ExpandedStripPanel } from '../shared/ExpandedStripPanel';
+import { scanFields } from '../shared/scanFields';
 import type { TemplateRowDTO } from '@/api/templates/types';
 import IconPickerField from '@/components/common/IconPickerField';
 import GradientPickerField from '@/components/common/GradientPickerField';
-import StripPanel from './StripPanel';
 import { ConfirmOverwriteDialog } from './ConfirmOverwriteDialog';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -38,18 +37,6 @@ export interface SaveAsTemplateModalProps {
     organizationId?: string;
     data?: { nodes?: unknown[]; edges?: unknown[] };
   };
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-function buildNodesById(nodes: unknown[]): Map<string, Record<string, unknown>> {
-  const map = new Map<string, Record<string, unknown>>();
-  for (const n of nodes) {
-    if (n && typeof n === 'object' && typeof (n as Record<string, unknown>).id === 'string') {
-      map.set((n as Record<string, unknown>).id as string, n as Record<string, unknown>);
-    }
-  }
-  return map;
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
@@ -88,8 +75,10 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [icon, setIcon] = useState('FileText');
   const [gradient, setGradient] = useState('0');
-  const [stripOpen, setStripOpen] = useState(false);
-  const [keptKeys, setKeptKeys] = useState<Set<string>>(new Set());
+  // blankedSet: Set<`${nodeId}::${fieldName}`> — fields user wants blanked.
+  // Secrets (SECRET_LOCKED) are always included in blankedFields at submit time;
+  // OPTIONAL fields are included only when present in this set.
+  const [blankedSet, setBlankedSet] = useState<Set<string>>(new Set());
   const [nameError, setNameError] = useState<string | null>(null);
 
   // Overwrite dialog state
@@ -104,54 +93,14 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
     }
   }, [open]);
 
-  // ── Scan blankable fields ──────────────────────────────────────────────────
+  // ── Scan all fields ────────────────────────────────────────────────────────
 
   const nodes = useMemo(() => flow.data?.nodes ?? [], [flow.data?.nodes]);
 
-  const nodesById = useMemo(() => buildNodesById(nodes as unknown[]), [nodes]);
-
-  const scanResult = useMemo(
-    () => scanBlankableFields({ nodes: nodes as unknown[] }),
+  const rows = useMemo(
+    () => scanFields({ nodes: nodes as { id: string; data?: unknown }[] }),
     [nodes],
   );
-
-  const isLocked = useCallback(
-    (info: BlankableFieldInfo) => {
-      const node = nodesById.get(info.nodeId);
-      if (!node) return false;
-      const data = node.data;
-      if (!data || typeof data !== 'object') return false;
-      const nodeInner = (data as Record<string, unknown>).node;
-      if (!nodeInner || typeof nodeInner !== 'object') return false;
-      const template = (nodeInner as Record<string, unknown>).template;
-      if (!template || typeof template !== 'object') return false;
-      const fcfg = (template as Record<string, unknown>)[info.fieldName];
-      return !!fcfg && typeof fcfg === 'object' && (fcfg as Record<string, unknown>).password === true;
-    },
-    [nodesById],
-  );
-
-  function handleToggle(nodeId: string, fieldName: string) {
-    const k = `${nodeId}:${fieldName}`;
-    setKeptKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(k)) {
-        next.delete(k);
-      } else {
-        next.add(k);
-      }
-      return next;
-    });
-  }
-
-  function handleBulkToggle(mode: 'blank' | 'keep') {
-    if (mode === 'blank') {
-      setKeptKeys(new Set());
-    } else {
-      const allKeys = new Set(scanResult.map((f) => `${f.nodeId}:${f.fieldName}`));
-      setKeptKeys(allKeys);
-    }
-  }
 
   // ── Data hooks ─────────────────────────────────────────────────────────────
 
@@ -166,15 +115,18 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
   const orgId = scope === TemplateScopeENUM.ORG ? flow.organizationId : undefined;
 
   function buildDTO() {
+    // Always blank SECRET_LOCKED rows; blank OPTIONAL rows only if in blankedSet.
+    const blankedFields = rows
+      .filter((r) => r.kind === 'SECRET_LOCKED' || blankedSet.has(`${r.nodeId}::${r.fieldName}`))
+      .map((r) => ({ nodeId: r.nodeId, fieldName: r.fieldName }));
+
     return {
       sourceFlowId: flow.flowId!,
       name: name.trim(),
       description: description.trim() || undefined,
       icon,
       gradient,
-      blankedFields: scanResult
-        .filter((f) => !keptKeys.has(`${f.nodeId}:${f.fieldName}`))
-        .map((f) => ({ nodeId: f.nodeId, fieldName: f.fieldName })),
+      blankedFields,
       categoryIds: selectedCategoryIds,
       scope,
       organizationId: orgId,
@@ -368,16 +320,12 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
               <GradientPickerField value={gradient} onChange={setGradient} />
             </div>
 
-            {/* Strip Panel */}
-            {scanResult.length > 0 && (
-              <StripPanel
-                fields={scanResult}
-                keptKeys={keptKeys}
-                onToggle={handleToggle}
-                open={stripOpen}
-                onOpenChange={setStripOpen}
-                isLocked={isLocked}
-                onBulkToggle={handleBulkToggle}
+            {/* Expanded strip panel — shows when any fields have values */}
+            {rows.length > 0 && (
+              <ExpandedStripPanel
+                rows={rows}
+                blankedSet={blankedSet}
+                onChange={setBlankedSet}
               />
             )}
           </div>

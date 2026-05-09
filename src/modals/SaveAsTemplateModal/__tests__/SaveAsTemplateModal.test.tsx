@@ -200,7 +200,8 @@ describe('SaveAsTemplateModal', () => {
               node: {
                 display_name: 'SlackNode',
                 template: {
-                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: '' },
+                  // Non-empty value so scanFields picks it up as SECRET_LOCKED
+                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: 'sk-real' },
                 },
               },
             },
@@ -223,8 +224,8 @@ describe('SaveAsTemplateModal', () => {
     // Select a category
     fireEvent.click(screen.getByRole('button', { name: 'CRM' }));
 
-    // The strip panel should be rendered for the secret field
-    expect(screen.getByText(/What gets stripped/)).toBeInTheDocument();
+    // The expanded strip panel should be rendered (ExpandedStripPanel summary text)
+    expect(screen.getByText(/What gets stored in this template/)).toBeInTheDocument();
 
     // Submit
     await act(async () => {
@@ -239,7 +240,7 @@ describe('SaveAsTemplateModal', () => {
     expect(callArg.body.name).toBe('Slack Flow');
     expect(callArg.body.scope).toBe(TemplateScopeENUM.ORG);
     expect(callArg.body.categoryIds).toContain('cat-1');
-    // api_key is a secret field and should be blanked (not in keptKeys)
+    // api_key is a SECRET_LOCKED field — always included in blankedFields
     expect(callArg.body.blankedFields).toContainEqual({ nodeId: 'n1', fieldName: 'api_key' });
     expect(callArg.orgId).toBe('org-1');
   });
@@ -348,9 +349,9 @@ describe('SaveAsTemplateModal', () => {
     expect(screen.getByRole('radio', { name: /Organization/ })).toBeInTheDocument();
   });
 
-  // ── Test 8: Strip Panel with correct fields and isLocked predicate ─────────
+  // ── Test 8: ExpandedStripPanel with correct fields ───────────────────────
 
-  it('renders Strip Panel with fields from scanBlankableFields', () => {
+  it('renders ExpandedStripPanel with fields from scanFields', () => {
     const flow = {
       flowId: 'flow-abc',
       organizationId: 'org-1',
@@ -363,7 +364,8 @@ describe('SaveAsTemplateModal', () => {
               node: {
                 display_name: 'SlackNode',
                 template: {
-                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: '' },
+                  // Non-empty value so scanFields picks it up
+                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: 'sk-real' },
                 },
               },
             },
@@ -375,11 +377,11 @@ describe('SaveAsTemplateModal', () => {
 
     renderModal({ flow });
 
-    // Strip panel summary is rendered (shows field count)
-    expect(screen.getByText(/What gets stripped/)).toBeInTheDocument();
+    // ExpandedStripPanel summary is rendered
+    expect(screen.getByText(/What gets stored in this template/)).toBeInTheDocument();
   });
 
-  it('marks password=true fields as locked in the Strip Panel', async () => {
+  it('marks password=true fields as locked in the ExpandedStripPanel', async () => {
     const flow = {
       flowId: 'flow-abc',
       organizationId: 'org-1',
@@ -409,20 +411,12 @@ describe('SaveAsTemplateModal', () => {
 
     renderModal({ flow });
 
-    // Open the strip panel
-    const summary = document.querySelector('summary');
-    expect(summary).not.toBeNull();
-    await act(async () => {
-      fireEvent.click(summary!);
-    });
-
-    // Locked field shows "Always blanked" and lock icon
+    // ExpandedStripPanel renders open by default — "Always blanked" is immediately visible
     await waitFor(() => {
       expect(screen.getByText('Always blanked')).toBeInTheDocument();
     });
 
-    // Lock SVG rendered
-    const lockIcons = document.querySelectorAll('svg.lucide-lock');
-    expect(lockIcons.length).toBeGreaterThan(0);
+    // Locked field label is visible
+    expect(screen.getByText('DB Password')).toBeInTheDocument();
   });
 });
