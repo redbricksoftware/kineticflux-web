@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
 interface ProfileForm {
   name: string;
-  preferredLanguage: string;
   preferredTheme: string;
 }
 
@@ -32,7 +32,7 @@ export function ProfilePage() {
   const setPref = useThemeStore((s) => s.setPref);
 
   const profileForm = useForm<ProfileForm>({
-    defaultValues: { name: '', preferredLanguage: 'en', preferredTheme: 'light' },
+    defaultValues: { name: '', preferredTheme: 'light' },
   });
   const passwordForm = useForm<PasswordForm>();
 
@@ -40,7 +40,6 @@ export function ProfilePage() {
     if (profile) {
       profileForm.reset({
         name: profile.user.name,
-        preferredLanguage: profile.user.preferredLanguage ?? 'en',
         preferredTheme: profile.user.preferredTheme ?? 'light',
       });
     }
@@ -101,7 +100,7 @@ export function ProfilePage() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="lang">Preferred language</Label>
-                <Input id="lang" {...profileForm.register('preferredLanguage')} />
+                <LanguageSwitcher />
               </div>
               <div className="space-y-1.5">
                 <Label>Preferred theme</Label>

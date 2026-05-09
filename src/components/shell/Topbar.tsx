@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { OrgLabel } from './OrgLabel';
 import { UserMenu } from './UserMenu';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
 export function Topbar() {
   return (
@@ -18,6 +19,7 @@ export function Topbar() {
       </Link>
       <OrgLabel />
       <div className="flex items-center gap-3">
+        <LanguageSwitcher compact />
         <ThemeToggle />
         <UserMenu />
       </div>
