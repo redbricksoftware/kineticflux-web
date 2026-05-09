@@ -1,7 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { renderInput } from './inputRenderer';
+
+function wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+}
 
 vi.mock('@/components/SecretPicker/SecretPicker', () => ({
   SecretPicker: () => <div data-testid="secret-picker" />,
@@ -31,7 +37,7 @@ describe('renderInput dispatcher', () => {
     render(<>{renderInput(
       { type: InputTypeENUM.DROPDOWN, name: 'd', displayName: 'D', options: ['a', 'b'] },
       undefined, vi.fn(), 'org-1',
-    )}</>);
+    )}</>, { wrapper });
     expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
   it('HANDLE -> null (no form rendering)', () => {

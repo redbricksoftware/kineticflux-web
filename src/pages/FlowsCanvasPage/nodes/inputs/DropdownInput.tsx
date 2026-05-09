@@ -1,19 +1,78 @@
+import { useEffect, useMemo } from 'react';
+import { RefreshCw } from 'lucide-react';
+import type { DropdownInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { useDropdownOptions } from '@/api/components/useDropdownOptions';
+
 interface Props {
-  options: readonly string[];
-  value: unknown;
+  def: DropdownInputDTO;
+  value: string;
   onChange: (v: string) => void;
+  nodeData: Record<string, unknown>;
+  orgId: string;
+  componentName: string;
 }
 
-export function DropdownInput({ options, value, onChange }: Props) {
-  const v = typeof value === 'string' ? value : '';
+export function DropdownInput({ def, value, onChange, nodeData, orgId, componentName }: Props) {
+  const activeWhenMatches = useMemo(() => {
+    if (!def.loadOptions?.activeWhen) return false;
+    return Object.entries(def.loadOptions.activeWhen).every(([k, v]) => nodeData[k] === v);
+  }, [def.loadOptions, nodeData]);
+
+  const loadOpts = useDropdownOptions({
+    orgId,
+    componentName,
+    inputName: def.name,
+    inputs: nodeData,
+    enabled: activeWhenMatches && def.loadOptions !== undefined,
+  });
+
+  // Determine the option list shown right now.
+  const options = useMemo<string[]>(() => {
+    if (loadOpts.data?.options) return loadOpts.data.options.map((o) => o.value);
+    if (def.dependsOn?.length && def.optionsByDep) {
+      const depKey = def.dependsOn[0];
+      const depVal = nodeData[depKey];
+      if (typeof depVal === 'string' && def.optionsByDep[depVal]) {
+        return def.optionsByDep[depVal];
+      }
+    }
+    return def.options;
+  }, [loadOpts.data, def, nodeData]);
+
+  // If the current value isn't in the options list, reset to the first option.
+  useEffect(() => {
+    if (options.length > 0 && !options.includes(value)) {
+      onChange(options[0]);
+    }
+  }, [options, value, onChange]);
+
   return (
-    <select
-      value={v}
-      onChange={(e) => onChange(e.target.value)}
-      className="rounded border border-zinc-300 px-2 py-1 text-[11px]"
-    >
-      <option value="">—</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
-    </select>
+    <div className="flex items-center gap-1">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1 rounded border border-zinc-300 bg-white px-1.5 py-1 text-[11px]"
+        disabled={loadOpts.isLoading}
+      >
+        {options.map((opt) => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+      </select>
+      {def.loadOptions && activeWhenMatches && (
+        <button
+          type="button"
+          onClick={() => void loadOpts.refetch()}
+          aria-label="Refresh options"
+          title="Refresh options"
+          className="rounded p-1 text-zinc-500 hover:bg-zinc-100"
+          disabled={loadOpts.isFetching}
+        >
+          <RefreshCw size={12} className={loadOpts.isFetching ? 'animate-spin' : undefined} />
+        </button>
+      )}
+      {loadOpts.isError && (
+        <span role="alert" className="text-[10px] text-red-600">Failed to load.</span>
+      )}
+    </div>
   );
 }

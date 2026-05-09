@@ -45,7 +45,10 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                   : undefined
               }
             >
-              {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId)}
+              {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
+                nodeData: data,
+                componentName: manifest.name,
+              })}
             </InputRow>
           </div>
         );
