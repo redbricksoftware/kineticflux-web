@@ -14,7 +14,8 @@ interface Props {
 
 export function DropdownInput({ def, value, onChange, nodeData, orgId, componentName }: Props) {
   const activeWhenMatches = useMemo(() => {
-    if (!def.loadOptions?.activeWhen) return false;
+    if (!def.loadOptions) return false; // no loadOptions declared → no fetching
+    if (!def.loadOptions.activeWhen) return true; // declared but no gating → always active
     return Object.entries(def.loadOptions.activeWhen).every(([k, v]) => nodeData[k] === v);
   }, [def.loadOptions, nodeData]);
 

@@ -154,4 +154,25 @@ describe('DropdownInput — loadOptions refresh button', () => {
     );
     expect(screen.queryByRole('button', { name: /refresh/i })).toBeNull();
   });
+
+  it('shows the refresh button when loadOptions has no activeWhen (always active)', () => {
+    render(
+      <DropdownInput
+        def={{
+          type: InputTypeENUM.DROPDOWN,
+          name: 'workspace',
+          displayName: 'Workspace',
+          options: [],
+          loadOptions: { source: 'svc', allowedHosts: ['api.example.com'] },
+        }}
+        value=""
+        onChange={vi.fn()}
+        nodeData={{}}
+        orgId="o"
+        componentName="example"
+      />,
+      { wrapper },
+    );
+    expect(screen.getByRole('button', { name: /refresh/i })).toBeInTheDocument();
+  });
 });
