@@ -22,7 +22,7 @@ describe('scanFields', () => {
       ],
     };
 
-    const rows = scanFields(graph as any);
+    const rows = scanFields(graph as Parameters<typeof scanFields>[0]);
     const byField = (f: string) => rows.find((r) => r.fieldName === f)!;
 
     expect(rows.find((r) => r.fieldName === 'emptyField')).toBeUndefined();
@@ -39,7 +39,7 @@ describe('scanFields', () => {
     const long = 'x'.repeat(200);
     const rows = scanFields({
       nodes: [{ id: 'n1', data: { node: { display_name: 'C', template: { f: { value: long } } } } }],
-    } as any);
+    } as Parameters<typeof scanFields>[0]);
     expect(rows[0].currentValue).toBe('x'.repeat(80) + '…');
   });
 });

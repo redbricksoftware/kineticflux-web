@@ -55,8 +55,10 @@ function redactForDisplay(value: unknown, secret: boolean): string {
 export function scanFields(graph: { nodes: { id: string; data?: unknown }[] }): FieldRow[] {
   const rows: FieldRow[] = [];
   for (const node of graph.nodes) {
-    const tmpl = (node as any).data?.node?.template ?? {};
-    const componentDisplayName = (node as any).data?.node?.display_name ?? node.id;
+    const data = node.data as Record<string, unknown> | undefined;
+    const inner = data?.['node'] as Record<string, unknown> | undefined;
+    const tmpl = (inner?.['template'] as Record<string, Record<string, unknown>> | undefined) ?? {};
+    const componentDisplayName = (inner?.['display_name'] as string | undefined) ?? node.id;
     for (const [fieldName, fieldRaw] of Object.entries(tmpl)) {
       const f = fieldRaw as Record<string, unknown>;
       if (!hasValue(f)) continue;
