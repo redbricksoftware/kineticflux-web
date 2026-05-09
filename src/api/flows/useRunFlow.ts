@@ -5,6 +5,7 @@ import { client } from '@/api/client';
 export interface RunFlowInput {
   inputs?: Record<string, unknown>;
   priorityTier?: string;
+  mode?: 'test' | 'prod';
 }
 
 export interface RunFlowResult {

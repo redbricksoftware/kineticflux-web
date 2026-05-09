@@ -200,22 +200,34 @@ const setPermissions = (perms: string[]) =>
 // ------------------------------------------------------------------
 // Test fixtures
 // ------------------------------------------------------------------
+const emptyGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
+
 const emptyFlow = {
   flowId: 'f',
   organizationId: 'o',
   name: 'F',
   isActive: true,
-  data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+  draftVersionId: 'v1',
+  publishedVersionId: 'v1',
+  isLocked: false,
+  lockedByUserId: null,
+  lockedAt: null,
+  draftVersion: { flowVersionId: 'v1', versionNumber: 1, data: emptyGraph },
+  publishedVersion: { flowVersionId: 'v1', versionNumber: 1, data: emptyGraph },
 };
 
 const flowWithNode = {
   ...emptyFlow,
-  data: {
-    nodes: [
-      { id: 'n1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.comp' }, selected: true },
-    ],
-    edges: [],
-    viewport: { x: 0, y: 0, zoom: 1 },
+  draftVersion: {
+    flowVersionId: 'v1',
+    versionNumber: 1,
+    data: {
+      nodes: [
+        { id: 'n1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'test.comp' }, selected: true },
+      ],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+    },
   },
 };
 

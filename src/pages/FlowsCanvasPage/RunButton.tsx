@@ -24,24 +24,28 @@ interface Props {
   orgId: string;
   canExecute: boolean;
   dirty: boolean;
+  /** If null/undefined, the flow has no published version — Run button shows tooltip */
+  publishedVersionId?: string | null;
   onSave?: () => Promise<void>;
   onStarted: (flowRunId: string) => void;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function RunButton({ flow, orgId, canExecute, dirty, onSave, onStarted }: Props) {
+export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, onSave, onStarted }: Props) {
   const { runStatus } = useRunEventsContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // Compute disabled state + tooltip
   const isInFlight = runStatus === 'running';
+  const hasNoPublished = publishedVersionId === null || publishedVersionId === undefined;
   const disabled =
     !flow.isActive ||
     !canExecute ||
     isInFlight ||
-    mutation.isPending;
+    mutation.isPending ||
+    hasNoPublished;
 
   let title: string | undefined;
   if (!flow.isActive) {
@@ -50,10 +54,14 @@ export function RunButton({ flow, orgId, canExecute, dirty, onSave, onStarted }:
     title = 'You do not have permission to run flows.';
   } else if (isInFlight) {
     title = 'A run is already in flight.';
+  } else if (hasNoPublished) {
+    title = 'No published version — publish the flow before running in prod.';
+  } else if (publishedVersionId) {
+    title = 'Run the published version. Same as triggers.';
   }
 
   async function executeRun(): Promise<void> {
-    const result = await mutation.mutateAsync({ inputs: {} });
+    const result = await mutation.mutateAsync({ inputs: {}, mode: 'prod' });
     onStarted(result.flowRunId);
   }
 

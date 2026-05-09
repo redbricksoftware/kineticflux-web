@@ -35,6 +35,7 @@ function makeRunStatus(runStatus: RunStatus) {
 
 const defaultFlow = { flowId: 'flow-1', isActive: true };
 const defaultOrgId = 'org-1';
+const defaultPublishedVersionId = 'version-1';
 
 function wrap(ui: React.ReactNode, runStatus: RunStatus = 'idle') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -66,6 +67,7 @@ describe('RunButton', () => {
         orgId={defaultOrgId}
         canExecute={true}
         dirty={false}
+        publishedVersionId={defaultPublishedVersionId}
         onStarted={onStarted}
       />,
       'idle',
@@ -79,7 +81,7 @@ describe('RunButton', () => {
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-abc'));
     expect(postMock).toHaveBeenCalledWith(
       `/organizations/${defaultOrgId}/flows/${defaultFlow.flowId}/runs`,
-      { inputs: {} },
+      { inputs: {}, mode: 'prod' },
     );
   });
 
@@ -90,6 +92,7 @@ describe('RunButton', () => {
         orgId={defaultOrgId}
         canExecute={true}
         dirty={false}
+        publishedVersionId={defaultPublishedVersionId}
         onStarted={vi.fn()}
       />,
     ));
@@ -106,6 +109,7 @@ describe('RunButton', () => {
         orgId={defaultOrgId}
         canExecute={true}
         dirty={false}
+        publishedVersionId={defaultPublishedVersionId}
         onStarted={vi.fn()}
       />,
       'running',
@@ -123,6 +127,7 @@ describe('RunButton', () => {
         orgId={defaultOrgId}
         canExecute={false}
         dirty={false}
+        publishedVersionId={defaultPublishedVersionId}
         onStarted={vi.fn()}
       />,
     ));
@@ -139,6 +144,7 @@ describe('RunButton', () => {
         orgId={defaultOrgId}
         canExecute={true}
         dirty={true}
+        publishedVersionId={defaultPublishedVersionId}
         onStarted={vi.fn()}
       />,
     ));
@@ -164,6 +170,7 @@ describe('RunButton', () => {
         orgId={defaultOrgId}
         canExecute={true}
         dirty={true}
+        publishedVersionId={defaultPublishedVersionId}
         onSave={onSave}
         onStarted={onStarted}
       />,

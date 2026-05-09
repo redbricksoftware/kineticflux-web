@@ -8,12 +8,14 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { BookmarkPlus, Settings } from 'lucide-react';
+import { BookmarkPlus, History, Play, Settings } from 'lucide-react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowVersionDetailDTO } from '@/types/flow-versioning';
+import { FLOW_PUBLISH } from '@/types/flow-versioning';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
@@ -21,7 +23,9 @@ import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useThemeStore } from '@/stores/themeStore';
+import { useAlertStore } from '@/stores/alertStore';
 import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
+import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
@@ -35,6 +39,9 @@ import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
 import { AssistToggleButton } from './toolbar/AssistToggleButton';
+import { PublishButton } from './PublishButton';
+import { LockToggle } from './LockToggle';
+import { VersionHistoryPanel } from './VersionHistoryPanel';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -42,13 +49,31 @@ const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow de
 
 type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;
 
+/**
+ * Resolve the graph data to render in the canvas.
+ * After Phase 1 migration, flows return draftVersion with graph data.
+ * Falls back to publishedVersion if draftVersion is null (defensive).
+ * The 'data' field on Flow no longer exists after the migration.
+ */
+function resolveFlowGraph(flow: { draftVersion?: unknown; publishedVersion?: unknown }): FlowGraph | null {
+  const draftVersion = flow.draftVersion as FlowVersionDetailDTO | null | undefined;
+  const publishedVersion = flow.publishedVersion as FlowVersionDetailDTO | null | undefined;
+  if (draftVersion?.data) return draftVersion.data;
+  if (publishedVersion?.data) return publishedVersion.data;
+  return null;
+}
+
 function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const organizationId = useAuthStore(
     (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
   );
   const hasPermission = useAuthStore((s) => s.hasPermission);
+  const currentUserId = useAuthStore((s) => s.user?.userId ?? '');
   const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
   const canExecute = hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
+  // FLOW_PUBLISH is not yet in the installed shared-dto enum; cast until package is updated
+  const canPublish = hasPermission(organizationId, FLOW_PUBLISH as unknown as PermissionENUM);
+  const canForceUnlock = hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const canSaveTemplate =
     hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM) ||
     (organizationId ? hasPermission(organizationId, PermissionENUM.TEMPLATE_CREATE_ORG) : false);
@@ -65,6 +90,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   const { data: flow, isLoading, error } = useFlow(organizationId, flowId);
   const patch = usePatchFlow(organizationId, flowId);
+  const { push } = useAlertStore();
 
   const [nodes, setNodes, onNodesChangeRaw] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChangeRaw] = useEdgesState<Edge>([]);
@@ -75,8 +101,22 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [flowInfoOpen, setFlowInfoOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  useUnsavedChangesGuard(dirty && canEdit);
+  // Version state tracked locally for publish button state
+  const draftVersionId = (flow as { draftVersionId?: string | null } | undefined)?.draftVersionId ?? null;
+  const publishedVersionId = (flow as { publishedVersionId?: string | null } | undefined)?.publishedVersionId ?? null;
+
+  // Lock state from server
+  const isLocked = (flow as { isLocked?: boolean } | undefined)?.isLocked ?? false;
+  const lockedByUserId = (flow as { lockedByUserId?: string | null } | undefined)?.lockedByUserId ?? null;
+  const lockedAt = (flow as { lockedAt?: Date | null } | undefined)?.lockedAt ?? null;
+  const isLockedByOther = isLocked && lockedByUserId !== currentUserId;
+
+  // Canvas is read-only if locked by another user or if the editor has no edit permission
+  const isReadOnly = isLockedByOther || !canEdit;
+
+  useUnsavedChangesGuard(dirty && canEdit && !isLockedByOther);
 
   // Tell the assistant store which flow is active while this page is mounted
   const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
@@ -86,9 +126,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   }, [flowId, setActiveFlow]);
 
   // Live-apply assist tool snapshots so per-tool mutations render on the
-  // canvas as they happen. Don't touch dirty state — assist persists at
-  // end-of-turn via flowsService.updateData, after which useFlow refetches
-  // and the existing `flow`-driven effect below resyncs cleanly.
+  // canvas as they happen.
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
   useEffect(() => {
     if (!latestFlowSnapshot) return;
@@ -98,7 +136,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   useEffect(() => {
     if (!flow) return;
-    const graph = flow.data as FlowGraph;
+    // After Phase 1, graph lives in draftVersion (or publishedVersion fallback).
+    const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
+    if (!graph) return;
     setNodes(graph.nodes as Node[]);
     setEdges(graph.edges as Edge[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -111,9 +151,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   }, [rfInstance, initialViewport]);
 
   // Drive the right-side editor panel from xyflow selection state.
-  // - Exactly 1 node selected → open the editor for it (preserve initialTab if
-  //   the panel was just opened by RunErrorPill jump-to-vertex).
-  // - 0 or >1 nodes selected → close.
   useEffect(() => {
     const selected = nodes.filter((n) => n.selected);
     if (selected.length !== 1) {
@@ -148,19 +185,36 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   const handleSave = async () => {
     if (!rfInstance) return;
+    // Block save when locked by another user (server will 409 anyway but UX pre-flight)
+    if (isLockedByOther) {
+      push({
+        variant: 'error',
+        title: `This flow is locked by ${lockedByUserId ?? 'another user'}. Unlock or ask them to unlock to save your changes.`,
+      });
+      return;
+    }
     setErrorMsg(null);
     try {
       const data = rfInstance.toObject() as FlowGraph;
       await patch.mutateAsync({ data });
       setDirty(false);
     } catch (err) {
-      setErrorMsg(formatFlowSaveError(err));
+      const axErr = err as { response?: { data?: { code?: string } } };
+      const code = axErr?.response?.data?.code;
+      if (code === 'FLOW_LOCKED') {
+        push({
+          variant: 'error',
+          title: `This flow is locked by ${lockedByUserId ?? 'another user'}. Unlock or ask them to unlock to save your changes.`,
+        });
+      } else {
+        setErrorMsg(formatFlowSaveError(err));
+      }
     }
   };
 
   // Cmd+S / Ctrl+S keyboard shortcut to save
   useEffect(() => {
-    if (!canEdit) return;
+    if (!canEdit || isReadOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault();
@@ -170,7 +224,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canEdit, rfInstance, patch]);
+  }, [canEdit, isReadOnly, rfInstance, patch]);
 
   // Manifest-aware isValidConnection + drop handler
   const { data: manifests } = useComponentManifests(organizationId);
@@ -189,10 +243,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     [rfInstance, setNodes, setDirty],
   );
 
-  // Apply an Assist-popover patch to the named vertex. Mirrors the input-edit
-  // pathway in `ComponentNode.setInputValue` and `NodeEditorPanel.onChange` —
-  // node.data is flat (input values keyed by inputName), no `config` nesting.
-  // Marks the flow dirty so the Save button lights up.
   const applyConfigPatchToVertex = useCallback(
     (vertexId: string, applied: Record<string, unknown>) => {
       setNodes((nds) =>
@@ -210,7 +260,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     [setNodes],
   );
 
-  // Right-panel state derivation
   const openPanelNode = useMemo(
     () => (rightPanel ? nodes.find((n) => n.id === rightPanel.nodeId) ?? null : null),
     [nodes, rightPanel],
@@ -219,8 +268,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
     : undefined;
 
-  // Select the failing vertex (which auto-opens the editor panel) and jump to
-  // the Output tab so the error is visible immediately.
   const jumpToVertex = useCallback(
     (vid: string) => {
       if (rfInstance) {
@@ -233,6 +280,14 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     },
     [rfInstance, setNodes],
   );
+
+  // Resolve canvas graph data for SaveAsTemplateModal (pre-versioning compatibility)
+  const flowGraphForTemplate = useMemo(() => {
+    if (!flow) return undefined;
+    const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
+    if (!graph) return undefined;
+    return { nodes: graph.nodes, edges: graph.edges };
+  }, [flow]);
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
   if (error) return <div role="alert" className="p-4 text-sm text-red-600">Failed to load flow.</div>;
@@ -254,9 +309,21 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         <div
           className="flex-1 relative"
           data-testid="flow-canvas-drop"
-          onDragOver={canEdit ? onDragOver : undefined}
-          onDrop={canEdit ? onDrop : undefined}
+          onDragOver={!isReadOnly ? onDragOver : undefined}
+          onDrop={!isReadOnly ? onDrop : undefined}
         >
+          {/* Read-only overlay when locked by another user */}
+          {isLockedByOther && (
+            <div
+              data-testid="locked-overlay"
+              className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center bg-background/20 pt-16"
+            >
+              <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 shadow">
+                Read-only — locked by {lockedByUserId ?? 'another user'}
+              </div>
+            </div>
+          )}
+
           <ReactFlow
             nodeTypes={nodeTypes}
             nodes={nodes}
@@ -264,10 +331,10 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             defaultEdgeOptions={defaultEdgeOptions}
             connectionLineType={ConnectionLineType.Bezier}
             colorMode={rfColorMode}
-            onNodesChange={canEdit ? onNodesChange : undefined}
-            onEdgesChange={canEdit ? onEdgesChange : undefined}
-            onConnect={canEdit ? onConnect : undefined}
-            isValidConnection={canEdit ? isValidConnection : undefined}
+            onNodesChange={!isReadOnly ? onNodesChange : undefined}
+            onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
+            onConnect={!isReadOnly ? onConnect : undefined}
+            isValidConnection={!isReadOnly ? isValidConnection : undefined}
             onInit={setRfInstance}
             fitView
           >
@@ -275,6 +342,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             <Controls />
             <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
           </ReactFlow>
+
           <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
             {activeFlowRunId && (
               <RunErrorPill
@@ -283,41 +351,95 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 onJumpToVertex={jumpToVertex}
               />
             )}
-            {canEdit && (
-              <>
-                {flow && (
-                  <RunButton
-                    flow={{ flowId, isActive: flow.isActive }}
-                    orgId={organizationId}
-                    canExecute={canExecute}
-                    dirty={dirty}
-                    onSave={handleSave}
-                    onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={!dirty || patch.isPending}
-                  data-testid="save-button"
-                  className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
-                >
-                  {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
-                </button>
-                <button
-                  type="button"
-                  aria-label="Flow info"
-                  title="Flow info"
-                  onClick={() => setFlowInfoOpen(true)}
-                  className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
-                >
-                  <Settings className="h-4 w-4" />
-                </button>
-                <AssistToggleButton />
-                {errorMsg && (
-                  <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
-                )}
-              </>
+
+            {/* Lock toggle — always visible when user has any edit access or is org admin */}
+            {flow && (canEdit || canForceUnlock) && (
+              <LockToggle
+                orgId={organizationId}
+                flowId={flowId}
+                isLocked={isLocked}
+                lockedByUserId={lockedByUserId}
+                lockedAt={lockedAt}
+                currentUserId={currentUserId}
+                canForceUnlock={canForceUnlock}
+                canEdit={canEdit}
+              />
+            )}
+
+            {/* History button */}
+            <button
+              type="button"
+              data-testid="history-button"
+              title="Version history"
+              onClick={() => setHistoryOpen((prev) => !prev)}
+              className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+            >
+              <History className="h-4 w-4" />
+            </button>
+
+            {/* Publish button + dirty indicator */}
+            {canPublish && (
+              <PublishButton
+                orgId={organizationId}
+                flowId={flowId}
+                dirty={dirty}
+                draftVersionId={draftVersionId}
+                publishedVersionId={publishedVersionId}
+                canPublish={canPublish}
+              />
+            )}
+
+            {/* Test Run button — secondary styling */}
+            {flow && (
+              <TestRunButton
+                flow={{ flowId, isActive: (flow as { isActive?: boolean }).isActive ?? true }}
+                orgId={organizationId}
+                canExecute={canExecute}
+                canEdit={canEdit}
+                dirty={dirty}
+                onSave={handleSave}
+                onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
+              />
+            )}
+
+            {/* Run (prod) button */}
+            {canEdit && flow && (
+              <RunButton
+                flow={{ flowId, isActive: (flow as { isActive?: boolean }).isActive ?? true }}
+                orgId={organizationId}
+                canExecute={canExecute}
+                dirty={dirty}
+                publishedVersionId={publishedVersionId}
+                onSave={handleSave}
+                onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
+              />
+            )}
+
+            {/* Save button — only when editable and not read-only */}
+            {canEdit && !isReadOnly && (
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                disabled={!dirty || patch.isPending}
+                data-testid="save-button"
+                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+              >
+                {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+              </button>
+            )}
+
+            <button
+              type="button"
+              aria-label="Flow info"
+              title="Flow info"
+              onClick={() => setFlowInfoOpen(true)}
+              className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
+            <AssistToggleButton />
+            {errorMsg && (
+              <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
             )}
             {canSaveTemplate && (
               <button
@@ -331,33 +453,33 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               </button>
             )}
           </div>
+
           {canSaveTemplate && (
             <SaveAsTemplateModal
               open={saveTemplateOpen}
               onClose={() => setSaveTemplateOpen(false)}
               flow={{
-                flowId: flow?.flowId,
-                organizationId: flow?.organizationId ?? organizationId,
-                data: flow?.data
-                  ? { nodes: flow.data.nodes, edges: flow.data.edges }
-                  : undefined,
+                flowId: (flow as { flowId?: string })?.flowId,
+                organizationId: (flow as { organizationId?: string })?.organizationId ?? organizationId,
+                data: flowGraphForTemplate,
               }}
             />
           )}
-          {canEdit && flow && (
+          {flow && (
             <FlowInfoModal
               open={flowInfoOpen}
               organizationId={organizationId}
               flowId={flowId}
-              initialName={flow.name}
-              initialDescription={flow.description ?? null}
-              initialIcon={flow.icon}
-              initialGradient={flow.gradient}
+              initialName={(flow as { name?: string }).name ?? ''}
+              initialDescription={(flow as { description?: string | null }).description ?? null}
+              initialIcon={(flow as { icon?: string | null }).icon ?? null}
+              initialGradient={(flow as { gradient?: string | null }).gradient ?? null}
               onClose={() => setFlowInfoOpen(false)}
             />
           )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
         </div>
+
         {rightPanel && openPanelNode && openPanelManifest && (
           <NodeEditorPanelContextWrapper
             key={rightPanel.nodeId}
@@ -369,7 +491,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             edges={edges}
             initialTab={rightPanel.initialTab}
             onClose={() => {
-              // Clear xyflow's selection so the panel doesn't immediately reopen.
               setNodes((nds) =>
                 nds.map((n) => (n.selected ? { ...n, selected: false } : n)),
               );
@@ -387,6 +508,18 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             }}
           />
         )}
+
+        {/* Version history side panel */}
+        {historyOpen && flow && (
+          <VersionHistoryPanel
+            orgId={organizationId}
+            flowId={flowId}
+            publishedVersionId={publishedVersionId}
+            draftVersionId={draftVersionId}
+            canPublish={canPublish}
+            onClose={() => setHistoryOpen(false)}
+          />
+        )}
         </CanvasRunControlsProvider>
       </RunEventsProvider>
       <AssistantPanel />
@@ -398,6 +531,108 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     </div>
   );
 }
+
+// ── TestRunButton ─────────────────────────────────────────────────────────────
+
+interface TestRunButtonProps {
+  flow: { flowId: string; isActive: boolean };
+  orgId: string;
+  canExecute: boolean;
+  canEdit: boolean;
+  dirty: boolean;
+  onSave?: () => Promise<void>;
+  onStarted: (flowRunId: string) => void;
+}
+
+function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
+  const { runStatus } = useRunEventsContext();
+  const mutation = useRunFlow(orgId, flow.flowId);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const isInFlight = runStatus === 'running';
+  // Test run requires FLOW_EXECUTE AND FLOW_EDIT per spec §4.10
+  const canTestRun = canExecute && canEdit;
+
+  const disabled = !flow.isActive || !canTestRun || isInFlight || mutation.isPending;
+
+  let title: string | undefined;
+  if (!flow.isActive) title = 'Flow is disabled — enable it to run.';
+  else if (!canTestRun) title = 'Test run requires execute + edit permissions.';
+  else if (isInFlight) title = 'A run is already in flight.';
+  else title = 'Run the current draft. Triggers keep using the published version.';
+
+  async function executeTestRun(): Promise<void> {
+    const result = await mutation.mutateAsync({ inputs: {}, mode: 'test' });
+    onStarted(result.flowRunId);
+  }
+
+  async function handleClick(): Promise<void> {
+    if (dirty) {
+      setDialogOpen(true);
+    } else {
+      await executeTestRun();
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="test-run-button"
+        disabled={disabled}
+        title={title}
+        onClick={() => void handleClick()}
+        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
+      >
+        <Play size={12} /> Test run
+      </button>
+
+      {dialogOpen && (
+        <dialog
+          open
+          aria-label="Unsaved changes before test run"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+        >
+          <div className="rounded-md border border-border bg-background p-4 shadow-lg max-w-sm w-full">
+            <h2 className="font-semibold">Unsaved changes</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Save and test-run the latest save, or test-run the last saved draft without saving?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDialogOpen(false)}
+                className="rounded-md border border-border px-3 py-1.5 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => { setDialogOpen(false); void executeTestRun(); }}
+                className="rounded-md border border-border px-3 py-1.5 text-sm"
+              >
+                Test last save
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setDialogOpen(false);
+                  if (onSave) await onSave();
+                  await executeTestRun();
+                }}
+                className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground"
+              >
+                Save &amp; test run
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
+
+// ── Support components ────────────────────────────────────────────────────────
 
 function NodeEditorPanelContextWrapper(props: {
   orgId: string;
