@@ -1,22 +1,47 @@
-import { Plus } from 'lucide-react';
+import { createElement } from 'react';
+import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { RAIL_CATEGORIES, type CategoryMeta } from './categories';
 
 interface Props {
-  isOpen: boolean;
-  onToggle: () => void;
+  categories?: ReadonlyArray<CategoryMeta>;
+  activeCategoryKey: ComponentCategoryENUM | null;
+  emptyCategoryKeys: ReadonlySet<ComponentCategoryENUM>;
+  onCategoryClick: (key: ComponentCategoryENUM) => void;
 }
 
-export function PaletteRail({ isOpen, onToggle }: Props) {
+export function PaletteRail({
+  categories = RAIL_CATEGORIES,
+  activeCategoryKey,
+  emptyCategoryKeys,
+  onCategoryClick,
+}: Props) {
   return (
-    <div className="w-10 bg-zinc-900 text-white flex flex-col items-center py-2 gap-2">
-      <button
-        type="button"
-        aria-label="Add component"
-        aria-pressed={isOpen}
-        onClick={onToggle}
-        className="w-8 h-8 rounded flex items-center justify-center hover:bg-zinc-700"
-      >
-        <Plus size={16} />
-      </button>
+    <div className="w-11 bg-[#3F5765] text-white flex flex-col items-center py-3 gap-1.5">
+      {categories.map((cat) => {
+        const isEmpty = emptyCategoryKeys.has(cat.key);
+        const isActive = activeCategoryKey === cat.key;
+
+        return (
+          <button
+            key={cat.key}
+            type="button"
+            aria-label={cat.label}
+            aria-disabled={isEmpty ? 'true' : undefined}
+            onClick={isEmpty ? undefined : () => onCategoryClick(cat.key)}
+            className={[
+              'w-9 h-9 rounded flex items-center justify-center transition-colors',
+              isEmpty
+                ? 'opacity-40 cursor-default'
+                : 'hover:bg-white/10 cursor-pointer',
+              isActive
+                ? 'ring-2 ring-white/40 text-white'
+                : 'text-white/60 hover:text-white',
+            ].join(' ')}
+          >
+            {createElement(cat.icon, { size: 18 })}
+          </button>
+        );
+      })}
     </div>
   );
 }

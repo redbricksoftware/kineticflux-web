@@ -4,39 +4,52 @@ import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dt
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { PaletteDrawer } from './PaletteDrawer';
 
+const noop = () => {};
+
 const fixture: ComponentManifestDTO[] = [
-  { componentId: 'adp.a', vendor: 'adp', name: 'a', displayName: 'ADP Auth',
+  {
+    componentId: 'adp.a', vendor: 'adp', name: 'a', displayName: 'ADP Auth',
     description: 'auth', icon: '', category: ComponentCategoryENUM.CONNECTOR,
-    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [] },
-  { componentId: 'adp.b', vendor: 'adp', name: 'b', displayName: 'ADP Trigger',
+    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+  },
+  {
+    componentId: 'adp.b', vendor: 'adp', name: 'b', displayName: 'ADP Trigger',
     description: 'trigger', icon: '', category: ComponentCategoryENUM.TRIGGER,
-    kind: ComponentKindENUM.TRIGGER, version: 1, inputs: [], outputs: [] },
-  { componentId: 'core.c', vendor: 'core', name: 'c', displayName: 'Conditional',
+    kind: ComponentKindENUM.TRIGGER, version: 1, inputs: [], outputs: [],
+  },
+  {
+    componentId: 'core.c', vendor: 'core', name: 'c', displayName: 'Conditional',
     description: 'logic', icon: '', category: ComponentCategoryENUM.LOGIC,
-    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [] },
+    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+  },
 ];
 
 describe('PaletteDrawer', () => {
-  it('renders categories in fixed order, hides empty', () => {
-    render(<PaletteDrawer manifests={fixture} />);
-    const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Trigger', 'Connector', 'Logic']); // Agent / LLM / Input/Output absent
+  it('renders categories with present items, hides empty ones', () => {
+    render(<PaletteDrawer manifests={fixture} onClose={noop} />);
+    // Section header buttons contain the label text.
+    expect(screen.getByText('Triggers')).toBeInTheDocument();
+    expect(screen.getByText('Connectors')).toBeInTheDocument();
+    expect(screen.getByText('Logic')).toBeInTheDocument();
+    // Categories with no items are not shown.
+    expect(screen.queryByText('AI')).not.toBeInTheDocument();
+    expect(screen.queryByText('I/O')).not.toBeInTheDocument();
   });
 
   it('alphabetizes within a category by displayName', () => {
     const base = fixture[0]!;
     const more: ComponentManifestDTO[] = [
       { ...base, componentId: 'adp.z', name: 'z', displayName: 'Zebra' },
-      { ...base }, // ADP Auth
+      { ...base },
     ];
-    render(<PaletteDrawer manifests={more} />);
-    const items = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(items[0]).toMatch(/ADP Auth/);
-    expect(items[1]).toMatch(/Zebra/);
+    render(<PaletteDrawer manifests={more} onClose={noop} />);
+    const items = screen.getAllByRole('button').filter((b) => b.getAttribute('data-component-id'));
+    expect(items[0]?.textContent).toMatch(/ADP Auth/);
+    expect(items[1]?.textContent).toMatch(/Zebra/);
   });
 
   it('substring search filters across displayName + name + description', () => {
-    render(<PaletteDrawer manifests={fixture} />);
+    render(<PaletteDrawer manifests={fixture} onClose={noop} />);
     const search = screen.getByPlaceholderText(/search/i);
     fireEvent.change(search, { target: { value: 'trig' } });
     expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
@@ -44,16 +57,57 @@ describe('PaletteDrawer', () => {
     fireEvent.change(search, { target: { value: 'AUTH' } });
     expect(screen.getByText('ADP Auth')).toBeInTheDocument();
   });
+
+  it('merges AGENT and LLM categories into a single AI section', () => {
+    const agentItem: ComponentManifestDTO = {
+      componentId: 'ai.agent', vendor: 'core', name: 'agent', displayName: 'My Agent',
+      description: 'agent', icon: '', category: ComponentCategoryENUM.AGENT,
+      kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+    };
+    const llmItem: ComponentManifestDTO = {
+      componentId: 'ai.llm', vendor: 'core', name: 'llm', displayName: 'My LLM',
+      description: 'llm', icon: '', category: ComponentCategoryENUM.LLM,
+      kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+    };
+    render(<PaletteDrawer manifests={[agentItem, llmItem]} onClose={noop} />);
+    // Only one "AI" section header.
+    const aiHeaders = screen.getAllByText('AI');
+    expect(aiHeaders).toHaveLength(1);
+    // Both items appear.
+    expect(screen.getByText('My Agent')).toBeInTheDocument();
+    expect(screen.getByText('My LLM')).toBeInTheDocument();
+  });
+
+  it('section header click toggles collapse', () => {
+    render(<PaletteDrawer manifests={fixture} onClose={noop} />);
+    // Initially expanded — item visible.
+    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    // Click the section header button for Connectors.
+    fireEvent.click(screen.getByText('Connectors').closest('button')!);
+    // Items should be gone.
+    expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
+    // Click again to expand.
+    fireEvent.click(screen.getByText('Connectors').closest('button')!);
+    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+  });
+
+  it('close button calls onClose', () => {
+    const onClose = vi.fn();
+    render(<PaletteDrawer manifests={fixture} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: /close palette/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('PaletteDrawer compatibility filter', () => {
-  it('shows a "Compatible with selection" pill with a Show all button when compatibleIds is set', () => {
+  it('shows a "Compatible with selection" banner with a Show all button', () => {
     const onShowAll = vi.fn();
     render(
       <PaletteDrawer
         manifests={fixture}
         compatibleIds={new Set(['adp.a'])}
         onShowAll={onShowAll}
+        onClose={noop}
       />,
     );
     expect(screen.getByText(/compatible with selection/i)).toBeInTheDocument();
@@ -66,7 +120,8 @@ describe('PaletteDrawer compatibility filter', () => {
       <PaletteDrawer
         manifests={fixture}
         compatibleIds={new Set(['adp.a'])}
-        onShowAll={() => {}}
+        onShowAll={noop}
+        onClose={noop}
       />,
     );
     expect(screen.getByText('ADP Auth')).toBeInTheDocument();
@@ -79,18 +134,20 @@ describe('PaletteDrawer compatibility filter', () => {
       <PaletteDrawer
         manifests={fixture}
         compatibleIds={new Set<string>()}
-        onShowAll={() => {}}
+        onShowAll={noop}
+        onClose={noop}
       />,
     );
     expect(screen.getByText(/no compatible components/i)).toBeInTheDocument();
   });
 
-  it('does not render the pill when compatibleIds is null', () => {
+  it('does not render the banner when compatibleIds is null', () => {
     render(
       <PaletteDrawer
         manifests={fixture}
         compatibleIds={null}
-        onShowAll={() => {}}
+        onShowAll={noop}
+        onClose={noop}
       />,
     );
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();

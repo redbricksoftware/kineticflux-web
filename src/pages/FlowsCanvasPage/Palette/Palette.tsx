@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useComponentManifests } from './useComponentManifests';
 import { PaletteRail } from './PaletteRail';
 import { PaletteDrawer } from './PaletteDrawer';
 import { computeCompatibleComponentIds } from './compatibility';
+import { CATEGORY_META, RAIL_CATEGORIES } from './categories';
 
 interface Props {
   selectedNodes?: ReadonlyArray<Node>;
@@ -13,8 +15,12 @@ interface Props {
 }
 
 export function Palette({ selectedNodes = [], manifestsById }: Props) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [manualOverride, setManualOverride] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<ComponentCategoryENUM | null>(null);
+  const [scrollTarget, setScrollTarget] = useState<ComponentCategoryENUM | null>(null);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const orgId = useAuthStore(
     (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
@@ -38,14 +44,82 @@ export function Palette({ selectedNodes = [], manifestsById }: Props) {
     return computeCompatibleComponentIds(selectedNodes, effectiveManifestsById);
   }, [manualOverride, selectedNodes, effectiveManifestsById]);
 
+  /** Categories that have at least one manifest. */
+  const emptyCategoryKeys = useMemo((): ReadonlySet<ComponentCategoryENUM> => {
+    const manifestList = manifests ?? [];
+    const present = new Set(manifestList.map((m) => {
+      // Resolve merged categories (LLM → AGENT).
+      const meta = CATEGORY_META.find((c) => c.key === m.category);
+      return meta?.mergedInto ?? m.category;
+    }));
+    const empty = new Set<ComponentCategoryENUM>();
+    for (const cat of RAIL_CATEGORIES) {
+      if (!present.has(cat.key)) empty.add(cat.key);
+    }
+    return empty;
+  }, [manifests]);
+
+  const handleCategoryClick = useCallback((key: ComponentCategoryENUM) => {
+    setActiveCategory(key);
+    setScrollTarget(key);
+    setIsOpen(true);
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
+    setActiveCategory(null);
+  }, []);
+
+  // Reset scrollTarget after it has been consumed by PaletteDrawer.
+  useEffect(() => {
+    if (scrollTarget !== null) {
+      const id = requestAnimationFrame(() => setScrollTarget(null));
+      return () => cancelAnimationFrame(id);
+    }
+  }, [scrollTarget]);
+
+  // Keyboard shortcuts: `/` to open + focus search; `Esc` to close.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const isTyping =
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable;
+
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        setIsOpen(true);
+        // Focus the search input after the drawer has mounted.
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+        return;
+      }
+
+      if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, handleClose]);
+
   return (
     <div className="flex h-full">
-      <PaletteRail isOpen={isOpen} onToggle={() => setIsOpen((v) => !v)} />
+      <PaletteRail
+        activeCategoryKey={activeCategory}
+        emptyCategoryKeys={emptyCategoryKeys}
+        onCategoryClick={handleCategoryClick}
+      />
       {isOpen && (
         <PaletteDrawer
           manifests={manifests ?? []}
           compatibleIds={compatibleIds}
           onShowAll={() => setManualOverride(true)}
+          scrollToCategory={scrollTarget}
+          onClose={handleClose}
+          searchInputRef={searchInputRef}
         />
       )}
     </div>

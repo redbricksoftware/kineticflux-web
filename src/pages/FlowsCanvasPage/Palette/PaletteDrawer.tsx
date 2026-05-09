@@ -1,56 +1,135 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef, createElement } from 'react';
+import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { PaletteItem } from './PaletteItem';
-
-const CATEGORY_ORDER: ReadonlyArray<{ key: ComponentCategoryENUM; label: string }> = [
-  { key: ComponentCategoryENUM.TRIGGER,      label: 'Trigger' },
-  { key: ComponentCategoryENUM.CONNECTOR,    label: 'Connector' },
-  { key: ComponentCategoryENUM.AGENT,        label: 'Agent' },
-  { key: ComponentCategoryENUM.LLM,          label: 'LLM' },
-  { key: ComponentCategoryENUM.LOGIC,        label: 'Logic' },
-  { key: ComponentCategoryENUM.INPUT_OUTPUT, label: 'Input/Output' },
-];
+import { CATEGORY_META, DRAWER_SECTIONS } from './categories';
 
 interface Props {
   manifests: ReadonlyArray<ComponentManifestDTO>;
   compatibleIds?: ReadonlySet<string> | null;
   onShowAll?: () => void;
+  scrollToCategory?: ComponentCategoryENUM | null;
+  onClose: () => void;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
-export function PaletteDrawer({ manifests, compatibleIds = null, onShowAll }: Props) {
-  const [search, setSearch] = useState('');
+/** Resolve which drawer-section key a manifest's category belongs to. */
+function resolveSection(category: ComponentCategoryENUM): ComponentCategoryENUM {
+  const meta = CATEGORY_META.find((c) => c.key === category);
+  return meta?.mergedInto ?? category;
+}
 
+export function PaletteDrawer({
+  manifests,
+  compatibleIds = null,
+  onShowAll,
+  scrollToCategory,
+  onClose,
+  searchInputRef,
+}: Props) {
+  const [search, setSearch] = useState('');
+  const localInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = searchInputRef ?? localInputRef;
+
+  // Per-section collapse state; all expanded by default.
+  const [collapsed, setCollapsed] = useState<Partial<Record<ComponentCategoryENUM, boolean>>>({});
+
+  const toggleSection = (key: ComponentCategoryENUM) => {
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // Apply compatibility filter first.
   const compatibilityFiltered = useMemo(() => {
     if (compatibleIds === null) return manifests;
     return manifests.filter((m) => compatibleIds.has(m.componentId));
   }, [manifests, compatibleIds]);
 
+  // Then apply text search.
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return compatibilityFiltered;
-    return compatibilityFiltered.filter((m) =>
-      m.displayName.toLowerCase().includes(q) ||
-      m.name.toLowerCase().includes(q) ||
-      m.description.toLowerCase().includes(q),
+    return compatibilityFiltered.filter(
+      (m) =>
+        m.displayName.toLowerCase().includes(q) ||
+        m.name.toLowerCase().includes(q) ||
+        m.description.toLowerCase().includes(q),
     );
   }, [compatibilityFiltered, search]);
 
+  // Group items by resolved drawer section, merging AGENT + LLM under AGENT.
   const grouped = useMemo(() => {
     const map = new Map<ComponentCategoryENUM, ComponentManifestDTO[]>();
     for (const m of filtered) {
-      const arr = map.get(m.category) ?? [];
+      const sectionKey = resolveSection(m.category);
+      const arr = map.get(sectionKey) ?? [];
       arr.push(m);
-      map.set(m.category, arr);
+      map.set(sectionKey, arr);
     }
-    for (const [, arr] of map) arr.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    // Sort alphabetically within each section.
+    for (const arr of map.values()) {
+      arr.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    }
     return map;
   }, [filtered]);
 
+  // Auto-collapse sections with zero compatible items when compatibility filter is active.
+  useEffect(() => {
+    if (compatibleIds === null) return;
+    const updates: Partial<Record<ComponentCategoryENUM, boolean>> = {};
+    for (const section of DRAWER_SECTIONS) {
+      const items = grouped.get(section.key);
+      if (!items || items.length === 0) {
+        updates[section.key] = true;
+      }
+    }
+    if (Object.keys(updates).length > 0) {
+      setCollapsed((prev) => ({ ...prev, ...updates }));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compatibleIds]);
+
+  // Scroll to the targeted section when scrollToCategory changes.
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!scrollToCategory) return;
+    // Resolve in case someone passes LLM (maps to AGENT section).
+    const sectionKey = resolveSection(scrollToCategory);
+    const el = document.getElementById(`palette-section-${sectionKey}`);
+    if (el && scrollAreaRef.current && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    // Expand the section if it's collapsed.
+    setCollapsed((prev) => ({ ...prev, [sectionKey]: false }));
+  }, [scrollToCategory]);
+
+  const hasAnyResults = filtered.length > 0;
+
   return (
-    <div className="w-60 border-r border-zinc-200 bg-white p-2 flex flex-col gap-2">
+    <div className="w-[280px] border-r border-zinc-200 bg-white flex flex-col overflow-hidden">
+      {/* Header: search + close button */}
+      <div className="relative border-b border-zinc-200 bg-white sticky top-0 z-10">
+        <input
+          ref={inputRef}
+          type="search"
+          placeholder="Search components…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full px-3 py-2 pr-8 text-xs bg-white outline-none placeholder:text-zinc-400"
+        />
+        <button
+          type="button"
+          aria-label="Close palette"
+          onClick={onClose}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+        >
+          <X size={14} />
+        </button>
+      </div>
+
+      {/* Compatibility banner */}
       {compatibleIds !== null && (
-        <div className="flex items-center justify-between rounded bg-zinc-100 px-2 py-1 text-[10px]">
+        <div className="flex items-center justify-between bg-amber-50 border-b border-amber-100 px-3 py-1.5 text-xs">
           <span className="text-zinc-600">Compatible with selection</span>
           <button
             type="button"
@@ -61,31 +140,99 @@ export function PaletteDrawer({ manifests, compatibleIds = null, onShowAll }: Pr
           </button>
         </div>
       )}
-      <input
-        type="search"
-        placeholder="Search components…"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        autoFocus
-        className="w-full rounded border border-zinc-200 px-2 py-1 text-xs"
-      />
-      <div className="flex flex-col gap-3 overflow-y-auto">
-        {compatibleIds !== null && filtered.length === 0 && (
-          <p className="px-2 py-1 text-xs text-zinc-500">
-            No compatible components for this selection.
+
+      {/* Scrollable section list */}
+      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto">
+        {!hasAnyResults && (
+          <p className="px-3 py-4 text-xs text-zinc-500">
+            {compatibleIds !== null
+              ? 'No compatible components for this selection.'
+              : 'No components match your search.'}
           </p>
         )}
-        {CATEGORY_ORDER.map(({ key, label }) => {
-          const items = grouped.get(key);
+
+        {DRAWER_SECTIONS.map((section) => {
+          const items = grouped.get(section.key);
           if (!items || items.length === 0) return null;
+
+          const isCollapsed = collapsed[section.key] ?? false;
+
           return (
-            <section key={key} className="flex flex-col gap-1">
-              <h4 className="text-[10px] font-semibold uppercase text-zinc-500">{label}</h4>
-              {items.map((m) => <PaletteItem key={m.componentId} manifest={m} />)}
+            <section key={section.key} id={`palette-section-${section.key}`}>
+              {/* Section header */}
+              <button
+                type="button"
+                onClick={() => toggleSection(section.key)}
+                className="flex w-full items-center justify-between px-3 bg-zinc-50 border-b border-zinc-100 h-8"
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-zinc-800">{section.label}</span>
+                  <span className="text-[10px] text-zinc-400 font-normal">({items.length})</span>
+                </span>
+                {createElement(isCollapsed ? ChevronRight : ChevronDown, {
+                  size: 14,
+                  className: 'text-zinc-400 shrink-0',
+                })}
+              </button>
+
+              {/* Section items */}
+              {!isCollapsed && (
+                <div className="flex flex-col gap-1 p-2">
+                  {items.map((m) => (
+                    <PaletteItem key={m.componentId} manifest={m} />
+                  ))}
+                </div>
+              )}
             </section>
           );
         })}
+
+        {/* Unknown category bucket */}
+        <UnknownCategorySection manifests={filtered} />
       </div>
     </div>
+  );
+}
+
+/** Renders an "Other" section for manifests whose category isn't in DRAWER_SECTIONS. */
+function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<ComponentManifestDTO> }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const knownKeys = new Set(CATEGORY_META.map((c) => c.key));
+
+  const others = useMemo(
+    () =>
+      manifests
+        .filter((m) => !knownKeys.has(m.category))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [manifests],
+  );
+
+  if (others.length === 0) return null;
+
+  return (
+    <section id="palette-section-other">
+      <button
+        type="button"
+        onClick={() => setCollapsed((v) => !v)}
+        className="flex w-full items-center justify-between px-3 bg-zinc-50 border-b border-zinc-100 h-8"
+      >
+        <span className="flex items-center gap-1.5">
+          <span className="text-xs font-semibold text-zinc-800">Other</span>
+          <span className="text-[10px] text-zinc-400 font-normal">({others.length})</span>
+        </span>
+        {createElement(collapsed ? ChevronRight : ChevronDown, {
+          size: 14,
+          className: 'text-zinc-400 shrink-0',
+        })}
+      </button>
+      {!collapsed && (
+        <div className="flex flex-col gap-1 p-2">
+          {others.map((m) => (
+            <PaletteItem key={m.componentId} manifest={m} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

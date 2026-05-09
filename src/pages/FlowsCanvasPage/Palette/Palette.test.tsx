@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { Node } from '@xyflow/react';
@@ -42,18 +42,37 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
+/**
+ * Wait for manifests to load (Connectors rail button loses its aria-disabled),
+ * then click it to open the drawer.
+ */
+async function openDrawerViaConnectors() {
+  // Wait until React Query has fetched and the Connectors button is interactive.
+  await waitFor(() => {
+    const btn = screen.getByRole('button', { name: 'Connectors' });
+    expect(btn).not.toHaveAttribute('aria-disabled');
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Connectors' }));
+  return screen.findByPlaceholderText(/search/i);
+}
+
 describe('Palette', () => {
   it('rail visible, drawer hidden by default', () => {
     render(<Palette />, { wrapper });
-    expect(screen.getByRole('button', { name: /add component/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connectors' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
   });
 
-  it('toggles drawer open and closed on rail + click', async () => {
+  it('clicking a non-empty rail category opens the drawer', async () => {
     render(<Palette />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: /add component/i }));
-    expect(await screen.findByPlaceholderText(/search/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /add component/i }));
+    await openDrawerViaConnectors();
+    expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
+  });
+
+  it('close button closes the drawer', async () => {
+    render(<Palette />, { wrapper });
+    await openDrawerViaConnectors();
+    fireEvent.click(screen.getByRole('button', { name: /close palette/i }));
     expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
   });
 });
@@ -63,17 +82,15 @@ describe('Palette compatibility filter', () => {
     return { id, type: 'component', position: { x: 0, y: 0 }, data: { componentId } } as unknown as Node;
   }
 
-  it('does not show the pill when no nodes are selected', async () => {
+  it('does not show the banner when no nodes are selected', async () => {
     render(<Palette selectedNodes={[]} />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: /add component/i }));
-    await screen.findByPlaceholderText(/search/i);
+    await openDrawerViaConnectors();
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
   });
 
   it('filters to compatible items when one node is selected', async () => {
     render(<Palette selectedNodes={[selectedNode('n1', 'api')]} />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: /add component/i }));
-    await screen.findByPlaceholderText(/search/i);
+    await openDrawerViaConnectors();
     expect(await screen.findByText(/compatible with selection/i)).toBeInTheDocument();
     expect(screen.getByText('Data Mapper')).toBeInTheDocument();
     expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
@@ -81,8 +98,7 @@ describe('Palette compatibility filter', () => {
 
   it('clicking Show all clears the filter', async () => {
     render(<Palette selectedNodes={[selectedNode('n1', 'api')]} />, { wrapper });
-    fireEvent.click(screen.getByRole('button', { name: /add component/i }));
-    await screen.findByPlaceholderText(/search/i);
+    await openDrawerViaConnectors();
     await screen.findByText(/compatible with selection/i);
     fireEvent.click(screen.getByRole('button', { name: /show all/i }));
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
@@ -94,8 +110,7 @@ describe('Palette compatibility filter', () => {
       <Palette selectedNodes={[selectedNode('n1', 'api')]} />,
       { wrapper },
     );
-    fireEvent.click(screen.getByRole('button', { name: /add component/i }));
-    await screen.findByPlaceholderText(/search/i);
+    await openDrawerViaConnectors();
     await screen.findByText(/compatible with selection/i);
     fireEvent.click(screen.getByRole('button', { name: /show all/i }));
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
