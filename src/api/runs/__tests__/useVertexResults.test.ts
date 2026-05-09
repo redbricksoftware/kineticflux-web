@@ -1,0 +1,83 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { useVertexResults } from '../useVertexResults';
+
+vi.mock('@/api/client', () => ({
+  client: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+import { client } from '@/api/client';
+
+function wrapper({ children }: { children: ReactNode }) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return QueryClientProvider({ client: qc, children });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('useVertexResults', () => {
+  it('returns vertex results on success', async () => {
+    const mockResults = [
+      { flowRunVertexResultId: 'vr-1', vertexId: 'v1', status: 'BUILT', flowRunId: 'run-1' },
+      { flowRunVertexResultId: 'vr-2', vertexId: 'v2', status: 'FAILED', flowRunId: 'run-1' },
+    ];
+    vi.mocked(client.get).mockResolvedValueOnce({ data: mockResults });
+
+    const { result } = renderHook(
+      () => useVertexResults('org-1', 'run-1'),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(client.get).toHaveBeenCalledWith(
+      '/organizations/org-1/runs/run-1/vertex-results',
+    );
+    expect(result.current.data).toHaveLength(2);
+    expect(result.current.data?.[0].vertexId).toBe('v1');
+  });
+
+  it('is disabled when orgId is empty', () => {
+    const { result } = renderHook(
+      () => useVertexResults('', 'run-1'),
+      { wrapper },
+    );
+
+    expect(result.current.isLoading).toBe(false);
+    expect(client.get).not.toHaveBeenCalled();
+  });
+
+  it('is disabled when flowRunId is empty', () => {
+    const { result } = renderHook(
+      () => useVertexResults('org-1', ''),
+      { wrapper },
+    );
+
+    expect(result.current.isLoading).toBe(false);
+    expect(client.get).not.toHaveBeenCalled();
+  });
+
+  it('propagates errors', async () => {
+    const err = new Error('Network error');
+    vi.mocked(client.get).mockRejectedValueOnce(err);
+
+    const { result } = renderHook(
+      () => useVertexResults('org-1', 'run-1'),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBe(err);
+  });
+});
