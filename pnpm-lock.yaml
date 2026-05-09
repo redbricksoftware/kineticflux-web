@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@kineticflux/shared-dto':
         specifier: github:redbricksoftware/kineticflux-shared-dto
-        version: git+https://git@github.com:redbricksoftware/kineticflux-shared-dto.git#061342b175f2c6dd9fbe19c2614417ffe7e3f7a0(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.19(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        version: git+https://git@github.com:redbricksoftware/kineticflux-shared-dto.git#d2ab44d7cf120ae3838cb80e283e2ed97d971dbd(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.19(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@microsoft/fetch-event-source':
         specifier: ^2.0.1
         version: 2.0.1
@@ -429,8 +429,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kineticflux/shared-dto@git+https://git@github.com:redbricksoftware/kineticflux-shared-dto.git#061342b175f2c6dd9fbe19c2614417ffe7e3f7a0':
-    resolution: {commit: 061342b175f2c6dd9fbe19c2614417ffe7e3f7a0, repo: git@github.com:redbricksoftware/kineticflux-shared-dto.git, type: git}
+  '@kineticflux/shared-dto@git+https://git@github.com:redbricksoftware/kineticflux-shared-dto.git#d2ab44d7cf120ae3838cb80e283e2ed97d971dbd':
+    resolution: {commit: d2ab44d7cf120ae3838cb80e283e2ed97d971dbd, repo: git@github.com:redbricksoftware/kineticflux-shared-dto.git, type: git}
     version: 0.0.0
 
   '@lukeed/csprng@1.1.0':
@@ -3245,7 +3245,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@kineticflux/shared-dto@git+https://git@github.com:redbricksoftware/kineticflux-shared-dto.git#061342b175f2c6dd9fbe19c2614417ffe7e3f7a0(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.19(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+  '@kineticflux/shared-dto@git+https://git@github.com:redbricksoftware/kineticflux-shared-dto.git#d2ab44d7cf120ae3838cb80e283e2ed97d971dbd(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.19(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:
       '@nestjs/swagger': 11.4.2(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.19(@nestjs/common@11.1.19(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)
       '@xyflow/react': 12.10.2(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
