@@ -289,13 +289,19 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     return { nodes: graph.nodes, edges: graph.edges };
   }, [flow]);
 
+  // Manifest-driven: a flow is cost-bearing if any vertex's manifest declares
+  // a costContract. This auto-includes future paid apiCall connectors etc
+  // without us touching this check again. ALL_MANIFESTS serializes
+  // costContract through to web (see runner/src/engine/manifest.ts).
   const hasCostBearing = useMemo(
     () =>
       nodes.some((n) => {
         const componentId = (n.data as { componentId?: unknown })?.componentId;
-        return componentId === 'kineticflux.agent' || componentId === 'kineticflux.llm';
+        if (typeof componentId !== 'string') return false;
+        const manifest = manifestsById.get(componentId);
+        return manifest?.costContract != null;
       }),
-    [nodes],
+    [nodes, manifestsById],
   );
 
   const flowDataForEstimate = useMemo(
