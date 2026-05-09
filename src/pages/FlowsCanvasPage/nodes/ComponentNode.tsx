@@ -27,7 +27,10 @@ const STATUS_BORDER: Record<VertexStatus, string> = {
   skipped: 'border-zinc-400',
 };
 
-/** Approximate header height in px — used to offset handle dots from node top. */
+/**
+ * Header height in px — used to offset handle dots from node top.
+ * MUST stay in sync with the h-10 (40px) class on <header>.
+ */
 const HEADER_HEIGHT_PX = 40;
 
 function UnknownNodeFallback({ id }: { id: string }) {
@@ -171,21 +174,66 @@ export function ComponentNode({
     return map;
   }, [allEdges, allNodes, id, manifestsById]);
 
-  // ── Handle-dot row anchoring ────────────────────────────────────────────────
+  // ── Handle-dot row anchoring (inputs) ──────────────────────────────────────
   const formRef = useRef<HTMLDivElement>(null);
   const [rowOffsets, setRowOffsets] = useState<Map<string, number>>(new Map());
 
   useLayoutEffect(() => {
     const root = formRef.current;
     if (!root) return;
-    const rows = root.querySelectorAll<HTMLElement>('[data-input-row][data-input-name]');
-    const next = new Map<string, number>();
-    for (const r of Array.from(rows)) {
-      const name = r.getAttribute('data-input-name')!;
-      next.set(name, r.offsetTop + r.offsetHeight / 2);
-    }
-    setRowOffsets(next);
-  }, [manifest?.inputs.length, incomingByInput.size]);
+
+    const measure = () => {
+      const rows = root.querySelectorAll<HTMLElement>('[data-input-row][data-input-name]');
+      const next = new Map<string, number>();
+      for (const r of Array.from(rows)) {
+        const name = r.getAttribute('data-input-name');
+        if (name) next.set(name, r.offsetTop + r.offsetHeight / 2);
+      }
+      setRowOffsets(next);
+    };
+
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    // Also observe each row so row-internal height changes (e.g., error messages
+    // appearing/disappearing, text-wrap changes) trigger re-measure.
+    const rows = root.querySelectorAll<HTMLElement>('[data-input-row]');
+    rows.forEach((r) => ro.observe(r));
+
+    return () => ro.disconnect();
+  }, [manifest?.inputs]); // depend on manifest.inputs reference so reorder still triggers
+
+  // ── Handle-dot row anchoring (outputs) ─────────────────────────────────────
+  const outputFooterRef = useRef<HTMLDivElement>(null);
+  const [outputRowOffsets, setOutputRowOffsets] = useState<Map<string, number>>(new Map());
+
+  useLayoutEffect(() => {
+    const root = outputFooterRef.current;
+    if (!root) return;
+
+    const measure = () => {
+      // offsetTop is relative to offsetParent (the node card div).
+      // We need the top of the output footer itself relative to the card.
+      const footerTop = root.offsetTop;
+      const rows = root.querySelectorAll<HTMLElement>('[data-output-row][data-output-name]');
+      const next = new Map<string, number>();
+      for (const r of Array.from(rows)) {
+        const name = r.getAttribute('data-output-name');
+        if (name) next.set(name, footerTop + r.offsetTop + r.offsetHeight / 2);
+      }
+      setOutputRowOffsets(next);
+    };
+
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    const rows = root.querySelectorAll<HTMLElement>('[data-output-row]');
+    rows.forEach((r) => ro.observe(r));
+
+    return () => ro.disconnect();
+  }, [manifest?.outputs]); // depend on manifest.outputs reference so reorder still triggers
 
   const setInputValue = useCallback(
     (inputName: string, value: unknown) => {
@@ -236,7 +284,8 @@ export function ComponentNode({
           selected ? 'ring-2 ring-indigo-200 dark:ring-indigo-800' : '',
         ].join(' ')}
       >
-        <header className="flex items-center gap-2 px-2.5 py-2 bg-linear-to-r from-blue-50 to-card-bg dark:from-[#1E2A3A] dark:to-card-bg border-b border-border">
+        {/* h-10 = 40px — MUST stay in sync with HEADER_HEIGHT_PX constant above */}
+        <header className="h-10 flex items-center gap-2 px-2.5 py-2 bg-linear-to-r from-blue-50 to-card-bg dark:from-[#1E2A3A] dark:to-card-bg border-b border-border">
           <span className="w-5 h-5 bg-card-bg rounded flex items-center justify-center text-muted-fg">
             <ComponentIcon name={manifest.icon} />
           </span>
@@ -262,6 +311,28 @@ export function ComponentNode({
             }
           />
         </div>
+
+        {/* Output anchor rows — one per output, measured for handle placement.
+            Visually minimal: just a small label strip on the right side of the node.
+            Each row is measured so the source handle aligns with its label center. */}
+        {manifest.outputs.length > 0 && (
+          <div ref={outputFooterRef} className="border-t border-border bg-muted/50">
+            {manifest.outputs.map((o) => (
+              <div
+                key={o.name}
+                data-output-row
+                data-output-name={o.name}
+                className="flex items-center justify-end px-2.5 py-1 text-[11px] text-muted-fg"
+              >
+                <span className="truncate">{o.displayName ?? o.name}</span>
+                <span
+                  className="ml-1 inline-block h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: handleColor(o.type === 'HANDLE' ? o.handleType : 'data') }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Footer icon bar */}
         <footer className="flex items-center border-t border-border bg-muted px-2 py-1">
@@ -324,23 +395,28 @@ export function ComponentNode({
           );
         })}
 
-        {/* Source handles — one per output */}
-        {manifest.outputs.map((o) => (
-          <Handle
-            key={o.name}
-            id={o.name}
-            type="source"
-            position={Position.Right}
-            style={{
-              background: handleColor(
-                o.type === 'HANDLE' ? o.handleType : 'data',
-              ),
-              width: 14,
-              height: 14,
-              border: '2px solid var(--color-card-bg)',
-            }}
-          />
-        ))}
+        {/* Source handles — one per output, anchored to its output footer row.
+            Falls back to stacked center until ResizeObserver fires. */}
+        {manifest.outputs.map((o, idx) => {
+          const offset = outputRowOffsets.get(o.name);
+          // Fallback: distribute evenly if offsets not yet measured
+          const topPx = offset ?? HEADER_HEIGHT_PX + 8 + idx * 24;
+          return (
+            <Handle
+              key={o.name}
+              id={o.name}
+              type="source"
+              position={Position.Right}
+              style={{
+                top: topPx,
+                background: handleColor(o.type === 'HANDLE' ? o.handleType : 'data'),
+                width: 14,
+                height: 14,
+                border: '2px solid var(--color-card-bg)',
+              }}
+            />
+          );
+        })}
       </div>
 
       {/* Output preview modal */}

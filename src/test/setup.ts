@@ -33,6 +33,25 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// jsdom does not ship ResizeObserver. Polyfill with a no-op implementation so
+// components using ResizeObserver (e.g., ComponentNode handle anchoring) don't
+// throw in tests. The observer fires measure() on construction via observe(),
+// which is sufficient because jsdom layout measurements return 0 anyway.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    private callback: ResizeObserverCallback;
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback;
+    }
+    observe(_target: Element) {
+      // No-op: jsdom has no layout engine, so measurements are always 0.
+      // The component still renders without crashing.
+    }
+    unobserve(_target: Element) {}
+    disconnect() {}
+  };
+}
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();

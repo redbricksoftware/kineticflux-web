@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -9,6 +10,21 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/componen
 import { ComponentNode } from './ComponentNode';
 import { RunEventsContext } from '../runs/RunEventsContext';
 import type { RunEventsState } from '../runs/useRunEvents';
+
+// ── xyflow hook mocks ─────────────────────────────────────────────────────────
+// useEdges / useNodes are mocked so tests can inject seeded graph state without
+// needing a full ReactFlow canvas mount (which doesn't run layout in jsdom).
+const mockEdges = vi.fn<[], Edge[]>(() => []);
+const mockNodes = vi.fn<[], Node[]>(() => []);
+
+vi.mock('@xyflow/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@xyflow/react')>();
+  return {
+    ...actual,
+    useEdges: () => mockEdges(),
+    useNodes: () => mockNodes(),
+  };
+});
 
 const fakeManifest: ComponentManifestDTO = {
   componentId: 'adp.adp_auth', vendor: 'adp', name: 'adp_auth',
@@ -185,13 +201,9 @@ describe('ComponentNode', () => {
 });
 
 describe('ComponentNode — connected badge via incomingByInput', () => {
-  it('renders the connected badge for an input targeted by an incoming edge', () => {
-    // Render an agent node. Simulate an incoming edge from llm-1 to agent-1.targetHandle=llm
-    // We pass incomingByInput via the NodeInputForm through ComponentNode by providing
-    // allEdges+allNodes via the xyflow store. Since we can't easily mock useEdges/useNodes
-    // to return custom values without full provider setup, we test the badge via NodeInputForm
-    // directly at the integration level.
-    // This test verifies the HANDLE input "Language Model" row is rendered:
+  it('renders editor (not badge) for unwired inputs when no edges are present', () => {
+    mockEdges.mockReturnValue([]);
+    mockNodes.mockReturnValue([]);
     render(
       <ComponentNode
         {...baseProps}
@@ -203,9 +215,30 @@ describe('ComponentNode — connected badge via incomingByInput', () => {
     // Both inputs should be visible in the form
     expect(screen.getByText('Language Model')).toBeInTheDocument();
     expect(screen.getByText('System Prompt')).toBeInTheDocument();
+    // With no incoming edges, no badge should appear
+    expect(screen.queryByText(/^from /)).toBeNull();
   });
 
-  it('renders editor (not badge) for unwired inputs when no edges are present', () => {
+  it('renders the connected badge when an edge targets the llm input', () => {
+    // Seed: llm-1 node (Language Model component) connected to agent-1.llm input
+    mockNodes.mockReturnValue([
+      {
+        id: 'llm-1',
+        type: 'component',
+        position: { x: 0, y: 0 },
+        data: { componentId: 'kineticflux.llm' },
+      } as Node,
+    ]);
+    mockEdges.mockReturnValue([
+      {
+        id: 'e1',
+        source: 'llm-1',
+        target: 'agent-1',
+        sourceHandle: 'llm',
+        targetHandle: 'llm',
+      } as Edge,
+    ]);
+
     render(
       <ComponentNode
         {...baseProps}
@@ -214,7 +247,13 @@ describe('ComponentNode — connected badge via incomingByInput', () => {
       />,
       { wrapper },
     );
-    // With no incoming edges, no badge should appear
-    expect(screen.queryByText(/↳/)).toBeNull();
+
+    // ConnectedInputBadge renders "from <UpstreamDisplayName>.<sourceHandle>"
+    // (the ↳ arrow is aria-hidden and not in the accessible text)
+    expect(screen.getByText('from Language Model.llm')).toBeInTheDocument();
+
+    // Clean up mock state for subsequent tests
+    mockEdges.mockReturnValue([]);
+    mockNodes.mockReturnValue([]);
   });
 });
