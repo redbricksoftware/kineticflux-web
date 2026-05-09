@@ -175,6 +175,11 @@ export function ComponentNode({
   }, [allEdges, allNodes, id, manifestsById]);
 
   // ── Handle-dot row anchoring (inputs) ──────────────────────────────────────
+  // r.offsetTop is measured relative to the row's offsetParent — the xyflow
+  // `react-flow__node` wrapper, since nothing between it and the row has
+  // `position` set. xyflow's <Handle> is also positioned-absolute against that
+  // same wrapper, so the raw `r.offsetTop + r.offsetHeight/2` is already the
+  // correct `top` value for the handle (no header-height offset to add).
   const formRef = useRef<HTMLDivElement>(null);
   const [rowOffsets, setRowOffsets] = useState<Map<string, number>>(new Map());
 
@@ -213,14 +218,14 @@ export function ComponentNode({
     if (!root) return;
 
     const measure = () => {
-      // offsetTop is relative to offsetParent (the node card div).
-      // We need the top of the output footer itself relative to the card.
-      const footerTop = root.offsetTop;
+      // Each row's offsetTop is relative to the same xyflow node wrapper that
+      // <Handle>s are positioned against, so it's already the correct top value
+      // — no need to add the footer's offset on top.
       const rows = root.querySelectorAll<HTMLElement>('[data-output-row][data-output-name]');
       const next = new Map<string, number>();
       for (const r of Array.from(rows)) {
         const name = r.getAttribute('data-output-name');
-        if (name) next.set(name, footerTop + r.offsetTop + r.offsetHeight / 2);
+        if (name) next.set(name, r.offsetTop + r.offsetHeight / 2);
       }
       setOutputRowOffsets(next);
     };
@@ -372,8 +377,8 @@ export function ComponentNode({
         {/* Target handles — one per wirable input, anchored to its row */}
         {wirableInputs.map((i) => {
           const offset = rowOffsets.get(i.name);
-          // Render at a fallback position (top) until layout runs
-          const topPx = offset != null ? HEADER_HEIGHT_PX + offset : HEADER_HEIGHT_PX + 8;
+          // Fallback (just below the header) until layout runs
+          const topPx = offset != null ? offset : HEADER_HEIGHT_PX + 8;
           const color =
             i.type === InputTypeENUM.HANDLE
               ? handleColor((i as { accepts: string | readonly string[] }).accepts)
