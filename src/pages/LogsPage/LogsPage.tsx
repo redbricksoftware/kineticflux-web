@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  Search, Download, X, Clock, ChevronUp, ChevronDown,
+  Search, Download, X, Clock, ChevronUp, ChevronDown, ExternalLink,
 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
@@ -9,6 +9,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
+import { StatusBadge } from '@/components/runs/StatusBadge';
 import { cn } from '@/lib/utils';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
@@ -83,16 +84,7 @@ function exportCsv(runs: FlowRun[], flowsById: Map<string, { name: string }>) {
   URL.revokeObjectURL(url);
 }
 
-// ── Status + Trigger badges ───────────────────────────────────────────────────
-
-const STATUS_STYLES: Record<RunStatusENUM, string> = {
-  [RunStatusENUM.RUNNING]:   'bg-amber-100  text-amber-700  dark:bg-amber-900/40  dark:text-amber-300',
-  [RunStatusENUM.QUEUED]:    'bg-blue-100   text-blue-700   dark:bg-blue-900/40   dark:text-blue-300',
-  [RunStatusENUM.SUCCEEDED]: 'bg-green-100  text-green-700  dark:bg-green-900/40  dark:text-green-300',
-  [RunStatusENUM.FAILED]:    'bg-red-100    text-red-700    dark:bg-red-900/40    dark:text-red-300',
-  [RunStatusENUM.TIMED_OUT]: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
-  [RunStatusENUM.CANCELLED]: 'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
-};
+// ── Trigger badge ─────────────────────────────────────────────────────────────
 
 const STATUS_LABELS: Record<RunStatusENUM, string> = {
   [RunStatusENUM.RUNNING]:   'Running',
@@ -102,14 +94,6 @@ const STATUS_LABELS: Record<RunStatusENUM, string> = {
   [RunStatusENUM.TIMED_OUT]: 'Timed out',
   [RunStatusENUM.CANCELLED]: 'Cancelled',
 };
-
-function StatusBadge({ status }: { status: RunStatusENUM }) {
-  return (
-    <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_STYLES[status])}>
-      {STATUS_LABELS[status]}
-    </span>
-  );
-}
 
 const TRIGGER_STYLES: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.WEBHOOK]:      'bg-cyan-100   text-cyan-700   dark:bg-cyan-900/40   dark:text-cyan-300',
@@ -209,12 +193,12 @@ export function LogsPage() {
     parseStatusParam(searchParams.get('status')),
   );
   const [filterTrigger, setFilterTrigger] = useState<RunTriggerENUM | ''>('');
-  const [filterFlowId, setFilterFlowId] = useState('');
+  const [filterFlowId, setFilterFlowId] = useState(() => searchParams.get('flowId') ?? '');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'enqueuedAt', dir: 'desc' });
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
-  // Sync filterStatuses → URL.
+  // Sync filterStatuses + filterFlowId → URL.
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     if (filterStatuses.size === 0) {
@@ -222,10 +206,15 @@ export function LogsPage() {
     } else {
       next.set('status', [...filterStatuses].join(','));
     }
+    if (filterFlowId) {
+      next.set('flowId', filterFlowId);
+    } else {
+      next.delete('flowId');
+    }
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [filterStatuses, searchParams, setSearchParams]);
+  }, [filterStatuses, filterFlowId, searchParams, setSearchParams]);
 
   function toggleStatus(s: RunStatusENUM) {
     setFilterStatuses((prev) => {
@@ -404,6 +393,7 @@ export function LogsPage() {
                   <th className="px-4 py-2.5">Cost</th>
                   <th className="px-4 py-2.5 text-right">Duration</th>
                   <th className="w-10 px-2 py-2.5" aria-label="Actions" />
+                  <th className="w-10 px-2 py-2.5" aria-label="Inspect" />
                 </tr>
               </thead>
               <tbody>
@@ -459,6 +449,17 @@ export function LogsPage() {
                             <X size={14} />
                           </button>
                         ) : null}
+                      </td>
+                      <td className="px-2 py-2.5 text-right">
+                        <Link
+                          to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
+                          title={`Inspect run ${run.flowRunId.slice(0, 8)}…`}
+                          aria-label="Open run snapshot"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-fg hover:bg-muted hover:text-primary"
+                        >
+                          <ExternalLink size={12} />
+                        </Link>
                       </td>
                     </tr>
                   );
