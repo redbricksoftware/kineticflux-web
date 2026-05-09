@@ -22,9 +22,9 @@ describe('Header', () => {
     });
   });
 
-  it('renders cost in dollars to 4 decimal places', () => {
+  it('renders cost in dollars ceil-to-cents', () => {
     render(<Header orgId="org-1" flowId="flow-1" />);
-    expect(screen.getByText('$0.0125')).toBeInTheDocument();
+    expect(screen.getByText('$0.02')).toBeInTheDocument();
   });
 
   it('toggles layout when the mode button is clicked', async () => {

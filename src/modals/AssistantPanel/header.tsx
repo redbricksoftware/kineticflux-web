@@ -1,5 +1,6 @@
 import { useAssistantStore } from '@/stores/assistantStore';
 import { postReset } from '@/api/assist';
+import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
 
 interface Props {
   orgId: string;
@@ -33,7 +34,7 @@ export function Header({ orgId, flowId }: Props) {
           title="Total assistant cost in this conversation"
           className="text-xs text-gray-500"
         >
-          ${totalCostUsd.toFixed(4)}
+          {formatCostCeil2(totalCostUsd)}
         </span>
       </div>
       <div className="flex items-center gap-2">

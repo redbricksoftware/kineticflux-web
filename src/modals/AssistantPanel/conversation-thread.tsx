@@ -7,6 +7,7 @@ import { ToolResultBlock } from './blocks/ToolResultBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
+import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
 interface Props {
@@ -46,7 +47,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
               className="text-[10px] text-gray-400 mt-1"
               title={`${m.inputTokens} in / ${m.outputTokens} out`}
             >
-              ${Number(m.costUsd).toFixed(6)}
+              {formatCostCeil2(m.costUsd)}
             </div>
           )}
         </div>
