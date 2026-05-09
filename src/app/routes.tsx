@@ -26,6 +26,7 @@ import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/C
 import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAdminPage';
 import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
+import { RunInspectPage } from '@/pages/RunInspectPage/RunInspectPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
@@ -41,6 +42,7 @@ export const router = createBrowserRouter(
         <Route path="/flows" element={<FlowsListPage />} />
         <Route path="/flows/:id" element={<FlowsCanvasPage />} />
         <Route path="/logs" element={<LogsPage />} />
+        <Route path="/organizations/:orgId/runs/:flowRunId/inspect" element={<RunInspectPage />} />
         <Route path="/schedules" element={<SchedulesPage />} />
         <Route path="/secrets" element={<SecretsPage />} />
         <Route path="/settings" element={<SettingsLayout />}>
