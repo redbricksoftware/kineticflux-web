@@ -16,6 +16,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/componen
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
+import { CostEstimateModal } from '@/modals/CostEstimateModal';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
@@ -100,6 +101,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [flowInfoOpen, setFlowInfoOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [costModalOpen, setCostModalOpen] = useState(false);
 
   // Version state tracked locally for publish button state
   const draftVersionId = (flow as { draftVersionId?: string | null } | undefined)?.draftVersionId ?? null;
@@ -287,6 +289,24 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     return { nodes: graph.nodes, edges: graph.edges };
   }, [flow]);
 
+  const hasCostBearing = useMemo(
+    () =>
+      nodes.some((n) => {
+        const componentId = (n.data as { componentId?: unknown })?.componentId;
+        return componentId === 'kineticflux.agent' || componentId === 'kineticflux.llm';
+      }),
+    [nodes],
+  );
+
+  const flowDataForEstimate = useMemo(
+    () => ({
+      nodes,
+      edges,
+      viewport: rfInstance?.getViewport() ?? { x: 0, y: 0, zoom: 1 },
+    }),
+    [nodes, edges, rfInstance],
+  );
+
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
   if (error) return <div role="alert" className="p-4 text-sm text-red-600">Failed to load flow.</div>;
 
@@ -400,6 +420,20 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               />
             )}
 
+            {/* Estimate cost button */}
+            {flow && (
+              <button
+                type="button"
+                data-testid="estimate-cost-button"
+                onClick={() => setCostModalOpen(true)}
+                disabled={!hasCostBearing}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-40"
+                title={hasCostBearing ? 'Estimate run cost' : 'No cost-bearing components in this flow'}
+              >
+                Estimate cost
+              </button>
+            )}
+
             {/* Run (prod) button */}
             {canEdit && flow && (
               <RunButton
@@ -476,6 +510,14 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             />
           )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
+          {costModalOpen && flow && (
+            <CostEstimateModal
+              orgId={organizationId}
+              flowId={flowId}
+              flowData={flowDataForEstimate}
+              onClose={() => setCostModalOpen(false)}
+            />
+          )}
         </div>
 
         {rightPanel && openPanelNode && openPanelManifest && (
