@@ -2,9 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CostEstimateModal } from './CostEstimateModal';
+import * as useEstimateFlowCostModule from '@/api/cost/useEstimateFlowCost';
 
 vi.mock('@/api/cost/useEstimateFlowCost', () => ({
-  useEstimateFlowCost: () => ({
+  useEstimateFlowCost: vi.fn(() => ({
     mutate: vi.fn(),
     data: {
       perVertex: [
@@ -17,7 +18,7 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
     missingSampleVertexIds: [],
     isPending: false,
     error: undefined,
-  }),
+  })),
 }));
 
 vi.mock('@/api/cost/useFlowSampleSizes', () => ({
@@ -57,5 +58,44 @@ describe('CostEstimateModal', () => {
     expect(items.length).toBe(2);
     // First item should be the agent (high $2.30); second the llm ($0)
     expect(items[0]!.textContent).toContain('Agent #1');
+  });
+
+  it('renders warnings callout when warnings are present', () => {
+    vi.mocked(useEstimateFlowCostModule.useEstimateFlowCost).mockReturnValue({
+      mutate: vi.fn(),
+      data: {
+        perVertex: [
+          { vertexId: 'agent', componentName: 'agent', lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000', resolvedModelId: 'claude-opus-4-7' },
+        ],
+        total: { lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000' },
+        warnings: [
+          'Agent vertex agent: no LlmComponent connected; cost not estimated',
+          'Flow contains Loop components; cost shown is per single iteration.',
+        ],
+      },
+      missingSampleVertexIds: [],
+      isPending: false,
+      error: undefined,
+    } as any);
+
+    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+
+    expect(screen.getByText(/no LlmComponent connected/)).toBeDefined();
+    expect(screen.getByText(/cost shown is per single iteration/)).toBeDefined();
+  });
+
+  it('renders missing-sample callout when missingSampleVertexIds is non-empty', () => {
+    vi.mocked(useEstimateFlowCostModule.useEstimateFlowCost).mockReturnValue({
+      mutate: vi.fn(),
+      data: undefined,
+      missingSampleVertexIds: ['trigger_v1'],
+      isPending: false,
+      error: undefined,
+    } as any);
+
+    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toMatch(/Provide sample data for/);
   });
 });
