@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
+import i18nextPlugin from 'eslint-plugin-i18next';
 
 export default defineConfig([
   globalIgnores(['dist', 'node_modules', 'public/mockServiceWorker.js']),
@@ -42,6 +43,16 @@ export default defineConfig([
     files: ['src/components/ui/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    // Phase 1: warn on raw string literals in JSX for pages and shared components.
+    // Promote to 'error' after Phase 3 migration is complete.
+    // NOTE: canvas territory (src/canvas/**) is intentionally excluded — see Phase 4.
+    files: ['src/pages/**/*.tsx', 'src/components/**/*.tsx'],
+    plugins: { i18next: i18nextPlugin },
+    rules: {
+      'i18next/no-literal-string': ['warn', { markupOnly: true }],
     },
   },
 ]);
