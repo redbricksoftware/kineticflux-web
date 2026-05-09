@@ -49,8 +49,8 @@ export function formatValidationError(e: ValidationError): string {
       return `edge ${shortId(e.edgeId)}: no output '${e.sourceHandle}' on node ${shortId(e.sourceNodeId)}`;
     case 'UNKNOWN_INPUT_HANDLE':
       return `edge ${shortId(e.edgeId)}: no input '${e.targetHandle}' on node ${shortId(e.targetNodeId)}`;
-    case 'INPUT_NOT_HANDLE':
-      return `edge ${shortId(e.edgeId)}: input '${e.targetHandle}' on node ${shortId(e.targetNodeId)} is not a connection`;
+    case 'INPUT_TYPE_INCOMPATIBLE':
+      return `edge ${shortId(e.edgeId)}: input '${e.targetHandle}' on node ${shortId(e.targetNodeId)} is not connectable`;
     case 'HANDLE_TYPE_MISMATCH':
       return `edge ${shortId(e.edgeId)}: ${e.sourceHandleType} → [${e.targetAccepts.join(', ')}]`;
     case 'SECRET_REF_NOT_FOUND':

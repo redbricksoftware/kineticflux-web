@@ -9,7 +9,6 @@ const mockFlow: Flow = {
   flowId: 'flow-new',
   organizationId: 'org-1',
   name: 'New Flow',
-  data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
   isActive: true,
   description: null,
   icon: null,
@@ -18,6 +17,14 @@ const mockFlow: Flow = {
   basedOnTemplate: null,
   organization: null as never,
   standardFields: null as never,
+  publishedVersionId: null,
+  publishedVersion: null,
+  draftVersionId: null,
+  draftVersion: null,
+  isLocked: false,
+  lockedByUserId: null,
+  lockedByUser: null,
+  lockedAt: null,
 };
 
 vi.mock('@/api/client', () => ({

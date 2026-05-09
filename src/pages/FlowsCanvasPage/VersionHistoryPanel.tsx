@@ -12,7 +12,7 @@ import {
   type Edge,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { FlowVersionRowDTO } from '@/types/flow-versioning';
+import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
 import { ComponentNode } from './nodes/ComponentNode';

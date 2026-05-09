@@ -14,8 +14,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@/types/flow-versioning';
-import { FLOW_PUBLISH } from '@/types/flow-versioning';
+import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
 import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
@@ -71,8 +70,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const currentUserId = useAuthStore((s) => s.user?.userId ?? '');
   const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);
   const canExecute = hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
-  // FLOW_PUBLISH is not yet in the installed shared-dto enum; cast until package is updated
-  const canPublish = hasPermission(organizationId, FLOW_PUBLISH as unknown as PermissionENUM);
+  const canPublish = hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
   const canForceUnlock = hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const canSaveTemplate =
     hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM) ||
