@@ -1,4 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+// Note: `data.perVertex` arrives pre-sorted by `highUsd` descending from the
+// server (see svc/src/cost/cost-estimator.service.ts). We render in the order
+// the server provided so we don't pay for a redundant client-side sort.
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
 import { useEstimateFlowCost } from '@/api/cost/useEstimateFlowCost';
@@ -15,19 +18,25 @@ export function CostEstimateModal({ orgId, flowId, flowData, onClose }: CostEsti
   const { data: prefill, isLoading: prefillLoading } = useFlowSampleSizes(orgId, flowId, true);
   const { mutate, data, missingSampleVertexIds, isPending, error } = useEstimateFlowCost();
 
-  // Auto-fire estimate once prefill finishes loading.
-  // Intentionally omits `mutate` from the deps array — TanStack Query wraps
-  // it in a stable ref so it never changes identity, but adding it would cause
-  // a spurious double-fire on StrictMode unmount/remount.
+  // Auto-fire estimate once prefill finishes loading. `mutate` is a stable
+  // reference per TanStack Query (`useMutation().mutate` is the same fn
+  // identity across renders), so listing it in deps doesn't retrigger. We
+  // refire on (prefillLoading, orgId, flowId, mutate); flowData and prefill
+  // are read through a ref so live canvas edits don't re-estimate while the
+  // modal is open — the user can dismiss + reopen for a fresh estimate.
+  const latestRef = useRef({ flowData, prefill });
+  useEffect(() => {
+    latestRef.current = { flowData, prefill };
+  }, [flowData, prefill]);
   useEffect(() => {
     if (prefillLoading) return;
+    const { flowData: fd, prefill: pf } = latestRef.current;
     mutate({
       orgId,
       flowId,
-      body: { flowData, sampleSizesByVertexId: prefill?.sampleSizesByVertexId ?? {} },
+      body: { flowData: fd, sampleSizesByVertexId: pf?.sampleSizesByVertexId ?? {} },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefillLoading, orgId, flowId]);
+  }, [prefillLoading, orgId, flowId, mutate]);
 
   /** Map node id → display label (falls back to data.title then node.id). */
   const vertexLabelById = useMemo(() => {
@@ -43,14 +52,7 @@ export function CostEstimateModal({ orgId, flowId, flowData, onClose }: CostEsti
     return m;
   }, [flowData]);
 
-  /** Rows sorted by highUsd descending so the costliest vertex appears first. */
-  const sortedPerVertex = useMemo(() => {
-    if (!data) return [];
-    return [...data.perVertex].sort(
-      (a, b) => parseFloat(b.highUsd) - parseFloat(a.highUsd),
-    );
-  }, [data]);
-
+  const perVertex = data?.perVertex ?? [];
   const total = data?.total;
 
   return (
@@ -120,7 +122,7 @@ export function CostEstimateModal({ orgId, flowId, flowData, onClose }: CostEsti
                 Per vertex
               </div>
               <ul aria-label="Per vertex" className="mt-1 space-y-1">
-                {sortedPerVertex.map((v) => (
+                {perVertex.map((v) => (
                   <li key={v.vertexId} className="rounded bg-muted px-3 py-2 text-sm">
                     <div className="flex items-center justify-between">
                       <span>{vertexLabelById[v.vertexId] ?? v.componentName}</span>
