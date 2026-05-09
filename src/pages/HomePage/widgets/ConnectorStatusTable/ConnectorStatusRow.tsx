@@ -1,0 +1,41 @@
+import { useNavigate } from 'react-router';
+import type { ConnectorStatusRowDTO } from '@kineticflux/shared-dto/dist/dashboard/connectorStatusRow.dto';
+import { ConnectorHealthStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { cn } from '@/lib/utils';
+
+const STATUS_COLORS: Record<ConnectorHealthStatusENUM, string> = {
+  [ConnectorHealthStatusENUM.HEALTHY]: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+  [ConnectorHealthStatusENUM.DEGRADED]: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  [ConnectorHealthStatusENUM.ERROR]: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
+  [ConnectorHealthStatusENUM.PAUSED]: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+};
+
+interface Props {
+  row: ConnectorStatusRowDTO;
+}
+
+/**
+ * Single row for ConnectorStatusTable. Click navigates to
+ * `/flows?connector=<vendor>` per spec §5.A widget 4 (the filter is
+ * documented as a small flow-list patch — for now the URL just lands on
+ * /flows and the future patch picks up the param).
+ */
+export function ConnectorStatusRow({ row }: Props) {
+  const nav = useNavigate();
+  return (
+    <tr
+      onClick={() => nav(`/flows?connector=${encodeURIComponent(row.vendor)}`)}
+      className="cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-muted"
+    >
+      <td className="px-4 py-2.5 font-medium text-fg">{row.displayName}</td>
+      <td className="px-4 py-2.5">
+        <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_COLORS[row.status])}>
+          {row.status}
+        </span>
+      </td>
+      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.errorRatePct.toFixed(2)}%</td>
+      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.p50LatencyMs == null ? '—' : `${row.p50LatencyMs}ms`}</td>
+      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.totalRuns.toLocaleString()}</td>
+    </tr>
+  );
+}
