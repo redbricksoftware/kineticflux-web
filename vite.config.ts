@@ -80,6 +80,10 @@ export default defineConfig({
       '/permissions': apiProxy('http://localhost:3000'),
       '/templates': apiProxy('http://localhost:3000'),
       '/categories': apiProxy('http://localhost:3000'),
+      // Catalog endpoint hit by useCatalog() — without this, GET /connectors
+      // hits the Vite SPA fallback and returns index.html, which the client
+      // tries to use as the connector list (TypeError "filter is not a fn").
+      '/connectors': apiProxy('http://localhost:3000'),
     },
   },
 });
