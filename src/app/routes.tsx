@@ -19,6 +19,7 @@ import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
 import { UsageAndBudgetPage } from '@/pages/settings/UsageAndBudgetPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
+import { VaultSettingsPage } from '@/pages/settings/VaultSettingsPage/VaultSettingsPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
@@ -111,6 +112,14 @@ export const router = createBrowserRouter(
             element={
               <RequirePermission permissions={[PermissionENUM.CONNECTOR_MANAGE]}>
                 <ConnectorsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="vault"
+            element={
+              <RequirePermission permissions={[PermissionENUM.MANAGE_ORG_VAULT, PermissionENUM.VIEW_ORG_VAULT_STATUS]}>
+                <VaultSettingsPage />
               </RequirePermission>
             }
           />
