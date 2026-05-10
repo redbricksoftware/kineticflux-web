@@ -1,7 +1,9 @@
 // web/src/api/orgVault.ts
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
+import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { client } from '@/api/client';
+import { useAuthStore } from '@/auth/authStore';
+import type { OrganizationSummary } from '@/api/organizations/types';
 
 export const VAULT_KEY = (orgId: string) => ['vault', orgId, 'status'] as const;
 
@@ -181,4 +183,71 @@ export function useVaultStatus(orgId: string) {
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
   });
+}
+
+const ORG_SUMMARY_KEY = (orgId: string) => ['organization-summary', orgId] as const;
+
+export interface BannerOrg { orgId: string; orgName: string; }
+
+/**
+ * Aggregates vault lock state across all orgs where the current user holds a
+ * member-scoped MANAGE_ORG_VAULT permission. Platform-level entries
+ * (organizationId === null) are intentionally excluded — PLATFORM_ADMINs
+ * manage vault via the admin panel, not the per-org lock banner (spec §8.1).
+ */
+export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolean } {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userPermissions = useAuthStore((s) => s.userPermissions);
+
+  // Only org-scoped MANAGE_ORG_VAULT entries qualify. Platform-level entries
+  // (organizationId === null) are excluded — see spec §8.1 PLATFORM_ADMIN note.
+  const candidateOrgIds = isAuthenticated
+    ? Array.from(new Set(
+        userPermissions
+          .filter((e) => e.organizationId !== null
+            && e.permissions.includes(PermissionENUM.MANAGE_ORG_VAULT))
+          .map((e) => e.organizationId as string),
+      ))
+    : [];
+
+  const statusQueries = useQueries({
+    queries: candidateOrgIds.map((orgId) => ({
+      queryKey: VAULT_KEY(orgId),
+      queryFn: async () => {
+        const res = await client.get<VaultStatusView>(`/organizations/${orgId}/vault/status`);
+        return res.data;
+      },
+      staleTime: 30_000,
+      refetchInterval: 60_000,
+      refetchOnWindowFocus: true,
+    })),
+  });
+
+  const lockedOrgIds = candidateOrgIds.filter((_, i) => {
+    const q = statusQueries[i];
+    return q?.data?.status === OrgVaultStatusENUM.ACTIVE && q?.data?.cacheState === 'locked';
+  });
+
+  const nameQueries = useQueries({
+    queries: lockedOrgIds.map((orgId) => ({
+      queryKey: ORG_SUMMARY_KEY(orgId),
+      queryFn: async () => {
+        const res = await client.get<OrganizationSummary>(`/organizations/${orgId}`);
+        return res.data;
+      },
+      staleTime: 5 * 60_000,
+    })),
+  });
+
+  const orgs: BannerOrg[] = lockedOrgIds
+    .map((orgId, i) => {
+      const q = nameQueries[i];
+      return q?.data ? { orgId, orgName: q.data.name } : null;
+    })
+    .filter((x): x is BannerOrg => x !== null);
+
+  const isLoading = statusQueries.some((q) => q.isLoading)
+    || nameQueries.some((q) => q.isLoading);
+
+  return { orgs, isLoading };
 }

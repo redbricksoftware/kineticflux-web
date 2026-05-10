@@ -3,8 +3,12 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
-import { useVaultStatus, useInitializeVault, useVerifyToken, useLockVault, useRotateVault, useMigrateVault } from './orgVault';
+import { useVaultStatus, useInitializeVault, useVerifyToken, useLockVault, useRotateVault, useMigrateVault, useLockedOrgsForBanner } from './orgVault';
 import type { ReactNode } from 'react';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { useAuthStore } from '@/auth/authStore';
 
 function wrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -75,5 +79,43 @@ describe('long-running mutations', () => {
     const { result } = renderHook(() => useMigrateVault('org-A'), { wrapper: wrapper() });
     const r = await result.current.mutateAsync();
     expect(r.queued).toBe(true);
+  });
+});
+
+describe('useLockedOrgsForBanner', () => {
+  beforeEach(() => {
+    resetMockVaults();
+    // Seed permissions: MANAGE_ORG_VAULT for org-A and org-B,
+    // VIEW_ORG_VAULT_STATUS only for org-C (must be excluded), and
+    // a platform-level entry (organizationId === null) (must be excluded).
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userPermissions: [
+        { organizationId: 'org-A', permissions: [PermissionENUM.MANAGE_ORG_VAULT] },
+        { organizationId: 'org-B', permissions: [PermissionENUM.MANAGE_ORG_VAULT] },
+        { organizationId: 'org-C', permissions: [PermissionENUM.VIEW_ORG_VAULT_STATUS] },
+        { organizationId: null,    permissions: [PermissionENUM.MANAGE_ORG_VAULT] },
+      ],
+    } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
+
+  it('returns only orgs that are ACTIVE+locked AND have a member-scoped MANAGE perm', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
+    setMockVault('org-B', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });
+    setMockVault('org-C', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
+    // Stub the org-summary lookup
+    server.use(http.get('/organizations/:orgId', ({ params }) =>
+      HttpResponse.json({
+        organizationId: params.orgId,
+        name: `Name of ${params.orgId}`,
+        slug: '',
+        isActive: true,
+        memberCount: 1,
+        createdAt: '2026-01-01',
+      }),
+    ));
+    const { result } = renderHook(() => useLockedOrgsForBanner(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.orgs.map(o => o.orgId).sort()).toEqual(['org-A']));
+    expect(result.current.orgs[0]!.orgName).toBe('Name of org-A');
   });
 });
