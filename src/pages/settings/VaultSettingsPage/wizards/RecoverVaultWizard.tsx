@@ -26,10 +26,10 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
   const [newToken, setNewToken] = useState('');
   const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [response, setResponse] = useState<RecoverVaultResponse | null>(null);
-  const [topError, setTopError] = useState<string | null>(null);
+  const [sharesError, setSharesError] = useState(false);
 
   async function submit() {
-    setTopError(null);
+    setSharesError(false);
     setStep(5);
     try {
       const filled = shares.filter((s) => s.length > 0);
@@ -39,15 +39,9 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
       });
       setResponse(r);
       setStep(6);
-    } catch (err: unknown) {
-      const e = err as { response?: { status?: number } };
-      if (e?.response?.status === 422) {
-        setTopError(t('wizard.common.errors.canaryMismatch'));
-        setStep(2);
-      } else {
-        setTopError(t('wizard.common.unexpectedError'));
-        setStep(2);
-      }
+    } catch {
+      setSharesError(true);
+      setStep(2);
     }
   }
 
@@ -62,12 +56,6 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
         <DialogHeader>
           <DialogTitle>{t('wizard.recover.title')}</DialogTitle>
         </DialogHeader>
-
-        {topError && (
-          <div className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-            {topError}
-          </div>
-        )}
 
         {step === 1 && (
           <div className="space-y-3">
@@ -101,6 +89,9 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               value={shares}
               onChange={setShares}
             />
+            {sharesError && (
+              <div className="text-xs text-red-600">{t('wizard.common.errors.canaryMismatch')}</div>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -112,7 +103,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               <button
                 type="button"
                 disabled={shares.filter(Boolean).length < minShares}
-                onClick={() => setStep(3)}
+                onClick={() => { setSharesError(false); setStep(3); }}
                 className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
               >
                 {t('wizard.common.continue')}
