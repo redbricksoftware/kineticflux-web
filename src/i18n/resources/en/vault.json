@@ -38,17 +38,12 @@
   "wizard.common.continue": "Continue",
   "wizard.common.confirm": "Confirm",
   "wizard.common.done": "Done",
-  "wizard.common.retry": "Retry",
   "wizard.common.dontClose": "Please don't close this tab.",
-  "wizard.common.networkError": "Network error. Try again.",
   "wizard.common.unexpectedError": "Something went wrong. Contact support.",
   "wizard.common.errors.canaryMismatch": "That token didn't match.",
   "wizard.common.errors.newTokenMismatch": "This new token doesn't match the original rotation. The original new token is required to resume.",
   "wizard.common.errors.rotationInProgress": "A rotation is currently in progress. Try again when it completes, or use Resume rotation.",
   "wizard.common.errors.alreadyInitialized": "Vault is already initialized for this organization. Use Rotate instead.",
-  "wizard.common.errors.vaultLocked": "Vault is locked. Verify your organization's token to continue.",
-  "wizard.common.errors.vaultUnreachable": "Vault server is unreachable. Try again in a moment.",
-  "wizard.common.errors.staleState": "Vault state changed — please review and try again.",
 
   "wizard.init.title": "Initialize per-org vault",
   "wizard.init.step1.title": "What this enables",
@@ -130,7 +125,6 @@
   "oneTime.download": "Download as .txt",
   "oneTime.checkboxLabel": "I have saved these values. I understand they cannot be retrieved again.",
   "oneTime.beforeUnload": "If you leave now, the token and shares will be lost forever.",
-  "oneTime.recoverNoSharesNotice": "Your org currently has no recovery shares. Configure them via re-initialize (or future add-recovery-shares).",
 
   "errors.notAuthorized": "Your access to vault management was revoked.",
   "smoke.adminInitDeclined": "Org admin must initialize"
