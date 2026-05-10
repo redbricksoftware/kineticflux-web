@@ -39,6 +39,7 @@ import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
 import { AssistToggleButton } from './toolbar/AssistToggleButton';
+import { FlowSettingsButton } from './toolbar/FlowSettingsButton';
 import { PublishButton } from './PublishButton';
 import { LockToggle } from './LockToggle';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
@@ -475,6 +476,12 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             >
               <Settings className="h-4 w-4" />
             </button>
+            {flow && (
+              <FlowSettingsButton
+                flowId={flowId}
+                flowFailureContact={(flow as { flowFailureContact?: string | null }).flowFailureContact ?? null}
+              />
+            )}
             <AssistToggleButton />
             {errorMsg && (
               <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
