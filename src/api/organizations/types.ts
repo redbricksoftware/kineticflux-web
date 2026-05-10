@@ -20,6 +20,8 @@ export interface OrganizationDetail extends OrganizationSummary {
   /** Phase 2 extension fields — UI accepts but doesn't surface yet. */
   runsMaxConcurrent?: number;
   runsPriorityTier?: string;
+  /** Emails notified when any flow in this org fails. Empty array = no recipients configured. */
+  flowFailureContacts?: string[];
 }
 
 // PaginatedEnvelope shared in @/api/lib/list-envelope (used by admin-users too).
@@ -43,4 +45,6 @@ export interface UpdateOrgPayload {
   name?: string;
   slug?: string;
   isActive?: boolean;
+  /** Emails notified when any flow in this org fails. Up to 20 addresses. */
+  flowFailureContacts?: string[];
 }

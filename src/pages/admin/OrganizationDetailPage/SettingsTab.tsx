@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,6 +43,17 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
 
+  // ── Failure notifications state ──
+  const [contactInput, setContactInput] = useState('');
+  const [contacts, setContacts] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (org) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setContacts(org.flowFailureContacts ?? []);
+    }
+  }, [org]);
+
   const { register, handleSubmit, reset, control, formState } = useForm<SettingsForm>({
     defaultValues: { name: '', slug: '', isActive: true },
   });
@@ -50,6 +62,42 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   useEffect(() => {
     if (org) reset({ name: org.name, slug: org.slug, isActive: org.isActive });
   }, [org, reset]);
+
+  function addContact() {
+    const v = contactInput.trim().toLowerCase();
+    if (!v) return;
+    // Basic shape-check; real validation happens server-side.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return;
+    if (contacts.includes(v)) {
+      setContactInput('');
+      return;
+    }
+    setContacts([...contacts, v]);
+    setContactInput('');
+  }
+
+  function removeContact(email: string) {
+    setContacts(contacts.filter((c) => c !== email));
+  }
+
+  function onContactKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addContact();
+    }
+  }
+
+  async function saveContacts() {
+    try {
+      await updateOrg.mutateAsync({ flowFailureContacts: contacts });
+      pushAlert({ variant: 'success', title: 'Notification recipients updated' });
+    } catch (e: unknown) {
+      const msg =
+        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        'Could not update recipients';
+      pushAlert({ variant: 'error', title: msg });
+    }
+  }
 
   const onSave = handleSubmit(async (values) => {
     if (!org) return;
@@ -132,6 +180,57 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               {updateOrg.isPending ? 'Saving…' : 'Save changes'}
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* ── Failure notifications card ── */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Failure notifications</CardTitle>
+          <CardDescription>
+            Emails notified when any flow in this org fails. Up to 20 addresses.{' '}
+            <strong>Email delivery is not yet wired</strong> — recipients are stored, but no email
+            is sent today.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {contacts.length === 0 && (
+              <span className="text-sm text-muted-fg">
+                No recipients — flow failures won&apos;t trigger emails until you add at least one.
+              </span>
+            )}
+            {contacts.map((c) => (
+              <span
+                key={c}
+                className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs"
+              >
+                {c}
+                <button
+                  type="button"
+                  aria-label={`Remove ${c}`}
+                  onClick={() => removeContact(c)}
+                  className="text-muted-fg hover:text-fg"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Input
+              value={contactInput}
+              onChange={(e) => setContactInput(e.target.value)}
+              onKeyDown={onContactKeyDown}
+              placeholder="Add email and press Enter"
+            />
+            <Button type="button" variant="outline" onClick={addContact}>
+              Add
+            </Button>
+          </div>
+          <Button type="button" onClick={() => void saveContacts()} disabled={updateOrg.isPending}>
+            Save notification recipients
+          </Button>
         </CardContent>
       </Card>
 
