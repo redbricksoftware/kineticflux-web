@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 // the server provided so we don't pay for a redundant client-side sort.
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
+import { CostEstimator } from '@kineticflux/token-svc-ui';
 import { useEstimateFlowCost } from '@/api/cost/useEstimateFlowCost';
 import { useFlowSampleSizes } from '@/api/cost/useFlowSampleSizes';
 
@@ -122,17 +123,37 @@ export function CostEstimateModal({ orgId, flowId, flowData, onClose }: CostEsti
                 Per vertex
               </div>
               <ul aria-label="Per vertex" className="mt-1 space-y-1">
-                {perVertex.map((v) => (
-                  <li key={v.vertexId} className="rounded bg-muted px-3 py-2 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span>{vertexLabelById[v.vertexId] ?? v.componentName}</span>
-                      <span className="text-muted-foreground">{formatCostCeil2(v.highUsd)}</span>
-                    </div>
-                    {v.resolvedModelId != null && (
-                      <div className="text-[10px] text-muted-foreground">{v.resolvedModelId}</div>
-                    )}
-                  </li>
-                ))}
+                {perVertex.map((v) => {
+                  const hasBudgetCheckable =
+                    v.llmVendor != null &&
+                    v.resolvedModelId != null &&
+                    v.inputTokens != null &&
+                    v.outputTokens != null;
+                  return (
+                    <li key={v.vertexId} className="rounded bg-muted px-3 py-2 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span>{vertexLabelById[v.vertexId] ?? v.componentName}</span>
+                        <span className="text-muted-foreground">{formatCostCeil2(v.highUsd)}</span>
+                      </div>
+                      {v.resolvedModelId != null && (
+                        <div className="text-[10px] text-muted-foreground">{v.resolvedModelId}</div>
+                      )}
+                      {hasBudgetCheckable && (
+                        <div className="mt-2">
+                          <CostEstimator
+                            orgId={orgId}
+                            llm={v.llmVendor!}
+                            model={v.resolvedModelId!}
+                            estimate={{
+                              inputTokens: BigInt(v.inputTokens!),
+                              outputTokens: BigInt(v.outputTokens!),
+                            }}
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
 
               {data.warnings.length > 0 && (

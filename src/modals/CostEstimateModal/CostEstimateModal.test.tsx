@@ -9,7 +9,17 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
     mutate: vi.fn(),
     data: {
       perVertex: [
-        { vertexId: 'agent', componentName: 'agent', lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000', resolvedModelId: 'claude-opus-4-7' },
+        {
+          vertexId: 'agent',
+          componentName: 'agent',
+          lowUsd: '0.001000',
+          expectedUsd: '0.005000',
+          highUsd: '2.300000',
+          resolvedModelId: 'claude-opus-4-7',
+          llmVendor: 'anthropic',
+          inputTokens: '1000',
+          outputTokens: '4096',
+        },
         { vertexId: 'llm', componentName: 'llm', lowUsd: '0.000000', expectedUsd: '0.000000', highUsd: '0.000000', resolvedModelId: null },
       ],
       total: { lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000' },
@@ -20,6 +30,16 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
     error: undefined,
   })),
 }));
+
+vi.mock('@kineticflux/token-svc-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@kineticflux/token-svc-ui')>();
+  return {
+    ...actual,
+    CostEstimator: ({ orgId, llm, model }: { orgId?: string; llm: string; model: string }) => (
+      <div data-testid="cost-estimator-stub">orgId={orgId}|llm={llm}|model={model}</div>
+    ),
+  };
+});
 
 vi.mock('@/api/cost/useFlowSampleSizes', () => ({
   useFlowSampleSizes: () => ({
@@ -65,7 +85,17 @@ describe('CostEstimateModal', () => {
       mutate: vi.fn(),
       data: {
         perVertex: [
-          { vertexId: 'agent', componentName: 'agent', lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000', resolvedModelId: 'claude-opus-4-7' },
+          {
+            vertexId: 'agent',
+            componentName: 'agent',
+            lowUsd: '0.001000',
+            expectedUsd: '0.005000',
+            highUsd: '2.300000',
+            resolvedModelId: 'claude-opus-4-7',
+            llmVendor: 'anthropic',
+            inputTokens: '1000',
+            outputTokens: '4096',
+          },
         ],
         total: { lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000' },
         warnings: [
@@ -97,5 +127,70 @@ describe('CostEstimateModal', () => {
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toMatch(/Provide sample data for/);
+  });
+
+  it('renders <CostEstimator /> for vertices that have llmVendor + tokens', () => {
+    vi.mocked(useEstimateFlowCostModule.useEstimateFlowCost).mockReturnValue({
+      mutate: vi.fn(),
+      data: {
+        perVertex: [
+          {
+            vertexId: 'agent',
+            componentName: 'agent',
+            lowUsd: '0.001000',
+            expectedUsd: '0.005000',
+            highUsd: '2.300000',
+            resolvedModelId: 'claude-opus-4-7',
+            llmVendor: 'anthropic',
+            inputTokens: '1000',
+            outputTokens: '4096',
+          },
+          { vertexId: 'llm', componentName: 'llm', lowUsd: '0.000000', expectedUsd: '0.000000', highUsd: '0.000000', resolvedModelId: null },
+        ],
+        total: { lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000' },
+        warnings: [],
+      },
+      missingSampleVertexIds: [],
+      isPending: false,
+      error: undefined,
+    } as any);
+
+    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    const stub = screen.getByTestId('cost-estimator-stub');
+    expect(stub.textContent).toContain('orgId=o1');
+    expect(stub.textContent).toContain('llm=anthropic');
+    expect(stub.textContent).toContain('model=claude-opus-4-7');
+  });
+
+  it('skips <CostEstimator /> for vertices missing llmVendor or tokens', () => {
+    // The 'llm' vertex has no llmVendor, so no CostEstimator should render
+    // for it. Only one stub should appear (the 'agent' row).
+    vi.mocked(useEstimateFlowCostModule.useEstimateFlowCost).mockReturnValue({
+      mutate: vi.fn(),
+      data: {
+        perVertex: [
+          {
+            vertexId: 'agent',
+            componentName: 'agent',
+            lowUsd: '0.001000',
+            expectedUsd: '0.005000',
+            highUsd: '2.300000',
+            resolvedModelId: 'claude-opus-4-7',
+            llmVendor: 'anthropic',
+            inputTokens: '1000',
+            outputTokens: '4096',
+          },
+          { vertexId: 'llm', componentName: 'llm', lowUsd: '0.000000', expectedUsd: '0.000000', highUsd: '0.000000', resolvedModelId: null },
+        ],
+        total: { lowUsd: '0.001000', expectedUsd: '0.005000', highUsd: '2.300000' },
+        warnings: [],
+      },
+      missingSampleVertexIds: [],
+      isPending: false,
+      error: undefined,
+    } as any);
+
+    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    expect(screen.getAllByTestId('cost-estimator-stub')).toHaveLength(1);
   });
 });
