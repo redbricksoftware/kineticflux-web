@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
-import { useVaultStatus } from './orgVault';
+import { useVaultStatus, useInitializeVault, useVerifyToken, useLockVault } from './orgVault';
 import type { ReactNode } from 'react';
 
 function wrapper() {
@@ -31,5 +31,31 @@ describe('useVaultStatus', () => {
   it('skips fetching when orgId is empty', () => {
     const { result } = renderHook(() => useVaultStatus(''), { wrapper: wrapper() });
     expect(result.current.fetchStatus).toBe('idle');
+  });
+});
+
+describe('vault mutations', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('useInitializeVault posts and invalidates status', async () => {
+    const { result } = renderHook(() => ({
+      init: useInitializeVault('org-A'),
+      status: useVaultStatus('org-A'),
+    }), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.status.data).toBeDefined());
+    await result.current.init.mutateAsync({});
+    await waitFor(() => expect(result.current.status.data?.status).toBe(OrgVaultStatusENUM.ACTIVE));
+  });
+
+  it('useVerifyToken returns { valid }', async () => {
+    const { result } = renderHook(() => useVerifyToken('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync({ orgToken: 'a'.repeat(40) });
+    expect(r.valid).toBe(true);
+  });
+
+  it('useLockVault returns { status: LOCKED }', async () => {
+    const { result } = renderHook(() => useLockVault('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync();
+    expect(r.status).toBe('LOCKED');
   });
 });
