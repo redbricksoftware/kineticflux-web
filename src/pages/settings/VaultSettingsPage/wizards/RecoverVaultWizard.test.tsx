@@ -34,22 +34,22 @@ describe('RecoverVaultWizard', () => {
 
     // step 1 → 2
     await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
     // fill minShares (2) text inputs on step 2
     const inputs = screen.getAllByRole('textbox');
-    await userEvent.type(inputs[0], 'SHARE-ONE');
-    await userEvent.type(inputs[1], 'SHARE-TWO');
+    await userEvent.type(inputs[0]!, 'SHARE-ONE');
+    await userEvent.type(inputs[1]!, 'SHARE-TWO');
 
     // step 2 → 3
     await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
     // step 3 → 4 (generated mode — no extra input needed)
     await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
     // step 4 → submit
@@ -72,22 +72,22 @@ describe('RecoverVaultWizard', () => {
 
     // step 1 → 2
     await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
     // fill shares
     const inputs = screen.getAllByRole('textbox');
-    await userEvent.type(inputs[0], 'BAD-ONE');
-    await userEvent.type(inputs[1], 'BAD-TWO');
+    await userEvent.type(inputs[0]!, 'BAD-ONE');
+    await userEvent.type(inputs[1]!, 'BAD-TWO');
 
     // step 2 → 3
     await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
     // step 3 → 4
     await userEvent.click(
-      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
     );
 
     // submit
