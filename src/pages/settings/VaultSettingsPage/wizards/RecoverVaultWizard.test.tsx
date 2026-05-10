@@ -1,0 +1,108 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RecoverVaultWizard } from './RecoverVaultWizard';
+
+function renderWiz(onClose = vi.fn()) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return {
+    onClose,
+    ...render(
+      <QueryClientProvider client={qc}>
+        <RecoverVaultWizard open orgId="org-A" minShares={2} maxShares={5} onClose={onClose} />
+      </QueryClientProvider>,
+    ),
+  };
+}
+
+describe('RecoverVaultWizard', () => {
+  it('always shows OneTimeSecretsDisplay after success', async () => {
+    server.use(
+      http.post('/organizations/:orgId/vault/recover', () =>
+        HttpResponse.json({
+          orgVaultId: 'ov-1',
+          status: 'ACTIVE',
+          kekVersion: 1,
+          generatedToken: 'mock-recovered-token-44charssssssssssssssss',
+        }),
+      ),
+    );
+    renderWiz();
+
+    // step 1 → 2
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+    );
+
+    // fill minShares (2) text inputs on step 2
+    const inputs = screen.getAllByRole('textbox');
+    await userEvent.type(inputs[0], 'SHARE-ONE');
+    await userEvent.type(inputs[1], 'SHARE-TWO');
+
+    // step 2 → 3
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+    );
+
+    // step 3 → 4 (generated mode — no extra input needed)
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+    );
+
+    // step 4 → submit
+    await userEvent.click(
+      screen.getByRole('button', { name: /wizard\.recover\.cta|^recover$/i }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument(),
+    );
+  });
+
+  it('returns to step 2 with inline error on 422', async () => {
+    server.use(
+      http.post('/organizations/:orgId/vault/recover', () =>
+        HttpResponse.json({ message: 'Invalid shares' }, { status: 422 }),
+      ),
+    );
+    renderWiz();
+
+    // step 1 → 2
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+    );
+
+    // fill shares
+    const inputs = screen.getAllByRole('textbox');
+    await userEvent.type(inputs[0], 'BAD-ONE');
+    await userEvent.type(inputs[1], 'BAD-TWO');
+
+    // step 2 → 3
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+    );
+
+    // step 3 → 4
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0],
+    );
+
+    // submit
+    await userEvent.click(
+      screen.getByRole('button', { name: /wizard\.recover\.cta|^recover$/i }),
+    );
+
+    // should land back on step 2 with an error message
+    await waitFor(() =>
+      expect(
+        screen.getByText(/wizard\.common\.errors\.canaryMismatch|didn't match|invalid/i),
+      ).toBeInTheDocument(),
+    );
+
+    // share inputs should be visible again (step 2 rendered)
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThanOrEqual(2);
+  });
+});
