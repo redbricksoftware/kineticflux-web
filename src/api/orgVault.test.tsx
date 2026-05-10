@@ -1,0 +1,35 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
+import { useVaultStatus } from './orgVault';
+import type { ReactNode } from 'react';
+
+function wrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  );
+}
+
+describe('useVaultStatus', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('returns the active vault status for the given org', async () => {
+    setMockVault('org-A', {
+      ...defaultVaultView(),
+      status: OrgVaultStatusENUM.ACTIVE,
+      kekVersion: 2,
+      cacheState: 'cached',
+    });
+    const { result } = renderHook(() => useVaultStatus('org-A'), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.data?.status).toBe(OrgVaultStatusENUM.ACTIVE));
+    expect(result.current.data?.kekVersion).toBe(2);
+  });
+
+  it('skips fetching when orgId is empty', () => {
+    const { result } = renderHook(() => useVaultStatus(''), { wrapper: wrapper() });
+    expect(result.current.fetchStatus).toBe('idle');
+  });
+});

@@ -1,5 +1,7 @@
 // web/src/api/orgVault.ts
+import { useQuery } from '@tanstack/react-query';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { client } from '@/api/client';
 
 export const VAULT_KEY = (orgId: string) => ['vault', orgId, 'status'] as const;
 
@@ -59,3 +61,17 @@ export type MigrateBody = Record<string, never>;
 export interface MigrateResponse { queued: boolean; }
 
 export interface LockResponse { status: 'LOCKED'; }
+
+export function useVaultStatus(orgId: string) {
+  return useQuery({
+    queryKey: VAULT_KEY(orgId),
+    queryFn: async () => {
+      const res = await client.get<VaultStatusView>(`/organizations/${orgId}/vault/status`);
+      return res.data;
+    },
+    enabled: Boolean(orgId),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
