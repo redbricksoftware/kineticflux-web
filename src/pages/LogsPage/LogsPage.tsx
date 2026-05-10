@@ -9,7 +9,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
-import { StatusBadge } from '@/components/runs/StatusBadge';
+import { StatusBadge, STATUS_STYLES } from '@/components/runs/StatusBadge';
 import { cn } from '@/lib/utils';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);

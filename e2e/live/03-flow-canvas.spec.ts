@@ -47,7 +47,9 @@ test.describe('Flow canvas page', () => {
 
     await page.goto(`/flows/${flowId}`);
     // Wait for the canvas drop target to appear (ReactFlow mounts it).
-    await expect(page.locator('[data-testid="flow-canvas-drop"]').or(page.locator('.react-flow'))).toBeVisible({ timeout: 20_000 });
+    // The drop zone wraps .react-flow, so both match — use .first() to avoid
+    // strict-mode violation on the OR-locator.
+    await expect(page.locator('[data-testid="flow-canvas-drop"]')).toBeVisible({ timeout: 20_000 });
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
@@ -57,7 +59,7 @@ test.describe('Flow canvas page', () => {
     const diag = attachDiagnostics(page);
 
     await page.goto(`/flows/${flowId}`);
-    await expect(page.locator('.react-flow').or(page.locator('[data-testid="flow-canvas-drop"]'))).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-testid="flow-canvas-drop"]')).toBeVisible({ timeout: 20_000 });
 
     // The rail renders category buttons with aria-label matching category names.
     const triggerBtn = page.getByRole('button', { name: /Triggers/i });
@@ -71,7 +73,7 @@ test.describe('Flow canvas page', () => {
     const diag = attachDiagnostics(page);
 
     await page.goto(`/flows/${flowId}`);
-    await expect(page.locator('.react-flow').or(page.locator('[data-testid="flow-canvas-drop"]'))).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-testid="flow-canvas-drop"]')).toBeVisible({ timeout: 20_000 });
 
     // Click a rail category button to open the drawer.
     const triggersBtn = page.getByRole('button', { name: /Triggers/i });

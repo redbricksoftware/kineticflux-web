@@ -57,7 +57,8 @@ test.describe('Flows list page', () => {
     try {
       await page.goto('/flows');
       await page.waitForTimeout(2000);
-      await expect(page.getByText(flowName)).toBeVisible({ timeout: 10_000 });
+      // Sidebar nav AND the flow row both render the name; scope to the row.
+      await expect(page.locator(`[data-testid="flow-row-${flow.flowId}"]`)).toBeVisible({ timeout: 10_000 });
 
       expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
       expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
@@ -87,7 +88,8 @@ test.describe('Flows list page', () => {
     try {
       await page.goto('/flows');
       await page.waitForTimeout(2000);
-      await page.getByText(flowName).click();
+      // Click the row (sidebar nav also has a same-named link; scope to row).
+      await page.locator(`[data-testid="flow-row-${flow.flowId}"]`).click();
       await expect(page).toHaveURL(new RegExp(`/flows/${flow.flowId}`), { timeout: 10_000 });
 
       expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
@@ -137,11 +139,11 @@ test.describe('Flows list page', () => {
     try {
       await page.goto('/flows');
       await page.waitForTimeout(2000);
-      await expect(page.getByText(flowName)).toBeVisible({ timeout: 10_000 });
+      // Sidebar + row both render the name; the row testid is unique.
+      const row = page.locator(`[data-testid="flow-row-${flow.flowId}"]`);
+      await expect(row).toBeVisible({ timeout: 10_000 });
 
       // The flow row has a kebab menu button with aria-label="menu".
-      const row = page.locator(`[data-testid="flow-row-${flow.flowId}"]`);
-      await expect(row).toBeVisible({ timeout: 5_000 });
       await row.getByRole('button', { name: /menu/i }).click();
 
       // Menu should show Disable / Enable and Edit info.

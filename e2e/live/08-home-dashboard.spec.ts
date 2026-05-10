@@ -43,18 +43,18 @@ test.describe('Home dashboard', () => {
     await page.goto('/home');
     await page.waitForTimeout(1000);
 
-    // Try selecting a different range if it's a <select>.
-    const rangeSelect = page.locator('select').first();
-    if (await rangeSelect.count() > 0 && await rangeSelect.isVisible()) {
-      const originalValue = await rangeSelect.inputValue();
-      const options = await rangeSelect.locator('option').allTextContents();
-      // Pick a different option.
-      const target = options.find((o) => o.trim() !== originalValue);
-      if (target) {
-        await rangeSelect.selectOption({ label: target.trim() });
-        expect(await rangeSelect.inputValue()).not.toBe(originalValue);
-      }
-    }
+    // TimeRangeSelector is a segmented radiogroup of buttons (Last 1h / 24h /
+    // 7d / 30d), NOT a <select>. The first radio is selected by default.
+    const rangegroup = page.getByRole('radiogroup', { name: /time range/i });
+    await expect(rangegroup).toBeVisible({ timeout: 5_000 });
+    const radios = rangegroup.getByRole('radio');
+    const initialChecked = await radios.evaluateAll((els) =>
+      (els as HTMLElement[]).findIndex((e) => e.getAttribute('aria-checked') === 'true'),
+    );
+    // Pick a different radio than the currently checked one.
+    const targetIdx = initialChecked === 0 ? 1 : 0;
+    await radios.nth(targetIdx).click();
+    await expect(radios.nth(targetIdx)).toHaveAttribute('aria-checked', 'true');
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
