@@ -4,13 +4,17 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { RotateVaultWizard } from './RotateVaultWizard';
 
 function renderWiz(onClose = vi.fn()) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter([
+    { path: '/', element: <RotateVaultWizard open orgId="org-A" onClose={onClose} /> },
+  ]);
   return render(
     <QueryClientProvider client={qc}>
-      <RotateVaultWizard open orgId="org-A" onClose={onClose} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }
@@ -43,13 +47,8 @@ describe('RotateVaultWizard', () => {
   it('advances to terminal incomplete screen on 500 ROTATION_INCOMPLETE', async () => {
     server.use(http.post('/organizations/:orgId/vault/rotate', () =>
       HttpResponse.json({ code: 'ROTATION_INCOMPLETE' }, { status: 500 })));
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const onClose = vi.fn();
-    render(
-      <QueryClientProvider client={qc}>
-        <RotateVaultWizard open orgId="org-A" onClose={onClose} />
-      </QueryClientProvider>,
-    );
+    renderWiz(onClose);
     // Walk: step1 → step2 (type token) → step3 → step4 (confirm) → submit
     await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
     await userEvent.type(screen.getByLabelText(/wizard\.rotate\.step2\.tokenLabel|current organization vault token/i), 'a'.repeat(40));

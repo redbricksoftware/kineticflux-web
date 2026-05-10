@@ -2,13 +2,17 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { InitVaultWizard } from './InitVaultWizard';
 
 function renderWiz(onClose = vi.fn()) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter([
+    { path: '/', element: <InitVaultWizard open orgId="org-A" onClose={onClose} /> },
+  ]);
   return render(
     <QueryClientProvider client={qc}>
-      <InitVaultWizard open orgId="org-A" onClose={onClose} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }

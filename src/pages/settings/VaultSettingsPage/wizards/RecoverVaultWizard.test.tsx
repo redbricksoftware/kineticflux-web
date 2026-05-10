@@ -4,15 +4,19 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { RecoverVaultWizard } from './RecoverVaultWizard';
 
 function renderWiz(onClose = vi.fn()) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter([
+    { path: '/', element: <RecoverVaultWizard open orgId="org-A" minShares={2} maxShares={5} onClose={onClose} /> },
+  ]);
   return {
     onClose,
     ...render(
       <QueryClientProvider client={qc}>
-        <RecoverVaultWizard open orgId="org-A" minShares={2} maxShares={5} onClose={onClose} />
+        <RouterProvider router={router} />
       </QueryClientProvider>,
     ),
   };
