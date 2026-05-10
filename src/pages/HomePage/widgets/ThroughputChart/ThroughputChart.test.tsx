@@ -39,6 +39,21 @@ describe('ThroughputChart', () => {
     await waitFor(() => expect(screen.getByText('No traffic in this window.')).toBeInTheDocument());
   });
 
+  it('shows empty state when all zero-filled buckets have zero counts', async () => {
+    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: {
+        buckets: [
+          { bucketStart: '2026-04-09T00:00:00.000Z', successCount: 0, errorCount: 0 },
+          { bucketStart: '2026-04-10T00:00:00.000Z', successCount: 0, errorCount: 0 },
+          { bucketStart: '2026-04-11T00:00:00.000Z', successCount: 0, errorCount: 0 },
+        ],
+        bucketSizeSeconds: 86400,
+      },
+    });
+    renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_30D} />);
+    await waitFor(() => expect(screen.getByText('No traffic in this window.')).toBeInTheDocument());
+  });
+
   it('renders the title', async () => {
     (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { buckets: [], bucketSizeSeconds: 3600 } });
     renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_24H} />);

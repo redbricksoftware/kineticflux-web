@@ -22,15 +22,18 @@ function formatBucketLabel(iso: string, range: TimeRangeENUM): string {
  */
 export function ThroughputChart({ orgId, range }: Props) {
   const { data, isLoading, isError, refetch } = useDashboardThroughput(orgId, range);
+  // Buckets are zero-filled server-side, so length > 0 even with no traffic.
+  // Detect "no traffic" by checking that every bucket is empty.
+  const hasTraffic = !!data && data.buckets.some((b) => b.successCount > 0 || b.errorCount > 0);
 
   return (
     <WidgetCard title="Event throughput">
       <div className="h-48">
         {isLoading && <Skeleton className="h-full w-full" />}
         {isError && <ErrorBanner onRetry={() => void refetch()} message="Couldn't load throughput." />}
-        {!isLoading && !isError && data && data.buckets.length === 0 && <EmptyMessage>No traffic in this window.</EmptyMessage>}
-        {!isLoading && !isError && data && data.buckets.length > 0 && (
-          <ResponsiveContainer width="100%" height="100%">
+        {!isLoading && !isError && data && !hasTraffic && <EmptyMessage>No traffic in this window.</EmptyMessage>}
+        {!isLoading && !isError && data && hasTraffic && (
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
             <AreaChart data={data.buckets.map((b: ThroughputBucketDTO) => ({ ...b, label: formatBucketLabel(b.bucketStart, range) }))}>
               <defs>
                 <linearGradient id="ok" x1="0" y1="0" x2="0" y2="1">

@@ -37,7 +37,7 @@ export function ConnectorHealthDonut({ orgId, range }: Props) {
         {isError && <ErrorBanner onRetry={() => void refetch()} message="Couldn't load connector health." />}
         {!isLoading && !isError && data && data.total === 0 && <EmptyMessage>No connectors configured yet.</EmptyMessage>}
         {!isLoading && !isError && data && data.total > 0 && (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
             <PieChart>
               <Pie data={slices} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={2}>
                 {slices.map((s) => (
