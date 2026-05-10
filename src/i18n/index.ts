@@ -9,6 +9,7 @@ import settingsEn from './resources/en/settings.json';
 import adminEn from './resources/en/admin.json';
 import assistEn from './resources/en/assist.json';
 import errorsEn from './resources/en/errors.json';
+import vaultEn from './resources/en/vault.json';
 
 const savedLocale =
   typeof window !== 'undefined' ? localStorage.getItem('kf_locale') : null;
@@ -25,6 +26,7 @@ i18n
         admin: adminEn,
         assist: assistEn,
         errors: errorsEn,
+        vault: vaultEn,
       },
     },
     lng: savedLocale ?? 'en',
