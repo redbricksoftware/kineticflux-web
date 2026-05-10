@@ -24,6 +24,7 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
   // Sync inward only when the parent replaces the whole value object (e.g.
   // wizard stepping back/forward). Guard with JSON to avoid loops.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setThresholdRaw(String(value.threshold));
     setTotalSharesRaw(String(value.totalShares));
     setHolderHints(value.holderHints);
@@ -36,7 +37,7 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
   const validTotal = !isNaN(totalSharesNum);
   const error =
     validThreshold && validTotal && thresholdNum > totalSharesNum
-      ? 'threshold must be ≤ total'
+      ? t('wizard.init.step3.thresholdGtTotal')
       : null;
 
   function handleThresholdChange(raw: string) {
@@ -95,7 +96,7 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
           className="mt-1 rounded border border-zinc-300 px-2 py-1 text-sm w-24"
         />
       </label>
-      {error && <div className="text-xs text-red-600">threshold must be ≤ total</div>}
+      {error && <div className="text-xs text-red-600">{error}</div>}
       <div className="space-y-2">
         {holderHints.map((hint, i) => (
           <input

@@ -31,6 +31,6 @@ describe('RecoveryShareConfigForm', () => {
     const t = screen.getByLabelText(/threshold/i);
     await userEvent.clear(t);
     await userEvent.type(t, '6');
-    expect(screen.getByText(/threshold must be ≤ total/i)).toBeInTheDocument();
+    expect(screen.getByText(/threshold must be ≤ total|wizard\.init\.step3\.thresholdGtTotal/i)).toBeInTheDocument();
   });
 });

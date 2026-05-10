@@ -71,6 +71,7 @@
   "wizard.init.step3.threshold": "Threshold (m): how many shares required to recover",
   "wizard.init.step3.totalShares": "Total shares (n): how many key holders",
   "wizard.init.step3.holderHint": "Holder hint #{{i}} (label only, no PII)",
+  "wizard.init.step3.thresholdGtTotal": "threshold must be ≤ total",
   "wizard.init.step4.title": "Confirm",
   "wizard.init.step4.summary.tokenGenerated": "Token: platform-generated (shown once after submit)",
   "wizard.init.step4.summary.tokenSupplied": "Token: supplied by you",

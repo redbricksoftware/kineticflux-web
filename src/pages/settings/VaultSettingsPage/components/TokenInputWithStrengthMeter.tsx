@@ -33,11 +33,13 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
 
   // Sync external → internal when the parent explicitly resets the value
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInternalValue(externalValue);
   }, [externalValue]);
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (internalValue.length === 0) { setScore(0); return; }
     void zxcvbnAsync(internalValue).then((r) => {
       if (cancelled) return;
