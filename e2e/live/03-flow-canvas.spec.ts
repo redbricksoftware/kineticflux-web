@@ -101,20 +101,18 @@ test.describe('Flow canvas page', () => {
   });
 
   test('Save button transitions Save→Saving→Saved after a node is added', async ({ page }) => {
-    // This test verifies the save flow via keyboard shortcut (Ctrl+S) after
-    // manually marking the canvas dirty via a drag-drop simulation is complex.
-    // Instead we verify the button exists and clicking it on a clean canvas
-    // keeps it in Saved state (no PATCH is sent when not dirty).
+    // Driving the dirty→save→saved transition needs a drag-drop into the
+    // canvas, which is brittle to simulate from Playwright. Instead we
+    // verify the rest state matches the intent: on a clean canvas the
+    // button reads "Saved" AND is disabled, so an accidental keystroke or
+    // double-click can't fire a spurious PATCH.
     const diag = attachDiagnostics(page);
 
     await page.goto(`/flows/${flowId}`);
     const saveBtn = page.locator('[data-testid="save-button"]');
     await expect(saveBtn).toBeVisible({ timeout: 20_000 });
-
-    await saveBtn.click();
-
-    // After clicking on a clean canvas, the button stays at Saved (no spurious PATCH).
-    await expect(saveBtn).toHaveText(/Saved|Save/, { timeout: 5_000 });
+    await expect(saveBtn).toHaveText('Saved', { timeout: 10_000 });
+    await expect(saveBtn).toBeDisabled();
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
