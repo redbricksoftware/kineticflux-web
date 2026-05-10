@@ -1,0 +1,255 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useRotateVault, type RotateVaultResponse } from '@/api/orgVault';
+import { useAlertStore } from '@/stores/alertStore';
+import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
+import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
+
+type Step = 1 | 2 | 3 | 4 | 5 | 6 | 'incomplete';
+
+interface Props {
+  open: boolean;
+  orgId: string;
+  onClose: () => void;
+}
+
+export function RotateVaultWizard({ open, orgId, onClose }: Props) {
+  const { t } = useTranslation('vault');
+  const rotate = useRotateVault(orgId);
+  const [step, setStep] = useState<Step>(1);
+  const [currentToken, setCurrentToken] = useState('');
+  const [newSource, setNewSource] = useState<'generated' | 'supplied'>('generated');
+  const [newToken, setNewToken] = useState('');
+  const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
+  const [response, setResponse] = useState<RotateVaultResponse | null>(null);
+  const [currentError, setCurrentError] = useState(false);
+  const [topError, setTopError] = useState<string | null>(null);
+
+  async function submit() {
+    setCurrentError(false);
+    setTopError(null);
+    setStep(5);
+    try {
+      const r = await rotate.mutateAsync({
+        currentToken,
+        newToken: newSource === 'supplied' ? newToken : undefined,
+      });
+      setResponse(r);
+      if (r.generatedToken) {
+        setStep(6);
+      } else {
+        useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
+        onClose();
+      }
+    } catch (err: unknown) {
+      const e = err as { response?: { status?: number } };
+      const status = e?.response?.status;
+      if (status === 422) {
+        setCurrentError(true);
+        setStep(2);
+      } else if (status === 409) {
+        setTopError(t('wizard.common.errors.rotationInProgress'));
+        setStep(4);
+      } else if (status === 500) {
+        setStep('incomplete');
+      } else {
+        setTopError(t('wizard.common.unexpectedError'));
+        setStep(4);
+      }
+    }
+  }
+
+  function close() {
+    if (step === 5 || step === 6) return;
+    onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('wizard.rotate.title')}</DialogTitle>
+        </DialogHeader>
+
+        {topError && (
+          <div className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+            {topError}
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">{t('wizard.rotate.step1.title')}</h3>
+            <p className="text-sm">{t('wizard.rotate.step1.body')}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded border border-zinc-300 px-3 py-1 text-sm"
+              >
+                {t('wizard.common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
+              >
+                {t('wizard.common.continue')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">{t('wizard.rotate.step2.title')}</h3>
+            <label className="block">
+              <span className="text-sm font-medium">
+                {t('wizard.rotate.step2.tokenLabel')}
+              </span>
+              <input
+                type="password"
+                value={currentToken}
+                onChange={(e) => setCurrentToken(e.target.value)}
+                aria-label={t('wizard.rotate.step2.tokenLabel')}
+                className="mt-1 w-full rounded border border-zinc-300 px-3 py-2 font-mono text-sm"
+              />
+            </label>
+            {currentError && (
+              <div className="text-xs text-red-600">
+                {t('wizard.common.errors.canaryMismatch')}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="rounded border border-zinc-300 px-3 py-1 text-sm"
+              >
+                {t('wizard.common.back')}
+              </button>
+              <button
+                type="button"
+                disabled={currentToken.length === 0}
+                onClick={() => setStep(3)}
+                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
+              >
+                {t('wizard.common.continue')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">{t('wizard.rotate.step3.title')}</h3>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                checked={newSource === 'generated'}
+                onChange={() => setNewSource('generated')}
+              />
+              {t('wizard.rotate.step3.useGenerated')}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                checked={newSource === 'supplied'}
+                onChange={() => setNewSource('supplied')}
+              />
+              {t('wizard.rotate.step3.useSupplied')}
+            </label>
+            {newSource === 'supplied' && (
+              <TokenInputWithStrengthMeter
+                value={newToken}
+                onChange={(v, val) => {
+                  setNewToken(v);
+                  setNewValidity(val);
+                }}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="rounded border border-zinc-300 px-3 py-1 text-sm"
+              >
+                {t('wizard.common.back')}
+              </button>
+              <button
+                type="button"
+                disabled={newSource === 'supplied' && !newValidity.valid}
+                onClick={() => setStep(4)}
+                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
+              >
+                {t('wizard.common.continue')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold">{t('wizard.rotate.step4.title')}</h3>
+            <p className="text-sm">{t('wizard.rotate.step4.warning')}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="rounded border border-zinc-300 px-3 py-1 text-sm"
+              >
+                {t('wizard.common.back')}
+              </button>
+              <button
+                type="button"
+                onClick={submit}
+                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
+              >
+                {t('wizard.rotate.cta.rotate')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-3 py-6 text-center">
+            <div className="text-sm">{t('wizard.rotate.step5.body')}</div>
+            <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
+          </div>
+        )}
+
+        {step === 6 && response?.generatedToken && (
+          <OneTimeSecretsDisplay
+            token={response.generatedToken}
+            shares={[]}
+            threshold={0}
+            totalShares={0}
+            holderHints={[]}
+            onDone={() => {
+              useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
+              onClose();
+            }}
+          />
+        )}
+
+        {step === 'incomplete' && (
+          <div className="space-y-3">
+            <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
+              {t('wizard.rotate.terminal.incomplete')}
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
+              >
+                {t('wizard.common.done')}
+              </button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
