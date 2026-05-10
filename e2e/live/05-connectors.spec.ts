@@ -31,7 +31,7 @@ test.describe('Connectors page', () => {
     await page.goto(`/organizations/${orgId}/settings/connectors`);
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
 
-    await expect(page.getByRole('button', { name: /add connector/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: /add connector/i }).first()).toBeVisible({ timeout: 10_000 });
   });
 
   test('opening Add Connector dialog shows vendor catalog', async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe('Connectors page', () => {
     await page.goto(`/organizations/${orgId}/settings/connectors`);
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole('button', { name: /add connector/i }).click();
+    await page.getByRole('button', { name: /add connector/i }).first().click();
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 5_000 });

@@ -10,7 +10,21 @@
     <title>Kinetic Flux</title>
   </head>
   <body>
-    <div id="root"></div>
+    <style>
+      .kf-boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Inter', system-ui, sans-serif;
+        font-size: 14px;
+        color: #6b7280;
+      }
+    </style>
+    <div id="root">
+      <div class="kf-boot-splash" aria-live="polite">Loading…</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

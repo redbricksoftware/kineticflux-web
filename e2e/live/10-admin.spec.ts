@@ -25,8 +25,8 @@ test.describe('Admin pages (SUPER_ADMIN)', () => {
     await page.goto('/admin/users');
     await expect(page).not.toHaveURL(/\/login/);
 
-    await expect(page.getByRole('heading', { name: /users/i })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/loading/i)).not.toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /users/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/loading/i).first()).not.toBeVisible({ timeout: 10_000 });
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
@@ -88,8 +88,8 @@ test.describe('Admin pages (SUPER_ADMIN)', () => {
     await page.goto('/admin/organizations');
     await expect(page).not.toHaveURL(/\/login/);
 
-    await expect(page.getByRole('heading', { name: /organizations/i })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/loading/i)).not.toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /organizations/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/loading/i).first()).not.toBeVisible({ timeout: 10_000 });
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
@@ -137,7 +137,7 @@ test.describe('Admin pages (SUPER_ADMIN)', () => {
     await page.goto('/admin/templates');
     await expect(page).not.toHaveURL(/\/login/);
 
-    await expect(page.getByRole('heading', { name: /templates/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /templates/i })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/loading templates/i)).not.toBeVisible({ timeout: 15_000 });
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);

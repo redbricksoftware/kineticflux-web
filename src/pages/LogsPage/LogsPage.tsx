@@ -280,6 +280,7 @@ export function LogsPage() {
           <Search size={12} />
           <input
             type="search"
+            aria-label="Search runs"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search…"

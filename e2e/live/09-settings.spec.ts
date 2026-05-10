@@ -18,7 +18,7 @@ test.describe('Settings pages', () => {
     await page.goto('/settings/profile');
     await expect(page).not.toHaveURL(/\/login/);
 
-    await expect(page.getByRole('heading', { name: /profile/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /profile/i })).toBeVisible({ timeout: 10_000 });
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
@@ -63,7 +63,7 @@ test.describe('Settings pages', () => {
     await page.goto(`/organizations/${orgId}/settings/assist`);
     await expect(page.getByText('Loading...')).not.toBeVisible({ timeout: 10_000 });
 
-    await expect(page.getByRole('heading', { name: /assist/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /assist/i })).toBeVisible({ timeout: 10_000 });
   });
 
   test('/organizations/:orgId/settings/usage renders without errors', async ({ page }) => {
