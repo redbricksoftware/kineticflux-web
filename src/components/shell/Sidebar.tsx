@@ -19,6 +19,7 @@ import {
   Plus,
   Plug,
   Coins,
+  Lock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -82,6 +83,9 @@ export function Sidebar() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const canConfigureAssist = has(primaryOrgId, PermissionENUM.ASSIST_ORG_CONFIGURE);
+  const canSeeVault =
+    has(primaryOrgId, PermissionENUM.MANAGE_ORG_VAULT) ||
+    has(primaryOrgId, PermissionENUM.VIEW_ORG_VAULT_STATUS);
 
   const navigate = useNavigate();
 
@@ -223,6 +227,13 @@ export function Sidebar() {
                 to={`/organizations/${primaryOrgId}/settings/connectors`}
                 icon={Plug}
                 label="Connectors"
+              />
+            )}
+            {primaryOrgId && canSeeVault && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/vault`}
+                icon={Lock}
+                label="Vault"
               />
             )}
             {primaryOrgId && (

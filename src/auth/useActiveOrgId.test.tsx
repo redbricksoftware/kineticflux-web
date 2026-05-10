@@ -66,6 +66,17 @@ describe('useActiveOrgId', () => {
     expect(result.current).toBe(PRIMARY_ORG);
   });
 
+  it.each(['/logs', '/schedules', '/secrets'])(
+    'falls back to primary membership on %s',
+    (path) => {
+      setUserWithPrimaryOrg();
+      const { result } = renderHook(() => useActiveOrgId(), {
+        wrapper: wrapAt(path),
+      });
+      expect(result.current).toBe(PRIMARY_ORG);
+    },
+  );
+
   it('returns null on platform-level admin routes (no org context)', () => {
     setUserWithPrimaryOrg();
     const { result } = renderHook(() => useActiveOrgId(), {

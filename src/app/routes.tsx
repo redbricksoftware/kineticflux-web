@@ -80,14 +80,16 @@ export const router = createBrowserRouter(
             </RequirePermission>
           }
         />
-        <Route
-          path="/secrets"
-          element={
-            <RequirePermission permissions={[PermissionENUM.SECRET_MANAGE]}>
-              <SecretsPage />
-            </RequirePermission>
-          }
-        />
+        <Route element={<SettingsLayout />}>
+          <Route
+            path="/secrets"
+            element={
+              <RequirePermission permissions={[PermissionENUM.SECRET_MANAGE]}>
+                <SecretsPage />
+              </RequirePermission>
+            }
+          />
+        </Route>
         <Route path="/settings" element={<SettingsLayout />}>
           <Route path="profile" element={<ProfilePage />} />
         </Route>

@@ -4,7 +4,7 @@ import { useAuthStore } from './authStore';
 // Routes that show org-scoped data but don't yet carry :orgId in the URL.
 // When these get folded under /organizations/:orgId/... (per CLAUDE.md), this
 // list goes away and the :orgId param resolution covers them.
-const ORG_SCOPED_PATH_PREFIXES = ['/flows', '/home', '/logs', '/schedules'];
+const ORG_SCOPED_PATH_PREFIXES = ['/flows', '/home', '/logs', '/schedules', '/secrets'];
 
 function pathIsOrgScoped(pathname: string): boolean {
   return ORG_SCOPED_PATH_PREFIXES.some(

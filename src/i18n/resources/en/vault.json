@@ -7,13 +7,9 @@
   "status.active": "ACTIVE",
   "status.locked": "LOCKED",
   "status.rotationInterrupted": "ROTATION INTERRUPTED",
-  "status.migrationPill": "MIGRATION",
 
   "metadata.kekVersion": "KEK version",
   "metadata.kekVersion.none": "—",
-  "metadata.recoveryShares": "Recovery shares",
-  "metadata.recoveryShares.none": "none configured",
-  "metadata.recoveryShares.threshold": "{{threshold}}-of-{{total}}",
   "metadata.migration": "Migration",
   "metadata.migration.complete": "complete",
   "metadata.migration.pending": "{{count}} legacy secret(s) pending",
@@ -29,9 +25,6 @@
   "card.cta.lock": "Lock now",
   "card.cta.migrate": "Migrate",
   "card.cta.resume": "Resume rotation",
-  "card.cta.disabled.lockedTooltip": "Verify the token first",
-  "card.cta.disabled.rotationInProgressTooltip": "Resume the in-progress rotation first",
-
   "card.disclosure.lostToken": "Lost your token? Recover with shares",
   "card.disclosure.lostToken.body": "Recovery rotates your token immediately. The previous shares are invalidated. Use only when T_org is lost — for routine rotation use Rotate instead.",
   "card.disclosure.lostToken.cta": "Recover with shares",

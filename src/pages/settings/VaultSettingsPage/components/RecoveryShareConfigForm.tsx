@@ -78,7 +78,7 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
-          aria-label="threshold"
+          aria-label={t('wizard.init.step3.threshold')}
           value={thresholdRaw}
           onChange={(e) => handleThresholdChange(e.target.value)}
           className="mt-1 rounded border border-zinc-300 px-2 py-1 text-sm w-24"
@@ -90,7 +90,7 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
-          aria-label="total shares"
+          aria-label={t('wizard.init.step3.totalShares')}
           value={totalSharesRaw}
           onChange={(e) => handleTotalChange(e.target.value)}
           className="mt-1 rounded border border-zinc-300 px-2 py-1 text-sm w-24"
