@@ -12,7 +12,9 @@ import {
   ConnectionLineType,
   type Connection,
   type Edge,
+  type EdgeChange,
   type Node,
+  type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -24,7 +26,6 @@ import { useTemplateDetailQuery } from './api/useTemplateDetailQuery';
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
 import { TestRunPanel } from './TestRunPanel';
-import { useTemplateDirtyState, type TemplateEditableState } from './hooks/useTemplateDirtyState';
 import { useUnloadGuard } from './hooks/useUnloadGuard';
 import { nodeTypes, defaultEdgeOptions } from './canvasConfig';
 
@@ -55,6 +56,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
   const [lockVersion, setLockVersion] = useState(1);
   const [saveOpen, setSaveOpen] = useState(false);
   const [testRunOpen, setTestRunOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     if (!template) return;
@@ -72,24 +74,27 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     });
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLockVersion(template.lockVersion);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDirty(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template]);
 
-  const loaded: TemplateEditableState = template
-    ? {
-        name: template.name,
-        description: template.description,
-        icon: template.icon,
-        gradient: template.gradient,
-        categoryIds: (template.categories ?? []).map((c) => c.categoryId),
-        nodes: (template.nodes ?? []) as Node[],
-        edges: (template.edges ?? []) as Edge[],
-      }
-    : { ...EMPTY_METADATA, nodes: [], edges: [] };
-
-  const current: TemplateEditableState = { ...meta, nodes, edges };
-  const dirty = useTemplateDirtyState(loaded, current);
   useUnloadGuard(dirty);
+
+  // Mirror FlowsCanvasPage: ignore xyflow's selection/dimension churn so that
+  // simply clicking a node doesn't mark the template dirty.
+  const onNodesChange = (changes: NodeChange<Node>[]) => {
+    onNodesChangeRaw(changes);
+    if (changes.some((c) => c.type !== 'select' && c.type !== 'dimensions')) {
+      setDirty(true);
+    }
+  };
+  const onEdgesChange = (changes: EdgeChange<Edge>[]) => {
+    onEdgesChangeRaw(changes);
+    if (changes.some((c) => c.type !== 'select')) {
+      setDirty(true);
+    }
+  };
 
   // Derive orgs where the user has FLOW_EXECUTE — used by TestRunPanel.
   // Names come from /organizations (JWT only carries IDs); fall back to the
@@ -109,6 +114,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
 
   const onConnect = (params: Connection) => {
     setEdges((eds) => addEdge(params, eds));
+    setDirty(true);
   };
 
   if (isPending || !template) {
@@ -145,8 +151,8 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
             edges={edges}
             defaultEdgeOptions={defaultEdgeOptions}
             connectionLineType={ConnectionLineType.Bezier}
-            onNodesChange={onNodesChangeRaw}
-            onEdgesChange={onEdgesChangeRaw}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             fitView
           >
@@ -173,6 +179,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         lockVersion={lockVersion}
         onSaved={(newLockVersion) => {
           setLockVersion(newLockVersion);
+          setDirty(false);
           void refetch();
         }}
       />
