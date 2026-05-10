@@ -30,7 +30,7 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
   // Determine the option list shown right now.
   const options = useMemo<string[]>(() => {
     if (loadOpts.data?.options) return loadOpts.data.options.map((o) => o.value);
-    if (def.dependsOn?.length && def.optionsByDep) {
+    if (def.dependsOn?.length && def.optionsByDep && def.dependsOn[0] !== undefined) {
       const depKey = def.dependsOn[0];
       const depVal = nodeData[depKey];
       if (typeof depVal === 'string' && def.optionsByDep[depVal]) {
@@ -43,7 +43,7 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
   // If the current value isn't in the options list, reset to the first option.
   useEffect(() => {
     if (options.length > 0 && !options.includes(value)) {
-      onChange(options[0]);
+      onChange(options[0]!);
     }
   }, [options, value, onChange]);
 

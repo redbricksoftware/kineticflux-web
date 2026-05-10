@@ -67,12 +67,14 @@ export function useAssistStream(orgId: string, flowId: string) {
           blocks: [],
           inputTokens: null,
           outputTokens: null,
+          cacheCreationTokens: null,
+          cacheReadTokens: null,
           costUsd: null,
           modelId: null,
           createdAt: new Date().toISOString(),
         };
-        appendMessage(inflight);
-        return inflight;
+        appendMessage(inflight!);
+        return inflight!
       };
 
       // Re-read the token on each (re)connect attempt so a refreshed token is
@@ -258,6 +260,8 @@ export function useAssistStream(orgId: string, flowId: string) {
         blocks: [{ kind: 'text', text }],
         inputTokens: null,
         outputTokens: null,
+        cacheCreationTokens: null,
+        cacheReadTokens: null,
         costUsd: null,
         modelId: null,
         createdAt: new Date().toISOString(),

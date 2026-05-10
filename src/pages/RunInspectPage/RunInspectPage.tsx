@@ -21,7 +21,7 @@ interface ErrorStateProps {
   statusCode?: number;
 }
 
-function ErrorState({ orgId, statusCode }: ErrorStateProps) {
+function ErrorState({ orgId: _orgId, statusCode }: ErrorStateProps) {
   if (statusCode === 403) {
     return (
       <div className="flex h-full items-center justify-center">

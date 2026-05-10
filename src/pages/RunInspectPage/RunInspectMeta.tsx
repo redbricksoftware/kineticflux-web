@@ -6,8 +6,9 @@ const TRIGGER_LABELS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.API]:          'API',
   [RunTriggerENUM.SCHEDULE]:     'Schedule',
   [RunTriggerENUM.MANUAL_UI]:    'Manual',
-  [RunTriggerENUM.MANUAL_RERUN]: 'Rerun',
-  [RunTriggerENUM.MCP]:          'MCP',
+  [RunTriggerENUM.MANUAL_RERUN]:  'Rerun',
+  [RunTriggerENUM.MCP]:           'MCP',
+  [RunTriggerENUM.TEMPLATE_TEST]: 'Template test',
 };
 
 function formatTime(date: Date | string | null | undefined): string {

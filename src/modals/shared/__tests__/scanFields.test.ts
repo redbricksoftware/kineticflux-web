@@ -40,6 +40,6 @@ describe('scanFields', () => {
     const rows = scanFields({
       nodes: [{ id: 'n1', data: { node: { display_name: 'C', template: { f: { value: long } } } } }],
     } as Parameters<typeof scanFields>[0]);
-    expect(rows[0].currentValue).toBe('x'.repeat(80) + '…');
+    expect(rows[0]!.currentValue).toBe('x'.repeat(80) + '…');
   });
 });

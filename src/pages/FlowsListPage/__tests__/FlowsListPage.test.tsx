@@ -115,6 +115,7 @@ const makeRow = (overrides: Partial<FlowRowDTO> = {}): FlowRowDTO => ({
   createdAt: null,
   updatedAt: null,
   componentIds: [],
+  flowFailureContact: null,
   ...overrides,
 });
 

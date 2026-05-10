@@ -14,8 +14,8 @@ import type { RunEventsState } from '../runs/useRunEvents';
 // ── xyflow hook mocks ─────────────────────────────────────────────────────────
 // useEdges / useNodes are mocked so tests can inject seeded graph state without
 // needing a full ReactFlow canvas mount (which doesn't run layout in jsdom).
-const mockEdges = vi.fn<[], Edge[]>(() => []);
-const mockNodes = vi.fn<[], Node[]>(() => []);
+const mockEdges = vi.fn<() => Edge[]>(() => []);
+const mockNodes = vi.fn<() => Node[]>(() => []);
 
 vi.mock('@xyflow/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@xyflow/react')>();

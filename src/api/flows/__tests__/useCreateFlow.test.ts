@@ -25,6 +25,8 @@ const mockFlow: Flow = {
   lockedByUserId: null,
   lockedByUser: null,
   lockedAt: null,
+  isEphemeralTestRun: false,
+  flowFailureContact: null,
 };
 
 vi.mock('@/api/client', () => ({

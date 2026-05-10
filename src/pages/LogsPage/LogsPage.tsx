@@ -100,8 +100,9 @@ const TRIGGER_STYLES: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.API]:          'bg-blue-100   text-blue-700   dark:bg-blue-900/40   dark:text-blue-300',
   [RunTriggerENUM.SCHEDULE]:     'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
   [RunTriggerENUM.MANUAL_UI]:    'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
-  [RunTriggerENUM.MANUAL_RERUN]: 'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
-  [RunTriggerENUM.MCP]:          'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  [RunTriggerENUM.MANUAL_RERUN]:   'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
+  [RunTriggerENUM.MCP]:            'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+  [RunTriggerENUM.TEMPLATE_TEST]:  'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
 };
 
 const TRIGGER_LABELS: Record<RunTriggerENUM, string> = {
@@ -109,8 +110,9 @@ const TRIGGER_LABELS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.API]:          'API',
   [RunTriggerENUM.SCHEDULE]:     'Schedule',
   [RunTriggerENUM.MANUAL_UI]:    'Manual',
-  [RunTriggerENUM.MANUAL_RERUN]: 'Rerun',
-  [RunTriggerENUM.MCP]:          'MCP',
+  [RunTriggerENUM.MANUAL_RERUN]:  'Rerun',
+  [RunTriggerENUM.MCP]:           'MCP',
+  [RunTriggerENUM.TEMPLATE_TEST]: 'Template test',
 };
 
 function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {

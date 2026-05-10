@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { FlowNode, FlowEdge } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { BlankedFieldDTO } from '@kineticflux/shared-dto/dist/templates/template.entity';
 import {
   Dialog,
   DialogContent,
@@ -90,10 +92,10 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
         gradient: meta.gradient ?? undefined,
         categoryIds: meta.categoryIds,
         graph: {
-          nodes: props.currentGraph.nodes as Parameters<typeof scanFields>[0]['nodes'],
-          edges: props.currentGraph.edges as never,
+          nodes: props.currentGraph.nodes as FlowNode[],
+          edges: props.currentGraph.edges as FlowEdge[],
         },
-        blankedFields,
+        blankedFields: blankedFields as BlankedFieldDTO[],
         lockVersion: props.lockVersion,
       },
       {

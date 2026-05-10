@@ -42,10 +42,7 @@ if (typeof window !== 'undefined') {
 // which is sufficient because jsdom layout measurements return 0 anyway.
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class ResizeObserver {
-    private callback: ResizeObserverCallback;
-    constructor(callback: ResizeObserverCallback) {
-      this.callback = callback;
-    }
+    constructor(_callback: ResizeObserverCallback) {}
     observe(_target: Element) {
       // No-op: jsdom has no layout engine, so measurements are always 0.
       // The component still renders without crashing.

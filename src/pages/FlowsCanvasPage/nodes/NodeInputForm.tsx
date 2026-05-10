@@ -1,5 +1,4 @@
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 

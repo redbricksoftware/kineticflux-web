@@ -20,7 +20,7 @@ export function buildTokenSvcConfig(opts: {
       mode: 'header',
       getHeaders: async () => {
         const token = useAuthStore.getState().accessToken;
-        return token ? { Authorization: `Bearer ${token}` } : {};
+        return token ? { Authorization: `Bearer ${token}` } : ({} as Record<string, string>);
       },
     },
     onError: opts.onError,

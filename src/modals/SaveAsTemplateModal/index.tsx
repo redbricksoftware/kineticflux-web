@@ -177,6 +177,7 @@ function SaveAsTemplateModalInner({ open, onClose, flow }: SaveAsTemplateModalPr
           gradient: dto.gradient,
           blankedFields: dto.blankedFields,
           categoryIds: dto.categoryIds,
+          lockVersion: 0,
         },
       });
       pushAlert({ variant: 'success', title: `Template "${dto.name}" updated` });

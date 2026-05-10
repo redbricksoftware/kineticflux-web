@@ -21,7 +21,7 @@ describe('ExpandedStripPanel', () => {
     expect(promptCheckbox).not.toBeChecked();
     fireEvent.click(promptCheckbox);
     expect(onChange).toHaveBeenCalledWith(expect.any(Set));
-    const newSet: Set<string> = onChange.mock.calls[0][0];
+    const newSet: Set<string> = onChange.mock.calls[0]![0];
     expect(newSet.has('n1::prompt')).toBe(true);
   });
 
@@ -29,7 +29,7 @@ describe('ExpandedStripPanel', () => {
     const onChange = vi.fn();
     render(<ExpandedStripPanel rows={rows} blankedSet={new Set()} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: /Blank all/i }));
-    const newSet: Set<string> = onChange.mock.calls[0][0];
+    const newSet: Set<string> = onChange.mock.calls[0]![0];
     expect(newSet.has('n1::prompt')).toBe(true);
     expect(newSet.has('n2::note')).toBe(true);
     expect(newSet.has('n1::apiKey')).toBe(false);
@@ -39,7 +39,7 @@ describe('ExpandedStripPanel', () => {
     const onChange = vi.fn();
     render(<ExpandedStripPanel rows={rows} blankedSet={new Set(['n1::prompt', 'n2::note'])} onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: /Keep all/i }));
-    const newSet: Set<string> = onChange.mock.calls[0][0];
+    const newSet: Set<string> = onChange.mock.calls[0]![0];
     expect(newSet.size).toBe(0);
   });
 });

@@ -156,9 +156,9 @@ export function CostEstimateModal({ orgId, flowId, flowData, onClose }: CostEsti
                 })}
               </ul>
 
-              {data.warnings.length > 0 && (
+              {(data?.warnings.length ?? 0) > 0 && (
                 <div className="mt-3 rounded border border-border bg-muted p-2 text-xs text-muted-foreground">
-                  {data.warnings.map((w, i) => (
+                  {data?.warnings.map((w, i) => (
                     <div key={i}>{w}</div>
                   ))}
                 </div>

@@ -24,6 +24,8 @@ function makeMessage(id: string) {
     blocks: [{ kind: 'text' as const, text: 'hi' }],
     inputTokens: null,
     outputTokens: null,
+    cacheCreationTokens: null,
+    cacheReadTokens: null,
     costUsd: null,
     modelId: null,
     createdAt: '2026-05-04T00:00:00.000Z',

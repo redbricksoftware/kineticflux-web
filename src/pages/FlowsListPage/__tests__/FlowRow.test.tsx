@@ -53,6 +53,7 @@ const activeRow: FlowRowDTO = {
   createdAt: null,
   updatedAt: null,
   componentIds: [],
+  flowFailureContact: null,
 };
 
 const inactiveRow: FlowRowDTO = {

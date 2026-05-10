@@ -18,6 +18,7 @@ const mockFlows: FlowRowDTO[] = [
     createdAt: null,
     updatedAt: null,
     componentIds: [],
+    flowFailureContact: null,
   },
 ];
 

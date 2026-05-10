@@ -100,7 +100,7 @@ export function ReadOnlyComponentNode({
       {/* Output handle */}
       {manifest.outputs.length > 0 && (
         <Handle
-          id={manifest.outputs[0].name}
+          id={manifest.outputs[0]!.name}
           type="source"
           position={Position.Right}
           style={{ opacity: 0.6 }}

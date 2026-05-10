@@ -14,7 +14,7 @@ export function OrgContextPicker({ options, value, onChange }: Props) {
   if (options.length === 1) {
     return (
       <div className="text-sm text-zinc-600">
-        Test run will use org: {options[0].orgName}
+        Test run will use org: {options[0]!.orgName}
       </div>
     );
   }

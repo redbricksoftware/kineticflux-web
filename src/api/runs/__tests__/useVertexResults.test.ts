@@ -45,7 +45,7 @@ describe('useVertexResults', () => {
       '/organizations/org-1/runs/run-1/vertex-results',
     );
     expect(result.current.data).toHaveLength(2);
-    expect(result.current.data?.[0].vertexId).toBe('v1');
+    expect(result.current.data?.[0]!.vertexId).toBe('v1');
   });
 
   it('is disabled when orgId is empty', () => {
