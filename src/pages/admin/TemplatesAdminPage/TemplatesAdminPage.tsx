@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { Pencil } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -242,12 +244,20 @@ export function TemplatesAdminPage() {
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-1.5">
+                      <Link
+                        to={`/admin/templates/${row.templateId}/edit`}
+                        className="inline-flex items-center justify-center rounded-md border border-input bg-background p-1.5 text-zinc-700 transition-colors hover:text-emerald-600"
+                        aria-label="Edit template canvas"
+                        title="Edit canvas"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Link>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => setEditing(row)}
                       >
-                        Edit
+                        Edit meta
                       </Button>
                       <Button
                         size="sm"

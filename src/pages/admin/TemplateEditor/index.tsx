@@ -58,8 +58,11 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
 
   useEffect(() => {
     if (!template) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNodes((template.nodes ?? []) as Node[]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEdges((template.edges ?? []) as Edge[]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMeta({
       name: template.name,
       description: template.description,
@@ -67,6 +70,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       gradient: template.gradient,
       categoryIds: (template.categories ?? []).map((c) => c.categoryId),
     });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLockVersion(template.lockVersion);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template]);
