@@ -27,7 +27,11 @@ export function LoginPage() {
     setServerError(null);
     try {
       await login(values);
-      const redirect = params.get('redirect') ?? '/';
+      const raw = params.get('redirect') ?? '/';
+      // Open-redirect guard: only allow same-origin relative paths. Reject
+      // protocol-relative ("//evil.com"), absolute URLs, and anything that
+      // doesn't start with a single forward slash.
+      const redirect = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
       navigate(redirect, { replace: true });
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number } })?.response?.status;

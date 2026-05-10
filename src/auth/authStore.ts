@@ -3,6 +3,13 @@ import axios from 'axios';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { decodeAccessToken } from './jwt';
 
+// SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
+// rather than localStorage to avoid persistent XSS exfiltration. It IS still
+// readable by any script running on the page, so XSS would compromise it.
+// Mitigations layered on top: short access-token TTL on the backend, httpOnly
+// kf_refresh cookie path-scoped to /auth, and CSP at the edge (deploy
+// concern). Do not move accessToken to localStorage/sessionStorage.
+
 export interface AuthUser {
   userId: string;
   emailOrUserName: string;
