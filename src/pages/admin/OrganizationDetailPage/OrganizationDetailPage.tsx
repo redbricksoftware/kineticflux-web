@@ -3,11 +3,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { SettingsTab } from './SettingsTab';
 import { MembersTab } from './MembersTab';
+import { VaultAdminTab } from './VaultAdminTab';
 
-type TabValue = 'settings' | 'members';
+type TabValue = 'settings' | 'members' | 'vault';
 
 function isTabValue(s: string | null): s is TabValue {
-  return s === 'settings' || s === 'members';
+  return s === 'settings' || s === 'members' || s === 'vault';
 }
 
 export function OrganizationDetailPage() {
@@ -68,12 +69,16 @@ export function OrganizationDetailPage() {
         <TabsList>
           <TabsTrigger value="settings">Settings</TabsTrigger>
           <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="vault">Vault</TabsTrigger>
         </TabsList>
         <TabsContent value="settings">
           <SettingsTab orgId={orgId} />
         </TabsContent>
         <TabsContent value="members">
           <MembersTab orgId={orgId} />
+        </TabsContent>
+        <TabsContent value="vault">
+          <VaultAdminTab />
         </TabsContent>
       </Tabs>
     </div>

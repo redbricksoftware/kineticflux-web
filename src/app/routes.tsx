@@ -24,6 +24,7 @@ import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
 import { OrganizationDetailPage } from '@/pages/admin/OrganizationDetailPage/OrganizationDetailPage';
+import { VaultAdminTab } from '@/pages/admin/OrganizationDetailPage/VaultAdminTab';
 import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/ComponentAIMetadataPage';
 import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAdminPage';
 import TemplateEditorPage from '@/pages/admin/TemplateEditor';
@@ -135,6 +136,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/users/:userId" element={<UserDetailPage />} />
           <Route path="/admin/organizations" element={<OrganizationsPage />} />
           <Route path="/admin/organizations/:orgId" element={<OrganizationDetailPage />} />
+          <Route path="/admin/organizations/:orgId/vault" element={<VaultAdminTab />} />
           <Route path="/admin/component-ai-metadata" element={<ComponentAIMetadataPage />} />
           <Route path="/admin/templates" element={<TemplatesAdminPage />} />
           <Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} />
