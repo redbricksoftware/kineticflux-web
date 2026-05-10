@@ -19,6 +19,7 @@ import '@xyflow/react/dist/style.css';
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 
 import { useAuthStore } from '@/auth/authStore';
+import { useListOrgs } from '@/api/organizations/useListOrgs';
 import { useTemplateDetailQuery } from './api/useTemplateDetailQuery';
 import { TemplateEditorToolbar } from './TemplateEditorToolbar';
 import { SaveTemplateModal } from './SaveTemplateModal';
@@ -90,7 +91,11 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
   const dirty = useTemplateDirtyState(loaded, current);
   useUnloadGuard(dirty);
 
-  // Derive orgs where the user has FLOW_EXECUTE — used by TestRunPanel
+  // Derive orgs where the user has FLOW_EXECUTE — used by TestRunPanel.
+  // Names come from /organizations (JWT only carries IDs); fall back to the
+  // ID until the list resolves so the picker still renders something.
+  const orgsList = useListOrgs({ pageSize: 100 });
+  const orgNameById = new Map((orgsList.data?.items ?? []).map((o) => [o.organizationId, o.name]));
   const runFlowOrgs = userPermissions
     .filter(
       (e) =>
@@ -99,7 +104,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     )
     .map((e) => ({
       orgId: e.organizationId as string,
-      orgName: e.organizationId as string,
+      orgName: orgNameById.get(e.organizationId as string) ?? (e.organizationId as string),
     }));
 
   const onConnect = (params: Connection) => {
