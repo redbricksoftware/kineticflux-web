@@ -18,6 +18,7 @@ import {
   User,
   Plus,
   Plug,
+  Coins,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -188,6 +189,7 @@ export function Sidebar() {
               <NavItem to="/admin/component-ai-metadata" icon={Bot} label="Component AI" />
               <NavItem to="/admin/templates" icon={LayoutTemplate} label="Templates" />
               <NavItem to="/admin/assist-config" icon={Sparkles} label="Assist Config" />
+              <NavItem to="/admin/token-svc" icon={Coins} label="Token-svc admin" />
             </div>
           )}
         </>
@@ -221,6 +223,13 @@ export function Sidebar() {
                 to={`/organizations/${primaryOrgId}/settings/connectors`}
                 icon={Plug}
                 label="Connectors"
+              />
+            )}
+            {primaryOrgId && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/usage`}
+                icon={Coins}
+                label="Token usage"
               />
             )}
           </div>

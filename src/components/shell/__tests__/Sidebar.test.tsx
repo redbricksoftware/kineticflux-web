@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -10,14 +10,28 @@ vi.mock('react-router', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
+// Mutable state read by the hoisted vi.mock factory below.
+// Tests reset / reconfigure via `setAuth(...)`.
+const mockState: {
+  permissions: PermissionENUM[];
+  isPlatformAdmin: boolean;
+} = { permissions: [PermissionENUM.FLOW_EDIT], isPlatformAdmin: false };
+
+function setAuth(next: Partial<typeof mockState>) {
+  Object.assign(mockState, next);
+}
+
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: <T,>(sel: (s: {
     userPermissions: { organizationId: string | null; permissions: PermissionENUM[] }[];
     hasPermission: (orgId: string | null, p: PermissionENUM) => boolean;
   }) => T) =>
     sel({
-      userPermissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.FLOW_EDIT] }],
-      hasPermission: (_orgId, p) => p === PermissionENUM.FLOW_EDIT,
+      userPermissions: [{ organizationId: 'org-1', permissions: mockState.permissions }],
+      hasPermission: (orgId, p) => {
+        if (orgId === null) return mockState.isPlatformAdmin && p === PermissionENUM.PLATFORM_ADMIN;
+        return mockState.permissions.includes(p);
+      },
     }),
 }));
 
@@ -26,6 +40,11 @@ vi.mock('@/api/flows/useListFlows', () => ({
 }));
 
 describe('Sidebar', () => {
+  beforeEach(() => {
+    setAuth({ permissions: [PermissionENUM.FLOW_EDIT], isPlatformAdmin: false });
+    mockNavigate.mockReset();
+  });
+
   it('navigates to /flows?new=1 when New Flow is clicked', () => {
     render(
       <MemoryRouter>
@@ -34,5 +53,39 @@ describe('Sidebar', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /new flow/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/flows?new=1');
+  });
+
+  it('shows the org "Token usage" link when user is an org member', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /settings/i }));
+    const link = screen.getByRole('link', { name: /token usage/i });
+    expect(link.getAttribute('href')).toBe('/organizations/org-1/settings/usage');
+  });
+
+  it('shows the "Token-svc admin" link only to platform admins', () => {
+    setAuth({ isPlatformAdmin: true });
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^admin$/i }));
+    const link = screen.getByRole('link', { name: /token-svc admin/i });
+    expect(link.getAttribute('href')).toBe('/admin/token-svc');
+  });
+
+  it('hides the "Token-svc admin" link from non-admins', () => {
+    // Default beforeEach state has isPlatformAdmin=false.
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+    // Admin section is gated by isAdmin — the link must not render.
+    expect(screen.queryByRole('link', { name: /token-svc admin/i })).toBeNull();
   });
 });
