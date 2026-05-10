@@ -27,7 +27,7 @@ export function RunStatusStrip({ status, events, orgId, runId }: Props) {
       </div>
       {terminal && orgId && runId && (
         <a
-          href={`/organizations/${encodeURIComponent(orgId)}/runs/${encodeURIComponent(runId)}`}
+          href={`/organizations/${encodeURIComponent(orgId)}/runs/${encodeURIComponent(runId)}/inspect`}
           className="mt-1 block text-emerald-700 underline"
         >
           View full logs →
