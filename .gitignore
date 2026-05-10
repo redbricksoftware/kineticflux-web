@@ -36,3 +36,6 @@ dist-ssr
 
 # git worktrees
 .worktrees/
+test-results/
+playwright-report/
+playwright/.cache/
