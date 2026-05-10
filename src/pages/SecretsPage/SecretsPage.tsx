@@ -81,6 +81,8 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
+              autoComplete="off"
+              spellCheck={false}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -104,6 +106,8 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
               placeholder="Paste secret value"
               value={value}
               onChange={(e) => setValue(e.target.value)}
+              autoComplete="new-password"
+              spellCheck={false}
             />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}

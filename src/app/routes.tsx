@@ -42,12 +42,50 @@ export const router = createBrowserRouter(
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<HomePage />} />
-        <Route path="/flows" element={<FlowsListPage />} />
-        <Route path="/flows/:id" element={<FlowsCanvasPage />} />
-        <Route path="/logs" element={<LogsPage />} />
+        {/* SECURITY (audit web-M6): client-side route guards as defense-in-
+            depth alongside the svc-side @RequirePermissions guards. Server
+            remains the source of truth — these only hide the page shell. */}
+        <Route
+          path="/flows"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <FlowsListPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/flows/:id"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <FlowsCanvasPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/logs"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <LogsPage />
+            </RequirePermission>
+          }
+        />
         <Route path="/organizations/:orgId/runs/:flowRunId/inspect" element={<RunInspectPage />} />
-        <Route path="/schedules" element={<SchedulesPage />} />
-        <Route path="/secrets" element={<SecretsPage />} />
+        <Route
+          path="/schedules"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <SchedulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/secrets"
+          element={
+            <RequirePermission permissions={[PermissionENUM.SECRET_MANAGE]}>
+              <SecretsPage />
+            </RequirePermission>
+          }
+        />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route path="profile" element={<ProfilePage />} />
         </Route>
@@ -60,8 +98,22 @@ export const router = createBrowserRouter(
               </RequirePermission>
             }
           />
-          <Route path="usage" element={<UsageAndBudgetPage />} />
-          <Route path="connectors" element={<ConnectorsPage />} />
+          <Route
+            path="usage"
+            element={
+              <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
+                <UsageAndBudgetPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="connectors"
+            element={
+              <RequirePermission permissions={[PermissionENUM.CONNECTOR_MANAGE]}>
+                <ConnectorsPage />
+              </RequirePermission>
+            }
+          />
         </Route>
         <Route
           element={

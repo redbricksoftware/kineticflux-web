@@ -38,4 +38,6 @@ dist-ssr
 .worktrees/
 test-results/
 playwright-report/
+playwright-report-live/
 playwright/.cache/
+e2e/live/.auth/

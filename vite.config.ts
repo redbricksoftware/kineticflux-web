@@ -1,9 +1,27 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import fs from 'node:fs';
 import path from 'node:path';
-import type { ProxyOptions } from 'vite';
+import type { ProxyOptions, Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
+
+// SECURITY (audit web-M4): the MSW service worker (`public/mockServiceWorker.js`)
+// is shipped only when VITE_USE_MOCKS=true. In a real prod build the file
+// would otherwise be served at /mockServiceWorker.js — a footgun for
+// extension/MITM-driven worker registration and a structural-info leak via
+// hardcoded mock users. Strip it post-build unless mocks are explicitly on.
+function dropMockServiceWorkerPlugin(): Plugin {
+  return {
+    name: 'kf-drop-msw-worker',
+    apply: 'build',
+    closeBundle() {
+      if (process.env.VITE_USE_MOCKS === 'true') return;
+      const target = path.resolve(__dirname, 'dist', 'mockServiceWorker.js');
+      if (fs.existsSync(target)) fs.rmSync(target, { force: true });
+    },
+  };
+}
 
 // Proxies a backend prefix to svc in dev, but lets browser HTML navigations
 // fall through to Vite's SPA fallback so SPA routes like `/admin/templates`
@@ -24,13 +42,33 @@ const apiProxy = (target: string): ProxyOptions => ({
 });
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
   server: {
+    // SECURITY (audit web-M1, web-M2): apply CSP + clickjacking headers in
+    // dev so the dev surface matches what the CDN/reverse-proxy must emit
+    // in prod. The deployment runbook (docs/security-audit/) carries the
+    // canonical prod policy; this dev config mirrors it for parity.
+    headers: {
+      'Content-Security-Policy': [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'", // Vite injects HMR scripts inline in dev
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com",
+        "img-src 'self' data: blob:",
+        "connect-src 'self' ws: http://localhost:3000",
+        "frame-ancestors 'none'",
+        "object-src 'none'",
+        "base-uri 'self'",
+      ].join('; '),
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+    },
     // Proxy API routes to svc in dev when VITE_USE_MOCKS is not 'true' so the
     // FE can hit real APIs at relative paths (avoids CORS and matches the mock-
     // mode URL shape exactly). MSW intercepts before the proxy when enabled.
