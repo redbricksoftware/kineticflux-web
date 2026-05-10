@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -24,18 +25,30 @@ export function OneTimeSecretsDisplay({
   const { t } = useTranslation('vault');
   const [confirmed, setConfirmed] = useState(false);
   const [copiedRow, setCopiedRow] = useState<string | null>(null);
+  const hasSecrets = !!token || shares.length > 0;
 
   // beforeunload warning while this component is mounted
   useEffect(() => {
+    if (!hasSecrets) return;
     const handler = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = t('oneTime.beforeUnload');
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [t]);
+  }, [hasSecrets, t]);
 
-  if (!token && shares.length === 0) return null;
+  // Block in-app navigation while secrets are visible and user has not confirmed.
+  const blocker = useBlocker(() => hasSecrets && !confirmed);
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    const ok = window.confirm(t('oneTime.beforeUnload'));
+    if (ok) blocker.proceed?.();
+    else blocker.reset?.();
+  }, [blocker, t]);
+
+  if (!hasSecrets) return null;
 
   async function copy(value: string, key: string) {
     await navigator.clipboard.writeText(value);
