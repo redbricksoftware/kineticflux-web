@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test-fixture';
 import { attachDiagnostics } from './helpers/page-diagnostics';
-import { getCachedAccessToken, getOrgId } from './helpers/auth';
+import { getCachedAccessToken, KNOWN_ORG_ID } from './helpers/auth';
 
 // ---------------------------------------------------------------------------
 // 02-flows-list.spec.ts
@@ -15,7 +15,7 @@ import { getCachedAccessToken, getOrgId } from './helpers/auth';
 // current UI. The enable/disable toggle is in the row's kebab menu.
 // ---------------------------------------------------------------------------
 
-const ORG_ID = getOrgId();
+const ORG_ID = KNOWN_ORG_ID;
 
 test.describe('Flows list page', () => {
   test('renders without errors', async ({ page }) => {
@@ -35,7 +35,8 @@ test.describe('Flows list page', () => {
     await page.goto('/flows');
     // Wait for page content to mount.
     await page.waitForTimeout(2000);
-    await expect(page.getByRole('button', { name: /New Flow/i })).toBeVisible({ timeout: 10_000 });
+    // The page button reads "+ New Flow"; the sidebar button reads "New Flow".
+    await expect(page.getByRole('button', { name: '+ New Flow', exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
   test('creates a flow via API and list reflects it', async ({ page }) => {

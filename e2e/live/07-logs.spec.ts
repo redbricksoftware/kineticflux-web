@@ -28,7 +28,7 @@ test.describe('Logs (Runs & Logs) page', () => {
 
   test('page title "Runs & Logs" is visible', async ({ page }) => {
     await page.goto('/logs');
-    await expect(page.getByText(/Runs.*Logs/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { level: 1, name: /Runs.*Logs/i })).toBeVisible({ timeout: 10_000 });
   });
 
   test('search input is present', async ({ page }) => {
