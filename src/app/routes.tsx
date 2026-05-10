@@ -26,6 +26,7 @@ import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/C
 import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAdminPage';
 import TemplateEditorPage from '@/pages/admin/TemplateEditor';
 import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
+import { TokenSvcAdminPage } from '@/pages/admin/TokenSvcAdminPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { RunInspectPage } from '@/pages/RunInspectPage/RunInspectPage';
 import { AppShell } from '@/components/shell/AppShell';
@@ -75,6 +76,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/templates" element={<TemplatesAdminPage />} />
           <Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} />
           <Route path="/admin/assist-config" element={<AssistConfigPage />} />
+          <Route path="/admin/token-svc/*" element={<TokenSvcAdminPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
