@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { TemplateScopeENUM } from '@/api/templates/types';
 import type { TemplateRowDTO } from '@/api/templates/types';
 import { TemplatesAdminPage } from '../TemplatesAdminPage';
@@ -79,7 +80,11 @@ vi.mock('@/stores/alertStore', () => ({
 
 function withQuery(ui: React.ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 }
 
 describe('TemplatesAdminPage', () => {
@@ -91,7 +96,7 @@ describe('TemplatesAdminPage', () => {
 
   it('edit dialog opens when Edit button is clicked', async () => {
     render(withQuery(<TemplatesAdminPage />));
-    const editButtons = screen.getAllByRole('button', { name: /^edit$/i });
+    const editButtons = screen.getAllByRole('button', { name: /^edit meta$/i });
     fireEvent.click(editButtons[0]!);
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -120,7 +125,7 @@ describe('TemplatesAdminPage', () => {
 
   it('EditTemplateDialog shows AI Summary and AI Usage Notes fields', async () => {
     render(withQuery(<TemplatesAdminPage />));
-    const editButtons = screen.getAllByRole('button', { name: /^edit$/i });
+    const editButtons = screen.getAllByRole('button', { name: /^edit meta$/i });
     fireEvent.click(editButtons[0]!);
 
     expect(await screen.findByLabelText(/ai summary/i)).toBeInTheDocument();
