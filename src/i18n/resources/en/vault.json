@@ -10,6 +10,7 @@
   "status.migrationPill": "MIGRATION",
 
   "metadata.kekVersion": "KEK version",
+  "metadata.kekVersion.none": "—",
   "metadata.recoveryShares": "Recovery shares",
   "metadata.recoveryShares.none": "none configured",
   "metadata.recoveryShares.threshold": "{{threshold}}-of-{{total}}",
