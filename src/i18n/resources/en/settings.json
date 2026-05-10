@@ -1,1 +1,6 @@
-{}
+{
+  "nav.profile": "Profile",
+  "nav.assist": "Assist",
+  "nav.usage": "Usage",
+  "nav.connectors": "Connectors"
+}

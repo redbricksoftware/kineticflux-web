@@ -7,34 +7,36 @@ import { useAuthStore } from '@/auth/authStore';
 export function SettingsLayout() {
   const { orgId = '' } = useParams<{ orgId: string }>();
   const has = useAuthStore((s) => s.hasPermission);
-  const { t } = useTranslation('vault');
+  const { t: tVault } = useTranslation('vault');
+  const { t: tSettings } = useTranslation('settings');
 
   const items = [
-    { to: 'profile',    label: 'Profile',     visible: !orgId },
-    { to: 'assist',     label: 'Assist',      visible: !!orgId && has(orgId, PermissionENUM.ASSIST_ORG_CONFIGURE) },
-    { to: 'usage',      label: 'Usage',       visible: !!orgId && has(orgId, PermissionENUM.ORGANIZATION_READ) },
-    { to: 'connectors', label: 'Connectors',  visible: !!orgId && has(orgId, PermissionENUM.CONNECTOR_MANAGE) },
-    { to: 'vault',      label: t('nav.label'), visible: !!orgId && (has(orgId, PermissionENUM.MANAGE_ORG_VAULT) || has(orgId, PermissionENUM.VIEW_ORG_VAULT_STATUS)) },
+    { to: 'profile',    label: tSettings('nav.profile'),    visible: !orgId },
+    { to: 'assist',     label: tSettings('nav.assist'),     visible: !!orgId && has(orgId, PermissionENUM.ASSIST_ORG_CONFIGURE) },
+    { to: 'usage',      label: tSettings('nav.usage'),      visible: !!orgId && has(orgId, PermissionENUM.ORGANIZATION_READ) },
+    { to: 'connectors', label: tSettings('nav.connectors'), visible: !!orgId && has(orgId, PermissionENUM.CONNECTOR_MANAGE) },
+    { to: 'vault',      label: tVault('nav.label'),         visible: !!orgId && (has(orgId, PermissionENUM.MANAGE_ORG_VAULT) || has(orgId, PermissionENUM.VIEW_ORG_VAULT_STATUS)) },
   ].filter((i) => i.visible);
 
   return (
-    <div className="mx-auto max-w-5xl p-6 grid grid-cols-[200px_1fr] gap-8">
-      <nav className="space-y-1">
-        {items.map((i) => (
-          <NavLink
-            key={i.to}
-            to={i.to}
-            className={({ isActive }) =>
-              `block rounded px-3 py-2 text-sm ${isActive ? 'bg-zinc-100 font-medium' : 'text-zinc-600 hover:bg-zinc-50'}`
-            }
-          >
-            {i.label}
-          </NavLink>
-        ))}
+    <div className="mx-auto max-w-5xl p-6">
+      <nav aria-label="Settings navigation">
+        <ul className="flex gap-4 border-b border-gray-200 mb-6">
+          {items.map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                className={({ isActive }) =>
+                  `block pb-2 text-sm font-medium ${isActive ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600 hover:text-gray-900'}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
       </nav>
-      <div className="min-w-0">
-        <Outlet />
-      </div>
+      <Outlet />
     </div>
   );
 }

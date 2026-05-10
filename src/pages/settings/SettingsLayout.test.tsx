@@ -5,34 +5,58 @@ import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { SettingsLayout } from './SettingsLayout';
 
-beforeEach(() => useAuthStore.setState({ isAuthenticated: true, userPermissions: [] } as Partial<ReturnType<typeof useAuthStore.getState>> as never));
+function renderLayout(orgId: string, permissions: PermissionENUM[] = []) {
+  useAuthStore.setState({
+    isAuthenticated: true,
+    userPermissions: orgId
+      ? [{ organizationId: orgId, permissions }]
+      : [],
+  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
 
-describe('SettingsLayout', () => {
-  it('shows Vault tab when user has MANAGE_ORG_VAULT', () => {
-    useAuthStore.setState({
-      isAuthenticated: true,
-      userPermissions: [{ organizationId: 'org-A', permissions: [PermissionENUM.MANAGE_ORG_VAULT] }],
-    } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
-    render(
-      <MemoryRouter initialEntries={['/organizations/org-A/settings/vault']}>
-        <Routes>
-          <Route path="/organizations/:orgId/settings" element={<SettingsLayout />}>
-            <Route path="vault" element={<div>vault page</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
+  render(
+    <MemoryRouter initialEntries={[`/organizations/${orgId}/settings`]}>
+      <Routes>
+        <Route path="/organizations/:orgId/settings" element={<SettingsLayout />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  useAuthStore.setState({
+    isAuthenticated: false,
+    userPermissions: [],
+  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+});
+
+describe('SettingsLayout nav', () => {
+  it('shows the Vault link when user has MANAGE_ORG_VAULT', () => {
+    renderLayout('org-A', [PermissionENUM.MANAGE_ORG_VAULT]);
     expect(screen.getByRole('link', { name: /vault|nav\.label/i })).toBeInTheDocument();
   });
 
-  it('hides Vault tab without any vault permission', () => {
-    render(
-      <MemoryRouter initialEntries={['/organizations/org-A/settings']}>
-        <Routes>
-          <Route path="/organizations/:orgId/settings" element={<SettingsLayout />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+  it('shows the Vault link when user has VIEW_ORG_VAULT_STATUS', () => {
+    renderLayout('org-A', [PermissionENUM.VIEW_ORG_VAULT_STATUS]);
+    expect(screen.getByRole('link', { name: /vault|nav\.label/i })).toBeInTheDocument();
+  });
+
+  it('hides the Vault link when user lacks vault permissions', () => {
+    renderLayout('org-A', [PermissionENUM.ORGANIZATION_READ]);
     expect(screen.queryByRole('link', { name: /vault|nav\.label/i })).not.toBeInTheDocument();
+  });
+
+  it('shows Usage link when user has ORGANIZATION_READ', () => {
+    renderLayout('org-A', [PermissionENUM.ORGANIZATION_READ]);
+    expect(screen.getByRole('link', { name: /usage/i })).toBeInTheDocument();
+  });
+
+  it('shows Assist link when user has ASSIST_ORG_CONFIGURE', () => {
+    renderLayout('org-A', [PermissionENUM.ASSIST_ORG_CONFIGURE]);
+    expect(screen.getByRole('link', { name: /assist/i })).toBeInTheDocument();
+  });
+
+  it('shows Connectors link when user has CONNECTOR_MANAGE', () => {
+    renderLayout('org-A', [PermissionENUM.CONNECTOR_MANAGE]);
+    expect(screen.getByRole('link', { name: /connectors/i })).toBeInTheDocument();
   });
 });
