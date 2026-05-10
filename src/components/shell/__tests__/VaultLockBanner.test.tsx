@@ -47,4 +47,36 @@ describe('VaultLockBanner', () => {
     expect(await screen.findByText(/globalBanner\.singleOrg/i)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /globalBanner\.cta|verify token/i })).toBeInTheDocument();
   });
+
+  it('renders multi-org count + dropdown for 2+ locked orgs and opens modal on pick', async () => {
+    const userEvent = (await import('@testing-library/user-event')).default;
+    useAuthStore.setState({
+      isAuthenticated: true,
+      userPermissions: [
+        { organizationId: 'org-A', permissions: [PermissionENUM.MANAGE_ORG_VAULT] },
+        { organizationId: 'org-B', permissions: [PermissionENUM.MANAGE_ORG_VAULT] },
+      ],
+    } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
+    setMockVault('org-B', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
+    server.use(http.get('/organizations/:orgId', ({ params }) => HttpResponse.json({
+      organizationId: params.orgId, name: `Org ${params.orgId}`, slug: '', isActive: true, memberCount: 1, createdAt: '2026-01-01',
+    })));
+    renderBanner();
+
+    // multi-org copy keyed
+    expect(await screen.findByText(/globalBanner\.multiOrg|2 organizations/i)).toBeInTheDocument();
+
+    // open the dropdown
+    const cta = screen.getByRole('button', { name: /globalBanner\.cta|verify token/i });
+    await userEvent.click(cta);
+
+    // dropdown lists each locked org by name; pick org-A
+    const pickA = await screen.findByRole('button', { name: /Org org-A/i });
+    await userEvent.click(pickA);
+
+    // After picking, VerifyTokenModal opens — assert its title is rendered.
+    // VerifyTokenModal renders `<DialogTitle>{t('wizard.verify.title')}</DialogTitle>`.
+    expect(await screen.findByText(/wizard\.verify\.title|verify org vault token/i)).toBeInTheDocument();
+  });
 });
