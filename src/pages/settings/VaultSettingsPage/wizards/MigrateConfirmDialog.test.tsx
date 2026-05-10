@@ -20,4 +20,20 @@ describe('MigrateConfirmDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: /wizard\.migrate\.cta|^migrate$/i }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
+
+  it('invalidates both vault and secret-refs queries on success', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const onClose = vi.fn();
+    render(
+      <QueryClientProvider client={qc}>
+        <MigrateConfirmDialog open orgId="org-A" pendingCount={4} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /wizard\.migrate\.cta|^migrate$/i }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const keys = invalidateSpy.mock.calls.map(c => (c[0] as { queryKey?: unknown })?.queryKey);
+    expect(keys).toContainEqual(['vault', 'org-A']);
+    expect(keys).toContainEqual(['secret-refs', 'org-A']);
+  });
 });

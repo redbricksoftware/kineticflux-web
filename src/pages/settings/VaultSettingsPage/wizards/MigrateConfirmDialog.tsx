@@ -31,6 +31,16 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
           <DialogTitle>{t('wizard.migrate.title', { count: pendingCount })}</DialogTitle>
         </DialogHeader>
         <p className="text-sm">{t('wizard.migrate.body')}</p>
+        {migrate.isPending && (
+          <div className="flex items-center gap-2 py-3 text-sm text-zinc-600">
+            <span
+              className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900"
+              aria-label="Migrating"
+              role="status"
+            />
+            <span>{t('wizard.common.dontClose')}</span>
+          </div>
+        )}
         <div className="flex justify-end gap-2 pt-3">
           <button
             type="button"
@@ -46,7 +56,7 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
             onClick={submit}
             className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
           >
-            {migrate.isPending ? '…' : t('wizard.migrate.cta')}
+            {t('wizard.migrate.cta')}
           </button>
         </div>
       </DialogContent>
