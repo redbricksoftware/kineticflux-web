@@ -104,6 +104,71 @@ export function useLockVault(orgId: string) {
   });
 }
 
+const LONG_TIMEOUT_MS = 600_000;
+
+export function useRotateVault(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RotateVaultBody) => {
+      const res = await client.post<RotateVaultResponse>(
+        `/organizations/${orgId}/vault/rotate`,
+        body,
+        { timeout: LONG_TIMEOUT_MS },
+      );
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
+}
+
+export function useResumeRotation(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ResumeRotationBody) => {
+      const res = await client.post<RotateVaultResponse>(
+        `/organizations/${orgId}/vault/resume-rotation`,
+        body,
+        { timeout: LONG_TIMEOUT_MS },
+      );
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
+}
+
+export function useRecoverVault(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RecoverVaultBody) => {
+      const res = await client.post<RecoverVaultResponse>(
+        `/organizations/${orgId}/vault/recover`,
+        body,
+        { timeout: LONG_TIMEOUT_MS },
+      );
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
+}
+
+export function useMigrateVault(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await client.post<MigrateResponse>(
+        `/organizations/${orgId}/vault/migrate`,
+        {},
+        { timeout: LONG_TIMEOUT_MS },
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['vault', orgId] });
+      qc.invalidateQueries({ queryKey: ['secret-refs', orgId] });
+    },
+  });
+}
+
 export function useVaultStatus(orgId: string) {
   return useQuery({
     queryKey: VAULT_KEY(orgId),
