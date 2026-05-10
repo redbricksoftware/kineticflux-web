@@ -21,13 +21,9 @@ vi.mock('@xyflow/react', () => {
     MiniMap: () => null,
     addEdge: vi.fn((params: unknown, eds: unknown[]) => [...eds, params]),
     useNodesState: (init: unknown[]) => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { useState } = require('react');
       return [...React.useState(init ?? []), vi.fn()];
     },
     useEdgesState: (init: unknown[]) => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { useState } = require('react');
       return [...React.useState(init ?? []), vi.fn()];
     },
     ConnectionLineType: { Bezier: 'bezier' },

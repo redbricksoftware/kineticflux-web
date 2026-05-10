@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -44,7 +44,6 @@ const EMPTY_METADATA: TemplateMetadata = {
 };
 
 function TemplateEditorInner({ templateId }: { templateId: string }) {
-  useNavigate();
   const { data: template, isPending, refetch } = useTemplateDetailQuery(templateId);
 
   const userPermissions = useAuthStore((s) => s.userPermissions);
