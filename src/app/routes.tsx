@@ -17,6 +17,7 @@ import { SchedulesPage } from '@/pages/SchedulesPage/SchedulesPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
+import { UsageAndBudgetPage } from '@/pages/settings/UsageAndBudgetPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
@@ -59,6 +60,7 @@ export const router = createBrowserRouter(
               </RequirePermission>
             }
           />
+          <Route path="usage" element={<UsageAndBudgetPage />} />
           <Route path="connectors" element={<ConnectorsPage />} />
         </Route>
         <Route
