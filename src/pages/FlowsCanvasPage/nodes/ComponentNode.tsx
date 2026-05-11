@@ -322,12 +322,18 @@ export function ComponentNode({
         </header>
 
         <div ref={formRef}>
+          {/* Pass nodeId so a cached webhook signing secret (set after Save or
+              Rotate via WebhookSecretCacheContext) renders in the in-canvas
+              body just like in the side panel. flowId is intentionally
+              omitted — Rotate lives only in the panel to keep the canvas
+              uncluttered. */}
           <NodeInputForm
             manifest={manifest}
             data={(data as Record<string, unknown>) ?? {}}
             organizationId={organizationId}
             incomingByInput={incomingByInput}
             placeholders={placeholders}
+            nodeId={id}
             onChange={setInputValue}
             onUpstreamSelect={(upstreamId) =>
               setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === upstreamId })))
