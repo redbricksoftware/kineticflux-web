@@ -47,7 +47,14 @@ export function renderInput(
   switch (input.type) {
     case InputTypeENUM.STRING: {
       const sDef = input as StringInputDTO;
-      const effectiveValue = sDef.readOnly ? substitutePlaceholders(value, ctx?.placeholders) : value;
+      // Fall back to the DTO's default `value` when the node hasn't stored
+      // anything for this input yet (e.g. an auto-computed Webhook endpoint
+      // URL that the user never typed). Then substitute {{backendUrl}} etc.
+      // for readOnly fields.
+      const rawValue = value !== undefined && value !== null && value !== ''
+        ? value
+        : sDef.value;
+      const effectiveValue = sDef.readOnly ? substitutePlaceholders(rawValue, ctx?.placeholders) : rawValue;
       return (
         <StringInput
           value={effectiveValue}
@@ -59,7 +66,10 @@ export function renderInput(
     }
     case InputTypeENUM.MULTILINE_STRING: {
       const mDef = input as MultilineStringInputDTO;
-      const effectiveValue = mDef.readOnly ? substitutePlaceholders(value, ctx?.placeholders) : value;
+      const rawValue = value !== undefined && value !== null && value !== ''
+        ? value
+        : mDef.value;
+      const effectiveValue = mDef.readOnly ? substitutePlaceholders(rawValue, ctx?.placeholders) : rawValue;
       return (
         <MultilineStringInput
           value={effectiveValue}
