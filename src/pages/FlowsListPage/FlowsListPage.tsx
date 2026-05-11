@@ -22,17 +22,22 @@ export function FlowsListPage() {
   const [catalogOpen, setCatalogOpen] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const newParam = searchParams.get('new');
   useEffect(() => {
-    if (searchParams.get('new') === '1') {
+    if (newParam !== '1') return;
+    if (canEdit) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (canEdit) setCatalogOpen(true);
-      const next = new URLSearchParams(searchParams);
-      next.delete('new');
-      setSearchParams(next, { replace: true });
+      setCatalogOpen(true);
     }
-    // Run once on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('new');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [newParam, canEdit, setSearchParams]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">

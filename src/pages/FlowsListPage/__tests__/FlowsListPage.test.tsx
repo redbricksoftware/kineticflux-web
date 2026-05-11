@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router';
+import { MemoryRouter, useLocation, useSearchParams } from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 
@@ -233,6 +233,39 @@ describe('FlowsListPage', () => {
     expect(heading).toBeInTheDocument();
     // Mount effect strips the param so a refresh doesn't reopen the modal.
     expect(screen.getByTestId('location-search').textContent).not.toContain('new=1');
+  });
+
+  it('opens catalog when ?new=1 is added after mount (sidebar click while already on /flows)', async () => {
+    function NewFlowTrigger() {
+      const [, setSearchParams] = useSearchParams();
+      return (
+        <button type="button" onClick={() => setSearchParams({ new: '1' })}>
+          add-new-param
+        </button>
+      );
+    }
+
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <MemoryRouter initialEntries={['/flows']}>
+          <FlowsListPage />
+          <NewFlowTrigger />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    // Modal closed before the param is added.
+    expect(
+      screen.queryByRole('heading', { name: /^templates$/i, level: 1 }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /add-new-param/i }));
+
+    const heading = await screen.findByRole('heading', {
+      name: /^templates$/i,
+      level: 1,
+    });
+    expect(heading).toBeInTheDocument();
   });
 
   it('does not open catalog when user lacks FLOW_EDIT', () => {
