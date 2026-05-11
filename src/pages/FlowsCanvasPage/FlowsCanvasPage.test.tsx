@@ -67,7 +67,6 @@ vi.mock('@xyflow/react', () => {
 // ------------------------------------------------------------------
 vi.mock('@/api/flows', () => ({
   getFlow: vi.fn(),
-  patchFlow: vi.fn(),
 }));
 import { getFlow } from '@/api/flows';
 

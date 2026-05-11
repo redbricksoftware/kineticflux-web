@@ -24,7 +24,8 @@ import { useAuthStore } from '@/auth/authStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useAlertStore } from '@/stores/alertStore';
-import { useFlow, usePatchFlow } from '@/api/flows/useFlow';
+import { useFlow } from '@/api/flows/useFlow';
+import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
@@ -90,7 +91,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const activeFlowRunId = searchParams.get('run');
 
   const { data: flow, isLoading, error } = useFlow(organizationId, flowId);
-  const patch = usePatchFlow(organizationId, flowId);
+  const patch = useUpdateFlow(organizationId, flowId);
   const { push } = useAlertStore();
 
   const [nodes, setNodes, onNodesChangeRaw] = useNodesState<Node>([]);
