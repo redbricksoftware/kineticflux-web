@@ -8,6 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 export function resolveIcon(name: string | null | undefined): LucideIcon | null {
   if (!name) return null;
   const cmp = (LucideIcons as Record<string, unknown>)[name];
-  if (typeof cmp !== 'function') return null;
+  // Lucide icons are React.forwardRef objects, not raw functions, so accept both.
+  if (cmp == null || (typeof cmp !== 'function' && typeof cmp !== 'object')) return null;
   return cmp as LucideIcon;
 }
