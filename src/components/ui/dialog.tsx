@@ -32,7 +32,10 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 border border-border bg-bg p-6 shadow-lg sm:rounded-lg',
+        // max-h-[85vh] + overflow-y-auto so tall dialogs (e.g. vault Init
+        // wizard rendering 5 Shamir shares) don't push their footer/Done
+        // button below the viewport. See meta task #32.
+        'fixed left-1/2 top-1/2 z-50 grid w-full max-w-lg max-h-[85vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 border border-border bg-bg p-6 shadow-lg sm:rounded-lg',
         className,
       )}
       {...props}

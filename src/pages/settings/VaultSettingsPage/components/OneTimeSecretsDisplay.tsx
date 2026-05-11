@@ -106,40 +106,29 @@ export function OneTimeSecretsDisplay({
       )}
 
       {shares.length > 0 && (
-        <div className="space-y-3">
-          <div className="text-sm font-medium">
-            {t('oneTime.shares', { threshold, total: totalShares })}
-          </div>
-          {shares.map((share, i) => (
-            <div key={i} className="rounded border border-zinc-200 p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium">
-                  {t('oneTime.share', { i: i + 1, total: totalShares })}
-                  {holderHints[i]
-                    ? ` · ${t('oneTime.holderHint', { hint: holderHints[i] })}`
-                    : ''}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copy(share, `share-${i}`)}
-                  className="text-xs text-blue-600"
-                >
-                  {copiedRow === `share-${i}` ? t('oneTime.copied') : t('oneTime.copy')}
-                </button>
-              </div>
-              <pre className="mt-2 break-all rounded bg-zinc-50 p-2 font-mono text-xs">
-                {share}
-              </pre>
-            </div>
-          ))}
-          <div className="flex gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">
+              {t('oneTime.shares', { threshold, total: totalShares })}
+            </span>
             <button
               type="button"
               onClick={copyAll}
-              className="rounded border border-zinc-300 px-3 py-1 text-xs"
+              className="text-xs text-blue-600"
             >
-              {t('oneTime.copyAll')}
+              {copiedRow === 'all' ? t('oneTime.copied') : t('oneTime.copy')}
             </button>
+          </div>
+          {/* All shares in a single block — easier to drag-select + copy in one
+              motion than 5 separate boxes. Each labelled inline with index +
+              optional holder hint. See meta task #32. */}
+          <pre className="break-all rounded border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs whitespace-pre-wrap select-text">
+{shares.map((share, i) => {
+  const label = `# share ${i + 1} of ${totalShares}${holderHints[i] ? ` · ${holderHints[i]}` : ''}`;
+  return `${label}\n${share}${i < shares.length - 1 ? '\n\n' : ''}`;
+}).join('')}
+          </pre>
+          <div className="flex">
             <button
               type="button"
               onClick={downloadTxt}
