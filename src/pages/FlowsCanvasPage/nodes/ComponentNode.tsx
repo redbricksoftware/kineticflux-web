@@ -1,6 +1,7 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft, X } from 'lucide-react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -132,6 +133,21 @@ function OutputPreviewModal({ orgId, flowRunId, vertexId, displayName, status, o
 
 // ── ComponentNode ─────────────────────────────────────────────────────────────
 
+// Substitution context for inputs that declare readOnly: true and contain
+// {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook trigger).
+// flowId comes from the route; triggerId is the node id.
+function useNodePlaceholders(nodeId: string) {
+  const { id: flowId } = useParams<{ id: string }>();
+  return useMemo(
+    () => ({
+      backendUrl: typeof window !== 'undefined' ? window.location.origin : '',
+      flowId: flowId ?? '',
+      triggerId: nodeId,
+    }),
+    [flowId, nodeId],
+  );
+}
+
 export function ComponentNode({
   id,
   data,
@@ -153,6 +169,7 @@ export function ComponentNode({
   const allEdges = useEdges();
   const allNodes = useNodes();
   const manifestsById = useManifests();
+  const placeholders = useNodePlaceholders(id);
 
   const incomingByInput = useMemo(() => {
     const map = new Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>();
@@ -310,6 +327,7 @@ export function ComponentNode({
             data={(data as Record<string, unknown>) ?? {}}
             organizationId={organizationId}
             incomingByInput={incomingByInput}
+            placeholders={placeholders}
             onChange={setInputValue}
             onUpstreamSelect={(upstreamId) =>
               setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === upstreamId })))
