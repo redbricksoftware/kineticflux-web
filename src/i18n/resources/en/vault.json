@@ -104,6 +104,7 @@
   "wizard.recover.step2.minShares": "Provide at least the threshold number of shares.",
   "wizard.recover.step3.title": "New token",
   "wizard.recover.step4.title": "Confirm",
+  "wizard.recover.step4.warning": "Submitting will invalidate the recovery shares you provided and issue a new vault token. After recovery, your org will have NO recovery shares — you'll need to re-initialize the vault (or use the future add-recovery-shares flow) to configure new ones. Make sure you safely store the new token before closing the next screen.",
   "wizard.recover.cta": "Recover",
   "wizard.recover.toast.success": "Recovery successful",
   "wizard.recover.warning.noShares": "After recovery, your org has no recovery shares. Re-initialize or use add-recovery-shares (deferred) to configure new ones.",

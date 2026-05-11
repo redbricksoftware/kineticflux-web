@@ -172,7 +172,14 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
       {active === 'rotate' && <RotateVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'resume' && <ResumeRotationWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'recover' && (
-        <RecoverVaultWizard open orgId={orgId} minShares={2} maxShares={20} onClose={() => setActive(null)} />
+        // FIXME: ideally read the org's actual configured threshold + totalShares
+        // from /vault/status (which currently returns neither — needs a small
+        // backend change to expose them so this isn't hardcoded). Defaulting
+        // to 3-of-5 since that's the InitVaultWizard's recommended default
+        // and matches what most orgs will have configured. minShares=2 was
+        // wrong — every recover flow needs at least the threshold (typically
+        // 3), not 2. (meta task #35)
+        <RecoverVaultWizard open orgId={orgId} minShares={3} maxShares={5} onClose={() => setActive(null)} />
       )}
       {active === 'migrate' && (
         <MigrateConfirmDialog open orgId={orgId} pendingCount={v.migrationPendingCount} onClose={() => setActive(null)} />
