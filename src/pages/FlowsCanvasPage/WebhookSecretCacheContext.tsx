@@ -52,3 +52,12 @@ export function useWebhookSecret(vertexId: string): string | undefined {
   const v = useContext(cacheCtx);
   return v?.get(vertexId);
 }
+
+/**
+ * Non-throwing accessor: returns null when the provider isn't mounted.
+ * Used by hooks that may be called outside the canvas (e.g. useUpdateFlow
+ * may be invoked from a non-canvas screen — tests, future use).
+ */
+export function useWebhookSecretCacheOptional(): WebhookSecretCacheApi | null {
+  return useContext(cacheCtx);
+}

@@ -43,6 +43,7 @@ import { FlowSettingsButton } from './toolbar/FlowSettingsButton';
 import { PublishButton } from './PublishButton';
 import { LockToggle } from './LockToggle';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
+import { WebhookSecretCacheProvider } from './WebhookSecretCacheContext';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -718,8 +719,10 @@ export function FlowsCanvasPage() {
   const { id } = useParams<{ id: string }>();
   if (!id) return <div role="alert">Missing flow id</div>;
   return (
-    <ReactFlowProvider>
-      <FlowsCanvasInner flowId={id} />
-    </ReactFlowProvider>
+    <WebhookSecretCacheProvider>
+      <ReactFlowProvider>
+        <FlowsCanvasInner flowId={id} />
+      </ReactFlowProvider>
+    </WebhookSecretCacheProvider>
   );
 }
