@@ -64,7 +64,10 @@ export function NodeEditorPanel({
 
   return (
     <aside
-      className="w-80 shrink-0 border-l border-border bg-card-bg flex flex-col overflow-hidden shadow-lg"
+      // Wider default + media-query bump for laptop+ since JSON outputs are
+      // commonly deep (per meta task #30). w-80 felt cramped — w-[28rem]
+      // (~448px) gives room without dominating the canvas.
+      className="w-[28rem] lg:w-[34rem] shrink-0 border-l border-border bg-card-bg flex flex-col overflow-hidden shadow-lg select-text"
       data-testid="node-editor-panel"
     >
       {/* Header */}
@@ -112,8 +115,12 @@ export function NodeEditorPanel({
         )}
       </div>
 
-      {/* Tab content */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      {/* Tab content — stop wheel propagation so scrolling the JSON tree
+          doesn't pan/zoom the underlying ReactFlow canvas (meta task #30). */}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto p-3"
+        onWheel={(e) => e.stopPropagation()}
+      >
         {effectiveTab === 'config' && (
           <ConfigTab
             manifest={manifest}

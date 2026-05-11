@@ -46,6 +46,16 @@ export function FlowRow({ row, canEdit }: Props) {
   function handleMenuAction(e: React.MouseEvent) {
     e.stopPropagation();
     if (row.isActive) {
+      // Disable is destructive enough to warrant a confirm — easy to mis-click
+      // on a real flow (per meta task #26). Enable is purely additive so it
+      // doesn't need one.
+      const ok = window.confirm(
+        `Disable "${row.name}"? It will stop running on its triggers and disappear from the default Flows list. Re-enable it any time from "Show disabled".`,
+      );
+      if (!ok) {
+        setMenuOpen(false);
+        return;
+      }
       disableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => setMenuOpen(false));
     } else {
       enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => setMenuOpen(false));
@@ -72,7 +82,7 @@ export function FlowRow({ row, canEdit }: Props) {
         aria-hidden="true"
       >
         {(() => {
-          const iconCmp = resolveIcon(row.icon);
+          const iconCmp = resolveIcon(row.icon) ?? resolveIcon('Workflow');
           return iconCmp ? createElement(iconCmp, { size: 16 }) : null;
         })()}
       </div>
