@@ -190,23 +190,34 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
           </div>
         )}
 
-        {step === 6 && response && (
-          <OneTimeSecretsDisplay
-            token={response.generatedToken}
-            shares={[]}
-            threshold={0}
-            totalShares={0}
-            holderHints={[]}
-            notice={t('wizard.recover.warning.noShares')}
-            onDone={() => {
-              useAlertStore.getState().push({
-                variant: 'success',
-                title: t('wizard.recover.toast.success'),
-              });
-              onClose();
-            }}
-          />
-        )}
+        {step === 6 && response && (() => {
+          // Recover atomically regenerates fresh shares from the new K_derived
+          // (server-side, same threshold/totalShares as before). When present,
+          // surface them via OneTimeSecretsDisplay alongside the new token so
+          // the user never has to deal with a "no recovery shares" state.
+          // Falls back to the old "no shares" notice when the org somehow
+          // had no shares configured pre-recover (degenerate case). See meta
+          // task #36.
+          const newShares = response.newShares ?? [];
+          const hasShares = newShares.length > 0;
+          return (
+            <OneTimeSecretsDisplay
+              token={response.generatedToken}
+              shares={newShares}
+              threshold={hasShares ? minShares : 0}
+              totalShares={hasShares ? newShares.length : 0}
+              holderHints={hasShares ? new Array(newShares.length).fill('') : []}
+              notice={hasShares ? undefined : t('wizard.recover.warning.noShares')}
+              onDone={() => {
+                useAlertStore.getState().push({
+                  variant: 'success',
+                  title: t('wizard.recover.toast.success'),
+                });
+                onClose();
+              }}
+            />
+          );
+        })()}
       </DialogContent>
     </Dialog>
   );

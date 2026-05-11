@@ -56,6 +56,13 @@ export interface RecoverVaultResponse {
   status: OrgVaultStatusENUM;
   kekVersion: number;
   generatedToken?: string;
+  /**
+   * Freshly regenerated recovery shares — issued once and never persisted
+   * server-side. Recover atomically replaces the old shares so the org
+   * never enters a "no recovery shares" state. Empty when the org had no
+   * recovery shares configured pre-recover.
+   */
+  newShares?: string[];
   warning?: string;
 }
 
