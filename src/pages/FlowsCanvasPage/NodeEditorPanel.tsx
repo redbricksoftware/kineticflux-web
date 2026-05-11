@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { X, Settings, SlidersHorizontal, Eye } from 'lucide-react';
-import type { Edge } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { NodeInputForm } from './nodes/NodeInputForm';
@@ -19,6 +20,14 @@ interface Props {
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;
   edges: ReadonlyArray<Edge>;
+  /**
+   * All canvas nodes (used to derive upstream display labels for inputs that
+   * are wired). Optional so existing tests + callers don't all need to pass
+   * it; when omitted the wired-from indicator just shows "(another node)"
+   * instead of the actual upstream label.
+   */
+  nodes?: ReadonlyArray<Node>;
+  manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   sseError: RunErrorSummary | undefined;
   outputSummary: VertexOutputSummary | undefined;
   /** Optional initial tab — defaults to 'config'. Used by RunErrorPill to jump to Output. */
@@ -34,6 +43,8 @@ export function NodeEditorPanel({
   nodeData,
   manifest,
   edges,
+  nodes,
+  manifestsById,
   sseError,
   outputSummary,
   initialTab,
@@ -43,6 +54,34 @@ export function NodeEditorPanel({
   const [tab, setTab] = useState<Tab>(initialTab ?? 'config');
   const { vertexStatus } = useRunEventsContext();
   const status = vertexStatus.get(nodeId);
+
+  // Build the "this input is wired from upstream" map so the config form
+  // can disable static fields + show the upstream label. Same shape +
+  // semantics as ComponentNode's incomingByInput. See meta task #38/#39.
+  const incomingByInput = useMemo(() => {
+    const map = new Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>();
+    for (const e of edges) {
+      if (e.target !== nodeId) continue;
+      const upstreamNodeId = e.source;
+      let label = '(another node)';
+      if (nodes) {
+        const upstream = nodes.find((n) => n.id === upstreamNodeId);
+        if (upstream) {
+          const upstreamData = upstream.data as ComponentNodeData;
+          const upstreamManifest = manifestsById?.get(upstreamData.componentId);
+          label = upstreamManifest?.displayName ?? upstreamData.componentId ?? label;
+        }
+      }
+      if (typeof e.targetHandle === 'string') {
+        map.set(e.targetHandle, {
+          upstreamLabel: label,
+          sourceHandle: typeof e.sourceHandle === 'string' ? e.sourceHandle : '',
+          upstreamNodeId,
+        });
+      }
+    }
+    return map;
+  }, [edges, nodes, manifestsById, nodeId]);
 
   const advancedCount = useMemo(
     () =>
@@ -127,6 +166,7 @@ export function NodeEditorPanel({
             data={nodeData}
             organizationId={orgId}
             onChange={onChange}
+            incomingByInput={incomingByInput}
           />
         )}
 
@@ -192,9 +232,10 @@ interface ConfigTabProps {
   data: Record<string, unknown>;
   organizationId: string;
   onChange: (inputName: string, value: unknown) => void;
+  incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
 }
 
-function ConfigTab({ manifest, data, organizationId, onChange }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, onChange, incomingByInput }: ConfigTabProps) {
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );
@@ -209,6 +250,7 @@ function ConfigTab({ manifest, data, organizationId, onChange }: ConfigTabProps)
       data={data}
       organizationId={organizationId}
       onChange={onChange}
+      incomingByInput={incomingByInput}
     />
   );
 }

@@ -542,6 +542,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             nodeData={(openPanelNode.data as Record<string, unknown>) ?? {}}
             manifest={openPanelManifest}
             edges={edges}
+            nodes={nodes}
+            manifestsById={manifestsById}
             initialTab={rightPanel.initialTab}
             onClose={() => {
               setNodes((nds) =>
@@ -694,6 +696,8 @@ function NodeEditorPanelContextWrapper(props: {
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;
   edges: ReadonlyArray<Edge>;
+  nodes?: ReadonlyArray<Node>;
+  manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   initialTab?: 'config' | 'advanced' | 'output';
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
