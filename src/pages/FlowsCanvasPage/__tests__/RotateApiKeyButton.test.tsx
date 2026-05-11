@@ -27,10 +27,12 @@ describe('RotateApiKeyButton', () => {
     fireEvent.click(screen.getByRole('button', { name: /rotate/i }));
     expect(await screen.findByText(/old key stops working/i)).toBeInTheDocument();
     // After opening, there are two buttons matching /rotate/i — the trigger and the confirm.
-    // Use the dialog's confirm button (exact label "Rotate").
+    // Use the dialog's confirm button (exact label "Rotate"). The dialog confirm
+    // is the last one rendered (inside the portaled DialogFooter).
     const confirmButtons = screen.getAllByRole('button', { name: /^rotate$/i });
-    // The dialog confirm is the last one rendered (inside the portaled DialogFooter).
-    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    const lastConfirm = confirmButtons[confirmButtons.length - 1];
+    expect(lastConfirm).toBeDefined();
+    fireEvent.click(lastConfirm!);
     await waitFor(() =>
       expect(client.patch).toHaveBeenCalledWith('/organizations/org1/flows/f1/triggers/by-vertex/wh1/rotate'),
     );
