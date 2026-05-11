@@ -9,9 +9,12 @@ interface Props {
   readOnly?: boolean;
   /** When true, show a Copy button next to the textarea. */
   copyButton?: boolean;
+  /** HTML placeholder forwarded to the underlying textarea. Used for the
+   *  masked-secret hint on the webhook trigger apiKey field. */
+  placeholder?: string;
 }
 
-export function MultilineStringInput({ value, onChange, readOnly, copyButton }: Props) {
+export function MultilineStringInput({ value, onChange, readOnly, copyButton, placeholder }: Props) {
   const v = typeof value === 'string' ? value : '';
   const [copied, setCopied] = useState(false);
 
@@ -31,6 +34,7 @@ export function MultilineStringInput({ value, onChange, readOnly, copyButton }: 
         value={v}
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
+        placeholder={placeholder}
         rows={3}
         className={
           'rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono w-full ' +

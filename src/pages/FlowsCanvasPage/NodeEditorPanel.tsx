@@ -181,6 +181,8 @@ export function NodeEditorPanel({
             manifest={manifest}
             data={nodeData}
             organizationId={orgId}
+            flowId={flowId}
+            nodeId={nodeId}
             onChange={onChange}
             incomingByInput={incomingByInput}
             placeholders={placeholders}
@@ -248,12 +250,14 @@ interface ConfigTabProps {
   manifest: ComponentManifestDTO;
   data: Record<string, unknown>;
   organizationId: string;
+  flowId?: string;
+  nodeId: string;
   onChange: (inputName: string, value: unknown) => void;
   incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
 }
 
-function ConfigTab({ manifest, data, organizationId, onChange, incomingByInput, placeholders }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, incomingByInput, placeholders }: ConfigTabProps) {
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );
@@ -267,6 +271,8 @@ function ConfigTab({ manifest, data, organizationId, onChange, incomingByInput, 
       manifest={{ ...manifest, inputs: nonAdvanced }}
       data={data}
       organizationId={organizationId}
+      nodeId={nodeId}
+      flowId={flowId}
       onChange={onChange}
       incomingByInput={incomingByInput}
       placeholders={placeholders}

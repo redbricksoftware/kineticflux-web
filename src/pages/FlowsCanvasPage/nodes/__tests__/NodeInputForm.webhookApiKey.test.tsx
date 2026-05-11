@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { NodeInputForm } from '../NodeInputForm';
+import { WebhookSecretCacheProvider, useWebhookSecretCache } from '../../WebhookSecretCacheContext';
+
+const webhookManifest: ComponentManifestDTO = {
+  componentId: 'generic.webhook_trigger',
+  vendor: 'generic',
+  name: 'webhook_trigger',
+  displayName: 'Webhook',
+  description: '',
+  icon: '',
+  category: 'TRIGGER' as ComponentManifestDTO['category'],
+  kind: 'TRIGGER' as ComponentManifestDTO['kind'],
+  version: 1,
+  inputs: [
+    { type: InputTypeENUM.MULTILINE_STRING, name: 'apiKey', displayName: 'API Key', noHandle: true, readOnly: true, copyButton: true } as ComponentManifestDTO['inputs'][number],
+  ],
+  outputs: [],
+};
+
+function Setter({ cb }: { cb: (api: ReturnType<typeof useWebhookSecretCache>) => void }) {
+  cb(useWebhookSecretCache());
+  return null;
+}
+
+const wrap = (ui: ReactNode) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <WebhookSecretCacheProvider>{ui}</WebhookSecretCacheProvider>
+  </QueryClientProvider>
+);
+
+describe('NodeInputForm — webhook trigger apiKey', () => {
+  it('shows masked placeholder when no cached secret', () => {
+    render(wrap(
+      <NodeInputForm
+        manifest={webhookManifest}
+        data={{}}
+        organizationId="org1"
+        nodeId="wh1"
+        flowId="f1"
+        onChange={() => {}}
+      />,
+    ));
+    const apiKeyEl = screen.getByPlaceholderText(/hidden — click Rotate/i);
+    expect(apiKeyEl).toBeInTheDocument();
+    expect((apiKeyEl as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('shows plaintext when cache has the value', () => {
+    let cacheApi: ReturnType<typeof useWebhookSecretCache> | null = null;
+    const { rerender } = render(wrap(
+      <>
+        <Setter cb={(api) => { cacheApi = api; }} />
+        <NodeInputForm
+          manifest={webhookManifest}
+          data={{}}
+          organizationId="org1"
+          nodeId="wh1"
+          flowId="f1"
+          onChange={() => {}}
+        />
+      </>,
+    ));
+    act(() => { cacheApi!.set('wh1', 'plaintext-abc'); });
+    rerender(wrap(
+      <>
+        <Setter cb={(api) => { cacheApi = api; }} />
+        <NodeInputForm
+          manifest={webhookManifest}
+          data={{}}
+          organizationId="org1"
+          nodeId="wh1"
+          flowId="f1"
+          onChange={() => {}}
+        />
+      </>,
+    ));
+    const ta = screen.getByDisplayValue('plaintext-abc') as HTMLTextAreaElement;
+    expect(ta).toBeInTheDocument();
+  });
+
+  it('renders RotateApiKeyButton for webhook trigger apiKey', () => {
+    render(wrap(
+      <NodeInputForm
+        manifest={webhookManifest}
+        data={{}}
+        organizationId="org1"
+        nodeId="wh1"
+        flowId="f1"
+        onChange={() => {}}
+      />,
+    ));
+    expect(screen.getByRole('button', { name: /rotate/i })).toBeInTheDocument();
+  });
+});

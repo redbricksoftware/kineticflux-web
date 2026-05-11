@@ -42,6 +42,14 @@ export function renderInput(
     /** Substituted into string/multilineString values at render time when the
      *  input declares readOnly: true (so the user sees the live URL). */
     placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
+    /** When set, replaces the rendered value of the `apiKey` input on the
+     *  `webhook_trigger` component with the cached plaintext secret.
+     *  When undefined, the field renders empty with a masked placeholder. */
+    webhookSecret?: string;
+    /** Slot rendered adjacent to the apiKey input on the webhook trigger.
+     *  Used by NodeInputForm to inject the RotateApiKeyButton without dragging
+     *  flowId/orgId into the renderer itself. */
+    rotateSlot?: ReactNode;
   },
 ): ReactNode {
   switch (input.type) {
@@ -66,6 +74,29 @@ export function renderInput(
     }
     case InputTypeENUM.MULTILINE_STRING: {
       const mDef = input as MultilineStringInputDTO;
+      const isWebhookApiKey = ctx?.componentName === 'webhook_trigger' && mDef.name === 'apiKey';
+      if (isWebhookApiKey) {
+        // Webhook trigger apiKey is a reveal-once secret. The cached
+        // plaintext (if any) comes from ctx.webhookSecret — written by the
+        // canvas-scoped WebhookSecretCacheContext after Save or Rotate.
+        // When the cache is empty, the field is blank with a masked
+        // placeholder hint; Rotate is the only way to re-reveal.
+        const cached = ctx?.webhookSecret;
+        return (
+          <div className="flex items-start gap-2">
+            <div className="flex-1">
+              <MultilineStringInput
+                value={cached ?? ''}
+                placeholder={cached ? undefined : '•••••• (hidden — click Rotate to reveal a new one)'}
+                onChange={onChange as (v: string) => void}
+                readOnly
+                copyButton={!!cached}
+              />
+            </div>
+            {ctx?.rotateSlot}
+          </div>
+        );
+      }
       const rawValue = value !== undefined && value !== null && value !== ''
         ? value
         : mDef.value;
