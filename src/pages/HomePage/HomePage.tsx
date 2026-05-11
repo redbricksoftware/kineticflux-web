@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 import { DashboardGrid } from './DashboardGrid';
+import { RefreshedStamp } from './RefreshedStamp';
 import { TimeRangeSelector } from './TimeRangeSelector';
 import { useDashboardRange } from './hooks/useDashboardRange';
 import { useFocusRefetch } from './hooks/useFocusRefetch';
@@ -24,23 +24,8 @@ export function HomePage() {
   const orgId = useActiveOrgId() ?? '';
   const hasDashboardView = useAuthStore((s) => s.hasPermission(orgId || null, PermissionENUM.DASHBOARD_VIEW));
   const [range, setRange] = useDashboardRange();
-  const [refreshedSeconds, setRefreshedSeconds] = useState<number>(0);
-  const startedAtRef = useRef<number | null>(null);
 
   useFocusRefetch(orgId);
-
-  // Bump the "Last refreshed" stamp every 1s while focused. The actual
-  // refetches are owned by the per-widget React Query polling. We capture
-  // `startedAt` once in a ref (set inside an effect to keep render pure).
-  useEffect(() => {
-    startedAtRef.current = Date.now();
-    const id = window.setInterval(() => {
-      if (startedAtRef.current != null) {
-        setRefreshedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   if (!orgId) {
     return (
@@ -64,7 +49,7 @@ export function HomePage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-fg">Home</h1>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-fg">Refreshed {refreshedSeconds}s ago</span>
+          <RefreshedStamp />
           <TimeRangeSelector value={range} onChange={setRange} />
         </div>
       </header>

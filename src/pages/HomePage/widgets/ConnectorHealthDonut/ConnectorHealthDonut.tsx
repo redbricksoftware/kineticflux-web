@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useConnectorHealth } from '@/api/dashboard/useConnectorHealth';
@@ -21,14 +22,20 @@ const COLORS = {
 export function ConnectorHealthDonut({ orgId, range }: Props) {
   const { data, isLoading, isError, refetch } = useConnectorHealth(orgId, range);
 
-  const slices = data
-    ? [
-        { name: 'Healthy', value: data.healthy },
-        { name: 'Degraded', value: data.degraded },
-        { name: 'Error', value: data.error },
-        { name: 'Paused', value: data.paused },
-      ].filter((s) => s.value > 0)
-    : [];
+  // Memoize so a parent re-render with identical data doesn't hand Recharts a
+  // new array reference — that resets the entrance animation mid-sweep.
+  const slices = useMemo(
+    () =>
+      data
+        ? [
+            { name: 'Healthy', value: data.healthy },
+            { name: 'Degraded', value: data.degraded },
+            { name: 'Error', value: data.error },
+            { name: 'Paused', value: data.paused },
+          ].filter((s) => s.value > 0)
+        : [],
+    [data],
+  );
 
   return (
     <WidgetCard title="Connector health">

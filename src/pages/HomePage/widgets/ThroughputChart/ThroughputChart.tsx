@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ThroughputBucketDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardThroughput.dto';
@@ -26,6 +27,13 @@ export function ThroughputChart({ orgId, range }: Props) {
   // Detect "no traffic" by checking that every bucket is empty.
   const hasTraffic = !!data && data.buckets.some((b) => b.successCount > 0 || b.errorCount > 0);
 
+  // Memoize so a parent re-render with identical data doesn't hand Recharts a
+  // new array reference — that resets the entrance animation mid-sweep.
+  const chartData = useMemo(
+    () => data?.buckets.map((b: ThroughputBucketDTO) => ({ ...b, label: formatBucketLabel(b.bucketStart, range) })) ?? [],
+    [data, range],
+  );
+
   return (
     <WidgetCard title="Event throughput">
       <div className="h-48">
@@ -34,7 +42,7 @@ export function ThroughputChart({ orgId, range }: Props) {
         {!isLoading && !isError && data && !hasTraffic && <EmptyMessage>No traffic in this window.</EmptyMessage>}
         {!isLoading && !isError && data && hasTraffic && (
           <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
-            <AreaChart data={data.buckets.map((b: ThroughputBucketDTO) => ({ ...b, label: formatBucketLabel(b.bucketStart, range) }))}>
+            <AreaChart data={chartData}>
               <defs>
                 <linearGradient id="ok" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#16a34a" stopOpacity={0.6} />
