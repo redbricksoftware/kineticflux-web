@@ -1,16 +1,53 @@
+import { useState } from 'react';
+import { Copy, Check } from 'lucide-react';
+
 interface Props {
   value: unknown;
   onChange: (v: string) => void;
+  /** When true, render disabled (display-only). For computed/auto-generated
+   *  values like webhook endpoint URLs. */
+  readOnly?: boolean;
+  /** When true, show a Copy button next to the textarea. */
+  copyButton?: boolean;
 }
 
-export function MultilineStringInput({ value, onChange }: Props) {
+export function MultilineStringInput({ value, onChange, readOnly, copyButton }: Props) {
   const v = typeof value === 'string' ? value : '';
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(v);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // best-effort — older browsers / strict CSP may refuse clipboard write
+    }
+  }
+
   return (
-    <textarea
-      value={v}
-      onChange={(e) => onChange(e.target.value)}
-      rows={3}
-      className="rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono"
-    />
+    <div className="relative">
+      <textarea
+        value={v}
+        onChange={(e) => onChange(e.target.value)}
+        readOnly={readOnly}
+        rows={3}
+        className={
+          'rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono w-full ' +
+          (readOnly ? 'bg-zinc-50 cursor-text select-all ' : '') +
+          (copyButton ? 'pr-8 ' : '')
+        }
+      />
+      {copyButton && (
+        <button
+          type="button"
+          onClick={handleCopy}
+          aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+          className="absolute right-1 top-1 rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+        >
+          {copied ? <Check size={12} /> : <Copy size={12} />}
+        </button>
+      )}
+    </div>
   );
 }

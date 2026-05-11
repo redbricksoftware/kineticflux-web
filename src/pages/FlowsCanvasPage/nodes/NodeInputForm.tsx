@@ -15,11 +15,16 @@ interface Props {
   errors?: ReadonlyMap<string, string>;
   /** Map from inputName → incoming edge info. Empty when no edges target this node. */
   incomingByInput?: Map<string, IncomingEdgeInfo>;
+  /** Substituted into string/multilineString values for inputs declaring
+   *  readOnly: true. Used by trigger nodes (Webhook) so the user sees the
+   *  actual endpoint URL + curl instead of literal {{flowId}} / {{triggerId}}
+   *  placeholders. */
+  placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
   onChange: (inputName: string, value: unknown) => void;
   onUpstreamSelect?: (upstreamNodeId: string) => void;
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, onChange, onUpstreamSelect }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, onChange, onUpstreamSelect }: Props) {
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) => !('advanced' in i && i.advanced === true),
   );
@@ -47,6 +52,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
               {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
                 nodeData: data,
                 componentName: manifest.name,
+                placeholders,
               })}
             </InputRow>
           </div>

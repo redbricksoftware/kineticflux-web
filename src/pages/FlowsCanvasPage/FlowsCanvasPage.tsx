@@ -544,6 +544,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             edges={edges}
             nodes={nodes}
             manifestsById={manifestsById}
+            flowId={flowId}
             initialTab={rightPanel.initialTab}
             onClose={() => {
               setNodes((nds) =>
@@ -692,6 +693,7 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
 function NodeEditorPanelContextWrapper(props: {
   orgId: string;
   flowRunId: string | null;
+  flowId?: string;
   nodeId: string;
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;

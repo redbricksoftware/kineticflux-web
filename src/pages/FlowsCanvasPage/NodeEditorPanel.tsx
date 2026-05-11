@@ -16,6 +16,7 @@ type Tab = 'config' | 'advanced' | 'output';
 interface Props {
   orgId: string;
   flowRunId: string | null;
+  flowId?: string;
   nodeId: string;
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;
@@ -39,6 +40,7 @@ interface Props {
 export function NodeEditorPanel({
   orgId,
   flowRunId,
+  flowId,
   nodeId,
   nodeData,
   manifest,
@@ -51,6 +53,20 @@ export function NodeEditorPanel({
   onClose,
   onChange,
 }: Props) {
+  // Substitution context for inputs that declare readOnly: true and contain
+  // {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook
+  // trigger's endpoint URL + curl example). backendUrl falls back to the
+  // current page's window origin in dev; prod can override via
+  // VITE_KF_BACKEND_URL. flowId comes from props (passed by the canvas
+  // page); triggerId is the canvas node id.
+  const placeholders = useMemo(
+    () => ({
+      backendUrl: typeof window !== 'undefined' ? window.location.origin : '',
+      flowId: flowId ?? '',
+      triggerId: nodeId,
+    }),
+    [flowId, nodeId],
+  );
   const [tab, setTab] = useState<Tab>(initialTab ?? 'config');
   const { vertexStatus } = useRunEventsContext();
   const status = vertexStatus.get(nodeId);
@@ -167,6 +183,7 @@ export function NodeEditorPanel({
             organizationId={orgId}
             onChange={onChange}
             incomingByInput={incomingByInput}
+            placeholders={placeholders}
           />
         )}
 
@@ -233,9 +250,10 @@ interface ConfigTabProps {
   organizationId: string;
   onChange: (inputName: string, value: unknown) => void;
   incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
+  placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
 }
 
-function ConfigTab({ manifest, data, organizationId, onChange, incomingByInput }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, onChange, incomingByInput, placeholders }: ConfigTabProps) {
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );
@@ -251,6 +269,7 @@ function ConfigTab({ manifest, data, organizationId, onChange, incomingByInput }
       organizationId={organizationId}
       onChange={onChange}
       incomingByInput={incomingByInput}
+      placeholders={placeholders}
     />
   );
 }

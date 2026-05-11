@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { InputDefinitionDTO, DropdownInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { StringInput } from './StringInput';
@@ -14,18 +14,61 @@ import { SecretInput } from './SecretInput';
 import { SecretFileInput } from './SecretFileInput';
 import { DataMapperConfigInput } from './DataMapperConfigInput';
 
+/**
+ * Substitute `{{backendUrl}}` / `{{flowId}}` / `{{triggerId}}` placeholders
+ * in a string value with the actual runtime context. Used by trigger nodes
+ * (e.g. Webhook) whose endpoint URL + curl example are generated. Returns
+ * the input unchanged when no placeholders or no context provided.
+ */
+function substitutePlaceholders(
+  value: unknown,
+  placeholders: { backendUrl?: string; flowId?: string; triggerId?: string } | undefined,
+): unknown {
+  if (typeof value !== 'string' || !placeholders) return value;
+  return value
+    .replace(/\{\{backendUrl\}\}/g, placeholders.backendUrl ?? '{{backendUrl}}')
+    .replace(/\{\{flowId\}\}/g, placeholders.flowId ?? '{{flowId}}')
+    .replace(/\{\{triggerId\}\}/g, placeholders.triggerId ?? '{{triggerId}}');
+}
+
 export function renderInput(
   input: InputDefinitionDTO,
   value: unknown,
   onChange: (v: unknown) => void,
   organizationId: string,
-  ctx?: { nodeData: Record<string, unknown>; componentName: string },
+  ctx?: {
+    nodeData: Record<string, unknown>;
+    componentName: string;
+    /** Substituted into string/multilineString values at render time when the
+     *  input declares readOnly: true (so the user sees the live URL). */
+    placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
+  },
 ): ReactNode {
   switch (input.type) {
-    case InputTypeENUM.STRING:
-      return <StringInput value={value} onChange={onChange as (v: string) => void} />;
-    case InputTypeENUM.MULTILINE_STRING:
-      return <MultilineStringInput value={value} onChange={onChange as (v: string) => void} />;
+    case InputTypeENUM.STRING: {
+      const sDef = input as StringInputDTO;
+      const effectiveValue = sDef.readOnly ? substitutePlaceholders(value, ctx?.placeholders) : value;
+      return (
+        <StringInput
+          value={effectiveValue}
+          onChange={onChange as (v: string) => void}
+          readOnly={sDef.readOnly}
+          copyButton={sDef.copyButton}
+        />
+      );
+    }
+    case InputTypeENUM.MULTILINE_STRING: {
+      const mDef = input as MultilineStringInputDTO;
+      const effectiveValue = mDef.readOnly ? substitutePlaceholders(value, ctx?.placeholders) : value;
+      return (
+        <MultilineStringInput
+          value={effectiveValue}
+          onChange={onChange as (v: string) => void}
+          readOnly={mDef.readOnly}
+          copyButton={mDef.copyButton}
+        />
+      );
+    }
     case InputTypeENUM.BOOLEAN:
       return <BooleanInput value={value} onChange={onChange as (v: boolean) => void} />;
     case InputTypeENUM.INTEGER:
