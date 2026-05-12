@@ -1,44 +1,71 @@
-import { createContext, useContext, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
+
+export interface TriggerCredentials {
+  signing?: string;
+  polling?: string;
+}
+
+export interface BulkSetEntry {
+  vertexId: string;
+  signingSecret?: string;
+  pollingSecret?: string;
+}
 
 export interface WebhookSecretCacheApi {
-  get(vertexId: string): string | undefined;
-  has(vertexId: string): boolean;
-  set(vertexId: string, secret: string): void;
-  bulkSet(entries: Record<string, string>): void;
+  get(vertexId: string): TriggerCredentials | undefined;
+  setSigning(vertexId: string, plaintext: string): void;
+  setPolling(vertexId: string, plaintext: string): void;
+  bulkSet(entries: BulkSetEntry[]): void;
 }
 
 const cacheCtx = createContext<WebhookSecretCacheApi | null>(null);
 
 /**
- * Heap-only Map<vertexId, plaintextSecret> scoped to the FlowsCanvasPage mount.
+ * Heap-only Map<vertexId, TriggerCredentials> scoped to the FlowsCanvasPage mount.
  * Survives navigation within the canvas but cleared on route change away from
  * the canvas. Never persisted to storage — XSS-readable storage is prohibited
  * for credentials per CLAUDE.md web rules.
+ *
+ * Shape change (2026-05-12): each vertex entry now holds { signing?, polling? }
+ * instead of a bare string. setSigning / setPolling update each credential
+ * independently without touching the other.
  */
 export function WebhookSecretCacheProvider({ children }: { children: ReactNode }) {
-  const mapRef = useRef(new Map<string, string>());
-  const [version, setVersion] = useState(0);
+  const [store, setStore] = useState<Map<string, TriggerCredentials>>(() => new Map());
+
   const api = useMemo<WebhookSecretCacheApi>(() => ({
-    get: (id) => {
-      void version;
-      return mapRef.current.get(id);
+    get(vertexId) {
+      return store.get(vertexId);
     },
-    has: (id) => {
-      void version;
-      return mapRef.current.has(id);
+    setSigning(vertexId, plaintext) {
+      setStore((prev) => {
+        const next = new Map(prev);
+        next.set(vertexId, { ...next.get(vertexId), signing: plaintext });
+        return next;
+      });
     },
-    set: (id, secret) => {
-      mapRef.current.set(id, secret);
-      setVersion((v) => v + 1);
+    setPolling(vertexId, plaintext) {
+      setStore((prev) => {
+        const next = new Map(prev);
+        next.set(vertexId, { ...next.get(vertexId), polling: plaintext });
+        return next;
+      });
     },
-    bulkSet: (entries) => {
-      for (const [id, secret] of Object.entries(entries)) {
-        mapRef.current.set(id, secret);
-      }
-      setVersion((v) => v + 1);
+    bulkSet(entries) {
+      setStore((prev) => {
+        const next = new Map(prev);
+        for (const entry of entries) {
+          const existing = next.get(entry.vertexId) ?? {};
+          const updated: TriggerCredentials = { ...existing };
+          if (entry.signingSecret !== undefined) updated.signing = entry.signingSecret;
+          if (entry.pollingSecret !== undefined) updated.polling = entry.pollingSecret;
+          next.set(entry.vertexId, updated);
+        }
+        return next;
+      });
     },
-  }), [version]);
+  }), [store]);
+
   return <cacheCtx.Provider value={api}>{children}</cacheCtx.Provider>;
 }
 
@@ -48,11 +75,6 @@ export function useWebhookSecretCache(): WebhookSecretCacheApi {
   return v;
 }
 
-export function useWebhookSecret(vertexId: string): string | undefined {
-  const v = useContext(cacheCtx);
-  return v?.get(vertexId);
-}
-
 /**
  * Non-throwing accessor: returns null when the provider isn't mounted.
  * Used by hooks that may be called outside the canvas (e.g. useUpdateFlow
@@ -60,4 +82,24 @@ export function useWebhookSecret(vertexId: string): string | undefined {
  */
 export function useWebhookSecretCacheOptional(): WebhookSecretCacheApi | null {
   return useContext(cacheCtx);
+}
+
+/**
+ * Convenience hook that returns only the signing-side plaintext for a vertex.
+ * Preserves the existing behavior of useWebhookSecret (which previously returned
+ * a bare string from the single-value cache).
+ */
+export function useWebhookSecret(vertexId: string | null | undefined): string | undefined {
+  const ctx = useWebhookSecretCacheOptional();
+  if (!ctx || !vertexId) return undefined;
+  return ctx.get(vertexId)?.signing;
+}
+
+/**
+ * Companion hook for the polling key input.
+ */
+export function useWebhookPollingKey(vertexId: string | null | undefined): string | undefined {
+  const ctx = useWebhookSecretCacheOptional();
+  if (!ctx || !vertexId) return undefined;
+  return ctx.get(vertexId)?.polling;
 }

@@ -66,7 +66,7 @@ describe('NodeInputForm — webhook trigger apiKey', () => {
         />
       </>,
     ));
-    act(() => { cacheApi!.set('wh1', 'plaintext-abc'); });
+    act(() => { cacheApi!.setSigning('wh1', 'plaintext-abc'); });
     rerender(wrap(
       <>
         <Setter cb={(api) => { cacheApi = api; }} />

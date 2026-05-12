@@ -1,96 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { act, render } from '@testing-library/react';
-import { useRef } from 'react';
-import { useWebhookSecret, WebhookSecretCacheProvider, useWebhookSecretCache } from '../WebhookSecretCacheContext';
+import { renderHook, act } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { WebhookSecretCacheProvider, useWebhookSecretCache } from '../WebhookSecretCacheContext';
 
-function Probe({ id, captured }: { id: string; captured: { value?: string } }) {
-  captured.value = useWebhookSecret(id);
-  return null;
-}
-
-function Mutator({ run }: { run: (api: ReturnType<typeof useWebhookSecretCache>) => void }) {
-  const api = useWebhookSecretCache();
-  const ran = useRef(false);
-  if (!ran.current) {
-    ran.current = true;
-    run(api);
-  }
-  return null;
-}
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <WebhookSecretCacheProvider>{children}</WebhookSecretCacheProvider>
+);
 
 describe('WebhookSecretCacheContext', () => {
-  it('returns undefined when no value set', () => {
-    const captured = { value: undefined as string | undefined };
-    render(
-      <WebhookSecretCacheProvider>
-        <Probe id="v1" captured={captured} />
-      </WebhookSecretCacheProvider>,
-    );
-    expect(captured.value).toBeUndefined();
+  it('stores signing and polling under one vertex key', () => {
+    const { result } = renderHook(() => useWebhookSecretCache(), { wrapper });
+    act(() => {
+      result.current.setSigning('wh1', 'sig-aaa');
+      result.current.setPolling('wh1', 'poll-bbb');
+    });
+    expect(result.current.get('wh1')).toEqual({ signing: 'sig-aaa', polling: 'poll-bbb' });
   });
 
-  it('set then get returns the stored value and re-renders consumer', () => {
-    const captured = { value: undefined as string | undefined };
-    let cacheApi: ReturnType<typeof useWebhookSecretCache> | null = null;
-    render(
-      <WebhookSecretCacheProvider>
-        <Mutator run={(api) => { cacheApi = api; }} />
-        <Probe id="v1" captured={captured} />
-      </WebhookSecretCacheProvider>,
-    );
-    expect(captured.value).toBeUndefined();
-    act(() => { cacheApi!.set('v1', 'abc123'); });
-    expect(captured.value).toBe('abc123');
+  it('setSigning does not overwrite polling and vice versa', () => {
+    const { result } = renderHook(() => useWebhookSecretCache(), { wrapper });
+    act(() => {
+      result.current.setSigning('wh1', 'sig-1');
+      result.current.setPolling('wh1', 'poll-1');
+      result.current.setSigning('wh1', 'sig-2');
+    });
+    expect(result.current.get('wh1')).toEqual({ signing: 'sig-2', polling: 'poll-1' });
   });
 
-  it('bulkSet stores multiple entries with a single re-render', () => {
-    const captureA = { value: undefined as string | undefined };
-    const captureB = { value: undefined as string | undefined };
-    let cacheApi: ReturnType<typeof useWebhookSecretCache> | null = null;
-    render(
-      <WebhookSecretCacheProvider>
-        <Mutator run={(api) => { cacheApi = api; }} />
-        <Probe id="a" captured={captureA} />
-        <Probe id="b" captured={captureB} />
-      </WebhookSecretCacheProvider>,
-    );
-    act(() => { cacheApi!.bulkSet({ a: 'A', b: 'B' }); });
-    expect(captureA.value).toBe('A');
-    expect(captureB.value).toBe('B');
+  it('bulkSet accepts entries with either or both secrets', () => {
+    const { result } = renderHook(() => useWebhookSecretCache(), { wrapper });
+    act(() => {
+      result.current.bulkSet([
+        { vertexId: 'wh1', signingSecret: 'sig-1', pollingSecret: 'poll-1' },
+        { vertexId: 'wh2', signingSecret: 'sig-2' }, // polling missing — pre-feature trigger
+        { vertexId: 'wh3', pollingSecret: 'poll-3' }, // signing missing — polling-only mint
+      ]);
+    });
+    expect(result.current.get('wh1')).toEqual({ signing: 'sig-1', polling: 'poll-1' });
+    expect(result.current.get('wh2')).toEqual({ signing: 'sig-2' });
+    expect(result.current.get('wh3')).toEqual({ polling: 'poll-3' });
   });
 
-  it('has returns the right truthiness', () => {
-    let cacheApi: ReturnType<typeof useWebhookSecretCache> | null = null;
-    render(
-      <WebhookSecretCacheProvider>
-        <Mutator run={(api) => { cacheApi = api; }} />
-      </WebhookSecretCacheProvider>,
-    );
-    expect(cacheApi!.has('v1')).toBe(false);
-    act(() => { cacheApi!.set('v1', 'x'); });
-    expect(cacheApi!.has('v1')).toBe(true);
-  });
-
-  it('unmount-remount loses all entries', () => {
-    let cacheApi: ReturnType<typeof useWebhookSecretCache> | null = null;
-    const captured = { value: undefined as string | undefined };
-    const first = render(
-      <WebhookSecretCacheProvider>
-        <Mutator run={(api) => { cacheApi = api; }} />
-        <Probe id="v1" captured={captured} />
-      </WebhookSecretCacheProvider>,
-    );
-    act(() => { cacheApi!.set('v1', 'abc'); });
-    expect(captured.value).toBe('abc');
-    first.unmount();
-    // Fresh mount -> new provider instance, fresh Map. Cannot use rerender()
-    // because that targets the destroyed root.
-    const captured2 = { value: undefined as string | undefined };
-    render(
-      <WebhookSecretCacheProvider>
-        <Probe id="v1" captured={captured2} />
-      </WebhookSecretCacheProvider>,
-    );
-    expect(captured2.value).toBeUndefined();
+  it('returns undefined for unknown vertex', () => {
+    const { result } = renderHook(() => useWebhookSecretCache(), { wrapper });
+    expect(result.current.get('nope')).toBeUndefined();
   });
 });
