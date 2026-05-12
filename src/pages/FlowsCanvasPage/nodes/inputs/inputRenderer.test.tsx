@@ -47,4 +47,100 @@ describe('renderInput dispatcher', () => {
     );
     expect(out).toBeNull();
   });
+
+  describe('webhook_trigger curlExample swap', () => {
+    const apiKeyDefault = "curl --location -X POST 'http://api/webhooks/F/T' \\\n  --header 'X-Api-Key: $API_KEY' \\\n  --data 'YOUR_PAYLOAD'";
+    const def = {
+      type: InputTypeENUM.MULTILINE_STRING,
+      name: 'curlExample',
+      displayName: 'cURL',
+      value: apiKeyDefault,
+      readOnly: true,
+      copyButton: true,
+    } as const;
+
+    it('renders the API_KEY curl when requireSignature is falsy', () => {
+      render(
+        <>{renderInput(def, undefined, vi.fn(), 'org-1', {
+          componentName: 'webhook_trigger',
+          nodeData: { requireSignature: false },
+          placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
+        })}</>,
+      );
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+      expect(textarea.value).toContain('X-Api-Key');
+      expect(textarea.value).not.toContain('X-Kf-Signature');
+    });
+
+    it('renders the HMAC curl when requireSignature is true', () => {
+      render(
+        <>{renderInput(def, undefined, vi.fn(), 'org-1', {
+          componentName: 'webhook_trigger',
+          nodeData: { requireSignature: true },
+          placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
+        })}</>,
+      );
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+      expect(textarea.value).toContain('X-Kf-Signature');
+      expect(textarea.value).toContain('openssl dgst -sha256 -hmac');
+      expect(textarea.value).not.toContain('X-Api-Key');
+    });
+  });
+
+  describe('webhook_trigger pollingCurlExample placeholder substitution', () => {
+    const pollingDefault =
+      "curl --location '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}/runs/YOUR_FLOW_RUN_ID' \\\n  --header 'X-Api-Key: $POLLING_KEY'";
+    const def = {
+      type: InputTypeENUM.MULTILINE_STRING,
+      name: 'pollingCurlExample',
+      displayName: 'Polling cURL',
+      value: pollingDefault,
+      readOnly: true,
+      copyButton: true,
+    } as const;
+
+    it('renders the polling cURL with backendUrl/flowId/triggerId substituted', () => {
+      render(
+        <>{renderInput(def, undefined, vi.fn(), 'org-1', {
+          componentName: 'webhook_trigger',
+          nodeData: {},
+          placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
+        })}</>,
+      );
+      const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+      expect(textarea.value).toContain('http://api/webhooks/F/T/runs/YOUR_FLOW_RUN_ID');
+      expect(textarea.value).toContain('X-Api-Key: $POLLING_KEY');
+      // Negative: template tokens fully resolved.
+      expect(textarea.value).not.toContain('{{backendUrl}}');
+      expect(textarea.value).not.toContain('{{flowId}}');
+      expect(textarea.value).not.toContain('{{triggerId}}');
+    });
+
+    it('does NOT toggle on requireSignature (polling is identical for both inbound strategies)', () => {
+      // Render once with requireSignature=true, once with false. Both must
+      // produce the same polling cURL — there is no HMAC variant for polling.
+      const { rerender } = render(
+        <>{renderInput(def, undefined, vi.fn(), 'org-1', {
+          componentName: 'webhook_trigger',
+          nodeData: { requireSignature: false },
+          placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
+        })}</>,
+      );
+      const v1 = (screen.getByRole('textbox') as HTMLTextAreaElement).value;
+
+      rerender(
+        <>{renderInput(def, undefined, vi.fn(), 'org-1', {
+          componentName: 'webhook_trigger',
+          nodeData: { requireSignature: true },
+          placeholders: { backendUrl: 'http://api', flowId: 'F', triggerId: 'T' },
+        })}</>,
+      );
+      const v2 = (screen.getByRole('textbox') as HTMLTextAreaElement).value;
+
+      expect(v1).toBe(v2);
+      // Negative: no HMAC-specific tokens anywhere.
+      expect(v1).not.toContain('X-Kf-Signature');
+      expect(v1).not.toContain('openssl dgst');
+    });
+  });
 });
