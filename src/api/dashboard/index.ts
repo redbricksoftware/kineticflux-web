@@ -7,3 +7,4 @@ export * from './useConnectorHealth';
 export * from './useConnectorStatus';
 export * from './useDashboardAlerts';
 export * from './useTopFlows';
+export * from './useSuccessHeatmap';

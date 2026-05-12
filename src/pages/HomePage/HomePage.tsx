@@ -11,6 +11,7 @@ import { ThroughputChart } from './widgets/ThroughputChart/ThroughputChart';
 import { ConnectorHealthDonut } from './widgets/ConnectorHealthDonut/ConnectorHealthDonut';
 import { ConnectorStatusTable } from './widgets/ConnectorStatusTable/ConnectorStatusTable';
 import { RecentAlerts } from './widgets/RecentAlerts/RecentAlerts';
+import { SuccessHeatmap } from './widgets/SuccessHeatmap/SuccessHeatmap';
 import { TopFlows } from './widgets/TopFlows/TopFlows';
 
 /**
@@ -61,6 +62,7 @@ export function HomePage() {
         connectorStatus={<ConnectorStatusTable orgId={orgId} range={range} />}
         recentAlerts={<RecentAlerts orgId={orgId} />}
         topFlows={<TopFlows orgId={orgId} range={range} />}
+        successHeatmap={<SuccessHeatmap orgId={orgId} />}
       />
     </div>
   );

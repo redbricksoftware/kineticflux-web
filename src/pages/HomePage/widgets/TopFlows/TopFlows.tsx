@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useTopFlows } from '@/api/dashboard/useTopFlows';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
-import { cn } from '@/lib/utils';
 
 interface Props {
   orgId: string;
@@ -11,13 +10,12 @@ interface Props {
 
 /**
  * Horizontal-bar list of the top flows by volume — spec §5.A widget 6.
+ * Bar is full-width and segmented: green = success ratio, red = failure ratio.
  * Click row → /logs?flowId=<flowId>.
  */
 export function TopFlows({ orgId, range }: Props) {
   const { data, isLoading, isError, refetch } = useTopFlows(orgId, range);
   const nav = useNavigate();
-
-  const max = data ? Math.max(...data.map((r) => r.totalRuns), 1) : 1;
 
   return (
     <WidgetCard title="Top flows">
@@ -33,8 +31,8 @@ export function TopFlows({ orgId, range }: Props) {
       {!isLoading && !isError && data && data.length > 0 && (
         <ul className="space-y-2">
           {data.map((row) => {
-            const widthPct = (row.totalRuns / max) * 100;
-            const successColor = row.successPct >= 99 ? 'bg-green-500' : row.successPct >= 95 ? 'bg-amber-500' : 'bg-red-500';
+            const successPct = Math.max(0, Math.min(100, row.successPct));
+            const failurePct = 100 - successPct;
             return (
               <li
                 key={row.flowId}
@@ -47,8 +45,13 @@ export function TopFlows({ orgId, range }: Props) {
                     {row.totalRuns.toLocaleString()} runs · {row.successPct.toFixed(1)}%
                   </span>
                 </div>
-                <div className="h-1.5 overflow-hidden rounded bg-muted">
-                  <div className={cn('h-full rounded', successColor)} style={{ width: `${widthPct}%` }} />
+                <div
+                  className="flex h-1.5 w-full overflow-hidden rounded bg-muted"
+                  role="img"
+                  aria-label={`${successPct.toFixed(1)}% success, ${failurePct.toFixed(1)}% failure`}
+                >
+                  <div className="h-full bg-green-500" style={{ width: `${successPct}%` }} />
+                  <div className="h-full bg-red-500" style={{ width: `${failurePct}%` }} />
                 </div>
               </li>
             );
