@@ -55,13 +55,16 @@ export function NodeEditorPanel({
 }: Props) {
   // Substitution context for inputs that declare readOnly: true and contain
   // {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook
-  // trigger's endpoint URL + curl example). backendUrl falls back to the
-  // current page's window origin in dev; prod can override via
-  // VITE_KF_BACKEND_URL. flowId comes from props (passed by the canvas
-  // page); triggerId is the canvas node id.
+  // trigger's endpoint URL + curl example). backendUrl prefers
+  // VITE_API_BASE_URL (set to the public svc host in dev/prod so external
+  // SaaS callers reach the ingress route directly) and falls back to
+  // window.location.origin when the env is unset (same-domain reverse-
+  // proxy deployments).
   const placeholders = useMemo(
     () => ({
-      backendUrl: typeof window !== 'undefined' ? window.location.origin : '',
+      backendUrl:
+        (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+        (typeof window !== 'undefined' ? window.location.origin : ''),
       flowId: flowId ?? '',
       triggerId: nodeId,
     }),
@@ -196,6 +199,7 @@ export function NodeEditorPanel({
             organizationId={orgId}
             onClose={onClose}
             onChange={onChange}
+            placeholders={placeholders}
           />
         )}
 

@@ -7,6 +7,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useManifest, useManifests } from '../Palette/useComponentManifests';
 import { useAuthStore } from '@/auth/authStore';
+import { useFlowTriggers } from '@/api/triggers';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { AssistVertexButton } from './AssistVertexButton';
@@ -51,16 +52,30 @@ function ComponentIcon({ name }: { name: string }) {
 
 // Substitution context for inputs that declare readOnly: true and contain
 // {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook trigger).
-// flowId comes from the route; triggerId is the node id.
-function useNodePlaceholders(nodeId: string) {
+// flowId comes from the route; triggerId is resolved from the Trigger row whose
+// vertexId matches this node (fetched once per flow via useFlowTriggers and
+// cached by react-query). When no Trigger row exists yet — webhook node on the
+// canvas but the flow hasn't been saved — triggerId is left undefined so the
+// rendered URL/curl shows the literal `{{triggerId}}` token as a cue to Save.
+// backendUrl prefers VITE_API_BASE_URL so external SaaS callers hit svc
+// directly; falls back to window.location.origin for same-domain reverse-proxy
+// deployments.
+function useNodePlaceholders(nodeId: string, orgId: string) {
   const { id: flowId } = useParams<{ id: string }>();
+  const { data: triggers } = useFlowTriggers(orgId, flowId ?? '');
+  const triggerId = useMemo(
+    () => triggers?.find((t) => t.vertexId === nodeId)?.triggerId,
+    [triggers, nodeId],
+  );
   return useMemo(
     () => ({
-      backendUrl: typeof window !== 'undefined' ? window.location.origin : '',
+      backendUrl:
+        (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+        (typeof window !== 'undefined' ? window.location.origin : ''),
       flowId: flowId ?? '',
-      triggerId: nodeId,
+      triggerId,
     }),
-    [flowId, nodeId],
+    [flowId, triggerId],
   );
 }
 
@@ -85,7 +100,7 @@ export function ComponentNode({
   const allEdges = useEdges();
   const allNodes = useNodes();
   const manifestsById = useManifests();
-  const placeholders = useNodePlaceholders(id);
+  const placeholders = useNodePlaceholders(id, organizationId);
 
   const incomingByInput = useMemo(() => {
     const map = new Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>();

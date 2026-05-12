@@ -12,9 +12,14 @@ interface Props {
   errors?: ReadonlyMap<string, string>;
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
+  /** Same shape as the Config tab — needed for readOnly fields that template
+   *  {{backendUrl}} / {{flowId}} / {{triggerId}} (e.g. the Webhook trigger's
+   *  Advanced cURL example). Without this, the substitution branch in
+   *  inputRenderer no-ops and users see the raw braces. */
+  placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
 }
 
-export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange }: Props) {
+export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange, placeholders }: Props) {
   if (manifest.name === 'data-mapper') {
     const config = (data['config'] ?? null) as DataMapperConfigDTO | null;
     if (config) {
@@ -45,7 +50,11 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
           info={'info' in input ? (input as { info?: string }).info : undefined}
           error={errors?.get(input.name)}
         >
-          {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId)}
+          {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
+            nodeData: data,
+            componentName: manifest.name,
+            placeholders,
+          })}
         </InputRow>
       ))}
       {advanced.length === 0 && (

@@ -2,6 +2,16 @@ import type { ReactNode } from 'react';
 import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+
+/**
+ * Mirror of runner/src/triggers/webhook/webhook.trigger.ts WEBHOOK_CURL_EXAMPLE_HMAC.
+ * The runner manifest is the source of truth for the API_KEY variant (sent
+ * as the input's default value); when the canvas's `requireSignature`
+ * toggle is on, the renderer swaps to this HMAC variant. Keep the two in
+ * sync — both should change whenever the on-the-wire shape changes.
+ */
+const WEBHOOK_CURL_EXAMPLE_HMAC =
+  "SIG=$(printf %s 'YOUR_PAYLOAD' | openssl dgst -sha256 -hmac \"$API_KEY\" -hex | awk '{print $NF}')\ncurl --location -X POST '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}' \\\n  --header 'Content-Type: application/json' \\\n  --header \"X-Kf-Signature: sha256=$SIG\" \\\n  --data-binary 'YOUR_PAYLOAD'";
 import { StringInput } from './StringInput';
 import { MultilineStringInput } from './MultilineStringInput';
 import { BooleanInput } from './BooleanInput';
@@ -95,6 +105,24 @@ export function renderInput(
             </div>
             {ctx?.rotateSlot}
           </div>
+        );
+      }
+      // Webhook trigger curl example: swap between the API_KEY and HMAC
+      // variants based on the canvas's `requireSignature` toggle. The
+      // manifest ships the API_KEY string as the default value; the HMAC
+      // string lives in this file (kept in sync with the runner manifest).
+      const isWebhookCurl = ctx?.componentName === 'webhook_trigger' && mDef.name === 'curlExample';
+      if (isWebhookCurl) {
+        const requireSig = ctx?.nodeData?.requireSignature === true;
+        const rawValue = requireSig ? WEBHOOK_CURL_EXAMPLE_HMAC : (mDef.value ?? '');
+        const effectiveValue = substitutePlaceholders(rawValue, ctx?.placeholders);
+        return (
+          <MultilineStringInput
+            value={effectiveValue}
+            onChange={onChange as (v: string) => void}
+            readOnly
+            copyButton
+          />
         );
       }
       const rawValue = value !== undefined && value !== null && value !== ''

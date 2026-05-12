@@ -5,9 +5,13 @@ import type { ReactNode } from 'react';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { WebhookSecretCacheProvider } from '../WebhookSecretCacheContext';
 import { client } from '@/api/client';
+import { useFlow } from '@/api/flows/useFlow';
 
 vi.mock('@/api/client', () => ({
   client: { patch: vi.fn() },
+}));
+vi.mock('@/api/flows/useFlow', () => ({
+  useFlow: vi.fn(),
 }));
 
 const wrap = (ui: ReactNode) => (
@@ -16,10 +20,23 @@ const wrap = (ui: ReactNode) => (
   </QueryClientProvider>
 );
 
+function mockFlowWithVertex(vertexId: string) {
+  (useFlow as ReturnType<typeof vi.fn>).mockReturnValue({
+    data: { draftVersion: { data: { nodes: [{ id: vertexId, type: 'component', position: { x: 0, y: 0 }, data: {} }], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } } },
+  });
+}
+
+function mockFlowWithoutVertex() {
+  (useFlow as ReturnType<typeof vi.fn>).mockReturnValue({
+    data: { draftVersion: { data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } } },
+  });
+}
+
 describe('RotateApiKeyButton', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
   it('shows confirm dialog on click, calls rotate on confirm', async () => {
+    mockFlowWithVertex('wh1');
     (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       data: { triggerId: 't1', vertexId: 'wh1', signingSecret: 'new-secret' },
     });
@@ -39,9 +56,21 @@ describe('RotateApiKeyButton', () => {
   });
 
   it('cancel closes dialog without firing mutation', async () => {
+    mockFlowWithVertex('wh1');
     render(wrap(<RotateApiKeyButton orgId="org1" flowId="f1" vertexId="wh1" />));
     fireEvent.click(screen.getByRole('button', { name: /rotate/i }));
     fireEvent.click(await screen.findByRole('button', { name: /cancel/i }));
+    expect(client.patch).not.toHaveBeenCalled();
+  });
+
+  it('disables button + sets save-first tooltip when vertex is not in the saved graph', () => {
+    mockFlowWithoutVertex();
+    render(wrap(<RotateApiKeyButton orgId="org1" flowId="f1" vertexId="wh-unsaved" />));
+    const btn = screen.getByRole('button', { name: /rotate/i });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', expect.stringMatching(/save the flow/i));
+    fireEvent.click(btn);
+    expect(screen.queryByText(/old key stops working/i)).not.toBeInTheDocument();
     expect(client.patch).not.toHaveBeenCalled();
   });
 });

@@ -18,6 +18,7 @@ import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
 import type { FlowWithTriggerSecrets } from './types';
 import { useWebhookSecretCacheOptional } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
+import { flowTriggersQueryKey } from '@/api/triggers';
 
 export function useUpdateFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
@@ -36,6 +37,7 @@ export function useUpdateFlow(orgId: string, flowId: string) {
       }
       qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
     },
   });
 }
