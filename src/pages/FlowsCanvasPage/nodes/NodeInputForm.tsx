@@ -1,8 +1,9 @@
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
-import { useWebhookSecret } from '../WebhookSecretCacheContext';
+import { useWebhookSecret, useWebhookPollingKey } from '../WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
+import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
 
 interface IncomingEdgeInfo {
   upstreamLabel: string;
@@ -24,7 +25,7 @@ interface Props {
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
   /** Canvas node id — needed for cache lookup on webhook trigger apiKey. */
   nodeId?: string;
-  /** Owning flow id — needed by RotateApiKeyButton. */
+  /** Owning flow id — needed by RotateApiKeyButton and RotatePollingKeyButton. */
   flowId?: string;
   onChange: (inputName: string, value: unknown) => void;
   onUpstreamSelect?: (upstreamNodeId: string) => void;
@@ -34,12 +35,11 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) => !('advanced' in i && i.advanced === true),
   );
-  // Webhook trigger gets a reveal-once apiKey: cached plaintext (from the
-  // canvas-scoped WebhookSecretCacheContext) renders directly into the
-  // MultilineStringInput; a Rotate button sits beside it to invalidate the
-  // current key + regenerate a new one. Other components are unaffected.
+  // Webhook trigger gets two reveal blocks: signing secret (existing apiKey input)
+  // and polling API key (new block rendered after the main input list).
   const isWebhookTrigger = manifest.componentId === 'generic.webhook_trigger';
   const webhookSecret = useWebhookSecret(nodeId ?? '');
+  const webhookPollingKey = useWebhookPollingKey(nodeId ?? '');
   return (
     <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-zinc-100">
       {visible.map((input) => {
@@ -76,6 +76,34 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           </div>
         );
       })}
+
+      {/* Polling API key reveal block — only for webhook trigger nodes */}
+      {isWebhookTrigger && nodeId && flowId && (
+        <div data-input-row data-input-name="pollingApiKey" className="flex flex-col gap-1">
+          <InputRow
+            label="Polling API key"
+            required={false}
+            info="Send as X-Api-Key on GET /webhooks/:flowId/:triggerId/runs/:flowRunId"
+          >
+            <div className="flex flex-col gap-1">
+              {webhookPollingKey ? (
+                <textarea
+                  readOnly
+                  value={webhookPollingKey}
+                  rows={2}
+                  className="w-full resize-none rounded border border-input bg-muted px-2 py-1 text-xs font-mono"
+                  aria-label="Polling API key"
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Not yet generated. Click Rotate to mint one.
+                </p>
+              )}
+              <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
+            </div>
+          </InputRow>
+        </div>
+      )}
     </div>
   );
 }

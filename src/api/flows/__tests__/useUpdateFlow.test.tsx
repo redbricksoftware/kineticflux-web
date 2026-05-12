@@ -19,9 +19,9 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('useUpdateFlow', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('writes triggerSecrets into the cache on success', async () => {
+  it('writes signing triggerSecret into the cache on success', async () => {
     (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { flowId: 'f1', triggerSecrets: { wh1: 'secret-1' } },
+      data: { flowId: 'f1', triggerSecrets: [{ vertexId: 'wh1', signingSecret: 'sig-1' }] },
     });
     const { result } = renderHook(() => {
       const mut = useUpdateFlow('org1', 'f1');
@@ -29,7 +29,20 @@ describe('useUpdateFlow', () => {
       return { mut, cache };
     }, { wrapper });
     await result.current.mut.mutateAsync({ name: 'x' });
-    await waitFor(() => expect(result.current.cache.get('wh1')).toBe('secret-1'));
+    await waitFor(() => expect(result.current.cache.get('wh1')?.signing).toBe('sig-1'));
+  });
+
+  it('writes both signing and polling triggerSecrets into the cache on success', async () => {
+    (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { flowId: 'f1', triggerSecrets: [{ vertexId: 'wh1', signingSecret: 'sig-1', pollingSecret: 'poll-1' }] },
+    });
+    const { result } = renderHook(() => {
+      const mut = useUpdateFlow('org1', 'f1');
+      const cache = useWebhookSecretCache();
+      return { mut, cache };
+    }, { wrapper });
+    await result.current.mut.mutateAsync({ name: 'x' });
+    await waitFor(() => expect(result.current.cache.get('wh1')).toEqual({ signing: 'sig-1', polling: 'poll-1' }));
   });
 
   it('does not touch cache when triggerSecrets absent', async () => {
@@ -42,6 +55,6 @@ describe('useUpdateFlow', () => {
       return { mut, cache };
     }, { wrapper });
     await result.current.mut.mutateAsync({ name: 'x' });
-    expect(result.current.cache.has('wh1')).toBe(false);
+    expect(result.current.cache.get('wh1')).toBeUndefined();
   });
 });

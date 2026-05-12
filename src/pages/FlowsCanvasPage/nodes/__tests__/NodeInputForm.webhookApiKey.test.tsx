@@ -84,7 +84,7 @@ describe('NodeInputForm — webhook trigger apiKey', () => {
     expect(ta).toBeInTheDocument();
   });
 
-  it('renders RotateApiKeyButton for webhook trigger apiKey', () => {
+  it('renders both signing and polling rotate buttons for webhook trigger', () => {
     render(wrap(
       <NodeInputForm
         manifest={webhookManifest}
@@ -95,6 +95,22 @@ describe('NodeInputForm — webhook trigger apiKey', () => {
         onChange={() => {}}
       />,
     ));
-    expect(screen.getByRole('button', { name: /rotate/i })).toBeInTheDocument();
+    // Both signing and polling rotate buttons should be present
+    const rotateButtons = screen.getAllByRole('button', { name: /rotate/i });
+    expect(rotateButtons.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows "Not yet generated" placeholder when no polling key cached', () => {
+    render(wrap(
+      <NodeInputForm
+        manifest={webhookManifest}
+        data={{}}
+        organizationId="org1"
+        nodeId="wh1"
+        flowId="f1"
+        onChange={() => {}}
+      />,
+    ));
+    expect(screen.getByText(/not yet generated/i)).toBeInTheDocument();
   });
 });
