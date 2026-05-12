@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { RunEventsContext } from './RunEventsContext';
@@ -142,6 +143,105 @@ describe('RunInspectorPanel', () => {
     expect(client.get).toHaveBeenCalledWith(
       '/organizations/org-1/runs/fr-1/vertices/v-1/output',
     );
+  });
+
+  it('opens an upstream-output modal when an upstream pill is clicked', async () => {
+    vi.mocked(client.get).mockResolvedValue({
+      data: { output: { body: { hello: 'world' }, headers: {} } },
+    } as never);
+
+    const manifestWithUpstream = {
+      ...manifest,
+      inputs: [
+        { type: InputTypeENUM.HANDLE, name: 'body', displayName: 'Body', accepts: 'json' },
+      ],
+    } as ComponentManifestDTO;
+
+    const edges: Edge[] = [
+      { id: 'e1', source: 'webhook-1', sourceHandle: 'body', target: 'v-1', targetHandle: 'body' },
+    ];
+    const nodes: Node[] = [
+      { id: 'webhook-1', position: { x: 0, y: 0 }, data: { componentId: 'kineticflux/webhook' }, type: 'component' },
+      { id: 'v-1', position: { x: 0, y: 0 }, data: { componentId: 'http.request' }, type: 'component' },
+    ];
+    const webhookManifest = {
+      ...manifest,
+      componentId: 'kineticflux/webhook',
+      displayName: 'Webhook',
+    } as ComponentManifestDTO;
+    const manifestsById = new Map([
+      ['kineticflux/webhook', webhookManifest],
+      ['http.request', manifest],
+    ]);
+
+    const ctx: RunEventsState = {
+      runStatus: 'succeeded',
+      vertexStatus: new Map([['v-1', 'built'], ['webhook-1', 'built']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+    };
+
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{}}
+        manifest={manifestWithUpstream}
+        edges={edges}
+        nodes={nodes}
+        manifestsById={manifestsById}
+        sseError={undefined}
+        outputSummary={undefined}
+      />
+    ));
+
+    const pill = screen.getByTestId('upstream-pill-body');
+    expect(pill.tagName).toBe('BUTTON');
+    fireEvent.click(pill);
+
+    expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
+    expect(screen.getByText('Webhook')).toBeInTheDocument();
+    expect(screen.getByText('webhook-1')).toBeInTheDocument();
+
+    await act(async () => { await Promise.resolve(); });
+    expect(client.get).toHaveBeenCalledWith(
+      '/organizations/org-1/runs/fr-1/vertices/webhook-1/output',
+    );
+  });
+
+  it('renders the upstream pill as a static span when nodes/manifestsById are not provided', () => {
+    const manifestWithUpstream = {
+      ...manifest,
+      inputs: [
+        { type: InputTypeENUM.HANDLE, name: 'body', displayName: 'Body', accepts: 'json' },
+      ],
+    } as ComponentManifestDTO;
+    const edges: Edge[] = [
+      { id: 'e1', source: 'webhook-1', sourceHandle: 'body', target: 'v-1', targetHandle: 'body' },
+    ];
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+    };
+    renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{}}
+        manifest={manifestWithUpstream}
+        edges={edges}
+        sseError={{ errorType: 'X', message: 'Y' }}
+        outputSummary={undefined}
+      />
+    ));
+    const pill = screen.getByText(/↳ from webhook-1\.body/);
+    expect(pill.tagName).toBe('SPAN');
   });
 
   it('fetches /error when the run is terminal-failed and renders stack only when details.vertexId matches', async () => {

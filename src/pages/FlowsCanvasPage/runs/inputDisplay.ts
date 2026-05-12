@@ -49,17 +49,22 @@ function rowForInput(
     return { kind: 'secret-ref', name, label, refId: v };
   }
 
-  if (input.type === InputTypeENUM.HANDLE) {
-    const e = incoming.get(name);
-    if (!e) return null;
+  // Per-input handle override (shipped 2026-05-08): any non-SECRET input can be
+  // edge-wired. The edge wins over an authored literal at runtime, so render the
+  // upstream badge whenever an edge targets this input — for HANDLE inputs and
+  // for data inputs alike.
+  const edge = incoming.get(name);
+  if (edge) {
     return {
       kind: 'upstream',
       name,
       label,
-      sourceVertexId: e.source,
-      sourcePort: e.sourceHandle ?? '',
+      sourceVertexId: edge.source,
+      sourcePort: edge.sourceHandle ?? '',
     };
   }
+
+  if (input.type === InputTypeENUM.HANDLE) return null;
 
   const v = nodeData[name];
   if (v === undefined || v === null || v === '') return null;

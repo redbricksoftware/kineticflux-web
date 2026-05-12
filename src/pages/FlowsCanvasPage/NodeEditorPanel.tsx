@@ -207,6 +207,8 @@ export function NodeEditorPanel({
             nodeData={nodeData}
             manifest={manifest}
             edges={edges}
+            nodes={nodes}
+            manifestsById={manifestsById}
             sseError={sseError}
             outputSummary={outputSummary}
           />

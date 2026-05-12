@@ -1,0 +1,135 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { OutputPreviewModal } from './OutputPreviewModal';
+
+vi.mock('@/api/client', () => ({
+  client: { get: vi.fn() },
+}));
+import { client } from '@/api/client';
+
+function renderWith(ui: React.ReactElement) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+}
+
+describe('OutputPreviewModal', () => {
+  beforeEach(() => {
+    vi.mocked(client.get).mockReset();
+  });
+
+  it('renders via portal to document.body (escapes any transformed ancestor)', async () => {
+    vi.mocked(client.get).mockResolvedValue({ data: { output: { hello: 'world' } } } as never);
+    // Wrap in a transformed ancestor to simulate the xyflow-node DOM environment.
+    // If the modal renders inline (not portalled), it would be a child of this wrapper.
+    const { container } = renderWith(
+      <div style={{ transform: 'translate(100px, 100px)' }} data-testid="xyflow-wrapper">
+        <OutputPreviewModal
+          orgId="org-1"
+          flowRunId="fr-1"
+          vertexId="v-1"
+          displayName="HTTP Request"
+          status="built"
+          onClose={() => {}}
+        />
+      </div>,
+    );
+
+    // The modal is portalled to document.body, NOT inside the transformed wrapper.
+    const modal = screen.getByTestId('output-preview-modal');
+    expect(modal).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="output-preview-modal"]')).toBeNull();
+    expect(document.body.contains(modal)).toBe(true);
+  });
+
+  it('stops wheel propagation so xyflow doesnt pan/zoom underneath', () => {
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="v-1"
+        displayName="HTTP Request"
+        status="built"
+        onClose={() => {}}
+      />,
+    );
+    const modal = screen.getByTestId('output-preview-modal');
+    const wheelEvent = new WheelEvent('wheel', { bubbles: true, cancelable: true });
+    const stopProp = vi.spyOn(wheelEvent, 'stopPropagation');
+    modal.dispatchEvent(wheelEvent);
+    expect(stopProp).toHaveBeenCalled();
+  });
+
+  it('renders the body content with select-text so users can copy JSON out', async () => {
+    vi.mocked(client.get).mockResolvedValue({ data: { output: { hello: 'world' } } } as never);
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="v-1"
+        displayName="HTTP Request"
+        status="built"
+        onClose={() => {}}
+      />,
+    );
+    await act(async () => { await Promise.resolve(); });
+    const modal = screen.getByTestId('output-preview-modal');
+    const card = modal.firstElementChild as HTMLElement;
+    expect(card.className).toMatch(/select-text/);
+  });
+
+  it('scopes output to portKey when provided, using the port name as root label', async () => {
+    vi.mocked(client.get).mockResolvedValue({
+      data: { output: { body: { hello: 'world' }, headers: { 'x-trace': '42' } } },
+    } as never);
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="webhook-1"
+        displayName="Webhook"
+        status="built"
+        portKey="body"
+        onClose={() => {}}
+      />,
+    );
+    // JsonTree root label is the portKey.
+    expect(await screen.findByText('body')).toBeInTheDocument();
+    expect(screen.getByText('"world"')).toBeInTheDocument();
+    // The other port should NOT be included in the slice.
+    expect(screen.queryByText('"42"')).toBeNull();
+  });
+
+  it('falls back to the whole output when no portKey is provided', async () => {
+    vi.mocked(client.get).mockResolvedValue({
+      data: { output: { body: { hello: 'world' } } },
+    } as never);
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="webhook-1"
+        displayName="Webhook"
+        status="built"
+        onClose={() => {}}
+      />,
+    );
+    expect(await screen.findByText('output')).toBeInTheDocument();
+  });
+
+  it('calls onClose when the overlay backdrop is clicked', () => {
+    const onClose = vi.fn();
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="v-1"
+        displayName="HTTP Request"
+        status="built"
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('output-preview-modal'));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});

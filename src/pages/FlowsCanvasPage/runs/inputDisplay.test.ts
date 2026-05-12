@@ -114,6 +114,46 @@ describe('buildInputRows', () => {
     expect(rows.map((r) => r.name)).toEqual(['a', 'b', 'c']);
   });
 
+  it('renders non-HANDLE inputs fed by an incoming edge as upstream rows (per-input handle override)', () => {
+    const manifest = {
+      ...baseManifest,
+      inputs: [
+        { type: InputTypeENUM.MULTILINE_STRING, name: 'input', displayName: 'Input' },
+      ],
+    } as ComponentManifestDTO;
+    const edges: Edge[] = [
+      {
+        id: 'e1',
+        source: 'webhook-1',
+        sourceHandle: 'body',
+        target: 'this-vertex',
+        targetHandle: 'input',
+      },
+    ];
+    const rows = buildInputRows(manifest, {}, edges, 'this-vertex');
+    expect(rows).toEqual([
+      { kind: 'upstream', name: 'input', label: 'Input', sourceVertexId: 'webhook-1', sourcePort: 'body' },
+    ]);
+  });
+
+  it('prefers the upstream edge over an authored literal on the same non-HANDLE input', () => {
+    const manifest = {
+      ...baseManifest,
+      inputs: [{ type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' }],
+    } as ComponentManifestDTO;
+    const edges: Edge[] = [
+      {
+        id: 'e1',
+        source: 'producer-1',
+        sourceHandle: 'value',
+        target: 'this-vertex',
+        targetHandle: 'url',
+      },
+    ];
+    const rows = buildInputRows(manifest, { url: 'stale-literal' }, edges, 'this-vertex');
+    expect(rows[0]).toMatchObject({ kind: 'upstream', sourceVertexId: 'producer-1', sourcePort: 'value' });
+  });
+
   it('renders INTEGER and BOOLEAN inputs by JSON-stringify', () => {
     const manifest = {
       ...baseManifest,

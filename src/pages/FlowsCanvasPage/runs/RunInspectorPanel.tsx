@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import type { Edge } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useRunError } from '@/api/runs/useRunError';
 import { useRunEventsContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
+import { OutputPreviewModal } from '../nodes/OutputPreviewModal';
 import type { VertexStatus } from './runStatus';
 
 const AUTO_FETCH_THRESHOLD = 8192;
@@ -18,16 +20,44 @@ interface Props {
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;
   edges: ReadonlyArray<Edge>;
+  /**
+   * Canvas nodes + manifest registry. Optional so existing callers/tests work,
+   * but required for the "click upstream pill → open upstream output" flow to
+   * resolve the upstream vertex's display name and component manifest. When
+   * absent, the pill renders as a static badge.
+   */
+  nodes?: ReadonlyArray<Node>;
+  manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   /** Latest SSE error summary for the vertex — set when status is failed/failed-handled. */
   sseError: RunErrorSummary | undefined;
   /** Latest SSE output summary — set when status is built. */
   outputSummary: VertexOutputSummary | undefined;
 }
 
+interface UpstreamModalState {
+  vertexId: string;
+  displayName: string;
+  status: VertexStatus;
+  portKey: string;
+}
+
 export function RunInspectorPanel(props: Props) {
-  const { orgId, flowRunId, nodeId, nodeData, manifest, edges, sseError, outputSummary } = props;
+  const { orgId, flowRunId, nodeId, nodeData, manifest, edges, nodes, manifestsById, sseError, outputSummary } = props;
   const { runStatus, vertexStatus } = useRunEventsContext();
   const status = vertexStatus.get(nodeId);
+  const [upstreamModal, setUpstreamModal] = useState<UpstreamModalState | null>(null);
+
+  const onPillClick = (sourceVertexId: string, sourcePort: string) => {
+    if (!nodes || !manifestsById) return;
+    const upstream = nodes.find((n) => n.id === sourceVertexId);
+    if (!upstream) return;
+    const upstreamData = upstream.data as ComponentNodeData;
+    const upstreamManifest = manifestsById.get(upstreamData.componentId);
+    const displayName = upstreamManifest?.displayName ?? upstreamData.componentId ?? sourceVertexId;
+    const upstreamStatus = vertexStatus.get(sourceVertexId) ?? 'pending';
+    setUpstreamModal({ vertexId: sourceVertexId, displayName, status: upstreamStatus, portKey: sourcePort });
+  };
+  const canOpenUpstream = Boolean(nodes && manifestsById);
 
   const isBuilt = status === 'built';
   const isFailed = status === 'failed' || status === 'failed-handled';
@@ -69,9 +99,27 @@ export function RunInspectorPanel(props: Props) {
         <SectionLabel>Inputs (authored)</SectionLabel>
         <div className="mt-1 flex flex-col gap-1">
           {rows.length === 0 && <div className="text-[11px] text-muted-fg italic">— no inputs —</div>}
-          {rows.map((r) => <InputRowView key={r.name} row={r} />)}
+          {rows.map((r) => (
+            <InputRowView
+              key={r.name}
+              row={r}
+              onPillClick={canOpenUpstream ? onPillClick : undefined}
+            />
+          ))}
         </div>
       </section>
+
+      {upstreamModal && (
+        <OutputPreviewModal
+          orgId={orgId}
+          flowRunId={flowRunId}
+          vertexId={upstreamModal.vertexId}
+          displayName={upstreamModal.displayName}
+          status={upstreamModal.status}
+          portKey={upstreamModal.portKey}
+          onClose={() => setUpstreamModal(null)}
+        />
+      )}
 
       {isBuilt && (
         <section>
@@ -126,7 +174,13 @@ function RetryRow({ message, onRetry }: { message: string; onRetry: () => void }
   );
 }
 
-function InputRowView({ row }: { row: InputRow }) {
+function InputRowView({
+  row,
+  onPillClick,
+}: {
+  row: InputRow;
+  onPillClick?: (sourceVertexId: string, sourcePort: string) => void;
+}) {
   if (row.kind === 'secret-ref') {
     return (
       <div className="flex items-baseline gap-2 text-[11px]">
@@ -136,10 +190,30 @@ function InputRowView({ row }: { row: InputRow }) {
     );
   }
   if (row.kind === 'upstream') {
+    const pillClass = 'rounded bg-blue-100 text-blue-900 px-1.5 py-0.5 text-[10px] font-mono dark:bg-blue-950 dark:text-blue-200';
+    const pillContent = `↳ from ${row.sourceVertexId}.${row.sourcePort}`;
     return (
       <div className="flex items-baseline gap-2 text-[11px]">
         <span className="text-muted-fg">{row.label}</span>
-        <span className="rounded bg-blue-100 text-blue-900 px-1.5 py-0.5 text-[10px] font-mono dark:bg-blue-950 dark:text-blue-200">↳ from {row.sourceVertexId}.{row.sourcePort}</span>
+        {onPillClick ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              // Stop propagation so xyflow doesn't treat this as a canvas
+              // click and deselect the current node — which would unmount the
+              // inspector panel and tear down the modal we just opened.
+              e.stopPropagation();
+              onPillClick(row.sourceVertexId, row.sourcePort);
+            }}
+            className={`${pillClass} hover:bg-blue-200 dark:hover:bg-blue-900 cursor-pointer`}
+            title={`Show ${row.sourceVertexId}.${row.sourcePort}`}
+            data-testid={`upstream-pill-${row.name}`}
+          >
+            {pillContent}
+          </button>
+        ) : (
+          <span className={pillClass}>{pillContent}</span>
+        )}
       </div>
     );
   }

@@ -2,7 +2,7 @@ import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { Plug, Eye, ArrowRightLeft, X } from 'lucide-react';
+import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useManifest, useManifests } from '../Palette/useComponentManifests';
@@ -15,8 +15,7 @@ import { useRunEventsContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
-import { useVertexOutput } from '@/api/runs/useVertexOutput';
-import { JsonTree } from '../runs/JsonTree';
+import { OutputPreviewModal } from './OutputPreviewModal';
 
 const STATUS_BORDER: Record<VertexStatus, string> = {
   pending: 'border-zinc-300',
@@ -46,89 +45,6 @@ function UnknownNodeFallback({ id }: { id: string }) {
 function ComponentIcon({ name }: { name: string }) {
   void name;
   return <Plug size={14} />;
-}
-
-// ── Output preview modal ──────────────────────────────────────────────────────
-
-interface OutputPreviewModalProps {
-  orgId: string;
-  flowRunId: string;
-  vertexId: string;
-  displayName: string;
-  status: VertexStatus;
-  onClose: () => void;
-}
-
-function OutputPreviewModal({ orgId, flowRunId, vertexId, displayName, status, onClose }: OutputPreviewModalProps) {
-  const [tab, setTab] = useState<'output' | 'input'>('output');
-
-  const outputQ = useVertexOutput({
-    orgId,
-    flowRunId,
-    vertexId,
-    status,
-    enabled: true,
-  });
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={onClose}
-    >
-      <div
-        className="relative w-120 max-h-[70vh] flex flex-col rounded-lg border border-border bg-card-bg shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-2.5">
-          <div>
-            <p className="text-sm font-semibold text-fg">{displayName}</p>
-            <p className="font-mono text-[10px] text-muted-fg">{vertexId}</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-muted-fg hover:text-fg">
-            <X size={14} />
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex shrink-0 border-b border-border">
-          {(['output', 'input'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={[
-                'flex-1 py-1.5 text-xs font-medium capitalize transition-colors',
-                tab === t
-                  ? 'border-b-2 border-primary text-fg'
-                  : 'text-muted-fg hover:text-fg',
-              ].join(' ')}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        {/* Body */}
-        <div className="min-h-0 flex-1 overflow-auto p-3">
-          {tab === 'output' && (
-            <>
-              {outputQ.isLoading && <p className="text-xs text-muted-fg">Loading…</p>}
-              {outputQ.isError && <p className="text-xs text-red-500">Failed to load output.</p>}
-              {outputQ.data && (
-                outputQ.data.output
-                  ? <JsonTree value={outputQ.data.output} rootLabel="output" />
-                  : <p className="text-xs italic text-muted-fg">No output data.</p>
-              )}
-            </>
-          )}
-          {tab === 'input' && (
-            <p className="text-xs italic text-muted-fg">Input snapshot coming soon.</p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 // ── ComponentNode ─────────────────────────────────────────────────────────────
