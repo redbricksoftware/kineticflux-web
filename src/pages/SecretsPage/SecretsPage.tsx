@@ -21,6 +21,7 @@ const KIND_LABELS: Record<SecretKindENUM, string> = {
   [SecretKindENUM.OAUTH_TOKEN]: 'OAuth Token',
   [SecretKindENUM.DB_PASSWORD]: 'DB Password',
   [SecretKindENUM.WEBHOOK_SECRET]: 'Webhook Secret',
+  [SecretKindENUM.POLLING_SECRET]: 'Polling Secret',
   [SecretKindENUM.GENERIC]: 'Generic',
 };
 
