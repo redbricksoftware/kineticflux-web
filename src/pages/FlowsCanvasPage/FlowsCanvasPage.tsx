@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   ReactFlow, ReactFlowProvider,
@@ -17,6 +17,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/componen
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
 import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
+import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
@@ -83,6 +84,7 @@ function resolveFlowGraph(flow: { draftVersion?: unknown; publishedVersion?: unk
 
 function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const { t } = useTranslation('canvas');
+  const navigate = useNavigate();
   const organizationId = useAuthStore(
     (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
   );
@@ -93,6 +95,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const canPublish = hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
   const canForceUnlock = hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
   const canCreatePlatformTemplate = hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM);
+  const canSubmitProServiceQuote = hasPermission(organizationId, PermissionENUM.PRO_SERVICE_QUOTE_SUBMIT);
 
   const themePref = useThemeStore((s) => s.pref);
   const rfColorMode = useMemo((): 'light' | 'dark' | 'system' => {
@@ -116,6 +119,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
   const [authProfiles, setAuthProfiles] = useState<FlowConnectorAuthProfile[]>([]);
 
   // Version state tracked locally for publish button state
@@ -639,6 +643,18 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 <BookmarkPlus className="h-4 w-4" />
               </button>
             )}
+            {canSubmitProServiceQuote && organizationId && (
+              <button
+                type="button"
+                title="Request pro services"
+                aria-label="Request pro services"
+                data-testid="request-pro-services-button"
+                onClick={() => setProServiceQuoteOpen(true)}
+                className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+              >
+                Request pro services
+              </button>
+            )}
             <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
             <AssistToggleButton />
             {errorMsg && (
@@ -654,6 +670,19 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 flowId: (flow as { flowId?: string })?.flowId,
                 organizationId: (flow as { organizationId?: string })?.organizationId ?? organizationId,
                 data: flowGraphForTemplate,
+              }}
+            />
+          )}
+
+          {canSubmitProServiceQuote && organizationId && (
+            <ProServiceQuoteSubmitModal
+              open={proServiceQuoteOpen}
+              orgId={organizationId}
+              flowId={flowId}
+              onClose={() => setProServiceQuoteOpen(false)}
+              onSubmitted={(quoteId) => {
+                setProServiceQuoteOpen(false);
+                void navigate(`/quotes/${quoteId}`);
               }}
             />
           )}
