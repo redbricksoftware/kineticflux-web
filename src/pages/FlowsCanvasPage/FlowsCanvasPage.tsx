@@ -39,6 +39,7 @@ import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
 import { AssistToggleButton } from './toolbar/AssistToggleButton';
+import { UpdateComponentsButton } from './toolbar/UpdateComponentsButton';
 import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTrigger';
 import { PublishButton } from './PublishButton';
 import { LockToggle } from './LockToggle';
@@ -636,6 +637,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 <BookmarkPlus className="h-4 w-4" />
               </button>
             )}
+            <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
             <AssistToggleButton />
             {errorMsg && (
               <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
