@@ -14,7 +14,7 @@ const manifestX: ComponentManifestDTO = {
   displayName: 'Test X',
   description: '',
   icon: '',
-  category: ComponentCategoryENUM.UTIL,
+  category: ComponentCategoryENUM.LOGIC,
   kind: ComponentKindENUM.ACTION,
   version: 2,
   changelog: [],

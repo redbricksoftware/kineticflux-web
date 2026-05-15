@@ -30,6 +30,7 @@ const fakeManifest: ComponentManifestDTO = {
   componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
   displayName: 'ADP API Request', description: 'Call ADP APIs', icon: 'plug',
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
   inputs: [
     { type: InputTypeENUM.HANDLE, name: 'tools', displayName: 'Tools', accepts: 'Tool[]' },
     { type: InputTypeENUM.STRING, name: 'token_url', displayName: 'Token URL' },
@@ -50,6 +51,7 @@ const llmManifest: ComponentManifestDTO = {
   componentId: 'kineticflux.llm', vendor: 'kineticflux', name: 'llm',
   displayName: 'Language Model', description: 'LLM node', icon: 'cpu',
   category: ComponentCategoryENUM.LLM, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
   inputs: [],
   outputs: [{ type: 'HANDLE', name: 'llm', displayName: 'LLM', handleType: 'LLM' }],
 };
@@ -58,6 +60,7 @@ const agentManifest: ComponentManifestDTO = {
   componentId: 'kineticflux.agent', vendor: 'kineticflux', name: 'agent',
   displayName: 'Agent', description: 'Agent node', icon: 'bot',
   category: ComponentCategoryENUM.LLM, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
   inputs: [
     { type: InputTypeENUM.HANDLE, name: 'llm', displayName: 'Language Model', accepts: 'LLM' },
     { type: InputTypeENUM.STRING, name: 'system_prompt', displayName: 'System Prompt' },

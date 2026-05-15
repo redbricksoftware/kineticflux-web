@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { ConversationThread } from '../conversation-thread';
 import { useAssistantStore } from '../../../stores/assistantStore';
 import { AssistMessageRoleENUM } from '../../../api/assist/types';
@@ -56,18 +57,22 @@ describe('ConversationThread scroll-to-bottom', () => {
     });
   });
 
+  function renderThread() {
+    return render(
+      <MemoryRouter>
+        <ConversationThread orgId="org-1" flowId="flow-1" />
+      </MemoryRouter>,
+    );
+  }
+
   it('containerRef is attached and renders without throwing', () => {
     // Smoke test: component mounts cleanly when messages is empty.
-    const { container } = render(
-      <ConversationThread orgId="org-1" flowId="flow-1" />,
-    );
+    const { container } = renderThread();
     expect(container.firstChild).not.toBeNull();
   });
 
   it('scrolls to bottom when a new message is appended while pinned', () => {
-    const { container } = render(
-      <ConversationThread orgId="org-1" flowId="flow-1" />,
-    );
+    const { container } = renderThread();
 
     const el = container.firstElementChild as HTMLElement;
     const { getScrollTop } = mockScrollable(el);
@@ -81,9 +86,7 @@ describe('ConversationThread scroll-to-bottom', () => {
   });
 
   it('does not scroll when user has scrolled up away from bottom', () => {
-    const { container } = render(
-      <ConversationThread orgId="org-1" flowId="flow-1" />,
-    );
+    const { container } = renderThread();
 
     const el = container.firstElementChild as HTMLElement;
     const { getScrollTop, setScrollTop } = mockScrollable(el);

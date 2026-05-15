@@ -12,7 +12,7 @@ const liveManifest: ComponentManifestDTO = {
   displayName: 'X',
   description: '',
   icon: '',
-  category: ComponentCategoryENUM.UTIL,
+  category: ComponentCategoryENUM.LOGIC,
   kind: ComponentKindENUM.ACTION,
   version: 2,
   changelog: [{ version: 2, breaking: false, summary: '+retries', releasedAt: '2026-05-15' }],

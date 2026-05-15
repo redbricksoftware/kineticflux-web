@@ -1,4 +1,5 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistConversation } from './hooks/useAssistConversation';
 import { TextBlock } from './blocks/TextBlock';
@@ -7,7 +8,10 @@ import { ToolResultBlock } from './blocks/ToolResultBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
+import { ProServiceQuoteSuggestionCard } from '../../components/proServiceQuote/ProServiceQuoteSuggestionCard';
+import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
+import { AssistToolNameENUM } from '../../api/assist/types';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
 interface Props {
@@ -18,9 +22,11 @@ interface Props {
 export function ConversationThread({ orgId, flowId }: Props) {
   const messages = useAssistantStore((s) => s.messages);
   useAssistConversation(orgId, flowId);
+  const navigate = useNavigate();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [pinnedToBottom, setPinnedToBottom] = useState(true);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
   const lastBlocksLength = messages.at(-1)?.blocks.length ?? 0;
 
@@ -37,22 +43,38 @@ export function ConversationThread({ orgId, flowId }: Props) {
     setPinnedToBottom(distanceFromBottom < 50);
   };
 
+  const openQuoteModal = useCallback(() => setQuoteModalOpen(true), []);
+
   return (
-    <div ref={containerRef} onScroll={onScroll} className="overflow-y-auto p-3 space-y-4">
-      {messages.map((m) => (
-        <div key={m.id} data-role={m.role} className="text-sm">
-          {m.blocks.map((b, i) => renderBlock(b, m.id, orgId, flowId, i))}
-          {m.costUsd && Number.isFinite(Number(m.costUsd)) && (
-            <div
-              className="text-[10px] text-gray-400 mt-1"
-              title={`${m.inputTokens} in / ${m.outputTokens} out`}
-            >
-              {formatCostCeil2(m.costUsd)}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
+    <>
+      <div ref={containerRef} onScroll={onScroll} className="overflow-y-auto p-3 space-y-4">
+        {messages.map((m) => (
+          <div key={m.id} data-role={m.role} className="text-sm">
+            {m.blocks.map((b, i) =>
+              renderBlock(b, m.id, orgId, flowId, i, m.blocks, openQuoteModal),
+            )}
+            {m.costUsd && Number.isFinite(Number(m.costUsd)) && (
+              <div
+                className="text-[10px] text-gray-400 mt-1"
+                title={`${m.inputTokens} in / ${m.outputTokens} out`}
+              >
+                {formatCostCeil2(m.costUsd)}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <ProServiceQuoteSubmitModal
+        open={quoteModalOpen}
+        orgId={orgId}
+        flowId={flowId}
+        onClose={() => setQuoteModalOpen(false)}
+        onSubmitted={(qid) => {
+          setQuoteModalOpen(false);
+          navigate(`/quotes/${qid}`);
+        }}
+      />
+    </>
   );
 }
 
@@ -62,14 +84,29 @@ function renderBlock(
   orgId: string,
   flowId: string,
   idx: number,
+  allBlocks: AssistMessageBlock[],
+  onRequestQuote: () => void,
 ) {
   switch (b.kind) {
     case 'text':
       return <TextBlock key={idx} text={b.text} />;
     case 'tool-call':
       return <ToolCallBlock key={idx} toolName={b.toolName} args={b.args} />;
-    case 'tool-result':
+    case 'tool-result': {
+      // Look up the paired tool-call by callId to determine the tool name.
+      const paired = allBlocks.find(
+        (x): x is Extract<AssistMessageBlock, { kind: 'tool-call' }> =>
+          x.kind === 'tool-call' && x.callId === b.callId,
+      );
+      if (paired?.toolName === AssistToolNameENUM.SUGGEST_PRO_SERVICE_QUOTE) {
+        const result = b.result as { reason?: string };
+        const reason = result?.reason ?? '';
+        return (
+          <ProServiceQuoteSuggestionCard key={idx} reason={reason} onRequest={onRequestQuote} />
+        );
+      }
       return <ToolResultBlock key={idx} result={b.result} />;
+    }
     case 'form-prompt':
       return (
         <FormPromptBlock
