@@ -33,6 +33,7 @@ import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
 import { formatFlowSaveError } from './saveErrors';
+import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
 import { NodeEditorPanel } from './NodeEditorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
@@ -210,8 +211,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     }
     setErrorMsg(null);
     try {
-      const data = rfInstance.toObject() as FlowGraph;
-      await patch.mutateAsync({ data: { ...data, authProfiles } as FlowGraphWithAuth });
+      const rawData = rfInstance.toObject() as FlowGraph;
+      const data = normalizeFlowForSave({ ...rawData, authProfiles } as FlowGraphWithAuth) as FlowGraphWithAuth;
+      await patch.mutateAsync({ data });
       setDirty(false);
     } catch (err) {
       const axErr = err as { response?: { data?: { code?: string } } };
