@@ -63,4 +63,25 @@ describe('SettingsTab', () => {
     await user.click(screen.getByRole('button', { name: /^save$/i }));
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: null }));
   });
+
+  it('does not overwrite in-progress edits when the prop changes after mount', async () => {
+    const user = userEvent.setup();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <SettingsTab organizationId="org-1" flowId="flow-1" flowFailureContact="old@x.com" />
+      </QueryClientProvider>,
+    );
+    const input = screen.getByDisplayValue('old@x.com');
+    await user.clear(input);
+    await user.type(input, 'mid-edit@x.com');
+
+    rerender(
+      <QueryClientProvider client={qc}>
+        <SettingsTab organizationId="org-1" flowId="flow-1" flowFailureContact="server@x.com" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByDisplayValue('mid-edit@x.com')).toBeInTheDocument();
+  });
 });
