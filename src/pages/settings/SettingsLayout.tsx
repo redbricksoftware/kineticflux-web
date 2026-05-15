@@ -20,7 +20,7 @@ export function SettingsLayout() {
 
   return (
     <div className="mx-auto max-w-5xl p-6">
-      <nav aria-label="Settings navigation">
+      <nav aria-label={tSettings('navigationAriaLabel')}>
         <ul className="flex gap-4 border-b border-gray-200 mb-6">
           {items.map((item) => (
             <li key={item.to}>

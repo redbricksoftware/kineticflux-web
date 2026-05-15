@@ -9,6 +9,7 @@
 
   "page.title": "Settings",
   "page.description": "Manage your account, organization, and platform preferences.",
+  "navigationAriaLabel": "Settings navigation",
 
   "profile.page.title": "Profile",
   "profile.page.description": "Manage your account.",
