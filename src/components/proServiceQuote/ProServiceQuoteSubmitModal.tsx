@@ -1,0 +1,137 @@
+import { useEffect, useState } from 'react';
+import { proServiceQuotesApi } from '../../api/proServiceQuotes';
+import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/preview-pro-service-quote.dto';
+
+interface Props {
+  open: boolean;
+  orgId: string;
+  flowId: string;
+  onClose: () => void;
+  onSubmitted: (quoteId: string) => void;
+}
+
+export function ProServiceQuoteSubmitModal({
+  open,
+  orgId,
+  flowId,
+  onClose,
+  onSubmitted,
+}: Props) {
+  const [preview, setPreview] = useState<PreviewProServiceQuoteDTO | null>(null);
+  const [headline, setHeadline] = useState('');
+  const [narrative, setNarrative] = useState('');
+  const [orgNotes, setOrgNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    proServiceQuotesApi.preview(orgId, flowId).then((p) => {
+      setPreview(p);
+      setHeadline(p.headlineSummary);
+      setNarrative(p.narrative);
+    });
+  }, [open, orgId, flowId]);
+
+  if (!open) return null;
+  if (!preview) return <div role="dialog" aria-label="Loading">Loading…</div>;
+
+  const onSubmit = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const created = await proServiceQuotesApi.submit(orgId, flowId, {
+        minutesLow: preview.minutesLow,
+        minutesHigh: preview.minutesHigh,
+        headlineSummary: headline,
+        narrative,
+        conversationSummary: preview.conversationSummary ?? undefined,
+        orgNotes: orgNotes || undefined,
+      });
+      onSubmitted(created.id);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { status?: number; data?: { code?: string } } };
+      if (
+        axiosErr?.response?.status === 409 &&
+        axiosErr?.response?.data?.code === 'ps_request_active'
+      ) {
+        setError('You already have a pending request for this flow.');
+      } else {
+        setError('Submission failed. Please try again.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Request pro services"
+      aria-modal="true"
+      className="fixed inset-0 flex items-center justify-center bg-black/40"
+    >
+      <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
+        <h2 className="text-xl font-semibold mb-4">Request pro services</h2>
+        <p className="text-sm text-gray-600 mb-4">
+          Estimate:{' '}
+          <strong>
+            {preview.minutesLow} – {preview.minutesHigh} min
+          </strong>
+          {preview.costLow !== null && preview.costHigh !== null && (
+            <>
+              {' '}
+              •{' '}
+              <strong>
+                ${preview.costLow} – ${preview.costHigh}
+              </strong>
+            </>
+          )}
+        </p>
+        <label className="block mb-3">
+          <span className="block text-sm font-medium">
+            Headline ({headline.length}/240)
+          </span>
+          <input
+            value={headline}
+            onChange={(e) => setHeadline(e.target.value)}
+            maxLength={240}
+            className="w-full border rounded px-2 py-1"
+          />
+        </label>
+        <label className="block mb-3">
+          <span className="block text-sm font-medium">Narrative</span>
+          <textarea
+            value={narrative}
+            onChange={(e) => setNarrative(e.target.value)}
+            rows={6}
+            className="w-full border rounded px-2 py-1"
+          />
+        </label>
+        <label className="block mb-3">
+          <span className="block text-sm font-medium">Notes (optional)</span>
+          <textarea
+            value={orgNotes}
+            onChange={(e) => setOrgNotes(e.target.value)}
+            rows={3}
+            className="w-full border rounded px-2 py-1"
+          />
+        </label>
+        {error && <p className="text-red-600 mb-3">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button onClick={onClose} className="px-4 py-2 border rounded">
+            Cancel
+          </button>
+          <button
+            onClick={onSubmit}
+            disabled={submitting}
+            className="px-4 py-2 bg-blue-600 text-white rounded"
+          >
+            {submitting ? 'Submitting…' : 'Submit request'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
