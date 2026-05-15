@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import type { RunEvent, RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import { useAuthStore } from '@/auth/authStore';
+import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
 import type { RunStatus, VertexStatus } from './runStatus';
 
 export interface RunEventsState {
@@ -11,15 +12,6 @@ export interface RunEventsState {
   vertexOutputSummaries: ReadonlyMap<string, VertexOutputSummary>;
   lastEventId: string | null;
 }
-
-const VERTEX_STATUS_BY_EVENT: Partial<Record<RunEvent['type'], VertexStatus>> = {
-  'vertex-started': 'building',
-  'vertex-built': 'built',
-  'vertex-failed': 'failed',
-  'vertex-failed-handled': 'failed-handled',
-  'vertex-cancelled': 'cancelled',
-  'vertex-skipped': 'skipped',
-};
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
   SUCCEEDED: 'succeeded',

@@ -15,19 +15,10 @@ import { AssistVertexButton } from './AssistVertexButton';
 import { VertexRunButton } from './VertexRunButton';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
+import { STATUS_BORDER } from '@/lib/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
-
-const STATUS_BORDER: Record<VertexStatus, string> = {
-  pending: 'border-zinc-300',
-  building: 'border-yellow-500',
-  built: 'border-green-500',
-  failed: 'border-red-500',
-  'failed-handled': 'border-orange-500',
-  cancelled: 'border-red-900',
-  skipped: 'border-zinc-400',
-};
 
 /**
  * Header height in px — used to offset handle dots from node top.
