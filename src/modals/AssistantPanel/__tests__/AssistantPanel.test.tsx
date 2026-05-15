@@ -47,6 +47,12 @@ vi.mock('../hooks/useAssistStream', () => ({
   useAssistStream: () => ({ sendUserText: vi.fn(), submitForm: vi.fn() }),
 }));
 
+// Stub the PipelinePane — it opens xyflow + SSE which is exercised by its
+// own unit tests. Here we only care that the fullscreen shell renders it.
+vi.mock('../PipelinePane/PipelinePane', () => ({
+  PipelinePane: () => <div data-testid="pipeline-pane-mock">pipeline pane</div>,
+}));
+
 function renderPanel() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -86,9 +92,9 @@ describe('AssistantPanel', () => {
     expect(screen.getByPlaceholderText(/ask assist/i)).toBeInTheDocument();
   });
 
-  it('renders the fullscreen shell when layoutMode is fullscreen', async () => {
+  it('renders the fullscreen shell with the pipeline pane when layoutMode is fullscreen', async () => {
     useAssistantStore.setState({ layoutMode: 'fullscreen' });
     renderPanel();
-    expect(await screen.findByText(/flow preview/i)).toBeInTheDocument();
+    expect(await screen.findByTestId('pipeline-pane-mock')).toBeInTheDocument();
   });
 });
