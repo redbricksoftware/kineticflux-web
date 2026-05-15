@@ -8,6 +8,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { InfoTab } from './tabs/InfoTab';
+import { SettingsTab } from './tabs/SettingsTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -78,9 +79,12 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 initialGradient={props.flow.gradient}
               />
             </TabsContent>
-            <TabsContent value="settings" data-testid="settings-tab-placeholder">
-              {/* Filled by Task 3 */}
-              <div>Settings tab</div>
+            <TabsContent value="settings">
+              <SettingsTab
+                organizationId={props.organizationId}
+                flowId={props.flowId}
+                flowFailureContact={props.flowFailureContact}
+              />
             </TabsContent>
             <TabsContent value="history" data-testid="history-tab-placeholder">
               {/* Filled by Task 4 */}

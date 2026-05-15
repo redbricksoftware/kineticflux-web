@@ -11,6 +11,17 @@ vi.mock('@/api/flows/useUpdateFlowInfo', () => ({
   }),
 }));
 
+vi.mock('@/api/flows/useUpdateFlow', () => ({
+  useUpdateFlow: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({}),
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (selector: (s: { push: () => void }) => unknown) => selector({ push: vi.fn() }),
+}));
+
 describe('SettingsDrawerTrigger', () => {
   function renderTrigger() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

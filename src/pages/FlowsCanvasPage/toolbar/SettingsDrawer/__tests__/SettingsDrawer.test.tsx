@@ -11,6 +11,17 @@ vi.mock('@/api/flows/useUpdateFlowInfo', () => ({
   }),
 }));
 
+vi.mock('@/api/flows/useUpdateFlow', () => ({
+  useUpdateFlow: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({}),
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (selector: (s: { push: () => void }) => unknown) => selector({ push: vi.fn() }),
+}));
+
 function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
