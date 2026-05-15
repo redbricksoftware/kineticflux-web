@@ -33,7 +33,6 @@
   "panel.header.close": "Fermer",
   "panel.header.closeAriaLabel": "Fermer",
   "panel.fullscreen.close": "Fermer",
-  "panel.fullscreen.flowPreview": "Aperçu du flux (lecture seule) — Espace réservé Phase 1.",
   "panel.form.choose": "Choisir…",
   "panel.form.submit": "Envoyer",
   "panel.form.submitting": "Envoi…",
@@ -64,5 +63,26 @@
 
   "disabled.title": "Assist n'est pas configuré",
   "disabled.body": "Configurez Assist dans les paramètres pour commencer à utiliser l'assistant.",
-  "disabled.cta": "Ouvrir les paramètres Assist"
+  "disabled.cta": "Ouvrir les paramètres Assist",
+
+  "pipeline.header.test": "Test",
+  "pipeline.header.running": "Running…",
+  "pipeline.header.inputs": "Inputs",
+  "pipeline.inputs.label": "Run inputs (JSON)",
+  "pipeline.inputs.invalidJson": "Inputs must be valid JSON.",
+  "pipeline.node.failedTooltip": "This step failed. Click for details.",
+  "pipeline.node.unknown": "Unknown component",
+  "pipeline.drawer.tabInput": "Input",
+  "pipeline.drawer.tabOutput": "Output",
+  "pipeline.drawer.tabError": "Error",
+  "pipeline.drawer.duration": "Duration: {{ms}}ms",
+  "pipeline.drawer.durationUnknown": "Duration: —",
+  "pipeline.drawer.askAssist": "Ask Assist to fix",
+  "pipeline.drawer.close": "Close",
+  "pipeline.drawer.loading": "Loading…",
+  "pipeline.drawer.outputFailed": "Could not load output.",
+  "pipeline.drawer.outputNotReady": "Output is available once the step finishes.",
+  "pipeline.askAssist.template": "The \"{{vertexName}}\" step failed.\n\nError:\n```\n{{errorMessage}}\n```\n\nInputs the step received:\n```json\n{{inputJson}}\n```\n\nPlease diagnose and propose a fix.",
+  "pipeline.empty.runFirst": "Run the flow to see step details.",
+  "pipeline.test.startFailed": "Could not start the test run. Try again."
 }

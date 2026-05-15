@@ -1,16 +1,19 @@
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Header } from './header';
 import { ConversationThread } from './conversation-thread';
 import { Composer } from './composer';
+import { PipelinePane } from './PipelinePane/PipelinePane';
 import { useAssistContext } from './hooks/useAssistContext';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useGreet } from './hooks/useGreet';
 import { useAssistConversation } from './hooks/useAssistConversation';
 
 /**
- * Fullscreen takeover layout — 2/3 chat column on the left, 1/3 read-only flow
- * preview placeholder on the right (Phase 1 stub; T32+ may flesh it out).
+ * Fullscreen takeover layout — 2/3 chat column on the left, 1/3 read-only
+ * pipeline pane on the right. The pipeline pane shows a vertical mini-canvas
+ * of the current flow with live status borders driven by SSE, plus a
+ * per-vertex inspector drawer with an "Ask Assist to fix" affordance on
+ * failure.
  *
  * Auto-greet: when the user enters fullscreen with an empty conversation
  * (e.g. via "Build with Assist" from the templates modal), fire `useGreet`
@@ -21,7 +24,6 @@ import { useAssistConversation } from './hooks/useAssistConversation';
  * does NOT do this — slide-out mode stays silent until the user types.
  */
 export function FullscreenShell() {
-  const { t } = useTranslation('assist');
   const { orgId, flowId } = useAssistContext();
   const messagesLength = useAssistantStore((s) => s.messages.length);
   const greet = useGreet(orgId, flowId);
@@ -42,8 +44,8 @@ export function FullscreenShell() {
         </div>
         <Composer orgId={orgId} flowId={flowId} />
       </div>
-      <div className="col-span-1 p-4 text-sm text-gray-500">
-        {t('panel.fullscreen.flowPreview')}
+      <div className="col-span-1">
+        <PipelinePane orgId={orgId} flowId={flowId} />
       </div>
     </div>
   );
