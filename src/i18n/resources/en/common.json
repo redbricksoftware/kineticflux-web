@@ -190,6 +190,13 @@
   "toast.copied": "Copied to clipboard",
   "toast.deleted": "Deleted",
 
+  "dashboard.kpi.activeConnectors": "Active connectors",
+  "dashboard.kpi.eventsPerMin": "Events/min",
+  "dashboard.kpi.errorRate": "Error rate",
+  "dashboard.kpi.avgLatency": "Avg latency",
+  "dashboard.kpi.slaCompliance": "SLA compliance",
+  "dashboard.kpi.errorLoad": "Couldn't load KPIs",
+
   "gradientPicker.label": "Gradient picker",
   "gradientPicker.optionLabel": "Gradient {{n}}",
 
