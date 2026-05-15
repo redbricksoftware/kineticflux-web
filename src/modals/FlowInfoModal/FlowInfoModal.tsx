@@ -7,29 +7,28 @@ import GradientPickerField from '@/components/common/GradientPickerField';
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
 
-interface Props {
-  open: boolean;
+export interface FlowInfoFormProps {
   organizationId: string;
   flowId: string;
   initialName: string;
   initialDescription: string | null;
   initialIcon?: string | null;
   initialGradient?: string | null;
-  onClose: () => void;
+  /** Optional: rendered as a Cancel button beside Save. If absent, only Save renders. */
+  onCancel?: () => void;
   onSaved?: (saved: { name: string; description: string | null; icon: string; gradient: string }) => void;
 }
 
-export function FlowInfoModal({
-  open,
+export function FlowInfoForm({
   organizationId,
   flowId,
   initialName,
   initialDescription,
   initialIcon,
   initialGradient,
-  onClose,
+  onCancel,
   onSaved,
-}: Props) {
+}: FlowInfoFormProps) {
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription ?? '');
   const [icon, setIcon] = useState(initialIcon ?? 'Workflow');
@@ -37,18 +36,6 @@ export function FlowInfoModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const update = useUpdateFlowInfo(organizationId, flowId);
-
-  useEffect(() => {
-    if (!open) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setName(initialName);
-    setDescription(initialDescription ?? '');
-    setIcon(initialIcon ?? 'Workflow');
-    setGradient(initialGradient ?? '0');
-    setErrorMsg(null);
-  }, [open, initialName, initialDescription, initialIcon, initialGradient]);
-
-  if (!open) return null;
 
   const trimmedName = name.trim();
   const canSave = trimmedName.length > 0 && trimmedName.length <= NAME_MAX && !update.isPending;
@@ -64,12 +51,89 @@ export function FlowInfoModal({
     try {
       await update.mutateAsync(body);
       onSaved?.(body);
-      onClose();
     } catch (err) {
       const ax = err as AxiosError<{ message?: string }>;
       setErrorMsg(ax.response?.data?.message ?? ax.message ?? 'Failed to update flow info.');
     }
   }
+
+  return (
+    <div>
+      <label className="mb-3 block text-sm">
+        <span className="mb-1 block font-medium">Name</span>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={NAME_MAX}
+          className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        />
+      </label>
+
+      <label className="mb-3 block text-sm">
+        <span className="mb-1 block font-medium">Description</span>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={DESCRIPTION_MAX}
+          rows={4}
+          className="w-full resize-y rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        />
+      </label>
+
+      <div className="mb-3 space-y-1.5">
+        <span className="mb-1 block text-sm font-medium">Icon</span>
+        <IconPickerField value={icon} onChange={setIcon} />
+      </div>
+
+      <div className="mb-3 space-y-1.5">
+        <span className="mb-1 block text-sm font-medium">Color</span>
+        <GradientPickerField value={gradient} onChange={setGradient} />
+      </div>
+
+      {errorMsg && (
+        <p role="alert" className="mb-3 rounded bg-red-50 px-2 py-1 text-sm text-red-900">
+          {errorMsg}
+        </p>
+      )}
+
+      <div className="mt-4 flex justify-end gap-2">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-accent"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={!canSave}
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
+        >
+          {update.isPending ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Modal wrapper — preserved for FlowsListPage/FlowRow.tsx
+interface ModalProps extends FlowInfoFormProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function FlowInfoModal({ open, onClose, ...formProps }: ModalProps) {
+  const [resetKey, setResetKey] = useState(0);
+
+  useEffect(() => {
+    if (open) setResetKey((k) => k + 1);
+  }, [open]);
+
+  if (!open) return null;
 
   return (
     <div
@@ -82,63 +146,15 @@ export function FlowInfoModal({
         <h2 id="flow-info-modal-title" className="mb-4 text-lg font-semibold">
           Flow info
         </h2>
-
-        <label className="mb-3 block text-sm">
-          <span className="mb-1 block font-medium">Name</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={NAME_MAX}
-            autoFocus
-            className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          />
-        </label>
-
-        <label className="mb-3 block text-sm">
-          <span className="mb-1 block font-medium">Description</span>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={DESCRIPTION_MAX}
-            rows={4}
-            className="w-full resize-y rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          />
-        </label>
-
-        <div className="mb-3 space-y-1.5">
-          <span className="mb-1 block text-sm font-medium">Icon</span>
-          <IconPickerField value={icon} onChange={setIcon} />
-        </div>
-
-        <div className="mb-3 space-y-1.5">
-          <span className="mb-1 block text-sm font-medium">Color</span>
-          <GradientPickerField value={gradient} onChange={setGradient} />
-        </div>
-
-        {errorMsg && (
-          <p role="alert" className="mb-3 rounded bg-red-50 px-2 py-1 text-sm text-red-900">
-            {errorMsg}
-          </p>
-        )}
-
-        <div className="mt-4 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-accent"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!canSave}
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {update.isPending ? 'Saving…' : 'Save'}
-          </button>
-        </div>
+        <FlowInfoForm
+          key={resetKey}
+          {...formProps}
+          onCancel={onClose}
+          onSaved={(saved) => {
+            formProps.onSaved?.(saved);
+            onClose();
+          }}
+        />
       </div>
     </div>
   );

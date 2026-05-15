@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import { InfoTab } from './tabs/InfoTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -67,9 +68,15 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
           </TabsList>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">
-            <TabsContent value="info" data-testid="info-tab-placeholder">
-              {/* Filled by Task 2 */}
-              <div>Info tab</div>
+            <TabsContent value="info">
+              <InfoTab
+                organizationId={props.organizationId}
+                flowId={props.flowId}
+                initialName={props.flow.name}
+                initialDescription={props.flow.description}
+                initialIcon={props.flow.icon}
+                initialGradient={props.flow.gradient}
+              />
             </TabsContent>
             <TabsContent value="settings" data-testid="settings-tab-placeholder">
               {/* Filled by Task 3 */}
