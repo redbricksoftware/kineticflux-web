@@ -13,33 +13,45 @@ import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineti
 vi.mock('@xyflow/react', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
-  return {
-    ReactFlow: ({
-      children,
-      nodes,
-      onNodeClick,
-    }: {
-      children?: React.ReactNode;
-      nodes?: { id: string }[];
-      onNodeClick?: (e: React.MouseEvent, node: { id: string }) => void;
-    }) =>
-      React.createElement(
-        'div',
-        { 'data-testid': 'react-flow' },
-        ...(nodes ?? []).map((n) =>
-          React.createElement(
-            'button',
-            {
-              key: n.id,
-              type: 'button',
-              'data-testid': `mock-node-${n.id}`,
-              onClick: (e: React.MouseEvent) => onNodeClick?.(e, n),
-            },
-            n.id,
-          ),
+  const MockReactFlow = ({
+    children,
+    nodes,
+    onNodeClick,
+    onInit,
+  }: {
+    children?: React.ReactNode;
+    nodes?: { id: string }[];
+    onNodeClick?: (e: React.MouseEvent, node: { id: string }) => void;
+    onInit?: (instance: { toObject: () => unknown; setViewport: () => void; fitView: () => void; getViewport: () => { x: number; y: number; zoom: number } }) => void;
+  }) => {
+    React.useEffect(() => {
+      onInit?.({
+        toObject: () => ({ nodes: nodes ?? [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }),
+        setViewport: () => {},
+        fitView: () => {},
+        getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+      });
+    }, [nodes, onInit]);
+    return React.createElement(
+      'div',
+      { 'data-testid': 'react-flow' },
+      ...(nodes ?? []).map((n) =>
+        React.createElement(
+          'button',
+          {
+            key: n.id,
+            type: 'button',
+            'data-testid': `mock-node-${n.id}`,
+            onClick: (e: React.MouseEvent) => onNodeClick?.(e, n),
+          },
+          n.id,
         ),
-        children,
       ),
+      children,
+    );
+  };
+  return {
+    ReactFlow: MockReactFlow,
     ReactFlowProvider: ({ children }: { children?: React.ReactNode }) =>
       React.createElement(React.Fragment, null, children),
     Background: () => null,
@@ -126,9 +138,34 @@ const advManifest = {
   outputs: [],
 };
 
+const authManifest = {
+  componentId: 'slack.post_message',
+  vendor: 'slack',
+  name: 'post_message',
+  displayName: 'Slack Post Message',
+  description: '',
+  icon: '',
+  category: ComponentCategoryENUM.CONNECTOR,
+  kind: ComponentKindENUM.ACTION,
+  version: 1,
+  inputs: [
+    { type: InputTypeENUM.SECRET, name: 'botToken', displayName: 'Authentication', required: true },
+    { type: InputTypeENUM.STRING, name: 'channel', displayName: 'Channel' },
+  ],
+  outputs: [],
+};
+
 vi.mock('./Palette/useComponentManifests', () => ({
-  useComponentManifests: () => ({ data: [advManifest] }),
+  useComponentManifests: () => ({ data: [advManifest, authManifest] }),
   useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
+}));
+
+const updateFlowMutateAsync = vi.fn().mockResolvedValue({});
+vi.mock('@/api/flows/useUpdateFlow', () => ({
+  useUpdateFlow: () => ({
+    mutateAsync: updateFlowMutateAsync,
+    isPending: false,
+  }),
 }));
 
 // ------------------------------------------------------------------
@@ -230,6 +267,43 @@ const flowWithNode = {
   },
 };
 
+const flowWithAuthNode = {
+  ...emptyFlow,
+  draftVersion: {
+    flowVersionId: 'v1',
+    versionNumber: 1,
+    data: {
+      nodes: [
+        {
+          id: 'n-auth',
+          type: 'component',
+          position: { x: 0, y: 0 },
+          data: { componentId: 'slack.post_message', botToken: 'sec-1', channel: '#general' },
+          selected: true,
+        },
+      ],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+      authProfiles: [
+        {
+          profileId: 'p1',
+          connectorVendor: 'slack',
+          name: 'Slack Auth',
+          secretRefId: 'sec-1',
+          vertexIds: ['n-auth'],
+        },
+        {
+          profileId: 'p2',
+          connectorVendor: 'slack',
+          name: 'Slack Auth 2',
+          secretRefId: 'sec-2',
+          vertexIds: [],
+        },
+      ],
+    },
+  },
+};
+
 const wrap = (ui: React.ReactNode) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -250,6 +324,7 @@ describe('FlowsCanvasPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     lastPaletteProps = null;
+    updateFlowMutateAsync.mockResolvedValue({});
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
@@ -498,6 +573,43 @@ describe('FlowsCanvasPage', () => {
       await waitFor(() => expect(lastPaletteProps).not.toBeNull());
 
       expect(lastPaletteProps?.selectedNodes ?? []).toHaveLength(0);
+    });
+
+    it('loads auth profiles and saves authProfiles metadata', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithAuthNode);
+      render(wrap(<FlowsCanvasPage />));
+
+      expect(await screen.findByText('Authentication')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /split/i }));
+
+      const save = await screen.findByTestId('save-button');
+      fireEvent.click(save);
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      const arg = updateFlowMutateAsync.mock.calls[0]?.[0] as { data: { authProfiles?: unknown[] } };
+      expect(Array.isArray(arg.data.authProfiles)).toBe(true);
+      expect((arg.data.authProfiles ?? []).length).toBeGreaterThan(0);
+    });
+
+    it('does not allow auth profile mutation from node config in read-only mode', async () => {
+      setPermissions(['FLOW_EDIT']);
+      const lockedFlowWithAuthNode = {
+        ...flowWithAuthNode,
+        isLocked: true,
+        lockedByUserId: 'other-user',
+      };
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(lockedFlowWithAuthNode);
+
+      render(wrap(<FlowsCanvasPage />));
+
+      const authSelect = (await screen.findByLabelText('Authentication')) as HTMLSelectElement;
+      expect(authSelect).toBeDisabled();
+      const initialProfileId = authSelect.value;
+
+      fireEvent.change(authSelect, { target: { value: 'p2' } });
+      expect(authSelect).toHaveValue(initialProfileId);
+      expect(screen.queryByTestId('save-button')).toBeNull();
     });
   });
 });

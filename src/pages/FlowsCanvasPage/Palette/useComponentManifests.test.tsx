@@ -8,8 +8,8 @@ import { useComponentManifests, useManifest } from './useComponentManifests';
 
 const fixture: ComponentManifestDTO[] = [
   {
-    componentId: 'adp.adp_auth', vendor: 'adp', name: 'adp_auth',
-    displayName: 'ADP Auth', description: 'd', icon: 'plug',
+    componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
+    displayName: 'ADP API Request', description: 'd', icon: 'plug',
     category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION,
     version: 1, inputs: [], outputs: [],
   },
@@ -38,8 +38,8 @@ describe('useComponentManifests', () => {
 
 describe('useManifest', () => {
   it('returns the manifest by componentId', async () => {
-    const { result } = renderHook(() => useManifest('adp.adp_auth'), { wrapper });
-    await waitFor(() => expect(result.current?.componentId).toBe('adp.adp_auth'));
+    const { result } = renderHook(() => useManifest('adp.adp_api_request'), { wrapper });
+    await waitFor(() => expect(result.current?.componentId).toBe('adp.adp_api_request'));
   });
 
   it('returns undefined for unknown id', async () => {

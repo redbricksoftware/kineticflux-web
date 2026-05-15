@@ -6,10 +6,11 @@ interface Props {
   organizationId: string;
   kind?: SecretKindENUM;
   value?: string;
+  disabled?: boolean;
   onChange: (secretRefId: string) => void;
 }
 
-export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
+export function SecretPicker({ organizationId, kind, value, disabled = false, onChange }: Props) {
   const { data: refs, isLoading } = useSecretRefs(organizationId, kind);
   const create = useCreateSecretRef(organizationId, kind);
   const [mode, setMode] = useState<'pick' | 'create'>('pick');
@@ -20,6 +21,7 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
 
   if (mode === 'create') {
     const submit = async () => {
+      if (disabled) return;
       try {
         const created = await create.mutateAsync({ name: newName, kind: kind ?? SecretKindENUM.GENERIC, value: newValue });
         onChange(created.secretRefId);
@@ -37,6 +39,7 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
           onChange={(e) => setNewName(e.target.value)}
           data-testid="secret-picker-name"
           className="rounded border px-2 py-1 text-sm"
+          disabled={disabled}
         />
         <input
           type="password"
@@ -45,18 +48,24 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
           onChange={(e) => setNewValue(e.target.value)}
           data-testid="secret-picker-value"
           className="rounded border px-2 py-1 text-sm"
+          disabled={disabled}
         />
         <div className="flex gap-2">
           <button
             type="button"
             onClick={submit}
-            disabled={create.isPending || !newName || !newValue}
+            disabled={disabled || create.isPending || !newName || !newValue}
             data-testid="secret-picker-save"
             className="rounded bg-primary px-2 py-1 text-sm text-primary-foreground disabled:opacity-50"
           >
             {create.isPending ? 'Saving…' : 'Save'}
           </button>
-          <button type="button" onClick={() => { setMode('pick'); setNewName(''); setNewValue(''); }} className="rounded border px-2 py-1 text-sm">
+          <button
+            type="button"
+            onClick={() => { setMode('pick'); setNewName(''); setNewValue(''); }}
+            className="rounded border px-2 py-1 text-sm"
+            disabled={disabled}
+          >
             Cancel
           </button>
         </div>
@@ -72,6 +81,7 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
         onChange={(e) => onChange(e.target.value)}
         data-testid="secret-picker-select"
         className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
+        disabled={disabled}
       >
         <option value="">— pick a secret —</option>
         {(refs ?? []).map((r) => (
@@ -80,9 +90,13 @@ export function SecretPicker({ organizationId, kind, value, onChange }: Props) {
       </select>
       <button
         type="button"
-        onClick={() => setMode('create')}
+        onClick={() => {
+          if (disabled) return;
+          setMode('create');
+        }}
         data-testid="secret-picker-new"
         className="shrink-0 rounded border px-2 py-1 text-sm"
+        disabled={disabled}
       >
         + New
       </button>

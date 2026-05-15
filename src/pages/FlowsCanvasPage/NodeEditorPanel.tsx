@@ -33,6 +33,13 @@ interface Props {
   outputSummary: VertexOutputSummary | undefined;
   /** Optional initial tab — defaults to 'config'. Used by RunErrorPill to jump to Output. */
   initialTab?: Tab;
+  authenticationSelector?: {
+    inputName: string;
+    selectedProfileId: string;
+    options: ReadonlyArray<{ profileId: string; name: string }>;
+    onSelect: (profileId: string) => void;
+  };
+  readOnly?: boolean;
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
 }
@@ -50,6 +57,8 @@ export function NodeEditorPanel({
   sseError,
   outputSummary,
   initialTab,
+  authenticationSelector,
+  readOnly = false,
   onClose,
   onChange,
 }: Props) {
@@ -189,6 +198,8 @@ export function NodeEditorPanel({
             onChange={onChange}
             incomingByInput={incomingByInput}
             placeholders={placeholders}
+            authenticationSelector={authenticationSelector}
+            readOnly={readOnly}
           />
         )}
 
@@ -261,9 +272,16 @@ interface ConfigTabProps {
   onChange: (inputName: string, value: unknown) => void;
   incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
+  authenticationSelector?: {
+    inputName: string;
+    selectedProfileId: string;
+    options: ReadonlyArray<{ profileId: string; name: string }>;
+    onSelect: (profileId: string) => void;
+  };
+  readOnly?: boolean;
 }
 
-function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, incomingByInput, placeholders }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, incomingByInput, placeholders, authenticationSelector, readOnly = false }: ConfigTabProps) {
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );
@@ -282,6 +300,8 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, i
       onChange={onChange}
       incomingByInput={incomingByInput}
       placeholders={placeholders}
+      authenticationSelector={authenticationSelector}
+      readOnly={readOnly}
     />
   );
 }

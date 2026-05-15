@@ -45,12 +45,27 @@ import { PublishButton } from './PublishButton';
 import { LockToggle } from './LockToggle';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
 import { WebhookSecretCacheProvider } from './WebhookSecretCacheContext';
+import {
+  assignNodeToAuthProfile,
+  areAuthProfilesEqual,
+  deriveAuthNodeTargets,
+  getAssignedProfile,
+  getAuthInputDefinition,
+  normalizeAuthProfiles,
+  removeSplitAuthProfile,
+  renameAuthProfile,
+  splitAuthProfile,
+  updateAuthProfileSecret,
+  type FlowConnectorAuthProfile,
+} from './authentication/authProfiles';
+import { AuthenticationPanel } from './authentication/AuthenticationPanel';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow default)
 
 type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;
+type FlowGraphWithAuth = FlowGraph & { authProfiles?: FlowConnectorAuthProfile[] };
 
 /**
  * Resolve the graph data to render in the canvas.
@@ -105,6 +120,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [flowInfoOpen, setFlowInfoOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [costModalOpen, setCostModalOpen] = useState(false);
+  const [authProfiles, setAuthProfiles] = useState<FlowConnectorAuthProfile[]>([]);
 
   // Version state tracked locally for publish button state
   const draftVersionId = (flow as { draftVersionId?: string | null } | undefined)?.draftVersionId ?? null;
@@ -144,6 +160,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     if (!graph) return;
     setNodes(graph.nodes as Node[]);
     setEdges(graph.edges as Edge[]);
+    setAuthProfiles(((graph as FlowGraphWithAuth).authProfiles ?? []) as FlowConnectorAuthProfile[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setInitialViewport(graph.viewport);
     setDirty(false);
@@ -199,7 +216,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     setErrorMsg(null);
     try {
       const data = rfInstance.toObject() as FlowGraph;
-      await patch.mutateAsync({ data });
+      await patch.mutateAsync({ data: { ...data, authProfiles } as FlowGraphWithAuth });
       setDirty(false);
     } catch (err) {
       const axErr = err as { response?: { data?: { code?: string } } };
@@ -235,6 +252,16 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
     [manifests],
   );
+  const authTargets = useMemo(
+    () => deriveAuthNodeTargets(nodes, manifestsById),
+    [nodes, manifestsById],
+  );
+  useEffect(() => {
+    setAuthProfiles((prev) => {
+      const next = normalizeAuthProfiles(prev, authTargets);
+      return areAuthProfilesEqual(prev, next) ? prev : next;
+    });
+  }, [authTargets]);
   const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const isValidConnection: IsValidConnection<Edge> = useMemo(
     () => buildIsValidConnection(nodes, manifestsById),
@@ -270,6 +297,84 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const openPanelManifest = openPanelNode
     ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
     : undefined;
+
+  const authSections = useMemo(() => {
+    const vendors = Array.from(new Set(authTargets.map((target) => target.vendor)));
+    return vendors.map((vendor) => {
+      const profiles = authProfiles.filter((profile) => profile.connectorVendor === vendor);
+      const nodeCounts = new Map<string, number>();
+      for (const profile of profiles) nodeCounts.set(profile.profileId, 0);
+      for (const target of authTargets) {
+        if (target.vendor !== vendor) continue;
+        const assigned = getAssignedProfile(authProfiles, vendor, target.nodeId, target.secretRefId);
+        if (!assigned) continue;
+        nodeCounts.set(assigned.profileId, (nodeCounts.get(assigned.profileId) ?? 0) + 1);
+      }
+      return { vendor, profiles, nodeCounts };
+    });
+  }, [authProfiles, authTargets]);
+
+  const onSplitProfile = useCallback((vendor: string) => {
+    if (isReadOnly) return;
+    setAuthProfiles((prev) => splitAuthProfile(prev, vendor));
+    setDirty(true);
+  }, [isReadOnly]);
+
+  const onRenameProfile = useCallback((profileId: string, name: string) => {
+    if (isReadOnly) return;
+    setAuthProfiles((prev) => renameAuthProfile(prev, profileId, name));
+    setDirty(true);
+  }, [isReadOnly]);
+
+  const onRemoveSplitProfile = useCallback((profileId: string) => {
+    if (isReadOnly) return;
+    const target = authProfiles.find((profile) => profile.profileId === profileId);
+    if (!target) return;
+    const vendorProfiles = authProfiles.filter((profile) => profile.connectorVendor === target.connectorVendor);
+    const primary = vendorProfiles[0];
+    if (!primary || primary.profileId === profileId) return;
+
+    const toReassign = new Set(target.vertexIds ?? []);
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (!toReassign.has(node.id)) return node;
+        const data = (node.data ?? {}) as Record<string, unknown>;
+        const componentId = typeof data.componentId === 'string' ? data.componentId : '';
+        const manifest = manifestsById.get(componentId);
+        const authInput = getAuthInputDefinition(manifest);
+        if (!authInput || manifest?.vendor !== target.connectorVendor) return node;
+        return {
+          ...node,
+          data: {
+            ...data,
+            [authInput.name]: primary.secretRefId,
+          },
+        };
+      }),
+    );
+    setAuthProfiles((prev) => removeSplitAuthProfile(prev, profileId));
+    setDirty(true);
+  }, [authProfiles, isReadOnly, manifestsById, setNodes]);
+
+  const onProfileSecretChange = useCallback((profileId: string, secretRefId: string) => {
+    if (isReadOnly) return;
+    const targetProfile = authProfiles.find((profile) => profile.profileId === profileId);
+    if (!targetProfile) return;
+    const affectedNodes = new Set(targetProfile.vertexIds ?? []);
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (!affectedNodes.has(node.id)) return node;
+        const data = (node.data ?? {}) as Record<string, unknown>;
+        const componentId = typeof data.componentId === 'string' ? data.componentId : '';
+        const manifest = manifestsById.get(componentId);
+        const authInput = getAuthInputDefinition(manifest);
+        if (!authInput || manifest?.vendor !== targetProfile.connectorVendor) return node;
+        return { ...node, data: { ...data, [authInput.name]: secretRefId } };
+      }),
+    );
+    setAuthProfiles((prev) => updateAuthProfileSecret(prev, profileId, secretRefId));
+    setDirty(true);
+  }, [authProfiles, isReadOnly, manifestsById, setNodes]);
 
   const jumpToVertex = useCallback(
     (vid: string) => {
@@ -322,6 +427,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   return (
     <div className="h-full w-full flex">
       <Palette selectedNodes={selectedNodes} manifestsById={manifestsById} />
+      <AuthenticationPanel
+        organizationId={organizationId}
+        readOnly={isReadOnly}
+        sections={authSections.map(({ vendor, profiles, nodeCounts }) => ({ vendor, profiles, nodeCounts }))}
+        onSplitProfile={onSplitProfile}
+        onRenameProfile={onRenameProfile}
+        onRemoveSplitProfile={onRemoveSplitProfile}
+        onProfileSecretChange={onProfileSecretChange}
+      />
       <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
         <CanvasRunControlsProvider
           value={{
@@ -564,6 +678,40 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               );
               setDirty(true);
             }}
+            readOnly={isReadOnly}
+            authenticationSelector={(() => {
+              if (!openPanelManifest) return undefined;
+              const authInput = getAuthInputDefinition(openPanelManifest);
+              if (!authInput) return undefined;
+              const profiles = authProfiles.filter((profile) => profile.connectorVendor === openPanelManifest.vendor);
+              if (profiles.length === 0) return undefined;
+              const nodeData = (openPanelNode.data as Record<string, unknown>) ?? {};
+              const secretRefId = typeof nodeData[authInput.name] === 'string' ? (nodeData[authInput.name] as string) : '';
+              const selected = getAssignedProfile(authProfiles, openPanelManifest.vendor, openPanelNode.id, secretRefId) ?? profiles[0];
+              if (!selected) return undefined;
+              return {
+                inputName: authInput.name,
+                selectedProfileId: selected.profileId,
+                options: profiles.map((profile) => ({ profileId: profile.profileId, name: profile.name })),
+                onSelect: (selectedProfileId: string) => {
+                  if (isReadOnly) return;
+                  const chosen = profiles.find((profile) => profile.profileId === selectedProfileId);
+                  if (!chosen) return;
+                  setAuthProfiles((prev) => assignNodeToAuthProfile(prev, openPanelManifest.vendor, openPanelNode.id, selectedProfileId));
+                  setNodes((nds) =>
+                    nds.map((node) =>
+                      node.id === openPanelNode.id
+                        ? {
+                            ...node,
+                            data: { ...(node.data as Record<string, unknown>), [authInput.name]: chosen.secretRefId },
+                          }
+                        : node,
+                    ),
+                  );
+                  setDirty(true);
+                },
+              };
+            })()}
           />
         )}
 
@@ -696,6 +844,7 @@ function NodeEditorPanelContextWrapper(props: {
   orgId: string;
   flowRunId: string | null;
   flowId?: string;
+  readOnly?: boolean;
   nodeId: string;
   nodeData: Record<string, unknown>;
   manifest: ComponentManifestDTO;
@@ -703,6 +852,12 @@ function NodeEditorPanelContextWrapper(props: {
   nodes?: ReadonlyArray<Node>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   initialTab?: 'config' | 'advanced' | 'output';
+  authenticationSelector?: {
+    inputName: string;
+    selectedProfileId: string;
+    options: ReadonlyArray<{ profileId: string; name: string }>;
+    onSelect: (profileId: string) => void;
+  };
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
 }) {
@@ -712,6 +867,8 @@ function NodeEditorPanelContextWrapper(props: {
       {...props}
       sseError={vertexErrors.get(props.nodeId)}
       outputSummary={vertexOutputSummaries.get(props.nodeId)}
+      authenticationSelector={props.authenticationSelector}
+      readOnly={props.readOnly}
     />
   );
 }

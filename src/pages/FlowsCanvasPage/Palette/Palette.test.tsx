@@ -21,6 +21,13 @@ const dataMapperManifest: ComponentManifestDTO = {
   inputs: [{ name: 'source', displayName: 'Source', type: InputTypeENUM.HANDLE, accepts: 'json' }],
   outputs: [{ name: 'result', displayName: 'Result', type: 'HANDLE', handleType: 'json' }],
 } as unknown as ComponentManifestDTO;
+const adpApiManifest: ComponentManifestDTO = {
+  componentId: 'adp-api-request', vendor: 'adp', name: 'adp-api-request', displayName: 'ADP API Request',
+  description: '', icon: '', category: ComponentCategoryENUM.CONNECTOR,
+  kind: ComponentKindENUM.ACTION, version: 1,
+  inputs: [],
+  outputs: [{ name: 'connection', displayName: 'Connection', type: 'HANDLE', handleType: 'ADPConnection' }],
+} as unknown as ComponentManifestDTO;
 const adpAuthManifest: ComponentManifestDTO = {
   componentId: 'adp-auth', vendor: 'adp', name: 'adp-auth', displayName: 'ADP Auth',
   description: '', icon: '', category: ComponentCategoryENUM.CONNECTOR,
@@ -29,7 +36,7 @@ const adpAuthManifest: ComponentManifestDTO = {
   outputs: [{ name: 'connection', displayName: 'Connection', type: 'HANDLE', handleType: 'ADPConnection' }],
 } as unknown as ComponentManifestDTO;
 
-const fixture = [apiManifest, dataMapperManifest, adpAuthManifest];
+const fixture = [apiManifest, dataMapperManifest, adpApiManifest, adpAuthManifest];
 
 vi.mock('@/api/components', () => ({ getComponents: vi.fn(async () => fixture) }));
 vi.mock('@/auth/authStore', () => ({
@@ -75,6 +82,15 @@ describe('Palette', () => {
     fireEvent.click(screen.getByRole('button', { name: /close palette/i }));
     expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
   });
+
+  it('renders non-auth connectors and hides auth after palette filtering logic runs', async () => {
+    render(<Palette />, { wrapper });
+    const search = await openDrawerViaConnectors();
+    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'API Request' } });
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
+    expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
+  });
 });
 
 describe('Palette compatibility filter', () => {
@@ -93,7 +109,7 @@ describe('Palette compatibility filter', () => {
     await openDrawerViaConnectors();
     expect(await screen.findByText(/compatible with selection/i)).toBeInTheDocument();
     expect(screen.getByText('Data Mapper')).toBeInTheDocument();
-    expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
+    expect(screen.queryByText('ADP API Request')).not.toBeInTheDocument();
   });
 
   it('clicking Show all clears the filter', async () => {
@@ -102,7 +118,7 @@ describe('Palette compatibility filter', () => {
     await screen.findByText(/compatible with selection/i);
     fireEvent.click(screen.getByRole('button', { name: /show all/i }));
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
-    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
   });
 
   it('changing selectedNodes re-engages the filter', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { NodeInputForm } from './NodeInputForm';
@@ -51,5 +51,70 @@ describe('NodeInputForm', () => {
       />,
     );
     expect(screen.getByText(/from Node A\.out/i)).toBeInTheDocument();
+  });
+
+  it('renders auth profile selector labeled "Authentication" and updates selected profile', () => {
+    const onSelect = vi.fn();
+    render(
+      <NodeInputForm
+        manifest={{
+          ...manifest,
+          inputs: [
+            { type: InputTypeENUM.SECRET, name: 'botToken', displayName: 'Authentication', required: true },
+          ],
+        }}
+        data={{ botToken: 'sec-1' }}
+        organizationId="o"
+        onChange={vi.fn()}
+        authenticationSelector={{
+          inputName: 'botToken',
+          selectedProfileId: 'p1',
+          options: [
+            { profileId: 'p1', name: 'Slack Auth' },
+            { profileId: 'p2', name: 'Slack Auth 2' },
+          ],
+          onSelect,
+        }}
+      />,
+    );
+
+    const select = screen.getByLabelText('Authentication');
+    expect(select).toBeInTheDocument();
+    expect(screen.queryByTestId('secret-picker')).not.toBeInTheDocument();
+    (select as HTMLSelectElement).value = 'p2';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(onSelect).toHaveBeenCalledWith('p2');
+  });
+
+  it('disables auth profile selector in read-only mode', () => {
+    const onSelect = vi.fn();
+    render(
+      <NodeInputForm
+        manifest={{
+          ...manifest,
+          inputs: [
+            { type: InputTypeENUM.SECRET, name: 'botToken', displayName: 'Authentication', required: true },
+          ],
+        }}
+        data={{ botToken: 'sec-1' }}
+        organizationId="o"
+        onChange={vi.fn()}
+        readOnly
+        authenticationSelector={{
+          inputName: 'botToken',
+          selectedProfileId: 'p1',
+          options: [
+            { profileId: 'p1', name: 'Slack Auth' },
+            { profileId: 'p2', name: 'Slack Auth 2' },
+          ],
+          onSelect,
+        }}
+      />,
+    );
+
+    const select = screen.getByLabelText('Authentication') as HTMLSelectElement;
+    expect(select).toBeDisabled();
+    fireEvent.change(select, { target: { value: 'p2' } });
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

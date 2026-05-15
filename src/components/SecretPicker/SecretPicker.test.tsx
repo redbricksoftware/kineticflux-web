@@ -52,4 +52,21 @@ describe('SecretPicker', () => {
     }));
     expect(onChange).toHaveBeenCalledWith('newid');
   });
+
+  it('disables selecting and creating secrets when disabled=true', async () => {
+    (listSecretRefs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([REF_A]);
+    const onChange = vi.fn();
+    render(wrap(<SecretPicker organizationId="o" kind={SecretKindENUM.API_KEY} onChange={onChange} disabled />));
+
+    const select = await screen.findByTestId('secret-picker-select');
+    const newButton = await screen.findByTestId('secret-picker-new');
+    expect(select).toBeDisabled();
+    expect(newButton).toBeDisabled();
+
+    fireEvent.click(newButton);
+
+    expect(screen.queryByTestId('secret-picker-name')).not.toBeInTheDocument();
+    expect(createSecretRef).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

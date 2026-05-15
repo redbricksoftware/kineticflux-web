@@ -27,11 +27,18 @@ interface Props {
   nodeId?: string;
   /** Owning flow id — needed by RotateApiKeyButton and RotatePollingKeyButton. */
   flowId?: string;
+  authenticationSelector?: {
+    inputName: string;
+    selectedProfileId: string;
+    options: ReadonlyArray<{ profileId: string; name: string }>;
+    onSelect: (profileId: string) => void;
+  };
+  readOnly?: boolean;
   onChange: (inputName: string, value: unknown) => void;
   onUpstreamSelect?: (upstreamNodeId: string) => void;
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onUpstreamSelect }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, authenticationSelector, readOnly = false, onChange, onUpstreamSelect }: Props) {
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) => !('advanced' in i && i.advanced === true),
   );
@@ -65,13 +72,32 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                   : undefined
               }
             >
-              {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
-                nodeData: data,
-                componentName: manifest.name,
-                placeholders,
-                webhookSecret: isApiKey ? webhookSecret : undefined,
-                rotateSlot,
-              })}
+              {authenticationSelector && authenticationSelector.inputName === input.name ? (
+                <select
+                  aria-label="Authentication"
+                  className="w-full rounded border border-input bg-background px-2 py-1 text-sm"
+                  value={authenticationSelector.selectedProfileId}
+                  disabled={readOnly}
+                  onChange={(e) => {
+                    if (readOnly) return;
+                    authenticationSelector.onSelect(e.target.value);
+                  }}
+                >
+                  {authenticationSelector.options.map((option) => (
+                    <option key={option.profileId} value={option.profileId}>
+                      {option.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
+                  nodeData: data,
+                  componentName: manifest.name,
+                  placeholders,
+                  webhookSecret: isApiKey ? webhookSecret : undefined,
+                  rotateSlot,
+                })
+              )}
             </InputRow>
           </div>
         );

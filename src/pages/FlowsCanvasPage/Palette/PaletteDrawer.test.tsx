@@ -8,8 +8,8 @@ const noop = () => {};
 
 const fixture: ComponentManifestDTO[] = [
   {
-    componentId: 'adp.a', vendor: 'adp', name: 'a', displayName: 'ADP Auth',
-    description: 'auth', icon: '', category: ComponentCategoryENUM.CONNECTOR,
+    componentId: 'adp.a', vendor: 'adp', name: 'a', displayName: 'ADP API Request',
+    description: 'api request', icon: '', category: ComponentCategoryENUM.CONNECTOR,
     kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
   },
   {
@@ -44,7 +44,7 @@ describe('PaletteDrawer', () => {
     ];
     render(<PaletteDrawer manifests={more} onClose={noop} />);
     const items = screen.getAllByRole('button').filter((b) => b.getAttribute('data-component-id'));
-    expect(items[0]?.textContent).toMatch(/ADP Auth/);
+    expect(items[0]?.textContent).toMatch(/ADP API Request/);
     expect(items[1]?.textContent).toMatch(/Zebra/);
   });
 
@@ -52,10 +52,10 @@ describe('PaletteDrawer', () => {
     render(<PaletteDrawer manifests={fixture} onClose={noop} />);
     const search = screen.getByPlaceholderText(/search/i);
     fireEvent.change(search, { target: { value: 'trig' } });
-    expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
+    expect(screen.queryByText('ADP API Request')).not.toBeInTheDocument();
     expect(screen.getByText('ADP Trigger')).toBeInTheDocument();
-    fireEvent.change(search, { target: { value: 'AUTH' } });
-    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'api request' } });
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
   });
 
   it('merges AGENT and LLM categories into a single AI section', () => {
@@ -81,14 +81,14 @@ describe('PaletteDrawer', () => {
   it('section header click toggles collapse', () => {
     render(<PaletteDrawer manifests={fixture} onClose={noop} />);
     // Initially expanded — item visible.
-    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
     // Click the section header button for Connectors.
     fireEvent.click(screen.getByText('Connectors').closest('button')!);
     // Items should be gone.
-    expect(screen.queryByText('ADP Auth')).not.toBeInTheDocument();
+    expect(screen.queryByText('ADP API Request')).not.toBeInTheDocument();
     // Click again to expand.
     fireEvent.click(screen.getByText('Connectors').closest('button')!);
-    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
   });
 
   it('close button calls onClose', () => {
@@ -124,7 +124,7 @@ describe('PaletteDrawer compatibility filter', () => {
         onClose={noop}
       />,
     );
-    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
     expect(screen.queryByText('ADP Trigger')).not.toBeInTheDocument();
     expect(screen.queryByText('Conditional')).not.toBeInTheDocument();
   });

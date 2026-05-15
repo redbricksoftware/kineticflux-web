@@ -70,7 +70,7 @@ describe('buildOnDrop', () => {
     const event = {
       preventDefault: vi.fn(),
       clientX: 10, clientY: 20,
-      dataTransfer: { getData: vi.fn(() => 'adp.adp_auth') },
+      dataTransfer: { getData: vi.fn(() => 'adp.adp_api_request') },
     } as unknown as React.DragEvent<HTMLDivElement>;
 
     onDrop(event);
@@ -83,7 +83,7 @@ describe('buildOnDrop', () => {
     const result = updater([]) as Array<{ type?: string; data?: { componentId?: string } }>;
     expect(result).toHaveLength(1);
     expect(result[0]!.type).toBe(COMPONENT_NODE_TYPE);
-    expect(result[0]!.data?.componentId).toBe('adp.adp_auth');
+    expect(result[0]!.data?.componentId).toBe('adp.adp_api_request');
   });
 
   it('does nothing when no componentId in dataTransfer', () => {
@@ -122,7 +122,7 @@ describe('buildOnDrop', () => {
     const onDrop = buildOnDrop({ rfInstance: null, setNodes, setDirty });
     const event = {
       preventDefault: vi.fn(), clientX: 0, clientY: 0,
-      dataTransfer: { getData: vi.fn(() => 'adp.adp_auth') },
+      dataTransfer: { getData: vi.fn(() => 'adp.adp_api_request') },
     } as unknown as React.DragEvent<HTMLDivElement>;
     onDrop(event);
     expect(setNodes).not.toHaveBeenCalled();

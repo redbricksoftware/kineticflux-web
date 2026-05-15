@@ -27,8 +27,8 @@ vi.mock('@xyflow/react', async (importOriginal) => {
 });
 
 const fakeManifest: ComponentManifestDTO = {
-  componentId: 'adp.adp_auth', vendor: 'adp', name: 'adp_auth',
-  displayName: 'ADP Auth', description: 'OAuth + mTLS', icon: 'plug',
+  componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
+  displayName: 'ADP API Request', description: 'Call ADP APIs', icon: 'plug',
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
   inputs: [
     { type: InputTypeENUM.HANDLE, name: 'tools', displayName: 'Tools', accepts: 'Tool[]' },
@@ -39,7 +39,7 @@ const fakeManifest: ComponentManifestDTO = {
 
 const fakeManifestWithAdvanced: ComponentManifestDTO = {
   ...fakeManifest,
-  componentId: 'adp.adp_auth_adv',
+  componentId: 'adp.adp_api_request_adv',
   inputs: [
     ...fakeManifest.inputs,
     { type: InputTypeENUM.STRING, name: 'advanced_url', displayName: 'Advanced URL', advanced: true },
@@ -98,8 +98,8 @@ const baseProps = {
 
 describe('ComponentNode', () => {
   it('renders header and summary', () => {
-    const { container } = render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
-    expect(screen.getByText('ADP Auth')).toBeInTheDocument();
+    const { container } = render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper });
+    expect(screen.getByText('ADP API Request')).toBeInTheDocument();
     expect(screen.getByText(/connector · v1/)).toBeInTheDocument();
     // Input count rendered as a number in the footer icon bar
     expect(container.querySelector('footer span')).toHaveTextContent('2');
@@ -107,7 +107,7 @@ describe('ComponentNode', () => {
 
   it('renders target handles for wirable inputs and one output handle', () => {
     const { container } = render(
-      <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper },
+      <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper },
     );
     const handles = container.querySelectorAll('.react-flow__handle');
     // 2 target handles (tools: HANDLE, token_url: STRING — both wirable)
@@ -122,7 +122,7 @@ describe('ComponentNode', () => {
   });
 
   it('renders inline form rows for non-advanced inputs including HANDLE inputs', () => {
-    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />, { wrapper });
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper });
     // Token URL is a non-advanced STRING input — should appear as a label in NodeInputForm
     expect(screen.getByText('Token URL')).toBeInTheDocument();
     // Tools is a non-advanced HANDLE input — should also appear as a label now
@@ -130,7 +130,7 @@ describe('ComponentNode', () => {
   });
 
   it('does not render an Advanced button (panel auto-opens on selection)', () => {
-    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth_adv' }} />, { wrapper });
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request_adv' }} />, { wrapper });
     expect(screen.queryByRole('button', { name: /open advanced panel/i })).toBeNull();
   });
 
@@ -144,7 +144,7 @@ describe('ComponentNode', () => {
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
-        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
       </RunEventsContext.Provider>,
       { wrapper },
     );
@@ -162,7 +162,7 @@ describe('ComponentNode', () => {
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
-        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
       </RunEventsContext.Provider>,
       { wrapper },
     );
@@ -180,7 +180,7 @@ describe('ComponentNode', () => {
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
-        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_auth' }} />
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
       </RunEventsContext.Provider>,
       { wrapper },
     );
@@ -190,7 +190,7 @@ describe('ComponentNode', () => {
 
   it('uses ring-2 ring-indigo-200 for selection, not border-indigo-500', () => {
     const { container } = render(
-      <ComponentNode {...baseProps} selected={true} data={{ componentId: 'adp.adp_auth' }} />,
+      <ComponentNode {...baseProps} selected={true} data={{ componentId: 'adp.adp_api_request' }} />,
       { wrapper },
     );
     const card = container.querySelector('[data-status]');

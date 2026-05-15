@@ -37,7 +37,7 @@ describe('computeCompatibleComponentIds', () => {
     [{ name: 'source', type: InputTypeENUM.HANDLE, accepts: 'json' }],
     [{ name: 'result', type: 'HANDLE', handleType: 'json' }],
   );
-  const adpAuth = manifest('adp-auth',
+  const adpConnector = manifest('adp-api-request',
     [{ name: 'creds', type: InputTypeENUM.HANDLE, accepts: 'AdpCreds' }],
     [{ name: 'connection', type: 'HANDLE', handleType: 'ADPConnection' }],
   );
@@ -49,7 +49,7 @@ describe('computeCompatibleComponentIds', () => {
   const allManifests = new Map([
     [apiOut.componentId, apiOut],
     [dataMapper.componentId, dataMapper],
-    [adpAuth.componentId, adpAuth],
+    [adpConnector.componentId, adpConnector],
     [dataOnlyOut.componentId, dataOnlyOut],
   ]);
 
@@ -63,11 +63,11 @@ describe('computeCompatibleComponentIds', () => {
     expect(got!.has('data-mapper')).toBe(true);
   });
 
-  it('single-node upstream match: adp-auth feeds api', () => {
+  it('single-node upstream match: adp-api-request feeds api', () => {
     const got = computeCompatibleComponentIds([nodeOf('api')], allManifests);
     expect(got).not.toBeNull();
-    // api's `connection` input accepts ADPConnection, which adp-auth outputs.
-    expect(got!.has('adp-auth')).toBe(true);
+    // api's `connection` input accepts ADPConnection, which adp-api-request outputs.
+    expect(got!.has('adp-api-request')).toBe(true);
   });
 
   it('candidate with HANDLE input accepting an upstream output is compatible', () => {
@@ -119,11 +119,11 @@ describe('computeCompatibleComponentIds', () => {
   });
 
   it('multi-select intersects: candidate compatible with one only is excluded', () => {
-    // api outputs json; adp-auth outputs ADPConnection.
+    // api outputs json; adp-api-request outputs ADPConnection.
     // data-mapper accepts json (compatible with api downstream) but has no
-    // ADPConnection-accepting input nor any output adp-auth's input accepts.
+    // ADPConnection-accepting input nor any output adp-api-request's input accepts.
     const got = computeCompatibleComponentIds(
-      [nodeOf('api'), nodeOf('adp-auth')],
+      [nodeOf('api'), nodeOf('adp-api-request')],
       allManifests,
     );
     expect(got!.has('data-mapper')).toBe(false);
