@@ -11,6 +11,7 @@ import { InfoTab } from './tabs/InfoTab';
 import { SettingsTab } from './tabs/SettingsTab';
 import { HistoryTab } from './tabs/HistoryTab';
 import { CostTab } from './tabs/CostTab';
+import { TemplateTab } from './tabs/TemplateTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -111,9 +112,15 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
               )}
             </TabsContent>
             {canSaveTemplate && (
-              <TabsContent value="template" data-testid="template-tab-placeholder">
-                {/* Filled by Task 6 */}
-                <div>Template tab</div>
+              <TabsContent value="template">
+                <TemplateTab
+                  flow={{
+                    flowId: props.flowId,
+                    description: props.flow.description ?? undefined,
+                    organizationId: props.organizationId,
+                    data: props.flowGraphForTemplate,
+                  }}
+                />
               </TabsContent>
             )}
           </div>
