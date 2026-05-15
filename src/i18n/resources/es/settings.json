@@ -9,6 +9,7 @@
 
   "page.title": "Configuración",
   "page.description": "Administra tu cuenta, organización y preferencias de la plataforma.",
+  "navigationAriaLabel": "Navegación de configuración",
 
   "profile.page.title": "Perfil",
   "profile.page.description": "Administra tu cuenta.",

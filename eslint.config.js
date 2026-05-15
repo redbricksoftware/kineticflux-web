@@ -46,10 +46,16 @@ export default defineConfig([
     },
   },
   {
-    // Phase 1: warn on raw string literals in JSX for pages and shared components.
-    // Promote to 'error' after Phase 3 migration is complete.
-    // NOTE: canvas territory (src/canvas/**) is intentionally excluded — see Phase 4.
-    files: ['src/pages/**/*.tsx', 'src/components/**/*.tsx'],
+    // Phase 5: warn on raw string literals in JSX for pages, shared components,
+    // canvas, and modals — keeps the rule active without breaking CI on existing
+    // small leftovers in pre-existing code. Test files are excluded.
+    files: [
+      'src/pages/**/*.tsx',
+      'src/components/**/*.tsx',
+      'src/modals/**/*.tsx',
+      'src/canvas/**/*.tsx',
+    ],
+    ignores: ['**/*.test.tsx', '**/*.spec.tsx', '**/__tests__/**'],
     plugins: { i18next: i18nextPlugin },
     rules: {
       'i18next/no-literal-string': ['warn', { markupOnly: true }],

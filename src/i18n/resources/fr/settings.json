@@ -9,6 +9,7 @@
 
   "page.title": "Paramètres",
   "page.description": "Gérez votre compte, votre organisation et vos préférences de plateforme.",
+  "navigationAriaLabel": "Navigation des paramètres",
 
   "profile.page.title": "Profil",
   "profile.page.description": "Gérez votre compte.",
