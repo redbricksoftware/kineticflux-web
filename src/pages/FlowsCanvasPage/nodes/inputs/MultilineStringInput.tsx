@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   value: unknown;
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function MultilineStringInput({ value, onChange, readOnly, copyButton, placeholder }: Props) {
+  const { t } = useTranslation('canvas');
   const v = typeof value === 'string' ? value : '';
   const [copied, setCopied] = useState(false);
 
@@ -46,7 +48,7 @@ export function MultilineStringInput({ value, onChange, readOnly, copyButton, pl
         <button
           type="button"
           onClick={handleCopy}
-          aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+          aria-label={copied ? t('input.copied') : t('input.copyToClipboard')}
           className="absolute right-1 top-1 rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}

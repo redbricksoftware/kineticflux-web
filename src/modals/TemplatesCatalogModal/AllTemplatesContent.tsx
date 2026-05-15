@@ -12,23 +12,24 @@ export interface AllTemplatesContentProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function AllTemplatesContent({ selectedKey, onSelect }: AllTemplatesContentProps) {
+  const { t } = useTranslation('flows');
   const { data: templates, isLoading } = useListTemplates();
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-base font-semibold text-foreground">All templates</h2>
+        <h2 className="text-base font-semibold text-foreground">{t('templates.modal.allTemplates')}</h2>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground" role="status">Loading templates…</p>
+        <p className="text-sm text-muted-foreground" role="status">{t('templates.modal.loadingTemplates')}</p>
       ) : (templates ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">No templates available yet.</p>
+        <p className="text-sm text-muted-foreground">{t('templates.modal.empty')}</p>
       ) : (
         <div
           className="grid grid-cols-2 gap-3 sm:grid-cols-3"
           role="list"
-          aria-label="All templates"
+          aria-label={t('templates.modal.allTemplatesAriaLabel')}
         >
           {(templates ?? []).map((tpl) => (
             <div key={tpl.templateId} role="listitem">

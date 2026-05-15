@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AxiosError } from 'axios';
+import { useTranslation } from 'react-i18next';
 import { useUpdateFlowInfo } from '@/api/flows/useUpdateFlowInfo';
 import IconPickerField from '@/components/common/IconPickerField';
 import GradientPickerField from '@/components/common/GradientPickerField';
@@ -29,6 +30,7 @@ export function FlowInfoForm({
   onCancel,
   onSaved,
 }: FlowInfoFormProps) {
+  const { t } = useTranslation('flows');
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription ?? '');
   const [icon, setIcon] = useState(initialIcon ?? 'Workflow');
@@ -53,14 +55,14 @@ export function FlowInfoForm({
       onSaved?.(body);
     } catch (err) {
       const ax = err as AxiosError<{ message?: string }>;
-      setErrorMsg(ax.response?.data?.message ?? ax.message ?? 'Failed to update flow info.');
+      setErrorMsg(ax.response?.data?.message ?? ax.message ?? t('info.modal.savingError'));
     }
   }
 
   return (
     <div>
       <label className="mb-3 block text-sm">
-        <span className="mb-1 block font-medium">Name</span>
+        <span className="mb-1 block font-medium">{t('info.modal.nameLabel')}</span>
         <input
           type="text"
           value={name}
@@ -71,7 +73,7 @@ export function FlowInfoForm({
       </label>
 
       <label className="mb-3 block text-sm">
-        <span className="mb-1 block font-medium">Description</span>
+        <span className="mb-1 block font-medium">{t('info.modal.descriptionLabel')}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -82,12 +84,12 @@ export function FlowInfoForm({
       </label>
 
       <div className="mb-3 space-y-1.5">
-        <span className="mb-1 block text-sm font-medium">Icon</span>
+        <span className="mb-1 block text-sm font-medium">{t('info.modal.iconLabel')}</span>
         <IconPickerField value={icon} onChange={setIcon} />
       </div>
 
       <div className="mb-3 space-y-1.5">
-        <span className="mb-1 block text-sm font-medium">Color</span>
+        <span className="mb-1 block text-sm font-medium">{t('info.modal.colorLabel')}</span>
         <GradientPickerField value={gradient} onChange={setGradient} />
       </div>
 
@@ -104,7 +106,7 @@ export function FlowInfoForm({
             onClick={onCancel}
             className="rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-accent"
           >
-            Cancel
+            {t('create.cancel')}
           </button>
         )}
         <button
@@ -113,7 +115,7 @@ export function FlowInfoForm({
           disabled={!canSave}
           className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
-          {update.isPending ? 'Saving…' : 'Save'}
+          {update.isPending ? t('canvas.saving') : t('canvas.save')}
         </button>
       </div>
     </div>
@@ -127,6 +129,7 @@ interface ModalProps extends FlowInfoFormProps {
 }
 
 export function FlowInfoModal({ open, onClose, ...formProps }: ModalProps) {
+  const { t } = useTranslation('flows');
   const [resetKey, setResetKey] = useState(0);
 
   useEffect(() => {
@@ -144,7 +147,7 @@ export function FlowInfoModal({ open, onClose, ...formProps }: ModalProps) {
     >
       <div className="w-full max-w-md rounded-lg bg-background p-5 shadow-lg">
         <h2 id="flow-info-modal-title" className="mb-4 text-lg font-semibold">
-          Flow info
+          {t('info.modal.title')}
         </h2>
         <FlowInfoForm
           key={resetKey}

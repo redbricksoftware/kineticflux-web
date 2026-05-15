@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
 
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function SecretFileInput({ organizationId, value, onChange }: Props) {
+  const { t } = useTranslation('canvas');
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const create = useCreateSecretRef(organizationId, SecretKindENUM.GENERIC);
@@ -18,14 +20,14 @@ export function SecretFileInput({ organizationId, value, onChange }: Props) {
   if (v) {
     return (
       <div className="flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px]">
-        <span>bound (id {v.slice(0, 8)}…)</span>
+        <span>{t('input.secretFile.bound', { id: v.slice(0, 8) })}</span>
         <button
           type="button"
           onClick={() => onChange('')}
-          aria-label="Clear bound secret"
+          aria-label={t('input.secretFile.clear')}
           className="ml-auto text-zinc-600 hover:text-red-600"
         >
-          clear
+          {t('input.secretFile.clearLabel')}
         </button>
       </div>
     );
@@ -46,7 +48,7 @@ export function SecretFileInput({ organizationId, value, onChange }: Props) {
       htmlFor={inputId}
       className="flex cursor-pointer items-center gap-2 rounded border border-dashed border-zinc-300 px-2 py-2 text-[11px] text-zinc-500 hover:border-zinc-500"
     >
-      <span>drop a file or click to select…</span>
+      <span>{t('input.secretFile.dropOrClick')}</span>
       <input
         ref={fileRef}
         id={inputId}

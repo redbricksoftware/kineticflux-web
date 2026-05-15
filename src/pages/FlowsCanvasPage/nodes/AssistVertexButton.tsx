@@ -1,5 +1,6 @@
 import { type MouseEvent, useState, useEffect, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useReactFlow } from '@xyflow/react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
@@ -27,6 +28,7 @@ interface Props {
  * `stopPropagation` keeps the click from selecting/dragging the xyflow node.
  */
 export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
+  const { t } = useTranslation('canvas');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const open = useComponentAssistStore((s) => s.open);
   const [confirmPending, setConfirmPending] = useState(false);
@@ -91,7 +93,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
           data-testid="assist-vertex-confirm"
         >
           <p className="mb-1.5 leading-snug">
-            Close current Assist and ask about this node?
+            {t('node.assist.confirmClose')}
           </p>
           <div className="flex justify-end gap-1.5">
             <button
@@ -99,7 +101,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
               onClick={onConfirmCancel}
               className="rounded border px-2 py-0.5 hover:bg-gray-50"
             >
-              Cancel
+              {t('node.assist.confirmCancel')}
             </button>
             <button
               type="button"
@@ -107,7 +109,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
               className="rounded border bg-zinc-900 px-2 py-0.5 text-white hover:bg-zinc-700"
               data-testid="assist-vertex-confirm-yes"
             >
-              Yes
+              {t('node.assist.confirmYes')}
             </button>
           </div>
         </div>
@@ -115,8 +117,8 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
       <button
         type="button"
         onClick={onClick}
-        title="Ask Assist about this node"
-        aria-label="Ask Assist about this node"
+        title={t('node.assist.title')}
+        aria-label={t('node.assist.ariaLabel')}
         aria-pressed={isOpen}
         data-testid="assist-vertex-button"
         className={`inline-flex h-5 w-5 items-center justify-center rounded hover:bg-zinc-100 hover:text-zinc-900 ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500'}`}

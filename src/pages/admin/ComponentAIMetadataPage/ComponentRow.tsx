@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
   ComponentAIMetadataSourceENUM,
@@ -25,6 +26,7 @@ function SourcePill({ label, source }: { label: string; source: ComponentAIMetad
 }
 
 export function ComponentRow({ row, onEdit }: Props) {
+  const { t } = useTranslation('admin');
   return (
     <div className="flex items-center justify-between rounded-md border border-border bg-card p-3">
       <div className="flex flex-col gap-1">
@@ -37,16 +39,16 @@ export function ComponentRow({ row, onEdit }: Props) {
         </div>
         <div className="text-[11px] text-muted-fg">{row.componentId}</div>
         <div className="flex gap-2 mt-1">
-          <SourcePill label="Summary" source={row.summarySource} />
-          <SourcePill label="Notes" source={row.notesSource} />
+          <SourcePill label={t('componentAi.summaryLabel')} source={row.summarySource} />
+          <SourcePill label={t('componentAi.notesLabel')} source={row.notesSource} />
         </div>
       </div>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" onClick={() => onEdit(row)}>
           {row.summarySource === ComponentAIMetadataSourceENUM.DB ||
           row.notesSource === ComponentAIMetadataSourceENUM.DB
-            ? 'Edit'
-            : 'Add'}
+            ? t('common:actions.edit')
+            : t('common:actions.add')}
         </Button>
       </div>
     </div>

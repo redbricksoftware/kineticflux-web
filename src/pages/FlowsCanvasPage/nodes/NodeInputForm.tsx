@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
@@ -39,6 +40,7 @@ function isConnectorAuthInput(input: InputDefinitionDTO): boolean {
 }
 
 export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onUpstreamSelect }: Props) {
+  const { t } = useTranslation('canvas');
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
       !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i),
@@ -89,9 +91,9 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
       {isWebhookTrigger && nodeId && flowId && (
         <div data-input-row data-input-name="pollingApiKey" className="flex flex-col gap-1">
           <InputRow
-            label="Polling API key"
+            label={t('input.pollingKey.label')}
             required={false}
-            info="Send as X-Api-Key on GET /webhooks/:flowId/:triggerId/runs/:flowRunId"
+            info={t('input.pollingKey.info')}
           >
             <div className="flex flex-col gap-1">
               {webhookPollingKey ? (
@@ -100,11 +102,11 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                   value={webhookPollingKey}
                   rows={2}
                   className="w-full resize-none rounded border border-input bg-muted px-2 py-1 text-xs font-mono"
-                  aria-label="Polling API key"
+                  aria-label={t('input.pollingKey.ariaLabel')}
                 />
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Not yet generated. Click Rotate to mint one.
+                  {t('input.pollingKey.notGenerated')}
                 </p>
               )}
               <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />

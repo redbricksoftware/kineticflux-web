@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { VertexStatus } from '../runs/runStatus';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { JsonTree } from '../runs/JsonTree';
@@ -30,6 +31,7 @@ export function OutputPreviewModal({
   onClose,
   portKey,
 }: OutputPreviewModalProps) {
+  const { t } = useTranslation('canvas');
   const [tab, setTab] = useState<'output' | 'input'>('output');
 
   const outputQ = useVertexOutput({
@@ -68,25 +70,25 @@ export function OutputPreviewModal({
             <p className="text-sm font-semibold text-fg">{displayName}</p>
             <p className="font-mono text-[10px] text-muted-fg">{vertexId}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-muted-fg hover:text-fg">
+          <button type="button" onClick={onClose} aria-label={t('run.preview.close')} className="text-muted-fg hover:text-fg">
             <X size={14} />
           </button>
         </div>
 
         <div className="flex shrink-0 border-b border-border">
-          {(['output', 'input'] as const).map((t) => (
+          {(['output', 'input'] as const).map((tabKey) => (
             <button
-              key={t}
+              key={tabKey}
               type="button"
-              onClick={() => setTab(t)}
+              onClick={() => setTab(tabKey)}
               className={[
                 'flex-1 py-1.5 text-xs font-medium capitalize transition-colors',
-                tab === t
+                tab === tabKey
                   ? 'border-b-2 border-primary text-fg'
                   : 'text-muted-fg hover:text-fg',
               ].join(' ')}
             >
-              {t}
+              {t(`run.preview.tab.${tabKey}`)}
             </button>
           ))}
         </div>
@@ -94,17 +96,17 @@ export function OutputPreviewModal({
         <div className="min-h-0 flex-1 overflow-auto p-3 select-text">
           {tab === 'output' && (
             <>
-              {outputQ.isLoading && <p className="text-xs text-muted-fg">Loading…</p>}
-              {outputQ.isError && <p className="text-xs text-red-500">Failed to load output.</p>}
+              {outputQ.isLoading && <p className="text-xs text-muted-fg">{t('run.preview.loading')}</p>}
+              {outputQ.isError && <p className="text-xs text-red-500">{t('run.preview.failed')}</p>}
               {outputQ.data && (
                 scopedOutput === undefined || scopedOutput === null
-                  ? <p className="text-xs italic text-muted-fg">No output data.</p>
+                  ? <p className="text-xs italic text-muted-fg">{t('run.preview.noData')}</p>
                   : <JsonTree value={scopedOutput} rootLabel={rootLabel} />
               )}
             </>
           )}
           {tab === 'input' && (
-            <p className="text-xs italic text-muted-fg">Input snapshot coming soon.</p>
+            <p className="text-xs italic text-muted-fg">{t('run.preview.inputComingSoon')}</p>
           )}
         </div>
       </div>

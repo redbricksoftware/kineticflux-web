@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +30,7 @@ function initials(name: string): string {
 }
 
 export function UserDetailPage() {
+  const { t } = useTranslation('admin');
   const { userId } = useParams<{ userId: string }>();
   const { data: user, isLoading, isError } = useGetUser(userId);
   const updateUser = useUpdateUser(userId ?? '');
@@ -51,22 +53,22 @@ export function UserDetailPage() {
     if (Object.keys(patch).length === 0) return;
     try {
       await updateUser.mutateAsync(patch);
-      pushAlert({ variant: 'success', title: 'User updated' });
+      pushAlert({ variant: 'success', title: t('userDetail.updated') });
     } catch {
-      pushAlert({ variant: 'error', title: 'Could not update user' });
+      pushAlert({ variant: 'error', title: t('userDetail.couldNotUpdate') });
     }
   });
 
   if (isLoading) {
-    return <div className="p-6 text-sm text-muted-fg">Loading…</div>;
+    return <div className="p-6 text-sm text-muted-fg">{t('userDetail.loading')}</div>;
   }
   if (isError || !user) {
     return (
       <div className="space-y-4 p-6">
         <Link to="/admin/users" className="text-sm text-muted-fg hover:text-fg">
-          ← Back to users
+          {t('userDetail.backToUsers')}
         </Link>
-        <p className="text-sm text-muted-fg">Could not load user.</p>
+        <p className="text-sm text-muted-fg">{t('userDetail.couldNotLoad')}</p>
       </div>
     );
   }
@@ -75,7 +77,7 @@ export function UserDetailPage() {
     <div className="space-y-6 p-6">
       <nav className="text-xs text-muted-fg">
         <Link to="/admin/users" className="hover:text-fg">
-          Users
+          {t('users.page.title')}
         </Link>
         <span className="mx-1">/</span>
         <span className="text-fg">{user.name}</span>
@@ -93,31 +95,31 @@ export function UserDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Display name and account status.</CardDescription>
+          <CardTitle>{t('userDetail.profile.title')}</CardTitle>
+          <CardDescription>{t('userDetail.profile.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSave} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('userDetail.emailLabel')}</Label>
               <Input id="email" value={user.emailOrUserName} disabled readOnly />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" {...register('name', { required: 'Required' })} />
+              <Label htmlFor="name">{t('userDetail.nameLabel')}</Label>
+              <Input id="name" {...register('name', { required: t('common:form.requiredField') })} />
             </div>
             <div className="flex items-center justify-between rounded-md border border-border p-3">
               <div>
-                <p className="text-sm font-medium text-fg">Account active</p>
+                <p className="text-sm font-medium text-fg">{t('userDetail.accountActive')}</p>
                 <p className="text-xs text-muted-fg">
                   {isActive
-                    ? 'User can sign in and use the platform.'
-                    : 'User is deactivated and cannot sign in.'}
+                    ? t('userDetail.accountActiveOn')
+                    : t('userDetail.accountActiveOff')}
                 </p>
               </div>
               <input
                 type="checkbox"
-                aria-label="Account active"
+                aria-label={t('userDetail.accountActiveAriaLabel')}
                 className="h-4 w-4"
                 {...register('isAccountActive')}
               />
@@ -126,7 +128,7 @@ export function UserDetailPage() {
               type="submit"
               disabled={updateUser.isPending || !formState.isDirty}
             >
-              {updateUser.isPending ? 'Saving…' : 'Save changes'}
+              {updateUser.isPending ? t('userDetail.saving') : t('userDetail.saveChanges')}
             </Button>
           </form>
         </CardContent>

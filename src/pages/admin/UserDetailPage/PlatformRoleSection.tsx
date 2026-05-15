@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -37,6 +38,7 @@ function formatDate(iso: string): string {
 }
 
 export function PlatformRoleSection({ userId, memberships }: PlatformRoleSectionProps) {
+  const { t } = useTranslation('admin');
   const platformMemberships = (memberships ?? []).filter((m) => m.organizationId === null && m.isActive);
   const grantMutation = useGrantPlatformRole(userId);
   const revokeMutation = useRevokePlatformRole(userId);
@@ -56,17 +58,17 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
   async function onGrant() {
     setGrantError(null);
     if (grantRole === RoleENUM.SUPER_ADMIN && !callerIsSuper) {
-      setGrantError('Only SUPER_ADMIN can grant SUPER_ADMIN.');
+      setGrantError(t('userDetail.grantRole.superAdminOnly'));
       return;
     }
     try {
       await grantMutation.mutateAsync({ roleENUM: grantRole });
-      pushAlert({ variant: 'success', title: 'Role granted' });
+      pushAlert({ variant: 'success', title: t('userDetail.platformRoles.granted') });
       setGrantOpen(false);
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not grant role';
+        t('userDetail.platformRoles.couldNotGrant');
       setGrantError(msg);
     }
   }
@@ -75,12 +77,12 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
     if (!revokeTarget) return;
     try {
       await revokeMutation.mutateAsync(revokeTarget.roleMembershipId);
-      pushAlert({ variant: 'success', title: 'Role revoked' });
+      pushAlert({ variant: 'success', title: t('userDetail.platformRoles.revoked') });
       setRevokeTarget(null);
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not revoke role';
+        t('userDetail.platformRoles.couldNotRevoke');
       pushAlert({ variant: 'error', title: msg });
       setRevokeTarget(null);
     }
@@ -90,16 +92,16 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
     <Card>
       <CardHeader className="flex flex-row items-start justify-between space-y-0">
         <div>
-          <CardTitle>Platform roles</CardTitle>
-          <CardDescription>Grants the user platform-wide privileges.</CardDescription>
+          <CardTitle>{t('userDetail.platformRoles.title')}</CardTitle>
+          <CardDescription>{t('userDetail.platformRoles.description')}</CardDescription>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => setGrantOpen(true)}>
-          + Grant platform role
+          {t('userDetail.platformRoles.grantButton')}
         </Button>
       </CardHeader>
       <CardContent>
         {platformMemberships.length === 0 ? (
-          <p className="text-sm text-muted-fg">No platform roles assigned.</p>
+          <p className="text-sm text-muted-fg">{t('userDetail.platformRoles.none')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-md border border-border">
             {platformMemberships.map((m) => {
@@ -108,7 +110,9 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
                 <li key={m.roleMembershipId} className="flex items-center justify-between gap-4 px-3 py-2">
                   <div className="flex items-center gap-3">
                     <RoleBadge role={m.roleENUM} />
-                    <span className="text-xs text-muted-fg">Granted {formatDate(m.createdAt)}</span>
+                    <span className="text-xs text-muted-fg">
+                      {t('userDetail.platformRoles.grantedOn', { date: formatDate(m.createdAt) })}
+                    </span>
                   </div>
                   <Button
                     type="button"
@@ -116,9 +120,11 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
                     size="sm"
                     onClick={() => setRevokeTarget(m)}
                     disabled={!canRevoke}
-                    title={canRevoke ? 'Revoke this role' : 'Only SUPER_ADMIN can revoke SUPER_ADMIN'}
+                    title={canRevoke
+                      ? t('userDetail.platformRoles.revokeTitle')
+                      : t('userDetail.platformRoles.revokeDisabledTitle')}
                   >
-                    Revoke
+                    {t('userDetail.platformRoles.revoke')}
                   </Button>
                 </li>
               );
@@ -130,14 +136,14 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
       <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) setGrantError(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Grant platform role</DialogTitle>
+            <DialogTitle>{t('userDetail.grantRole.title')}</DialogTitle>
             <DialogDescription>
-              Choose a platform-level role for this user.
+              {t('userDetail.grantRole.description')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="grant-role">Role</Label>
+              <Label htmlFor="grant-role">{t('userDetail.grantRole.roleLabel')}</Label>
               <select
                 id="grant-role"
                 className="h-9 w-full rounded-md border border-input bg-bg px-2 text-sm"
@@ -146,9 +152,11 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
                   setGrantRole(e.target.value as RoleENUM.PLATFORM_ADMIN | RoleENUM.SUPER_ADMIN)
                 }
               >
-                <option value={RoleENUM.PLATFORM_ADMIN}>Platform admin</option>
+                <option value={RoleENUM.PLATFORM_ADMIN}>{t('userDetail.grantRole.platformAdmin')}</option>
                 <option value={RoleENUM.SUPER_ADMIN} disabled={!callerIsSuper}>
-                  Super admin{!callerIsSuper ? ' (requires SUPER_ADMIN)' : ''}
+                  {!callerIsSuper
+                    ? t('userDetail.grantRole.superAdminRequires')
+                    : t('userDetail.grantRole.superAdmin')}
                 </option>
               </select>
             </div>
@@ -165,14 +173,14 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
               onClick={() => setGrantOpen(false)}
               disabled={grantMutation.isPending}
             >
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button
               type="button"
               onClick={() => void onGrant()}
               disabled={grantMutation.isPending}
             >
-              {grantMutation.isPending ? 'Granting…' : 'Grant role'}
+              {grantMutation.isPending ? t('userDetail.grantRole.granting') : t('userDetail.grantRole.submit')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -183,13 +191,13 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
         onOpenChange={(o) => {
           if (!o) setRevokeTarget(null);
         }}
-        title="Revoke platform role?"
+        title={t('userDetail.revokeConfirm.title')}
         description={
           revokeTarget
-            ? `Remove the ${revokeTarget.roleENUM} role from this user. They will lose platform-wide privileges.`
+            ? t('userDetail.revokeConfirm.description', { role: revokeTarget.roleENUM })
             : undefined
         }
-        confirmLabel="Revoke"
+        confirmLabel={t('userDetail.revokeConfirm.label')}
         confirmVariant="destructive"
         onConfirm={onRevoke}
         isPending={revokeMutation.isPending}

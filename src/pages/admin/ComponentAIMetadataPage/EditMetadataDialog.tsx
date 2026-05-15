@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,6 +22,7 @@ const SUMMARY_MAX = 2000;
 const NOTES_MAX = 8000;
 
 export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, isDeleting }: Props) {
+  const { t } = useTranslation('admin');
   // State is initialized from row on mount via lazy initializer. The
   // `key={row.componentId}` on Dialog is not sufficient to force remount of
   // this component (Dialog is a Radix primitive that doesn't propagate key to
@@ -62,10 +64,10 @@ export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, i
           className="flex flex-col gap-4"
         >
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">AI Summary</span>
+            <span className="text-sm font-medium">{t('componentAi.aiSummaryLabel')}</span>
             <Textarea
-              aria-label="AI Summary"
-              placeholder="Short AI-facing description used for matching and search."
+              aria-label={t('componentAi.aiSummaryAriaLabel')}
+              placeholder={t('componentAi.aiSummaryPlaceholder')}
               rows={3}
               maxLength={SUMMARY_MAX}
               value={summary}
@@ -73,17 +75,17 @@ export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, i
             />
             <div className="flex justify-between text-[11px] text-muted-fg">
               {row.summarySource === ComponentAIMetadataSourceENUM.MANIFEST ? (
-                <span>Showing manifest default — your save will create an override.</span>
+                <span>{t('componentAi.aiSummaryManifestNote')}</span>
               ) : <span />}
               <span>{summary.length} / {SUMMARY_MAX}</span>
             </div>
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">AI System Prompt Notes</span>
+            <span className="text-sm font-medium">{t('componentAi.aiSystemPromptLabel')}</span>
             <Textarea
-              aria-label="AI System Prompt Notes"
-              placeholder="When / why / how to use this component for AI agents."
+              aria-label={t('componentAi.aiSystemPromptAriaLabel')}
+              placeholder={t('componentAi.aiSystemPromptPlaceholder')}
               rows={8}
               maxLength={NOTES_MAX}
               value={notes}
@@ -91,14 +93,14 @@ export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, i
             />
             <div className="flex justify-between text-[11px] text-muted-fg">
               {row.notesSource === ComponentAIMetadataSourceENUM.MANIFEST ? (
-                <span>Showing manifest default — your save will create an override.</span>
+                <span>{t('componentAi.aiSystemPromptManifestNote')}</span>
               ) : <span />}
               <span>{notes.length} / {NOTES_MAX}</span>
             </div>
           </label>
 
           <DialogFooter className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('common:actions.cancel')}</Button>
             {hasDbRow ? (
               <Button
                 type="button"
@@ -106,10 +108,12 @@ export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, i
                 disabled={isDeleting}
                 onClick={() => void onDelete(row.componentId)}
               >
-                {row.isOrphan ? 'Remove orphan' : 'Revert to default'}
+                {row.isOrphan ? t('componentAi.removeOrphan') : t('componentAi.revertToDefault')}
               </Button>
             ) : null}
-            <Button type="submit" disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? t('common:actions.saving') : t('common:actions.save')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

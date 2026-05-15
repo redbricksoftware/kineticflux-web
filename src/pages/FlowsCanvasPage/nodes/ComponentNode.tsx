@@ -1,6 +1,7 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
@@ -35,9 +36,10 @@ const STATUS_BORDER: Record<VertexStatus, string> = {
 const HEADER_HEIGHT_PX = 40;
 
 function UnknownNodeFallback({ id }: { id: string }) {
+  const { t } = useTranslation('canvas');
   return (
     <div className="rounded-md border-2 border-red-500 bg-card-bg p-2 text-xs text-red-600 dark:text-red-400" role="alert">
-      <div className="font-semibold">Unknown component</div>
+      <div className="font-semibold">{t('node.unknown')}</div>
       <div className="font-mono text-[10px]">{id}</div>
     </div>
   );
@@ -84,6 +86,7 @@ export function ComponentNode({
   data,
   selected,
 }: NodeProps & { data: ComponentNodeData }) {
+  const { t } = useTranslation('canvas');
   const componentId = (data as ComponentNodeData).componentId;
   const manifest = useManifest(componentId);
   const { setNodes } = useReactFlow();
@@ -299,7 +302,7 @@ export function ComponentNode({
           {/* Inputs count */}
           <div
             className="flex flex-1 items-center gap-1 text-[11px] text-muted-fg"
-            title={`${manifest.inputs.length} input${manifest.inputs.length !== 1 ? 's' : ''}${advancedCount > 0 ? ` (${advancedCount} advanced)` : ''}`}
+            title={`${t('node.inputs.count', { count: manifest.inputs.length })}${advancedCount > 0 ? t('node.inputs.advanced', { count: advancedCount }) : ''}`}
           >
             <Plug size={12} />
             <span>{manifest.inputs.length}</span>
@@ -310,8 +313,8 @@ export function ComponentNode({
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              aria-label="Preview output"
-              title={outputSummary ? `Output: ${outputSummary.keys.join(', ')} (${outputSummary.size}B)` : 'Preview output'}
+              aria-label={t('node.previewOutput')}
+              title={outputSummary ? t('node.previewOutput.with_summary', { keys: outputSummary.keys.join(', '), size: outputSummary.size }) : t('node.previewOutput')}
               className="flex items-center justify-center rounded p-1 text-green-600 hover:bg-border dark:text-green-400"
             >
               <Eye size={13} />
@@ -322,7 +325,7 @@ export function ComponentNode({
           {/* Outputs count */}
           <div
             className="flex flex-1 items-center justify-end gap-1 text-[11px] text-muted-fg"
-            title={manifest.outputs.map((o) => o.name).join(', ') || 'No outputs'}
+            title={manifest.outputs.map((o) => o.name).join(', ') || t('node.noOutputs')}
           >
             <span>{manifest.outputs.length}</span>
             <ArrowRightLeft size={12} />

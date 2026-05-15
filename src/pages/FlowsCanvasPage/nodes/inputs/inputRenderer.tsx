@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';

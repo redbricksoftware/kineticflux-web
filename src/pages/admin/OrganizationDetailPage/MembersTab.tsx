@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -58,6 +59,7 @@ export interface MembersTabProps {
 }
 
 export function MembersTab({ orgId }: MembersTabProps) {
+  const { t } = useTranslation('admin');
   const pushAlert = useAlertStore((s) => s.push);
   const canManage = useAuthStore((s) =>
     s.hasPermission(orgId, PermissionENUM.MEMBERSHIP_MANAGE),
@@ -72,11 +74,11 @@ export function MembersTab({ orgId }: MembersTabProps) {
   const [roleEditTarget, setRoleEditTarget] = useState<MembershipSummary | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setDebouncedSearch(searchInput);
       setPage(1);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   const params = useMemo(
@@ -102,12 +104,12 @@ export function MembersTab({ orgId }: MembersTabProps) {
       });
       pushAlert({
         variant: 'success',
-        title: m.isActive ? 'Member deactivated' : 'Member reactivated',
+        title: m.isActive ? t('members.deactivated') : t('members.reactivated'),
       });
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not update membership';
+        t('members.couldNotUpdateMembership');
       pushAlert({ variant: 'error', title: msg });
     }
   }
@@ -116,12 +118,12 @@ export function MembersTab({ orgId }: MembersTabProps) {
     if (!removeTarget) return;
     try {
       await removeMember.mutateAsync(removeTarget.roleMembershipId);
-      pushAlert({ variant: 'success', title: 'Member removed' });
+      pushAlert({ variant: 'success', title: t('members.removed') });
       setRemoveTarget(null);
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not remove member';
+        t('members.couldNotRemove');
       pushAlert({ variant: 'error', title: msg });
       setRemoveTarget(null);
     }
@@ -130,7 +132,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
   const columns: DataTableColumn<MembershipSummary>[] = [
     {
       key: 'name',
-      label: 'Name',
+      label: t('members.column.name'),
       render: (m) => (
         <div className="flex items-center gap-2">
           <Avatar className="h-8 w-8">
@@ -142,17 +144,17 @@ export function MembersTab({ orgId }: MembersTabProps) {
     },
     {
       key: 'emailOrUserName',
-      label: 'Email',
+      label: t('members.column.email'),
       render: (m) => <span className="text-muted-fg">{m.emailOrUserName}</span>,
     },
     {
       key: 'role',
-      label: 'Role',
+      label: t('members.column.role'),
       render: (m) => <RoleBadge role={m.roleENUM} />,
     },
     {
       key: 'status',
-      label: 'Status',
+      label: t('members.column.status'),
       render: (m) => (
         <span
           className={
@@ -161,13 +163,13 @@ export function MembersTab({ orgId }: MembersTabProps) {
               : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
           }
         >
-          {m.isActive ? 'Active' : 'Inactive'}
+          {m.isActive ? t('members.status.active') : t('members.status.inactive')}
         </span>
       ),
     },
     {
       key: 'createdAt',
-      label: 'Joined',
+      label: t('members.column.joined'),
       render: (m) => <span className="text-muted-fg">{formatDate(m.createdAt)}</span>,
     },
     {
@@ -179,22 +181,22 @@ export function MembersTab({ orgId }: MembersTabProps) {
           <div onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Member actions">
+                <Button variant="ghost" size="icon" aria-label={t('members.actions.ariaLabel')}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setRoleEditTarget(m)}>
-                  Change role
+                  {t('members.actions.changeRole')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void onDeactivate(m)}>
-                  {m.isActive ? 'Deactivate' : 'Reactivate'}
+                  {m.isActive ? t('members.actions.deactivate') : t('members.actions.reactivate')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() => setRemoveTarget(m)}
                   className="text-red-700 focus:text-red-700"
                 >
-                  Remove
+                  {t('members.actions.remove')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -208,14 +210,14 @@ export function MembersTab({ orgId }: MembersTabProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            aria-label="Search members"
-            placeholder="Search by name or email…"
+            aria-label={t('members.searchAriaLabel')}
+            placeholder={t('members.searchByNameOrEmail')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="w-64"
           />
           <select
-            aria-label="Role filter"
+            aria-label={t('members.roleLabel')}
             className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
             value={roleFilter}
             onChange={(e) => {
@@ -223,7 +225,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
               setPage(1);
             }}
           >
-            <option value="">All roles</option>
+            <option value="">{t('members.allRoles')}</option>
             {ORG_ROLE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -233,14 +235,14 @@ export function MembersTab({ orgId }: MembersTabProps) {
         </div>
         {canManage && (
           <Button type="button" onClick={() => setAddOpen(true)}>
-            + Add member
+            {t('members.addMemberButton')}
           </Button>
         )}
       </div>
 
       {isError ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
-          Could not load members.
+          {t('members.couldNotLoad')}
         </div>
       ) : (
         <DataTable<MembershipSummary>
@@ -248,7 +250,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
           rows={data?.items ?? []}
           rowKey={(m) => m.roleMembershipId}
           isLoading={isLoading}
-          emptyState="No members match these filters."
+          emptyState={t('members.noMatch')}
         />
       )}
 
@@ -274,12 +276,12 @@ export function MembersTab({ orgId }: MembersTabProps) {
                 membershipId: roleEditTarget.roleMembershipId,
                 patch: { roleENUM: nextRole },
               });
-              pushAlert({ variant: 'success', title: 'Role updated' });
+              pushAlert({ variant: 'success', title: t('members.roleUpdated') });
               setRoleEditTarget(null);
             } catch (e: unknown) {
               const msg =
                 (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-                'Could not update role';
+                t('members.couldNotUpdateRole');
               pushAlert({ variant: 'error', title: msg });
             }
           }}
@@ -292,13 +294,13 @@ export function MembersTab({ orgId }: MembersTabProps) {
         onOpenChange={(o) => {
           if (!o) setRemoveTarget(null);
         }}
-        title="Remove member?"
+        title={t('members.removeConfirm.title')}
         description={
           removeTarget
-            ? `${removeTarget.name} will lose access to this organization. You can re-add them later.`
+            ? t('members.removeConfirm.description', { name: removeTarget.name })
             : undefined
         }
-        confirmLabel="Remove"
+        confirmLabel={t('members.removeConfirm.label')}
         confirmVariant="destructive"
         onConfirm={onConfirmRemove}
         isPending={removeMember.isPending}
@@ -315,6 +317,7 @@ interface ChangeRoleDialogProps {
 }
 
 function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDialogProps) {
+  const { t } = useTranslation('admin');
   // Initialised from the target's current role; the parent re-mounts this
   // component (via `key`) when it switches to a different membership, which
   // keeps the form state in sync without a setState-in-effect.
@@ -324,14 +327,14 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Change role</DialogTitle>
+          <DialogTitle>{t('members.changeRole.title')}</DialogTitle>
           <DialogDescription>
-            Update the role for {target.name}.
+            {t('members.changeRole.description', { name: target.name })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="role-select">Role</Label>
+            <Label htmlFor="role-select">{t('members.roleLabel')}</Label>
             <select
               id="role-select"
               className="h-9 w-full rounded-md border border-input bg-bg px-2 text-sm"
@@ -348,14 +351,14 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
+            {t('common:actions.cancel')}
           </Button>
           <Button
             type="button"
             onClick={() => void onSubmit(role)}
             disabled={isPending || role === target.roleENUM}
           >
-            {isPending ? 'Saving…' : 'Save'}
+            {isPending ? t('members.changeRole.saving') : t('common:actions.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

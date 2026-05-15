@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AxiosError } from 'axios';
+import { useTranslation } from 'react-i18next';
 import { useCancelRun } from '@/api/runs/useCancelRun';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function CancelRunModal({ open, organizationId, flowRunId, flowName, onClose, onCancelled }: Props) {
+  const { t } = useTranslation('runs');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const cancel = useCancelRun(organizationId);
 
@@ -28,8 +30,8 @@ export function CancelRunModal({ open, organizationId, flowRunId, flowName, onCl
       const code = ax.response?.data?.code;
       const fallback =
         code === 'RUN_NOT_CANCELLABLE'
-          ? 'This run has already finished and cannot be cancelled.'
-          : ax.response?.data?.message ?? ax.message ?? 'Failed to cancel run.';
+          ? t('cancel.errorNotCancellable')
+          : ax.response?.data?.message ?? ax.message ?? t('cancel.errorGeneric');
       setErrorMsg(fallback);
     }
   }
@@ -43,10 +45,10 @@ export function CancelRunModal({ open, organizationId, flowRunId, flowName, onCl
     >
       <div className="w-full max-w-md rounded-lg bg-background p-5 shadow-lg">
         <h2 id="cancel-run-modal-title" className="mb-2 text-lg font-semibold">
-          Cancel run?
+          {t('cancel.title')}
         </h2>
         <p className="mb-4 text-sm text-muted-fg">
-          Cancel run for <span className="font-medium text-fg">{flowName}</span>? Queued work will be discarded; running work will be interrupted.
+          {t('cancel.bodyForFlow', { flowName })}
         </p>
 
         {errorMsg && (
@@ -62,7 +64,7 @@ export function CancelRunModal({ open, organizationId, flowRunId, flowName, onCl
             disabled={cancel.isPending}
             className="rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-accent disabled:opacity-50"
           >
-            Keep running
+            {t('cancel.keepRunning')}
           </button>
           <button
             type="button"
@@ -70,7 +72,7 @@ export function CancelRunModal({ open, organizationId, flowRunId, flowName, onCl
             disabled={cancel.isPending}
             className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            {cancel.isPending ? 'Cancelling…' : 'Cancel run'}
+            {cancel.isPending ? t('cancel.confirming') : t('cancel.submit')}
           </button>
         </div>
       </div>

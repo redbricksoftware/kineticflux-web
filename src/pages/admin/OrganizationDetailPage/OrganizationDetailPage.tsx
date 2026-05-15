@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { SettingsTab } from './SettingsTab';
@@ -12,6 +13,7 @@ function isTabValue(s: string | null): s is TabValue {
 }
 
 export function OrganizationDetailPage() {
+  const { t } = useTranslation('admin');
   const { orgId } = useParams<{ orgId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TabValue = isTabValue(searchParams.get('tab')) ? (searchParams.get('tab') as TabValue) : 'settings';
@@ -26,15 +28,15 @@ export function OrganizationDetailPage() {
   }
 
   if (isLoading) {
-    return <div className="p-6 text-sm text-muted-fg">Loading…</div>;
+    return <div className="p-6 text-sm text-muted-fg">{t('orgDetail.loading')}</div>;
   }
   if (isError || !org || !orgId) {
     return (
       <div className="space-y-4 p-6">
         <Link to="/admin/organizations" className="text-sm text-muted-fg hover:text-fg">
-          ← Back to organizations
+          {t('orgDetail.backToOrgs')}
         </Link>
-        <p className="text-sm text-muted-fg">Could not load organization.</p>
+        <p className="text-sm text-muted-fg">{t('orgDetail.couldNotLoad')}</p>
       </div>
     );
   }
@@ -43,7 +45,7 @@ export function OrganizationDetailPage() {
     <div className="space-y-6 p-6">
       <nav className="text-xs text-muted-fg">
         <Link to="/admin/organizations" className="hover:text-fg">
-          Organizations
+          {t('organizations.page.title')}
         </Link>
         <span className="mx-1">/</span>
         <span className="text-fg">{org.name}</span>
@@ -58,7 +60,7 @@ export function OrganizationDetailPage() {
               : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
           }
         >
-          {org.isActive ? 'Active' : 'Inactive'}
+          {org.isActive ? t('orgDetail.status.active') : t('orgDetail.status.inactive')}
         </span>
         <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-fg">
           {org.slug}
@@ -67,9 +69,9 @@ export function OrganizationDetailPage() {
 
       <Tabs value={tab} onValueChange={changeTab}>
         <TabsList>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="members">Members</TabsTrigger>
-          <TabsTrigger value="vault">Vault</TabsTrigger>
+          <TabsTrigger value="settings">{t('orgDetail.tab.settings')}</TabsTrigger>
+          <TabsTrigger value="members">{t('orgDetail.tab.members')}</TabsTrigger>
+          <TabsTrigger value="vault">{t('orgDetail.tab.vault')}</TabsTrigger>
         </TabsList>
         <TabsContent value="settings">
           <SettingsTab orgId={orgId} />

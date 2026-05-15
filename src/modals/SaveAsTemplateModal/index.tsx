@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,7 @@ export interface SaveAsTemplateFormProps {
 }
 
 export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFormProps) {
+  const { t } = useTranslation('flows');
   const pushAlert = useAlertStore((s) => s.push);
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
@@ -117,7 +119,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
   async function handleSubmit() {
     if (!flow.flowId) {
-      pushAlert({ variant: 'error', title: 'Flow ID is missing' });
+      pushAlert({ variant: 'error', title: t('saveAsTemplate.missingFlowId') });
       return;
     }
     setNameError(null);
@@ -125,22 +127,22 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
     try {
       await createTemplate.mutateAsync({ orgId, body: dto });
-      pushAlert({ variant: 'success', title: `Template "${dto.name}" saved` });
+      pushAlert({ variant: 'success', title: t('saveAsTemplate.successSaved', { name: dto.name }) });
       onSaved?.();
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 409) {
         const existing = templatesList?.find(
-          (t) => t.name.trim().toLowerCase() === dto.name.toLowerCase(),
+          (tpl) => tpl.name.trim().toLowerCase() === dto.name.toLowerCase(),
         );
         if (existing) {
           setConflict(existing);
           setConfirmOpen(true);
         } else {
-          setNameError('A template with that name already exists.');
+          setNameError(t('saveAsTemplate.errorNameExists'));
         }
       } else {
-        pushAlert({ variant: 'error', title: 'Failed to save template' });
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorSave') });
       }
     }
   }
@@ -162,11 +164,11 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           lockVersion: 0,
         },
       });
-      pushAlert({ variant: 'success', title: `Template "${dto.name}" updated` });
+      pushAlert({ variant: 'success', title: t('saveAsTemplate.successUpdated', { name: dto.name }) });
       setConfirmOpen(false);
       onSaved?.();
     } catch {
-      pushAlert({ variant: 'error', title: 'Failed to overwrite template' });
+      pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite') });
     }
   }
 
@@ -178,11 +180,11 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
       <div className="space-y-4">
         {/* Name */}
         <div className="space-y-1.5">
-          <Label htmlFor="template-name">Name *</Label>
+          <Label htmlFor="template-name">{t('saveAsTemplate.nameRequired')}</Label>
           <Input
             id="template-name"
             ref={nameRef}
-            placeholder="Template name"
+            placeholder={t('saveAsTemplate.namePlaceholder')}
             maxLength={255}
             value={name}
             onChange={(e) => {
@@ -201,10 +203,10 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
         {/* Description */}
         <div className="space-y-1.5">
-          <Label htmlFor="template-description">Description</Label>
+          <Label htmlFor="template-description">{t('saveAsTemplate.descriptionLabel')}</Label>
           <Textarea
             id="template-description"
-            placeholder="Optional description"
+            placeholder={t('saveAsTemplate.descriptionPlaceholder')}
             rows={3}
             maxLength={1000}
             value={description}
@@ -215,7 +217,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
         {/* Scope radio — only when eligible for BOTH */}
         {eligibleForBoth && (
           <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">Scope</legend>
+            <legend className="text-sm font-medium">{t('saveAsTemplate.scopeLabel')}</legend>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -225,7 +227,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
                   checked={scope === TemplateScopeENUM.PLATFORM}
                   onChange={() => setScope(TemplateScopeENUM.PLATFORM)}
                 />
-                Platform
+                {t('saveAsTemplate.scopePlatform')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -235,7 +237,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
                   checked={scope === TemplateScopeENUM.ORG}
                   onChange={() => setScope(TemplateScopeENUM.ORG)}
                 />
-                Organization
+                {t('saveAsTemplate.scopeOrg')}
               </label>
             </div>
           </fieldset>
@@ -244,15 +246,15 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
         {/* No eligible scope warning */}
         {noEligibleScope && (
           <div role="alert" className="rounded-md bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
-            You do not have permission to create templates. Contact your administrator.
+            {t('saveAsTemplate.noPermission')}
           </div>
         )}
 
         {/* Categories chip picker */}
         {categories.length > 0 && (
           <div className="space-y-1.5">
-            <Label>Categories</Label>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Categories">
+            <Label>{t('saveAsTemplate.categoriesLabel')}</Label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('saveAsTemplate.categoriesLabel')}>
               {categories.map((cat) => {
                 const palette = CATEGORY_PALETTE[cat.color] ?? { bg: 'bg-muted', text: 'text-fg' };
                 const selected = selectedCategoryIds.includes(cat.categoryId);
@@ -282,13 +284,13 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
         {/* Icon picker */}
         <div className="space-y-1.5">
-          <Label>Icon</Label>
+          <Label>{t('saveAsTemplate.iconLabel')}</Label>
           <IconPickerField value={icon} onChange={setIcon} />
         </div>
 
         {/* Gradient picker */}
         <div className="space-y-1.5">
-          <Label>Color</Label>
+          <Label>{t('saveAsTemplate.colorLabel')}</Label>
           <GradientPickerField value={gradient} onChange={setGradient} />
         </div>
 
@@ -305,7 +307,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
       <div className="flex justify-end gap-2 pt-4">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
-            Cancel
+            {t('create.cancel')}
           </Button>
         )}
         <Button
@@ -313,7 +315,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           onClick={() => void handleSubmit()}
           disabled={saveDisabled}
         >
-          {submitting ? 'Saving...' : 'Save as template'}
+          {submitting ? t('saveAsTemplate.saving') : t('saveAsTemplate.submit')}
         </Button>
       </div>
 
@@ -345,14 +347,15 @@ export interface SaveAsTemplateModalProps {
 }
 
 export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModalProps) {
+  const { t } = useTranslation('flows');
   if (!open) return null;
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Save as template</DialogTitle>
+          <DialogTitle>{t('saveAsTemplate.title')}</DialogTitle>
           <DialogDescription className="sr-only">
-            Save the current flow as a reusable template. Credentials are stripped by default.
+            {t('saveAsTemplate.dialogDescription', 'Save the current flow as a reusable template. Credentials are stripped by default.')}
           </DialogDescription>
         </DialogHeader>
         <SaveAsTemplateForm

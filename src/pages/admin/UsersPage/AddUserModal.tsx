@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
   Dialog,
@@ -45,6 +46,7 @@ export function AddUserModal(props: AddUserModalProps) {
 }
 
 function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
+  const { t } = useTranslation('admin');
   const addUser = useAddUser();
   const pushAlert = useAlertStore((s) => s.push);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -57,17 +59,17 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
     setServerError(null);
     const parsed = formSchema.safeParse(values);
     if (!parsed.success) {
-      setServerError(parsed.error.issues[0]?.message ?? 'Invalid form');
+      setServerError(parsed.error.issues[0]?.message ?? t('users.addUser.invalidForm'));
       return;
     }
     try {
       await addUser.mutateAsync(parsed.data);
-      pushAlert({ variant: 'success', title: 'User created' });
+      pushAlert({ variant: 'success', title: t('users.addUser.created') });
       onOpenChange(false);
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number; data?: { message?: string } } })?.response;
-      if (status?.status === 409) setServerError(status.data?.message ?? 'Email already in use');
-      else setServerError(status?.data?.message ?? 'Could not create user');
+      if (status?.status === 409) setServerError(status.data?.message ?? t('users.addUser.emailAlreadyInUse'));
+      else setServerError(status?.data?.message ?? t('users.addUser.couldNotCreate'));
     }
   });
 
@@ -75,45 +77,45 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add user</DialogTitle>
+          <DialogTitle>{t('users.addUser.title')}</DialogTitle>
           <DialogDescription>
-            Create a new user with a temporary password. They will be prompted to change it on first sign-in.
+            {t('users.addUser.description')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="emailOrUserName">Email or username</Label>
+            <Label htmlFor="emailOrUserName">{t('users.addUser.emailOrUsernameLabel')}</Label>
             <Input
               id="emailOrUserName"
               autoComplete="off"
-              {...register('emailOrUserName', { required: 'Required' })}
+              {...register('emailOrUserName', { required: t('common:form.requiredField') })}
             />
             {formState.errors.emailOrUserName && (
               <p className="text-xs text-red-700">{formState.errors.emailOrUserName.message}</p>
             )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="add-user-name">Name</Label>
+            <Label htmlFor="add-user-name">{t('users.addUser.nameLabel')}</Label>
             <Input
               id="add-user-name"
               autoComplete="off"
-              {...register('name', { required: 'Required' })}
+              {...register('name', { required: t('common:form.requiredField') })}
             />
             {formState.errors.name && (
               <p className="text-xs text-red-700">{formState.errors.name.message}</p>
             )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="temporaryPassword">Temporary password</Label>
+            <Label htmlFor="temporaryPassword">{t('users.addUser.tempPasswordLabel')}</Label>
             <Input
               id="temporaryPassword"
               type="password"
               autoComplete="new-password"
-              {...register('temporaryPassword', { required: 'Required', minLength: 8 })}
+              {...register('temporaryPassword', { required: t('common:form.requiredField'), minLength: 8 })}
             />
             {formState.errors.temporaryPassword && (
               <p className="text-xs text-red-700">
-                {formState.errors.temporaryPassword.message ?? 'Required'}
+                {formState.errors.temporaryPassword.message ?? t('common:form.requiredField')}
               </p>
             )}
           </div>
@@ -129,10 +131,10 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
               onClick={() => onOpenChange(false)}
               disabled={addUser.isPending}
             >
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" disabled={addUser.isPending}>
-              {addUser.isPending ? 'Creating…' : 'Create user'}
+              {addUser.isPending ? t('users.addUser.creating') : t('users.addUser.createButton')}
             </Button>
           </DialogFooter>
         </form>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { DropdownInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { useDropdownOptions } from '@/api/components/useDropdownOptions';
 
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function DropdownInput({ def, value, onChange, nodeData, orgId, componentName }: Props) {
+  const { t } = useTranslation('canvas');
   const activeWhenMatches = useMemo(() => {
     if (!def.loadOptions) return false; // no loadOptions declared → no fetching
     if (!def.loadOptions.activeWhen) return true; // declared but no gating → always active
@@ -63,8 +65,8 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
         <button
           type="button"
           onClick={() => void loadOpts.refetch()}
-          aria-label="Refresh options"
-          title="Refresh options"
+          aria-label={t('input.refreshOptions')}
+          title={t('input.refreshOptions')}
           className="rounded p-1 text-zinc-500 hover:bg-zinc-100"
           disabled={loadOpts.isFetching}
         >
@@ -72,7 +74,7 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
         </button>
       )}
       {loadOpts.isError && (
-        <span role="alert" className="text-[10px] text-red-600">Failed to load.</span>
+        <span role="alert" className="text-[10px] text-red-600">{t('input.failedToLoad')}</span>
       )}
     </div>
   );

@@ -106,5 +106,16 @@
   "autoRefresh.off": "Desactivada",
 
   "runCount_one": "{{count}} ejecución",
-  "runCount_other": "{{count}} ejecuciones"
+  "runCount_other": "{{count}} ejecuciones",
+
+  "inspect.loadingRun": "Cargando ejecución…",
+  "inspect.noAccess": "No tienes acceso a esta ejecución.",
+  "inspect.notFound": "Ejecución no encontrada.",
+  "inspect.backToLogs": "Volver a los registros",
+  "inspect.failedToLoadSnapshot": "Error al cargar la instantánea de la ejecución.",
+  "inspect.noVertices": "Esta ejecución no tenía nodos para ejecutar.",
+  "inspect.copyFullId": "Haz clic para copiar el ID completo de la ejecución",
+  "inspect.shortRunPrefix": "Ejecución",
+  "inspect.rerun": "Reejecutar",
+  "inspect.rerunDisabledHint": "Reejecución disponible en la fase 3"
 }

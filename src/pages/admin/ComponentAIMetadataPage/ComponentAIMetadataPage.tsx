@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useListComponentAIMetadata } from '@/api/component-ai-metadata/useListComponentAIMetadata';
@@ -12,6 +13,7 @@ import { ComponentRow } from './ComponentRow';
 import { EditMetadataDialog } from './EditMetadataDialog';
 
 export function ComponentAIMetadataPage() {
+  const { t } = useTranslation('admin');
   const list = useListComponentAIMetadata();
   const upsert = useUpsertComponentAIMetadata();
   const remove = useDeleteComponentAIMetadata();
@@ -42,19 +44,22 @@ export function ComponentAIMetadataPage() {
 
   return (
     <div className="flex flex-col gap-4 p-6">
-      <PageHeader title="Component AI Metadata" subtitle="System-wide AI-facing descriptions used by the Assist feature." />
+      <PageHeader
+        title={t('componentAi.pageTitle')}
+        subtitle={t('componentAi.pageSubtitle')}
+      />
 
       <Input
-        placeholder="Filter by name or componentId…"
+        placeholder={t('componentAi.filterPlaceholder')}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         className="max-w-sm"
       />
 
       {list.isLoading ? (
-        <div className="text-sm text-muted-fg">Loading components…</div>
+        <div className="text-sm text-muted-fg">{t('componentAi.loadingComponents')}</div>
       ) : list.isError ? (
-        <div className="text-sm text-destructive">Failed to load components.</div>
+        <div className="text-sm text-destructive">{t('componentAi.failedToLoad')}</div>
       ) : (
         <div className="flex flex-col gap-2">
           {visible.map((row) => (

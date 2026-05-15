@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange, placeholders }: Props) {
+  const { t } = useTranslation('canvas');
   if (manifest.name === 'data-mapper') {
     const config = (data['config'] ?? null) as DataMapperConfigDTO | null;
     if (config) {
@@ -40,7 +42,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
   return (
     <div className="flex flex-col gap-2">
       <div className="text-[10px] text-muted-fg">
-        {manifest.displayName} — additional configuration
+        {t('node.additionalConfig', { name: manifest.displayName })}
       </div>
       {advanced.map((input) => (
         <InputRow
@@ -58,7 +60,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
         </InputRow>
       ))}
       {advanced.length === 0 && (
-        <div className="text-[11px] text-muted-fg italic">No advanced inputs.</div>
+        <div className="text-[11px] text-muted-fg italic">{t('node.noAdvancedInputs')}</div>
       )}
     </div>
   );

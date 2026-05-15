@@ -1,5 +1,6 @@
 import { createElement, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { MoreHorizontal } from 'lucide-react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { cn } from '@/lib/utils';
@@ -21,6 +22,7 @@ interface Props {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function FlowRow({ row, canEdit }: Props) {
+  const { t } = useTranslation(['flows', 'common']);
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editInfoOpen, setEditInfoOpen] = useState(false);
@@ -50,7 +52,7 @@ export function FlowRow({ row, canEdit }: Props) {
       // on a real flow (per meta task #26). Enable is purely additive so it
       // doesn't need one.
       const ok = window.confirm(
-        `Disable "${row.name}"? It will stop running on its triggers and disappear from the default Flows list. Re-enable it any time from "Show disabled".`,
+        t('flows:row.disableConfirm', { name: row.name }),
       );
       if (!ok) {
         setMenuOpen(false);
@@ -93,7 +95,7 @@ export function FlowRow({ row, canEdit }: Props) {
           <span className="font-medium leading-tight">{row.name}</span>
           {!row.isActive && (
             <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              Disabled
+              {t('common:status.disabled')}
             </span>
           )}
         </div>
@@ -101,7 +103,7 @@ export function FlowRow({ row, canEdit }: Props) {
           <span className="text-sm text-muted-foreground line-clamp-1">{row.description}</span>
         )}
         {row.componentIds.length > 0 && (
-          <div className="flex items-center gap-1 mt-0.5" aria-label="Components in this flow">
+          <div className="flex items-center gap-1 mt-0.5" aria-label={t('flows:row.componentsAriaLabel')}>
             {row.componentIds.map((cid) => {
               const manifest = manifestsById.get(cid);
               const iconCmp = resolveIcon(manifest?.icon ?? null);
@@ -143,7 +145,7 @@ export function FlowRow({ row, canEdit }: Props) {
         >
           <button
             type="button"
-            aria-label="menu"
+            aria-label={t('common:actions.openMenu')}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={handleMenuToggle}
@@ -167,7 +169,7 @@ export function FlowRow({ row, canEdit }: Props) {
                 }}
                 className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                Edit info
+                {t('flows:row.menu.editInfo')}
               </button>
               <button
                 type="button"
@@ -175,7 +177,7 @@ export function FlowRow({ row, canEdit }: Props) {
                 onClick={handleMenuAction}
                 className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                {row.isActive ? 'Disable' : 'Enable'}
+                {row.isActive ? t('flows:row.menu.disable') : t('flows:row.menu.enable')}
               </button>
             </div>
           )}

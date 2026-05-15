@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -11,6 +12,7 @@ interface BlankFlowCardProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function BlankFlowCard({ selected, onSelect }: BlankFlowCardProps) {
+  const { t } = useTranslation('flows');
   return (
     <button
       type="button"
@@ -34,9 +36,9 @@ export function BlankFlowCard({ selected, onSelect }: BlankFlowCardProps) {
 
       {/* Text */}
       <div className="flex flex-col gap-1 p-3">
-        <span className="text-sm font-medium leading-tight">Blank flow</span>
+        <span className="text-sm font-medium leading-tight">{t('templates.modal.blankCard.name')}</span>
         <span className="text-xs text-muted-foreground line-clamp-2 leading-snug">
-          Start from scratch with an empty canvas.
+          {t('templates.modal.blankCard.description')}
         </span>
       </div>
     </button>

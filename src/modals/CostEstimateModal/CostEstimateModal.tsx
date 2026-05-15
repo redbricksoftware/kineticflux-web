@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
 import { CostEstimator } from '@kineticflux/token-svc-ui';
@@ -12,6 +13,7 @@ export interface CostEstimateViewProps {
 }
 
 export function CostEstimateView({ orgId, flowId, flowData }: CostEstimateViewProps) {
+  const { t } = useTranslation('common');
   const { data: prefill, isLoading: prefillLoading } = useFlowSampleSizes(orgId, flowId, true);
   const { mutate, data, missingSampleVertexIds, isPending, error } = useEstimateFlowCost();
 

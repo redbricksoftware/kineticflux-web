@@ -96,5 +96,16 @@
   "autoRefresh.off": "Off",
 
   "runCount_one": "{{count}} run",
-  "runCount_other": "{{count}} runs"
+  "runCount_other": "{{count}} runs",
+
+  "inspect.loadingRun": "Loading run…",
+  "inspect.noAccess": "You don't have access to this run.",
+  "inspect.notFound": "Run not found.",
+  "inspect.backToLogs": "Back to logs",
+  "inspect.failedToLoadSnapshot": "Failed to load run snapshot.",
+  "inspect.noVertices": "This run had no vertices to execute.",
+  "inspect.copyFullId": "Click to copy full run ID",
+  "inspect.shortRunPrefix": "Run",
+  "inspect.rerun": "Re-run",
+  "inspect.rerunDisabledHint": "Re-run available in Phase 3"
 }

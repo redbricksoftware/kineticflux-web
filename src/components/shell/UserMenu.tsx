@@ -28,6 +28,11 @@ export function UserMenu() {
         <DropdownMenuItem onClick={() => navigate('/settings/profile')}>
           {t('menu.profile')}
         </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => window.open('/manual.html', '_blank', 'noopener,noreferrer')}
+        >
+          {t('menu.manual')}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {

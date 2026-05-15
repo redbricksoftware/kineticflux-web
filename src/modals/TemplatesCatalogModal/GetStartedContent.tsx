@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { TemplateCard } from './TemplateCard';
 import { BlankFlowCard } from './BlankFlowCard';
@@ -12,25 +13,26 @@ export interface GetStartedContentProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentProps) {
+  const { t } = useTranslation('flows');
   const { data: templates, isLoading } = useListTemplates({ scope: 'PLATFORM' });
   const featured = (templates ?? []).slice(0, 6);
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-base font-semibold text-foreground">Get started</h2>
+        <h2 className="text-base font-semibold text-foreground">{t('templates.modal.getStartedHeader')}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Start with a blank flow or pick a ready-made template.
+          {t('templates.modal.getStartedSubtitle')}
         </p>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground" role="status">Loading templates…</p>
+        <p className="text-sm text-muted-foreground" role="status">{t('templates.modal.loadingTemplates')}</p>
       ) : (
         <div
           className="grid grid-cols-2 gap-3 sm:grid-cols-3"
           role="list"
-          aria-label="Template options"
+          aria-label={t('templates.modal.getStartedAriaLabel')}
         >
           {/* Pinned blank-flow card */}
           <div role="listitem" className="h-full">

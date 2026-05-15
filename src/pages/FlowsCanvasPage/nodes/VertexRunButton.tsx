@@ -1,5 +1,6 @@
 import { type MouseEvent, useState } from 'react';
 import { Play } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ export function VertexRunButton({ vertexId }: Props) {
   );
   const { flowId, canExecute, dirty, ensureSaved, onRunStarted } = useCanvasRunControls();
   const { runStatus } = useRunEventsContext();
+  const { t } = useTranslation('canvas');
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // Hooks must run unconditionally; pass empty flowId when not yet available.
@@ -33,7 +35,7 @@ export function VertexRunButton({ vertexId }: Props) {
 
   const isInFlight = runStatus === 'running';
   const disabled = isInFlight || mutation.isPending;
-  const title = isInFlight ? 'A run is already in flight.' : 'Run flow to this node';
+  const title = isInFlight ? t('node.run.alreadyRunning') : t('node.run.title');
 
   async function executeRun(): Promise<void> {
     const { flowRunId } = await mutation.mutateAsync({
@@ -71,7 +73,7 @@ export function VertexRunButton({ vertexId }: Props) {
         onClick={onClick}
         disabled={disabled}
         title={title}
-        aria-label="Run to this node"
+        aria-label={t('node.run.ariaLabel')}
         data-testid="vertex-run-button"
         className="inline-flex h-5 w-5 items-center justify-center rounded text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
       >
@@ -84,12 +86,12 @@ export function VertexRunButton({ vertexId }: Props) {
             className="max-w-sm [&>button]:hidden"
             aria-describedby={undefined}
             role="dialog"
-            aria-label="Save before running"
+            aria-label={t('node.run.unsavedTitle')}
           >
             <DialogHeader>
-              <DialogTitle>You have unsaved changes</DialogTitle>
+              <DialogTitle>{t('node.run.unsavedTitle')}</DialogTitle>
               <DialogDescription>
-                Save your edits before running, or run the last-saved version.
+                {t('node.run.unsavedBody')}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col gap-2 sm:flex-row">
@@ -98,20 +100,20 @@ export function VertexRunButton({ vertexId }: Props) {
                 variant="outline"
                 onClick={(e) => { e.stopPropagation(); setDialogOpen(false); }}
               >
-                Cancel
+                {t('node.run.cancel')}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={(e) => { e.stopPropagation(); void handleRunAnyway(); }}
               >
-                Run anyway
+                {t('node.run.runAnyway')}
               </Button>
               <Button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); void handleSaveAndRun(); }}
               >
-                Save &amp; Run
+                {t('node.run.saveAndRun')}
               </Button>
             </DialogFooter>
           </DialogContent>

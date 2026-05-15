@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { TemplateCard } from './TemplateCard';
 
@@ -12,6 +13,7 @@ export interface CategoryContentProps {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function CategoryContent({ categoryName, selectedKey, onSelect }: CategoryContentProps) {
+  const { t } = useTranslation('flows');
   const { data: templates, isLoading } = useListTemplates({ category: categoryName });
 
   return (
@@ -21,14 +23,14 @@ export function CategoryContent({ categoryName, selectedKey, onSelect }: Categor
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground" role="status">Loading templates…</p>
+        <p className="text-sm text-muted-foreground" role="status">{t('templates.modal.loadingTemplates')}</p>
       ) : (templates ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">No templates in this category yet.</p>
+        <p className="text-sm text-muted-foreground">{t('templates.modal.noTemplatesInCategory')}</p>
       ) : (
         <div
           className="grid grid-cols-2 gap-3 sm:grid-cols-3"
           role="list"
-          aria-label={`${categoryName} templates`}
+          aria-label={t('templates.modal.categoryAriaLabel', { name: categoryName })}
         >
           {(templates ?? []).map((tpl) => (
             <div key={tpl.templateId} role="listitem">

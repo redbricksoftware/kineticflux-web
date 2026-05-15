@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -34,6 +35,7 @@ function formatJoined(iso: string): string {
 }
 
 export function UsersPage() {
+  const { t } = useTranslation('admin');
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 
@@ -52,11 +54,11 @@ export function UsersPage() {
   // Debounce: after 300ms of typing, commit the search input to the
   // query state and reset to page 1.
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setDebouncedSearch(searchInput);
       setPage(1);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   // Mirror state to URL search params for shareability.
@@ -93,7 +95,7 @@ export function UsersPage() {
   const columns: DataTableColumn<AdminUserSummary>[] = [
     {
       key: 'name',
-      label: 'Name',
+      label: t('users.column.name'),
       render: (u) => (
         <div className="flex items-center gap-2">
           <Avatar className="h-8 w-8">
@@ -103,10 +105,10 @@ export function UsersPage() {
         </div>
       ),
     },
-    { key: 'emailOrUserName', label: 'Email', render: (u) => <span className="text-muted-fg">{u.emailOrUserName}</span> },
+    { key: 'emailOrUserName', label: t('users.column.email'), render: (u) => <span className="text-muted-fg">{u.emailOrUserName}</span> },
     {
       key: 'status',
-      label: 'Status',
+      label: t('users.column.status'),
       render: (u) => (
         <span
           className={
@@ -115,18 +117,18 @@ export function UsersPage() {
               : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
           }
         >
-          {u.isAccountActive ? 'Active' : 'Inactive'}
+          {u.isAccountActive ? t('users.status.active') : t('users.status.inactive')}
         </span>
       ),
     },
     {
       key: 'platformRole',
-      label: 'Platform role',
+      label: t('users.column.platformRole'),
       render: (u) => (u.platformRole ? <RoleBadge role={u.platformRole} /> : <span className="text-muted-fg">—</span>),
     },
     {
       key: 'createdAt',
-      label: 'Joined',
+      label: t('users.column.joined'),
       render: (u) => <span className="text-muted-fg">{formatJoined(u.createdAt)}</span>,
     },
   ];
@@ -134,49 +136,49 @@ export function UsersPage() {
   return (
     <div className="space-y-6 p-6">
       <PageHeader
-        title="Users"
-        subtitle="Manage all users across the platform."
+        title={t('users.page.title')}
+        subtitle={t('users.pageSubtitle')}
         action={
           <Button type="button" onClick={() => setAddOpen(true)}>
-            + Add user
+            {t('users.addUserButton')}
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <Input
-          aria-label="Search users"
-          placeholder="Search by name or email…"
+          aria-label={t('users.searchAriaLabel')}
+          placeholder={t('users.searchPlaceholder')}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="w-64"
         />
         <select
-          aria-label="Status filter"
+          aria-label={t('users.statusFilterAriaLabel')}
           className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
           value={status ?? ''}
           onChange={(e) => changeStatus((e.target.value || undefined) as UserStatusFilter)}
         >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
+          <option value="">{t('users.allStatuses')}</option>
+          <option value="active">{t('users.statusActive')}</option>
+          <option value="inactive">{t('users.statusInactive')}</option>
         </select>
         <select
-          aria-label="Platform role filter"
+          aria-label={t('users.platformRoleFilterAriaLabel')}
           className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
           value={platformRole ?? ''}
           onChange={(e) => changePlatformRole((e.target.value || undefined) as PlatformRoleFilter)}
         >
-          <option value="">All platform roles</option>
-          <option value="PLATFORM_ADMIN">Platform admin</option>
-          <option value="SUPER_ADMIN">Super admin</option>
-          <option value="NONE">None</option>
+          <option value="">{t('users.allPlatformRoles')}</option>
+          <option value="PLATFORM_ADMIN">{t('users.platformAdmin')}</option>
+          <option value="SUPER_ADMIN">{t('users.superAdmin')}</option>
+          <option value="NONE">{t('users.none')}</option>
         </select>
       </div>
 
       {isError ? (
         <div role="alert" className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
-          Could not load users.
+          {t('users.couldNotLoad')}
         </div>
       ) : (
         <DataTable<AdminUserSummary>
@@ -185,7 +187,7 @@ export function UsersPage() {
           rowKey={(u) => u.userId}
           isLoading={isLoading}
           onRowClick={(u) => navigate(`/admin/users/${u.userId}`)}
-          emptyState="No users match these filters."
+          emptyState={t('users.noMatch')}
         />
       )}
 

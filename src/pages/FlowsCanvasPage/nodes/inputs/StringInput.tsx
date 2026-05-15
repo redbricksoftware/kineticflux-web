@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   value: unknown;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function StringInput({ value, onChange, readOnly, copyButton }: Props) {
+  const { t } = useTranslation('canvas');
   const v = typeof value === 'string' ? value : '';
   const [copied, setCopied] = useState(false);
 
@@ -39,7 +41,7 @@ export function StringInput({ value, onChange, readOnly, copyButton }: Props) {
         <button
           type="button"
           onClick={handleCopy}
-          aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+          aria-label={copied ? t('input.copied') : t('input.copyToClipboard')}
           className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
         >
           {copied ? <Check size={11} /> : <Copy size={11} />}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Copy, Check, Play } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
 import { StatusBadge } from '@/components/runs/StatusBadge';
@@ -11,6 +12,7 @@ interface RunInspectHeaderProps {
 }
 
 export function RunInspectHeader({ run, flowName }: RunInspectHeaderProps) {
+  const { t } = useTranslation(['runs', 'common']);
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
 
@@ -25,31 +27,28 @@ export function RunInspectHeader({ run, flowName }: RunInspectHeaderProps) {
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-sidebar-bg px-4">
-      {/* Back */}
       <button
         type="button"
-        aria-label="Go back"
+        aria-label={t('common:actions.goBack')}
         onClick={() => navigate(-1)}
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-fg transition-colors hover:bg-muted hover:text-fg"
       >
         <ArrowLeft size={16} />
       </button>
 
-      {/* Flow name */}
       <span className="truncate text-sm font-semibold text-fg">{flowName}</span>
 
-      <span className="text-muted-fg">·</span>
+      <span className="text-muted-fg" aria-hidden="true">·</span>
 
-      {/* Run ID */}
       <button
         type="button"
-        title="Click to copy full run ID"
+        title={t('runs:inspect.copyFullId')}
         onClick={handleCopyId}
         className={cn(
           'flex items-center gap-1 font-mono text-xs text-muted-fg transition-colors hover:text-fg',
         )}
       >
-        <span>Run {shortId}</span>
+        <span>{t('runs:inspect.shortRunPrefix')} {shortId}</span>
         {copied ? (
           <Check size={11} className="text-emerald-500" />
         ) : (
@@ -57,21 +56,18 @@ export function RunInspectHeader({ run, flowName }: RunInspectHeaderProps) {
         )}
       </button>
 
-      {/* Status badge */}
       <StatusBadge status={run.status} />
 
-      {/* Spacer */}
       <div className="ml-auto" />
 
-      {/* Re-run button — disabled until Phase 3 */}
       <button
         type="button"
         disabled
-        title="Re-run available in Phase 3"
+        title={t('runs:inspect.rerunDisabledHint')}
         className="flex cursor-not-allowed items-center gap-1.5 rounded-md border border-border bg-card-bg px-3 py-1.5 text-xs font-medium text-muted-fg opacity-50"
       >
         <Play size={11} />
-        Re-run
+        {t('runs:inspect.rerun')}
       </button>
     </header>
   );

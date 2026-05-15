@@ -106,5 +106,16 @@
   "autoRefresh.off": "Désactivée",
 
   "runCount_one": "{{count}} exécution",
-  "runCount_other": "{{count}} exécutions"
+  "runCount_other": "{{count}} exécutions",
+
+  "inspect.loadingRun": "Chargement de l'exécution…",
+  "inspect.noAccess": "Vous n'avez pas accès à cette exécution.",
+  "inspect.notFound": "Exécution introuvable.",
+  "inspect.backToLogs": "Retour aux journaux",
+  "inspect.failedToLoadSnapshot": "Échec du chargement de l'instantané de l'exécution.",
+  "inspect.noVertices": "Cette exécution n'avait aucun nœud à exécuter.",
+  "inspect.copyFullId": "Cliquez pour copier l'ID complet de l'exécution",
+  "inspect.shortRunPrefix": "Exécution",
+  "inspect.rerun": "Réexécuter",
+  "inspect.rerunDisabledHint": "Réexécution disponible en phase 3"
 }

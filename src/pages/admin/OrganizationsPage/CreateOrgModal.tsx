@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
   Dialog,
@@ -20,17 +21,6 @@ interface CreateOrgForm {
   slug: string;
 }
 
-const formSchema = z.object({
-  name: z.string().min(1, 'Required'),
-  // Slug is optional; if provided it must be lowercase, hyphenated.
-  slug: z
-    .string()
-    .optional()
-    .refine((s) => !s || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s), {
-      message: 'Slug must be lowercase letters, numbers, and hyphens',
-    }),
-});
-
 export interface CreateOrgModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -42,9 +32,21 @@ export function CreateOrgModal(props: CreateOrgModalProps) {
 }
 
 function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
+  const { t } = useTranslation('admin');
   const createOrg = useCreateOrg();
   const pushAlert = useAlertStore((s) => s.push);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const formSchema = z.object({
+    name: z.string().min(1, t('common:form.requiredField')),
+    // Slug is optional; if provided it must be lowercase, hyphenated.
+    slug: z
+      .string()
+      .optional()
+      .refine((s) => !s || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s), {
+        message: t('orgs.create.slugValidation'),
+      }),
+  });
 
   const { register, handleSubmit, formState } = useForm<CreateOrgForm>({
     defaultValues: { name: '', slug: '' },
@@ -54,7 +56,7 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
     setServerError(null);
     const parsed = formSchema.safeParse(values);
     if (!parsed.success) {
-      setServerError(parsed.error.issues[0]?.message ?? 'Invalid form');
+      setServerError(parsed.error.issues[0]?.message ?? t('orgs.create.invalidForm'));
       return;
     }
     try {
@@ -62,12 +64,12 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
         name: parsed.data.name,
         slug: parsed.data.slug || undefined,
       });
-      pushAlert({ variant: 'success', title: 'Organization created' });
+      pushAlert({ variant: 'success', title: t('orgs.create.created') });
       onOpenChange(false);
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number; data?: { message?: string } } })
         ?.response;
-      setServerError(status?.data?.message ?? 'Could not create organization');
+      setServerError(status?.data?.message ?? t('orgs.create.couldNotCreate'));
     }
   });
 
@@ -75,25 +77,25 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create organization</DialogTitle>
+          <DialogTitle>{t('organizations.create.title')}</DialogTitle>
           <DialogDescription>
-            Create a new organization. You can invite members after creation.
+            {t('orgs.create.description')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="org-name">Name</Label>
-            <Input id="org-name" autoComplete="off" {...register('name', { required: 'Required' })} />
+            <Label htmlFor="org-name">{t('orgs.create.nameLabel')}</Label>
+            <Input id="org-name" autoComplete="off" {...register('name', { required: t('common:form.requiredField') })} />
             {formState.errors.name && (
               <p className="text-xs text-red-700">{formState.errors.name.message}</p>
             )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="org-slug">Slug (optional)</Label>
+            <Label htmlFor="org-slug">{t('orgs.create.slugLabel')}</Label>
             <Input
               id="org-slug"
               autoComplete="off"
-              placeholder="auto-generated from name if empty"
+              placeholder={t('orgs.create.slugPlaceholder')}
               {...register('slug')}
             />
             {formState.errors.slug && (
@@ -112,10 +114,10 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
               onClick={() => onOpenChange(false)}
               disabled={createOrg.isPending}
             >
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" disabled={createOrg.isPending}>
-              {createOrg.isPending ? 'Creating…' : 'Create organization'}
+              {createOrg.isPending ? t('orgs.create.creating') : t('orgs.create.createButton')}
             </Button>
           </DialogFooter>
         </form>

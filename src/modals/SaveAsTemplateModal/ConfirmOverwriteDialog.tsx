@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -57,21 +58,21 @@ export function ConfirmOverwriteDialog({
   onCancel,
   onConfirm,
 }: ConfirmOverwriteDialogProps) {
+  const { t } = useTranslation('flows');
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Overwrite template?</DialogTitle>
+          <DialogTitle>{t('saveAsTemplate.overwriteTitle')}</DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-2 text-sm text-muted-fg">
               <p>
                 <span className="font-semibold text-fg">{templateName}</span>
               </p>
               {description && <p>{description}</p>}
-              <p>Last updated {formatRelativeTime(updatedAt)}</p>
+              <p>{t('saveAsTemplate.overwriteLastUpdated', { when: formatRelativeTime(updatedAt) })}</p>
               <p>
-                This replaces the template&apos;s content. Existing flows that were cloned from it
-                are unaffected.
+                {t('saveAsTemplate.overwriteBody2')}
               </p>
             </div>
           </DialogDescription>
@@ -83,7 +84,7 @@ export function ConfirmOverwriteDialog({
             onClick={onCancel}
             disabled={submitting}
           >
-            Cancel
+            {t('create.cancel')}
           </Button>
           <Button
             type="button"
@@ -91,7 +92,7 @@ export function ConfirmOverwriteDialog({
             onClick={onConfirm}
             disabled={submitting}
           >
-            {submitting ? 'Overwriting...' : 'Overwrite'}
+            {submitting ? t('saveAsTemplate.overwriting') : t('saveAsTemplate.overwrite')}
           </Button>
         </DialogFooter>
       </DialogContent>

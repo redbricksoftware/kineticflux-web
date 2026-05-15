@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FieldRow } from './scanFields';
 
 export interface ExpandedStripPanelProps {
@@ -10,6 +11,7 @@ export interface ExpandedStripPanelProps {
 const key = (r: FieldRow) => `${r.nodeId}::${r.fieldName}`;
 
 export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStripPanelProps) {
+  const { t } = useTranslation('flows');
   const grouped = useMemo(() => {
     const m = new Map<string, FieldRow[]>();
     for (const r of rows) {
@@ -38,16 +40,16 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
   return (
     <details className="rounded border border-zinc-300 p-3" open>
       <summary className="cursor-pointer text-sm font-medium">
-        What gets stored in this template
+        {t('saveAsTemplate.stripPanel.summary')}
         {' '}
         <span className="ml-2 text-zinc-600">
-          {lockedCount} locked-blank · {keptCount} kept · {blankedSet.size} blanked
+          {lockedCount} {t('saveAsTemplate.stripPanel.locked')} · {keptCount} {t('saveAsTemplate.stripPanel.kept')} · {blankedSet.size} {t('saveAsTemplate.stripPanel.blanked')}
         </span>
       </summary>
 
       <div className="mt-3 flex gap-2">
-        <button type="button" className="text-xs underline" onClick={blankAll}>Blank all</button>
-        <button type="button" className="text-xs underline" onClick={keepAll}>Keep all</button>
+        <button type="button" className="text-xs underline" onClick={blankAll}>{t('saveAsTemplate.stripPanel.blankAll')}</button>
+        <button type="button" className="text-xs underline" onClick={keepAll}>{t('saveAsTemplate.stripPanel.keepAll')}</button>
       </div>
 
       <ul className="mt-3 space-y-3">
@@ -61,7 +63,7 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
                     <>
                       <span aria-hidden>🔒</span>
                       <span>{r.fieldDisplayName}</span>
-                      <span className="text-xs text-zinc-500">Always blanked</span>
+                      <span className="text-xs text-zinc-500">{t('saveAsTemplate.stripPanel.alwaysBlanked')}</span>
                       <span className="ml-auto text-xs text-zinc-400">{r.currentValue}</span>
                     </>
                   ) : (
