@@ -21,6 +21,19 @@ interface AssistantStoreState {
    * leak into another.
    */
   latestFlowSnapshot: FlowGraph | null;
+  /**
+   * flowRunId of the most recent test run kicked off from the fullscreen
+   * Assistant's PipelinePane. Drives `usePipelineRun` → `useRunEvents` SSE.
+   * Reset to `null` on flow change and conversation switch so stale run
+   * state never leaks between contexts.
+   */
+  testRunId: string | null;
+  /**
+   * Controlled draft text for the Composer's input. Written by external
+   * affordances (e.g. PipelinePane's "Ask Assist to fix" button) and
+   * cleared after the Composer's onSubmit fires.
+   */
+  composerDraft: string;
 
   setActiveFlow(flowId: string | null): void;
   open(mode: 'panel' | 'fullscreen'): void;
@@ -28,6 +41,8 @@ interface AssistantStoreState {
   setLayout(mode: AssistLayoutMode): void;
   setConversation(conversationId: string, messages: AssistMessageDTO[]): void;
   appendMessage(m: AssistMessageDTO): void;
+  setTestRunId(id: string | null): void;
+  setComposerDraft(s: string): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
    * subscribers re-render. SSE handlers must use this for per-event updates
@@ -49,10 +64,21 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   streaming: null,
   totalCostUsd: 0,
   latestFlowSnapshot: null,
+  testRunId: null,
+  composerDraft: '',
 
   setActiveFlow(flowId) {
     if (flowId === get().flowId) return;
-    set({ flowId, conversationId: null, messages: [], streaming: null, totalCostUsd: 0, latestFlowSnapshot: null });
+    set({
+      flowId,
+      conversationId: null,
+      messages: [],
+      streaming: null,
+      totalCostUsd: 0,
+      latestFlowSnapshot: null,
+      testRunId: null,
+      composerDraft: '',
+    });
   },
   open(mode) {
     set({ layoutMode: mode });
@@ -68,7 +94,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       const n = m.costUsd ? Number.parseFloat(m.costUsd) : 0;
       return acc + (Number.isFinite(n) ? n : 0);
     }, 0);
-    set({ conversationId, messages, totalCostUsd: total });
+    set({ conversationId, messages, totalCostUsd: total, testRunId: null });
   },
   appendMessage(m) {
     set((s) => ({
@@ -94,5 +120,11 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   },
   setLatestFlowSnapshot(graph) {
     set({ latestFlowSnapshot: graph });
+  },
+  setTestRunId(id) {
+    set({ testRunId: id });
+  },
+  setComposerDraft(s) {
+    set({ composerDraft: s });
   },
 }));

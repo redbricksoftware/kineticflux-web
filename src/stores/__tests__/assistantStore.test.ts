@@ -9,6 +9,8 @@ describe('assistantStore', () => {
       messages: [],
       streaming: null,
       totalCostUsd: 0,
+      testRunId: null,
+      composerDraft: '',
     });
   });
 
@@ -36,6 +38,35 @@ describe('assistantStore', () => {
     expect(useAssistantStore.getState().conversationId).toBeNull();
     expect(useAssistantStore.getState().messages).toEqual([]);
     expect(useAssistantStore.getState().totalCostUsd).toBe(0);
+  });
+
+  it('testRunId resets on flow change', () => {
+    useAssistantStore.getState().setActiveFlow('flow-1');
+    useAssistantStore.getState().setTestRunId('run-123');
+    expect(useAssistantStore.getState().testRunId).toBe('run-123');
+    useAssistantStore.getState().setActiveFlow('flow-2');
+    expect(useAssistantStore.getState().testRunId).toBeNull();
+  });
+
+  it('testRunId resets on conversation switch', () => {
+    useAssistantStore.getState().setTestRunId('run-abc');
+    expect(useAssistantStore.getState().testRunId).toBe('run-abc');
+    useAssistantStore.getState().setConversation('c-2', []);
+    expect(useAssistantStore.getState().testRunId).toBeNull();
+  });
+
+  it('composerDraft can be set and cleared', () => {
+    useAssistantStore.getState().setComposerDraft('hello');
+    expect(useAssistantStore.getState().composerDraft).toBe('hello');
+    useAssistantStore.getState().setComposerDraft('');
+    expect(useAssistantStore.getState().composerDraft).toBe('');
+  });
+
+  it('composerDraft clears on flow change', () => {
+    useAssistantStore.getState().setActiveFlow('flow-1');
+    useAssistantStore.getState().setComposerDraft('typed');
+    useAssistantStore.getState().setActiveFlow('flow-2');
+    expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
   it('NaN-safe: malformed costUsd does not poison totalCostUsd', () => {
