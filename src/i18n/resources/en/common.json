@@ -102,6 +102,12 @@
   "label.completedAt": "Completed at",
   "label.never": "Never",
 
+  "home.selectOrg": "Select an organization to see the dashboard.",
+  "home.askAdmin": "Ask your admin to enable dashboard access.",
+  "home.showDisabled": "Show disabled",
+  "home.failedToLoadFlows": "Failed to load flows.",
+  "home.noFlowsHint": "No flows yet — click '+ New Flow' to create your first one.",
+  "home.noFlowsShort": "No flows yet.",
   "nav.home": "Home",
   "nav.flows": "Flows",
   "nav.runs": "Runs & Logs",

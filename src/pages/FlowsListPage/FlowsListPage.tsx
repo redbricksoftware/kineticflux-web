@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -8,9 +9,8 @@ import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';
 import { useFlowFilters } from './useFlowFilters';
 import { FlowRow } from './FlowRow';
 
-// ── Component ─────────────────────────────────────────────────────────────────
-
 export function FlowsListPage() {
+  const { t } = useTranslation(['flows', 'common']);
   const orgId = useActiveOrgId() ?? '';
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
@@ -41,26 +41,24 @@ export function FlowsListPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      {/* Header */}
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Flows</h1>
+        <h1 className="text-2xl font-semibold">{t('flows:page.title')}</h1>
         {canEdit && (
           <button
             type="button"
             onClick={() => setCatalogOpen(true)}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            + New Flow
+            + {t('flows:list.newFlow')}
           </button>
         )}
       </div>
 
-      {/* Toolbar */}
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <input
           type="search"
-          aria-label="Search flows"
-          placeholder="Search flows…"
+          aria-label={t('flows:list.search.placeholder')}
+          placeholder={t('flows:list.search.placeholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -72,26 +70,23 @@ export function FlowsListPage() {
             onChange={(e) => setShowDisabled(e.target.checked)}
             className="h-4 w-4 rounded border-border"
           />
-          Show disabled
+          {t('common:home.showDisabled')}
         </label>
       </div>
 
-      {/* Body */}
       {isLoading && (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">{t('common:status.loading')}</p>
       )}
 
       {!isLoading && error && (
         <div role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">
-          Failed to load flows.
+          {t('common:home.failedToLoadFlows')}
         </div>
       )}
 
       {!isLoading && !error && filtered.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {canEdit
-            ? "No flows yet — click '+ New Flow' to create your first one."
-            : 'No flows yet.'}
+          {canEdit ? t('common:home.noFlowsHint') : t('common:home.noFlowsShort')}
         </p>
       )}
 
@@ -103,7 +98,6 @@ export function FlowsListPage() {
         </div>
       )}
 
-      {/* Catalog modal: blank flow OR clone-from-template */}
       <TemplatesCatalogModal
         open={catalogOpen}
         onClose={() => setCatalogOpen(false)}

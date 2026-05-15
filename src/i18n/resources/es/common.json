@@ -102,6 +102,12 @@
   "label.completedAt": "Completado el",
   "label.never": "Nunca",
 
+  "home.selectOrg": "Selecciona una organización para ver el panel.",
+  "home.askAdmin": "Pide a tu admin que habilite el acceso al panel.",
+  "home.showDisabled": "Mostrar deshabilitados",
+  "home.failedToLoadFlows": "No se pudieron cargar los flujos.",
+  "home.noFlowsHint": "Aún no hay flujos — haz clic en «+ Nuevo flujo» para crear el primero.",
+  "home.noFlowsShort": "Aún no hay flujos.",
   "nav.home": "Inicio",
   "nav.flows": "Flujos",
   "nav.runs": "Ejecuciones y registros",

@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 export function UserMenu() {
+  const { t } = useTranslation('common');
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
@@ -20,10 +22,12 @@ export function UserMenu() {
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-md border border-border bg-bg px-2 py-1 text-xs hover:bg-muted">
         <Avatar className="h-6 w-6"><AvatarFallback>{initials}</AvatarFallback></Avatar>
         <span>{user?.name || user?.emailOrUserName}</span>
-        <span className="text-muted-fg">▾</span>
+        <span className="text-muted-fg" aria-hidden="true">▾</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => navigate('/settings/profile')}>Profile</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/settings/profile')}>
+          {t('menu.profile')}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {
@@ -31,7 +35,7 @@ export function UserMenu() {
             navigate('/login', { replace: true });
           }}
         >
-          Logout
+          {t('menu.logout')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

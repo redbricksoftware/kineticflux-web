@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import {
   Home,
   ScrollText,
@@ -27,8 +28,6 @@ import { useAuthStore } from '@/auth/authStore';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { cn } from '@/lib/utils';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
-
-// ── Sub-components ────────────────────────────────────────────────────────────
 
 function SectionHeader({ label }: { label: string }) {
   return (
@@ -65,9 +64,8 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
   );
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
-
 export function Sidebar() {
+  const { t } = useTranslation(['common', 'admin', 'settings', 'flows']);
   const has = useAuthStore((s) => s.hasPermission);
   const primaryOrgId = useAuthStore(
     (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
@@ -92,16 +90,13 @@ export function Sidebar() {
   return (
     <nav className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar-bg p-3">
 
-      {/* ── WORKSPACE ── */}
-      <SectionHeader label="Workspace" />
-      <NavItem to="/home" icon={Home} label="Home" end />
-      <NavItem to="/logs" icon={ScrollText} label="Runs &amp; Logs" />
-      <NavItem to="/schedules" icon={Calendar} label="Schedules" />
+      <SectionHeader label={t('common:nav.workspace')} />
+      <NavItem to="/home" icon={Home} label={t('common:nav.home')} end />
+      <NavItem to="/logs" icon={ScrollText} label={t('common:nav.runsAndLogs')} />
+      <NavItem to="/schedules" icon={Calendar} label={t('common:nav.schedules')} />
 
-      {/* ── WORKFLOWS ── */}
-      <SectionHeader label="Workflows" />
+      <SectionHeader label={t('common:nav.workflows')} />
 
-      {/* Flows collapsible header */}
       <div>
         <div className="flex items-center gap-0">
           <NavLink
@@ -117,7 +112,7 @@ export function Sidebar() {
             }
           >
             <Workflow size={15} strokeWidth={1.75} />
-            <span className="flex-1 truncate">Flows</span>
+            <span className="flex-1 truncate">{t('common:nav.flows')}</span>
             {flows && flows.length > 0 && (
               <span className="rounded-full bg-border px-1.5 py-0 text-[10px] font-medium text-muted-fg">
                 {flows.length}
@@ -126,7 +121,7 @@ export function Sidebar() {
           </NavLink>
           <button
             type="button"
-            aria-label={flowsOpen ? 'Collapse flows' : 'Expand flows'}
+            aria-label={flowsOpen ? t('flows:list.column.actions') : t('common:nav.flows')}
             onClick={() => setFlowsOpen((o) => !o)}
             className="flex h-8 w-6 items-center justify-center rounded-r-md text-muted-fg transition-colors hover:bg-muted hover:text-fg"
           >
@@ -134,7 +129,6 @@ export function Sidebar() {
           </button>
         </div>
 
-        {/* Flow sub-items */}
         {flowsOpen && (
           <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
             {activeFlows.map((flow) => (
@@ -165,41 +159,39 @@ export function Sidebar() {
                 className="flex h-7 items-center gap-2 rounded-md px-1.5 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
               >
                 <Plus size={12} />
-                New Flow
+                {t('flows:list.newFlow')}
               </button>
             )}
           </div>
         )}
       </div>
 
-      {/* ── ADMIN (permission-gated) ── */}
       {isAdmin && (
         <>
-          <SectionHeader label="Admin" />
+          <SectionHeader label={t('common:nav.admin')} />
           <button
             type="button"
             onClick={() => setAdminOpen((o) => !o)}
             className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
           >
             <Shield size={15} strokeWidth={1.75} />
-            <span className="flex-1 text-left">Admin</span>
+            <span className="flex-1 text-left">{t('common:nav.admin')}</span>
             {adminOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </button>
 
           {adminOpen && (
             <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
-              <NavItem to="/admin/users" icon={Users} label="Users" />
-              <NavItem to="/admin/organizations" icon={Building2} label="Organizations" />
-              <NavItem to="/admin/component-ai-metadata" icon={Bot} label="Component AI" />
-              <NavItem to="/admin/templates" icon={LayoutTemplate} label="Templates" />
-              <NavItem to="/admin/assist-config" icon={Sparkles} label="Assist Config" />
-              <NavItem to="/admin/token-svc" icon={Coins} label="Token-svc admin" />
+              <NavItem to="/admin/users" icon={Users} label={t('admin:nav.users')} />
+              <NavItem to="/admin/organizations" icon={Building2} label={t('admin:nav.organizations')} />
+              <NavItem to="/admin/component-ai-metadata" icon={Bot} label={t('admin:nav.componentAi')} />
+              <NavItem to="/admin/templates" icon={LayoutTemplate} label={t('admin:nav.templates')} />
+              <NavItem to="/admin/assist-config" icon={Sparkles} label={t('settings:nav.assist')} />
+              <NavItem to="/admin/token-svc" icon={Coins} label={t('admin:nav.tokenSvc')} />
             </div>
           )}
         </>
       )}
 
-      {/* ── SETTINGS ── */}
       <div className="mt-auto pt-3 border-t border-border">
         <button
           type="button"
@@ -207,40 +199,40 @@ export function Sidebar() {
           className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
         >
           <Settings size={15} strokeWidth={1.75} />
-          <span className="flex-1 text-left">Settings</span>
+          <span className="flex-1 text-left">{t('common:nav.settings')}</span>
           {settingsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         </button>
 
         {settingsOpen && (
           <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
-            <NavItem to="/settings/profile" icon={User} label="Profile" />
+            <NavItem to="/settings/profile" icon={User} label={t('settings:nav.profile')} />
             {canConfigureAssist && primaryOrgId && (
               <NavItem
                 to={`/organizations/${primaryOrgId}/settings/assist`}
                 icon={Sparkles}
-                label="Assist Config"
+                label={t('settings:nav.assist')}
               />
             )}
-            <NavItem to="/secrets" icon={KeyRound} label="Secrets" />
+            <NavItem to="/secrets" icon={KeyRound} label={t('settings:nav.secrets')} />
             {primaryOrgId && (
               <NavItem
                 to={`/organizations/${primaryOrgId}/settings/connectors`}
                 icon={Plug}
-                label="Connectors"
+                label={t('settings:nav.connectors')}
               />
             )}
             {primaryOrgId && canSeeVault && (
               <NavItem
                 to={`/organizations/${primaryOrgId}/settings/vault`}
                 icon={Lock}
-                label="Vault"
+                label={t('settings:nav.vault')}
               />
             )}
             {primaryOrgId && (
               <NavItem
                 to={`/organizations/${primaryOrgId}/settings/usage`}
                 icon={Coins}
-                label="Token usage"
+                label={t('settings:nav.usage')}
               />
             )}
           </div>

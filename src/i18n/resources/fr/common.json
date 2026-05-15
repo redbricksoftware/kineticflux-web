@@ -102,6 +102,12 @@
   "label.completedAt": "Terminé le",
   "label.never": "Jamais",
 
+  "home.selectOrg": "Sélectionnez une organisation pour voir le tableau de bord.",
+  "home.askAdmin": "Demandez à votre administrateur d'activer l'accès au tableau de bord.",
+  "home.showDisabled": "Afficher les désactivés",
+  "home.failedToLoadFlows": "Échec du chargement des flux.",
+  "home.noFlowsHint": "Aucun flux pour l'instant — cliquez sur « + Nouveau flux » pour créer votre premier flux.",
+  "home.noFlowsShort": "Aucun flux pour l'instant.",
   "nav.home": "Accueil",
   "nav.flows": "Flux",
   "nav.runs": "Exécutions et journaux",

@@ -1,7 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-// Static imports for v1 (all English, one locale = no http-backend overhead yet)
 import commonEn from './resources/en/common.json';
 import flowsEn from './resources/en/flows.json';
 import runsEn from './resources/en/runs.json';
@@ -10,30 +9,91 @@ import adminEn from './resources/en/admin.json';
 import assistEn from './resources/en/assist.json';
 import errorsEn from './resources/en/errors.json';
 import vaultEn from './resources/en/vault.json';
+import authEn from './resources/en/auth.json';
+import canvasEn from './resources/en/canvas.json';
+
+import commonFr from './resources/fr/common.json';
+import flowsFr from './resources/fr/flows.json';
+import runsFr from './resources/fr/runs.json';
+import settingsFr from './resources/fr/settings.json';
+import adminFr from './resources/fr/admin.json';
+import assistFr from './resources/fr/assist.json';
+import errorsFr from './resources/fr/errors.json';
+import vaultFr from './resources/fr/vault.json';
+import authFr from './resources/fr/auth.json';
+import canvasFr from './resources/fr/canvas.json';
+
+import commonEs from './resources/es/common.json';
+import flowsEs from './resources/es/flows.json';
+import runsEs from './resources/es/runs.json';
+import settingsEs from './resources/es/settings.json';
+import adminEs from './resources/es/admin.json';
+import assistEs from './resources/es/assist.json';
+import errorsEs from './resources/es/errors.json';
+import vaultEs from './resources/es/vault.json';
+import authEs from './resources/es/auth.json';
+import canvasEs from './resources/es/canvas.json';
+
+export const SUPPORTED_LOCALES = ['en', 'fr', 'es'] as const;
+export type LocaleCode = (typeof SUPPORTED_LOCALES)[number];
+
+function normalizeLocale(raw: string | null | undefined): LocaleCode {
+  if (!raw) return 'en';
+  const lower = raw.toLowerCase();
+  const base = lower.split(/[-_]/)[0] ?? lower;
+  if ((SUPPORTED_LOCALES as readonly string[]).includes(base)) {
+    return base as LocaleCode;
+  }
+  return 'en';
+}
 
 const savedLocale =
   typeof window !== 'undefined' ? localStorage.getItem('kf_locale') : null;
 
-i18n
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: {
-        common: commonEn,
-        flows: flowsEn,
-        runs: runsEn,
-        settings: settingsEn,
-        admin: adminEn,
-        assist: assistEn,
-        errors: errorsEn,
-        vault: vaultEn,
-      },
+i18n.use(initReactI18next).init({
+  resources: {
+    en: {
+      common: commonEn,
+      flows: flowsEn,
+      runs: runsEn,
+      settings: settingsEn,
+      admin: adminEn,
+      assist: assistEn,
+      errors: errorsEn,
+      vault: vaultEn,
+      auth: authEn,
+      canvas: canvasEn,
     },
-    lng: savedLocale ?? 'en',
-    fallbackLng: 'en',
-    defaultNS: 'common',
-    interpolation: { escapeValue: false }, // React already escapes
-    debug: import.meta.env.DEV,
-  });
+    fr: {
+      common: commonFr,
+      flows: flowsFr,
+      runs: runsFr,
+      settings: settingsFr,
+      admin: adminFr,
+      assist: assistFr,
+      errors: errorsFr,
+      vault: vaultFr,
+      auth: authFr,
+      canvas: canvasFr,
+    },
+    es: {
+      common: commonEs,
+      flows: flowsEs,
+      runs: runsEs,
+      settings: settingsEs,
+      admin: adminEs,
+      assist: assistEs,
+      errors: errorsEs,
+      vault: vaultEs,
+      auth: authEs,
+      canvas: canvasEs,
+    },
+  },
+  lng: normalizeLocale(savedLocale),
+  fallbackLng: 'en',
+  defaultNS: 'common',
+  interpolation: { escapeValue: false },
+  debug: import.meta.env.DEV,
+});
 
 export default i18n;

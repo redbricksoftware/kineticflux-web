@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
@@ -14,14 +15,8 @@ import { RecentAlerts } from './widgets/RecentAlerts/RecentAlerts';
 import { SuccessHeatmap } from './widgets/SuccessHeatmap/SuccessHeatmap';
 import { TopFlows } from './widgets/TopFlows/TopFlows';
 
-/**
- * Integration dashboard. See
- * `meta/docs/superpowers/specs/2026-05-08-integration-dashboard-v1-design.md`.
- *
- * Replaces the old "What should we get done?" agent-chat placeholder. The
- * dashboard agent chat is a separate future spec — no stub kept here.
- */
 export function HomePage() {
+  const { t } = useTranslation('common');
   const orgId = useActiveOrgId() ?? '';
   const hasDashboardView = useAuthStore((s) => s.hasPermission(orgId || null, PermissionENUM.DASHBOARD_VIEW));
   const [range, setRange] = useDashboardRange();
@@ -31,7 +26,7 @@ export function HomePage() {
   if (!orgId) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <p className="text-sm text-muted-fg">Select an organization to see the dashboard.</p>
+        <p className="text-sm text-muted-fg">{t('home.selectOrg', { defaultValue: 'Select an organization to see the dashboard.' })}</p>
       </div>
     );
   }
@@ -39,8 +34,8 @@ export function HomePage() {
   if (!hasDashboardView) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <h1 className="mb-1 text-lg font-semibold text-fg">Dashboard</h1>
-        <p className="text-sm text-muted-fg">Ask your admin to enable dashboard access.</p>
+        <h1 className="mb-1 text-lg font-semibold text-fg">{t('nav.dashboard')}</h1>
+        <p className="text-sm text-muted-fg">{t('home.askAdmin', { defaultValue: 'Ask your admin to enable dashboard access.' })}</p>
       </div>
     );
   }
@@ -48,7 +43,7 @@ export function HomePage() {
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-fg">Home</h1>
+        <h1 className="text-lg font-semibold text-fg">{t('nav.home')}</h1>
         <div className="flex items-center gap-3">
           <RefreshedStamp />
           <TimeRangeSelector value={range} onChange={setRange} />
