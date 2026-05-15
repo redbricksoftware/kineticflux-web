@@ -197,6 +197,11 @@
   "saveAsTemplate.stripPanel.keepAll": "Conservar todo",
   "saveAsTemplate.stripPanel.alwaysBlanked": "Siempre vacío",
 
+  "canvas.flowPreview.unknownComponent": "Componente desconocido",
+  "canvas.flowPreview.outputAvailable": "Salida disponible",
+  "canvas.flowPreview.statusHandledError": "error manejado",
+  "canvas.flowPreview.statusFailed": "fallido",
+
   "info.modal.nameLabel": "Nombre",
   "info.modal.descriptionLabel": "Descripción",
   "info.modal.iconLabel": "Ícono",

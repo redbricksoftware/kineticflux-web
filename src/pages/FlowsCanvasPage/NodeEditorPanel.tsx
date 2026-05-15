@@ -270,12 +270,13 @@ interface ConfigTabProps {
 }
 
 function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, incomingByInput, placeholders, readOnly = false }: ConfigTabProps) {
+  const { t } = useTranslation('canvas');
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );
 
   if (nonAdvanced.length === 0) {
-    return <p className="text-xs italic text-muted-fg">No basic inputs.</p>;
+    return <p className="text-xs italic text-muted-fg">{t('node.noInputs')}</p>;
   }
 
   return (

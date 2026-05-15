@@ -1,28 +1,22 @@
 import { Sun, Moon, Monitor } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useThemeStore, type ThemePref } from '@/stores/themeStore';
 import { cn } from '@/lib/utils';
 
-const OPTIONS: { value: ThemePref; icon: React.FC<{ size?: number }>; label: string }[] = [
-  { value: 'light', icon: Sun, label: 'Light' },
-  { value: 'dark', icon: Moon, label: 'Dark' },
-  { value: 'system', icon: Monitor, label: 'System' },
+const OPTIONS: { value: ThemePref; icon: React.FC<{ size?: number }>; labelKey: string }[] = [
+  { value: 'light', icon: Sun, labelKey: 'theme.light' },
+  { value: 'dark', icon: Moon, labelKey: 'theme.dark' },
+  { value: 'system', icon: Monitor, labelKey: 'theme.system' },
 ];
 
 interface ThemeToggleProps {
   className?: string;
-  /** Controlled value — when provided the component is fully controlled. */
   value?: ThemePref;
-  /** Called when the user picks a new option (controlled mode). */
   onChange?: (pref: ThemePref) => void;
 }
 
-/**
- * Segmented 3-button pill toggle: Light / Dark / System.
- *
- * - Uncontrolled (no value/onChange): reads/writes the themeStore directly.
- * - Controlled (value + onChange provided): acts as a pure UI input.
- */
 export function ThemeToggle({ className, value, onChange }: ThemeToggleProps) {
+  const { t } = useTranslation('common');
   const storePref = useThemeStore((s) => s.pref);
   const setStorePref = useThemeStore((s) => s.setPref);
 
@@ -42,32 +36,34 @@ export function ThemeToggle({ className, value, onChange }: ThemeToggleProps) {
     <div
       className={cn('relative inline-flex rounded-full border border-border bg-muted p-0.5', className)}
       role="radiogroup"
-      aria-label="Color theme"
+      aria-label={t('theme.toggle')}
     >
-      {/* Sliding indicator */}
       <div
         className="absolute inset-y-0.5 w-[calc(33.333%-2px)] rounded-full bg-card-bg shadow transition-transform duration-200"
         style={{ transform: `translateX(calc(${selectedIndex * 100}% + ${selectedIndex * 2}px))` }}
         aria-hidden="true"
       />
 
-      {OPTIONS.map(({ value: optValue, icon: Icon, label }) => (
-        <button
-          key={optValue}
-          type="button"
-          role="radio"
-          aria-checked={pref === optValue}
-          aria-label={label}
-          title={label}
-          onClick={() => handleSelect(optValue)}
-          className={cn(
-            'relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-colors',
-            pref === optValue ? 'text-fg' : 'text-muted-fg hover:text-fg',
-          )}
-        >
-          <Icon size={14} />
-        </button>
-      ))}
+      {OPTIONS.map(({ value: optValue, icon: Icon, labelKey }) => {
+        const label = t(labelKey);
+        return (
+          <button
+            key={optValue}
+            type="button"
+            role="radio"
+            aria-checked={pref === optValue}
+            aria-label={label}
+            title={label}
+            onClick={() => handleSelect(optValue)}
+            className={cn(
+              'relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-colors',
+              pref === optValue ? 'text-fg' : 'text-muted-fg hover:text-fg',
+            )}
+          >
+            <Icon size={14} />
+          </button>
+        );
+      })}
     </div>
   );
 }

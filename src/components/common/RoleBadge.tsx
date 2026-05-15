@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { cn } from '@/lib/utils';
 
@@ -16,17 +17,18 @@ const ROLE_STYLES: Record<RoleENUM, string> = {
   [RoleENUM.SUPER_ADMIN]: 'bg-red-100 text-red-900 ring-red-200',
 };
 
-const ROLE_LABELS: Record<RoleENUM, string> = {
-  [RoleENUM.OWNER]: 'Owner',
-  [RoleENUM.ADMIN]: 'Admin',
-  [RoleENUM.OPERATOR]: 'Operator',
-  [RoleENUM.MEMBER]: 'Member',
-  [RoleENUM.VIEWER]: 'Viewer',
-  [RoleENUM.PLATFORM_ADMIN]: 'Platform admin',
-  [RoleENUM.SUPER_ADMIN]: 'Super admin',
+const ROLE_KEYS: Record<RoleENUM, string> = {
+  [RoleENUM.OWNER]: 'roles.label.owner',
+  [RoleENUM.ADMIN]: 'roles.label.admin',
+  [RoleENUM.OPERATOR]: 'roles.label.operator',
+  [RoleENUM.MEMBER]: 'roles.label.member',
+  [RoleENUM.VIEWER]: 'roles.label.viewer',
+  [RoleENUM.PLATFORM_ADMIN]: 'roles.label.platformAdmin',
+  [RoleENUM.SUPER_ADMIN]: 'roles.label.superAdmin',
 };
 
 export function RoleBadge({ role, className }: RoleBadgeProps) {
+  const { t } = useTranslation('admin');
   return (
     <span
       data-role={role}
@@ -36,7 +38,7 @@ export function RoleBadge({ role, className }: RoleBadgeProps) {
         className,
       )}
     >
-      {ROLE_LABELS[role]}
+      {t(ROLE_KEYS[role])}
     </span>
   );
 }

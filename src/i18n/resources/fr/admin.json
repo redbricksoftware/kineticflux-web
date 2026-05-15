@@ -57,6 +57,13 @@
 
   "roles.page.title": "Rôles et permissions",
   "roles.page.description": "Définissez ce que chaque rôle peut faire.",
+  "roles.label.owner": "Propriétaire",
+  "roles.label.admin": "Administrateur",
+  "roles.label.operator": "Opérateur",
+  "roles.label.member": "Membre",
+  "roles.label.viewer": "Lecteur",
+  "roles.label.platformAdmin": "Administrateur de plateforme",
+  "roles.label.superAdmin": "Super administrateur",
   "roles.list.column.role": "Rôle",
   "roles.list.column.permissions": "Permissions",
   "roles.list.column.members": "Membres",

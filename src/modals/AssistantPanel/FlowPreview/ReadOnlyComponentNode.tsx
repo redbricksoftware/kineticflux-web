@@ -1,6 +1,7 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position } from '@xyflow/react';
 import { Plug } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
 import { useManifest } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
@@ -27,12 +28,13 @@ function ComponentIcon() {
 }
 
 function UnknownNodeFallback({ id }: { id: string }) {
+  const { t } = useTranslation('flows');
   return (
     <div
       className="rounded-md border-2 border-red-500 bg-card-bg p-2 text-xs text-red-600 dark:text-red-400"
       role="alert"
     >
-      <div className="font-semibold">Unknown component</div>
+      <div className="font-semibold">{t('canvas.flowPreview.unknownComponent')}</div>
       <div className="font-mono text-[10px]">{id}</div>
     </div>
   );
@@ -65,6 +67,7 @@ export function ReadOnlyComponentNode({
   id,
   data,
 }: NodeProps & { data: ReadOnlyComponentNodeData }) {
+  const { t } = useTranslation('flows');
   const componentId = data.componentId;
   const manifest = useManifest(componentId);
   const { statusOverlay, outputAvailable } = data;
@@ -110,7 +113,7 @@ export function ReadOnlyComponentNode({
       {/* Output available dot */}
       {outputAvailable && (
         <span
-          aria-label="Output available"
+          aria-label={t('canvas.flowPreview.outputAvailable')}
           className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-500"
         />
       )}
@@ -133,7 +136,7 @@ export function ReadOnlyComponentNode({
       {(statusOverlay === VertexResultStatusENUM.FAILED ||
         statusOverlay === VertexResultStatusENUM.FAILED_HANDLED) && (
         <div className="bg-red-50 px-2.5 py-1 text-[10px] font-medium text-red-600 dark:bg-red-950/30 dark:text-red-400">
-          {statusOverlay === VertexResultStatusENUM.FAILED_HANDLED ? 'handled error' : 'failed'}
+          {statusOverlay === VertexResultStatusENUM.FAILED_HANDLED ? t('canvas.flowPreview.statusHandledError') : t('canvas.flowPreview.statusFailed')}
         </div>
       )}
     </div>
