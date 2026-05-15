@@ -264,8 +264,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) =>
-      buildOnDrop({ rfInstance, setNodes, setDirty })(e),
-    [rfInstance, setNodes, setDirty],
+      buildOnDrop({ rfInstance, setNodes, setDirty, manifestsById })(e),
+    [rfInstance, setNodes, setDirty, manifestsById],
   );
 
   const applyConfigPatchToVertex = useCallback(
