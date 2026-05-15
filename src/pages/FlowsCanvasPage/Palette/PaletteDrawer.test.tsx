@@ -10,17 +10,17 @@ const fixture: ComponentManifestDTO[] = [
   {
     componentId: 'adp.a', vendor: 'adp', name: 'a', displayName: 'ADP API Request',
     description: 'api request', icon: '', category: ComponentCategoryENUM.CONNECTOR,
-    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+    kind: ComponentKindENUM.ACTION, version: 1, changelog: [], inputs: [], outputs: [],
   },
   {
     componentId: 'adp.b', vendor: 'adp', name: 'b', displayName: 'ADP Trigger',
     description: 'trigger', icon: '', category: ComponentCategoryENUM.TRIGGER,
-    kind: ComponentKindENUM.TRIGGER, version: 1, inputs: [], outputs: [],
+    kind: ComponentKindENUM.TRIGGER, version: 1, changelog: [], inputs: [], outputs: [],
   },
   {
     componentId: 'core.c', vendor: 'core', name: 'c', displayName: 'Conditional',
     description: 'logic', icon: '', category: ComponentCategoryENUM.LOGIC,
-    kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+    kind: ComponentKindENUM.ACTION, version: 1, changelog: [], inputs: [], outputs: [],
   },
 ];
 
@@ -62,12 +62,12 @@ describe('PaletteDrawer', () => {
     const agentItem: ComponentManifestDTO = {
       componentId: 'ai.agent', vendor: 'core', name: 'agent', displayName: 'My Agent',
       description: 'agent', icon: '', category: ComponentCategoryENUM.AGENT,
-      kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+      kind: ComponentKindENUM.ACTION, version: 1, changelog: [], inputs: [], outputs: [],
     };
     const llmItem: ComponentManifestDTO = {
       componentId: 'ai.llm', vendor: 'core', name: 'llm', displayName: 'My LLM',
       description: 'llm', icon: '', category: ComponentCategoryENUM.LLM,
-      kind: ComponentKindENUM.ACTION, version: 1, inputs: [], outputs: [],
+      kind: ComponentKindENUM.ACTION, version: 1, changelog: [], inputs: [], outputs: [],
     };
     render(<PaletteDrawer manifests={[agentItem, llmItem]} onClose={noop} />);
     // Only one "AI" section header.

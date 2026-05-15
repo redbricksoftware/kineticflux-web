@@ -17,6 +17,8 @@ const webhookManifest: ComponentManifestDTO = {
   category: 'TRIGGER' as ComponentManifestDTO['category'],
   kind: 'TRIGGER' as ComponentManifestDTO['kind'],
   version: 1,
+
+  changelog: [],
   inputs: [
     { type: InputTypeENUM.MULTILINE_STRING, name: 'apiKey', displayName: 'API Key', noHandle: true, readOnly: true, copyButton: true } as ComponentManifestDTO['inputs'][number],
   ],

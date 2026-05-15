@@ -99,6 +99,8 @@ describe('authProfiles helpers', () => {
       category: ComponentCategoryENUM.CONNECTOR,
       kind: ComponentKindENUM.ACTION,
       version: 1,
+
+      changelog: [],
       inputs: [
         {
           type: InputTypeENUM.SECRET,
@@ -177,6 +179,8 @@ describe('authProfiles helpers', () => {
       category: ComponentCategoryENUM.CONNECTOR,
       kind: ComponentKindENUM.ACTION,
       version: 1,
+
+      changelog: [],
       inputs: [
         {
           type: InputTypeENUM.SECRET,

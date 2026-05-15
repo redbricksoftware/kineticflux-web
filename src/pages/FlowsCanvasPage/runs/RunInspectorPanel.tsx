@@ -184,6 +184,7 @@ function InputRowView({
   row: InputRow;
   onPillClick?: (sourceVertexId: string, sourcePort: string) => void;
 }) {
+  const { t } = useTranslation('canvas');
   if (row.kind === 'secret-ref') {
     return (
       <div className="flex items-baseline gap-2 text-[11px]">

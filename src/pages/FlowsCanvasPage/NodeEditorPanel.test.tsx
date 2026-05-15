@@ -26,6 +26,8 @@ const manifest: ComponentManifestDTO = {
   category: ComponentCategoryENUM.CONNECTOR,
   kind: ComponentKindENUM.ACTION,
   version: 1,
+
+  changelog: [],
   outputs: [],
   inputs: [
     { type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' },

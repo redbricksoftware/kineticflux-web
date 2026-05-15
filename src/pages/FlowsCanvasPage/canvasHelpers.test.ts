@@ -8,12 +8,14 @@ import { buildIsValidConnection, buildOnDrop } from './canvasHelpers';
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+ changelog: [],
   inputs: [],
   outputs: [{ type: 'HANDLE', name: 'out', displayName: 'Out', handleType: 'X' }],
 };
 const CONSUMER: ComponentManifestDTO = {
   componentId: 'c', vendor: 'v', name: 'c', displayName: 'C', description: '', icon: '',
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+ changelog: [],
   inputs: [{ type: InputTypeENUM.HANDLE, name: 'inp', displayName: 'In', accepts: 'X' }],
   outputs: [],
 };

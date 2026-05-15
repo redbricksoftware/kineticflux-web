@@ -16,6 +16,7 @@ vi.mock('@/api/secret-refs/useSecretRefs', () => ({
 const manifest: ComponentManifestDTO = {
   componentId: 'x', vendor: 'v', name: 'x', displayName: 'X', description: '', icon: '',
   category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+ changelog: [],
   inputs: [
     { type: InputTypeENUM.STRING, name: 'normal', displayName: 'Normal' },
     { type: InputTypeENUM.STRING, name: 'tokenUrl', displayName: 'Token URL', advanced: true },

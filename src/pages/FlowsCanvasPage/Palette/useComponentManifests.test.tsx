@@ -11,7 +11,7 @@ const fixture: ComponentManifestDTO[] = [
     componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
     displayName: 'ADP API Request', description: 'd', icon: 'plug',
     category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION,
-    version: 1, inputs: [], outputs: [],
+    version: 1, changelog: [], inputs: [], outputs: [],
   },
 ];
 
