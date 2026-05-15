@@ -16,10 +16,12 @@ describe('AuthenticationPanel', () => {
         profileId: 'p1',
         connectorVendor: 'slack',
         name: 'Slack Auth',
-        secretRefId: 'sec-1',
+        fields: { botToken: 'sec-1' },
         vertexIds: ['n1'],
       },
     ],
+    authFields: [{ fieldKey: 'botToken', label: 'Authentication' }],
+    nodes: [{ nodeId: 'n1', label: 'Slack Post Message', assignedProfileId: 'p1' }],
     nodeCounts: new Map([['p1', 1]]),
   };
 
@@ -32,7 +34,8 @@ describe('AuthenticationPanel', () => {
         onSplitProfile={vi.fn()}
         onRenameProfile={vi.fn()}
         onRemoveSplitProfile={vi.fn()}
-        onProfileSecretChange={vi.fn()}
+        onProfileFieldChange={vi.fn()}
+        onAssignNodeProfile={vi.fn()}
       />,
     );
 
@@ -49,7 +52,8 @@ describe('AuthenticationPanel', () => {
         onSplitProfile={vi.fn()}
         onRenameProfile={onRenameProfile}
         onRemoveSplitProfile={vi.fn()}
-        onProfileSecretChange={vi.fn()}
+        onProfileFieldChange={vi.fn()}
+        onAssignNodeProfile={vi.fn()}
       />,
     );
 

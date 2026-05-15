@@ -7,6 +7,8 @@ import { getConnectorLabel } from './authProfiles';
 interface ConnectorAuthSection {
   vendor: string;
   profiles: ReadonlyArray<FlowConnectorAuthProfile>;
+  authFields: ReadonlyArray<{ fieldKey: string; label: string }>;
+  nodes: ReadonlyArray<{ nodeId: string; label: string; assignedProfileId: string }>;
   nodeCounts: ReadonlyMap<string, number>;
 }
 
@@ -17,7 +19,8 @@ interface Props {
   onSplitProfile: (vendor: string) => void;
   onRenameProfile: (profileId: string, name: string) => void;
   onRemoveSplitProfile: (profileId: string) => void;
-  onProfileSecretChange: (profileId: string, secretRefId: string) => void;
+  onProfileFieldChange: (profileId: string, fieldKey: string, secretRefId: string) => void;
+  onAssignNodeProfile: (vendor: string, nodeId: string, profileId: string) => void;
 }
 
 export function AuthenticationPanel({
@@ -27,7 +30,8 @@ export function AuthenticationPanel({
   onSplitProfile,
   onRenameProfile,
   onRemoveSplitProfile,
-  onProfileSecretChange,
+  onProfileFieldChange,
+  onAssignNodeProfile,
 }: Props) {
   const [draftNames, setDraftNames] = useState<Record<string, string>>({});
 
@@ -101,12 +105,22 @@ export function AuthenticationPanel({
                         </button>
                       )}
                     </div>
-                    <SecretPicker
-                      organizationId={organizationId}
-                      value={profile.secretRefId}
-                      disabled={readOnly}
-                      onChange={(secretRefId) => onProfileSecretChange(profile.profileId, secretRefId)}
-                    />
+                    <div className="space-y-2">
+                      {section.authFields.map((authField) => (
+                        <div key={`${profile.profileId}-${authField.fieldKey}`} className="space-y-1">
+                          <label className="text-[11px] text-muted-fg">
+                            {authField.label}
+                          </label>
+                          <SecretPicker
+                            organizationId={organizationId}
+                            value={profile.fields?.[authField.fieldKey] ?? ''}
+                            disabled={readOnly}
+                            onChange={(secretRefId) =>
+                              onProfileFieldChange(profile.profileId, authField.fieldKey, secretRefId)}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
@@ -122,6 +136,28 @@ export function AuthenticationPanel({
                 </button>
               )}
             </div>
+            {section.nodes.length > 0 && (
+              <div className="border-t border-border p-2 space-y-2">
+                <p className="text-[11px] uppercase tracking-wide text-muted-fg">Node assignment</p>
+                {section.nodes.map((nodeRow) => (
+                  <div key={nodeRow.nodeId} className="flex items-center gap-2">
+                    <span className="flex-1 text-xs text-fg truncate">{nodeRow.label}</span>
+                    <select
+                      className="rounded border border-input bg-background px-2 py-1 text-xs"
+                      value={nodeRow.assignedProfileId}
+                      disabled={readOnly}
+                      onChange={(e) => onAssignNodeProfile(section.vendor, nodeRow.nodeId, e.target.value)}
+                    >
+                      {section.profiles.map((profile) => (
+                        <option key={profile.profileId} value={profile.profileId}>
+                          {profile.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         ))}
       </div>

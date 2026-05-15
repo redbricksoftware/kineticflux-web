@@ -149,7 +149,13 @@ const authManifest = {
   kind: ComponentKindENUM.ACTION,
   version: 1,
   inputs: [
-    { type: InputTypeENUM.SECRET, name: 'botToken', displayName: 'Authentication', required: true },
+    {
+      type: InputTypeENUM.SECRET,
+      name: 'botToken',
+      displayName: 'Authentication',
+      required: true,
+      auth: { scope: 'connector', fieldKey: 'botToken' },
+    } as any,
     { type: InputTypeENUM.STRING, name: 'channel', displayName: 'Channel' },
   ],
   outputs: [],
@@ -289,14 +295,14 @@ const flowWithAuthNode = {
           profileId: 'p1',
           connectorVendor: 'slack',
           name: 'Slack Auth',
-          secretRefId: 'sec-1',
+          fields: { botToken: 'sec-1' },
           vertexIds: ['n-auth'],
         },
         {
           profileId: 'p2',
           connectorVendor: 'slack',
           name: 'Slack Auth 2',
-          secretRefId: 'sec-2',
+          fields: { botToken: 'sec-2' },
           vertexIds: [],
         },
       ],
@@ -592,7 +598,7 @@ describe('FlowsCanvasPage', () => {
       expect((arg.data.authProfiles ?? []).length).toBeGreaterThan(0);
     });
 
-    it('does not allow auth profile mutation from node config in read-only mode', async () => {
+    it('does not render node-level auth selector in read-only mode', async () => {
       setPermissions(['FLOW_EDIT']);
       const lockedFlowWithAuthNode = {
         ...flowWithAuthNode,
@@ -603,12 +609,8 @@ describe('FlowsCanvasPage', () => {
 
       render(wrap(<FlowsCanvasPage />));
 
-      const authSelect = (await screen.findByLabelText('Authentication')) as HTMLSelectElement;
-      expect(authSelect).toBeDisabled();
-      const initialProfileId = authSelect.value;
-
-      fireEvent.change(authSelect, { target: { value: 'p2' } });
-      expect(authSelect).toHaveValue(initialProfileId);
+      await screen.findByText('Authentication');
+      expect(screen.queryByLabelText('Authentication')).not.toBeInTheDocument();
       expect(screen.queryByTestId('save-button')).toBeNull();
     });
   });

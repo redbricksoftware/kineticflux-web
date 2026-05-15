@@ -49,13 +49,13 @@ import {
   assignNodeToAuthProfile,
   areAuthProfilesEqual,
   deriveAuthNodeTargets,
+  getConnectorAuthInputs,
   getAssignedProfile,
-  getAuthInputDefinition,
   normalizeAuthProfiles,
   removeSplitAuthProfile,
   renameAuthProfile,
   splitAuthProfile,
-  updateAuthProfileSecret,
+  updateAuthProfileField,
   type FlowConnectorAuthProfile,
 } from './authentication/authProfiles';
 import { AuthenticationPanel } from './authentication/AuthenticationPanel';
@@ -303,16 +303,37 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     return vendors.map((vendor) => {
       const profiles = authProfiles.filter((profile) => profile.connectorVendor === vendor);
       const nodeCounts = new Map<string, number>();
+      const authFieldMap = new Map<string, string>();
+      const nodeRows: Array<{ nodeId: string; label: string; assignedProfileId: string }> = [];
       for (const profile of profiles) nodeCounts.set(profile.profileId, 0);
       for (const target of authTargets) {
         if (target.vendor !== vendor) continue;
-        const assigned = getAssignedProfile(authProfiles, vendor, target.nodeId, target.secretRefId);
+        const assigned = getAssignedProfile(authProfiles, vendor, target.nodeId, target.fields);
         if (!assigned) continue;
         nodeCounts.set(assigned.profileId, (nodeCounts.get(assigned.profileId) ?? 0) + 1);
+        const node = nodes.find((entry) => entry.id === target.nodeId);
+        const componentId = typeof (node?.data as Record<string, unknown> | undefined)?.componentId === 'string'
+          ? ((node?.data as Record<string, unknown>).componentId as string)
+          : '';
+        const manifest = manifestsById.get(componentId);
+        for (const authInput of getConnectorAuthInputs(manifest)) {
+          authFieldMap.set(authInput.fieldKey, authInput.label);
+        }
+        nodeRows.push({
+          nodeId: target.nodeId,
+          label: manifest?.displayName ?? target.nodeId,
+          assignedProfileId: assigned.profileId,
+        });
       }
-      return { vendor, profiles, nodeCounts };
+      return {
+        vendor,
+        profiles,
+        nodeCounts,
+        authFields: Array.from(authFieldMap.entries()).map(([fieldKey, label]) => ({ fieldKey, label })),
+        nodes: nodeRows,
+      };
     });
-  }, [authProfiles, authTargets]);
+  }, [authProfiles, authTargets, manifestsById, nodes]);
 
   const onSplitProfile = useCallback((vendor: string) => {
     if (isReadOnly) return;
@@ -341,14 +362,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         const data = (node.data ?? {}) as Record<string, unknown>;
         const componentId = typeof data.componentId === 'string' ? data.componentId : '';
         const manifest = manifestsById.get(componentId);
-        const authInput = getAuthInputDefinition(manifest);
-        if (!authInput || manifest?.vendor !== target.connectorVendor) return node;
+        const authInputs = getConnectorAuthInputs(manifest);
+        if (!manifest || manifest.vendor !== target.connectorVendor || authInputs.length === 0) return node;
+        const nextData = { ...data };
+        for (const authInput of authInputs) {
+          nextData[authInput.inputName] = primary.fields?.[authInput.fieldKey] ?? '';
+        }
         return {
           ...node,
-          data: {
-            ...data,
-            [authInput.name]: primary.secretRefId,
-          },
+          data: nextData,
         };
       }),
     );
@@ -356,7 +378,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     setDirty(true);
   }, [authProfiles, isReadOnly, manifestsById, setNodes]);
 
-  const onProfileSecretChange = useCallback((profileId: string, secretRefId: string) => {
+  const onProfileFieldChange = useCallback((profileId: string, fieldKey: string, secretRefId: string) => {
     if (isReadOnly) return;
     const targetProfile = authProfiles.find((profile) => profile.profileId === profileId);
     if (!targetProfile) return;
@@ -367,12 +389,36 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         const data = (node.data ?? {}) as Record<string, unknown>;
         const componentId = typeof data.componentId === 'string' ? data.componentId : '';
         const manifest = manifestsById.get(componentId);
-        const authInput = getAuthInputDefinition(manifest);
+        const authInputs = getConnectorAuthInputs(manifest);
+        const authInput = authInputs.find((input) => input.fieldKey === fieldKey);
         if (!authInput || manifest?.vendor !== targetProfile.connectorVendor) return node;
-        return { ...node, data: { ...data, [authInput.name]: secretRefId } };
+        return { ...node, data: { ...data, [authInput.inputName]: secretRefId } };
       }),
     );
-    setAuthProfiles((prev) => updateAuthProfileSecret(prev, profileId, secretRefId));
+    setAuthProfiles((prev) => updateAuthProfileField(prev, profileId, fieldKey, secretRefId));
+    setDirty(true);
+  }, [authProfiles, isReadOnly, manifestsById, setNodes]);
+
+  const onAssignNodeProfile = useCallback((vendor: string, nodeId: string, selectedProfileId: string) => {
+    if (isReadOnly) return;
+    const profile = authProfiles.find((entry) => entry.profileId === selectedProfileId && entry.connectorVendor === vendor);
+    if (!profile) return;
+    setAuthProfiles((prev) => assignNodeToAuthProfile(prev, vendor, nodeId, selectedProfileId));
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (node.id !== nodeId) return node;
+        const data = (node.data ?? {}) as Record<string, unknown>;
+        const componentId = typeof data.componentId === 'string' ? data.componentId : '';
+        const manifest = manifestsById.get(componentId);
+        const authInputs = getConnectorAuthInputs(manifest);
+        if (!manifest || manifest.vendor !== vendor || authInputs.length === 0) return node;
+        const nextData = { ...data };
+        for (const authInput of authInputs) {
+          nextData[authInput.inputName] = profile.fields?.[authInput.fieldKey] ?? '';
+        }
+        return { ...node, data: nextData };
+      }),
+    );
     setDirty(true);
   }, [authProfiles, isReadOnly, manifestsById, setNodes]);
 
@@ -430,11 +476,18 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
       <AuthenticationPanel
         organizationId={organizationId}
         readOnly={isReadOnly}
-        sections={authSections.map(({ vendor, profiles, nodeCounts }) => ({ vendor, profiles, nodeCounts }))}
+        sections={authSections.map(({ vendor, profiles, authFields, nodes, nodeCounts }) => ({
+          vendor,
+          profiles,
+          authFields,
+          nodes,
+          nodeCounts,
+        }))}
         onSplitProfile={onSplitProfile}
         onRenameProfile={onRenameProfile}
         onRemoveSplitProfile={onRemoveSplitProfile}
-        onProfileSecretChange={onProfileSecretChange}
+        onProfileFieldChange={onProfileFieldChange}
+        onAssignNodeProfile={onAssignNodeProfile}
       />
       <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
         <CanvasRunControlsProvider
@@ -679,39 +732,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               setDirty(true);
             }}
             readOnly={isReadOnly}
-            authenticationSelector={(() => {
-              if (!openPanelManifest) return undefined;
-              const authInput = getAuthInputDefinition(openPanelManifest);
-              if (!authInput) return undefined;
-              const profiles = authProfiles.filter((profile) => profile.connectorVendor === openPanelManifest.vendor);
-              if (profiles.length === 0) return undefined;
-              const nodeData = (openPanelNode.data as Record<string, unknown>) ?? {};
-              const secretRefId = typeof nodeData[authInput.name] === 'string' ? (nodeData[authInput.name] as string) : '';
-              const selected = getAssignedProfile(authProfiles, openPanelManifest.vendor, openPanelNode.id, secretRefId) ?? profiles[0];
-              if (!selected) return undefined;
-              return {
-                inputName: authInput.name,
-                selectedProfileId: selected.profileId,
-                options: profiles.map((profile) => ({ profileId: profile.profileId, name: profile.name })),
-                onSelect: (selectedProfileId: string) => {
-                  if (isReadOnly) return;
-                  const chosen = profiles.find((profile) => profile.profileId === selectedProfileId);
-                  if (!chosen) return;
-                  setAuthProfiles((prev) => assignNodeToAuthProfile(prev, openPanelManifest.vendor, openPanelNode.id, selectedProfileId));
-                  setNodes((nds) =>
-                    nds.map((node) =>
-                      node.id === openPanelNode.id
-                        ? {
-                            ...node,
-                            data: { ...(node.data as Record<string, unknown>), [authInput.name]: chosen.secretRefId },
-                          }
-                        : node,
-                    ),
-                  );
-                  setDirty(true);
-                },
-              };
-            })()}
           />
         )}
 
@@ -852,12 +872,6 @@ function NodeEditorPanelContextWrapper(props: {
   nodes?: ReadonlyArray<Node>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
   initialTab?: 'config' | 'advanced' | 'output';
-  authenticationSelector?: {
-    inputName: string;
-    selectedProfileId: string;
-    options: ReadonlyArray<{ profileId: string; name: string }>;
-    onSelect: (profileId: string) => void;
-  };
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
 }) {
@@ -867,7 +881,6 @@ function NodeEditorPanelContextWrapper(props: {
       {...props}
       sseError={vertexErrors.get(props.nodeId)}
       outputSummary={vertexOutputSummaries.get(props.nodeId)}
-      authenticationSelector={props.authenticationSelector}
       readOnly={props.readOnly}
     />
   );

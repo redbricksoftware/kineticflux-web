@@ -6,15 +6,23 @@ export interface FlowConnectorAuthProfile {
   profileId: string;
   connectorVendor: string;
   name: string;
-  secretRefId: string;
+  fields: Record<string, string>;
+  /** Legacy support for old saved graph shape. */
+  secretRefId?: string;
   vertexIds?: string[];
 }
 
 export interface AuthNodeTarget {
   nodeId: string;
   vendor: string;
+  fields: Record<string, string>;
+  inputNamesByField?: Record<string, string>;
+}
+
+export interface ConnectorAuthInput {
   inputName: string;
-  secretRefId: string;
+  fieldKey: string;
+  label: string;
 }
 
 interface NodeDataWithComponentId {
@@ -42,15 +50,46 @@ export function getDefaultProfileName(vendor: string, index: number): string {
   return index <= 1 ? `${label} Auth` : `${label} Auth ${index}`;
 }
 
+function isSecretInput(input: InputDefinitionDTO): boolean {
+  return input.type === InputTypeENUM.SECRET || input.type === InputTypeENUM.SECRET_FILE;
+}
+
+type InputWithAuth = InputDefinitionDTO & { auth?: { scope?: string; fieldKey?: string } };
+
+export function getConnectorAuthInputs(
+  manifest: ComponentManifestDTO | undefined,
+): ConnectorAuthInput[] {
+  if (!manifest || manifest.category !== ComponentCategoryENUM.CONNECTOR) return [];
+  const metadataInputs: ConnectorAuthInput[] = [];
+  const legacyInputs: ConnectorAuthInput[] = [];
+  for (const input of manifest.inputs) {
+    if (!isSecretInput(input)) continue;
+    const auth = (input as InputWithAuth).auth;
+    if (auth?.scope === 'connector' && auth.fieldKey) {
+      metadataInputs.push({
+        inputName: input.name,
+        fieldKey: auth.fieldKey,
+        label: input.displayName ?? input.name,
+      });
+      continue;
+    }
+    if (input.displayName === 'Authentication') {
+      legacyInputs.push({
+        inputName: input.name,
+        fieldKey: input.name,
+        label: input.displayName ?? input.name,
+      });
+    }
+  }
+  return [...metadataInputs, ...legacyInputs];
+}
+
 export function getAuthInputDefinition(
   manifest: ComponentManifestDTO | undefined,
 ): InputDefinitionDTO | undefined {
-  if (!manifest || manifest.category !== ComponentCategoryENUM.CONNECTOR) return undefined;
-  return manifest.inputs.find(
-    (input) =>
-      (input.type === InputTypeENUM.SECRET || input.type === InputTypeENUM.SECRET_FILE) &&
-      input.displayName === 'Authentication',
-  );
+  const authInput = getConnectorAuthInputs(manifest)[0];
+  if (!authInput || !manifest) return undefined;
+  return manifest.inputs.find((input) => input.name === authInput.inputName);
 }
 
 export function deriveAuthNodeTargets(
@@ -62,13 +101,20 @@ export function deriveAuthNodeTargets(
     const data = (node.data ?? {}) as NodeDataWithComponentId;
     const componentId = typeof data.componentId === 'string' ? data.componentId : '';
     const manifest = manifestsById.get(componentId);
-    const authInput = getAuthInputDefinition(manifest);
-    if (!manifest || !authInput) continue;
+    const authInputs = getConnectorAuthInputs(manifest);
+    if (!manifest || authInputs.length === 0) continue;
+    const fields: Record<string, string> = {};
+    const inputNamesByField: Record<string, string> = {};
+    for (const authInput of authInputs) {
+      fields[authInput.fieldKey] =
+        typeof data[authInput.inputName] === 'string' ? (data[authInput.inputName] as string) : '';
+      inputNamesByField[authInput.fieldKey] = authInput.inputName;
+    }
     targets.push({
       nodeId: node.id,
       vendor: manifest.vendor,
-      inputName: authInput.name,
-      secretRefId: typeof data[authInput.name] === 'string' ? (data[authInput.name] as string) : '',
+      fields,
+      inputNamesByField,
     });
   }
   return targets;
@@ -102,7 +148,7 @@ export function normalizeAuthProfiles(
         ? vendorProfiles.map((profile, index) => ({
             ...profile,
             name: profile.name?.trim() || getDefaultProfileName(vendor, index + 1),
-            secretRefId: profile.secretRefId ?? '',
+            fields: { ...(profile.fields ?? {}) },
             vertexIds: (profile.vertexIds ?? []).filter((nodeId) => targetNodeIds.has(nodeId)),
           }))
         : [
@@ -110,10 +156,17 @@ export function normalizeAuthProfiles(
               profileId: createProfileId(),
               connectorVendor: vendor,
               name: getDefaultProfileName(vendor, 1),
-              secretRefId: '',
+              fields: {},
               vertexIds: vendorTargets.map((target) => target.nodeId),
             } satisfies FlowConnectorAuthProfile,
           ];
+
+    for (const profile of seeded) {
+      if (profile.secretRefId && Object.keys(profile.fields ?? {}).length === 0) {
+        const firstFieldKey = Object.keys(vendorTargets[0]?.fields ?? {})[0];
+        if (firstFieldKey) profile.fields = { [firstFieldKey]: profile.secretRefId };
+      }
+    }
 
     const assigned = new Set<string>();
     for (const profile of seeded) {
@@ -121,9 +174,19 @@ export function normalizeAuthProfiles(
     }
     for (const target of vendorTargets) {
       if (assigned.has(target.nodeId)) continue;
-      const bySecret = seeded.find((profile) => profile.secretRefId && profile.secretRefId === target.secretRefId);
-      (bySecret ?? seeded[0])!.vertexIds = unique([...(bySecret ?? seeded[0])!.vertexIds ?? [], target.nodeId]);
+      const byFields = seeded.find((profile) =>
+        Object.entries(target.fields).some(([fieldKey, value]) => !!value && profile.fields?.[fieldKey] === value),
+      );
+      (byFields ?? seeded[0])!.vertexIds = unique([...(byFields ?? seeded[0])!.vertexIds ?? [], target.nodeId]);
       assigned.add(target.nodeId);
+    }
+
+    for (const target of vendorTargets) {
+      const assignedProfile = seeded.find((profile) => (profile.vertexIds ?? []).includes(target.nodeId)) ?? seeded[0];
+      if (!assignedProfile) continue;
+      for (const [fieldKey, value] of Object.entries(target.fields)) {
+        if (!assignedProfile.fields[fieldKey] && value) assignedProfile.fields[fieldKey] = value;
+      }
     }
 
     result.push(...seeded.map((profile) => ({ ...profile, vertexIds: unique(profile.vertexIds ?? []) })));
@@ -143,7 +206,7 @@ export function splitAuthProfile(
       profileId: createProfileId(),
       connectorVendor: vendor,
       name: getDefaultProfileName(vendor, vendorProfiles.length + 1),
-      secretRefId: '',
+      fields: {},
       vertexIds: [],
     },
   ];
@@ -175,13 +238,16 @@ export function assignNodeToAuthProfile(
   });
 }
 
-export function updateAuthProfileSecret(
+export function updateAuthProfileField(
   profiles: ReadonlyArray<FlowConnectorAuthProfile>,
   profileId: string,
+  fieldKey: string,
   secretRefId: string,
 ): FlowConnectorAuthProfile[] {
   return profiles.map((profile) =>
-    profile.profileId === profileId ? { ...profile, secretRefId } : { ...profile },
+    profile.profileId === profileId
+      ? { ...profile, fields: { ...(profile.fields ?? {}), [fieldKey]: secretRefId } }
+      : { ...profile },
   );
 }
 
@@ -225,14 +291,16 @@ export function getAssignedProfile(
   profiles: ReadonlyArray<FlowConnectorAuthProfile>,
   vendor: string,
   nodeId: string,
-  secretRefId: string,
+  nodeFields: Record<string, string>,
 ): FlowConnectorAuthProfile | undefined {
   const vendorProfiles = profiles.filter((profile) => profile.connectorVendor === vendor);
   if (vendorProfiles.length === 0) return undefined;
   const byNode = vendorProfiles.find((profile) => (profile.vertexIds ?? []).includes(nodeId));
   if (byNode) return byNode;
-  const bySecret = vendorProfiles.find((profile) => profile.secretRefId && profile.secretRefId === secretRefId);
-  return bySecret ?? vendorProfiles[0];
+  const byField = vendorProfiles.find((profile) =>
+    Object.entries(nodeFields).some(([fieldKey, value]) => !!value && profile.fields?.[fieldKey] === value),
+  );
+  return byField ?? vendorProfiles[0];
 }
 
 export function areAuthProfilesEqual(
@@ -247,7 +315,7 @@ export function areAuthProfilesEqual(
       left.profileId !== right.profileId ||
       left.connectorVendor !== right.connectorVendor ||
       left.name !== right.name ||
-      left.secretRefId !== right.secretRefId
+      JSON.stringify(left.fields ?? {}) !== JSON.stringify(right.fields ?? {})
     ) {
       return false;
     }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deriveAuthNodeTargets,
   assignNodeToAuthProfile,
+  getConnectorAuthInputs,
   getDefaultProfileName,
+  getAssignedProfile,
   normalizeAuthProfiles,
   removeSplitAuthProfile,
   renameAuthProfile,
@@ -9,10 +12,13 @@ import {
   type FlowConnectorAuthProfile,
   type AuthNodeTarget,
 } from './authProfiles';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { Node } from '@xyflow/react';
 
 describe('authProfiles helpers', () => {
   const slackTargets: AuthNodeTarget[] = [
-    { nodeId: 'n1', vendor: 'slack', inputName: 'botToken', secretRefId: '' },
+    { nodeId: 'n1', vendor: 'slack', fields: { botToken: '' } },
   ];
 
   it('one connector on canvas derives one shared profile named "Slack Auth"', () => {
@@ -38,8 +44,8 @@ describe('authProfiles helpers', () => {
 
   it('remove split reassigns nodes to primary and returns to single "Slack Auth"', () => {
     const base = normalizeAuthProfiles([], [
-      { nodeId: 'n1', vendor: 'slack', inputName: 'botToken', secretRefId: 'secret-a' },
-      { nodeId: 'n2', vendor: 'slack', inputName: 'botToken', secretRefId: 'secret-b' },
+      { nodeId: 'n1', vendor: 'slack', fields: { botToken: 'secret-a' } },
+      { nodeId: 'n2', vendor: 'slack', fields: { botToken: 'secret-b' } },
     ]);
     const split = splitAuthProfile(base, 'slack');
     const primary = split[0]!;
@@ -63,22 +69,157 @@ describe('authProfiles helpers', () => {
         profileId: 'p1',
         connectorVendor: 'slack',
         name: 'Slack Auth',
-        secretRefId: 'secret-1',
+        fields: { botToken: 'secret-1' },
         vertexIds: ['n1'],
       },
       {
         profileId: 'p2',
         connectorVendor: 'slack',
         name: 'Slack Auth 2',
-        secretRefId: 'secret-2',
+        fields: { botToken: 'secret-2' },
         vertexIds: ['n2'],
       },
     ];
     const normalized = normalizeAuthProfiles(existing, [
-      { nodeId: 'n1', vendor: 'slack', inputName: 'botToken', secretRefId: 'secret-1' },
-      { nodeId: 'n2', vendor: 'slack', inputName: 'botToken', secretRefId: 'secret-2' },
+      { nodeId: 'n1', vendor: 'slack', fields: { botToken: 'secret-1' } },
+      { nodeId: 'n2', vendor: 'slack', fields: { botToken: 'secret-2' } },
     ]);
     expect(normalized.map((p) => p.profileId)).toEqual(['p1', 'p2']);
     expect(normalized.map((p) => p.name)).toEqual(['Slack Auth', 'Slack Auth 2']);
+  });
+
+  it('deriveAuthNodeTargets collects multi-field connector auth metadata fields', () => {
+    const manifest: ComponentManifestDTO = {
+      componentId: 'adp.api_request',
+      vendor: 'adp',
+      name: 'adp_api_request',
+      displayName: 'ADP API Request',
+      description: '',
+      icon: '',
+      category: ComponentCategoryENUM.CONNECTOR,
+      kind: ComponentKindENUM.ACTION,
+      version: 1,
+      inputs: [
+        {
+          type: InputTypeENUM.SECRET,
+          name: 'client_id',
+          displayName: 'Client ID',
+          auth: { scope: 'connector', fieldKey: 'client_id' },
+        } as any,
+        {
+          type: InputTypeENUM.SECRET,
+          name: 'client_secret',
+          displayName: 'Client Secret',
+          auth: { scope: 'connector', fieldKey: 'client_secret' },
+        } as any,
+        {
+          type: InputTypeENUM.SECRET_FILE,
+          name: 'private_key_pem',
+          displayName: 'Private Key',
+          fileTypes: ['pem'],
+          auth: { scope: 'connector', fieldKey: 'private_key_pem' },
+        } as any,
+      ],
+      outputs: [],
+    };
+    const nodes: Node[] = [
+      {
+        id: 'n-adp',
+        type: 'component',
+        position: { x: 0, y: 0 },
+        data: {
+          componentId: 'adp.api_request',
+          client_id: 'sec-client',
+          client_secret: 'sec-secret',
+          private_key_pem: 'sec-key',
+        },
+      },
+    ];
+    const targets = deriveAuthNodeTargets(nodes, new Map([[manifest.componentId, manifest]]));
+    expect(targets).toHaveLength(1);
+    expect(targets[0]).toMatchObject({
+      nodeId: 'n-adp',
+      vendor: 'adp',
+      fields: {
+        client_id: 'sec-client',
+        client_secret: 'sec-secret',
+        private_key_pem: 'sec-key',
+      },
+    });
+  });
+
+  it('normalizeAuthProfiles seeds default profile fields from derived targets', () => {
+    const profiles = normalizeAuthProfiles([], [
+      {
+        nodeId: 'n-adp',
+        vendor: 'adp',
+        fields: {
+          client_id: 'sec-client',
+          client_secret: 'sec-secret',
+        },
+      },
+    ]);
+    expect(profiles).toHaveLength(1);
+    expect(profiles[0]?.fields).toEqual({
+      client_id: 'sec-client',
+      client_secret: 'sec-secret',
+    });
+  });
+
+  it('getConnectorAuthInputs includes auth metadata and legacy Authentication input', () => {
+    const manifest: ComponentManifestDTO = {
+      componentId: 'slack.post_message',
+      vendor: 'slack',
+      name: 'post_message',
+      displayName: 'Slack Post Message',
+      description: '',
+      icon: '',
+      category: ComponentCategoryENUM.CONNECTOR,
+      kind: ComponentKindENUM.ACTION,
+      version: 1,
+      inputs: [
+        {
+          type: InputTypeENUM.SECRET,
+          name: 'botToken',
+          displayName: 'Authentication',
+          required: true,
+        },
+        {
+          type: InputTypeENUM.SECRET,
+          name: 'workspaceToken',
+          displayName: 'Workspace Token',
+          required: true,
+          auth: { scope: 'connector', fieldKey: 'workspaceToken' },
+        } as any,
+      ],
+      outputs: [],
+    };
+
+    const authInputs = getConnectorAuthInputs(manifest);
+    expect(authInputs).toEqual([
+      { inputName: 'workspaceToken', fieldKey: 'workspaceToken', label: 'Workspace Token' },
+      { inputName: 'botToken', fieldKey: 'botToken', label: 'Authentication' },
+    ]);
+  });
+
+  it('getAssignedProfile falls back to field value match when vertexIds not yet seeded', () => {
+    const profiles: FlowConnectorAuthProfile[] = [
+      {
+        profileId: 'p1',
+        connectorVendor: 'adp',
+        name: 'Adp Auth',
+        fields: { client_id: 'sec-a' },
+        vertexIds: [],
+      },
+      {
+        profileId: 'p2',
+        connectorVendor: 'adp',
+        name: 'Adp Auth 2',
+        fields: { client_id: 'sec-b' },
+        vertexIds: [],
+      },
+    ];
+    const assigned = getAssignedProfile(profiles, 'adp', 'n1', { client_id: 'sec-b' });
+    expect(assigned?.profileId).toBe('p2');
   });
 });
