@@ -190,6 +190,16 @@
   "toast.copied": "Copied to clipboard",
   "toast.deleted": "Deleted",
 
+  "gradientPicker.label": "Gradient picker",
+  "gradientPicker.optionLabel": "Gradient {{n}}",
+
+  "iconPicker.change": "Change icon",
+  "iconPicker.dialogLabel": "Pick an icon",
+  "iconPicker.searchPlaceholder": "Search icons…",
+  "iconPicker.searchAriaLabel": "Search icons",
+  "iconPicker.iconsLabel": "Icons",
+  "iconPicker.noIconsFound": "No icons found",
+
   "costEstimate.estimating": "Estimating…",
   "costEstimate.missingSampleData": "Provide sample data for: {{vertices}}",
   "costEstimate.estimateError": "Could not compute estimate.",

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
@@ -79,6 +80,7 @@ function resolveFlowGraph(flow: { draftVersion?: unknown; publishedVersion?: unk
 }
 
 function FlowsCanvasInner({ flowId }: { flowId: string }) {
+  const { t } = useTranslation('canvas');
   const organizationId = useAuthStore(
     (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
   );
@@ -459,8 +461,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     [nodes, edges, rfInstance],
   );
 
-  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading flow…</div>;
-  if (error) return <div role="alert" className="p-4 text-sm text-red-600">Failed to load flow.</div>;
+  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
+  if (error) return <div role="alert" className="p-4 text-sm text-red-600">{t('canvas.failedToLoad')}</div>;
 
   return (
     <div className="h-full w-full flex">
@@ -505,7 +507,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center bg-background/20 pt-16"
             >
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 shadow">
-                Read-only — locked by {lockedByUserId ?? 'another user'}
+                {t('canvas.readOnly', { user: lockedByUserId ?? 'another user' })}
               </div>
             </div>
           )}
@@ -599,7 +601,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 data-testid="save-button"
                 className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
               >
-                {patch.isPending ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+                {patch.isPending ? t('run.toHere.saving') : dirty ? t('modal.save') : t('dataMapper.saved')}
               </button>
             )}
 
@@ -625,8 +627,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             {canCreatePlatformTemplate && flow && (
               <button
                 type="button"
-                title="Create template"
-                aria-label="Create template"
+                title={t('canvas.createTemplate')}
+                aria-label={t('canvas.createTemplate')}
                 data-testid="create-template-button"
                 onClick={() => setSaveTemplateOpen(true)}
                 className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
@@ -713,6 +715,7 @@ interface TestRunButtonProps {
 }
 
 function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
+  const { t } = useTranslation('canvas');
   const { runStatus } = useRunEventsContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -724,10 +727,10 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
   const disabled = !flow.isActive || !canTestRun || isInFlight || mutation.isPending;
 
   let title: string | undefined;
-  if (!flow.isActive) title = 'Flow is disabled — enable it to run.';
-  else if (!canTestRun) title = 'Test run requires execute + edit permissions.';
-  else if (isInFlight) title = 'A run is already in flight.';
-  else title = 'Run the current draft. Triggers keep using the published version.';
+  if (!flow.isActive) title = t('canvas.testRun.disabled.inactive');
+  else if (!canTestRun) title = t('canvas.testRun.disabled.noPermission');
+  else if (isInFlight) title = t('canvas.testRun.disabled.inFlight');
+  else title = t('canvas.testRun.tooltip');
 
   async function executeTestRun(): Promise<void> {
     const result = await mutation.mutateAsync({ inputs: {}, mode: 'test' });
@@ -752,19 +755,19 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
         onClick={() => void handleClick()}
         className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
       >
-        <Play size={12} /> Test run
+        <Play size={12} /> {t('canvas.testRun')}
       </button>
 
       {dialogOpen && (
         <dialog
           open
-          aria-label="Unsaved changes before test run"
+          aria-label={t('canvas.testRun.ariaLabel')}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
         >
           <div className="rounded-md border border-border bg-background p-4 shadow-lg max-w-sm w-full">
-            <h2 className="font-semibold">Unsaved changes</h2>
+            <h2 className="font-semibold">{t('canvas.testRun.unsavedTitle')}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Save and test-run the latest save, or test-run the last saved draft without saving?
+              {t('canvas.testRun.unsavedBody')}
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -772,14 +775,14 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
                 onClick={() => setDialogOpen(false)}
                 className="rounded-md border border-border px-3 py-1.5 text-sm"
               >
-                Cancel
+                {t('canvas.testRun.cancel')}
               </button>
               <button
                 type="button"
                 onClick={() => { setDialogOpen(false); void executeTestRun(); }}
                 className="rounded-md border border-border px-3 py-1.5 text-sm"
               >
-                Test last save
+                {t('canvas.testRun.testLastSave')}
               </button>
               <button
                 type="button"
@@ -790,7 +793,7 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
                 }}
                 className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground"
               >
-                Save &amp; test run
+                {t('canvas.testRun.saveAndRun')}
               </button>
             </div>
           </div>
@@ -829,8 +832,9 @@ function NodeEditorPanelContextWrapper(props: {
 }
 
 export function FlowsCanvasPage() {
+  const { t } = useTranslation('canvas');
   const { id } = useParams<{ id: string }>();
-  if (!id) return <div role="alert">Missing flow id</div>;
+  if (!id) return <div role="alert">{t('canvas.missingFlowId')}</div>;
   return (
     <WebhookSecretCacheProvider>
       <ReactFlowProvider>

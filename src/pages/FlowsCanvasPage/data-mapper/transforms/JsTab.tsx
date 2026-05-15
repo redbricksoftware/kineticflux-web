@@ -27,18 +27,18 @@ export function JsTab({ steps, onChange }: Props) {
   return (
     <div className="p-3 space-y-3">
       <div className="bg-amber-50 border border-amber-200 rounded p-2 text-[10px] text-amber-900">
-        <strong>Live preview unavailable in editor.</strong> JS transforms run server-side at execution time. Save the mapper and run the flow to verify behavior.
+        <strong>{t('dataMapper.transform.js.warning')}</strong>
       </div>
       <div className="text-[10px] text-zinc-500 space-y-1">
-        <div>Bindings:</div>
-        <div className="font-mono"><span className="text-blue-600">value</span> — current field value (output of previous step)</div>
-        <div className="font-mono"><span className="text-blue-600">$source</span> — entire current source record</div>
+        <div>{t('dataMapper.transform.js.bindingsLabel')}</div>
+        <div className="font-mono"><span className="text-blue-600">{t('dataMapper.transform.js.value')}</span> {t('dataMapper.transform.js.valueDesc')}</div>
+        <div className="font-mono"><span className="text-blue-600">{t('dataMapper.transform.js.source')}</span> {t('dataMapper.transform.js.sourceDesc')}</div>
       </div>
       {jsSteps.map((step, idx) => (
         <div key={idx} className="border border-zinc-200 rounded">
           <div className="flex items-center justify-between px-2 py-1 bg-zinc-50 text-[10px]">
-            <span className="text-zinc-500">JS step {idx + 1}</span>
-            <button onClick={() => removeStep(idx)} className="text-zinc-400 hover:text-red-500 text-[10px]">Remove</button>
+            <span className="text-zinc-500">{t('dataMapper.transform.js.step', { index: idx + 1 })}</span>
+            <button onClick={() => removeStep(idx)} className="text-zinc-400 hover:text-red-500 text-[10px]">{t('dataMapper.transform.js.remove')}</button>
           </div>
           <textarea
             value={step.source}
@@ -53,7 +53,7 @@ export function JsTab({ steps, onChange }: Props) {
       <button
         onClick={addStep}
         className="text-[11px] text-indigo-600 hover:text-indigo-800"
-      >＋ Add JS step</button>
+      >{t('dataMapper.transform.js.addStep')}</button>
     </div>
   );
 }

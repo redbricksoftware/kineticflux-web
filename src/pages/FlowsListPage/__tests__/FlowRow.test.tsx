@@ -96,21 +96,21 @@ describe('FlowRow', () => {
   it('shows "Disable" menu item when flow is active', () => {
     renderRow(activeRow);
 
-    const menuBtn = screen.getByRole('button', { name: 'menu' });
+    const menuBtn = screen.getByRole('button', { name: /open menu/i });
     fireEvent.click(menuBtn);
 
-    expect(screen.getByText('Disable')).toBeInTheDocument();
-    expect(screen.queryByText('Enable')).not.toBeInTheDocument();
+    expect(screen.getByText(/disable/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^enable$/i)).not.toBeInTheDocument();
   });
 
   it('shows "Enable" menu item when flow is inactive', () => {
     renderRow(inactiveRow);
 
-    const menuBtn = screen.getByRole('button', { name: 'menu' });
+    const menuBtn = screen.getByRole('button', { name: /open menu/i });
     fireEvent.click(menuBtn);
 
-    expect(screen.getByText('Enable')).toBeInTheDocument();
-    expect(screen.queryByText('Disable')).not.toBeInTheDocument();
+    expect(screen.getByText(/^enable$/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^disable$/i)).not.toBeInTheDocument();
   });
 
   // ── Test 4: Does not render menu when canEdit is false ────────────────────
@@ -118,7 +118,7 @@ describe('FlowRow', () => {
   it('does not render the ⋯ menu button when canEdit is false', () => {
     renderRow(activeRow, false);
 
-    expect(screen.queryByRole('button', { name: 'menu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /open menu/i })).not.toBeInTheDocument();
   });
 
   // ── Test 5: data-testid is set correctly ──────────────────────────────────

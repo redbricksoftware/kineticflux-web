@@ -150,19 +150,19 @@ describe('SaveAsTemplateModal', () => {
     expect(screen.getByText('CRM')).toBeInTheDocument();
     expect(screen.getByText('Finance')).toBeInTheDocument();
     // Icon picker button
-    expect(screen.getByRole('button', { name: 'Change icon' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /change icon/i })).toBeInTheDocument();
     // Gradient picker
-    expect(screen.getByRole('group', { name: 'Gradient picker' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /gradient picker/i })).toBeInTheDocument();
     // Footer buttons
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save as template' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /save.*template/i })).toBeInTheDocument();
   });
 
   // ── Test 2: Save button disabled when name is empty ────────────────────────
 
   it('disables Save button when name is empty', () => {
     renderModal();
-    const saveBtn = screen.getByRole('button', { name: 'Save as template' });
+    const saveBtn = screen.getByRole('button', { name: /save.*template/i });
     expect(saveBtn).toBeDisabled();
   });
 
@@ -170,7 +170,7 @@ describe('SaveAsTemplateModal', () => {
     renderModal();
     const nameInput = screen.getByLabelText('Name *');
     fireEvent.change(nameInput, { target: { value: 'My Template' } });
-    const saveBtn = screen.getByRole('button', { name: 'Save as template' });
+    const saveBtn = screen.getByRole('button', { name: /save.*template/i });
     expect(saveBtn).not.toBeDisabled();
   });
 
@@ -184,7 +184,7 @@ describe('SaveAsTemplateModal', () => {
 
     const nameInput = screen.getByLabelText('Name *');
     fireEvent.change(nameInput, { target: { value: 'My Template' } });
-    const saveBtn = screen.getByRole('button', { name: 'Save as template' });
+    const saveBtn = screen.getByRole('button', { name: /save.*template/i });
     expect(saveBtn).toBeDisabled();
   });
 
@@ -232,7 +232,7 @@ describe('SaveAsTemplateModal', () => {
 
     // Submit
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+      fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
     });
 
     expect(mockCreateMutate).toHaveBeenCalledTimes(1);
@@ -271,12 +271,12 @@ describe('SaveAsTemplateModal', () => {
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+      fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
     });
 
     // The dialog title
     await waitFor(() => {
-      expect(screen.getByText('Overwrite template?')).toBeInTheDocument();
+      expect(screen.getByText(/overwrite.*template/i)).toBeInTheDocument();
     });
     expect(screen.getByText('Existing Template')).toBeInTheDocument();
     expect(screen.getByText('Conflict description')).toBeInTheDocument();
@@ -305,7 +305,7 @@ describe('SaveAsTemplateModal', () => {
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+      fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
     });
 
     await waitFor(() => {

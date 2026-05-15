@@ -99,7 +99,8 @@ describe('RunButton', () => {
 
     const btn = screen.getByTestId('run-button');
     expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute('title', 'Flow is disabled — enable it to run.');
+    // canvas.testRun.disabled.inactive
+    expect(btn.getAttribute('title')).toMatch(/disabled|enable it to run/i);
   });
 
   it('is disabled when run is already in flight', () => {
@@ -117,7 +118,8 @@ describe('RunButton', () => {
 
     const btn = screen.getByTestId('run-button');
     expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute('title', 'A run is already in flight.');
+    // canvas.testRun.disabled.inFlight
+    expect(btn.getAttribute('title')).toMatch(/in flight/i);
   });
 
   it('is disabled when canExecute is false', () => {
@@ -134,7 +136,8 @@ describe('RunButton', () => {
 
     const btn = screen.getByTestId('run-button');
     expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute('title', 'You do not have permission to run flows.');
+    // canvas.testRun.disabled.noPermission
+    expect(btn.getAttribute('title')).toMatch(/permission|execute/i);
   });
 
   it('dirty=true opens confirm dialog with "unsaved changes" text', async () => {
@@ -155,7 +158,7 @@ describe('RunButton', () => {
     // The dialog element carries aria-label="Save before running"; accessible name
     // from aria-labelledby (the DialogTitle) takes priority in the DOM name
     // computation, so we query by the title text that aria-labelledby points to.
-    expect(screen.getByRole('dialog', { name: 'You have unsaved changes' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /unsaved changes/i })).toBeInTheDocument();
     expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
   });
 
@@ -180,10 +183,10 @@ describe('RunButton', () => {
     const btn = screen.getByTestId('run-button');
     await act(async () => { btn.click(); });
 
-    expect(screen.getByRole('dialog', { name: 'You have unsaved changes' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /unsaved changes/i })).toBeInTheDocument();
 
-    // Click Save & Run
-    const saveAndRunBtn = screen.getByRole('button', { name: /save & run/i });
+    // Click Save & Run (canvas.testRun.saveAndRun = "Save & test run")
+    const saveAndRunBtn = screen.getByRole('button', { name: /save.*run/i });
     await act(async () => { saveAndRunBtn.click(); });
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());

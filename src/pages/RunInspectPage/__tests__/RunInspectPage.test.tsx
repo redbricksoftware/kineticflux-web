@@ -151,8 +151,8 @@ describe('RunInspectPage', () => {
     // Canvas renders
     await waitFor(() => screen.getByTestId('react-flow'));
 
-    // Status badge renders (Completed for SUCCEEDED)
-    expect(screen.getByText('Completed')).toBeTruthy();
+    // Status badge renders (Completed for SUCCEEDED) — may appear multiple times in header + meta
+    expect(screen.getAllByText('Completed').length).toBeGreaterThan(0);
 
     // Re-run button is disabled
     const rerunBtn = screen.getByRole('button', { name: /re-run/i });

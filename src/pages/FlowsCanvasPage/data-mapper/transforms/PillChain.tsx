@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/transform-step.dto';
 
 interface Props {
@@ -8,13 +9,14 @@ interface Props {
 }
 
 export function PillChain({ steps, onClick, onAddClick }: Props) {
+  const { t } = useTranslation('canvas');
   if (steps.length === 0) {
     return (
       <button
         type="button"
         onClick={onAddClick}
         className="w-5 h-5 rounded-full bg-white border border-zinc-300 grid place-items-center text-zinc-500 hover:border-indigo-500 hover:text-indigo-600 shadow-sm"
-        aria-label="Add transform"
+        aria-label={t('dataMapper.transform.addTransform')}
         data-testid="pillchain-empty"
       >
         <Plus size={11} />
@@ -40,7 +42,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
         type="button"
         onClick={onAddClick}
         className="text-indigo-600 hover:text-indigo-800 px-1"
-        aria-label="Add another transform step"
+        aria-label={t('dataMapper.transform.addAnotherTransform')}
       >＋</button>
     </div>
   );

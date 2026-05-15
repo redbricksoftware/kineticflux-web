@@ -16,7 +16,7 @@ describe('RecoveryShareConfigForm', () => {
   it('grows holderHints when totalShares increases', async () => {
     const onChange = vi.fn();
     render(<RecoveryShareConfigForm value={{ threshold: 3, totalShares: 5, holderHints: ['','','','',''] }} onChange={onChange} />);
-    const total = screen.getByLabelText(/totalShares/i); // matches key 'wizard.init.step3.totalShares'
+    const total = screen.getByLabelText(/total shares/i);
     await userEvent.clear(total);
     await userEvent.type(total, '7');
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({

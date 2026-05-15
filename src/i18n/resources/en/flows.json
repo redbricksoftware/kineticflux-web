@@ -30,6 +30,9 @@
   "row.menu.delete": "Delete",
   "row.menu.saveAsTemplate": "Save as template",
   "row.menu.viewRuns": "View runs",
+  "row.menu.editInfo": "Edit info",
+  "row.menu.disable": "Disable",
+  "row.menu.enable": "Enable",
 
   "create.title": "Create a new flow",
   "create.nameLabel": "Flow name",

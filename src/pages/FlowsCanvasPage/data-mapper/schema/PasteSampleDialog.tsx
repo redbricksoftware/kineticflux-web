@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
 import { inferSchemaFromSample } from './inferSchemaFromSample';
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
+  const { t } = useTranslation('canvas');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -39,9 +41,9 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
         <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-md w-[640px] max-w-[90vw] p-4 shadow-xl z-50">
-          <Dialog.Title className="text-sm font-semibold mb-2">Paste sample JSON</Dialog.Title>
+          <Dialog.Title className="text-sm font-semibold mb-2">{t('dataMapper.pasteSample.title')}</Dialog.Title>
           <Dialog.Description className="text-xs text-zinc-600 mb-3">
-            Paste an example payload. The schema will be inferred from it. Arrays of objects are detected automatically — each record becomes one preview row in the mapper.
+            {t('dataMapper.pasteSample.description')}
           </Dialog.Description>
           <textarea
             value={text}
@@ -55,7 +57,7 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
           />
           {error && <div className="mt-2 text-xs text-red-600">{error}</div>}
           <div className="mt-3 flex justify-end gap-2">
-            <Dialog.Close className="px-3 py-1.5 text-xs rounded border border-zinc-300">Cancel</Dialog.Close>
+            <Dialog.Close className="px-3 py-1.5 text-xs rounded border border-zinc-300">{t('dataMapper.pasteSample.cancel')}</Dialog.Close>
             <button
               type="button"
               onClick={handleAccept}
@@ -63,7 +65,7 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
               className="px-3 py-1.5 text-xs rounded bg-indigo-600 text-white disabled:opacity-50"
               data-testid="paste-sample-accept"
             >
-              Use as source
+              {t('dataMapper.pasteSample.useAsSource')}
             </button>
           </div>
         </Dialog.Content>

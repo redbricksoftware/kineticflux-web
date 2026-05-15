@@ -43,9 +43,9 @@ describe('VaultLockBanner', () => {
       organizationId: 'org-A', name: 'Acme Inc', slug: 'acme', isActive: true, memberCount: 1, createdAt: '2026-01-01',
     })));
     renderBanner();
-    // i18n returns keys in tests; Trans with singleOrg key renders as the key text.
-    expect(await screen.findByText(/globalBanner\.singleOrg/i)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /globalBanner\.cta|verify token/i })).toBeInTheDocument();
+    // Trans renders real English; assert the org name appears and the CTA button.
+    expect(await screen.findByText('Acme Inc')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /verify token/i })).toBeInTheDocument();
   });
 
   it('renders multi-org count + dropdown for 2+ locked orgs and opens modal on pick', async () => {
@@ -64,11 +64,11 @@ describe('VaultLockBanner', () => {
     })));
     renderBanner();
 
-    // multi-org copy keyed
-    expect(await screen.findByText(/globalBanner\.multiOrg|2 organizations/i)).toBeInTheDocument();
+    // multi-org: Trans renders real English with count
+    expect(await screen.findByText(/2 organizations/i)).toBeInTheDocument();
 
     // open the dropdown
-    const cta = screen.getByRole('button', { name: /globalBanner\.cta|verify token/i });
+    const cta = screen.getByRole('button', { name: /verify token/i });
     await userEvent.click(cta);
 
     // dropdown lists each locked org by name; pick org-A
