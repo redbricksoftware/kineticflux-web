@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Upload, AlertTriangle, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -50,6 +51,7 @@ export function PublishButton({
   canPublish,
   onPublished,
 }: Props) {
+  const { t } = useTranslation('canvas');
   const publish = usePublishFlow(orgId, flowId);
   const { push } = useAlertStore();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -67,31 +69,31 @@ export function PublishButton({
 
   if (publish.isPending) {
     icon = <Upload size={12} />;
-    label = 'Publishing…';
+    label = t('publish.pendingLabel');
     className = 'bg-emerald-600 text-white';
   } else if (state === 'unsaved') {
     icon = <AlertTriangle size={12} />;
-    label = 'Save first';
-    title = 'Save your changes before publishing.';
+    label = t('publish.saving');
+    title = t('publish.savingTooltip');
     className = 'bg-muted text-muted-foreground';
   } else if (state === 'unpublished') {
     icon = <Upload size={12} />;
-    label = 'Publish draft';
+    label = t('publish.draftLabel');
     className = 'bg-emerald-600 text-white hover:bg-emerald-700';
   } else {
     icon = <Check size={12} />;
-    label = 'Published';
-    title = 'Everything is published — no pending draft changes.';
+    label = t('publish.publishedLabel');
+    title = t('publish.publishedTooltip');
     className = 'bg-muted text-muted-foreground';
   }
 
   async function handlePublish(): Promise<void> {
     try {
       await publish.mutateAsync();
-      push({ variant: 'success', title: 'Flow published' });
+      push({ variant: 'success', title: t('publish.success') });
       onPublished?.();
     } catch {
-      push({ variant: 'error', title: 'Publish failed. Please try again.' });
+      push({ variant: 'error', title: t('publish.failed') });
     } finally {
       setConfirmOpen(false);
     }
@@ -115,19 +117,19 @@ export function PublishButton({
 
       {confirmOpen && (
         <Dialog open onOpenChange={(open) => { if (!open) setConfirmOpen(false); }}>
-          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label="Confirm publish">
+          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('publish.ariaLabel')}>
             <DialogHeader>
-              <DialogTitle>Publish this draft?</DialogTitle>
+              <DialogTitle>{t('publish.confirmTitle')}</DialogTitle>
               <DialogDescription>
-                This will make the current draft the version that triggers and runs use. Any active triggers will immediately use this version.
+                {t('publish.confirmBody')}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col gap-2 sm:flex-row">
               <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-                Cancel
+                {t('publish.confirmCancel')}
               </Button>
               <Button onClick={() => void handlePublish()} disabled={publish.isPending}>
-                {publish.isPending ? 'Publishing…' : 'Publish'}
+                {publish.isPending ? t('publish.pendingLabel') : t('publish.confirmSubmit')}
               </Button>
             </DialogFooter>
           </DialogContent>

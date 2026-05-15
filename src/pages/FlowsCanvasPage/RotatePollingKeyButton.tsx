@@ -12,6 +12,7 @@
  * with a tooltip pointing the user at Save.
  */
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useRotatePollingSecret } from '@/api/triggers';
 import { useFlow } from '@/api/flows/useFlow';
@@ -33,12 +34,13 @@ function isVertexInSavedGraph(flow: unknown, vertexId: string): boolean {
 }
 
 export function RotatePollingKeyButton({ orgId, flowId, vertexId }: Props) {
+  const { t } = useTranslation('canvas');
   const rotate = useRotatePollingSecret(orgId, flowId);
   const [open, setOpen] = useState(false);
   const { data: flow } = useFlow(orgId, flowId);
   const vertexSaved = isVertexInSavedGraph(flow, vertexId);
   const disabled = rotate.isPending || !vertexSaved;
-  const title = !vertexSaved ? 'Save the flow before rotating the polling key' : undefined;
+  const title = !vertexSaved ? t('rotate.pollingKey.saveFirstTooltip') : undefined;
 
   return (
     <>
@@ -49,14 +51,14 @@ export function RotatePollingKeyButton({ orgId, flowId, vertexId }: Props) {
         title={title}
         className="text-xs px-2 py-1 border border-border rounded hover:bg-muted disabled:opacity-50"
       >
-        {rotate.isPending ? 'Rotating…' : 'Rotate polling key'}
+        {rotate.isPending ? t('rotate.pending') : t('rotate.pollingKey.label')}
       </button>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="Rotate Polling Key?"
-        description="The old key stops working immediately. Any system already configured with the current polling key will need to be updated."
-        confirmLabel="Rotate polling key"
+        title={t('rotate.pollingKey.confirmTitle')}
+        description={t('rotate.pollingKey.confirmBody')}
+        confirmLabel={t('rotate.confirmLabel')}
         confirmVariant="destructive"
         isPending={rotate.isPending}
         onConfirm={async () => {

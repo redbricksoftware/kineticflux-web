@@ -1,4 +1,5 @@
 import type { ReactNode, Key } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export interface DataTableColumn<T> {
@@ -31,6 +32,7 @@ export function DataTable<T>({
   emptyState,
   isLoading,
 }: DataTableProps<T>) {
+  const { t } = useTranslation('common');
   return (
     <div className="overflow-hidden rounded-md border border-border">
       <table className="w-full text-sm">
@@ -51,7 +53,7 @@ export function DataTable<T>({
                 colSpan={columns.length + (selectable ? 1 : 0)}
                 className="px-3 py-10 text-center text-sm text-muted-fg"
               >
-                {isLoading ? 'Loading…' : emptyState ?? 'No results.'}
+                {isLoading ? t('status.loading') : emptyState ?? t('table.noResults')}
               </td>
             </tr>
           ) : (
@@ -74,7 +76,7 @@ export function DataTable<T>({
                         type="checkbox"
                         checked={checked}
                         onChange={() => onToggleRow?.(row)}
-                        aria-label="Select row"
+                        aria-label={t('table.selectRow')}
                       />
                     </td>
                   )}

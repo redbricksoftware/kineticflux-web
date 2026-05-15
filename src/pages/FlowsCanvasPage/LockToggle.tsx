@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, LockOpen, LockKeyhole } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -40,6 +41,7 @@ export function LockToggle({
   canForceUnlock,
   canEdit,
 }: Props) {
+  const { t } = useTranslation('canvas');
   const lock = useLockFlow(orgId, flowId);
   const unlock = useUnlockFlow(orgId, flowId);
   const { push } = useAlertStore();
@@ -59,17 +61,17 @@ export function LockToggle({
       if (!canEdit) return;
       try {
         await lock.mutateAsync();
-        push({ variant: 'success', title: 'Flow locked for editing.' });
+        push({ variant: 'success', title: t('lock.success') });
       } catch {
-        push({ variant: 'error', title: 'Failed to lock the flow.' });
+        push({ variant: 'error', title: t('lock.failedLock') });
       }
     } else if (isLockedByMe) {
       // Locked by me → unlock
       try {
         await unlock.mutateAsync({});
-        push({ variant: 'info', title: 'Flow unlocked.' });
+        push({ variant: 'info', title: t('lock.unlocked') });
       } catch {
-        push({ variant: 'error', title: 'Failed to unlock the flow.' });
+        push({ variant: 'error', title: t('lock.failedUnlock') });
       }
     } else if (isLockedByOther && canForceUnlock) {
       // Locked by other → offer force-unlock if admin
@@ -80,13 +82,13 @@ export function LockToggle({
   async function handleForceUnlock(): Promise<void> {
     try {
       await unlock.mutateAsync({ force: true });
-      push({ variant: 'info', title: 'Flow force-unlocked.' });
+      push({ variant: 'info', title: t('lock.forceSuccess') });
     } catch (err: unknown) {
       const axErr = err as { response?: { data?: { code?: string } } };
       if (axErr?.response?.data?.code === 'FORCE_UNLOCK_REQUIRES_ADMIN') {
-        push({ variant: 'error', title: 'Force unlock requires admin or owner role.' });
+        push({ variant: 'error', title: t('lock.forceFailedAdmin') });
       } else {
-        push({ variant: 'error', title: 'Failed to force-unlock the flow.' });
+        push({ variant: 'error', title: t('lock.forceFailed') });
       }
     } finally {
       setForceConfirmOpen(false);
@@ -96,15 +98,20 @@ export function LockToggle({
   // Compute tooltip
   let title: string;
   if (!isLocked) {
-    title = canEdit ? 'Lock this flow for editing.' : 'Lock (no edit permission)';
+    title = canEdit ? t('lock.lock') : t('lock.noEditPermission');
   } else if (isLockedByMe) {
-    title = 'You have this flow locked. Click to unlock.';
+    title = t('lock.lockedByMe');
   } else {
     const who = lockedByUserId ?? 'someone';
-    const when = lockedAtStr ? ` at ${lockedAtStr}` : '';
-    title = canForceUnlock
-      ? `Locked by ${who}${when}. Click to force-unlock (admin).`
-      : `Locked by ${who}${when}. Ask them to unlock.`;
+    if (lockedAtStr) {
+      title = canForceUnlock
+        ? t('lock.lockedByOtherForceUnlock', { who, when: lockedAtStr })
+        : t('lock.lockedByOther', { who, when: lockedAtStr });
+    } else {
+      title = canForceUnlock
+        ? t('lock.lockedByOtherForceUnlockNoWhen', { who })
+        : t('lock.lockedByOtherNoWhen', { who });
+    }
   }
 
   // Icon selection
@@ -134,25 +141,26 @@ export function LockToggle({
 
       {forceConfirmOpen && (
         <Dialog open onOpenChange={(open) => { if (!open) setForceConfirmOpen(false); }}>
-          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label="Force unlock flow">
+          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('lock.ariaLabel')}>
             <DialogHeader>
-              <DialogTitle>Force unlock this flow?</DialogTitle>
+              <DialogTitle>{t('lock.forceUnlockTitle')}</DialogTitle>
               <DialogDescription>
-                {lockedByUserId ?? 'Someone'} is currently editing this flow
-                {lockedAtStr ? ` (locked at ${lockedAtStr})` : ''}. Force-unlocking
-                may cause them to lose unsaved changes if they save after this.
+                {t('lock.forceUnlockBody', {
+                  who: lockedByUserId ?? 'Someone',
+                  when: lockedAtStr ? t('lock.forceUnlockLockedAt', { when: lockedAtStr }) : '',
+                })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col gap-2 sm:flex-row">
               <Button variant="outline" onClick={() => setForceConfirmOpen(false)}>
-                Cancel
+                {t('lock.forceUnlockCancel')}
               </Button>
               <Button
                 variant="destructive"
                 onClick={() => void handleForceUnlock()}
                 disabled={unlock.isPending}
               >
-                Force unlock
+                {t('lock.forceUnlockSubmit')}
               </Button>
             </DialogFooter>
           </DialogContent>

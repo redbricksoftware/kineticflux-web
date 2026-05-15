@@ -1,14 +1,9 @@
 import { Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-
-const COPY: Record<string, string> = {
-  disabled: 'Assist is disabled for your organization. Contact your admin to enable it.',
-  platform_not_configured: "Assist hasn't been configured by a platform admin yet.",
-  org_not_configured: 'Assist is enabled but no API key is set. Contact your admin.',
-};
 
 /**
  * Toggle button for the Assist side panel. Lives inside the existing canvas
@@ -21,6 +16,7 @@ const COPY: Record<string, string> = {
  * and a toast on click.
  */
 export function AssistToggleButton() {
+  const { t } = useTranslation('canvas');
   const layoutMode = useAssistantStore((s) => s.layoutMode);
   const open = useAssistantStore((s) => s.open);
   const close = useAssistantStore((s) => s.close);
@@ -29,20 +25,26 @@ export function AssistToggleButton() {
   const { available, reason } = useAssistAvailability(orgId ?? undefined);
   const isOpen = layoutMode !== 'closed';
 
+  const COPY: Record<string, string> = {
+    disabled: t('assist.disabled'),
+    platform_not_configured: t('assist.platformNotConfigured'),
+    org_not_configured: t('assist.orgNotConfigured'),
+  };
+
   const tooltipText = available
-    ? 'Toggle Assist'
-    : (reason ? COPY[reason] : 'Assist unavailable');
+    ? t('assist.toggle')
+    : (reason ? (COPY[reason] ?? t('assist.unavailable')) : t('assist.unavailable'));
 
   return (
     <button
       type="button"
       aria-pressed={isOpen}
-      aria-label="Toggle Assist"
+      aria-label={t('assist.toggle')}
       title={tooltipText}
       data-testid="assist-toggle-button"
       onClick={() => {
         if (!available) {
-          push({ variant: 'info', title: (reason && COPY[reason]) || 'Assist is unavailable.' });
+          push({ variant: 'info', title: (reason && COPY[reason]) || t('assist.unavailable') });
           return;
         }
         if (isOpen) close(); else open('panel');

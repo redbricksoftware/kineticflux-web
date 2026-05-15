@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as LucideIcons from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-// Curated set of ~50 icons suitable for flow templates.
 const COMMON_ICONS: string[] = [
   'FileText', 'Briefcase', 'Database', 'Cloud', 'Bot', 'Mail',
   'MessageSquare', 'Slack', 'Github', 'Workflow', 'Zap', 'Globe',
@@ -26,13 +26,12 @@ interface Props {
 
 function resolveIcon(name: string): LucideIcons.LucideIcon | null {
   const icon = (LucideIcons as Record<string, unknown>)[name];
-  // Lucide icons are React.forwardRef exotics: typeof === 'object', not 'function'.
-  // Accept any non-nullish value that's a function or an object with $$typeof.
   if (!icon) return null;
   return icon as LucideIcons.LucideIcon;
 }
 
 export default function IconPickerField({ value, onChange }: Props) {
+  const { t } = useTranslation('common');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -44,7 +43,6 @@ export default function IconPickerField({ value, onChange }: Props) {
     name.toLowerCase().includes(query.toLowerCase()),
   );
 
-  // Close on outside click.
   useEffect(() => {
     if (!open) return;
     function handlePointerDown(e: PointerEvent) {
@@ -56,7 +54,6 @@ export default function IconPickerField({ value, onChange }: Props) {
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [open]);
 
-  // Close on Escape.
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -85,35 +82,35 @@ export default function IconPickerField({ value, onChange }: Props) {
           }}
           aria-expanded={open}
           aria-haspopup="true"
-          aria-label="Change icon"
+          aria-label={t('iconPicker.change')}
         >
-          Change
+          {t('iconPicker.change')}
         </Button>
       </div>
 
       {open && (
         <div
           role="dialog"
-          aria-label="Icon picker"
+          aria-label={t('iconPicker.dialogLabel')}
           className={cn(
             'absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-border bg-bg p-3 shadow-lg',
           )}
         >
           <Input
-            placeholder="Search icons…"
+            placeholder={t('iconPicker.searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="mb-2 h-8 text-xs"
             autoFocus
-            aria-label="Search icons"
+            aria-label={t('iconPicker.searchAriaLabel')}
           />
           <div
             className="grid max-h-48 grid-cols-6 gap-1 overflow-y-auto"
             role="listbox"
-            aria-label="Icons"
+            aria-label={t('iconPicker.iconsLabel')}
           >
             {filtered.length === 0 && (
-              <p className="col-span-6 py-2 text-center text-xs text-muted-fg">No icons found</p>
+              <p className="col-span-6 py-2 text-center text-xs text-muted-fg">{t('iconPicker.noIconsFound')}</p>
             )}
             {filtered.map((name) => {
               const Icon = resolveIcon(name);

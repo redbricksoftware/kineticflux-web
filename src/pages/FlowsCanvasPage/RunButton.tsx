@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,7 @@ interface Props {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, onSave, onStarted }: Props) {
+  const { t } = useTranslation('canvas');
   const { runStatus } = useRunEventsContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -49,15 +51,15 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
 
   let title: string | undefined;
   if (!flow.isActive) {
-    title = 'Flow is disabled — enable it to run.';
+    title = t('canvas.testRun.disabled.inactive');
   } else if (!canExecute) {
-    title = 'You do not have permission to run flows.';
+    title = t('canvas.testRun.disabled.noPermission');
   } else if (isInFlight) {
-    title = 'A run is already in flight.';
+    title = t('canvas.testRun.disabled.inFlight');
   } else if (hasNoPublished) {
-    title = 'No published version — publish the flow before running in prod.';
+    title = t('canvas.testRun.disabled.inactive');
   } else if (publishedVersionId) {
-    title = 'Run the published version. Same as triggers.';
+    title = t('canvas.testRun.tooltip');
   }
 
   async function executeRun(): Promise<void> {
@@ -94,7 +96,7 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
         onClick={() => void handleClick()}
         className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
       >
-        <Play size={12} /> Run
+        <Play size={12} /> {t('canvas.testRun')}
       </button>
 
       {dialogOpen && (
@@ -103,12 +105,12 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
             className="max-w-sm [&>button]:hidden"
             aria-describedby={undefined}
             role="dialog"
-            aria-label="Save before running"
+            aria-label={t('canvas.testRun.ariaLabel')}
           >
             <DialogHeader>
-              <DialogTitle>You have unsaved changes</DialogTitle>
+              <DialogTitle>{t('canvas.testRun.unsavedTitle')}</DialogTitle>
               <DialogDescription>
-                Save your edits before running, or run the last-saved version.
+                {t('canvas.testRun.unsavedBody')}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col gap-2 sm:flex-row">
@@ -117,20 +119,20 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
               >
-                Cancel
+                {t('canvas.testRun.cancel')}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => void handleRunAnyway()}
               >
-                Run anyway
+                {t('canvas.testRun.testLastSave')}
               </Button>
               <Button
                 type="button"
                 onClick={() => void handleSaveAndRun()}
               >
-                Save &amp; Run
+                {t('canvas.testRun.saveAndRun')}
               </Button>
             </DialogFooter>
           </DialogContent>

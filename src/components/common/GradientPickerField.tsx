@@ -1,19 +1,21 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { GRADIENTS } from '@/modals/TemplatesCatalogModal/gradients';
 
 interface Props {
-  value: string; // index as string, e.g. "0"
+  value: string;
   onChange: (idx: string) => void;
 }
 
 export default function GradientPickerField({ value, onChange }: Props) {
+  const { t } = useTranslation('common');
   return (
-    <div className="grid grid-cols-4 gap-2" role="group" aria-label="Gradient picker">
+    <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('gradientPicker.label')}>
       {GRADIENTS.map((cls, i) => (
         <button
           key={i}
           type="button"
-          aria-label={`Gradient ${i + 1}`}
+          aria-label={t('gradientPicker.optionLabel', { n: i + 1 })}
           aria-pressed={value === String(i)}
           className={cn(
             'h-10 w-full rounded-md transition-shadow',
