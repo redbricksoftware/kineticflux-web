@@ -8,6 +8,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useManifest, useManifests } from '../Palette/useComponentManifests';
 import { useAuthStore } from '@/auth/authStore';
+import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useFlowTriggers } from '@/api/triggers';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
@@ -70,6 +71,15 @@ function useNodePlaceholders(nodeId: string, orgId: string) {
     }),
     [flowId, triggerId],
   );
+}
+
+function useIsOutdated(vertexId: string): boolean {
+  const { id: flowId = '' } = useParams<{ id: string }>();
+  const orgId = useAuthStore(
+    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
+  );
+  const { data } = useFlowComponentDrift(orgId, flowId, Boolean(orgId && flowId));
+  return data?.drift.some((d) => d.vertexId === vertexId) ?? false;
 }
 
 export function ComponentNode({
@@ -202,6 +212,8 @@ export function ComponentNode({
     [id, setNodes],
   );
 
+  const isOutdated = useIsOutdated(id);
+
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
   const advancedCount = manifest.inputs.filter(
@@ -225,12 +237,20 @@ export function ComponentNode({
       <div
         data-status={status}
         className={[
-          'rounded-md border-2 bg-card-bg shadow-sm overflow-hidden w-72',
+          'relative rounded-md border-2 bg-card-bg shadow-sm overflow-hidden w-72',
           STATUS_BORDER[status],
           status === 'building' ? 'kf-running-pulse' : '',
           selected ? 'ring-2 ring-indigo-200 dark:ring-indigo-800' : '',
         ].join(' ')}
       >
+        {isOutdated && (
+          <span
+            role="img"
+            aria-label={t('updateComponents.badgeAriaLabel')}
+            title={t('updateComponents.badgeTitle')}
+            className="absolute -top-1.5 -right-1.5 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-white dark:ring-zinc-900 z-10"
+          />
+        )}
         {/* h-10 = 40px — MUST stay in sync with HEADER_HEIGHT_PX constant above */}
         <header className="h-10 flex items-center gap-2 px-2.5 py-2 bg-linear-to-r from-blue-50 to-card-bg dark:from-[#1E2A3A] dark:to-card-bg border-b border-border">
           <span className="w-5 h-5 bg-card-bg rounded flex items-center justify-center text-muted-fg">

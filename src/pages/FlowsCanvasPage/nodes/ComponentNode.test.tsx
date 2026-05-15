@@ -79,6 +79,18 @@ vi.mock('@/auth/authStore', () => ({
     sel({ userPermissions: [{ organizationId: 'org-1' }] }),
 }));
 
+// useFlowComponentDrift is called by useIsOutdated inside ComponentNode.
+// vi.hoisted ensures the fn reference is available when vi.mock factory runs.
+const { mockUseFlowComponentDrift } = vi.hoisted(() => ({
+  mockUseFlowComponentDrift: vi.fn(() => ({
+    data: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+    isSuccess: true,
+  })),
+}));
+vi.mock('@/api/flows/useFlowComponentDrift', () => ({
+  useFlowComponentDrift: mockUseFlowComponentDrift,
+}));
+
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient();
   return (
@@ -255,5 +267,49 @@ describe('ComponentNode — connected badge via incomingByInput', () => {
     // Clean up mock state for subsequent tests
     mockEdges.mockReturnValue([]);
     mockNodes.mockReturnValue([]);
+  });
+});
+
+describe('ComponentNode — outdated badge', () => {
+  it('shows the outdated badge when drift hook reports this vertex', () => {
+    mockUseFlowComponentDrift.mockReturnValue({
+      data: {
+        flowVersionId: 'fv',
+        computedAt: 'now',
+        drift: [
+          {
+            vertexId: 'n1',
+            componentId: 'adp.adp_api_request',
+            stampedVersion: 1,
+            liveVersion: 2,
+            hasBreaking: false,
+            entries: [],
+          },
+        ],
+      },
+      isSuccess: true,
+    });
+    render(
+      <ComponentNode {...baseProps} id="n1" data={{ componentId: 'adp.adp_api_request', componentVersion: 1 }} />,
+      { wrapper },
+    );
+    expect(screen.getByRole('img', { name: /component update available/i })).toBeInTheDocument();
+    // Reset for subsequent tests
+    mockUseFlowComponentDrift.mockReturnValue({
+      data: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+      isSuccess: true,
+    });
+  });
+
+  it('does not show the outdated badge when this vertex is not in drift', () => {
+    mockUseFlowComponentDrift.mockReturnValue({
+      data: { flowVersionId: 'fv', computedAt: 'now', drift: [] },
+      isSuccess: true,
+    });
+    render(
+      <ComponentNode {...baseProps} id="n1" data={{ componentId: 'adp.adp_api_request', componentVersion: 1 }} />,
+      { wrapper },
+    );
+    expect(screen.queryByRole('img', { name: /component update available/i })).not.toBeInTheDocument();
   });
 });
