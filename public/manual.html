@@ -934,6 +934,13 @@
   </div>
 
   <div class="nav-section">
+    <div class="nav-chapter">Pro-Service Quotes</div>
+    <a href="#pro-service-quotes" class="nav-link">Overview</a>
+    <a href="#pro-service-quotes-request" class="nav-link nav-sub">Requesting a quote</a>
+    <a href="#pro-service-quotes-admin" class="nav-link nav-sub">Admin view</a>
+  </div>
+
+  <div class="nav-section">
     <div class="nav-chapter">Template Library</div>
     <a href="#template-library" class="nav-link">Overview</a>
   </div>
@@ -17578,6 +17585,47 @@ curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
       Reopening the fullscreen Assistant returns the pane to all-pending borders. Run events are
       not yet persisted for cross-session replay; a future spec will add this.
     </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- PRO-SERVICE QUOTES -->
+  <section id="pro-service-quotes">
+    <h2>Pro-Service Quotes</h2>
+    <p class="chapter-intro">
+      Pro-Service Quotes let you request hands-on help from the KineticFlux platform team to
+      design, build, or troubleshoot a flow. When you submit a request, the platform team is
+      notified and follows up directly.
+    </p>
+
+    <h3 id="pro-service-quotes-request">Requesting a quote</h3>
+    <p>There are two ways to initiate a pro-service request:</p>
+    <ol>
+      <li>
+        <strong>From the flow canvas toolbar:</strong> open a flow and click
+        <em>Request pro services</em>. A preview panel shows an auto-drafted estimate and
+        narrative based on your flow's components. Review it, edit the description if needed,
+        and click <em>Submit request</em>.
+      </li>
+      <li>
+        <strong>Via the AI Assistant:</strong> the Assistant will suggest a pro-service quote
+        card when it detects you are stuck or have hit the same error multiple times. Clicking
+        the suggestion card opens the same submit flow described above.
+      </li>
+    </ol>
+    <p>
+      After submission the request appears under <strong>Quotes</strong> in your organization's
+      sidebar (<code>/organizations/:orgId/quotes</code>). You can track status and view the
+      drafted narrative there.
+    </p>
+
+    <h3 id="pro-service-quotes-admin">Admin view</h3>
+    <p>
+      Platform administrators can see all pending and historical requests across every
+      organization at <code>/admin/quotes</code>. From there they can accept, decline, or mark
+      a request as completed. Status changes trigger an optional webhook notification to the
+      configured endpoint in <em>Admin &rsaquo; Pro-Service Settings</em>.
+    </p>
   </section>
 
   <hr class="section-divider">
