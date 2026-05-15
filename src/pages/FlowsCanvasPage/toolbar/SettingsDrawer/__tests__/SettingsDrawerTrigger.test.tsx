@@ -1,25 +1,36 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SettingsDrawerTrigger } from '../SettingsDrawerTrigger';
+
+vi.mock('@/api/flows/useUpdateFlowInfo', () => ({
+  useUpdateFlowInfo: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({}),
+    isPending: false,
+  }),
+}));
 
 describe('SettingsDrawerTrigger', () => {
   function renderTrigger() {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
-      <SettingsDrawerTrigger
-        flowId="flow-1"
-        organizationId="org-1"
-        canEdit
-        canPublish
-        canSaveTemplate
-        hasCostBearing
-        flow={{ name: 'My flow', description: null, icon: null, gradient: null }}
-        flowFailureContact={null}
-        draftVersionId={null}
-        publishedVersionId={null}
-        flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
-        flowGraphForTemplate={{ nodes: [], edges: [] }}
-      />,
+      <QueryClientProvider client={qc}>
+        <SettingsDrawerTrigger
+          flowId="flow-1"
+          organizationId="org-1"
+          canEdit
+          canPublish
+          canSaveTemplate
+          hasCostBearing
+          flow={{ name: 'My flow', description: null, icon: null, gradient: null }}
+          flowFailureContact={null}
+          draftVersionId={null}
+          publishedVersionId={null}
+          flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
+          flowGraphForTemplate={{ nodes: [], edges: [] }}
+        />
+      </QueryClientProvider>,
     );
   }
 
