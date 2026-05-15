@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -336,35 +329,3 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
   );
 }
 
-// ── Backward-compat modal wrapper ─────────────────────────────────────────────
-// Used by FlowsCanvasPage until Task 7 strips the canvas mount.
-
-export interface SaveAsTemplateModalProps {
-  open: boolean;
-  onClose: () => void;
-  flow: SaveAsTemplateFormProps['flow'];
-}
-
-export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModalProps) {
-  if (!open) return null;
-  return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Save as template</DialogTitle>
-          <DialogDescription className="sr-only">
-            Save the current flow as a reusable template. Credentials are stripped by default.
-          </DialogDescription>
-        </DialogHeader>
-        <SaveAsTemplateForm
-          key="open"
-          flow={flow}
-          onCancel={onClose}
-          onSaved={onClose}
-        />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export default SaveAsTemplateModal;

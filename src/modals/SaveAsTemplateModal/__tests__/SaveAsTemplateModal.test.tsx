@@ -89,7 +89,7 @@ vi.mock('@/api/categories/useListCategories', () => ({
 
 // ── Component under test ──────────────────────────────────────────────────────
 
-import { SaveAsTemplateModal } from '../index';
+import { SaveAsTemplateForm } from '../index';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -98,16 +98,19 @@ function makeQC() {
 }
 
 function renderModal(
-  props: Partial<Parameters<typeof SaveAsTemplateModal>[0]> & {
+  props: {
     permissions?: UserPermissionEntry[];
+    onCancel?: () => void;
+    onSaved?: () => void;
+    flow?: Parameters<typeof SaveAsTemplateForm>[0]['flow'];
   } = {},
 ) {
   const {
     permissions = [
       { organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] },
     ],
-    open = true,
-    onClose = vi.fn(),
+    onCancel = vi.fn(),
+    onSaved = vi.fn(),
     flow = {
       flowId: 'flow-1',
       organizationId: 'org-1',
@@ -120,7 +123,7 @@ function renderModal(
 
   return render(
     <QueryClientProvider client={makeQC()}>
-      <SaveAsTemplateModal open={open} onClose={onClose} flow={flow} />
+      <SaveAsTemplateForm flow={flow} onCancel={onCancel} onSaved={onSaved} />
     </QueryClientProvider>,
   );
 }

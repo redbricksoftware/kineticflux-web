@@ -524,10 +524,10 @@ describe('FlowsCanvasPage', () => {
   });
 
   // ------------------------------------------------------------------
-  // Task B4: Flow info gear button
+  // Settings drawer (replaces the old standalone Flow info modal)
   // ------------------------------------------------------------------
-  describe('Flow info modal', () => {
-    it('shows a Flow info gear button for editors and opens the modal with current values', async () => {
+  describe('Settings drawer', () => {
+    it('opens via the Flow settings gear and shows Info tab content with current values', async () => {
       setPermissions(['FLOW_EDIT']);
       const flowWithDesc = {
         ...emptyFlow,
@@ -537,18 +537,10 @@ describe('FlowsCanvasPage', () => {
       (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithDesc);
 
       render(wrap(<FlowsCanvasPage />));
-      fireEvent.click(await screen.findByRole('button', { name: /flow info/i }));
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByLabelText(/name/i)).toHaveValue('My Test Flow');
-      expect(screen.getByLabelText(/description/i)).toHaveValue('A description');
-    });
-
-    it('does not render the Flow info gear button for non-editors', async () => {
-      setPermissions([]);
-      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
-      render(wrap(<FlowsCanvasPage />));
-      await waitFor(() => expect(getFlow).toHaveBeenCalled());
-      expect(screen.queryByRole('button', { name: /flow info/i })).not.toBeInTheDocument();
+      fireEvent.click(await screen.findByRole('button', { name: /flow settings/i }));
+      expect(await screen.findByRole('dialog', { name: /flow settings/i })).toBeInTheDocument();
+      expect(screen.getByDisplayValue('My Test Flow')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('A description')).toBeInTheDocument();
     });
   });
 

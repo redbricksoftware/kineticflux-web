@@ -1,1 +1,42 @@
-{}
+{
+  "panel.title": "Assist",
+  "panel.subtitle": "Ask the assistant to build or change your flow.",
+  "panel.composer.placeholder": "What would you like to build?",
+  "panel.composer.send": "Send",
+  "panel.composer.sending": "Sending…",
+  "panel.composer.attach": "Attach context",
+  "panel.empty.title": "How can I help?",
+  "panel.empty.suggestions": "Try one of these to get started.",
+  "panel.empty.suggestion.connectApi": "Connect to an API and store the result in a database.",
+  "panel.empty.suggestion.summarize": "Summarize new messages and send a daily digest.",
+  "panel.empty.suggestion.classify": "Classify incoming records and route them.",
+  "panel.thread.you": "You",
+  "panel.thread.assistant": "Assistant",
+  "panel.thread.thinking": "Thinking…",
+  "panel.thread.regenerate": "Regenerate",
+  "panel.thread.copy": "Copy",
+  "panel.thread.error": "Something went wrong. Try again.",
+  "panel.header.newThread": "New thread",
+  "panel.header.history": "History",
+  "panel.header.expand": "Expand",
+  "panel.header.collapse": "Collapse",
+  "panel.fullscreen.close": "Close",
+
+  "proposal.title": "Proposed change",
+  "proposal.summary": "Summary of changes",
+  "proposal.accept": "Accept",
+  "proposal.reject": "Reject",
+  "proposal.preview": "Preview",
+  "proposal.applying": "Applying…",
+  "proposal.applied": "Changes applied",
+  "proposal.error": "Could not apply changes",
+
+  "popover.title": "Component help",
+  "popover.askWhatItDoes": "What does this component do?",
+  "popover.suggestInputs": "Suggest inputs",
+  "popover.explainError": "Explain this error",
+
+  "disabled.title": "Assist is not configured",
+  "disabled.body": "Configure Assist in settings to start using the assistant.",
+  "disabled.cta": "Open Assist settings"
+}

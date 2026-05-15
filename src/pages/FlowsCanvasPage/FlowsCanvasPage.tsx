@@ -8,16 +8,13 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { BookmarkPlus, History, Play, Settings } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
-import SaveAsTemplateModal from '@/modals/SaveAsTemplateModal';
-import { CostEstimateModal } from '@/modals/CostEstimateModal';
-import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
@@ -41,10 +38,8 @@ import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
 import { AssistToggleButton } from './toolbar/AssistToggleButton';
 import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTrigger';
-import { FlowSettingsButton } from './toolbar/FlowSettingsButton';
 import { PublishButton } from './PublishButton';
 import { LockToggle } from './LockToggle';
-import { VersionHistoryPanel } from './VersionHistoryPanel';
 import { WebhookSecretCacheProvider } from './WebhookSecretCacheContext';
 import {
   assignNodeToAuthProfile,
@@ -117,10 +112,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [dirty, setDirty] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
-  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
-  const [flowInfoOpen, setFlowInfoOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [costModalOpen, setCostModalOpen] = useState(false);
   const [authProfiles, setAuthProfiles] = useState<FlowConnectorAuthProfile[]>([]);
 
   // Version state tracked locally for publish button state
@@ -561,17 +552,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               />
             )}
 
-            {/* History button */}
-            <button
-              type="button"
-              data-testid="history-button"
-              title="Version history"
-              onClick={() => setHistoryOpen((prev) => !prev)}
-              className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
-            >
-              <History className="h-4 w-4" />
-            </button>
-
             {/* Publish button + dirty indicator */}
             {canPublish && (
               <PublishButton
@@ -595,20 +575,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 onSave={handleSave}
                 onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
               />
-            )}
-
-            {/* Estimate cost button */}
-            {flow && (
-              <button
-                type="button"
-                data-testid="estimate-cost-button"
-                onClick={() => setCostModalOpen(true)}
-                disabled={!hasCostBearing}
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-40"
-                title={hasCostBearing ? 'Estimate run cost' : 'No cost-bearing components in this flow'}
-              >
-                Estimate cost
-              </button>
             )}
 
             {/* Run (prod) button */}
@@ -637,21 +603,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               </button>
             )}
 
-            <button
-              type="button"
-              aria-label="Flow info"
-              title="Flow info"
-              onClick={() => setFlowInfoOpen(true)}
-              className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
-            {flow && (
-              <FlowSettingsButton
-                flowId={flowId}
-                flowFailureContact={(flow as { flowFailureContact?: string | null }).flowFailureContact ?? null}
-              />
-            )}
             {flow && (
               <SettingsDrawerTrigger
                 flowId={flowId}
@@ -677,51 +628,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             {errorMsg && (
               <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
             )}
-            {canSaveTemplate && (
-              <button
-                type="button"
-                title="Save as Template"
-                data-testid="save-as-template-button"
-                onClick={() => setSaveTemplateOpen(true)}
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
-              >
-                <BookmarkPlus className="h-4 w-4" />
-              </button>
-            )}
           </div>
 
-          {canSaveTemplate && (
-            <SaveAsTemplateModal
-              open={saveTemplateOpen}
-              onClose={() => setSaveTemplateOpen(false)}
-              flow={{
-                flowId: (flow as { flowId?: string })?.flowId,
-                organizationId: (flow as { organizationId?: string })?.organizationId ?? organizationId,
-                data: flowGraphForTemplate,
-              }}
-            />
-          )}
-          {flow && (
-            <FlowInfoModal
-              open={flowInfoOpen}
-              organizationId={organizationId}
-              flowId={flowId}
-              initialName={(flow as { name?: string }).name ?? ''}
-              initialDescription={(flow as { description?: string | null }).description ?? null}
-              initialIcon={(flow as { icon?: string | null }).icon ?? null}
-              initialGradient={(flow as { gradient?: string | null }).gradient ?? null}
-              onClose={() => setFlowInfoOpen(false)}
-            />
-          )}
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
-          {costModalOpen && flow && (
-            <CostEstimateModal
-              orgId={organizationId}
-              flowId={flowId}
-              flowData={flowDataForEstimate}
-              onClose={() => setCostModalOpen(false)}
-            />
-          )}
         </div>
 
         {rightPanel && openPanelNode && openPanelManifest && (
@@ -757,17 +666,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           />
         )}
 
-        {/* Version history side panel */}
-        {historyOpen && flow && (
-          <VersionHistoryPanel
-            orgId={organizationId}
-            flowId={flowId}
-            publishedVersionId={publishedVersionId}
-            draftVersionId={draftVersionId}
-            canPublish={canPublish}
-            onClose={() => setHistoryOpen(false)}
-          />
-        )}
         </CanvasRunControlsProvider>
       </RunEventsProvider>
       <AssistantPanel />
