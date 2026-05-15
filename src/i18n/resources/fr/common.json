@@ -187,5 +187,15 @@
   "toast.error": "Erreur",
   "toast.saved": "Enregistré",
   "toast.copied": "Copié dans le presse-papiers",
-  "toast.deleted": "Supprimé"
+  "toast.deleted": "Supprimé",
+
+  "costEstimate.estimating": "Estimation…",
+  "costEstimate.missingSampleData": "Fournissez des données d'exemple pour : {{vertices}}",
+  "costEstimate.estimateError": "Impossible de calculer l'estimation.",
+  "costEstimate.perRun": "Par exécution",
+  "costEstimate.expectedRange": "attendu ~{{expected}}",
+  "costEstimate.perVertex": "Par nœud",
+  "costEstimate.sampleData": "Données d'exemple",
+  "costEstimate.sampleFromRun": "Depuis l'exécution {{runId}}",
+  "costEstimate.noSampleData": "Pas encore fourni"
 }

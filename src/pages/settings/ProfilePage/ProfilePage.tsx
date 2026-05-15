@@ -59,53 +59,53 @@ export function ProfilePage() {
   const onChangePassword = passwordForm.handleSubmit(async (values) => {
     setPwError(null);
     if (values.newPassword !== values.confirmPassword) {
-      setPwError("Passwords don't match");
+      setPwError(t('password.error.mismatch'));
       return;
     }
     if (values.newPassword.length < 8) {
-      setPwError('Password must be at least 8 characters');
+      setPwError(t('password.error.tooShort'));
       return;
     }
     try {
       await changePassword.mutateAsync({ oldPassword: values.oldPassword, newPassword: values.newPassword });
       passwordForm.reset();
-      pushAlert({ variant: 'success', title: 'Password changed' });
+      pushAlert({ variant: 'success', title: t('password.toast.changed') });
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number } })?.response?.status;
-      if (status === 400) setPwError('Current password is incorrect');
-      else setPwError('Could not change password');
+      if (status === 400) setPwError(t('password.error.currentIncorrect'));
+      else setPwError(t('password.error.generic'));
     }
   });
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-6">
       <div>
-        <h1 className="text-2xl font-semibold">Profile</h1>
-        <p className="mt-1 text-sm text-muted-fg">Manage your account.</p>
+        <h1 className="text-2xl font-semibold">{t('profile.page.title')}</h1>
+        <p className="mt-1 text-sm text-muted-fg">{t('profile.page.description')}</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Display name, language, and theme.</CardDescription>
+          <CardTitle>{t('profile.card.title')}</CardTitle>
+          <CardDescription>{t('profile.card.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSaveProfile} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('profile.field.email')}</Label>
               <Input id="email" value={profile?.user.emailOrUserName ?? ''} disabled readOnly />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t('profile.field.name')}</Label>
               <Input id="name" {...profileForm.register('name', { required: 'Required' })} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="lang">Preferred language</Label>
+                <Label htmlFor="lang">{t('profile.field.preferredLanguage')}</Label>
                 <LanguageSwitcher />
               </div>
               <div className="space-y-1.5">
-                <Label>Preferred theme</Label>
+                <Label>{t('profile.field.theme')}</Label>
                 <div className="pt-1">
                   <Controller
                     control={profileForm.control}
@@ -124,7 +124,7 @@ export function ProfilePage() {
               </div>
             </div>
             <Button type="submit" disabled={updateProfile.isPending || !profileForm.formState.isDirty}>
-              {updateProfile.isPending ? 'Saving…' : 'Save changes'}
+              {updateProfile.isPending ? t('profile.actions.saving') : t('profile.actions.save')}
             </Button>
           </form>
         </CardContent>
@@ -132,13 +132,13 @@ export function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Password</CardTitle>
-          <CardDescription>Change the password for this account.</CardDescription>
+          <CardTitle>{t('password.card.title')}</CardTitle>
+          <CardDescription>{t('password.card.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onChangePassword} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="oldPassword">Current password</Label>
+              <Label htmlFor="oldPassword">{t('password.field.current')}</Label>
               <Input
                 id="oldPassword"
                 type="password"
@@ -148,7 +148,7 @@ export function ProfilePage() {
             </div>
             <Separator />
             <div className="space-y-1.5">
-              <Label htmlFor="newPassword">New password</Label>
+              <Label htmlFor="newPassword">{t('password.field.new')}</Label>
               <Input
                 id="newPassword"
                 type="password"
@@ -157,7 +157,7 @@ export function ProfilePage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="confirmPassword">Confirm new password</Label>
+              <Label htmlFor="confirmPassword">{t('password.field.confirm')}</Label>
               <Input
                 id="confirmPassword"
                 type="password"
@@ -171,7 +171,7 @@ export function ProfilePage() {
               </div>
             )}
             <Button type="submit" disabled={changePassword.isPending}>
-              {changePassword.isPending ? 'Changing…' : 'Change password'}
+              {changePassword.isPending ? t('password.actions.changing') : t('password.actions.change')}
             </Button>
           </form>
         </CardContent>

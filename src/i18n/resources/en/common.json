@@ -187,5 +187,15 @@
   "toast.error": "Error",
   "toast.saved": "Saved",
   "toast.copied": "Copied to clipboard",
-  "toast.deleted": "Deleted"
+  "toast.deleted": "Deleted",
+
+  "costEstimate.estimating": "Estimating…",
+  "costEstimate.missingSampleData": "Provide sample data for: {{vertices}}",
+  "costEstimate.estimateError": "Could not compute estimate.",
+  "costEstimate.perRun": "Per run",
+  "costEstimate.expectedRange": "expected ~{{expected}}",
+  "costEstimate.perVertex": "Per vertex",
+  "costEstimate.sampleData": "Sample data",
+  "costEstimate.sampleFromRun": "From run {{runId}}",
+  "costEstimate.noSampleData": "Not provided yet"
 }

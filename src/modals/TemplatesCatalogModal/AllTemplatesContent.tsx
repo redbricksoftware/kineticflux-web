@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { TemplateCard } from './TemplateCard';
 

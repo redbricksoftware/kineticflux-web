@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
 export interface ActionBarProps {
@@ -13,12 +14,13 @@ export function ActionBar({
   onCancel,
   onContinue,
 }: ActionBarProps) {
+  const { t } = useTranslation('common');
   const disabled = selectedKey === null || submitting;
 
   return (
     <div className="flex items-center justify-end gap-2 border-t border-border bg-background px-4 py-3">
       <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
-        Cancel
+        {t('actions.cancel')}
       </Button>
       <Button
         type="button"
@@ -26,7 +28,7 @@ export function ActionBar({
         disabled={disabled}
         aria-disabled={disabled}
       >
-        Continue
+        {t('actions.continue')}
       </Button>
     </div>
   );

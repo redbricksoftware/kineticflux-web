@@ -1,10 +1,5 @@
+import { useTranslation, Trans } from 'react-i18next';
 import { AssistModeENUM } from '@kineticflux/shared-dto/dist/shared/enums/assistMode.enum';
-
-const COPY: Record<AssistModeENUM, string> = {
-  [AssistModeENUM.PLATFORM_KEY]: 'use the platform key',
-  [AssistModeENUM.ORG_KEY]: 'use your own key',
-  [AssistModeENUM.DISABLED]: 'be disabled',
-};
 
 interface Props {
   from: AssistModeENUM;
@@ -14,16 +9,29 @@ interface Props {
 }
 
 export function ModeChangeConfirmModal({ from, to, onConfirm, onCancel }: Props) {
+  const { t } = useTranslation('settings');
+
+  const modeNames: Record<AssistModeENUM, string> = {
+    [AssistModeENUM.PLATFORM_KEY]: t('assist.orgConfig.confirm.modeName.platformKey'),
+    [AssistModeENUM.ORG_KEY]: t('assist.orgConfig.confirm.modeName.orgKey'),
+    [AssistModeENUM.DISABLED]: t('assist.orgConfig.confirm.modeName.disabled'),
+  };
+
   return (
     <div
       role="dialog"
-      aria-label="Confirm Assist mode change"
+      aria-label={t('assist.orgConfig.confirm.ariaLabel')}
       className="fixed inset-0 grid place-items-center bg-black/40"
     >
       <div className="bg-white rounded-lg p-6 max-w-md space-y-4">
-        <div className="text-base font-semibold">Change Assist mode?</div>
+        <div className="text-base font-semibold">{t('assist.orgConfig.confirm.title')}</div>
         <div className="text-sm text-zinc-600">
-          Assist for this organization will switch from <b>{COPY[from]}</b> to <b>{COPY[to]}</b>.
+          <Trans
+            ns="settings"
+            i18nKey="assist.orgConfig.confirm.body"
+            values={{ from: modeNames[from], to: modeNames[to] }}
+            components={{ bold: <b /> }}
+          />
         </div>
         <div className="flex gap-2 justify-end">
           <button
@@ -31,7 +39,7 @@ export function ModeChangeConfirmModal({ from, to, onConfirm, onCancel }: Props)
             onClick={onCancel}
             className="px-3 py-1.5 rounded border"
           >
-            Cancel
+            {t('assist.orgConfig.confirm.cancel')}
           </button>
           <button
             type="button"
@@ -39,7 +47,7 @@ export function ModeChangeConfirmModal({ from, to, onConfirm, onCancel }: Props)
             className="px-3 py-1.5 rounded bg-zinc-900 text-white"
             data-testid="confirm-mode-change"
           >
-            Confirm
+            {t('assist.orgConfig.confirm.confirm')}
           </button>
         </div>
       </div>

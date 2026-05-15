@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import {
   Search, Download, X, Clock, ChevronUp, ChevronDown, ExternalLink,
 } from 'lucide-react';
@@ -9,7 +10,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
-import { StatusBadge, STATUS_STYLES } from '@/components/runs/StatusBadge';
+import { StatusBadge, STATUS_STYLES, useStatusLabels } from '@/components/runs/StatusBadge';
 import { cn } from '@/lib/utils';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
@@ -20,8 +21,6 @@ function parseStatusParam(raw: string | null): Set<RunStatusENUM> {
   const parts = raw.split(',').map((s) => s.trim()).filter(Boolean) as RunStatusENUM[];
   return new Set(parts.filter((p) => valid.has(p)));
 }
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function flowHue(flowId: string): number {
   let hash = 0;
@@ -57,43 +56,18 @@ function durationLabel(run: FlowRun): string {
   return `${s.toFixed(1)}s`;
 }
 
-function exportCsv(runs: FlowRun[], flowsById: Map<string, { name: string }>) {
-  const header = ['Flow', 'Run ID', 'Status', 'Trigger', 'Enqueued', 'Started', 'Finished', 'Duration'];
-  const rows = runs.map((r) => {
-    const flowName = flowsById.get(r.flowId)?.name ?? r.flowId;
-    const dur = durationLabel(r);
-    return [
-      flowName,
-      r.flowRunId,
-      r.status,
-      r.triggeredBy,
-      absoluteTime(r.enqueuedAt),
-      absoluteTime(r.startedAt),
-      absoluteTime(r.finishedAt),
-      dur,
-    ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
-  });
-  // Prepend UTF-8 BOM so Excel doesn't decode as Mac Roman (turns — into ‚Äî).
-  const csv = '﻿' + [header.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `runs-export-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+function useTriggerLabels(): Record<RunTriggerENUM, string> {
+  const { t } = useTranslation('runs');
+  return {
+    [RunTriggerENUM.WEBHOOK]:       t('trigger.webhook'),
+    [RunTriggerENUM.API]:           t('trigger.api'),
+    [RunTriggerENUM.SCHEDULE]:      t('trigger.scheduled'),
+    [RunTriggerENUM.MANUAL_UI]:     t('trigger.manual'),
+    [RunTriggerENUM.MANUAL_RERUN]:  t('trigger.manualRerun'),
+    [RunTriggerENUM.MCP]:           t('trigger.mcp'),
+    [RunTriggerENUM.TEMPLATE_TEST]: t('trigger.templateTest'),
+  };
 }
-
-// ── Trigger badge ─────────────────────────────────────────────────────────────
-
-const STATUS_LABELS: Record<RunStatusENUM, string> = {
-  [RunStatusENUM.RUNNING]:   'Running',
-  [RunStatusENUM.QUEUED]:    'Queued',
-  [RunStatusENUM.SUCCEEDED]: 'Completed',
-  [RunStatusENUM.FAILED]:    'Error',
-  [RunStatusENUM.TIMED_OUT]: 'Timed out',
-  [RunStatusENUM.CANCELLED]: 'Cancelled',
-};
 
 const TRIGGER_STYLES: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.WEBHOOK]:      'bg-cyan-100   text-cyan-700   dark:bg-cyan-900/40   dark:text-cyan-300',
@@ -105,25 +79,14 @@ const TRIGGER_STYLES: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.TEMPLATE_TEST]:  'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
 };
 
-const TRIGGER_LABELS: Record<RunTriggerENUM, string> = {
-  [RunTriggerENUM.WEBHOOK]:      'Webhook',
-  [RunTriggerENUM.API]:          'API',
-  [RunTriggerENUM.SCHEDULE]:     'Schedule',
-  [RunTriggerENUM.MANUAL_UI]:    'Manual',
-  [RunTriggerENUM.MANUAL_RERUN]:  'Rerun',
-  [RunTriggerENUM.MCP]:           'MCP',
-  [RunTriggerENUM.TEMPLATE_TEST]: 'Template test',
-};
-
 function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {
+  const labels = useTriggerLabels();
   return (
     <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', TRIGGER_STYLES[trigger])}>
-      {TRIGGER_LABELS[trigger]}
+      {labels[trigger]}
     </span>
   );
 }
-
-// ── Run detail panel ──────────────────────────────────────────────────────────
 
 interface RunDetailPanelProps {
   run: FlowRun;
@@ -132,22 +95,26 @@ interface RunDetailPanelProps {
 }
 
 function RunDetailPanel({ run, flowName, onClose }: RunDetailPanelProps) {
+  const { t } = useTranslation(['runs', 'common']);
+  const statusLabels = useStatusLabels();
+  const triggerLabels = useTriggerLabels();
+
   const rows: { label: string; value: string }[] = [
-    { label: 'Run ID',    value: run.flowRunId },
-    { label: 'Flow',      value: flowName },
-    { label: 'Status',    value: STATUS_LABELS[run.status] },
-    { label: 'Trigger',   value: TRIGGER_LABELS[run.triggeredBy] },
-    { label: 'Enqueued',  value: absoluteTime(run.enqueuedAt) },
-    { label: 'Started',   value: absoluteTime(run.startedAt) },
-    { label: 'Finished',  value: absoluteTime(run.finishedAt) },
-    { label: 'Duration',  value: durationLabel(run) },
+    { label: t('runs:inspect.meta.runId'),     value: run.flowRunId },
+    { label: t('runs:inspect.meta.flow'),      value: flowName },
+    { label: t('runs:inspect.meta.status'),    value: statusLabels[run.status] },
+    { label: t('runs:list.column.trigger'),    value: triggerLabels[run.triggeredBy] },
+    { label: t('runs:list.column.startedAt'),  value: absoluteTime(run.enqueuedAt) },
+    { label: t('runs:inspect.meta.startedAt'), value: absoluteTime(run.startedAt) },
+    { label: t('runs:inspect.meta.completedAt'), value: absoluteTime(run.finishedAt) },
+    { label: t('runs:inspect.meta.duration'),  value: durationLabel(run) },
   ];
 
   return (
     <aside className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card-bg p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-fg">Run details</h2>
-        <button type="button" onClick={onClose} aria-label="Close panel" className="text-muted-fg hover:text-fg">
+        <h2 className="text-sm font-semibold text-fg">{t('runs:detail.title')}</h2>
+        <button type="button" onClick={onClose} aria-label={t('common:actions.close')} className="text-muted-fg hover:text-fg">
           <X size={14} />
         </button>
       </div>
@@ -164,31 +131,29 @@ function RunDetailPanel({ run, flowName, onClose }: RunDetailPanelProps) {
           to={`/flows/${run.flowId}`}
           className="text-xs text-primary hover:underline dark:text-accent"
         >
-          Open flow canvas →
+          {t('runs:detail.openCanvas')} →
         </Link>
       </div>
     </aside>
   );
 }
 
-// ── Sort types ────────────────────────────────────────────────────────────────
-
 type SortKey = 'enqueuedAt' | 'status' | 'triggeredBy';
 type SortDir = 'asc' | 'desc';
 
-// ── LogsPage ──────────────────────────────────────────────────────────────────
-
 export function LogsPage() {
+  const { t } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
   const { data: runs, isLoading } = useListRuns(orgId, 200);
   const { data: flows } = useListFlows(orgId);
+  const statusLabels = useStatusLabels();
+  const triggerLabels = useTriggerLabels();
 
   const flowsById = useMemo(
     () => new Map((flows ?? []).map((f) => [f.flowId, f])),
     [flows],
   );
 
-  // ── Filters ──
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [filterStatuses, setFilterStatuses] = useState<Set<RunStatusENUM>>(() =>
@@ -200,7 +165,6 @@ export function LogsPage() {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
-  // Sync filterStatuses + filterFlowId → URL.
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     if (filterStatuses.size === 0) {
@@ -224,6 +188,41 @@ export function LogsPage() {
       if (next.has(s)) next.delete(s); else next.add(s);
       return next;
     });
+  }
+
+  function exportCsv(rs: FlowRun[]) {
+    const header = [
+      t('runs:list.column.flow'),
+      t('runs:inspect.meta.runId'),
+      t('runs:list.column.status'),
+      t('runs:list.column.trigger'),
+      t('runs:csv.enqueued'),
+      t('runs:list.column.startedAt'),
+      t('runs:csv.finished'),
+      t('runs:list.column.duration'),
+    ];
+    const rows = rs.map((r) => {
+      const flowName = flowsById.get(r.flowId)?.name ?? r.flowId;
+      const dur = durationLabel(r);
+      return [
+        flowName,
+        r.flowRunId,
+        statusLabels[r.status],
+        triggerLabels[r.triggeredBy],
+        absoluteTime(r.enqueuedAt),
+        absoluteTime(r.startedAt),
+        absoluteTime(r.finishedAt),
+        dur,
+      ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+    });
+    const csv = '﻿' + [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `runs-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   const filtered = useMemo(() => {
@@ -273,24 +272,21 @@ export function LogsPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      {/* ── Top bar ── */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-sidebar-bg px-4 py-2.5">
-        <h1 className="mr-2 text-sm font-semibold text-fg">Runs &amp; Logs</h1>
+        <h1 className="mr-2 text-sm font-semibold text-fg">{t('runs:page.title')}</h1>
 
-        {/* Search */}
         <div className="flex items-center gap-1.5 rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-muted-fg focus-within:border-primary">
           <Search size={12} />
           <input
             type="search"
-            aria-label="Search runs"
+            aria-label={t('common:actions.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search…"
+            placeholder={t('common:search.placeholder')}
             className="w-36 bg-transparent text-fg placeholder:text-muted-fg focus:outline-none"
           />
         </div>
 
-        {/* Status filter (multi-select chips) */}
         <div className="flex flex-wrap items-center gap-1">
           {Object.values(RunStatusENUM).map((s) => {
             const active = filterStatuses.has(s);
@@ -307,96 +303,92 @@ export function LogsPage() {
                     : 'border-border bg-card-bg text-muted-fg hover:text-fg',
                 )}
               >
-                {STATUS_LABELS[s]}
+                {statusLabels[s]}
               </button>
             );
           })}
         </div>
 
-        {/* Trigger filter */}
         <select
           value={filterTrigger}
           onChange={(e) => setFilterTrigger(e.target.value as RunTriggerENUM | '')}
           className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-fg focus:outline-none"
         >
-          <option value="">All triggers</option>
-          {Object.values(RunTriggerENUM).map((t) => (
-            <option key={t} value={t}>{TRIGGER_LABELS[t]}</option>
+          <option value="">{t('runs:filter.allTriggers')}</option>
+          {Object.values(RunTriggerENUM).map((tr) => (
+            <option key={tr} value={tr}>{triggerLabels[tr]}</option>
           ))}
         </select>
 
-        {/* Flow filter */}
         <select
           value={filterFlowId}
           onChange={(e) => setFilterFlowId(e.target.value)}
           className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-fg focus:outline-none"
         >
-          <option value="">All flows</option>
+          <option value="">{t('runs:list.filter.allFlows')}</option>
           {(flows ?? []).map((f) => (
             <option key={f.flowId} value={f.flowId}>{f.name}</option>
           ))}
         </select>
 
-        {/* Clear filters */}
         {hasActiveFilters && (
           <button
             type="button"
             onClick={() => { setSearch(''); setFilterStatuses(new Set()); setFilterTrigger(''); setFilterFlowId(''); }}
             className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-fg hover:text-fg"
           >
-            <X size={11} /> Clear
+            <X size={11} /> {t('common:actions.clear')}
           </button>
         )}
 
-        <span className="ml-auto text-xs text-muted-fg">{filtered.length} run{filtered.length !== 1 ? 's' : ''}</span>
+        <span className="ml-auto text-xs text-muted-fg">
+          {t('runs:runCount', { count: filtered.length })}
+        </span>
 
-        {/* Export CSV */}
         <button
           type="button"
-          onClick={() => exportCsv(filtered, flowsById)}
+          onClick={() => exportCsv(filtered)}
           className="flex items-center gap-1.5 rounded-md border border-border bg-card-bg px-2.5 py-1 text-xs text-fg hover:bg-muted"
         >
-          <Download size={12} /> Export CSV
+          <Download size={12} /> {t('runs:exportCsv')}
         </button>
       </div>
 
-      {/* ── Table + detail panel ── */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Table */}
         <div className="min-w-0 flex-1 overflow-auto">
           {isLoading && (
-            <p className="px-4 py-8 text-sm text-muted-fg">Loading…</p>
+            <p className="px-4 py-8 text-sm text-muted-fg">{t('common:status.loading')}</p>
           )}
           {!isLoading && filtered.length === 0 && (
-            <p className="px-4 py-8 text-sm text-muted-fg">No runs match the current filters.</p>
+            <p className="px-4 py-8 text-sm text-muted-fg">{t('runs:list.noMatch')}</p>
           )}
           {!isLoading && filtered.length > 0 && (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">
-                  <th className="px-4 py-2.5">Flow</th>
+                  <th className="px-4 py-2.5">{t('runs:list.column.flow')}</th>
                   <th
                     className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
                     onClick={() => toggleSort('enqueuedAt')}
                   >
-                    <span className="flex items-center gap-1">Date <SortIcon col="enqueuedAt" /></span>
+                    <span className="flex items-center gap-1">{t('common:label.created')} <SortIcon col="enqueuedAt" /></span>
                   </th>
                   <th
                     className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
                     onClick={() => toggleSort('status')}
                   >
-                    <span className="flex items-center gap-1">Status <SortIcon col="status" /></span>
+                    <span className="flex items-center gap-1">{t('runs:list.column.status')} <SortIcon col="status" /></span>
                   </th>
                   <th
                     className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
                     onClick={() => toggleSort('triggeredBy')}
                   >
-                    <span className="flex items-center gap-1">Trigger <SortIcon col="triggeredBy" /></span>
+                    <span className="flex items-center gap-1">{t('runs:list.column.trigger')} <SortIcon col="triggeredBy" /></span>
                   </th>
-                  <th className="px-4 py-2.5">Cost</th>
-                  <th className="px-4 py-2.5 text-right">Duration</th>
-                  <th className="w-10 px-2 py-2.5" aria-label="Actions" />
-                  <th className="w-10 px-2 py-2.5" aria-label="Inspect" />
+                  <th className="px-4 py-2.5">{t('runs:list.column.cost')}</th>
+                  <th className="px-4 py-2.5 text-right">{t('runs:list.column.duration')}</th>
+                  <th className="w-10 px-2 py-2.5" aria-label={t('common:label.actions')} />
+                  <th className="w-10 px-2 py-2.5" aria-label={t('runs:inspect.title', { id: '' })} />
                 </tr>
               </thead>
               <tbody>
@@ -444,8 +436,8 @@ export function LogsPage() {
                         {CANCELLABLE_STATUSES.has(run.status) ? (
                           <button
                             type="button"
-                            aria-label="Cancel run"
-                            title="Cancel run"
+                            aria-label={t('runs:inspect.cancel')}
+                            title={t('runs:inspect.cancel')}
                             onClick={(e) => { e.stopPropagation(); setCancelTarget(run); }}
                             className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-fg hover:bg-muted hover:text-red-600"
                           >
@@ -456,8 +448,8 @@ export function LogsPage() {
                       <td className="px-2 py-2.5 text-right">
                         <Link
                           to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
-                          title={`Inspect run ${run.flowRunId.slice(0, 8)}…`}
-                          aria-label="Open run snapshot"
+                          title={t('runs:inspect.title', { id: run.flowRunId.slice(0, 8) + '…' })}
+                          aria-label={t('runs:inspect.openSnapshot')}
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-fg hover:bg-muted hover:text-primary"
                         >
@@ -472,7 +464,6 @@ export function LogsPage() {
           )}
         </div>
 
-        {/* Detail panel */}
         {selectedRun && (
           <RunDetailPanel
             run={selectedRun}

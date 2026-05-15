@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { client } from '@/api/client';
@@ -42,6 +43,7 @@ function extractTemplateId(selectedKey: string): string | undefined {
 // ── Inner component (unmounts + remounts on open) ─────────────────────────────
 
 function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('flows');
   const navigate = useNavigate();
   const orgId = useOrgId();
   const qc = useQueryClient();
@@ -108,7 +110,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       detail = detailRes.data;
     }
     if (!detail) {
-      pushAlert({ variant: 'error', title: 'Failed to load template details' });
+      pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail', 'Failed to load template details') });
       return null;
     }
 
@@ -137,7 +139,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       await navigate(`/flows/${flow.flowId}`);
       onClose();
     } catch {
-      pushAlert({ variant: 'error', title: 'Failed to create flow' });
+      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate', 'Failed to create flow') });
     } finally {
       setSubmitting(false);
     }
@@ -155,7 +157,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       useAssistantStore.getState().setActiveFlow(flow.flowId);
       useAssistantStore.getState().open('fullscreen');
     } catch {
-      pushAlert({ variant: 'error', title: 'Failed to create flow' });
+      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate', 'Failed to create flow') });
     } finally {
       setSubmitting(false);
     }
@@ -165,11 +167,11 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <h1 className="text-base font-semibold text-foreground">
-          {step === 1 ? 'Templates' : 'Flow details'}
+          {step === 1 ? t('templates.modal.title') : t('templates.modal.flowDetails')}
         </h1>
         <button
           type="button"
-          aria-label="Close dialog"
+          aria-label={t('templates.modal.closeDialog')}
           onClick={onClose}
           className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
@@ -206,6 +208,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
 // ── Public component ──────────────────────────────────────────────────────────
 
 export function TemplatesCatalogModal({ open, onClose }: TemplatesCatalogModalProps) {
+  const { t } = useTranslation('flows');
   if (!open) return null;
   return (
     <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
@@ -214,9 +217,9 @@ export function TemplatesCatalogModal({ open, onClose }: TemplatesCatalogModalPr
         aria-describedby={undefined}
       >
         {/* Visually hidden title satisfies Radix a11y requirement; visible title is in the header */}
-        <DialogTitle className="sr-only">Templates catalog</DialogTitle>
+        <DialogTitle className="sr-only">{t('templates.modal.catalogTitle')}</DialogTitle>
         <DialogDescription className="sr-only">
-          Browse and select a template or start with a blank flow.
+          {t('templates.modal.catalogDescription')}
         </DialogDescription>
         <TemplatesCatalogModalInner key="open" onClose={onClose} />
       </DialogContent>

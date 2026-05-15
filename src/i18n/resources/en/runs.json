@@ -26,11 +26,25 @@
   "status.skipped": "Skipped",
 
   "trigger.manual": "Manual",
+  "trigger.manualRerun": "Rerun",
   "trigger.scheduled": "Scheduled",
+  "trigger.schedule": "Schedule",
   "trigger.webhook": "Webhook",
   "trigger.polling": "Polling",
   "trigger.api": "API",
+  "trigger.mcp": "MCP",
+  "trigger.templateTest": "Template test",
   "trigger.unknown": "Unknown",
+
+  "list.noMatch": "No runs match the current filters.",
+  "list.column.cost": "Cost",
+  "filter.allTriggers": "All triggers",
+  "exportCsv": "Export CSV",
+  "detail.title": "Run details",
+  "detail.openCanvas": "Open flow canvas",
+  "csv.enqueued": "Enqueued",
+  "csv.finished": "Finished",
+  "inspect.openSnapshot": "Open run snapshot",
 
   "inspect.title": "Run #{{id}}",
   "inspect.subtitle": "Inspect the steps and output for this run.",
@@ -61,8 +75,12 @@
 
   "cancel.title": "Cancel run?",
   "cancel.body": "Stop this run immediately. Any in-progress step will be interrupted.",
+  "cancel.bodyForFlow": "Cancel run for {{flowName}}? Queued work will be discarded; running work will be interrupted.",
   "cancel.submit": "Cancel run",
   "cancel.confirming": "Cancelling…",
+  "cancel.keepRunning": "Keep running",
+  "cancel.errorNotCancellable": "This run has already finished and cannot be cancelled.",
+  "cancel.errorGeneric": "Failed to cancel run.",
 
   "timeRange.last15m": "Last 15 minutes",
   "timeRange.last1h": "Last hour",

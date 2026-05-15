@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ export interface SettingsTabProps {
 }
 
 export function SettingsTab({ orgId }: SettingsTabProps) {
+  const { t } = useTranslation('admin');
   const { data: org } = useGetOrg(orgId);
   const updateOrg = useUpdateOrg(orgId);
   const deleteOrg = useDeleteOrg(orgId);
@@ -90,11 +92,11 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   async function saveContacts() {
     try {
       await updateOrg.mutateAsync({ flowFailureContacts: contacts });
-      pushAlert({ variant: 'success', title: 'Notification recipients updated' });
+      pushAlert({ variant: 'success', title: t('orgSettings.failureNotif.updated') });
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not update recipients';
+        t('orgSettings.failureNotif.couldNotUpdate');
       pushAlert({ variant: 'error', title: msg });
     }
   }
@@ -108,11 +110,11 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
     if (Object.keys(patch).length === 0) return;
     try {
       await updateOrg.mutateAsync(patch);
-      pushAlert({ variant: 'success', title: 'Organization updated' });
+      pushAlert({ variant: 'success', title: t('orgSettings.updated') });
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not update organization';
+        t('orgSettings.couldNotUpdate');
       pushAlert({ variant: 'error', title: msg });
     }
   });
@@ -120,55 +122,55 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   async function onConfirmDelete() {
     try {
       await deleteOrg.mutateAsync();
-      pushAlert({ variant: 'success', title: 'Organization deleted' });
+      pushAlert({ variant: 'success', title: t('orgSettings.deleted') });
       setConfirmOpen(false);
       navigate('/admin/organizations');
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        'Could not delete organization';
+        t('orgSettings.couldNotDelete');
       pushAlert({ variant: 'error', title: msg });
       setConfirmOpen(false);
     }
   }
 
   if (!org) {
-    return <div className="p-2 text-sm text-muted-fg">Loading…</div>;
+    return <div className="p-2 text-sm text-muted-fg">{t('orgSettings.saving')}</div>;
   }
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Settings</CardTitle>
-          <CardDescription>Organization name, slug, and activation status.</CardDescription>
+          <CardTitle>{t('orgSettings.title')}</CardTitle>
+          <CardDescription>{t('orgSettings.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSave} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="org-name">Name</Label>
-              <Input id="org-name" {...register('name', { required: 'Required' })} />
+              <Label htmlFor="org-name">{t('orgSettings.nameLabel')}</Label>
+              <Input id="org-name" {...register('name', { required: t('common:form.requiredField') })} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="org-slug">Slug</Label>
+              <Label htmlFor="org-slug">{t('orgSettings.slugLabel')}</Label>
               <Input
                 id="org-slug"
                 className="font-mono"
-                {...register('slug', { required: 'Required' })}
+                {...register('slug', { required: t('common:form.requiredField') })}
               />
             </div>
             <div className="flex items-center justify-between rounded-md border border-border p-3">
               <div>
-                <p className="text-sm font-medium text-fg">Active</p>
+                <p className="text-sm font-medium text-fg">{t('orgSettings.activeLabel')}</p>
                 <p className="text-xs text-muted-fg">
                   {isActive
-                    ? 'Members can access flows and resources in this organization.'
-                    : 'Organization is deactivated; members cannot access it.'}
+                    ? t('orgSettings.activeOn')
+                    : t('orgSettings.activeOff')}
                 </p>
               </div>
               <input
                 type="checkbox"
-                aria-label="Organization active"
+                aria-label={t('orgSettings.activeAriaLabel')}
                 className="h-4 w-4"
                 {...register('isActive')}
               />
@@ -177,7 +179,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               type="submit"
               disabled={updateOrg.isPending || !formState.isDirty}
             >
-              {updateOrg.isPending ? 'Saving…' : 'Save changes'}
+              {updateOrg.isPending ? t('orgSettings.saving') : t('orgSettings.saveChanges')}
             </Button>
           </form>
         </CardContent>
@@ -186,18 +188,16 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       {/* ── Failure notifications card ── */}
       <Card>
         <CardHeader>
-          <CardTitle>Failure notifications</CardTitle>
+          <CardTitle>{t('orgSettings.failureNotif.title')}</CardTitle>
           <CardDescription>
-            Emails notified when any flow in this org fails. Up to 20 addresses.{' '}
-            <strong>Email delivery is not yet wired</strong> — recipients are stored, but no email
-            is sent today.
+            {t('orgSettings.failureNotif.description')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-1.5">
             {contacts.length === 0 && (
               <span className="text-sm text-muted-fg">
-                No recipients — flow failures won&apos;t trigger emails until you add at least one.
+                {t('orgSettings.failureNotif.noRecipients')}
               </span>
             )}
             {contacts.map((c) => (
@@ -208,7 +208,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
                 {c}
                 <button
                   type="button"
-                  aria-label={`Remove ${c}`}
+                  aria-label={t('orgSettings.failureNotif.removeAriaLabel', { email: c })}
                   onClick={() => removeContact(c)}
                   className="text-muted-fg hover:text-fg"
                 >
@@ -222,14 +222,14 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               value={contactInput}
               onChange={(e) => setContactInput(e.target.value)}
               onKeyDown={onContactKeyDown}
-              placeholder="Add email and press Enter"
+              placeholder={t('orgSettings.failureNotif.addPlaceholder')}
             />
             <Button type="button" variant="outline" onClick={addContact}>
-              Add
+              {t('orgSettings.failureNotif.addButton')}
             </Button>
           </div>
           <Button type="button" onClick={() => void saveContacts()} disabled={updateOrg.isPending}>
-            Save notification recipients
+            {t('orgSettings.failureNotif.saveButton')}
           </Button>
         </CardContent>
       </Card>
@@ -237,9 +237,9 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       {canDelete && (
         <Card className="border-red-200">
           <CardHeader>
-            <CardTitle className="text-red-900">Danger zone</CardTitle>
+            <CardTitle className="text-red-900">{t('orgSettings.dangerZone.title')}</CardTitle>
             <CardDescription>
-              Deleting an organization soft-deletes it. Members will lose access immediately.
+              {t('orgSettings.dangerZone.description')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -249,7 +249,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               onClick={() => setConfirmOpen(true)}
               disabled={deleteOrg.isPending}
             >
-              Delete organization
+              {t('orgSettings.dangerZone.deleteButton')}
             </Button>
           </CardContent>
         </Card>
@@ -258,9 +258,9 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Delete organization?"
-        description={`This will deactivate "${org.name}" and revoke member access. This action can be reversed by reactivating the organization.`}
-        confirmLabel="Delete"
+        title={t('orgSettings.deleteConfirm.title')}
+        description={t('orgSettings.deleteConfirm.description', { name: org.name })}
+        confirmLabel={t('orgSettings.deleteConfirm.label')}
         confirmVariant="destructive"
         onConfirm={onConfirmDelete}
         isPending={deleteOrg.isPending}

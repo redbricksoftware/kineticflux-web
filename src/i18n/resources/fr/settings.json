@@ -88,7 +88,7 @@
 
   "assist.orgConfig.confirm.ariaLabel": "Confirmer le changement de mode Assist",
   "assist.orgConfig.confirm.title": "Changer le mode Assist?",
-  "assist.orgConfig.confirm.body": "Assist pour cette organisation passera de <from> à <to>.",
+  "assist.orgConfig.confirm.body": "Assist pour cette organisation passera de <bold>{{from}}</bold> à <bold>{{to}}</bold>.",
   "assist.orgConfig.confirm.modeName.platformKey": "utiliser la clé de la plateforme",
   "assist.orgConfig.confirm.modeName.orgKey": "utiliser votre propre clé",
   "assist.orgConfig.confirm.modeName.disabled": "être désactivé",

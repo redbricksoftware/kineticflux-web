@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +30,7 @@ export function FlowDetailsStep({
   onCreate,
   onCreateWithAssist,
 }: FlowDetailsStepProps) {
+  const { t } = useTranslation('flows');
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [icon, setIcon] = useState(initial.icon);
@@ -60,7 +62,7 @@ export function FlowDetailsStep({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="flow-details-name">
-              Name <span aria-hidden="true">*</span>
+              {t('templates.modal.flowDetails.nameLabel')} <span aria-hidden="true">*</span>
             </Label>
             <Input
               id="flow-details-name"
@@ -68,30 +70,30 @@ export function FlowDetailsStep({
               maxLength={255}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="My flow"
+              placeholder={t('templates.modal.flowDetails.namePlaceholder')}
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="flow-details-description">Description</Label>
+            <Label htmlFor="flow-details-description">{t('templates.modal.flowDetails.descriptionLabel')}</Label>
             <Textarea
               id="flow-details-description"
               maxLength={1000}
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional description"
+              placeholder={t('templates.modal.flowDetails.descriptionPlaceholder')}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Icon</Label>
+            <Label>{t('templates.modal.flowDetails.iconLabel')}</Label>
             <IconPickerField value={icon} onChange={setIcon} />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Color</Label>
+            <Label>{t('templates.modal.flowDetails.colorLabel')}</Label>
             <GradientPickerField value={gradient} onChange={setGradient} />
           </div>
         </div>
@@ -99,7 +101,7 @@ export function FlowDetailsStep({
 
       <div className="flex items-center justify-between gap-2 border-t border-border bg-background px-4 py-3">
         <Button type="button" variant="outline" onClick={onBack} disabled={submitting}>
-          Back
+          {t('templates.modal.flowDetails.back')}
         </Button>
         <div className="flex items-center gap-2">
           <Button
@@ -109,14 +111,14 @@ export function FlowDetailsStep({
             onClick={() => onCreateWithAssist(buildForm())}
           >
             <Sparkles size={16} aria-hidden="true" className="mr-1.5" />
-            Build with Assist
+            {t('templates.modal.flowDetails.buildWithAssist')}
           </Button>
           <Button
             type="button"
             disabled={!canSubmit}
             onClick={() => onCreate(buildForm())}
           >
-            {submitting ? 'Creating…' : 'Create'}
+            {submitting ? t('templates.modal.flowDetails.creating') : t('templates.modal.flowDetails.create')}
           </Button>
         </div>
       </div>

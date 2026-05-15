@@ -88,7 +88,7 @@
 
   "assist.orgConfig.confirm.ariaLabel": "Confirm Assist mode change",
   "assist.orgConfig.confirm.title": "Change Assist mode?",
-  "assist.orgConfig.confirm.body": "Assist for this organization will switch from <from> to <to>.",
+  "assist.orgConfig.confirm.body": "Assist for this organization will switch from <bold>{{from}}</bold> to <bold>{{to}}</bold>.",
   "assist.orgConfig.confirm.modeName.platformKey": "use the platform key",
   "assist.orgConfig.confirm.modeName.orgKey": "use your own key",
   "assist.orgConfig.confirm.modeName.disabled": "be disabled",
@@ -154,5 +154,14 @@
   "schedules.list.column.lastRun": "Last run",
   "schedules.list.column.status": "Status",
   "schedules.toggle.enable": "Enable",
-  "schedules.toggle.disable": "Disable"
+  "schedules.toggle.disable": "Disable",
+
+  "connectors.page.title": "Connectors",
+  "connectors.page.description": "Configure SaaS connectors used by your flows for authentication.",
+  "connectors.addConnector": "Add Connector",
+  "connectors.errorLoad": "Failed to load connectors. Please refresh and try again.",
+  "connectors.empty.description": "No connectors configured. Add one to start using Slack, ADP, Stripe, and more in your flows.",
+  "connectors.column.auth": "Auth",
+  "connectors.delete.title": "Delete connector",
+  "connectors.delete.confirm": "Delete \"{{name}}\"? Flows that reference this connector instance may fail until updated."
 }

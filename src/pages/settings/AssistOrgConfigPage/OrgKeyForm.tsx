@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/dist/shared/enums/assistProvider.enum';
 import type {
   AssistOrgConfigViewDTO,
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function OrgKeyForm({ initial, onSubmit }: Props) {
+  const { t } = useTranslation('settings');
   const { orgId = '' } = useParams<{ orgId: string }>();
   const models = useAssistModels();
   const [provider, setProvider] = useState<AssistProviderENUM>(
@@ -55,13 +57,12 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
     >
       {!initial.hasApiKey && !isOllama && (
         <div className="rounded-md bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 text-sm">
-          Assist is enabled with your own key, but you haven't set a key yet — Assist will not work
-          until you do.
+          {t('assist.orgConfig.form.noKeyWarning')}
         </div>
       )}
 
       <label className="block">
-        <span className="text-sm font-medium">Provider</span>
+        <span className="text-sm font-medium">{t('assist.orgConfig.form.provider')}</span>
         <select
           data-testid="provider-select"
           className="mt-1 w-full border rounded px-2 py-1.5"
@@ -71,14 +72,14 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             setModelId('');
           }}
         >
-          <option value={AssistProviderENUM.ANTHROPIC}>Anthropic</option>
-          <option value={AssistProviderENUM.OLLAMA}>Ollama (local)</option>
+          <option value={AssistProviderENUM.ANTHROPIC}>{t('assist.orgConfig.form.provider.anthropic')}</option>
+          <option value={AssistProviderENUM.OLLAMA}>{t('assist.orgConfig.form.provider.ollama')}</option>
         </select>
       </label>
 
       {isOllama && (
         <label className="block">
-          <span className="text-sm font-medium">Ollama base URL</span>
+          <span className="text-sm font-medium">{t('assist.orgConfig.form.ollamaBaseUrl')}</span>
           <input
             type="text"
             data-testid="baseurl-input"
@@ -91,7 +92,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
       )}
 
       <label className="block">
-        <span className="text-sm font-medium">Model</span>
+        <span className="text-sm font-medium">{t('assist.orgConfig.form.model')}</span>
         {isOllama ? (
           <select
             data-testid="model-select"
@@ -100,7 +101,11 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             onChange={(e) => setModelId(e.target.value)}
           >
             <option value="">
-              {ollamaModels.isLoading ? '— loading…' : (!ollamaModels.data || ollamaModels.data.length === 0) ? '— Ollama unavailable —' : '— pick a model —'}
+              {ollamaModels.isLoading
+                ? t('assist.orgConfig.form.model.loading')
+                : (!ollamaModels.data || ollamaModels.data.length === 0)
+                  ? t('assist.orgConfig.form.model.ollamaUnavailable')
+                  : t('assist.orgConfig.form.model.pickModel')}
             </option>
             {ollamaModels.data?.map((m) => (
               <option key={m} value={m}>{m}</option>
@@ -113,7 +118,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             value={modelId}
             onChange={(e) => setModelId(e.target.value)}
           >
-            <option value="">— pick a model —</option>
+            <option value="">{t('assist.orgConfig.form.model.pickModel')}</option>
             {models.data?.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label} (${m.inputPricePerMTok} in / ${m.outputPricePerMTok} out per MTok)
@@ -125,21 +130,21 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
 
       {!isOllama && (
         <label className="block">
-          <span className="text-sm font-medium">API key</span>
+          <span className="text-sm font-medium">{t('assist.orgConfig.form.apiKey')}</span>
           {initial.hasApiKey && !rotating ? (
             <div className="mt-1 flex items-center gap-2">
               <input
                 className="flex-1 border rounded px-2 py-1.5"
                 value="••••••••••"
                 readOnly
-                aria-label="Current API key (masked)"
+                aria-label={t('assist.orgConfig.form.apiKey.masked')}
               />
               <button
                 type="button"
                 onClick={() => setRotating(true)}
                 className="text-sm underline"
               >
-                Rotate key
+                {t('assist.orgConfig.form.apiKey.rotate')}
               </button>
             </div>
           ) : (
@@ -150,7 +155,9 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
               className="mt-1 w-full border rounded px-2 py-1.5"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={initial.hasApiKey ? 'New API key' : 'sk-ant-…'}
+              placeholder={initial.hasApiKey
+                ? t('assist.orgConfig.form.apiKey.newPlaceholder')
+                : t('assist.orgConfig.form.apiKey.placeholder')}
             />
           )}
         </label>
@@ -161,7 +168,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
         disabled={!dirty}
         className="rounded-md bg-zinc-900 text-white px-4 py-2 disabled:opacity-50"
       >
-        Save
+        {t('assist.orgConfig.form.save')}
       </button>
     </form>
   );

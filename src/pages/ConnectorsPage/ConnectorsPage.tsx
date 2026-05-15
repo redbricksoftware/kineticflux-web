@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plug, Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -16,6 +17,7 @@ import { ConnectorInstanceRow } from './ConnectorInstanceRow';
 import { ConnectorInstanceFormDialog } from './ConnectorInstanceFormDialog';
 
 export function ConnectorsPage() {
+  const { t } = useTranslation(['settings', 'common']);
   const orgIdOrNull = useActiveOrgId();
   const orgId = orgIdOrNull ?? '';
   const hasPermission = useAuthStore((s) => s.hasPermission);
@@ -64,25 +66,25 @@ export function ConnectorsPage() {
   return (
     <div>
       <PageHeader
-        title="Connectors"
-        subtitle="Configure SaaS connectors used by your flows for authentication."
+        title={t('settings:connectors.page.title')}
+        subtitle={t('settings:connectors.page.description')}
         action={
           canManage ? (
             <Button onClick={handleAddClick} size="sm">
               <Plus size={14} className="mr-1.5" />
-              Add Connector
+              {t('settings:connectors.addConnector')}
             </Button>
           ) : undefined
         }
       />
 
       {isLoading && (
-        <p className="text-sm text-muted-foreground mt-6">Loading…</p>
+        <p className="text-sm text-muted-foreground mt-6">{t('common:status.loading')}</p>
       )}
 
       {!isLoading && isError && (
         <p className="text-sm text-destructive mt-6">
-          Failed to load connectors. Please refresh and try again.
+          {t('settings:connectors.errorLoad')}
         </p>
       )}
 
@@ -90,12 +92,12 @@ export function ConnectorsPage() {
         <div className="mt-12 flex flex-col items-center gap-3 text-muted-foreground">
           <Plug size={32} strokeWidth={1.5} />
           <p className="text-sm text-center max-w-sm">
-            No connectors configured. Add one to start using Slack, ADP, Stripe, and more in your flows.
+            {t('settings:connectors.empty.description')}
           </p>
           {canManage && (
             <Button onClick={handleAddClick} variant="outline" size="sm" className="mt-2">
               <Plus size={14} className="mr-1.5" />
-              Add Connector
+              {t('settings:connectors.addConnector')}
             </Button>
           )}
         </div>
@@ -106,11 +108,11 @@ export function ConnectorsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Name</th>
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Type</th>
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Auth</th>
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Last Used</th>
-                <th className="px-4 py-2.5" aria-label="Actions" />
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.name')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.type')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:connectors.column.auth')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.lastUsed')}</th>
+                <th className="px-4 py-2.5" aria-label={t('common:label.actions')} />
               </tr>
             </thead>
             <tbody>
@@ -142,9 +144,9 @@ export function ConnectorsPage() {
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}
-        title="Delete connector"
-        description={`Delete "${deleteTarget?.name}"? Flows that reference this connector instance may fail until updated.`}
-        confirmLabel="Delete"
+        title={t('settings:connectors.delete.title')}
+        description={t('settings:connectors.delete.confirm', { name: deleteTarget?.name ?? '' })}
+        confirmLabel={t('common:actions.delete')}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleteTarget) {
