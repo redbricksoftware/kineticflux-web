@@ -11,7 +11,6 @@ import { InfoTab } from './tabs/InfoTab';
 import { SettingsTab } from './tabs/SettingsTab';
 import { HistoryTab } from './tabs/HistoryTab';
 import { CostTab } from './tabs/CostTab';
-import { TemplateTab } from './tabs/TemplateTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -21,7 +20,6 @@ export interface SettingsDrawerProps {
   organizationId: string;
   canEdit: boolean;
   canPublish: boolean;
-  canSaveTemplate: boolean;
   hasCostBearing: boolean;
   flow: {
     name: string;
@@ -29,17 +27,16 @@ export interface SettingsDrawerProps {
     icon: string | null;
     gradient: string | null;
   };
-  flowFailureContact: string | null; // wired to SettingsTab in Task 3
+  flowFailureContact: string | null;
   draftVersionId: string | null;
   publishedVersionId: string | null;
   flowDataForEstimate: FlowGraph;
-  flowGraphForTemplate: { nodes?: unknown[]; edges?: unknown[] };
 }
 
-type TabKey = 'info' | 'settings' | 'history' | 'cost' | 'template';
+type TabKey = 'info' | 'settings' | 'history' | 'cost';
 
 export function SettingsDrawer(props: SettingsDrawerProps) {
-  const { open, onClose, canSaveTemplate, hasCostBearing } = props;
+  const { open, onClose, hasCostBearing } = props;
   const [activeTab, setActiveTab] = useState<TabKey>('info');
 
   return (
@@ -68,7 +65,6 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
             >
               Cost
             </TabsTrigger>
-            {canSaveTemplate && <TabsTrigger value="template">Template</TabsTrigger>}
           </TabsList>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">
@@ -111,18 +107,6 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 </p>
               )}
             </TabsContent>
-            {canSaveTemplate && (
-              <TabsContent value="template">
-                <TemplateTab
-                  flow={{
-                    flowId: props.flowId,
-                    description: props.flow.description ?? undefined,
-                    organizationId: props.organizationId,
-                    data: props.flowGraphForTemplate,
-                  }}
-                />
-              </TabsContent>
-            )}
           </div>
         </Tabs>
       </DialogContent>

@@ -8,13 +8,14 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Play } from 'lucide-react';
+import { BookmarkPlus, Play } from 'lucide-react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
+import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
@@ -87,9 +88,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const canExecute = hasPermission(organizationId, PermissionENUM.FLOW_EXECUTE);
   const canPublish = hasPermission(organizationId, PermissionENUM.FLOW_PUBLISH);
   const canForceUnlock = hasPermission(organizationId, PermissionENUM.MEMBERSHIP_MANAGE);
-  const canSaveTemplate =
-    hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM) ||
-    (organizationId ? hasPermission(organizationId, PermissionENUM.TEMPLATE_CREATE_ORG) : false);
+  const canCreatePlatformTemplate = hasPermission(null, PermissionENUM.TEMPLATE_CREATE_PLATFORM);
 
   const themePref = useThemeStore((s) => s.pref);
   const rfColorMode = useMemo((): 'light' | 'dark' | 'system' => {
@@ -112,6 +111,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [dirty, setDirty] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [authProfiles, setAuthProfiles] = useState<FlowConnectorAuthProfile[]>([]);
 
   // Version state tracked locally for publish button state
@@ -609,7 +609,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 organizationId={organizationId}
                 canEdit={canEdit}
                 canPublish={canPublish}
-                canSaveTemplate={canSaveTemplate}
                 hasCostBearing={hasCostBearing}
                 flow={{
                   name: (flow as { name?: string }).name ?? '',
@@ -621,14 +620,37 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 draftVersionId={draftVersionId}
                 publishedVersionId={publishedVersionId}
                 flowDataForEstimate={flowDataForEstimate}
-                flowGraphForTemplate={flowGraphForTemplate ?? { nodes: [], edges: [] }}
               />
+            )}
+            {canCreatePlatformTemplate && flow && (
+              <button
+                type="button"
+                title="Create template"
+                aria-label="Create template"
+                data-testid="create-template-button"
+                onClick={() => setSaveTemplateOpen(true)}
+                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+              >
+                <BookmarkPlus className="h-4 w-4" />
+              </button>
             )}
             <AssistToggleButton />
             {errorMsg && (
               <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
             )}
           </div>
+
+          {canCreatePlatformTemplate && (
+            <SaveAsTemplateModal
+              open={saveTemplateOpen}
+              onClose={() => setSaveTemplateOpen(false)}
+              flow={{
+                flowId: (flow as { flowId?: string })?.flowId,
+                organizationId: (flow as { organizationId?: string })?.organizationId ?? organizationId,
+                data: flowGraphForTemplate,
+              }}
+            />
+          )}
 
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
         </div>

@@ -48,23 +48,6 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
   }),
 }));
 
-vi.mock('@/auth/authStore', () => ({
-  useAuthStore: (selector: (s: { hasPermission: () => boolean }) => unknown) =>
-    selector({ hasPermission: () => true }),
-}));
-vi.mock('@/api/templates/useCreateTemplate', () => ({
-  useCreateTemplate: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
-vi.mock('@/api/templates/useUpdateTemplate', () => ({
-  useUpdateTemplate: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
-vi.mock('@/api/templates/useListTemplates', () => ({
-  useListTemplates: () => ({ data: [] }),
-}));
-vi.mock('@/api/categories/useListCategories', () => ({
-  useListCategories: () => ({ data: [] }),
-}));
-
 function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -76,14 +59,12 @@ function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {
         organizationId="org-1"
         canEdit
         canPublish
-        canSaveTemplate
         hasCostBearing
         flow={{ name: 'X', description: null, icon: null, gradient: null }}
         flowFailureContact={null}
         draftVersionId={null}
         publishedVersionId={null}
         flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
-        flowGraphForTemplate={{ nodes: [], edges: [] }}
         {...overrides}
       />
     </QueryClientProvider>,
@@ -91,17 +72,16 @@ function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {
 }
 
 describe('SettingsDrawer', () => {
-  it('renders Info, Settings, History, Cost, Template tabs by default', () => {
+  it('renders Info, Settings, History, Cost tabs', () => {
     renderOpen();
     expect(screen.getByRole('tab', { name: /info/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /settings/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /history/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /cost/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /template/i })).toBeInTheDocument();
   });
 
-  it('hides Template tab when canSaveTemplate is false', () => {
-    renderOpen({ canSaveTemplate: false });
+  it('does not render a Template tab (templates live on the top bar)', () => {
+    renderOpen();
     expect(screen.queryByRole('tab', { name: /template/i })).not.toBeInTheDocument();
   });
 
@@ -117,10 +97,9 @@ describe('SettingsDrawer', () => {
     expect(screen.getByRole('tab', { name: /settings/i, selected: true })).toBeInTheDocument();
   });
 
-  it('calls onClose when backdrop click closes the dialog', async () => {
+  it('calls onClose on Escape', async () => {
     const onClose = vi.fn();
     renderOpen({ onClose });
-    // Radix Dialog closes on Escape; simulate it
     const user = userEvent.setup();
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);

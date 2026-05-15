@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { RunStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
 import { cn } from '@/lib/utils';
 
@@ -10,14 +11,26 @@ export const STATUS_STYLES: Record<RunStatusENUM, string> = {
   [RunStatusENUM.CANCELLED]: 'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
 };
 
-export const STATUS_LABELS: Record<RunStatusENUM, string> = {
-  [RunStatusENUM.RUNNING]:   'Running',
-  [RunStatusENUM.QUEUED]:    'Queued',
-  [RunStatusENUM.SUCCEEDED]: 'Completed',
-  [RunStatusENUM.FAILED]:    'Error',
-  [RunStatusENUM.TIMED_OUT]: 'Timed out',
-  [RunStatusENUM.CANCELLED]: 'Cancelled',
+const STATUS_KEY: Record<RunStatusENUM, string> = {
+  [RunStatusENUM.RUNNING]:   'status.running',
+  [RunStatusENUM.QUEUED]:    'status.queued',
+  [RunStatusENUM.SUCCEEDED]: 'status.success',
+  [RunStatusENUM.FAILED]:    'status.failed',
+  [RunStatusENUM.TIMED_OUT]: 'status.timedOut',
+  [RunStatusENUM.CANCELLED]: 'status.cancelled',
 };
+
+export function useStatusLabels(): Record<RunStatusENUM, string> {
+  const { t } = useTranslation('runs');
+  return {
+    [RunStatusENUM.RUNNING]:   t(STATUS_KEY[RunStatusENUM.RUNNING]),
+    [RunStatusENUM.QUEUED]:    t(STATUS_KEY[RunStatusENUM.QUEUED]),
+    [RunStatusENUM.SUCCEEDED]: t(STATUS_KEY[RunStatusENUM.SUCCEEDED]),
+    [RunStatusENUM.FAILED]:    t(STATUS_KEY[RunStatusENUM.FAILED]),
+    [RunStatusENUM.TIMED_OUT]: t(STATUS_KEY[RunStatusENUM.TIMED_OUT]),
+    [RunStatusENUM.CANCELLED]: t(STATUS_KEY[RunStatusENUM.CANCELLED]),
+  };
+}
 
 interface StatusBadgeProps {
   status: RunStatusENUM;
@@ -25,6 +38,7 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
+  const { t } = useTranslation('runs');
   return (
     <span
       className={cn(
@@ -33,7 +47,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
         className,
       )}
     >
-      {STATUS_LABELS[status]}
+      {t(STATUS_KEY[status])}
     </span>
   );
 }

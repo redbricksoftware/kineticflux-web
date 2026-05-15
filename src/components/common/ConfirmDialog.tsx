@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,12 +26,17 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   confirmVariant = 'default',
   onConfirm,
   isPending,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation('common');
+  const cancel = cancelLabel ?? t('actions.cancel');
+  const confirm = confirmLabel ?? t('actions.confirm');
+  const working = t('status.loading');
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -45,7 +51,7 @@ export function ConfirmDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            {cancelLabel}
+            {cancel}
           </Button>
           <Button
             type="button"
@@ -55,7 +61,7 @@ export function ConfirmDialog({
             }}
             disabled={isPending}
           >
-            {isPending ? 'Working…' : confirmLabel}
+            {isPending ? working : confirm}
           </Button>
         </DialogFooter>
       </DialogContent>

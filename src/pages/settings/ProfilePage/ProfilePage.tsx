@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { useProfile } from '@/api/auth/useProfile';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useChangePassword } from '@/api/auth/useChangePassword';
@@ -25,6 +26,7 @@ interface PasswordForm {
 }
 
 export function ProfilePage() {
+  const { t } = useTranslation('settings');
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
@@ -51,7 +53,7 @@ export function ProfilePage() {
     await updateProfile.mutateAsync(values);
     // Keep the local store in sync after a successful save
     setPref(values.preferredTheme as ThemePref);
-    pushAlert({ variant: 'success', title: 'Profile updated' });
+    pushAlert({ variant: 'success', title: t('profile.toast.updated') });
   });
 
   const onChangePassword = passwordForm.handleSubmit(async (values) => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
 import { useSecretRefs, useCreateSecretRef, useDeleteSecretRef } from '@/api/secret-refs/useSecretRefs';
@@ -16,13 +17,13 @@ import {
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 
-const KIND_LABELS: Record<SecretKindENUM, string> = {
-  [SecretKindENUM.API_KEY]: 'API Key',
-  [SecretKindENUM.OAUTH_TOKEN]: 'OAuth Token',
-  [SecretKindENUM.DB_PASSWORD]: 'DB Password',
-  [SecretKindENUM.WEBHOOK_SECRET]: 'Webhook Secret',
-  [SecretKindENUM.POLLING_SECRET]: 'Polling Secret',
-  [SecretKindENUM.GENERIC]: 'Generic',
+const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
+  [SecretKindENUM.API_KEY]: 'secrets.kind.apiKey',
+  [SecretKindENUM.OAUTH_TOKEN]: 'secrets.kind.oauthToken',
+  [SecretKindENUM.DB_PASSWORD]: 'secrets.kind.dbPassword',
+  [SecretKindENUM.WEBHOOK_SECRET]: 'secrets.kind.webhookSecret',
+  [SecretKindENUM.POLLING_SECRET]: 'secrets.kind.pollingSecret',
+  [SecretKindENUM.GENERIC]: 'secrets.kind.generic',
 };
 
 function formatDate(d: unknown): string {
@@ -39,6 +40,7 @@ interface AddSecretModalProps {
 }
 
 function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
+  const { t } = useTranslation(['settings', 'common']);
   const [name, setName] = useState('');
   const [value, setValue] = useState('');
   const [kind, setKind] = useState<SecretKindENUM>(SecretKindENUM.API_KEY);
@@ -56,14 +58,14 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) { setError('Name is required.'); return; }
-    if (!value.trim()) { setError('Value is required.'); return; }
+    if (!name.trim()) { setError(t('settings:secrets.create.errorNameRequired')); return; }
+    if (!value.trim()) { setError(t('settings:secrets.create.errorValueRequired')); return; }
     setError('');
     try {
       await create.mutateAsync({ name: name.trim(), value: value.trim(), kind });
       handleClose();
     } catch {
-      setError('Failed to save secret. Check the name is unique and try again.');
+      setError(t('settings:secrets.create.errorSaveFailed'));
     }
   }
 
@@ -71,14 +73,14 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Secret</DialogTitle>
+          <DialogTitle>{t('settings:secrets.create.title')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="secret-name">Name</Label>
+            <Label htmlFor="secret-name">{t('settings:secrets.create.nameLabel')}</Label>
             <Input
               id="secret-name"
-              placeholder="e.g. OPENAI_API_KEY"
+              placeholder={t('settings:secrets.create.namePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
@@ -87,7 +89,7 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="secret-kind">Kind</Label>
+            <Label htmlFor="secret-kind">{t('settings:secrets.list.column.kind')}</Label>
             <select
               id="secret-kind"
               value={kind}
@@ -95,16 +97,16 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
               className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {Object.values(SecretKindENUM).map((k) => (
-                <option key={k} value={k}>{KIND_LABELS[k]}</option>
+                <option key={k} value={k}>{t(`settings:${KIND_TRANSLATION_KEYS[k]}`)}</option>
               ))}
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="secret-value">Value</Label>
+            <Label htmlFor="secret-value">{t('settings:secrets.create.valueLabel')}</Label>
             <Input
               id="secret-value"
               type="password"
-              placeholder="Paste secret value"
+              placeholder={t('settings:secrets.create.valuePlaceholder')}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               autoComplete="new-password"
@@ -113,9 +115,11 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={handleClose}>
+              {t('common:actions.cancel')}
+            </Button>
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Saving…' : 'Save'}
+              {create.isPending ? t('common:actions.saving') : t('common:actions.save')}
             </Button>
           </DialogFooter>
         </form>
@@ -125,6 +129,7 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
 }
 
 export function SecretsPage() {
+  const { t } = useTranslation(['settings', 'common']);
   const orgId = useAuthStore(
     (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
   );
@@ -137,24 +142,24 @@ export function SecretsPage() {
   return (
     <div>
       <PageHeader
-        title="Secrets"
-        subtitle="Manage secret values referenced in your flows."
+        title={t('settings:secrets.page.title')}
+        subtitle={t('settings:secrets.page.description')}
         action={
           <Button onClick={() => setAddOpen(true)} size="sm">
             <Plus size={14} className="mr-1.5" />
-            Add Secret
+            {t('settings:secrets.list.newSecret')}
           </Button>
         }
       />
 
       {isLoading && (
-        <p className="text-sm text-muted-foreground mt-6">Loading…</p>
+        <p className="text-sm text-muted-foreground mt-6">{t('common:status.loading')}</p>
       )}
 
       {!isLoading && (!secrets || secrets.length === 0) && (
         <div className="mt-12 flex flex-col items-center gap-3 text-muted-foreground">
           <KeyRound size={32} strokeWidth={1.5} />
-          <p className="text-sm">No secrets yet. Add one to get started.</p>
+          <p className="text-sm">{t('settings:secrets.list.empty.description')}</p>
         </div>
       )}
 
@@ -163,18 +168,18 @@ export function SecretsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Name</th>
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Kind</th>
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Value</th>
-                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Created</th>
-                <th className="px-4 py-2.5" aria-label="Actions" />
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.name')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.kind')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.create.valueLabel')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.created')}</th>
+                <th className="px-4 py-2.5" aria-label={t('common:label.actions')} />
               </tr>
             </thead>
             <tbody>
               {secrets.map((s) => (
                 <tr key={s.secretRefId} className="border-b border-border last:border-0 hover:bg-muted/30">
                   <td className="px-4 py-3 font-mono text-xs">{s.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{KIND_LABELS[s.kind] ?? s.kind}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{t(`settings:${KIND_TRANSLATION_KEYS[s.kind] ?? 'secrets.kind.generic'}`)}</td>
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
                     <span title={s.vaultPath}>••••••••</span>
                   </td>
@@ -182,7 +187,7 @@ export function SecretsPage() {
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      aria-label={`Delete ${s.name}`}
+                      aria-label={t('common:actions.delete') + ' ' + s.name}
                       onClick={() => setDeleteTarget({ id: s.secretRefId, name: s.name })}
                       className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
@@ -201,9 +206,9 @@ export function SecretsPage() {
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}
-        title="Delete secret"
-        description={`Delete "${deleteTarget?.name}"? Flows that reference this secret will fail until they are updated.`}
-        confirmLabel="Delete"
+        title={t('settings:secrets.delete.title')}
+        description={t('settings:secrets.delete.confirm', { name: deleteTarget?.name ?? '' })}
+        confirmLabel={t('common:actions.delete')}
         confirmVariant="destructive"
         onConfirm={async () => {
           if (deleteTarget) {

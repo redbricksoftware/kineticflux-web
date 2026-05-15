@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -250,42 +250,6 @@ export function VersionHistoryView({
           </DialogContent>
         </Dialog>
       )}
-    </div>
-  );
-}
-
-// ── Panel (legacy chrome — still exported for safety; canvas no longer mounts it) ─
-
-interface Props extends ViewProps {
-  onClose: () => void;
-}
-
-export function VersionHistoryPanel(props: Props) {
-  return (
-    <div
-      data-testid="version-history-panel"
-      className="flex h-full w-80 flex-col border-l border-border bg-background"
-    >
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <span className="text-sm font-semibold">Version history</span>
-        <button
-          type="button"
-          aria-label="Close version history"
-          onClick={props.onClose}
-          className="rounded p-1 hover:bg-accent"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="flex-1 overflow-y-auto">
-        <VersionHistoryView
-          orgId={props.orgId}
-          flowId={props.flowId}
-          publishedVersionId={props.publishedVersionId}
-          draftVersionId={props.draftVersionId}
-          canPublish={props.canPublish}
-        />
-      </div>
     </div>
   );
 }

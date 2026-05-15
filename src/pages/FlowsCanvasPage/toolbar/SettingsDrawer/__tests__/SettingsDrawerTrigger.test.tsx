@@ -48,23 +48,6 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
   }),
 }));
 
-vi.mock('@/auth/authStore', () => ({
-  useAuthStore: (selector: (s: { hasPermission: () => boolean }) => unknown) =>
-    selector({ hasPermission: () => true }),
-}));
-vi.mock('@/api/templates/useCreateTemplate', () => ({
-  useCreateTemplate: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
-vi.mock('@/api/templates/useUpdateTemplate', () => ({
-  useUpdateTemplate: () => ({ mutateAsync: vi.fn(), isPending: false }),
-}));
-vi.mock('@/api/templates/useListTemplates', () => ({
-  useListTemplates: () => ({ data: [] }),
-}));
-vi.mock('@/api/categories/useListCategories', () => ({
-  useListCategories: () => ({ data: [] }),
-}));
-
 describe('SettingsDrawerTrigger', () => {
   function renderTrigger() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -75,14 +58,12 @@ describe('SettingsDrawerTrigger', () => {
           organizationId="org-1"
           canEdit
           canPublish
-          canSaveTemplate
           hasCostBearing
           flow={{ name: 'My flow', description: null, icon: null, gradient: null }}
           flowFailureContact={null}
           draftVersionId={null}
           publishedVersionId={null}
           flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
-          flowGraphForTemplate={{ nodes: [], edges: [] }}
         />
       </QueryClientProvider>,
     );
