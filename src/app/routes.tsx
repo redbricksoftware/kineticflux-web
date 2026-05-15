@@ -30,6 +30,11 @@ import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAd
 import TemplateEditorPage from '@/pages/admin/TemplateEditor';
 import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
 import { TokenSvcAdminPage } from '@/pages/admin/TokenSvcAdminPage';
+import { QuotesListPage } from '@/pages/quotes/QuotesListPage';
+import { QuoteDetailPage } from '@/pages/quotes/QuoteDetailPage';
+import { AdminQuotesListPage } from '@/pages/admin/quotes/AdminQuotesListPage';
+import { AdminQuoteDetailPage } from '@/pages/admin/quotes/AdminQuoteDetailPage';
+import { ProServiceQuoteSettingsPage } from '@/pages/admin/settings/ProServiceQuoteSettingsPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { RunInspectPage } from '@/pages/RunInspectPage/RunInspectPage';
 import { AppShell } from '@/components/shell/AppShell';
@@ -68,6 +73,22 @@ export const router = createBrowserRouter(
           element={
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <LogsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/quotes"
+          element={
+            <RequirePermission permissions={[PermissionENUM.PRO_SERVICE_QUOTE_VIEW]}>
+              <QuotesListPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="/quotes/:id"
+          element={
+            <RequirePermission permissions={[PermissionENUM.PRO_SERVICE_QUOTE_VIEW]}>
+              <QuoteDetailPage />
             </RequirePermission>
           }
         />
@@ -144,6 +165,9 @@ export const router = createBrowserRouter(
           <Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} />
           <Route path="/admin/assist-config" element={<AssistConfigPage />} />
           <Route path="/admin/token-svc/*" element={<TokenSvcAdminPage />} />
+          <Route path="/admin/quotes" element={<AdminQuotesListPage />} />
+          <Route path="/admin/quotes/:id" element={<AdminQuoteDetailPage />} />
+          <Route path="/admin/settings/pro-service-quotes" element={<ProServiceQuoteSettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
