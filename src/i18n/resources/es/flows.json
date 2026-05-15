@@ -167,6 +167,7 @@
   "templates.modal.errorCreate": "Error al crear el flujo",
   "templates.modal.errorLoadDetail": "Error al cargar los detalles de la plantilla",
 
+  "saveAsTemplate.dialogDescription": "Guarda el flujo actual como una plantilla reutilizable. Las credenciales se eliminan de forma predeterminada.",
   "saveAsTemplate.namePlaceholder": "Nombre de la plantilla",
   "saveAsTemplate.descriptionPlaceholder": "Descripción opcional",
   "saveAsTemplate.nameRequired": "Nombre *",

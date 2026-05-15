@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAlertStore } from '@/stores/alertStore';
 
@@ -20,6 +21,7 @@ interface Props {
  * didn't clobber their edits.
  */
 export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
+  const { t } = useTranslation('assist');
   const userEditedFields = useComponentAssistStore((s) => s.userEditedFields);
   const close = useComponentAssistStore((s) => s.close);
   const pushAlert = useAlertStore((s) => s.push);
@@ -66,14 +68,14 @@ export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
           onClick={onApply}
           className="rounded border px-2 py-1 text-sm"
         >
-          Apply
+          {t('popover.apply')}
         </button>
         <button
           type="button"
           onClick={close}
           className="rounded border px-2 py-1 text-sm"
         >
-          Dismiss
+          {t('popover.dismiss')}
         </button>
       </div>
     </div>

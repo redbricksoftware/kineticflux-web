@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 interface OrgOption {
   orgId: string;
   orgName: string;
@@ -10,17 +12,18 @@ interface Props {
 }
 
 export function OrgContextPicker({ options, value, onChange }: Props) {
+  const { t } = useTranslation('admin');
   if (options.length === 0) return null;
   if (options.length === 1) {
     return (
       <div className="text-sm text-zinc-600">
-        Test run will use org: {options[0]!.orgName}
+        {t('templateEditor.orgPicker.singleOrg', { orgName: options[0]!.orgName })}
       </div>
     );
   }
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span>Org context:</span>
+      <span>{t('templateEditor.orgPicker.label')}</span>
       <select
         className="rounded border border-zinc-300 p-1 text-sm"
         value={value ?? ''}

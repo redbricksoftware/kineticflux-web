@@ -167,6 +167,7 @@
   "templates.modal.errorCreate": "Échec de la création du flux",
   "templates.modal.errorLoadDetail": "Échec du chargement des détails du modèle",
 
+  "saveAsTemplate.dialogDescription": "Enregistrez le flux actuel comme modèle réutilisable. Les identifiants sont supprimés par défaut.",
   "saveAsTemplate.namePlaceholder": "Nom du modèle",
   "saveAsTemplate.descriptionPlaceholder": "Description facultative",
   "saveAsTemplate.nameRequired": "Nom *",

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   AssistFormDescriptor,
   AssistFormSubmissionValues,
@@ -33,6 +34,7 @@ export function FormPromptBlock({
   orgId,
   flowId,
 }: Props) {
+  const { t } = useTranslation('assist');
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function FormPromptBlock({
                 className="mt-1 w-full border rounded px-2 py-1"
               >
                 <option value="" disabled>
-                  Choose…
+                  {t('panel.form.choose')}
                 </option>
                 {f.options.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -130,7 +132,7 @@ export function FormPromptBlock({
         disabled={submitting}
         className="mt-3 px-3 py-1 border rounded bg-white"
       >
-        {submitting ? 'Submitting…' : (form.submitLabel ?? 'Submit')}
+        {submitting ? t('panel.form.submitting') : (form.submitLabel ?? t('panel.form.submit'))}
       </button>
     </form>
   );

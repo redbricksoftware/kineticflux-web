@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -9,19 +10,20 @@ export interface PaginationProps {
 }
 
 export function Pagination({ page, pageSize, total, onPageChange }: PaginationProps) {
+  const { t } = useTranslation('common');
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1) {
     return (
       <div className="flex items-center justify-between text-xs text-muted-fg">
         <span>
-          {total === 0 ? '0 results' : `Showing ${total} of ${total}`}
+          {total === 0
+            ? t('pagination.zero')
+            : t('pagination.showing', { start: total === 0 ? 0 : 1, end: total, total })}
         </span>
       </div>
     );
   }
 
-  // Build a compact page list. For small page counts we show all; for larger we
-  // show first, last, and a window around the current page.
   const pages: (number | 'ellipsis')[] = [];
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -43,7 +45,7 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-xs text-muted-fg">
-        Showing {start}–{end} of {total}
+        {t('pagination.showing', { start, end, total })}
       </span>
       <div className="flex items-center gap-1">
         <Button
@@ -53,11 +55,11 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
         >
-          Prev
+          {t('pagination.previous')}
         </Button>
         {pages.map((p, idx) =>
           p === 'ellipsis' ? (
-            <span key={`e-${idx}`} className="px-2 text-xs text-muted-fg">
+            <span key={`e-${idx}`} className="px-2 text-xs text-muted-fg" aria-hidden="true">
               …
             </span>
           ) : (
@@ -84,7 +86,7 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
         >
-          Next
+          {t('pagination.next')}
         </Button>
       </div>
     </div>

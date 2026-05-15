@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 
@@ -11,13 +12,14 @@ interface Props {
 }
 
 export function SecretPicker({ organizationId, kind, value, disabled = false, onChange }: Props) {
+  const { t } = useTranslation(['canvas', 'common', 'settings']);
   const { data: refs, isLoading } = useSecretRefs(organizationId, kind);
   const create = useCreateSecretRef(organizationId, kind);
   const [mode, setMode] = useState<'pick' | 'create'>('pick');
   const [newName, setNewName] = useState('');
   const [newValue, setNewValue] = useState('');
 
-  if (isLoading) return <span className="text-sm text-muted-foreground">Loading…</span>;
+  if (isLoading) return <span className="text-sm text-muted-foreground">{t('common:status.loading')}</span>;
 
   if (mode === 'create') {
     const submit = async () => {
@@ -34,7 +36,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
     return (
       <div className="flex flex-col gap-2">
         <input
-          placeholder="Name"
+          placeholder={t('common:label.name')}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           data-testid="secret-picker-name"
@@ -43,7 +45,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
         />
         <input
           type="password"
-          placeholder="Value (plaintext)"
+          placeholder={t('canvas:secretPicker.valuePlaintext')}
           value={newValue}
           onChange={(e) => setNewValue(e.target.value)}
           data-testid="secret-picker-value"
@@ -58,7 +60,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
             data-testid="secret-picker-save"
             className="rounded bg-primary px-2 py-1 text-sm text-primary-foreground disabled:opacity-50"
           >
-            {create.isPending ? 'Saving…' : 'Save'}
+            {create.isPending ? t('common:actions.saving') : t('common:actions.save')}
           </button>
           <button
             type="button"
@@ -66,7 +68,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
             className="rounded border px-2 py-1 text-sm"
             disabled={disabled}
           >
-            Cancel
+            {t('common:actions.cancel')}
           </button>
         </div>
         {create.isError && <span role="alert" className="text-sm text-red-600">{(create.error as Error).message}</span>}
@@ -83,7 +85,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
         className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
         disabled={disabled}
       >
-        <option value="">— pick a secret —</option>
+        <option value="">{t('canvas:secretPicker.pickPrompt')}</option>
         {(refs ?? []).map((r) => (
           <option key={r.secretRefId} value={r.secretRefId}>{r.name}</option>
         ))}
@@ -98,7 +100,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
         className="shrink-0 rounded border px-2 py-1 text-sm"
         disabled={disabled}
       >
-        + New
+        + {t('common:actions.add')}
       </button>
     </div>
   );

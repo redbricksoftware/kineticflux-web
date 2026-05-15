@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Header } from './header';
 import { ConversationThread } from './conversation-thread';
 import { Composer } from './composer';
@@ -20,6 +21,7 @@ import { useAssistConversation } from './hooks/useAssistConversation';
  * does NOT do this — slide-out mode stays silent until the user types.
  */
 export function FullscreenShell() {
+  const { t } = useTranslation('assist');
   const { orgId, flowId } = useAssistContext();
   const messagesLength = useAssistantStore((s) => s.messages.length);
   const greet = useGreet(orgId, flowId);
@@ -41,7 +43,7 @@ export function FullscreenShell() {
         <Composer orgId={orgId} flowId={flowId} />
       </div>
       <div className="col-span-1 p-4 text-sm text-gray-500">
-        Flow preview (read-only) — Phase 1 placeholder.
+        {t('panel.fullscreen.flowPreview')}
       </div>
     </div>
   );

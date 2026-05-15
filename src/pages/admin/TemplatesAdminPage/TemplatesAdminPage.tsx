@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Pencil } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,7 @@ function CategoryChip({ name, icon, color }: { name: string; icon: string; color
 }
 
 export function TemplatesAdminPage() {
+  const { t } = useTranslation('admin');
   const push = useAlertStore((s) => s.push);
 
   // Server-side: always fetch all templates including archived
@@ -66,39 +68,39 @@ export function TemplatesAdminPage() {
   const handleSave = async (templateId: string, body: PatchTemplateDTO) => {
     await patch.mutateAsync({ templateId, body });
     setEditing(null);
-    push({ variant: 'success', title: 'Template saved.' });
+    push({ variant: 'success', title: t('templates.saved') });
   };
 
   const handleArchiveToggle = async (row: TemplateRowDTO) => {
     if (row.archivedAt) {
       await unarchive.mutateAsync(row.templateId);
-      push({ variant: 'success', title: `"${row.name}" unarchived.` });
+      push({ variant: 'success', title: t('templates.unarchived', { name: row.name }) });
     } else {
       await archive.mutateAsync(row.templateId);
-      push({ variant: 'success', title: `"${row.name}" archived.` });
+      push({ variant: 'success', title: t('templates.archivedMsg', { name: row.name }) });
     }
   };
 
   const handleDelete = async (row: TemplateRowDTO) => {
     const confirmed = window.confirm(
-      `Hard-delete "${row.name}"? This cannot be undone.`,
+      t('templates.hardDeleteConfirm', { name: row.name }),
     );
     if (!confirmed) return;
     try {
       await deleteMutation.mutateAsync(row.templateId);
-      push({ variant: 'success', title: `"${row.name}" deleted.` });
+      push({ variant: 'success', title: t('templates.deleted', { name: row.name }) });
     } catch (err) {
       const axiosErr = err as AxiosError<HardDeleteConflictDTO>;
       const ids = axiosErr.response?.data?.referencingFlowIds;
       if (axiosErr.response?.status === 409 && ids && ids.length > 0) {
         push({
           variant: 'error',
-          title: `Cannot delete — flows still reference this template`,
+          title: t('templates.cannotDelete'),
           description: ids.join(', '),
           ttl: 8000,
         });
       } else {
-        push({ variant: 'error', title: 'Delete failed. See console for details.' });
+        push({ variant: 'error', title: t('templates.deleteFailed') });
         console.error('[TemplatesAdminPage] delete error', err);
       }
     }
@@ -109,22 +111,22 @@ export function TemplatesAdminPage() {
   return (
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
-        title="Templates"
-        subtitle="Manage all templates across platform and org scopes."
+        title={t('templates.pageTitle')}
+        subtitle={t('templates.pageSubtitle')}
       />
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         <Input
-          aria-label="Search by name"
-          placeholder="Search by name…"
+          aria-label={t('templates.searchAriaLabel')}
+          placeholder={t('templates.searchPlaceholder')}
           value={nameSearch}
           onChange={(e) => setNameSearch(e.target.value)}
           className="max-w-xs"
         />
 
         {/* Scope filter */}
-        <div className="flex gap-1" role="group" aria-label="Scope filter">
+        <div className="flex gap-1" role="group" aria-label={t('templates.scopeFilterAriaLabel')}>
           {(['ALL', 'PLATFORM', 'ORG'] as ScopeFilter[]).map((s) => (
             <button
               key={s}
@@ -146,12 +148,12 @@ export function TemplatesAdminPage() {
         {/* Category filter */}
         {allCategories.length > 0 && (
           <select
-            aria-label="Filter by category"
+            aria-label={t('templates.categoryFilterAriaLabel')}
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="rounded-md border border-border bg-background px-2 py-1 text-xs text-fg"
           >
-            <option value="">All categories</option>
+            <option value="">{t('templates.allCategories')}</option>
             {allCategories.map((c) => (
               <option key={c.categoryId} value={c.categoryId}>
                 {c.icon} {c.name}
@@ -168,29 +170,29 @@ export function TemplatesAdminPage() {
             onChange={(e) => setShowArchived(e.target.checked)}
             className="rounded"
           />
-          Show archived
+          {t('templates.showArchived')}
         </label>
       </div>
 
       {/* Table */}
       {listQuery.isLoading ? (
-        <div className="text-sm text-muted-fg">Loading templates…</div>
+        <div className="text-sm text-muted-fg">{t('templates.loadingTemplates')}</div>
       ) : listQuery.isError ? (
-        <div className="text-sm text-destructive">Failed to load templates.</div>
+        <div className="text-sm text-destructive">{t('templates.failedToLoad')}</div>
       ) : visible.length === 0 ? (
-        <div className="text-sm text-muted-fg">No templates match the current filters.</div>
+        <div className="text-sm text-muted-fg">{t('templates.noMatch')}</div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-border">
           <table className="min-w-full text-xs">
             <thead className="bg-muted text-left text-muted-fg">
               <tr>
-                <th className="px-3 py-2 font-medium">Name</th>
-                <th className="px-3 py-2 font-medium">Scope</th>
-                <th className="px-3 py-2 font-medium">Organization</th>
-                <th className="px-3 py-2 font-medium">Categories</th>
-                <th className="px-3 py-2 font-medium">Archived?</th>
-                <th className="px-3 py-2 font-medium">Created At</th>
-                <th className="px-3 py-2 font-medium">Actions</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.name')}</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.scope')}</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.organization')}</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.categories')}</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.archived')}</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.createdAt')}</th>
+                <th className="px-3 py-2 font-medium">{t('templates.column.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border bg-background">
@@ -234,9 +236,9 @@ export function TemplatesAdminPage() {
                   </td>
                   <td className="px-3 py-2">
                     {row.archivedAt ? (
-                      <span className="text-amber-600">Yes</span>
+                      <span className="text-amber-600">{t('templates.archived.yes')}</span>
                     ) : (
-                      <span className="text-muted-fg">No</span>
+                      <span className="text-muted-fg">{t('templates.archived.no')}</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-muted-fg">
@@ -247,8 +249,8 @@ export function TemplatesAdminPage() {
                       <Link
                         to={`/admin/templates/${row.templateId}/edit`}
                         className="inline-flex items-center justify-center rounded-md border border-input bg-background p-1.5 text-zinc-700 transition-colors hover:text-emerald-600"
-                        aria-label="Edit template canvas"
-                        title="Edit canvas"
+                        aria-label={t('templates.editCanvas')}
+                        title={t('templates.editCanvasTitle')}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Link>
@@ -257,7 +259,7 @@ export function TemplatesAdminPage() {
                         variant="outline"
                         onClick={() => setEditing(row)}
                       >
-                        Edit meta
+                        {t('templates.editMeta')}
                       </Button>
                       <Button
                         size="sm"
@@ -265,7 +267,7 @@ export function TemplatesAdminPage() {
                         onClick={() => void handleArchiveToggle(row)}
                         disabled={archive.isPending || unarchive.isPending}
                       >
-                        {row.archivedAt ? 'Unarchive' : 'Archive'}
+                        {row.archivedAt ? t('templates.unarchive') : t('templates.archive')}
                       </Button>
                       <Button
                         size="sm"
@@ -273,7 +275,7 @@ export function TemplatesAdminPage() {
                         onClick={() => void handleDelete(row)}
                         disabled={deleteMutation.isPending}
                       >
-                        Delete
+                        {t('common:actions.delete')}
                       </Button>
                     </div>
                   </td>

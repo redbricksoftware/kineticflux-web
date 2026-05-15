@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -61,6 +60,9 @@ export function renderInput(
      *  Used by NodeInputForm to inject the RotateApiKeyButton without dragging
      *  flowId/orgId into the renderer itself. */
     rotateSlot?: ReactNode;
+    /** Translated placeholder for the masked webhook secret field. Callers
+     *  resolve this via useTranslation so renderInput stays hook-free. */
+    webhookSecretPlaceholder?: string;
   },
 ): ReactNode {
   switch (input.type) {
@@ -98,7 +100,7 @@ export function renderInput(
             <div className="flex-1">
               <MultilineStringInput
                 value={cached ?? ''}
-                placeholder={cached ? undefined : '•••••• (hidden — click Rotate to reveal a new one)'}
+                placeholder={cached ? undefined : (ctx?.webhookSecretPlaceholder ?? '•••••• (hidden — click Rotate to reveal a new one)')}
                 onChange={onChange as (v: string) => void}
                 readOnly
                 copyButton={!!cached}

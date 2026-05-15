@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { FlowNode, FlowEdge } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { BlankedFieldDTO } from '@kineticflux/shared-dto/dist/templates/template.entity';
 import {
@@ -59,6 +60,7 @@ interface ZodErrState {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function SaveTemplateModal(props: SaveTemplateModalProps) {
+  const { t } = useTranslation('admin');
   const [meta, setMeta] = useState<Metadata>(props.currentMetadata);
   const [blankedSet, setBlankedSet] = useState<Set<string>>(new Set());
   const [conflict, setConflict] = useState<ConflictState | null>(null);
@@ -121,9 +123,9 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
     <Dialog open={props.open} onOpenChange={(isOpen) => { if (!isOpen) props.onClose(); }}>
       <DialogContent className="max-h-[80vh] max-w-xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Save template</DialogTitle>
+          <DialogTitle>{t('templateEditor.saveModal.title')}</DialogTitle>
           <DialogDescription className="sr-only">
-            Update the template graph and metadata. Credentials are stripped by default.
+            {t('templateEditor.saveModal.title')}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,10 +152,10 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
         <div className="space-y-3">
           {/* Name */}
           <div className="space-y-1.5">
-            <Label htmlFor="save-template-name">Name</Label>
+            <Label htmlFor="save-template-name">{t('templateEditor.saveModal.nameLabel')}</Label>
             <Input
               id="save-template-name"
-              placeholder="Template name"
+              placeholder={t('templateEditor.saveModal.namePlaceholder')}
               maxLength={255}
               value={meta.name}
               onChange={(e) => setMeta({ ...meta, name: e.target.value })}
@@ -162,10 +164,10 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="save-template-desc">Description</Label>
+            <Label htmlFor="save-template-desc">{t('templateEditor.saveModal.descLabel')}</Label>
             <Textarea
               id="save-template-desc"
-              placeholder="Optional description"
+              placeholder={t('templateEditor.saveModal.descPlaceholder')}
               rows={3}
               maxLength={1000}
               value={meta.description ?? ''}
@@ -183,14 +185,14 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={props.onClose} disabled={mutation.isPending}>
-            Cancel
+            {t('common:actions.cancel')}
           </Button>
           <Button
             type="button"
             disabled={mutation.isPending || !meta.name.trim()}
             onClick={onSubmit}
           >
-            {mutation.isPending ? 'Saving…' : 'Save'}
+            {mutation.isPending ? t('templateEditor.saveModal.saving') : t('templateEditor.saveModal.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

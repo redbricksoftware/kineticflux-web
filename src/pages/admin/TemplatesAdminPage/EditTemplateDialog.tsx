@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +36,7 @@ function EditTemplateForm({
   onSave: (templateId: string, body: PatchTemplateDTO) => Promise<void>;
   isSaving?: boolean;
 }) {
+  const { t } = useTranslation('admin');
   const [name, setName] = useState(row.name);
   const [description, setDescription] = useState(row.description ?? '');
   const [icon, setIcon] = useState(row.icon ?? '');
@@ -68,7 +70,7 @@ function EditTemplateForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="edit-template-name">Name</Label>
+        <Label htmlFor="edit-template-name">{t('templates.editDialog.nameLabel')}</Label>
         <Input
           id="edit-template-name"
           value={name}
@@ -79,29 +81,29 @@ function EditTemplateForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="edit-template-description">Description</Label>
+        <Label htmlFor="edit-template-description">{t('templates.editDialog.descLabel')}</Label>
         <Textarea
           id="edit-template-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          placeholder="Optional description"
+          placeholder={t('templates.editDialog.descPlaceholder')}
         />
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label>Icon</Label>
+        <Label>{t('templates.editDialog.iconLabel')}</Label>
         <IconPickerField value={icon} onChange={setIcon} />
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label>Color</Label>
+        <Label>{t('templates.editDialog.colorLabel')}</Label>
         <GradientPickerField value={gradient} onChange={setGradient} />
       </div>
 
       {categories.length > 0 && (
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Categories</span>
+          <span className="text-sm font-medium">{t('templates.editDialog.categoriesLabel')}</span>
           <div className="flex flex-wrap gap-1.5">
             {categories.map((cat) => {
               const palette = CATEGORY_PALETTE[cat.color] ?? { bg: 'bg-slate-100', text: 'text-slate-700' };
@@ -129,46 +131,49 @@ function EditTemplateForm({
 
       <div className="flex flex-col gap-2 rounded border border-dashed border-slate-200 p-3">
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          AI Metadata
+          {t('templates.editDialog.aiMetadataLabel')}
         </span>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="edit-template-ai-summary">AI Summary</Label>
+          <Label htmlFor="edit-template-ai-summary">{t('templates.editDialog.aiSummaryLabel')}</Label>
           <Textarea
             id="edit-template-ai-summary"
             value={aiSummary}
             onChange={(e) => setAiSummary(e.target.value)}
             rows={2}
-            placeholder="Short description shown to the AI agent when selecting templates."
+            placeholder={t('templates.editDialog.aiSummaryPlaceholder')}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="edit-template-ai-usage-notes">AI Usage Notes</Label>
+          <Label htmlFor="edit-template-ai-usage-notes">{t('templates.editDialog.aiUsageNotesLabel')}</Label>
           <Textarea
             id="edit-template-ai-usage-notes"
             value={aiUsageNotes}
             onChange={(e) => setAiUsageNotes(e.target.value)}
             rows={3}
-            placeholder="Free-form guidance: when and how to use this template."
+            placeholder={t('templates.editDialog.aiUsageNotesPlaceholder')}
           />
         </div>
       </div>
 
       <DialogFooter className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={isSaving}>{isSaving ? 'Saving…' : 'Save'}</Button>
+        <Button type="button" variant="outline" onClick={onClose}>{t('common:actions.cancel')}</Button>
+        <Button type="submit" disabled={isSaving}>
+          {isSaving ? t('templates.editDialog.saving') : t('common:actions.save')}
+        </Button>
       </DialogFooter>
     </form>
   );
 }
 
 export function EditTemplateDialog({ row, categories, onClose, onSave, isSaving }: Props) {
+  const { t } = useTranslation('admin');
   return (
     <Dialog open={row !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit Template</DialogTitle>
+          <DialogTitle>{t('templates.editDialog.title')}</DialogTitle>
           <DialogDescription className="text-xs text-muted-fg">
-            {row ? row.templateId : 'Edit template metadata'}
+            {row ? row.templateId : t('templates.editDialog.title')}
           </DialogDescription>
         </DialogHeader>
         {row && (

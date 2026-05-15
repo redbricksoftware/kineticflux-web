@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import type { SSEStatus } from '../hooks/useTestRunSSE';
 
@@ -13,16 +14,17 @@ function isTerminal(event: RunEvent): boolean {
 }
 
 export function RunStatusStrip({ status, events, orgId, runId }: Props) {
+  const { t } = useTranslation('admin');
   const last = events[events.length - 1];
   const terminal = events.find(isTerminal);
 
   return (
     <div className="rounded border border-zinc-200 p-2 text-xs text-zinc-700">
       <div>
-        <span className="font-medium">SSE status:</span> {status}
+        <span className="font-medium">{t('templateEditor.runStatus.sseStatus')}</span> {status}
       </div>
       <div className="mt-1 truncate">
-        <span className="font-medium">Last event:</span>{' '}
+        <span className="font-medium">{t('templateEditor.runStatus.lastEvent')}</span>{' '}
         {last ? `${last.type} @ ${last.ts}` : '—'}
       </div>
       {terminal && orgId && runId && (
@@ -30,7 +32,7 @@ export function RunStatusStrip({ status, events, orgId, runId }: Props) {
           href={`/organizations/${encodeURIComponent(orgId)}/runs/${encodeURIComponent(runId)}/inspect`}
           className="mt-1 block text-emerald-700 underline"
         >
-          View full logs →
+          {t('templateEditor.runStatus.viewLogs')}
         </a>
       )}
     </div>

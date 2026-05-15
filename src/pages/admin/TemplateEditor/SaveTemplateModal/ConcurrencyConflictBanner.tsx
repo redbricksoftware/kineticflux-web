@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 interface Props {
   currentLockVersion: number;
   yourLockVersion: number;
@@ -11,20 +13,23 @@ export function ConcurrencyConflictBanner({
   lastUpdatedByUserId,
   onReload,
 }: Props) {
+  const { t } = useTranslation('admin');
   return (
     <div role="alert" className="rounded border border-amber-400 bg-amber-50 p-3 text-sm">
       <p>
-        Template was edited in another session
-        {lastUpdatedByUserId ? ` by ${lastUpdatedByUserId}` : ''}.
-        Server has version {currentLockVersion}; your edits are based on version {yourLockVersion}.
+        {t('templateEditor.conflict.message', {
+          by: lastUpdatedByUserId ? ` by ${lastUpdatedByUserId}` : '',
+          current: currentLockVersion,
+          yours: yourLockVersion,
+        })}
       </p>
-      <p className="mt-1">Reload to see the latest version. Your in-memory edits will be lost.</p>
+      <p className="mt-1">{t('templateEditor.conflict.lostWarning')}</p>
       <button
         type="button"
         className="mt-2 rounded bg-amber-600 px-2 py-1 text-xs text-white"
         onClick={onReload}
       >
-        Reload
+        {t('templateEditor.conflict.reload')}
       </button>
     </div>
   );

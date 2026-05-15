@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -46,6 +47,7 @@ const EMPTY_METADATA: TemplateMetadata = {
 };
 
 function TemplateEditorInner({ templateId }: { templateId: string }) {
+  const { t } = useTranslation('admin');
   const { data: template, isPending, refetch } = useTemplateDetailQuery(templateId);
 
   const userPermissions = useAuthStore((s) => s.userPermissions);
@@ -120,7 +122,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
   if (isPending || !template) {
     return (
       <div className="flex h-screen items-center justify-center text-sm text-muted-fg">
-        Loading…
+        {t('templateEditor.loading')}
       </div>
     );
   }

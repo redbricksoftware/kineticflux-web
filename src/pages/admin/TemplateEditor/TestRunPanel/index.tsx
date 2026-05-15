@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { GraphPayloadDTO } from '@kineticflux/shared-dto/dist/templates/graphPayload.dto';
 import { useStartTemplateTestRunMutation } from '../api/useStartTemplateTestRunMutation';
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props) {
+  const { t } = useTranslation('admin');
   const [orgId, setOrgId] = useState<string | null>(runFlowOrgs[0]?.orgId ?? null);
   const [runId, setRunId] = useState<string | null>(null);
   const startMutation = useStartTemplateTestRunMutation(orgId ?? '');
@@ -35,9 +37,9 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
   return (
     <aside className="w-80 border-l border-zinc-200 p-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Test run</h3>
+        <h3 className="text-sm font-semibold">{t('templateEditor.testRunPanel.title')}</h3>
         <Button type="button" variant="link" size="sm" onClick={onClose}>
-          Close
+          {t('templateEditor.testRunPanel.close')}
         </Button>
       </div>
       <div className="mt-2">
@@ -50,7 +52,11 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
         disabled={!orgId || startMutation.isPending || !!runId}
         onClick={start}
       >
-        {startMutation.isPending ? 'Starting…' : runId ? 'Running' : 'Start test run'}
+        {startMutation.isPending
+          ? t('templateEditor.testRunPanel.starting')
+          : runId
+            ? t('templateEditor.testRunPanel.running')
+            : t('templateEditor.testRunPanel.startButton')}
       </Button>
       {runId && (
         <div className="mt-3">

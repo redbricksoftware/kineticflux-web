@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { TemplateEditorBanner } from './TemplateEditorBanner';
 
@@ -15,7 +16,12 @@ interface Props {
 }
 
 export function TemplateEditorToolbar(props: Props) {
-  const status = props.saving ? 'Saving…' : props.dirty ? 'Unsaved changes' : 'Saved';
+  const { t } = useTranslation('admin');
+  const status = props.saving
+    ? t('templateEditor.status.saving')
+    : props.dirty
+      ? t('templateEditor.status.unsaved')
+      : t('templateEditor.status.saved');
   return (
     <div className="flex items-center gap-3 border-b border-zinc-200 px-4 py-2">
       <TemplateEditorBanner
@@ -26,7 +32,7 @@ export function TemplateEditorToolbar(props: Props) {
       <div className="ml-auto flex items-center gap-2">
         <span className="text-xs text-zinc-500">{status}</span>
         <Button variant="link" size="sm" asChild>
-          <Link to="/admin/templates">Cancel</Link>
+          <Link to="/admin/templates">{t('templateEditor.cancel')}</Link>
         </Button>
         <Button
           type="button"
@@ -35,7 +41,7 @@ export function TemplateEditorToolbar(props: Props) {
           disabled={!props.canTestRun || props.testRunInFlight}
           onClick={props.onTestRunClick}
         >
-          {props.testRunInFlight ? 'Running…' : 'Test run'}
+          {props.testRunInFlight ? t('templateEditor.testRunning') : t('templateEditor.testRun')}
         </Button>
         <Button
           type="button"
@@ -43,7 +49,7 @@ export function TemplateEditorToolbar(props: Props) {
           disabled={!props.dirty || props.saving}
           onClick={props.onSaveClick}
         >
-          Save
+          {t('templateEditor.save')}
         </Button>
       </div>
     </div>

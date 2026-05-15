@@ -50,39 +50,38 @@ export function CostEstimateView({ orgId, flowId, flowData }: CostEstimateViewPr
   return (
     <div>
       {(prefillLoading || isPending) && (
-        <p className="text-sm text-muted-foreground">Estimating…</p>
+        <p className="text-sm text-muted-foreground">{t('costEstimate.estimating')}</p>
       )}
 
       {!isPending && missingSampleVertexIds.length > 0 && (
         <div role="alert" className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          Provide sample data for:{' '}
-          {missingSampleVertexIds.map((id) => vertexLabelById[id] ?? id).join(', ')}
+          {t('costEstimate.missingSampleData', { vertices: missingSampleVertexIds.map((id) => vertexLabelById[id] ?? id).join(', ') })}
         </div>
       )}
 
       {!isPending && error != null && missingSampleVertexIds.length === 0 && (
         <div role="alert" className="rounded border border-red-500/40 bg-red-500/10 p-3 text-sm">
-          Could not compute estimate.
+          {t('costEstimate.estimateError')}
         </div>
       )}
 
       {!isPending && total != null && (
         <div className="grid grid-cols-1 gap-4">
           <div>
-            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Per run</div>
+            <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t('costEstimate.perRun')}</div>
             <div className="mt-1 rounded bg-muted px-3 py-2">
               <div className="text-lg font-semibold">
                 {formatCostCeil2(total.lowUsd)} – {formatCostCeil2(total.highUsd)}
               </div>
               <div className="text-xs text-muted-foreground">
-                expected ~{formatCostCeil2(total.expectedUsd)}
+                {t('costEstimate.expectedRange', { expected: formatCostCeil2(total.expectedUsd) })}
               </div>
             </div>
 
             <div className="mt-3 text-[10px] uppercase tracking-wide text-muted-foreground">
-              Per vertex
+              {t('costEstimate.perVertex')}
             </div>
-            <ul aria-label="Per vertex" className="mt-1 space-y-1">
+            <ul aria-label={t('costEstimate.perVertex')} className="mt-1 space-y-1">
               {perVertex.map((v) => {
                 const hasBudgetCheckable =
                   v.llmVendor != null &&
@@ -125,15 +124,13 @@ export function CostEstimateView({ orgId, flowId, flowData }: CostEstimateViewPr
             )}
 
             <div className="mt-3 text-[10px] uppercase tracking-wide text-muted-foreground">
-              Sample data
+              {t('costEstimate.sampleData')}
             </div>
             <div className="mt-1 rounded bg-muted px-3 py-2 text-xs">
               {prefill?.sourcedFromRunId != null ? (
-                <>
-                  From run <span className="font-mono">{prefill.sourcedFromRunId.slice(0, 8)}</span>
-                </>
+                t('costEstimate.sampleFromRun', { runId: prefill.sourcedFromRunId.slice(0, 8) })
               ) : (
-                'Not provided yet'
+                t('costEstimate.noSampleData')
               )}
             </div>
           </div>

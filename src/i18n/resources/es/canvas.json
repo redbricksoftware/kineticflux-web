@@ -88,6 +88,8 @@
   "secretPicker.empty": "Sin secretos disponibles.",
   "secretPicker.newSecret": "Crear nuevo",
   "secretPicker.search.placeholder": "Buscar secretos…",
+  "secretPicker.pickPrompt": "— elige un secreto —",
+  "secretPicker.valuePlaintext": "Valor (texto plano)",
 
   "templates.preview.title": "Vista previa de la plantilla",
   "templates.preview.use": "Usar esta plantilla",

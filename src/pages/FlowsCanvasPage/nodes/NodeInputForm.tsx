@@ -80,6 +80,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 componentName: manifest.name,
                 placeholders,
                 webhookSecret: isApiKey ? webhookSecret : undefined,
+                webhookSecretPlaceholder: isApiKey ? t('input.webhookSecret.masked') : undefined,
                 rotateSlot,
               })}
             </InputRow>

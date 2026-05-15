@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { X, Settings, SlidersHorizontal, Eye } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
@@ -72,6 +73,7 @@ export function NodeEditorPanel({
     }),
     [flowId, nodeId],
   );
+  const { t } = useTranslation('canvas');
   const [tab, setTab] = useState<Tab>(initialTab ?? 'config');
   const { vertexStatus } = useRunEventsContext();
   const status = vertexStatus.get(nodeId);
@@ -142,7 +144,7 @@ export function NodeEditorPanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close editor"
+          aria-label={t('node.closeEditor')}
           className="shrink-0 text-muted-fg hover:text-fg"
         >
           <X size={14} />
@@ -153,14 +155,14 @@ export function NodeEditorPanel({
       <div className="shrink-0 flex border-b border-border bg-muted">
         <TabButton
           icon={<Settings size={14} />}
-          label="Config"
+          label={t('node.tab.config')}
           active={effectiveTab === 'config'}
           onClick={() => setTab('config')}
         />
         {advancedCount > 0 && (
           <TabButton
             icon={<SlidersHorizontal size={14} />}
-            label="Advanced"
+            label={t('node.tab.advanced')}
             active={effectiveTab === 'advanced'}
             onClick={() => setTab('advanced')}
           />
@@ -168,7 +170,7 @@ export function NodeEditorPanel({
         {hasOutput && (
           <TabButton
             icon={<Eye size={14} />}
-            label="Output"
+            label={t('node.tab.output')}
             active={effectiveTab === 'output'}
             onClick={() => setTab('output')}
           />

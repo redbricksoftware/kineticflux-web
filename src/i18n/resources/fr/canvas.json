@@ -88,6 +88,8 @@
   "secretPicker.empty": "Aucun secret disponible.",
   "secretPicker.newSecret": "Créer un nouveau",
   "secretPicker.search.placeholder": "Rechercher des secrets…",
+  "secretPicker.pickPrompt": "— choisir un secret —",
+  "secretPicker.valuePlaintext": "Valeur (texte clair)",
 
   "templates.preview.title": "Aperçu du modèle",
   "templates.preview.use": "Utiliser ce modèle",

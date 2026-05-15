@@ -167,6 +167,7 @@
   "templates.modal.errorCreate": "Failed to create flow",
   "templates.modal.errorLoadDetail": "Failed to load template details",
 
+  "saveAsTemplate.dialogDescription": "Save the current flow as a reusable template. Credentials are stripped by default.",
   "saveAsTemplate.namePlaceholder": "Template name",
   "saveAsTemplate.descriptionPlaceholder": "Optional description",
   "saveAsTemplate.nameRequired": "Name *",

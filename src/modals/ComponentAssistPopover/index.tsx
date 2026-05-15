@@ -1,5 +1,6 @@
 import { type FormEvent, useRef, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
 import { ProposalBlock } from './proposal-block';
@@ -33,6 +34,7 @@ export function ComponentAssistPopover({
   flowId: string;
   onApplyPatch: (vertexId: string, applied: Record<string, unknown>) => void;
 }) {
+  const { t } = useTranslation('assist');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
   const anchorPos = useComponentAssistStore((s) => s.anchorPos);
   const userPrompt = useComponentAssistStore((s) => s.userPrompt);
@@ -72,7 +74,7 @@ export function ComponentAssistPopover({
   return (
     <div
       role="dialog"
-      aria-label="Component Assist"
+      aria-label={t('popover.ariaLabel')}
       className={
         anchorPos
           ? 'absolute z-30 w-80 rounded border bg-white shadow-lg'
@@ -83,12 +85,12 @@ export function ComponentAssistPopover({
       <div className="flex items-center justify-between border-b px-2 py-1">
         <span className="flex items-center gap-1 text-sm font-semibold">
           <Sparkles size={14} aria-hidden="true" />
-          Assist this node
+          {t('popover.assistThisNode')}
         </span>
         <button
           type="button"
           onClick={close}
-          aria-label="Close popover"
+          aria-label={t('popover.closeAriaLabel')}
           className="text-sm"
         >
           ×
@@ -99,7 +101,7 @@ export function ComponentAssistPopover({
           <textarea
             ref={textareaRef}
             rows={3}
-            placeholder="What should I do for this node?"
+            placeholder={t('popover.placeholder')}
             value={userPrompt}
             onChange={(e) => setUserPrompt(e.target.value)}
             onKeyDown={(e) => {
@@ -115,12 +117,12 @@ export function ComponentAssistPopover({
             disabled={!userPrompt.trim()}
             className="rounded border px-2 py-1 text-sm disabled:opacity-50"
           >
-            Ask
+            {t('popover.ask')}
           </button>
         </form>
       )}
       {streaming && !proposal && !error && (
-        <div className="p-2 text-xs text-gray-500">Thinking…</div>
+        <div className="p-2 text-xs text-gray-500">{t('popover.thinking')}</div>
       )}
       {proposal && (
         <ProposalBlock

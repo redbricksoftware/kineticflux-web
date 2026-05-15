@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 interface ZodIssue {
   path: string[];
   message: string;
@@ -12,11 +14,14 @@ interface Props {
 }
 
 export function ZodValidationBanner({ nodeId, fieldName, zodIssues, onJumpToNode }: Props) {
+  const { t } = useTranslation('admin');
   return (
     <div role="alert" className="rounded border border-red-400 bg-red-50 p-3 text-sm">
       <p>
-        Validation failed on node <code>{nodeId}</code>
-        {fieldName ? ` (${fieldName})` : ''}:
+        {t('templateEditor.zodError.message', {
+          nodeId,
+          field: fieldName ? ` (${fieldName})` : '',
+        })}
       </p>
       <ul className="mt-1 list-disc pl-5">
         {zodIssues.map((iss, i) => (
@@ -30,7 +35,7 @@ export function ZodValidationBanner({ nodeId, fieldName, zodIssues, onJumpToNode
         className="mt-2 text-xs underline"
         onClick={() => onJumpToNode(nodeId)}
       >
-        Jump to node
+        {t('templateEditor.zodError.jumpToNode')}
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { postReset } from '@/api/assist';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
@@ -15,6 +16,7 @@ interface Props {
  *   - Close (sets layoutMode = 'closed')
  */
 export function Header({ orgId, flowId }: Props) {
+  const { t } = useTranslation('assist');
   const layoutMode = useAssistantStore((s) => s.layoutMode);
   const setLayout = useAssistantStore((s) => s.setLayout);
   const close = useAssistantStore((s) => s.close);
@@ -29,9 +31,9 @@ export function Header({ orgId, flowId }: Props) {
   return (
     <div className="flex items-center justify-between border-b px-3 py-2">
       <div className="flex items-center gap-2">
-        <span className="font-semibold">Assist</span>
+        <span className="font-semibold">{t('panel.header.title')}</span>
         <span
-          title="Total assistant cost in this conversation"
+          title={t('panel.header.costTitle')}
           className="text-xs text-gray-500"
         >
           {formatCostCeil2(totalCostUsd)}
@@ -41,24 +43,24 @@ export function Header({ orgId, flowId }: Props) {
         <button
           type="button"
           className="text-xs underline"
-          aria-label={layoutMode === 'panel' ? 'Switch to fullscreen' : 'Switch to panel'}
+          aria-label={layoutMode === 'panel' ? t('panel.header.toFullscreen') : t('panel.header.toPanel')}
           onClick={() =>
             setLayout(layoutMode === 'panel' ? 'fullscreen' : 'panel')
           }
         >
-          {layoutMode === 'panel' ? 'Fullscreen' : 'Panel'}
+          {layoutMode === 'panel' ? t('panel.header.fullscreen') : t('panel.header.panel')}
         </button>
         <button
           type="button"
           className="text-xs underline"
-          aria-label="Reset conversation"
+          aria-label={t('panel.header.resetAriaLabel')}
           onClick={onReset}
         >
-          Reset
+          {t('panel.header.reset')}
         </button>
         <button
           type="button"
-          aria-label="Close"
+          aria-label={t('panel.header.closeAriaLabel')}
           onClick={close}
           className="text-lg leading-none"
         >

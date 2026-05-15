@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistStream } from './hooks/useAssistStream';
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function Composer({ orgId, flowId }: Props) {
+  const { t } = useTranslation('assist');
   const [text, setText] = useState('');
   const streaming = useAssistantStore((s) => s.streaming);
   const { sendUserText } = useAssistStream(orgId, flowId);
@@ -16,9 +18,9 @@ export function Composer({ orgId, flowId }: Props) {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim() || disabled) return;
-    const t = text;
+    const msg = text;
     setText('');
-    await sendUserText(t);
+    await sendUserText(msg);
   };
 
   return (
@@ -28,7 +30,7 @@ export function Composer({ orgId, flowId }: Props) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={disabled}
-        placeholder={disabled ? 'Submit the form above to continue…' : 'Ask Assist'}
+        placeholder={disabled ? t('panel.composer.disabledPlaceholder') : t('panel.composer.askAssist')}
         className="flex-1 border rounded px-2 py-1"
       />
       <button
@@ -36,7 +38,7 @@ export function Composer({ orgId, flowId }: Props) {
         disabled={disabled || !text.trim()}
         className="px-3 py-1 border rounded"
       >
-        Send
+        {t('panel.composer.send')}
       </button>
     </form>
   );
