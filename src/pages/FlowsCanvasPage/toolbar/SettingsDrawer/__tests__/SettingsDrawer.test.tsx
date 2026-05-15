@@ -1,0 +1,63 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi } from 'vitest';
+import { SettingsDrawer } from '../SettingsDrawer';
+
+function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {}) {
+  return render(
+    <SettingsDrawer
+      open
+      onClose={vi.fn()}
+      flowId="flow-1"
+      organizationId="org-1"
+      canEdit
+      canPublish
+      canSaveTemplate
+      hasCostBearing
+      flow={{ name: 'X', description: null, icon: null, gradient: null }}
+      flowFailureContact={null}
+      draftVersionId={null}
+      publishedVersionId={null}
+      flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
+      flowGraphForTemplate={{ nodes: [], edges: [] }}
+      {...overrides}
+    />,
+  );
+}
+
+describe('SettingsDrawer', () => {
+  it('renders Info, Settings, History, Cost, Template tabs by default', () => {
+    renderOpen();
+    expect(screen.getByRole('tab', { name: /info/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /settings/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /history/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /cost/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /template/i })).toBeInTheDocument();
+  });
+
+  it('hides Template tab when canSaveTemplate is false', () => {
+    renderOpen({ canSaveTemplate: false });
+    expect(screen.queryByRole('tab', { name: /template/i })).not.toBeInTheDocument();
+  });
+
+  it('marks Cost tab aria-disabled when no cost-bearing components', () => {
+    renderOpen({ hasCostBearing: false });
+    expect(screen.getByRole('tab', { name: /cost/i })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('switches active tab on click', async () => {
+    const user = userEvent.setup();
+    renderOpen();
+    await user.click(screen.getByRole('tab', { name: /settings/i }));
+    expect(screen.getByRole('tab', { name: /settings/i, selected: true })).toBeInTheDocument();
+  });
+
+  it('calls onClose when backdrop click closes the dialog', async () => {
+    const onClose = vi.fn();
+    renderOpen({ onClose });
+    // Radix Dialog closes on Escape; simulate it
+    const user = userEvent.setup();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

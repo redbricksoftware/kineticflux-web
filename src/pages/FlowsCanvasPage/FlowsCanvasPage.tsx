@@ -40,6 +40,7 @@ import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
 import { RunButton } from './RunButton';
 import { AssistToggleButton } from './toolbar/AssistToggleButton';
+import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTrigger';
 import { FlowSettingsButton } from './toolbar/FlowSettingsButton';
 import { PublishButton } from './PublishButton';
 import { LockToggle } from './LockToggle';
@@ -649,6 +650,27 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               <FlowSettingsButton
                 flowId={flowId}
                 flowFailureContact={(flow as { flowFailureContact?: string | null }).flowFailureContact ?? null}
+              />
+            )}
+            {flow && (
+              <SettingsDrawerTrigger
+                flowId={flowId}
+                organizationId={organizationId}
+                canEdit={canEdit}
+                canPublish={canPublish}
+                canSaveTemplate={canSaveTemplate}
+                hasCostBearing={hasCostBearing}
+                flow={{
+                  name: (flow as { name?: string }).name ?? '',
+                  description: (flow as { description?: string | null }).description ?? null,
+                  icon: (flow as { icon?: string | null }).icon ?? null,
+                  gradient: (flow as { gradient?: string | null }).gradient ?? null,
+                }}
+                flowFailureContact={(flow as { flowFailureContact?: string | null }).flowFailureContact ?? null}
+                draftVersionId={draftVersionId}
+                publishedVersionId={publishedVersionId}
+                flowDataForEstimate={flowDataForEstimate}
+                flowGraphForTemplate={flowGraphForTemplate ?? { nodes: [], edges: [] }}
               />
             )}
             <AssistToggleButton />
