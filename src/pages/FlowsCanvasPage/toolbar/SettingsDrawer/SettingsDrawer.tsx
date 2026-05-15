@@ -10,6 +10,7 @@ import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { InfoTab } from './tabs/InfoTab';
 import { SettingsTab } from './tabs/SettingsTab';
 import { HistoryTab } from './tabs/HistoryTab';
+import { CostTab } from './tabs/CostTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -96,9 +97,18 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 canPublish={props.canPublish}
               />
             </TabsContent>
-            <TabsContent value="cost" data-testid="cost-tab-placeholder">
-              {/* Filled by Task 5 */}
-              <div>Cost tab</div>
+            <TabsContent value="cost">
+              {props.hasCostBearing ? (
+                <CostTab
+                  orgId={props.organizationId}
+                  flowId={props.flowId}
+                  flowData={props.flowDataForEstimate}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No cost-bearing components in this flow.
+                </p>
+              )}
             </TabsContent>
             {canSaveTemplate && (
               <TabsContent value="template" data-testid="template-tab-placeholder">

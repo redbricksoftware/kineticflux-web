@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CostEstimateModal } from './CostEstimateModal';
+import { CostEstimateView } from './CostEstimateModal';
 import * as useEstimateFlowCostModule from '@/api/cost/useEstimateFlowCost';
 
 vi.mock('@/api/cost/useEstimateFlowCost', () => ({
@@ -62,17 +62,16 @@ function wrapper({ children }: { children: React.ReactNode }) {
   return QueryClientProvider({ client: qc, children });
 }
 
-describe('CostEstimateModal', () => {
+describe('CostEstimateView', () => {
   it('renders total range', () => {
-    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
-    expect(screen.getByRole('dialog')).toBeDefined();
+    render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     // total.highUsd '2.300000' → formatCostCeil2 → '$2.30'
     // appears in both the total range and the per-vertex row
     expect(screen.getAllByText(/\$2\.30/).length).toBeGreaterThan(0);
   });
 
   it('renders per-vertex rows in descending highUsd order', () => {
-    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     const list = screen.getByLabelText(/per vertex/i);
     const items = list.querySelectorAll('li');
     expect(items.length).toBe(2);
@@ -108,7 +107,7 @@ describe('CostEstimateModal', () => {
       error: undefined,
     } as any);
 
-    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
 
     expect(screen.getByText(/no LlmComponent connected/)).toBeDefined();
     expect(screen.getByText(/cost shown is per single iteration/)).toBeDefined();
@@ -123,7 +122,7 @@ describe('CostEstimateModal', () => {
       error: undefined,
     } as any);
 
-    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
 
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toMatch(/Provide sample data for/);
@@ -155,7 +154,7 @@ describe('CostEstimateModal', () => {
       error: undefined,
     } as any);
 
-    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     const stub = screen.getByTestId('cost-estimator-stub');
     expect(stub.textContent).toContain('orgId=o1');
     expect(stub.textContent).toContain('llm=anthropic');
@@ -190,7 +189,7 @@ describe('CostEstimateModal', () => {
       error: undefined,
     } as any);
 
-    render(<CostEstimateModal orgId="o1" flowId="f1" flowData={noopFlow} onClose={() => {}} />, { wrapper });
+    render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     expect(screen.getAllByTestId('cost-estimator-stub')).toHaveLength(1);
   });
 });

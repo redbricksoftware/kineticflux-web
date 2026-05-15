@@ -35,6 +35,19 @@ vi.mock('@/api/flows/useFlowVersions', () => ({
   useRevertFlow: () => ({ revert: vi.fn() }),
 }));
 
+vi.mock('@/api/cost/useFlowSampleSizes', () => ({
+  useFlowSampleSizes: () => ({ data: { sampleSizesByVertexId: {} }, isLoading: false }),
+}));
+vi.mock('@/api/cost/useEstimateFlowCost', () => ({
+  useEstimateFlowCost: () => ({
+    mutate: vi.fn(),
+    data: undefined,
+    missingSampleVertexIds: [],
+    isPending: false,
+    error: null,
+  }),
+}));
+
 function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
