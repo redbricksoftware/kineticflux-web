@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { ConnectorStatusRowDTO } from '@kineticflux/shared-dto/dist/dashboard/connectorStatusRow.dto';
 import { ConnectorHealthStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { cn } from '@/lib/utils';
@@ -10,17 +11,19 @@ const STATUS_COLORS: Record<ConnectorHealthStatusENUM, string> = {
   [ConnectorHealthStatusENUM.PAUSED]: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
 };
 
+const STATUS_KEYS: Record<ConnectorHealthStatusENUM, string> = {
+  [ConnectorHealthStatusENUM.HEALTHY]: 'dashboard.health.healthy',
+  [ConnectorHealthStatusENUM.DEGRADED]: 'dashboard.health.degraded',
+  [ConnectorHealthStatusENUM.ERROR]: 'dashboard.health.error',
+  [ConnectorHealthStatusENUM.PAUSED]: 'dashboard.health.paused',
+};
+
 interface Props {
   row: ConnectorStatusRowDTO;
 }
 
-/**
- * Single row for ConnectorStatusTable. Click navigates to
- * `/flows?connector=<vendor>` per spec §5.A widget 4 (the filter is
- * documented as a small flow-list patch — for now the URL just lands on
- * /flows and the future patch picks up the param).
- */
 export function ConnectorStatusRow({ row }: Props) {
+  const { t } = useTranslation('common');
   const nav = useNavigate();
   return (
     <tr
@@ -30,7 +33,7 @@ export function ConnectorStatusRow({ row }: Props) {
       <td className="px-4 py-2.5 font-medium text-fg">{row.displayName}</td>
       <td className="px-4 py-2.5">
         <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', STATUS_COLORS[row.status])}>
-          {row.status}
+          {t(STATUS_KEYS[row.status])}
         </span>
       </td>
       <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{row.errorRatePct.toFixed(2)}%</td>

@@ -128,7 +128,7 @@ export function RunInspectorPanel(props: Props) {
           <SectionLabel>{t('run.output')}</SectionLabel>
           {outputSummary && (
             <div className="mt-1 text-[10px] text-muted-fg">
-              keys: [{outputSummary.keys.join(', ')}] · {outputSummary.size}B
+              {t('run.outputSummary', { keys: outputSummary.keys.join(', '), size: outputSummary.size })}
             </div>
           )}
           {sizeUnderThreshold ? (
@@ -188,7 +188,7 @@ function InputRowView({
     return (
       <div className="flex items-baseline gap-2 text-[11px]">
         <span className="text-muted-fg">{row.label}</span>
-        <span className="rounded bg-yellow-100 text-yellow-900 px-1.5 py-0.5 text-[10px] font-mono dark:bg-yellow-950 dark:text-yellow-200">🔒 secretRef {row.refId}</span>
+        <span className="rounded bg-yellow-100 text-yellow-900 px-1.5 py-0.5 text-[10px] font-mono dark:bg-yellow-950 dark:text-yellow-200">{t('run.secretRefBadge', { refId: row.refId })}</span>
       </div>
     );
   }

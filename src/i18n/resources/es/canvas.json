@@ -95,12 +95,21 @@
   "templates.preview.use": "Usar esta plantilla",
   "templates.preview.close": "Cerrar",
 
+  "dataMapper.previewPane.input": "Entrada",
+  "dataMapper.previewPane.inputWithRecord": "Entrada · registro {{recordIndex}}",
+  "dataMapper.previewPane.output": "Vista previa de salida",
+  "dataMapper.transform.preview.in": "ent.:",
+  "dataMapper.transform.preview.step": "paso {{n}} →",
+  "dataMapper.transform.preview.error": "ERROR: {{msg}}",
+
   "modal.cancel": "Cancelar",
   "modal.confirm": "Confirmar",
   "modal.save": "Guardar",
   "modal.close": "Cerrar",
 
   "node.unknown": "Componente desconocido",
+  "node.categoryVersion": "{{category}} · v{{version}}",
+  "dataMapper.transform.addGlyph": "＋",
   "node.previewOutput": "Vista previa de salida",
   "node.previewOutput.with_summary": "Salida: {{keys}} ({{size}}B)",
   "node.noOutputs": "Sin salidas",
@@ -184,6 +193,8 @@
   "run.toHere.saving": "Guardando…",
   "run.toHere.checking": "Verificando caché…",
   "run.toHere.running": "Ejecutando…",
+  "run.outputSummary": "claves: [{{keys}}] · {{size}} B",
+  "run.secretRefBadge": "🔒 secretRef {{refId}}",
 
   "canvas.loading": "Cargando flujo…",
   "canvas.failedToLoad": "Error al cargar el flujo.",

@@ -101,10 +101,10 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
       </div>
 
       <div className="mt-3 bg-zinc-900 text-zinc-200 rounded p-2 font-mono text-[10px]">
-        <div><span className="text-zinc-500">in:</span> {JSON.stringify(initialValue)}</div>
+        <div><span className="text-zinc-500">{t('dataMapper.transform.preview.in')}</span> {JSON.stringify(initialValue)}</div>
         {previews.map((p, i) => (
           <div key={i} className={p.ok ? '' : 'text-red-300'}>
-            <span className="text-zinc-500">step {i + 1} →</span> {p.ok ? JSON.stringify(p.value) : `ERROR: ${p.error}`}
+            <span className="text-zinc-500">{t('dataMapper.transform.preview.step', { n: i + 1 })}</span> {p.ok ? JSON.stringify(p.value) : t('dataMapper.transform.preview.error', { msg: p.error })}
           </div>
         ))}
       </div>

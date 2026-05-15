@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useConnectorHealth } from '@/api/dashboard/useConnectorHealth';
@@ -16,14 +17,10 @@ const COLORS = {
   Paused: '#9ca3af',
 };
 
-/**
- * Donut chart for connector health — see spec §5.A widget 3.
- */
 export function ConnectorHealthDonut({ orgId, range }: Props) {
+  const { t } = useTranslation('common');
   const { data, isLoading, isError, refetch } = useConnectorHealth(orgId, range);
 
-  // Memoize so a parent re-render with identical data doesn't hand Recharts a
-  // new array reference — that resets the entrance animation mid-sweep.
   const slices = useMemo(
     () =>
       data
@@ -38,11 +35,11 @@ export function ConnectorHealthDonut({ orgId, range }: Props) {
   );
 
   return (
-    <WidgetCard title="Connector health">
+    <WidgetCard title={t('dashboard.connectorHealth.title')}>
       <div className="h-48">
         {isLoading && <Skeleton className="h-full w-full" />}
-        {isError && <ErrorBanner onRetry={() => void refetch()} message="Couldn't load connector health." />}
-        {!isLoading && !isError && data && data.total === 0 && <EmptyMessage>No connectors configured yet.</EmptyMessage>}
+        {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.connectorHealth.errorLoad')} />}
+        {!isLoading && !isError && data && data.total === 0 && <EmptyMessage>{t('dashboard.connectorHealth.emptyConfigured')}</EmptyMessage>}
         {!isLoading && !isError && data && data.total > 0 && (
           <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
             <PieChart>
@@ -58,10 +55,10 @@ export function ConnectorHealthDonut({ orgId, range }: Props) {
       </div>
       {data && data.total > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-muted-fg">
-          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Healthy }} /> Healthy {data.healthy}</div>
-          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Degraded }} /> Degraded {data.degraded}</div>
-          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Error }} /> Error {data.error}</div>
-          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Paused }} /> Paused {data.paused}</div>
+          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Healthy }} /> {t('dashboard.health.healthy')} {data.healthy}</div>
+          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Degraded }} /> {t('dashboard.health.degraded')} {data.degraded}</div>
+          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Error }} /> {t('dashboard.health.error')} {data.error}</div>
+          <div><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.Paused }} /> {t('dashboard.health.paused')} {data.paused}</div>
         </div>
       )}
     </WidgetCard>

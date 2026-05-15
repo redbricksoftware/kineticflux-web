@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -29,6 +30,7 @@ interface RunInspectCanvasInnerProps {
 }
 
 function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated }: RunInspectCanvasInnerProps) {
+  const { t } = useTranslation('runs');
   const { fitView } = useReactFlow();
 
   // Build status map from vertex results
@@ -78,7 +80,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated }: RunIn
     <div className="relative h-full w-full">
       {truncated && (
         <div className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-700 shadow-sm dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-          Per-vertex data was not captured for this run (older run — data captured from a newer deploy onward).
+          {t('inspect.truncatedBanner')}
         </div>
       )}
 

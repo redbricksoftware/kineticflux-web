@@ -95,12 +95,21 @@
   "templates.preview.use": "Utiliser ce modèle",
   "templates.preview.close": "Fermer",
 
+  "dataMapper.previewPane.input": "Entrée",
+  "dataMapper.previewPane.inputWithRecord": "Entrée · enregistrement {{recordIndex}}",
+  "dataMapper.previewPane.output": "Aperçu de la sortie",
+  "dataMapper.transform.preview.in": "entrée :",
+  "dataMapper.transform.preview.step": "étape {{n}} →",
+  "dataMapper.transform.preview.error": "ERREUR : {{msg}}",
+
   "modal.cancel": "Annuler",
   "modal.confirm": "Confirmer",
   "modal.save": "Enregistrer",
   "modal.close": "Fermer",
 
   "node.unknown": "Composant inconnu",
+  "node.categoryVersion": "{{category}} · v{{version}}",
+  "dataMapper.transform.addGlyph": "＋",
   "node.previewOutput": "Aperçu de la sortie",
   "node.previewOutput.with_summary": "Sortie : {{keys}} ({{size}}o)",
   "node.noOutputs": "Aucune sortie",
@@ -184,6 +193,8 @@
   "run.toHere.saving": "Enregistrement…",
   "run.toHere.checking": "Vérification du cache…",
   "run.toHere.running": "Exécution…",
+  "run.outputSummary": "clés : [{{keys}}] · {{size}} o",
+  "run.secretRefBadge": "🔒 secretRef {{refId}}",
 
   "canvas.loading": "Chargement du flux…",
   "canvas.failedToLoad": "Échec du chargement du flux.",

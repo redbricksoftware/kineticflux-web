@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ThroughputBucketDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardThroughput.dto';
@@ -17,29 +18,22 @@ function formatBucketLabel(iso: string, range: TimeRangeENUM): string {
   return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-/**
- * Stacked area throughput chart — success (green) over error (red).
- * Spec §5.A widget 2.
- */
 export function ThroughputChart({ orgId, range }: Props) {
+  const { t } = useTranslation('common');
   const { data, isLoading, isError, refetch } = useDashboardThroughput(orgId, range);
-  // Buckets are zero-filled server-side, so length > 0 even with no traffic.
-  // Detect "no traffic" by checking that every bucket is empty.
   const hasTraffic = !!data && data.buckets.some((b) => b.successCount > 0 || b.errorCount > 0);
 
-  // Memoize so a parent re-render with identical data doesn't hand Recharts a
-  // new array reference — that resets the entrance animation mid-sweep.
   const chartData = useMemo(
     () => data?.buckets.map((b: ThroughputBucketDTO) => ({ ...b, label: formatBucketLabel(b.bucketStart, range) })) ?? [],
     [data, range],
   );
 
   return (
-    <WidgetCard title="Event throughput">
+    <WidgetCard title={t('dashboard.throughput.title')}>
       <div className="h-48">
         {isLoading && <Skeleton className="h-full w-full" />}
-        {isError && <ErrorBanner onRetry={() => void refetch()} message="Couldn't load throughput." />}
-        {!isLoading && !isError && data && !hasTraffic && <EmptyMessage>No traffic in this window.</EmptyMessage>}
+        {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.throughput.errorLoad')} />}
+        {!isLoading && !isError && data && !hasTraffic && <EmptyMessage>{t('dashboard.throughput.empty')}</EmptyMessage>}
         {!isLoading && !isError && data && hasTraffic && (
           <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
             <AreaChart data={chartData}>
@@ -57,8 +51,8 @@ export function ThroughputChart({ orgId, range }: Props) {
               <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip cursor={{ opacity: 0.1 }} />
-              <Area type="monotone" dataKey="successCount" stackId="1" stroke="#16a34a" fill="url(#ok)" name="Success" />
-              <Area type="monotone" dataKey="errorCount" stackId="1" stroke="#dc2626" fill="url(#err)" name="Error" />
+              <Area type="monotone" dataKey="successCount" stackId="1" stroke="#16a34a" fill="url(#ok)" name={t('dashboard.throughput.successSeries')} />
+              <Area type="monotone" dataKey="errorCount" stackId="1" stroke="#dc2626" fill="url(#err)" name={t('dashboard.throughput.errorSeries')} />
             </AreaChart>
           </ResponsiveContainer>
         )}

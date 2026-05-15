@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-/**
- * Self-contained "Refreshed Ns ago" stamp. Lives in its own component so its
- * per-second state updates don't re-render the dashboard grid and disrupt
- * Recharts entrance animations.
- */
 export function RefreshedStamp() {
+  const { t } = useTranslation('common');
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -16,5 +13,5 @@ export function RefreshedStamp() {
     return () => window.clearInterval(id);
   }, []);
 
-  return <span className="text-xs text-muted-fg">Refreshed {seconds}s ago</span>;
+  return <span className="text-xs text-muted-fg">{t('dashboard.refreshedAgo', { seconds })}</span>;
 }

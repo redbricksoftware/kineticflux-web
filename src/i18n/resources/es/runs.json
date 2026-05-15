@@ -117,5 +117,6 @@
   "inspect.copyFullId": "Haz clic para copiar el ID completo de la ejecución",
   "inspect.shortRunPrefix": "Ejecución",
   "inspect.rerun": "Reejecutar",
-  "inspect.rerunDisabledHint": "Reejecución disponible en la fase 3"
+  "inspect.rerunDisabledHint": "Reejecución disponible en la fase 3",
+  "inspect.truncatedBanner": "Los datos por nodo no se capturaron para esta ejecución (ejecución más antigua — captura de datos a partir de un despliegue más reciente)."
 }

@@ -60,10 +60,13 @@ function renderNode(status: VertexStatus | undefined, onSelect = vi.fn()) {
           type="miniCanvasNode"
           dragging={false}
           isConnectable={false}
-          xPos={0}
-          yPos={0}
           selected={false}
           zIndex={0}
+          positionAbsoluteX={0}
+          positionAbsoluteY={0}
+          draggable={false}
+          selectable
+          deletable={false}
         />
       </PipelineRunContext.Provider>,
     ),

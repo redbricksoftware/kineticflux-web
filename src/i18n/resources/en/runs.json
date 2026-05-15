@@ -107,5 +107,6 @@
   "inspect.copyFullId": "Click to copy full run ID",
   "inspect.shortRunPrefix": "Run",
   "inspect.rerun": "Re-run",
-  "inspect.rerunDisabledHint": "Re-run available in Phase 3"
+  "inspect.rerunDisabledHint": "Re-run available in Phase 3",
+  "inspect.truncatedBanner": "Per-vertex data was not captured for this run (older run — data captured from a newer deploy onward)."
 }

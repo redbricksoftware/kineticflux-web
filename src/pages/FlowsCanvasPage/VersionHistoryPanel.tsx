@@ -68,7 +68,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRe
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm font-semibold">v{version.versionNumber}</span>
+          <span className="font-mono text-sm font-semibold">{t('versions.versionPrefix', { n: version.versionNumber })}</span>
           {isPublished && (
             <span
               data-testid={`version-published-badge-${version.flowVersionId}`}

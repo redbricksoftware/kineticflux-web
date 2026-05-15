@@ -22,6 +22,7 @@ export function UserMenu() {
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-md border border-border bg-bg px-2 py-1 text-xs hover:bg-muted">
         <Avatar className="h-6 w-6"><AvatarFallback>{initials}</AvatarFallback></Avatar>
         <span>{user?.name || user?.emailOrUserName}</span>
+        {/* eslint-disable-next-line i18next/no-literal-string */}
         <span className="text-muted-fg" aria-hidden="true">▾</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

@@ -1,24 +1,17 @@
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { KpiValueDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardKpis.dto';
 import { cn } from '@/lib/utils';
 
 interface Props {
   label: string;
   value: KpiValueDTO | undefined;
-  /** Format the numeric value for display. */
   format: (n: number) => string;
-  /** When true, "down" deltas are good (errorRate, latency). */
   invertDeltaColor?: boolean;
 }
 
-/**
- * Single KPI card. Skeleton when value is undefined; otherwise renders the
- * formatted current value, the label, and a delta indicator.
- *
- * Per spec §5.A widget 1: deltas are color-coded (green up / red down),
- * flipped for `errorRatePct` and `avgLatencyMs` where down is good.
- */
 export function KpiCard({ label, value, format, invertDeltaColor = false }: Props) {
+  const { t } = useTranslation('common');
   if (!value) {
     return (
       <div className="rounded-lg border border-border bg-card-bg p-4">
@@ -46,7 +39,7 @@ export function KpiCard({ label, value, format, invertDeltaColor = false }: Prop
         <span>
           {value.deltaPct == null ? '—' : `${value.deltaPct >= 0 ? '+' : ''}${value.deltaPct.toFixed(1)}%`}
         </span>
-        <span className="text-muted-fg">vs prev</span>
+        <span className="text-muted-fg">{t('dashboard.connectorStatus.vsPrev')}</span>
       </div>
     </div>
   );

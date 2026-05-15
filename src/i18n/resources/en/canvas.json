@@ -95,12 +95,21 @@
   "templates.preview.use": "Use this template",
   "templates.preview.close": "Close",
 
+  "dataMapper.previewPane.input": "Input",
+  "dataMapper.previewPane.inputWithRecord": "Input · record {{recordIndex}}",
+  "dataMapper.previewPane.output": "Output preview",
+  "dataMapper.transform.preview.in": "in:",
+  "dataMapper.transform.preview.step": "step {{n}} →",
+  "dataMapper.transform.preview.error": "ERROR: {{msg}}",
+
   "modal.cancel": "Cancel",
   "modal.confirm": "Confirm",
   "modal.save": "Save",
   "modal.close": "Close",
 
   "node.unknown": "Unknown component",
+  "node.categoryVersion": "{{category}} · v{{version}}",
+  "dataMapper.transform.addGlyph": "＋",
   "node.previewOutput": "Preview output",
   "node.previewOutput.with_summary": "Output: {{keys}} ({{size}}B)",
   "node.noOutputs": "No outputs",
@@ -184,6 +193,8 @@
   "run.toHere.saving": "Saving…",
   "run.toHere.checking": "Checking cache…",
   "run.toHere.running": "Running…",
+  "run.outputSummary": "keys: [{{keys}}] · {{size}}B",
+  "run.secretRefBadge": "🔒 secretRef {{refId}}",
 
   "canvas.loading": "Loading flow…",
   "canvas.failedToLoad": "Failed to load flow.",

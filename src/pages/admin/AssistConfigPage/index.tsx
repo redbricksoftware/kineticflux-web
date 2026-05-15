@@ -83,8 +83,9 @@ export function AssistConfigPage() {
               setRotating(false);
             }}
           >
+            {/* eslint-disable-next-line i18next/no-literal-string */}
             <option value={AssistProviderENUM.ANTHROPIC}>Anthropic</option>
-            <option value={AssistProviderENUM.OLLAMA}>Ollama (local)</option>
+            <option value={AssistProviderENUM.OLLAMA}>{t('assist.providerOllamaLocal')}</option>
           </select>
         </label>
 
@@ -132,7 +133,7 @@ export function AssistConfigPage() {
               <option value="">{t('assist.pickModel')}</option>
               {models.data?.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.label} (${m.inputPricePerMTok} in / ${m.outputPricePerMTok} out per MTok)
+                  {t('assist.modelOption', { label: m.label, inPrice: m.inputPricePerMTok, outPrice: m.outputPricePerMTok })}
                 </option>
               ))}
             </select>

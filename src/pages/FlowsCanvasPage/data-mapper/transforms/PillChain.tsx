@@ -43,7 +43,9 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
         onClick={onAddClick}
         className="text-indigo-600 hover:text-indigo-800 px-1"
         aria-label={t('dataMapper.transform.addAnotherTransform')}
-      >＋</button>
+      >
+        {t('dataMapper.transform.addGlyph')}
+      </button>
     </div>
   );
 }

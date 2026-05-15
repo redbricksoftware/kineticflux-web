@@ -121,7 +121,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             <option value="">{t('assist.orgConfig.form.model.pickModel')}</option>
             {models.data?.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label} (${m.inputPricePerMTok} in / ${m.outputPricePerMTok} out per MTok)
+                {t('assist.orgConfig.form.modelOption', { label: m.label, inPrice: m.inputPricePerMTok, outPrice: m.outputPricePerMTok })}
               </option>
             ))}
           </select>
