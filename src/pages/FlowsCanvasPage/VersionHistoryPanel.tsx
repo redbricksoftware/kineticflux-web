@@ -60,6 +60,7 @@ interface VersionRowProps {
 }
 
 function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRevert }: VersionRowProps) {
+  const { t } = useTranslation('canvas');
   return (
     <div
       className="flex items-center gap-3 border-b border-border px-3 py-2 hover:bg-accent/50"
@@ -73,17 +74,17 @@ function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRe
               data-testid={`version-published-badge-${version.flowVersionId}`}
               className="rounded-full bg-green-100 px-1.5 py-0.5 text-xs font-medium text-green-800"
             >
-              Published
+              {t('versions.published')}
             </span>
           )}
           {isDraft && !isPublished && (
             <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-xs font-medium text-blue-800">
-              Draft
+              {t('versions.draft')}
             </span>
           )}
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
-          {relativeTime(version.createdAt)} · by {version.createdByUserId.slice(0, 8)}…
+          {relativeTime(version.createdAt)} · {t('versions.by', { userId: version.createdByUserId.slice(0, 8) })}…
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
@@ -92,7 +93,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRe
           onClick={() => onPreview(version.flowVersionId)}
           className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
         >
-          Preview
+          {t('versions.preview')}
         </button>
         {canPublish && !isPublished && (
           <button
@@ -100,7 +101,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRe
             onClick={() => onRevert(version)}
             className="rounded px-2 py-1 text-xs text-primary hover:bg-accent"
           >
-            Revert
+            {t('versions.revert')}
           </button>
         )}
       </div>
@@ -111,6 +112,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRe
 // ── Version preview (read-only xyflow) ────────────────────────────────────────
 
 function VersionPreviewInner({ versionId, orgId, flowId }: { versionId: string; orgId: string; flowId: string }) {
+  const { t } = useTranslation('canvas');
   const { data: version, isLoading, error } = useFlowVersion(orgId, flowId, versionId);
   const [nodes, , ] = useNodesState<Node>(
     (version?.data?.nodes as Node[] | undefined) ?? [],
@@ -119,8 +121,8 @@ function VersionPreviewInner({ versionId, orgId, flowId }: { versionId: string; 
     (version?.data?.edges as Edge[] | undefined) ?? [],
   );
 
-  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">Loading version…</div>;
-  if (error) return <div className="p-4 text-sm text-red-600">Failed to load version.</div>;
+  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('versions.loadingVersion')}</div>;
+  if (error) return <div className="p-4 text-sm text-red-600">{t('versions.failedVersion')}</div>;
 
   return (
     <div className="h-64 w-full rounded-md border border-border overflow-hidden">
@@ -173,6 +175,7 @@ export function VersionHistoryView({
   const qc = useQueryClient();
   const { revert } = useRevertFlow(orgId, flowId);
 
+  const { t } = useTranslation('canvas');
   const [previewVersionId, setPreviewVersionId] = useState<string | null>(null);
   const [revertTarget, setRevertTarget] = useState<FlowVersionRowDTO | null>(null);
   const [reverting, setReverting] = useState(false);
@@ -183,11 +186,11 @@ export function VersionHistoryView({
     setReverting(true);
     try {
       await revert(version.flowVersionId);
-      push({ variant: 'success', title: `Reverted to v${version.versionNumber}` });
+      push({ variant: 'success', title: t('versions.revertSuccess', { version: version.versionNumber }) });
       await qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       setRevertTarget(null);
     } catch {
-      push({ variant: 'error', title: 'Revert failed. Please try again.' });
+      push({ variant: 'error', title: t('versions.revertFailed') });
     } finally {
       setReverting(false);
     }
@@ -195,8 +198,8 @@ export function VersionHistoryView({
 
   return (
     <div>
-      {isLoading && <div className="p-4 text-sm text-muted-foreground">Loading…</div>}
-      {error && <div className="p-4 text-sm text-red-600">Failed to load versions.</div>}
+      {isLoading && <div className="p-4 text-sm text-muted-foreground">{t('versions.loading')}</div>}
+      {error && <div className="p-4 text-sm text-red-600">{t('versions.failedLoad')}</div>}
       {allVersions.map((v) => (
         <div key={v.flowVersionId}>
           <VersionRow
@@ -222,30 +225,29 @@ export function VersionHistoryView({
           className="flex w-full items-center justify-center gap-1 py-2 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
         >
           <ChevronDown className="h-3 w-3" />
-          {isFetchingNextPage ? 'Loading…' : 'Load older versions'}
+          {isFetchingNextPage ? t('versions.loadingOlder') : t('versions.loadOlder')}
         </button>
       )}
 
       {revertTarget && (
         <Dialog open onOpenChange={(open) => { if (!open) setRevertTarget(null); }}>
-          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label="Confirm revert">
+          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('versions.ariaLabel')}>
             <DialogHeader>
-              <DialogTitle>Revert to v{revertTarget.versionNumber}?</DialogTitle>
+              <DialogTitle>{t('versions.revertConfirmTitle', { version: revertTarget.versionNumber })}</DialogTitle>
               <DialogDescription>
-                This will set v{revertTarget.versionNumber} as the published version.
-                Triggers and prod runs will immediately use it. Your current draft is unchanged.
+                {t('versions.revertConfirmBody', { version: revertTarget.versionNumber })}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex-col gap-2 sm:flex-row">
               <Button variant="outline" onClick={() => setRevertTarget(null)}>
-                Cancel
+                {t('versions.revertCancel')}
               </Button>
               <Button
                 variant="destructive"
                 onClick={() => void handleRevert(revertTarget)}
                 disabled={reverting}
               >
-                {reverting ? 'Reverting…' : 'Revert'}
+                {reverting ? t('versions.reverting') : t('versions.revertSubmit')}
               </Button>
             </DialogFooter>
           </DialogContent>

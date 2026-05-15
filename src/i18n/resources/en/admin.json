@@ -8,7 +8,7 @@
   "nav.permissions": "Permissions",
   "nav.componentAi": "Component AI",
   "nav.templates": "Templates",
-  "nav.tokenSvc": "Token service",
+  "nav.tokenSvc": "Token-svc admin",
   "nav.evalSvc": "Eval service",
 
   "users.page.title": "Users",

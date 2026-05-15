@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
@@ -42,6 +43,7 @@ interface UpstreamModalState {
 }
 
 export function RunInspectorPanel(props: Props) {
+  const { t } = useTranslation('canvas');
   const { orgId, flowRunId, nodeId, nodeData, manifest, edges, nodes, manifestsById, sseError, outputSummary } = props;
   const { runStatus, vertexStatus } = useRunEventsContext();
   const status = vertexStatus.get(nodeId);
@@ -84,7 +86,7 @@ export function RunInspectorPanel(props: Props) {
     <div className="flex flex-col gap-3" data-testid="run-inspector-panel">
       {isFailed && sseError && (
         <section>
-          <SectionLabel>Error</SectionLabel>
+          <SectionLabel>{t('run.error')}</SectionLabel>
           <div className="mt-1 rounded bg-red-50 p-2 text-[11px] text-red-900 font-mono dark:bg-red-950 dark:text-red-200">
             <div className="font-semibold">{sseError.errorType}</div>
             <div>{sseError.message}</div>
@@ -96,9 +98,9 @@ export function RunInspectorPanel(props: Props) {
       )}
 
       <section>
-        <SectionLabel>Inputs (authored)</SectionLabel>
+        <SectionLabel>{t('run.inputsAuthored')}</SectionLabel>
         <div className="mt-1 flex flex-col gap-1">
-          {rows.length === 0 && <div className="text-[11px] text-muted-fg italic">— no inputs —</div>}
+          {rows.length === 0 && <div className="text-[11px] text-muted-fg italic">{t('run.noInputs')}</div>}
           {rows.map((r) => (
             <InputRowView
               key={r.name}
@@ -123,7 +125,7 @@ export function RunInspectorPanel(props: Props) {
 
       {isBuilt && (
         <section>
-          <SectionLabel>Output</SectionLabel>
+          <SectionLabel>{t('run.output')}</SectionLabel>
           {outputSummary && (
             <div className="mt-1 text-[10px] text-muted-fg">
               keys: [{outputSummary.keys.join(', ')}] · {outputSummary.size}B
@@ -131,9 +133,9 @@ export function RunInspectorPanel(props: Props) {
           )}
           {sizeUnderThreshold ? (
             outputQ.isLoading ? (
-              <div className="mt-1 text-[11px] text-muted-fg">Loading…</div>
+              <div className="mt-1 text-[11px] text-muted-fg">{t('run.loading')}</div>
             ) : outputQ.isError ? (
-              <RetryRow message="Failed to load output" onRetry={() => void outputQ.refetch()} />
+              <RetryRow message={t('run.failedOutput')} onRetry={() => void outputQ.refetch()} />
             ) : (
               outputQ.data && <div className="mt-1"><JsonTree value={outputQ.data.output} rootLabel="output" /></div>
             )
@@ -166,10 +168,11 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function RetryRow({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useTranslation('canvas');
   return (
     <div role="alert" className="mt-1 flex items-center justify-between rounded bg-amber-50 p-2 text-[11px] text-amber-900 dark:bg-amber-950 dark:text-amber-200">
       <span>{message}</span>
-      <button type="button" onClick={onRetry} className="underline">Retry</button>
+      <button type="button" onClick={onRetry} className="underline">{t('run.retry')}</button>
     </div>
   );
 }
@@ -226,6 +229,7 @@ function InputRowView({
 }
 
 function ManualLoadOutput(props: { orgId: string; flowRunId: string; vertexId: string; status: VertexStatus | undefined }) {
+  const { t } = useTranslation('canvas');
   const [load, setLoad] = useState(false);
   const q = useVertexOutput({
     orgId: props.orgId,
@@ -241,11 +245,11 @@ function ManualLoadOutput(props: { orgId: string; flowRunId: string; vertexId: s
         onClick={() => setLoad(true)}
         className="mt-1 rounded border border-border px-2 py-1 text-[11px] text-fg hover:bg-muted"
       >
-        Load full output
+        {t('run.loadFull')}
       </button>
     );
   }
-  if (q.isLoading) return <div className="mt-1 text-[11px] text-muted-fg">Loading…</div>;
-  if (q.isError) return <RetryRow message="Failed to load output" onRetry={() => void q.refetch()} />;
+  if (q.isLoading) return <div className="mt-1 text-[11px] text-muted-fg">{t('run.loading')}</div>;
+  if (q.isError) return <RetryRow message={t('run.failedOutput')} onRetry={() => void q.refetch()} />;
   return q.data ? <div className="mt-1"><JsonTree value={q.data.output} rootLabel="output" /></div> : null;
 }

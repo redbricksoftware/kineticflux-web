@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRunPartial } from './useRunPartial';
 import { usePartialRunPreview } from './usePartialRunPreview';
 import { ReusePromptPanel } from './ReusePromptPanel';
@@ -20,6 +21,7 @@ export interface RunToHereButtonProps {
 type Phase = 'idle' | 'saving' | 'previewing' | 'awaiting-choice' | 'starting';
 
 export function RunToHereButton(props: RunToHereButtonProps): React.JSX.Element {
+  const { t } = useTranslation('canvas');
   const [phase, setPhase] = useState<Phase>('idle');
   const [preview, setPreview] = useState<PartialRunPreviewResponseDTO | null>(null);
   const previewMut = usePartialRunPreview({ orgId: props.orgId, flowId: props.flowId });

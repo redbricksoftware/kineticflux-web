@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, Split, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { SecretPicker } from '@/components/SecretPicker/SecretPicker';
 import type { FlowConnectorAuthProfile } from './authProfiles';
 import { getConnectorLabel } from './authProfiles';
@@ -33,6 +34,7 @@ export function AuthenticationPanel({
   onProfileFieldChange,
   onAssignNodeProfile,
 }: Props) {
+  const { t } = useTranslation('canvas');
   const [draftNames, setDraftNames] = useState<Record<string, string>>({});
 
   if (sections.length === 0) return null;
@@ -40,8 +42,8 @@ export function AuthenticationPanel({
   return (
     <aside className="w-80 shrink-0 border-r border-border bg-card-bg flex flex-col overflow-hidden">
       <div className="px-3 py-2 border-b border-border">
-        <h2 className="text-sm font-semibold text-fg">Authentication</h2>
-        <p className="text-xs text-muted-fg">Manage shared connector auth profiles</p>
+        <h2 className="text-sm font-semibold text-fg">{t('auth.title')}</h2>
+        <p className="text-xs text-muted-fg">{t('auth.subtitle')}</p>
       </div>
       <div className="overflow-y-auto p-3 space-y-3">
         {sections.map((section) => (
@@ -55,7 +57,7 @@ export function AuthenticationPanel({
                 disabled={readOnly}
               >
                 <Split size={12} />
-                Split
+                {t('auth.split')}
               </button>
             </div>
 
@@ -69,7 +71,7 @@ export function AuthenticationPanel({
                       <div className="flex-1">
                         <input
                           type="text"
-                          aria-label={`Authentication profile ${profile.name}`}
+                          aria-label={t('auth.profileAriaLabel', { name: profile.name })}
                           className="w-full rounded border border-input bg-background px-2 py-1 text-xs"
                           value={draftName}
                           onChange={(e) =>
@@ -89,7 +91,7 @@ export function AuthenticationPanel({
                           disabled={readOnly}
                         />
                         <p className="mt-1 text-[11px] text-muted-fg">
-                          {section.nodeCounts.get(profile.profileId) ?? 0} node(s)
+                          {t('auth.nodeCount', { count: section.nodeCounts.get(profile.profileId) ?? 0 })}
                         </p>
                       </div>
                       {canRemove && (
@@ -98,8 +100,8 @@ export function AuthenticationPanel({
                           className="rounded border border-border p-1 text-muted-fg hover:text-fg disabled:opacity-50"
                           onClick={() => onRemoveSplitProfile(profile.profileId)}
                           disabled={readOnly}
-                          aria-label={`Remove ${profile.name}`}
-                          title="Remove split profile"
+                          aria-label={t('auth.removeProfile', { name: profile.name })}
+                          title={t('auth.removeSplitTooltip')}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -132,13 +134,13 @@ export function AuthenticationPanel({
                   disabled={readOnly}
                 >
                   <Plus size={12} />
-                  Add profile
+                  {t('auth.addProfile')}
                 </button>
               )}
             </div>
             {section.nodes.length > 0 && (
               <div className="border-t border-border p-2 space-y-2">
-                <p className="text-[11px] uppercase tracking-wide text-muted-fg">Node assignment</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-fg">{t('auth.nodeAssignment')}</p>
                 {section.nodes.map((nodeRow) => (
                   <div key={nodeRow.nodeId} className="flex items-center gap-2">
                     <span className="flex-1 text-xs text-fg truncate">{nodeRow.label}</span>

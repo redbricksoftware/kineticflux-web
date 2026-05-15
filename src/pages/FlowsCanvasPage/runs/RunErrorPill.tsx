@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useRunEventsContext } from './RunEventsContext';
 import { RunErrorModal } from './RunErrorModal';
 
@@ -10,11 +11,12 @@ interface Props {
 }
 
 export function RunErrorPill({ orgId, flowRunId, onJumpToVertex }: Props) {
+  const { t } = useTranslation('canvas');
   const { runStatus } = useRunEventsContext();
   const [open, setOpen] = useState(false);
   if (runStatus !== 'failed' && runStatus !== 'timed_out') return null;
   const color = runStatus === 'failed' ? 'bg-red-600' : 'bg-orange-500';
-  const label = runStatus === 'failed' ? 'Failed' : 'Timed out';
+  const label = runStatus === 'failed' ? t('run.failed') : t('run.timedOut');
   return (
     <>
       <button

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ export interface SettingsDrawerProps {
 type TabKey = 'info' | 'settings' | 'history' | 'cost';
 
 export function SettingsDrawer(props: SettingsDrawerProps) {
+  const { t } = useTranslation('canvas');
   const { open, onClose, hasCostBearing } = props;
   const [activeTab, setActiveTab] = useState<TabKey>('info');
 
@@ -43,10 +45,10 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent
         className="max-w-[480px] sm:max-w-[480px] h-[80vh] sm:rounded-l-lg sm:rounded-r-none translate-x-0 right-0 left-auto top-[10vh] translate-y-0 p-0 gap-0 flex flex-col"
-        aria-label="Flow settings"
+        aria-label={t('settings.ariaLabel')}
       >
         <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle>Flow settings</DialogTitle>
+          <DialogTitle>{t('settings.title')}</DialogTitle>
         </DialogHeader>
 
         <Tabs
@@ -55,15 +57,15 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
           className="flex flex-1 flex-col min-h-0"
         >
           <TabsList className="px-4">
-            <TabsTrigger value="info">Info</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
+            <TabsTrigger value="info">{t('settings.tab.info')}</TabsTrigger>
+            <TabsTrigger value="settings">{t('settings.tab.settings')}</TabsTrigger>
+            <TabsTrigger value="history">{t('settings.tab.history')}</TabsTrigger>
             <TabsTrigger
               value="cost"
               aria-disabled={!hasCostBearing}
-              title={hasCostBearing ? undefined : 'No cost-bearing components in this flow'}
+              title={hasCostBearing ? undefined : t('settings.tab.cost.disabled')}
             >
-              Cost
+              {t('settings.tab.cost')}
             </TabsTrigger>
           </TabsList>
 
@@ -103,7 +105,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 />
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  No cost-bearing components in this flow.
+                  {t('settings.noCostBearing')}
                 </p>
               )}
             </TabsContent>
