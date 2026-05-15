@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 
@@ -9,26 +10,30 @@ interface ConnectorInstanceRowProps {
   onDelete: (instance: ConnectorInstanceRowDTO) => void;
 }
 
-function formatRelativeTime(iso: string | null): string {
-  if (!iso) return 'Never';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  const diff = Date.now() - date.getTime();
-  const minutes = Math.floor(diff / 60_000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+function useFormatRelativeTime() {
+  const { t } = useTranslation('common');
+  return (iso: string | null): string => {
+    if (!iso) return t('label.never');
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '—';
+    const diff = Date.now() - date.getTime();
+    const minutes = Math.floor(diff / 60_000);
+    if (minutes < 1) return t('time.justNow');
+    if (minutes < 60) return t('time.minutesAgo', { count: minutes });
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return t('time.hoursAgo', { count: hours });
+    const days = Math.floor(hours / 24);
+    if (days < 30) return t('time.daysAgo', { count: days });
+    return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  };
 }
 
 function StatusBadge({ status }: { status: ConnectorStatusENUM }) {
+  const { t } = useTranslation('settings');
   if (status === ConnectorStatusENUM.DEPRECATED) {
     return (
       <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
-        Deprecated
+        {t('connectors.status.deprecated')}
       </span>
     );
   }
@@ -48,13 +53,15 @@ export function ConnectorInstanceRow({
   onEdit,
   onDelete,
 }: ConnectorInstanceRowProps) {
+  const { t } = useTranslation(['settings', 'common']);
+  const formatRelativeTime = useFormatRelativeTime();
   return (
     <tr className="border-b border-border last:border-0 hover:bg-muted/30">
       <td className="px-4 py-3">
         <div className="flex flex-col gap-0.5">
           <span className="font-medium text-sm text-fg">{instance.name}</span>
           {!instance.enabled && (
-            <span className="text-[10px] font-medium text-destructive">Disabled</span>
+            <span className="text-[10px] font-medium text-destructive">{t('common:status.disabled')}</span>
           )}
         </div>
       </td>
@@ -66,9 +73,9 @@ export function ConnectorInstanceRow({
       </td>
       <td className="px-4 py-3 text-sm text-muted-fg">
         {instance.secretRefId ? (
-          <span className="font-mono text-xs text-muted-fg">Configured</span>
+          <span className="font-mono text-xs text-muted-fg">{t('settings:connectors.auth.configured')}</span>
         ) : (
-          <span className="text-muted-fg/60 text-xs">None</span>
+          <span className="text-muted-fg/60 text-xs">{t('settings:connectors.auth.none')}</span>
         )}
       </td>
       <td className="px-4 py-3 text-sm text-muted-fg">
@@ -80,7 +87,7 @@ export function ConnectorInstanceRow({
             <>
               <button
                 type="button"
-                aria-label={`Edit ${instance.name}`}
+                aria-label={t('common:actions.edit') + ' ' + instance.name}
                 onClick={() => onEdit(instance)}
                 className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -88,7 +95,7 @@ export function ConnectorInstanceRow({
               </button>
               <button
                 type="button"
-                aria-label={`Delete ${instance.name}`}
+                aria-label={t('common:actions.delete') + ' ' + instance.name}
                 onClick={() => onDelete(instance)}
                 className="rounded p-1 text-muted-fg hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

@@ -64,12 +64,12 @@ export function RunToHereButton(props: RunToHereButtonProps): React.JSX.Element 
 
   const label =
     phase === 'saving'
-      ? 'Saving…'
+      ? t('run.toHere.saving')
       : phase === 'previewing'
-        ? 'Checking cache…'
+        ? t('run.toHere.checking')
         : phase === 'starting'
-          ? 'Running…'
-          : 'Run to here';
+          ? t('run.toHere.running')
+          : t('run.toHere.idle');
 
   return (
     <div className="flex flex-col gap-2">

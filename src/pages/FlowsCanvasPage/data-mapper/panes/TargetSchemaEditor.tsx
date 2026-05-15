@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
 
 interface Props {
@@ -9,9 +10,10 @@ interface Props {
 const SCALAR_TYPES: SchemaScalarType[] = ['string', 'number', 'boolean', 'null'];
 
 export function TargetSchemaEditor({ schema, onChange }: Props) {
+  const { t } = useTranslation('canvas');
   // Phase 1: target is always a flat object. Nested objects/arrays land in Phase 2.
   if (schema.kind !== 'object') {
-    return <div className="p-3 text-xs text-zinc-500">Target schema must be an object in Phase 1.</div>;
+    return <div className="p-3 text-xs text-zinc-500">{t('dataMapper.schema.targetPhase1')}</div>;
   }
   const fields = schema.fields;
 
@@ -83,12 +85,12 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
               checked={field.optional}
               onChange={(e) => setFieldOptional(name, e.target.checked)}
             />
-            optional
+            {t('dataMapper.schema.optional')}
           </label>
           <button
             type="button"
             onClick={() => removeField(name)}
-            aria-label={`Remove ${name}`}
+            aria-label={t('dataMapper.schema.removeField', { name })}
             className="text-zinc-400 hover:text-red-500"
           >
             <Trash2 size={12} />
@@ -100,7 +102,7 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
         onClick={addField}
         className="self-start mt-2 mx-2 text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
       >
-        <Plus size={12} /> Add field
+        <Plus size={12} /> {t('dataMapper.schema.addField')}
       </button>
     </div>
   );

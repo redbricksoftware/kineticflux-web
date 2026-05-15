@@ -1,4 +1,5 @@
 import * as Tabs from '@radix-ui/react-tabs';
+import { useTranslation } from 'react-i18next';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
 import { SchemaTree } from './SchemaTree';
 import { SampleJson } from './SampleJson';
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function SourcePane({ source, recordIndex, onOpenPasteSample, onOpenSwagger }: Props) {
+  const { t } = useTranslation('canvas');
   const sampleData = source.kind === 'sample' ? source.data : undefined;
   const currentRecord =
     Array.isArray(sampleData) ? (sampleData[recordIndex] ?? null) : sampleData ?? null;
@@ -24,11 +26,11 @@ export function SourcePane({ source, recordIndex, onOpenPasteSample, onOpenSwagg
           <Tabs.Trigger
             value="schema"
             className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-zinc-900 data-[state=active]:text-white text-zinc-500"
-          >Schema</Tabs.Trigger>
+          >{t('dataMapper.source.schema')}</Tabs.Trigger>
           <Tabs.Trigger
             value="sample"
             className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-zinc-900 data-[state=active]:text-white text-zinc-500"
-          >Sample</Tabs.Trigger>
+          >{t('dataMapper.source.sample')}</Tabs.Trigger>
         </Tabs.List>
         <div className="flex gap-1">
           <button
@@ -37,7 +39,7 @@ export function SourcePane({ source, recordIndex, onOpenPasteSample, onOpenSwagg
             className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
             data-testid="source-paste-sample"
           >
-            Paste sample…
+            {t('dataMapper.source.pasteSample')}
           </button>
           <button
             type="button"
@@ -45,12 +47,12 @@ export function SourcePane({ source, recordIndex, onOpenPasteSample, onOpenSwagg
             className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
             data-testid="source-import-swagger"
           >
-            Import OpenAPI…
+            {t('dataMapper.source.importOpenapi')}
           </button>
         </div>
       </div>
       <div className="text-[10px] text-zinc-500 px-2.5 py-1 bg-zinc-50 border-b border-zinc-100">
-        {fieldCount} field{fieldCount === 1 ? '' : 's'} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
+        {t('dataMapper.source.fieldCount', { count: fieldCount })} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
       </div>
       <Tabs.Content value="schema" className="flex-1 overflow-auto">
         <SchemaTree schema={source.inferred} side="source" values={asValueRecord(currentRecord)} />

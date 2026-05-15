@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/transform-step.dto';
 
 interface Props {
@@ -6,6 +7,7 @@ interface Props {
 }
 
 export function JsTab({ steps, onChange }: Props) {
+  const { t } = useTranslation('canvas');
   // Phase 1 model: 0 or 1 JS step at the end of the chain. Multiple JS steps
   // are allowed by the storage model; the editor just lists them and lets
   // users add a new one.

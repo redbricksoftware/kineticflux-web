@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect, useRef, createElement } from 'react';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { PaletteItem } from './PaletteItem';
@@ -28,6 +29,7 @@ export function PaletteDrawer({
   onClose,
   searchInputRef,
 }: Props) {
+  const { t } = useTranslation('canvas');
   const [search, setSearch] = useState('');
   const localInputRef = useRef<HTMLInputElement>(null);
   const inputRef = searchInputRef ?? localInputRef;
@@ -112,14 +114,14 @@ export function PaletteDrawer({
         <input
           ref={inputRef}
           type="search"
-          placeholder="Search components…"
+          placeholder={t('palette.search.placeholder.short')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full px-3 py-2 pr-8 text-xs bg-white outline-none placeholder:text-zinc-400"
         />
         <button
           type="button"
-          aria-label="Close palette"
+          aria-label={t('palette.closePalette')}
           onClick={onClose}
           className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
         >
@@ -130,13 +132,13 @@ export function PaletteDrawer({
       {/* Compatibility banner */}
       {compatibleIds !== null && (
         <div className="flex items-center justify-between bg-amber-50 border-b border-amber-100 px-3 py-1.5 text-xs">
-          <span className="text-zinc-600">Compatible with selection</span>
+          <span className="text-zinc-600">{t('palette.compatible')}</span>
           <button
             type="button"
             onClick={onShowAll}
             className="font-medium text-blue-700 hover:underline"
           >
-            Show all
+            {t('palette.showAll')}
           </button>
         </div>
       )}
@@ -146,8 +148,8 @@ export function PaletteDrawer({
         {!hasAnyResults && (
           <p className="px-3 py-4 text-xs text-zinc-500">
             {compatibleIds !== null
-              ? 'No compatible components for this selection.'
-              : 'No components match your search.'}
+              ? t('palette.noCompatible')
+              : t('palette.noMatch')}
           </p>
         )}
 
@@ -196,6 +198,7 @@ export function PaletteDrawer({
 
 /** Renders an "Other" section for manifests whose category isn't in DRAWER_SECTIONS. */
 function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<ComponentManifestDTO> }) {
+  const { t } = useTranslation('canvas');
   const [collapsed, setCollapsed] = useState(false);
   const knownKeys = new Set(CATEGORY_META.map((c) => c.key));
 
@@ -218,7 +221,7 @@ function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<Compon
         className="flex w-full items-center justify-between px-3 bg-zinc-50 border-b border-zinc-100 h-8"
       >
         <span className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-zinc-800">Other</span>
+          <span className="text-xs font-semibold text-zinc-800">{t('palette.section.other')}</span>
           <span className="text-[10px] text-zinc-400 font-normal">({others.length})</span>
         </span>
         {createElement(collapsed ? ChevronRight : ChevronDown, {

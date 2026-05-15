@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/field-mapping.dto';
@@ -36,7 +37,9 @@ interface Props {
  * so closing the modal discards draft state. The `key={nodeId}` pattern handles the
  * reseed-on-different-vertex case if the modal is kept mounted across nodes.
  */
-export function DataMapperModal({ open, onOpenChange, initial, onSave, title = 'Data Mapper' }: Props) {
+export function DataMapperModal({ open, onOpenChange, initial, onSave, title }: Props) {
+  const { t } = useTranslation('canvas');
+  const resolvedTitle = title ?? t('dataMapper.title');
   const cfg = useMapperConfig(initial);
   const sourcePaneRef = useRef<HTMLDivElement>(null);
   const targetPaneRef = useRef<HTMLDivElement>(null);
@@ -113,7 +116,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
 
   const handleAttemptClose = (next: boolean) => {
     if (!next && cfg.isDirty) {
-      const ok = window.confirm('Discard unsaved mapping changes?');
+      const ok = window.confirm(t('dataMapper.discardConfirm'));
       if (!ok) return;
     }
     onOpenChange(next);
@@ -130,17 +133,17 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
         <Dialog.Content className="fixed inset-6 bg-white rounded-md shadow-2xl z-50 flex flex-col overflow-hidden">
           <Dialog.Description className="sr-only">
-            Configure source schema, target schema, and field mappings for this Data Mapper vertex.
+            {t('dataMapper.description')}
           </Dialog.Description>
           <header className="flex items-center justify-between px-4 py-2 bg-zinc-900 text-white">
-            <Dialog.Title className="text-sm font-medium">{title}</Dialog.Title>
+            <Dialog.Title className="text-sm font-medium">{resolvedTitle}</Dialog.Title>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleAttemptClose(false)}
                 className="text-xs px-3 py-1 bg-white/10 rounded"
               >
-                Cancel
+                {t('dataMapper.cancel')}
               </button>
               <button
                 type="button"
@@ -149,7 +152,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title = '
                 className="text-xs px-3 py-1 bg-indigo-500 disabled:opacity-50 rounded"
                 data-testid="modal-save"
               >
-                {cfg.isDirty ? 'Save' : 'Saved'}
+                {cfg.isDirty ? t('dataMapper.save') : t('dataMapper.saved')}
               </button>
             </div>
           </header>

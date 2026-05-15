@@ -163,5 +163,8 @@
   "connectors.empty.description": "No connectors configured. Add one to start using Slack, ADP, Stripe, and more in your flows.",
   "connectors.column.auth": "Auth",
   "connectors.delete.title": "Delete connector",
-  "connectors.delete.confirm": "Delete \"{{name}}\"? Flows that reference this connector instance may fail until updated."
+  "connectors.delete.confirm": "Delete \"{{name}}\"? Flows that reference this connector instance may fail until updated.",
+  "connectors.status.deprecated": "Deprecated",
+  "connectors.auth.configured": "Configured",
+  "connectors.auth.none": "None"
 }

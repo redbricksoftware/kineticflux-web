@@ -1,11 +1,12 @@
+import { useTranslation } from 'react-i18next';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { cn } from '@/lib/utils';
 
-const OPTIONS: ReadonlyArray<{ value: TimeRangeENUM; label: string }> = [
-  { value: TimeRangeENUM.LAST_1H, label: 'Last 1h' },
-  { value: TimeRangeENUM.LAST_24H, label: 'Last 24h' },
-  { value: TimeRangeENUM.LAST_7D, label: 'Last 7d' },
-  { value: TimeRangeENUM.LAST_30D, label: 'Last 30d' },
+const OPTION_KEYS: ReadonlyArray<{ value: TimeRangeENUM; labelKey: string }> = [
+  { value: TimeRangeENUM.LAST_1H, labelKey: 'timeRange.last1h' },
+  { value: TimeRangeENUM.LAST_24H, labelKey: 'timeRange.last24h' },
+  { value: TimeRangeENUM.LAST_7D, labelKey: 'timeRange.last7d' },
+  { value: TimeRangeENUM.LAST_30D, labelKey: 'timeRange.last30d' },
 ];
 
 interface Props {
@@ -13,15 +14,11 @@ interface Props {
   onChange: (next: TimeRangeENUM) => void;
 }
 
-/**
- * Segmented-button time-range picker. Per spec §2 — applies to every
- * time-windowed widget (alerts intentionally ignores it; the alerts widget
- * is fixed at last 1h).
- */
 export function TimeRangeSelector({ value, onChange }: Props) {
+  const { t } = useTranslation('runs');
   return (
-    <div role="radiogroup" aria-label="Time range" className="inline-flex rounded-md border border-border bg-card-bg p-0.5">
-      {OPTIONS.map((opt) => {
+    <div role="radiogroup" aria-label={t('list.filter.timeRange')} className="inline-flex rounded-md border border-border bg-card-bg p-0.5">
+      {OPTION_KEYS.map((opt) => {
         const active = value === opt.value;
         return (
           <button
@@ -35,7 +32,7 @@ export function TimeRangeSelector({ value, onChange }: Props) {
               active ? 'bg-primary text-primary-fg' : 'text-muted-fg hover:bg-muted hover:text-fg',
             )}
           >
-            {opt.label}
+            {t(opt.labelKey)}
           </button>
         );
       })}

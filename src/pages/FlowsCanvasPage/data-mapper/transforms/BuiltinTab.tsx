@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Trash2, ChevronUp, ChevronDown, Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/dist/components/data-mapper/builtin-op.enum';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
@@ -16,6 +17,7 @@ const OPS_WITH_NO_ARGS: BuiltinOpENUM[] = [
 ];
 
 export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Props) {
+  const { t } = useTranslation('canvas');
   const [picker, setPicker] = useState(false);
 
   const builtinSteps = steps.filter(s => s.kind === 'builtin') as Array<TransformStepDTO & { kind: 'builtin' }>;
@@ -70,9 +72,9 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
               <span className="font-mono text-zinc-700">JS</span>
             )}
             <div className="ml-auto flex items-center gap-1 text-zinc-400">
-              <button onClick={() => moveStep(idx, -1)} aria-label="Move up" disabled={idx === 0}><ChevronUp size={11} /></button>
-              <button onClick={() => moveStep(idx, 1)} aria-label="Move down" disabled={idx === steps.length - 1}><ChevronDown size={11} /></button>
-              <button onClick={() => removeStep(idx)} aria-label={`Remove step ${idx + 1}`}><Trash2 size={11} /></button>
+              <button onClick={() => moveStep(idx, -1)} aria-label={t('dataMapper.transform.builtin.moveUp')} disabled={idx === 0}><ChevronUp size={11} /></button>
+              <button onClick={() => moveStep(idx, 1)} aria-label={t('dataMapper.transform.builtin.moveDown')} disabled={idx === steps.length - 1}><ChevronDown size={11} /></button>
+              <button onClick={() => removeStep(idx)} aria-label={t('dataMapper.transform.builtin.removeStep', { index: idx + 1 })}><Trash2 size={11} /></button>
             </div>
           </div>
         ))}
@@ -88,12 +90,12 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
               ))}
             </div>
             <div className="text-right mt-1">
-              <button onClick={() => setPicker(false)} className="text-[10px] text-zinc-500">Cancel</button>
+              <button onClick={() => setPicker(false)} className="text-[10px] text-zinc-500">{t('dataMapper.transform.builtin.cancel')}</button>
             </div>
           </div>
         ) : (
           <button onClick={() => setPicker(true)} className="self-start text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1 mt-1">
-            <Plus size={11} /> Add step
+            <Plus size={11} /> {t('dataMapper.transform.builtin.addStep')}
           </button>
         )}
       </div>
@@ -108,7 +110,7 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
       </div>
 
       {builtinSteps.length === 0 && (
-        <div className="mt-3 text-[10px] text-zinc-500">No transforms — values pass through unchanged.</div>
+        <div className="mt-3 text-[10px] text-zinc-500">{t('dataMapper.transform.noTransforms')}</div>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface ReusePromptPanelProps {
   reusable: string[];
@@ -16,12 +17,16 @@ function relativeTime(iso: string): string {
 }
 
 export function ReusePromptPanel(props: ReusePromptPanelProps): React.JSX.Element {
+  const { t } = useTranslation('canvas');
   const total = props.reusable.length + props.mustReExecute.length;
   return (
     <div className="rounded-md border border-slate-200 p-3 text-sm">
       <p className="mb-2">
-        Reuse {props.reusable.length} of {total} upstream outputs from a run{' '}
-        {relativeTime(props.lastRunAt)}?
+        {t('run.reusePrompt.reuse_count', {
+          reusable: props.reusable.length,
+          total,
+          when: relativeTime(props.lastRunAt),
+        })}
       </p>
       <div className="flex gap-2">
         <button
@@ -29,14 +34,14 @@ export function ReusePromptPanel(props: ReusePromptPanelProps): React.JSX.Elemen
           onClick={() => props.onChoose('REUSE')}
           className="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-white"
         >
-          Reuse
+          {t('run.reusePrompt.reuse')}
         </button>
         <button
           type="button"
           onClick={() => props.onChoose('RERUN_ALL')}
           className="inline-flex items-center rounded-md border border-slate-300 px-3 py-1.5"
         >
-          Re-run all
+          {t('run.reusePrompt.rerunAll')}
         </button>
       </div>
     </div>
