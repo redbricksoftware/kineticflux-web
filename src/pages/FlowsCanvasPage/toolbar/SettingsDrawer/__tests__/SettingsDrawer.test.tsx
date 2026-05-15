@@ -22,6 +22,19 @@ vi.mock('@/stores/alertStore', () => ({
   useAlertStore: (selector: (s: { push: () => void }) => unknown) => selector({ push: vi.fn() }),
 }));
 
+vi.mock('@/api/flows/useFlowVersions', () => ({
+  useFlowVersions: () => ({
+    data: { pages: [{ items: [] }] },
+    isLoading: false,
+    error: null,
+    fetchNextPage: vi.fn(),
+    hasNextPage: false,
+    isFetchingNextPage: false,
+  }),
+  useFlowVersion: () => ({ data: null, isLoading: false, error: null }),
+  useRevertFlow: () => ({ revert: vi.fn() }),
+}));
+
 function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(

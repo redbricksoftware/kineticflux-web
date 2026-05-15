@@ -149,25 +149,23 @@ function VersionPreview({ versionId, orgId, flowId }: { versionId: string; orgId
   );
 }
 
-// ── Main panel ────────────────────────────────────────────────────────────────
+// ── View (chrome-less, used by the Settings drawer History tab) ───────────────
 
-interface Props {
+interface ViewProps {
   orgId: string;
   flowId: string;
   publishedVersionId: string | null;
   draftVersionId: string | null;
   canPublish: boolean;
-  onClose: () => void;
 }
 
-export function VersionHistoryPanel({
+export function VersionHistoryView({
   orgId,
   flowId,
   publishedVersionId,
   draftVersionId,
   canPublish,
-  onClose,
-}: Props) {
+}: ViewProps) {
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useFlowVersions(orgId, flowId);
   const { push } = useAlertStore();
@@ -195,66 +193,38 @@ export function VersionHistoryPanel({
   }
 
   return (
-    <div
-      data-testid="version-history-panel"
-      className="flex h-full w-80 flex-col border-l border-border bg-background"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <span className="text-sm font-semibold">Version history</span>
+    <div>
+      {isLoading && <div className="p-4 text-sm text-muted-foreground">Loading…</div>}
+      {error && <div className="p-4 text-sm text-red-600">Failed to load versions.</div>}
+      {allVersions.map((v) => (
+        <div key={v.flowVersionId}>
+          <VersionRow
+            version={v}
+            isPublished={v.flowVersionId === publishedVersionId}
+            isDraft={v.flowVersionId === draftVersionId}
+            canPublish={canPublish}
+            onPreview={(id) => setPreviewVersionId((prev) => (prev === id ? null : id))}
+            onRevert={(ver) => setRevertTarget(ver)}
+          />
+          {previewVersionId === v.flowVersionId && (
+            <div className="px-3 py-2">
+              <VersionPreview versionId={v.flowVersionId} orgId={orgId} flowId={flowId} />
+            </div>
+          )}
+        </div>
+      ))}
+      {hasNextPage && (
         <button
           type="button"
-          aria-label="Close version history"
-          onClick={onClose}
-          className="rounded p-1 hover:bg-accent"
+          onClick={() => void fetchNextPage()}
+          disabled={isFetchingNextPage}
+          className="flex w-full items-center justify-center gap-1 py-2 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
         >
-          <X className="h-4 w-4" />
+          <ChevronDown className="h-3 w-3" />
+          {isFetchingNextPage ? 'Loading…' : 'Load older versions'}
         </button>
-      </div>
+      )}
 
-      {/* Version list */}
-      <div className="flex-1 overflow-y-auto">
-        {isLoading && (
-          <div className="p-4 text-sm text-muted-foreground">Loading…</div>
-        )}
-        {error && (
-          <div className="p-4 text-sm text-red-600">Failed to load versions.</div>
-        )}
-        {allVersions.map((v) => (
-          <div key={v.flowVersionId}>
-            <VersionRow
-              version={v}
-              isPublished={v.flowVersionId === publishedVersionId}
-              isDraft={v.flowVersionId === draftVersionId}
-              canPublish={canPublish}
-              onPreview={(id) => setPreviewVersionId((prev) => (prev === id ? null : id))}
-              onRevert={(ver) => setRevertTarget(ver)}
-            />
-            {previewVersionId === v.flowVersionId && (
-              <div className="px-3 py-2">
-                <VersionPreview
-                  versionId={v.flowVersionId}
-                  orgId={orgId}
-                  flowId={flowId}
-                />
-              </div>
-            )}
-          </div>
-        ))}
-        {hasNextPage && (
-          <button
-            type="button"
-            onClick={() => void fetchNextPage()}
-            disabled={isFetchingNextPage}
-            className="flex w-full items-center justify-center gap-1 py-2 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
-          >
-            <ChevronDown className="h-3 w-3" />
-            {isFetchingNextPage ? 'Loading…' : 'Load older versions'}
-          </button>
-        )}
-      </div>
-
-      {/* Revert confirm dialog */}
       {revertTarget && (
         <Dialog open onOpenChange={(open) => { if (!open) setRevertTarget(null); }}>
           <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label="Confirm revert">
@@ -280,6 +250,42 @@ export function VersionHistoryPanel({
           </DialogContent>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+// ── Panel (legacy chrome — still exported for safety; canvas no longer mounts it) ─
+
+interface Props extends ViewProps {
+  onClose: () => void;
+}
+
+export function VersionHistoryPanel(props: Props) {
+  return (
+    <div
+      data-testid="version-history-panel"
+      className="flex h-full w-80 flex-col border-l border-border bg-background"
+    >
+      <div className="flex items-center justify-between border-b border-border px-3 py-2">
+        <span className="text-sm font-semibold">Version history</span>
+        <button
+          type="button"
+          aria-label="Close version history"
+          onClick={props.onClose}
+          className="rounded p-1 hover:bg-accent"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        <VersionHistoryView
+          orgId={props.orgId}
+          flowId={props.flowId}
+          publishedVersionId={props.publishedVersionId}
+          draftVersionId={props.draftVersionId}
+          canPublish={props.canPublish}
+        />
+      </div>
     </div>
   );
 }

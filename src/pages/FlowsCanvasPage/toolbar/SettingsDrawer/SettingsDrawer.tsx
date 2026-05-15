@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { InfoTab } from './tabs/InfoTab';
 import { SettingsTab } from './tabs/SettingsTab';
+import { HistoryTab } from './tabs/HistoryTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -86,9 +87,14 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 flowFailureContact={props.flowFailureContact}
               />
             </TabsContent>
-            <TabsContent value="history" data-testid="history-tab-placeholder">
-              {/* Filled by Task 4 */}
-              <div>History tab</div>
+            <TabsContent value="history">
+              <HistoryTab
+                orgId={props.organizationId}
+                flowId={props.flowId}
+                publishedVersionId={props.publishedVersionId}
+                draftVersionId={props.draftVersionId}
+                canPublish={props.canPublish}
+              />
             </TabsContent>
             <TabsContent value="cost" data-testid="cost-tab-placeholder">
               {/* Filled by Task 5 */}
