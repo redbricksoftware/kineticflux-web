@@ -405,5 +405,20 @@
   "assist.unavailable": "Assist unavailable",
   "assist.disabled": "Assist is disabled for your organization. Contact your admin to enable it.",
   "assist.platformNotConfigured": "Assist hasn't been configured by a platform admin yet.",
-  "assist.orgNotConfigured": "Assist is enabled but no API key is set. Contact your admin."
+  "assist.orgNotConfigured": "Assist is enabled but no API key is set. Contact your admin.",
+
+  "updateComponents.title": "Update Components",
+  "updateComponents.close": "Close",
+  "updateComponents.allUpToDate": "All components up to date.",
+  "updateComponents.outdatedList": "Outdated vertices",
+  "updateComponents.upgradeThis": "Upgrade this vertex",
+  "updateComponents.cancel": "Cancel",
+  "updateComponents.upgradeAll": "Upgrade all",
+  "updateComponents.breaking": "breaking",
+  "updateComponents.badgeAriaLabel": "Component update available",
+  "updateComponents.badgeTitle": "A newer version of this component is available — open Update Components to upgrade.",
+  "updateComponents.updates": "Updates",
+  "updateComponents.noUpdates": "No updates available",
+  "updateComponents.updatesAvailable_one": "{{count}} update available",
+  "updateComponents.updatesAvailable_other": "{{count}} updates available"
 }

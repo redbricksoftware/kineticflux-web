@@ -405,5 +405,20 @@
   "assist.unavailable": "Assist no disponible",
   "assist.disabled": "Assist está deshabilitado para tu organización. Contacta a tu administrador para habilitarlo.",
   "assist.platformNotConfigured": "Assist aún no ha sido configurado por un administrador de plataforma.",
-  "assist.orgNotConfigured": "Assist está habilitado pero no hay clave de API configurada. Contacta a tu administrador."
+  "assist.orgNotConfigured": "Assist está habilitado pero no hay clave de API configurada. Contacta a tu administrador.",
+
+  "updateComponents.title": "Actualizar componentes",
+  "updateComponents.close": "Cerrar",
+  "updateComponents.allUpToDate": "Todos los componentes están actualizados.",
+  "updateComponents.outdatedList": "Vértices desactualizados",
+  "updateComponents.upgradeThis": "Actualizar este vértice",
+  "updateComponents.cancel": "Cancelar",
+  "updateComponents.upgradeAll": "Actualizar todo",
+  "updateComponents.breaking": "breaking",
+  "updateComponents.badgeAriaLabel": "Actualización disponible para este componente",
+  "updateComponents.badgeTitle": "Una nueva versión de este componente está disponible — abre Actualizar componentes para actualizar.",
+  "updateComponents.updates": "Actualizaciones",
+  "updateComponents.noUpdates": "No hay actualizaciones disponibles",
+  "updateComponents.updatesAvailable_one": "{{count}} actualización disponible",
+  "updateComponents.updatesAvailable_other": "{{count}} actualizaciones disponibles"
 }
