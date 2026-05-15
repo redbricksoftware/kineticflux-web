@@ -788,6 +788,7 @@
     <a href="#assistants" class="nav-link">Overview</a>
     <a href="#assistants-ai" class="nav-link nav-sub">AI Assistant</a>
     <a href="#assistants-component" class="nav-link nav-sub">Component Assistant</a>
+    <a href="#assistants-pipeline-pane" class="nav-link nav-sub">Pipeline Pane</a>
   </div>
 
   <div class="nav-section">
@@ -11750,6 +11751,31 @@ curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
         <tr><td>Component Assistant</td><td>Single node</td><td>Propose node config updates</td><td>You need precise, local changes</td></tr>
       </tbody>
     </table>
+
+    <h3 id="assistants-pipeline-pane">Pipeline Pane (Fullscreen Assistant)</h3>
+    <p>
+      The fullscreen Assistant ships a read-only Pipeline Pane in its right column — a vertical
+      mini-canvas of the current flow with live status borders and a single <strong>Test</strong>
+      button. The pane is fullscreen-only; the 400px slide-out panel is the manual-edit surface
+      and stays focused on chat.
+    </p>
+    <ul>
+      <li><strong>Test runs:</strong> click <strong>Test ▶</strong> to start a run. Inputs default
+        to <code>{}</code>; expand the <em>Inputs</em> accordion to edit. Invalid JSON disables
+        the button with an inline error.</li>
+      <li><strong>Live borders:</strong> each vertex's border animates through pending → building →
+        built or failed as run events stream in. Same color map the main canvas uses.</li>
+      <li><strong>Per-vertex inspector:</strong> click any vertex to open a slide-over with
+        <em>Input</em>, <em>Output</em>, and (on failure) <em>Error</em> tabs, plus the step's
+        duration in the footer.</li>
+      <li><strong>Ask Assist to fix:</strong> failed vertices expose a button that prefills the
+        Composer with a templated diagnosis prompt (step name, error, inputs) so the chat can
+        propose a fix. The message is <em>not auto-sent</em> — you review and decide.</li>
+    </ul>
+    <div class="callout">
+      Reopening the fullscreen Assistant returns the pane to all-pending borders. Run events are
+      not yet persisted for cross-session replay; a future spec will add this.
+    </div>
   </section>
 
   <hr class="section-divider">
