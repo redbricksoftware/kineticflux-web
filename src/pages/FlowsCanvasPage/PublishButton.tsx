@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload, AlertTriangle, Check } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -27,9 +27,6 @@ interface Props {
   onPublished?: () => void;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/** Compute the display state of the publish button area */
 type PublishState = 'unsaved' | 'unpublished' | 'published';
 
 function computePublishState(
@@ -61,14 +58,32 @@ export function PublishButton({
 
   const state = computePublishState(dirty, draftVersionId, publishedVersionId);
 
-  const isDisabled =
-    publish.isPending ||
-    state === 'unsaved' ||
-    state === 'published';
+  const isDisabled = publish.isPending || state === 'unsaved' || state === 'published';
 
+  let icon: React.ReactNode;
+  let label: string;
   let title: string | undefined;
-  if (state === 'unsaved') title = 'Save your changes before publishing.';
-  else if (state === 'published') title = 'Everything is published — no pending draft changes.';
+  let className: string;
+
+  if (publish.isPending) {
+    icon = <Upload size={12} />;
+    label = 'Publishing…';
+    className = 'bg-emerald-600 text-white';
+  } else if (state === 'unsaved') {
+    icon = <AlertTriangle size={12} />;
+    label = 'Save first';
+    title = 'Save your changes before publishing.';
+    className = 'bg-muted text-muted-foreground';
+  } else if (state === 'unpublished') {
+    icon = <Upload size={12} />;
+    label = 'Publish draft';
+    className = 'bg-emerald-600 text-white hover:bg-emerald-700';
+  } else {
+    icon = <Check size={12} />;
+    label = 'Published';
+    title = 'Everything is published — no pending draft changes.';
+    className = 'bg-muted text-muted-foreground';
+  }
 
   async function handlePublish(): Promise<void> {
     try {
@@ -84,33 +99,18 @@ export function PublishButton({
 
   return (
     <>
-      {/* Dirty / clean status indicator pill */}
-      <span
-        data-testid="publish-state-indicator"
-        className={[
-          'rounded-full px-2 py-0.5 text-xs font-medium',
-          state === 'unsaved' && 'bg-amber-100 text-amber-800',
-          state === 'unpublished' && 'bg-blue-100 text-blue-800',
-          state === 'published' && 'bg-green-100 text-green-800',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      >
-        {state === 'unsaved' && 'Unsaved changes'}
-        {state === 'unpublished' && '• Draft — not published'}
-        {state === 'published' && 'Published'}
-      </span>
-
       <button
         type="button"
         data-testid="publish-button"
+        data-state={state}
         disabled={isDisabled}
+        aria-label={label}
         title={title}
         onClick={() => setConfirmOpen(true)}
-        className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+        className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${className}`}
       >
-        <Upload size={12} />
-        {publish.isPending ? 'Publishing…' : 'Publish'}
+        {icon}
+        {label}
       </button>
 
       {confirmOpen && (
