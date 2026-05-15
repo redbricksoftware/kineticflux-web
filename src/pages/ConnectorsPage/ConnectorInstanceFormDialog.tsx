@@ -14,6 +14,7 @@ const CATEGORY_LABELS: Record<ConnectorCategoryENUM, string> = {
   [ConnectorCategoryENUM.FINANCE]: 'Finance',
   [ConnectorCategoryENUM.LLM]: 'LLM',
   [ConnectorCategoryENUM.DATA]: 'Data',
+  [ConnectorCategoryENUM.STORAGE]: 'Storage',
   [ConnectorCategoryENUM.DEVTOOLS]: 'Dev Tools',
   [ConnectorCategoryENUM.OTHER]: 'Other',
 };
