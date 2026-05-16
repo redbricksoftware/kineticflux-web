@@ -89,7 +89,7 @@ describe('renderInput dispatcher', () => {
 
   describe('webhook_trigger pollingCurlExample placeholder substitution', () => {
     const pollingDefault =
-      "curl --location '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}/runs/YOUR_FLOW_RUN_ID' \\\n  --header 'X-Api-Key: $POLLING_KEY'";
+      "curl --location '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}/runs/{flowRunId}' \\\n  --header 'X-Api-Key: $POLLING_KEY'";
     const def = {
       type: InputTypeENUM.MULTILINE_STRING,
       name: 'pollingCurlExample',
@@ -108,7 +108,7 @@ describe('renderInput dispatcher', () => {
         })}</>,
       );
       const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
-      expect(textarea.value).toContain('http://api/webhooks/F/T/runs/YOUR_FLOW_RUN_ID');
+      expect(textarea.value).toContain('http://api/webhooks/F/T/runs/{flowRunId}');
       expect(textarea.value).toContain('X-Api-Key: $POLLING_KEY');
       // Negative: template tokens fully resolved.
       expect(textarea.value).not.toContain('{{backendUrl}}');
