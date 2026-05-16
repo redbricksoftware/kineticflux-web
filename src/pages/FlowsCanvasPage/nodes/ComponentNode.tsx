@@ -220,6 +220,9 @@ export function ComponentNode({
     [manifest, data],
   );
   const missingCount = missingInputs.length;
+  // Native `title` collapses \n to spaces in Chrome/Safari but renders them
+  // as line breaks in Firefox. The bullet-per-line format is best-effort —
+  // a real Tooltip component is tracked as a follow-up.
   const missingTooltip = useMemo(() => {
     if (missingCount === 0) return undefined;
     const lines = missingInputs.slice(0, 5).map((m) => `  • ${m.displayName}`);
