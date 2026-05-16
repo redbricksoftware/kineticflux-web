@@ -1,10 +1,10 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { ChevronRight, Wrench, Check } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistConversation } from './hooks/useAssistConversation';
 import { TextBlock } from './blocks/TextBlock';
-import { ToolCallBlock } from './blocks/ToolCallBlock';
-import { ToolResultBlock } from './blocks/ToolResultBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
@@ -18,8 +18,62 @@ interface Props {
   flowId: string;
 }
 
+type ToolCallBlockT = Extract<AssistMessageBlock, { kind: 'tool-call' }>;
+type ToolResultBlockT = Extract<AssistMessageBlock, { kind: 'tool-result' }>;
+type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
+
+type RenderItem =
+  | { kind: 'block'; block: AssistMessageBlock }
+  | { kind: 'tool-group'; pairs: ToolPair[] }
+  | { kind: 'pro-quote'; reason: string };
+
+// Buckets consecutive tool-call / tool-result blocks into a single tool-group
+// so a multi-iteration tool loop renders as one collapsed row instead of N×2.
+// SUGGEST_PRO_SERVICE_QUOTE is excluded because its result is a CTA card the
+// user must see, not a buried entry.
+function groupBlocks(blocks: AssistMessageBlock[]): RenderItem[] {
+  const out: RenderItem[] = [];
+  let current: ToolPair[] | null = null;
+  const proQuoteCallIds = new Set<string>();
+  const closeGroup = () => {
+    current = null;
+  };
+
+  for (const b of blocks) {
+    if (b.kind === 'tool-call') {
+      if (b.toolName === AssistToolNameENUM.SUGGEST_PRO_SERVICE_QUOTE) {
+        closeGroup();
+        proQuoteCallIds.add(b.callId);
+        continue;
+      }
+      if (!current) {
+        current = [];
+        out.push({ kind: 'tool-group', pairs: current });
+      }
+      current.push({ call: b });
+      continue;
+    }
+    if (b.kind === 'tool-result') {
+      if (proQuoteCallIds.has(b.callId)) {
+        closeGroup();
+        const r = b.result as { reason?: string } | null;
+        out.push({ kind: 'pro-quote', reason: String(r?.reason ?? '') });
+        continue;
+      }
+      const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
+      if (slot) slot.result = b;
+      continue;
+    }
+    closeGroup();
+    out.push({ kind: 'block', block: b });
+  }
+  return out;
+}
+
 export function ConversationThread({ orgId, flowId }: Props) {
+  const { t } = useTranslation('assist');
   const messages = useAssistantStore((s) => s.messages);
+  const streaming = useAssistantStore((s) => s.streaming);
   useAssistConversation(orgId, flowId);
   const navigate = useNavigate();
 
@@ -33,7 +87,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
     if (pinnedToBottom && containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
-  }, [messages, lastBlocksLength, pinnedToBottom]);
+  }, [messages, lastBlocksLength, pinnedToBottom, streaming]);
 
   const onScroll = () => {
     const el = containerRef.current;
@@ -44,11 +98,16 @@ export function ConversationThread({ orgId, flowId }: Props) {
 
   const openQuoteModal = useCallback(() => setQuoteModalOpen(true), []);
 
+  // Show "Thinking…" while a turn is in flight unless a form is awaiting user
+  // input — then the user, not the model, is the one expected to act.
+  const showThinking = Boolean(streaming && !streaming.pendingFormCallId);
+
   return (
     <>
       <div ref={containerRef} onScroll={onScroll} className="space-y-3 overflow-y-auto p-4">
         {messages.map((m) => {
           const isUser = m.role === 'USER';
+          const items = groupBlocks(m.blocks);
           return (
             <div
               key={m.id}
@@ -62,13 +121,25 @@ export function ConversationThread({ orgId, flowId }: Props) {
                     : 'max-w-[95%] text-sm text-fg'
                 }
               >
-                {m.blocks.map((b, i) =>
-                  renderBlock(b, m.id, orgId, flowId, i, m.blocks, openQuoteModal),
+                {items.map((it, i) =>
+                  renderItem(it, m.id, orgId, flowId, i, openQuoteModal, t),
                 )}
               </div>
             </div>
           );
         })}
+        {showThinking && (
+          <div
+            data-testid="assist-thinking"
+            className="flex items-center gap-2 px-1 py-1 text-xs text-muted-fg"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            </span>
+            <span>{t('panel.thread.thinking')}</span>
+          </div>
+        )}
       </div>
       <ProServiceQuoteSubmitModal
         open={quoteModalOpen}
@@ -84,35 +155,27 @@ export function ConversationThread({ orgId, flowId }: Props) {
   );
 }
 
-function renderBlock(
-  b: AssistMessageBlock,
+function renderItem(
+  it: RenderItem,
   messageId: string,
   orgId: string,
   flowId: string,
   idx: number,
-  allBlocks: AssistMessageBlock[],
   onRequestQuote: () => void,
+  t: ReturnType<typeof useTranslation>['t'],
 ) {
+  if (it.kind === 'tool-group') {
+    return <ToolGroup key={idx} pairs={it.pairs} t={t} />;
+  }
+  if (it.kind === 'pro-quote') {
+    return (
+      <ProServiceQuoteSuggestionCard key={idx} reason={it.reason} onRequest={onRequestQuote} />
+    );
+  }
+  const b = it.block;
   switch (b.kind) {
     case 'text':
       return <TextBlock key={idx} text={b.text} />;
-    case 'tool-call':
-      return <ToolCallBlock key={idx} toolName={b.toolName} args={b.args} />;
-    case 'tool-result': {
-      // Look up the paired tool-call by callId to determine the tool name.
-      const paired = allBlocks.find(
-        (x): x is Extract<AssistMessageBlock, { kind: 'tool-call' }> =>
-          x.kind === 'tool-call' && x.callId === b.callId,
-      );
-      if (paired?.toolName === AssistToolNameENUM.SUGGEST_PRO_SERVICE_QUOTE) {
-        const result = b.result as { reason?: string };
-        const reason = result?.reason ?? '';
-        return (
-          <ProServiceQuoteSuggestionCard key={idx} reason={reason} onRequest={onRequestQuote} />
-        );
-      }
-      return <ToolResultBlock key={idx} result={b.result} />;
-    }
     case 'form-prompt':
       return (
         <FormPromptBlock
@@ -129,4 +192,49 @@ function renderBlock(
     case 'error':
       return <ErrorBlock key={idx} code={b.code} message={b.message} />;
   }
+  return null;
+}
+
+function ToolGroup({
+  pairs,
+  t,
+}: {
+  pairs: ToolPair[];
+  t: ReturnType<typeof useTranslation>['t'];
+}) {
+  return (
+    <details
+      data-testid="assist-tool-group"
+      className="group my-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs text-muted-fg"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium">
+        <ChevronRight
+          size={12}
+          aria-hidden="true"
+          className="transition-transform group-open:rotate-90"
+        />
+        <Wrench size={12} aria-hidden="true" />
+        <span>{t('panel.thread.toolGroup', { count: pairs.length })}</span>
+      </summary>
+      <ul className="mt-1 space-y-0.5">
+        {pairs.map((p) => (
+          <li
+            key={p.call.callId}
+            className="flex items-center gap-1.5 pl-4"
+            data-testid="assist-tool-pair"
+          >
+            <span className="font-mono text-[11px] text-fg">{p.call.toolName}</span>
+            {p.result ? (
+              <Check size={11} aria-hidden="true" className="text-green-600" />
+            ) : (
+              <span className="relative ml-0.5 flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
