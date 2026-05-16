@@ -68,7 +68,27 @@ const agentManifest: ComponentManifestDTO = {
   outputs: [{ type: 'HANDLE', name: 'agent', displayName: 'Agent', handleType: 'Agent' }],
 };
 
-const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest];
+const oneRequiredManifest: ComponentManifestDTO = {
+  componentId: 'test.one_required', vendor: 'test', name: 'one_required',
+  displayName: 'One Required', description: '', icon: 'plug',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
+  inputs: [{ type: InputTypeENUM.STRING, name: 'token_url', displayName: 'Token URL', required: true }],
+  outputs: [],
+};
+
+const sevenRequiredManifest: ComponentManifestDTO = {
+  componentId: 'test.seven_required', vendor: 'test', name: 'seven_required',
+  displayName: 'Seven Required', description: '', icon: 'plug',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
+  inputs: Array.from({ length: 7 }, (_, i) => ({
+    type: InputTypeENUM.STRING, name: `f${i}`, displayName: `Field ${i}`, required: true,
+  })),
+  outputs: [],
+};
+
+const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
 vi.mock('../Palette/useComponentManifests', () => ({
@@ -212,6 +232,40 @@ describe('ComponentNode', () => {
     expect(card?.className).toContain('ring-2');
     expect(card?.className).toContain('ring-indigo-200');
     expect(card?.className).not.toContain('border-indigo-500');
+  });
+
+  it('renders an amber !N badge in the header when required inputs are unfilled', () => {
+    render(
+      <ComponentNode {...baseProps} data={{ componentId: 'test.one_required' }} />,
+      { wrapper },
+    );
+    const badge = screen.getByTestId('node-incompleteness-badge');
+    expect(badge).toBeInTheDocument();
+    expect(badge.textContent).toBe('!1');
+    expect(badge).toHaveAttribute('aria-label', expect.stringContaining('1'));
+  });
+
+  it('does not render the badge when all required inputs are filled', () => {
+    render(
+      <ComponentNode {...baseProps} data={{ componentId: 'test.one_required', token_url: 'https://x' }} />,
+      { wrapper },
+    );
+    expect(screen.queryByTestId('node-incompleteness-badge')).not.toBeInTheDocument();
+  });
+
+  it('badge tooltip lists missing displayNames capped at 5 with +N more', () => {
+    render(
+      <ComponentNode {...baseProps} data={{ componentId: 'test.seven_required' }} />,
+      { wrapper },
+    );
+    const badge = screen.getByTestId('node-incompleteness-badge');
+    expect(badge.textContent).toBe('!7');
+    const tip = badge.getAttribute('title') ?? '';
+    expect(tip).toContain('Missing required inputs:');
+    expect(tip).toContain('Field 0');
+    expect(tip).toContain('Field 4');
+    expect(tip).toContain('+2 more');
+    expect(tip).not.toContain('Field 5');
   });
 });
 

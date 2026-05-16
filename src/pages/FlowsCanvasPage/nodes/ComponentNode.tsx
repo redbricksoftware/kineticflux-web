@@ -7,6 +7,7 @@ import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useManifest, useManifests } from '../Palette/useComponentManifests';
+import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useFlowTriggers } from '@/api/triggers';
@@ -214,6 +215,18 @@ export function ComponentNode({
 
   const isOutdated = useIsOutdated(id);
 
+  const missingInputs = useMemo(
+    () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>) : []),
+    [manifest, data],
+  );
+  const missingCount = missingInputs.length;
+  const missingTooltip = useMemo(() => {
+    if (missingCount === 0) return undefined;
+    const lines = missingInputs.slice(0, 5).map((m) => `  • ${m.displayName}`);
+    const more = missingCount > 5 ? `\n${t('node.missingInputsMore', { count: missingCount - 5 })}` : '';
+    return `${t('node.missingInputsTooltip')}\n${lines.join('\n')}${more}`;
+  }, [missingInputs, missingCount, t]);
+
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
   const advancedCount = manifest.inputs.filter(
@@ -264,6 +277,17 @@ export function ComponentNode({
           </div>
           <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />
           <VertexRunButton vertexId={id} />
+          {missingCount > 0 && (
+            <span
+              role="img"
+              aria-label={t('node.missingInputsBadgeAria', { count: missingCount })}
+              title={missingTooltip}
+              data-testid="node-incompleteness-badge"
+              className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-none text-white shadow-sm"
+            >
+              !{missingCount}
+            </span>
+          )}
         </header>
 
         <div ref={formRef}>

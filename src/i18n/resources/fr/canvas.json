@@ -107,6 +107,9 @@
   "modal.save": "Enregistrer",
   "modal.close": "Fermer",
 
+  "node.missingInputsBadgeAria": "{{count}} missing required inputs",
+  "node.missingInputsMore": "+{{count}} more",
+  "node.missingInputsTooltip": "Missing required inputs:",
   "node.unknown": "Composant inconnu",
   "node.categoryVersion": "{{category}} · v{{version}}",
   "dataMapper.transform.addGlyph": "＋",
