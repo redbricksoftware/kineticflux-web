@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/dist/components/llm-extract/json-schema-input.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 
 /**
@@ -23,6 +24,7 @@ import { DataInput } from './DataInput';
 import { SecretInput } from './SecretInput';
 import { SecretFileInput } from './SecretFileInput';
 import { DataMapperConfigInput } from './DataMapperConfigInput';
+import { JsonSchemaInput } from './JsonSchemaInput';
 
 /**
  * Substitute `{{backendUrl}}` / `{{flowId}}` / `{{triggerId}}` placeholders
@@ -169,6 +171,14 @@ export function renderInput(
         <DataMapperConfigInput
           value={value as DataMapperConfigDTO | undefined}
           onChange={onChange as (v: DataMapperConfigDTO) => void}
+        />
+      );
+    case InputTypeENUM.JSON_SCHEMA:
+      return (
+        <JsonSchemaInput
+          input={input as JsonSchemaInputDTO}
+          value={(value ?? {}) as object}
+          onChange={onChange as (v: object) => void}
         />
       );
     case InputTypeENUM.SECRET:
