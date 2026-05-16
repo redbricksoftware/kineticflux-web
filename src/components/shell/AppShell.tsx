@@ -3,6 +3,8 @@ import { Topbar } from './Topbar';
 import { Sidebar } from './Sidebar';
 import { Toaster } from './Toaster';
 import { VaultLockBanner } from './VaultLockBanner';
+import { ErrorDetailsModal } from './ErrorDetailsModal';
+import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { useTheme } from '@/hooks/useTheme';
 
 export function AppShell() {
@@ -19,6 +21,8 @@ export function AppShell() {
         </main>
       </div>
       <Toaster />
+      <ErrorDetailsModal />
+      <ErrorConsoleDock />
     </div>
   );
 }
