@@ -1,0 +1,58 @@
+import { describe, it, expect } from 'vitest';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { computeMissingRequiredInputs } from './nodeCompleteness';
+
+const manifest: ComponentManifestDTO = {
+  componentId: 'test.thing', vendor: 'test', name: 'thing', displayName: 'Thing',
+  description: '', icon: 'plug',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
+  inputs: [
+    { type: InputTypeENUM.STRING, name: 'a', displayName: 'A', required: true },
+    { type: InputTypeENUM.STRING, name: 'b', displayName: 'B', required: true },
+    { type: InputTypeENUM.STRING, name: 'optional', displayName: 'Opt' },
+    { type: InputTypeENUM.SECRET, name: 'apiKey', displayName: 'API Key', required: true },
+    { type: InputTypeENUM.HANDLE, name: 'wire', displayName: 'Wire', accepts: 'X', required: true },
+  ],
+  outputs: [],
+};
+
+describe('computeMissingRequiredInputs', () => {
+  it('returns required inputs that are undefined', () => {
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing' })).toEqual([
+      { name: 'a', displayName: 'A' },
+      { name: 'b', displayName: 'B' },
+    ]);
+  });
+
+  it('returns required inputs that are the empty string', () => {
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', a: '', b: 'ok' })).toEqual([
+      { name: 'a', displayName: 'A' },
+    ]);
+  });
+
+  it('returns empty when all required non-secret non-handle inputs have values', () => {
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', a: '1', b: '2' })).toEqual([]);
+  });
+
+  it('does NOT include SECRET / SECRET_FILE inputs (server exempts them)', () => {
+    // apiKey is required + SECRET — must be filtered out
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', a: '1', b: '2' })).toEqual([]);
+  });
+
+  it('does NOT include HANDLE inputs (filled via edge wiring)', () => {
+    // `wire` is required + HANDLE — must be filtered out
+    expect(computeMissingRequiredInputs(manifest, { componentId: 'test.thing', a: '1', b: '2' })).toEqual([]);
+  });
+
+  it('falls back to name when displayName is missing', () => {
+    const bare: ComponentManifestDTO = {
+      ...manifest,
+      inputs: [{ type: InputTypeENUM.STRING, name: 'noDisplay', required: true } as ComponentManifestDTO['inputs'][number]],
+    };
+    expect(computeMissingRequiredInputs(bare, { componentId: 'test.thing' })).toEqual([
+      { name: 'noDisplay', displayName: 'noDisplay' },
+    ]);
+  });
+});
