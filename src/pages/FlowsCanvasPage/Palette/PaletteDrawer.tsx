@@ -5,6 +5,8 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/componen
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { PaletteItem } from './PaletteItem';
 import { CATEGORY_META, DRAWER_SECTIONS } from './categories';
+import { groupBySectionRows } from './groupBySectionRows';
+import { VendorRow } from './VendorRow';
 
 interface Props {
   manifests: ReadonlyArray<ComponentManifestDTO>;
@@ -39,6 +41,19 @@ export function PaletteDrawer({
 
   const toggleSection = (key: ComponentCategoryENUM) => {
     setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // Per-section, per-vendor collapse state. Key: `${sectionKey}::${vendor}`. Default: true (collapsed).
+  const [collapsedVendors, setCollapsedVendors] = useState<Record<string, boolean>>({});
+
+  const toggleVendor = (sectionKey: ComponentCategoryENUM, vendor: string) => {
+    const key = `${sectionKey}::${vendor}`;
+    setCollapsedVendors((prev) => ({ ...prev, [key]: prev[key] === false ? true : false }));
+  };
+
+  const isVendorCollapsed = (sectionKey: ComponentCategoryENUM, vendor: string): boolean => {
+    const key = `${sectionKey}::${vendor}`;
+    return collapsedVendors[key] ?? true;
   };
 
   // Apply compatibility filter first.
@@ -180,9 +195,20 @@ export function PaletteDrawer({
               {/* Section items */}
               {!isCollapsed && (
                 <div className="flex flex-col gap-1 p-2">
-                  {items.map((m) => (
-                    <PaletteItem key={m.componentId} manifest={m} />
-                  ))}
+                  {groupBySectionRows(items, { flatten: search.trim() !== '' }).map((row) =>
+                    row.kind === 'leaf' ? (
+                      <PaletteItem key={row.manifest.componentId} manifest={row.manifest} />
+                    ) : (
+                      <VendorRow
+                        key={`${section.key}::${row.vendor}`}
+                        vendorDisplayName={row.vendorDisplayName}
+                        vendorIcon={row.vendorIcon}
+                        items={row.children}
+                        collapsed={isVendorCollapsed(section.key, row.vendor)}
+                        onToggle={() => toggleVendor(section.key, row.vendor)}
+                      />
+                    ),
+                  )}
                 </div>
               )}
             </section>

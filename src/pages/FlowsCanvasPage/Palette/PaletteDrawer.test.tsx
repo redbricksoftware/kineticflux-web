@@ -153,3 +153,46 @@ describe('PaletteDrawer compatibility filter', () => {
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
   });
 });
+
+describe('PaletteDrawer — vendor grouping', () => {
+  const slackA: ComponentManifestDTO = {
+    componentId: 'slack.a', vendor: 'slack', name: 'a', displayName: 'Slack A',
+    description: '', icon: '', category: ComponentCategoryENUM.CONNECTOR,
+    kind: ComponentKindENUM.ACTION, version: 1, changelog: [], inputs: [], outputs: [],
+    vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare',
+  };
+  const slackB: ComponentManifestDTO = { ...slackA, componentId: 'slack.b', name: 'b', displayName: 'Slack B' };
+  const stripeA: ComponentManifestDTO = {
+    ...slackA, componentId: 'stripe.a', vendor: 'stripe', name: 'a', displayName: 'Stripe Charge',
+    vendorDisplayName: 'Stripe', vendorIcon: 'CreditCard',
+  };
+
+  it('groups 2+ same-vendor components under a vendor row collapsed by default', () => {
+    render(<PaletteDrawer manifests={[slackA, slackB, stripeA]} onClose={noop} />);
+    // Slack appears as a vendor header.
+    expect(screen.getByText('Slack')).toBeInTheDocument();
+    // Children are not visible (collapsed default) — children would render with prefix stripped to 'A'/'B' when expanded.
+    expect(screen.queryByText('Slack A')).not.toBeInTheDocument();
+    expect(screen.queryByText('Slack B')).not.toBeInTheDocument();
+    // Stripe is solo => leaf with full label.
+    expect(screen.getByText('Stripe Charge')).toBeInTheDocument();
+  });
+
+  it('clicking a vendor header expands its children with vendor prefix stripped', () => {
+    render(<PaletteDrawer manifests={[slackA, slackB, stripeA]} onClose={noop} />);
+    fireEvent.click(screen.getByText('Slack').closest('button')!);
+    // Children visible with vendor prefix stripped (Task 8 stripVendorPrefix behavior).
+    expect(screen.getByText('A')).toBeInTheDocument();
+    expect(screen.getByText('B')).toBeInTheDocument();
+    // Full prefixed label is NOT shown (the strip happened).
+    expect(screen.queryByText('Slack A')).not.toBeInTheDocument();
+  });
+
+  it('non-empty search flattens grouping — children render as a flat list with full names', () => {
+    render(<PaletteDrawer manifests={[slackA, slackB, stripeA]} onClose={noop} />);
+    fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: 'slack' } });
+    // No vendor sub-grouping in flat search results — full prefixed labels show.
+    expect(screen.getByText('Slack A')).toBeInTheDocument();
+    expect(screen.getByText('Slack B')).toBeInTheDocument();
+  });
+});
