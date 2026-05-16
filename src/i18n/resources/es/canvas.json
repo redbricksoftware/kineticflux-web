@@ -312,6 +312,7 @@
   "versions.published": "Publicado",
   "versions.draft": "Borrador",
   "versions.by": "por {{userId}}",
+  "versions.versionPrefix": "v{{n}}",
   "versions.revertConfirmTitle": "¿Revertir a v{{version}}?",
   "versions.revertConfirmBody": "Esto establecerá v{{version}} como la versión publicada. Los activadores y ejecuciones en producción la usarán de inmediato. Tu borrador actual no cambia.",
   "versions.revertCancel": "Cancelar",

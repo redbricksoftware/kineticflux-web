@@ -312,6 +312,7 @@
   "versions.published": "Publié",
   "versions.draft": "Brouillon",
   "versions.by": "par {{userId}}",
+  "versions.versionPrefix": "v{{n}}",
   "versions.revertConfirmTitle": "Rétablir la v{{version}} ?",
   "versions.revertConfirmBody": "Cela définira la v{{version}} comme version publiée. Les déclencheurs et les exécutions en production l'utiliseront immédiatement. Votre brouillon actuel reste inchangé.",
   "versions.revertCancel": "Annuler",

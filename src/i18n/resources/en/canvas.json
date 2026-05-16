@@ -312,6 +312,7 @@
   "versions.published": "Published",
   "versions.draft": "Draft",
   "versions.by": "by {{userId}}",
+  "versions.versionPrefix": "v{{n}}",
   "versions.revertConfirmTitle": "Revert to v{{version}}?",
   "versions.revertConfirmBody": "This will set v{{version}} as the published version. Triggers and prod runs will immediately use it. Your current draft is unchanged.",
   "versions.revertCancel": "Cancel",
