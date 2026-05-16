@@ -33,7 +33,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
-import { formatFlowSaveError } from './saveErrors';
+import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
 import { NodeEditorPanel } from './NodeEditorPanel';
@@ -116,7 +116,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<Node, Edge> | null>(null);
   const [initialViewport, setInitialViewport] = useState<Viewport | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
@@ -213,7 +212,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
       });
       return;
     }
-    setErrorMsg(null);
     try {
       const rawData = rfInstance.toObject() as FlowGraph;
       const data = normalizeFlowForSave({ ...rawData, authProfiles } as FlowGraphWithAuth) as FlowGraphWithAuth;
@@ -228,7 +226,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           title: `This flow is locked by ${lockedByUserId ?? 'another user'}. Unlock or ask them to unlock to save your changes.`,
         });
       } else {
-        setErrorMsg(formatFlowSaveError(err));
+        reportError({ id: 'canvas.save', boundary: 'save', error: err });
       }
     }
   };
@@ -263,6 +261,12 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
       return areAuthProfilesEqual(prev, next) ? prev : next;
     });
   }, [authTargets]);
+
+  useEffect(() => {
+    if (error) {
+      reportError({ id: 'canvas.load', boundary: 'load', error });
+    }
+  }, [error]);
   const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const isValidConnection: IsValidConnection<Edge> = useMemo(
     () => buildIsValidConnection(nodes, manifestsById),
@@ -469,7 +473,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
-  if (error) return <div role="alert" className="p-4 text-sm text-red-600">{t('canvas.failedToLoad')}</div>;
+  if (error) {
+    return <div className="p-4 text-sm text-muted-foreground">{t('canvas.failedToLoad')}</div>;
+  }
 
   return (
     <div className="h-full w-full flex">
@@ -657,9 +663,6 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             )}
             <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
             <AssistToggleButton />
-            {errorMsg && (
-              <span role="alert" className="text-sm text-red-600">{errorMsg}</span>
-            )}
           </div>
 
           {canCreatePlatformTemplate && (
