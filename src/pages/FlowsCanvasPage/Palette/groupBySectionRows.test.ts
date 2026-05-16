@@ -75,6 +75,22 @@ describe('groupBySectionRows', () => {
     expect(rows.map((r) => (r.kind === 'leaf' ? r.manifest.displayName : ''))).toEqual(['Slack A', 'Slack B']);
   });
 
+  it('emits a group for 3+ same-vendor and a leaf for the lone different-vendor', () => {
+    const slackA = mk({ vendor: 'slack', vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare', componentId: 'slack.a', displayName: 'Slack A' });
+    const slackB = mk({ vendor: 'slack', vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare', componentId: 'slack.b', displayName: 'Slack B' });
+    const slackC = mk({ vendor: 'slack', vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare', componentId: 'slack.c', displayName: 'Slack C' });
+    const stripe = mk({ vendor: 'stripe', vendorDisplayName: 'Stripe', vendorIcon: 'CreditCard', componentId: 'stripe.x', displayName: 'Stripe Charge' });
+    const rows = groupBySectionRows([slackA, stripe, slackC, slackB]);
+    expect(rows).toEqual([
+      { kind: 'vendor', vendor: 'slack', vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare', children: [
+        expect.objectContaining({ displayName: 'Slack A' }),
+        expect.objectContaining({ displayName: 'Slack B' }),
+        expect.objectContaining({ displayName: 'Slack C' }),
+      ]},
+      { kind: 'leaf', manifest: expect.objectContaining({ displayName: 'Stripe Charge' }) },
+    ]);
+  });
+
   it('does not group when 2 components have vendorDisplayName but different vendor strings', () => {
     const a = mk({ vendor: 'slack-a', vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare', componentId: 'a.x', displayName: 'Slack A' });
     const b = mk({ vendor: 'slack-b', vendorDisplayName: 'Slack', vendorIcon: 'MessageSquare', componentId: 'b.x', displayName: 'Slack B' });

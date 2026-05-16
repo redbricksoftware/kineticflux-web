@@ -42,13 +42,13 @@ export function groupBySectionRows(
   for (const [vendor, bucket] of byVendor) {
     if (bucket.length >= 2) {
       const first = bucket[0]!;
-      bucket.sort((a, b) => a.displayName.localeCompare(b.displayName));
+      const sortedChildren = [...bucket].sort((a, b) => a.displayName.localeCompare(b.displayName));
       rows.push({
         kind: 'vendor',
         vendor,
         vendorDisplayName: first.vendorDisplayName!,
         vendorIcon: first.vendorIcon!,
-        children: bucket,
+        children: sortedChildren,
       });
     } else {
       rows.push({ kind: 'leaf', manifest: bucket[0]! });
