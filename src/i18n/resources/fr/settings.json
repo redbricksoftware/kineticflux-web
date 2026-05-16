@@ -162,7 +162,7 @@
   "connectors.page.description": "Configurez les connecteurs SaaS utilisés par vos flux pour l'authentification.",
   "connectors.addConnector": "Ajouter un connecteur",
   "connectors.errorLoad": "Échec du chargement des connecteurs. Veuillez actualiser et réessayer.",
-  "connectors.empty.description": "Aucun connecteur configuré. Ajoutez-en un pour commencer à utiliser Slack, ADP, Stripe et d'autres dans vos flux.",
+  "connectors.empty.description": "Aucun connecteur configuré. Ajoutez-en un pour commencer à utiliser des connecteurs SaaS dans vos flux.",
   "connectors.column.auth": "Authentification",
   "connectors.delete.title": "Supprimer le connecteur",
   "connectors.delete.confirm": "Supprimer « {{name}} »? Les flux qui référencent cette instance de connecteur pourraient échouer jusqu'à leur mise à jour.",

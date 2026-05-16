@@ -162,7 +162,7 @@
   "connectors.page.description": "Configure SaaS connectors used by your flows for authentication.",
   "connectors.addConnector": "Add Connector",
   "connectors.errorLoad": "Failed to load connectors. Please refresh and try again.",
-  "connectors.empty.description": "No connectors configured. Add one to start using Slack, ADP, Stripe, and more in your flows.",
+  "connectors.empty.description": "No connectors configured. Add one to start using SaaS connectors in your flows.",
   "connectors.column.auth": "Auth",
   "connectors.form.editTitle": "Edit Connector",
   "connectors.form.typeLabel": "Type",

@@ -162,7 +162,7 @@
   "connectors.page.description": "Configura los conectores SaaS que tus flujos usan para autenticación.",
   "connectors.addConnector": "Agregar conector",
   "connectors.errorLoad": "No se pudieron cargar los conectores. Por favor actualiza e intenta de nuevo.",
-  "connectors.empty.description": "No hay conectores configurados. Agrega uno para empezar a usar Slack, ADP, Stripe y más en tus flujos.",
+  "connectors.empty.description": "No hay conectores configurados. Agrega uno para empezar a usar conectores SaaS en tus flujos.",
   "connectors.column.auth": "Autenticación",
   "connectors.delete.title": "Eliminar conector",
   "connectors.delete.confirm": "¿Eliminar «{{name}}»? Los flujos que referencian esta instancia del conector podrían fallar hasta actualizarse.",
