@@ -183,7 +183,7 @@ export function SecretsPage() {
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
                     <span title={s.vaultPath}>••••••••</span>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{formatDate((s as unknown as Record<string, unknown>).createdAt)}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{formatDate(s.createdAt)}</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"

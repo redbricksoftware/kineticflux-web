@@ -7,6 +7,7 @@ export interface SecretRefSummary {
   kind: SecretKindENUM;
   vaultPath: string;
   isActive: boolean;
+  createdAt: string | null;
 }
 
 export async function listSecretRefs(orgId: string, kind?: SecretKindENUM): Promise<SecretRefSummary[]> {
