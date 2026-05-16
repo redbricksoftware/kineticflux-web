@@ -429,5 +429,16 @@
   "updateComponents.updates": "Actualizaciones",
   "updateComponents.noUpdates": "No hay actualizaciones disponibles",
   "updateComponents.updatesAvailable_one": "{{count}} actualización disponible",
-  "updateComponents.updatesAvailable_other": "{{count}} actualizaciones disponibles"
+  "updateComponents.updatesAvailable_other": "{{count}} actualizaciones disponibles",
+
+  "llmExtract.schema.tabVisual": "Visual",
+  "llmExtract.schema.tabRaw": "Raw",
+  "llmExtract.schema.visualLocked": "Schema uses keywords the visual builder cannot represent (e.g., oneOf, $ref). Edit in Raw mode.",
+  "llmExtract.schema.rawInvalid": "Must be a JSON object",
+  "llmExtract.schema.rawParseError": "Invalid JSON: {{msg}}",
+  "llmExtract.schema.fieldName": "field name",
+  "llmExtract.schema.fieldDescription": "description (LLM guidance)",
+  "llmExtract.schema.required": "required",
+  "llmExtract.schema.addField": "+ Add field",
+  "llmExtract.schema.removeField": "Remove"
 }
