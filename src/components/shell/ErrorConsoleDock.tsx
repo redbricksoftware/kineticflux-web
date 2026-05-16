@@ -1,0 +1,176 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AlertTriangle } from 'lucide-react';
+import { useAuthStore } from '@/auth/authStore';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import {
+  useErrorConsoleStore,
+  hydrateMutedFromSession,
+} from '@/stores/errorConsoleStore';
+import { useErrorConsoleDockStore } from './errorConsoleDockStore';
+
+function formatAge(
+  now: number,
+  at: number,
+  t: (k: string, v?: Record<string, unknown>) => string,
+): string {
+  const ms = Math.max(0, now - at);
+  if (ms < 5_000) return t('console.ageJustNow');
+  if (ms < 60_000) return t('console.ageSeconds', { n: Math.floor(ms / 1000) });
+  return t('console.ageMinutes', { n: Math.floor(ms / 60_000) });
+}
+
+export function ErrorConsoleDock() {
+  const { t } = useTranslation('errors');
+  const isPlatformAdmin = useAuthStore((s) =>
+    s.hasPermission(null, PermissionENUM.PLATFORM_ADMIN),
+  );
+  const entries = useErrorConsoleStore((s) => s.entries);
+  const muted = useErrorConsoleStore((s) => s.muted);
+  const mute = useErrorConsoleStore((s) => s.mute);
+  const unmute = useErrorConsoleStore((s) => s.unmute);
+  const clearAll = useErrorConsoleStore((s) => s.clear);
+  const open = useErrorConsoleDockStore((s) => s.open);
+  const toggle = useErrorConsoleDockStore((s) => s.toggle);
+  const selectedId = useErrorConsoleDockStore((s) => s.selectedEntryId);
+  const setSelected = useErrorConsoleDockStore((s) => s.setSelected);
+  const [copied, setCopied] = useState(false);
+  const [, forceTick] = useState(0);
+
+  // Hydrate session-muted ids on first admin render.
+  useEffect(() => {
+    if (isPlatformAdmin) hydrateMutedFromSession();
+  }, [isPlatformAdmin]);
+
+  // Re-render every 15s so "age" labels stay current while the panel is open.
+  useEffect(() => {
+    if (!open) return;
+    const interval = window.setInterval(() => forceTick((n) => n + 1), 15_000);
+    return () => window.clearInterval(interval);
+  }, [open]);
+
+  const selected = useMemo(
+    () => entries.find((e) => e.id === selectedId) ?? entries[0] ?? null,
+    [entries, selectedId],
+  );
+
+  if (!isPlatformAdmin) return null;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t('console.badgeAriaLabel', { count: entries.length })}
+        className="fixed bottom-4 right-4 z-50 flex items-center gap-1.5 rounded-full border border-red-300 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-red-700"
+        onClick={() => {
+          toggle();
+          if (!selectedId && entries[0]) setSelected(entries[0].id);
+        }}
+      >
+        <AlertTriangle className="h-3.5 w-3.5" />
+        {entries.length}
+      </button>
+      {open && (
+        <div className="fixed bottom-16 right-4 z-50 flex h-[70vh] w-[640px] max-w-[95vw] flex-col rounded-lg border border-border bg-bg shadow-2xl">
+          <div className="flex items-center justify-between border-b border-border px-3 py-2">
+            <h2 className="text-sm font-semibold">{t('console.title')}</h2>
+            <button
+              type="button"
+              className="rounded border border-border px-2 py-1 text-xs"
+              onClick={clearAll}
+            >
+              {t('console.clearAll')}
+            </button>
+          </div>
+          {entries.length === 0 ? (
+            <div className="flex flex-1 items-center justify-center p-4 text-xs text-muted-foreground">
+              {t('console.empty')}
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1">
+              <ul className="w-1/2 overflow-y-auto border-r border-border">
+                {entries.map((entry) => {
+                  const isSelected = selected?.id === entry.id;
+                  const isMuted = muted.has(entry.id);
+                  return (
+                    <li key={`${entry.id}-${entry.at}`}>
+                      <button
+                        type="button"
+                        className={`flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-xs hover:bg-accent ${
+                          isSelected ? 'bg-accent' : ''
+                        } ${isMuted ? 'line-through opacity-50' : ''}`}
+                        onClick={() => setSelected(entry.id)}
+                      >
+                        <span className="font-mono">{entry.id}</span>
+                        <span className="opacity-70">
+                          [{entry.boundary}] &middot; {formatAge(Date.now(), entry.at, t)}
+                          {entry.count > 1 ? ` · ×${entry.count}` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex w-1/2 flex-col overflow-y-auto">
+                {selected ? (
+                  <div className="flex flex-col gap-2 p-3 text-xs">
+                    <div className="font-mono opacity-70">
+                      {selected.id} · {selected.boundary}
+                    </div>
+                    <div className="font-semibold text-red-700">{selected.summary}</div>
+                    <pre className="overflow-auto rounded bg-bg-muted p-2">
+                      {selected.error instanceof Error
+                        ? selected.error.message
+                        : JSON.stringify(selected.error, null, 2)}
+                    </pre>
+                    {selected.raw !== undefined && (
+                      <pre className="overflow-auto rounded bg-bg-muted p-2">
+                        {JSON.stringify(selected.raw, null, 2)}
+                      </pre>
+                    )}
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="rounded border border-border px-2 py-1"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(
+                              JSON.stringify(selected, null, 2),
+                            );
+                            setCopied(true);
+                            setTimeout(() => setCopied(false), 1500);
+                          } catch {
+                            // Clipboard unavailable; ignore.
+                          }
+                        }}
+                      >
+                        {copied ? t('console.copied') : t('console.copy')}
+                      </button>
+                      {muted.has(selected.id) ? (
+                        <button
+                          type="button"
+                          className="rounded border border-border px-2 py-1"
+                          onClick={() => unmute(selected.id)}
+                        >
+                          {t('console.unmute')}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rounded border border-border px-2 py-1"
+                          onClick={() => mute(selected.id)}
+                        >
+                          {t('console.mute')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
