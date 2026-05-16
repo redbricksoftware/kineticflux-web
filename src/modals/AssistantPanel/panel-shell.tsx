@@ -9,7 +9,7 @@ import { useAssistContext } from './hooks/useAssistContext';
 export function PanelShell() {
   const { orgId, flowId } = useAssistContext();
   return (
-    <aside className="fixed right-0 top-0 h-full w-[400px] border-l bg-white flex flex-col z-40">
+    <aside className="fixed bottom-0 right-0 top-11 z-40 flex w-[400px] flex-col border-l border-border bg-bg shadow-lg">
       <Header orgId={orgId} flowId={flowId} />
       <div className="flex-1 overflow-y-auto">
         <ConversationThread orgId={orgId} flowId={flowId} />

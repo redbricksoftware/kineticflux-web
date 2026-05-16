@@ -36,15 +36,15 @@ export function FullscreenShell() {
   }, [q.isSuccess, messagesLength, greet]);
 
   return (
-    <div className="fixed inset-0 grid grid-cols-3 bg-white z-50">
-      <div className="col-span-2 flex flex-col border-r">
+    <div className="fixed bottom-0 left-52 right-0 top-11 z-50 grid grid-cols-3 bg-bg">
+      <div className="col-span-2 flex flex-col border-r border-border">
         <Header orgId={orgId} flowId={flowId} />
         <div className="flex-1 overflow-y-auto">
           <ConversationThread orgId={orgId} flowId={flowId} />
         </div>
         <Composer orgId={orgId} flowId={flowId} />
       </div>
-      <div className="col-span-1">
+      <div className="col-span-1 bg-sidebar-bg">
         <PipelinePane orgId={orgId} flowId={flowId} />
       </div>
     </div>

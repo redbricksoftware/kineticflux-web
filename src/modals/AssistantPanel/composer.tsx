@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Send } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistStream } from './hooks/useAssistStream';
 
@@ -39,7 +40,7 @@ export function Composer({ orgId, flowId }: Props) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="border-t p-3 flex gap-2">
+    <form onSubmit={onSubmit} className="flex gap-2 border-t border-border bg-sidebar-bg p-3">
       <input
         ref={inputRef}
         type="text"
@@ -47,13 +48,15 @@ export function Composer({ orgId, flowId }: Props) {
         onChange={(e) => setComposerDraft(e.target.value)}
         disabled={disabled}
         placeholder={disabled ? t('panel.composer.disabledPlaceholder') : t('panel.composer.askAssist')}
-        className="flex-1 border rounded px-2 py-1"
+        className="flex-1 rounded-md border border-input bg-bg px-3 py-1.5 text-sm text-fg shadow-sm placeholder:text-muted-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
       />
       <button
         type="submit"
         disabled={disabled || !draft.trim()}
-        className="px-3 py-1 border rounded"
+        aria-label={t('panel.composer.send')}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
       >
+        <Send size={13} aria-hidden="true" />
         {t('panel.composer.send')}
       </button>
     </form>

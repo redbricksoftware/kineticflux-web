@@ -10,7 +10,6 @@ import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
 import { ProServiceQuoteSuggestionCard } from '../../components/proServiceQuote/ProServiceQuoteSuggestionCard';
 import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
-import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
 import { AssistToolNameENUM } from '../../api/assist/types';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
@@ -47,22 +46,29 @@ export function ConversationThread({ orgId, flowId }: Props) {
 
   return (
     <>
-      <div ref={containerRef} onScroll={onScroll} className="overflow-y-auto p-3 space-y-4">
-        {messages.map((m) => (
-          <div key={m.id} data-role={m.role} className="text-sm">
-            {m.blocks.map((b, i) =>
-              renderBlock(b, m.id, orgId, flowId, i, m.blocks, openQuoteModal),
-            )}
-            {m.costUsd && Number.isFinite(Number(m.costUsd)) && (
+      <div ref={containerRef} onScroll={onScroll} className="space-y-3 overflow-y-auto p-4">
+        {messages.map((m) => {
+          const isUser = m.role === 'USER';
+          return (
+            <div
+              key={m.id}
+              data-role={m.role}
+              className={isUser ? 'flex flex-col items-end' : 'flex flex-col items-start'}
+            >
               <div
-                className="text-[10px] text-gray-400 mt-1"
-                title={`${m.inputTokens} in / ${m.outputTokens} out`}
+                className={
+                  isUser
+                    ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-fg shadow-sm'
+                    : 'max-w-[95%] text-sm text-fg'
+                }
               >
-                {formatCostCeil2(m.costUsd)}
+                {m.blocks.map((b, i) =>
+                  renderBlock(b, m.id, orgId, flowId, i, m.blocks, openQuoteModal),
+                )}
               </div>
-            )}
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
       <ProServiceQuoteSubmitModal
         open={quoteModalOpen}

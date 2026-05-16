@@ -18,13 +18,7 @@ describe('Header', () => {
       conversationId: 'c-1',
       messages: [],
       streaming: null,
-      totalCostUsd: 0.0125,
     });
-  });
-
-  it('renders cost in dollars ceil-to-cents', () => {
-    render(<Header orgId="org-1" flowId="flow-1" />);
-    expect(screen.getByText('$0.02')).toBeInTheDocument();
   });
 
   it('toggles layout when the mode button is clicked', async () => {

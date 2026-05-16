@@ -4,9 +4,17 @@ import { resolveIcon } from '@/lib/resolveIcon';
 
 interface Props {
   manifest: ComponentManifestDTO;
+  /** When set and `manifest.displayName.startsWith(stripVendorPrefix + ' ')`,
+   *  the rendered label slices off the prefix. Drag payload is unchanged. */
+  stripVendorPrefix?: string;
 }
 
-export function PaletteItem({ manifest }: Props) {
+export function PaletteItem({ manifest, stripVendorPrefix }: Props) {
+  const visibleLabel =
+    stripVendorPrefix && manifest.displayName.startsWith(stripVendorPrefix + ' ')
+      ? manifest.displayName.slice(stripVendorPrefix.length + 1)
+      : manifest.displayName;
+
   const onDragStart = (e: DragEvent<HTMLButtonElement>) => {
     e.dataTransfer.setData('application/x-ib-component', manifest.componentId);
     e.dataTransfer.effectAllowed = 'move';
@@ -28,7 +36,7 @@ export function PaletteItem({ manifest }: Props) {
           : <span className="inline-block h-4 w-4" />}
       </span>
       <span className="flex flex-col text-left">
-        <span className="font-medium leading-tight">{manifest.displayName}</span>
+        <span className="font-medium leading-tight">{visibleLabel}</span>
         {manifest.description && (
           <span className="mt-0.5 text-[10px] text-zinc-400 line-clamp-2 leading-snug">
             {manifest.description}

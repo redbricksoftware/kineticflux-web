@@ -102,25 +102,25 @@ export function FlowRow({ row, canEdit }: Props) {
         {row.description !== null && (
           <span className="text-sm text-muted-foreground line-clamp-1">{row.description}</span>
         )}
-        {row.componentIds.length > 0 && (
-          <div className="flex items-center gap-1 mt-0.5" aria-label={t('flows:row.componentsAriaLabel')}>
-            {row.componentIds.map((cid) => {
-              const manifest = manifestsById.get(cid);
-              const iconCmp = resolveIcon(manifest?.icon ?? null);
-              return (
-                <span
-                  key={cid}
-                  title={manifest?.displayName ?? cid}
-                  className="text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  {iconCmp ? createElement(iconCmp, { size: 12 }) : null}
-                </span>
-              );
-            })}
-          </div>
-        )}
       </div>
+
+      {/* Component icon strip — right-aligned, between content and menu */}
+      {row.componentIds.length > 0 && (
+        <div
+          className="ml-3 flex shrink-0 items-center gap-1.5 text-muted-foreground"
+          aria-label={t('flows:row.componentsAriaLabel')}
+        >
+          {row.componentIds.map((cid) => {
+            const manifest = manifestsById.get(cid);
+            const iconCmp = resolveIcon(manifest?.icon ?? null);
+            return (
+              <span key={cid} title={manifest?.displayName ?? cid} aria-hidden="true">
+                {iconCmp ? createElement(iconCmp, { size: 16 }) : null}
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       {/* Edit info modal */}
       <div onClick={(e) => e.stopPropagation()}>

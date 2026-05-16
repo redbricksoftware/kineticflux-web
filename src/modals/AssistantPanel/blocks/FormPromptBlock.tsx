@@ -74,26 +74,27 @@ export function FormPromptBlock({
     }
   };
 
+  const inputClasses =
+    'mt-1 w-full rounded-md border border-input bg-bg px-2.5 py-1.5 text-sm text-fg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
   return (
     <form
       onSubmit={onSubmit}
-      className="border rounded p-3 my-2 bg-gray-50"
+      className="my-2 rounded-lg border border-border bg-card-bg p-3 shadow-sm"
     >
-      {form.title && <div className="font-semibold mb-1">{form.title}</div>}
+      {form.title && <div className="mb-1 text-sm font-semibold text-fg">{form.title}</div>}
       {form.description && (
-        <div className="text-xs text-gray-600 mb-2">{form.description}</div>
+        <div className="mb-2 text-xs text-muted-fg">{form.description}</div>
       )}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {form.fields.map((f) => (
           <label key={f.name} className="block text-sm">
-            <span className="font-medium">
+            <span className="font-medium text-fg">
               {f.label}
-              {f.required ? ' *' : ''}
+              {f.required ? <span className="ml-0.5 text-destructive">*</span> : ''}
             </span>
             {f.description && (
-              <span className="block text-[11px] text-gray-500">
-                {f.description}
-              </span>
+              <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
             )}
             {f.kind === 'select' ? (
               <select
@@ -101,7 +102,7 @@ export function FormPromptBlock({
                 onChange={(e) =>
                   setValues((v) => ({ ...v, [f.name]: e.target.value }))
                 }
-                className="mt-1 w-full border rounded px-2 py-1"
+                className={inputClasses}
               >
                 <option value="" disabled>
                   {t('panel.form.choose')}
@@ -120,17 +121,21 @@ export function FormPromptBlock({
                 onChange={(e) =>
                   setValues((v) => ({ ...v, [f.name]: e.target.value }))
                 }
-                className="mt-1 w-full border rounded px-2 py-1"
+                className={inputClasses}
               />
             )}
           </label>
         ))}
       </div>
-      {error && <div className="text-xs text-red-700 mt-2">{error}</div>}
+      {error && (
+        <div className="mt-2 rounded border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive">
+          {error}
+        </div>
+      )}
       <button
         type="submit"
         disabled={submitting}
-        className="mt-3 px-3 py-1 border rounded bg-white"
+        className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
       >
         {submitting ? t('panel.form.submitting') : (form.submitLabel ?? t('panel.form.submit'))}
       </button>

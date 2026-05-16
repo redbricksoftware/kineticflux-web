@@ -27,3 +27,29 @@ describe('PaletteItem', () => {
     expect(setData).toHaveBeenCalledWith('application/x-ib-component', 'adp.adp_api_request');
   });
 });
+
+describe('PaletteItem — stripVendorPrefix', () => {
+  it('strips the prefix when displayName starts with "<prefix> "', () => {
+    const slackish = { ...m, displayName: 'Slack Add Reaction' };
+    render(<PaletteItem manifest={slackish} stripVendorPrefix="Slack" />);
+    expect(screen.getByText('Add Reaction')).toBeInTheDocument();
+    expect(screen.queryByText('Slack Add Reaction')).not.toBeInTheDocument();
+  });
+
+  it('renders the full displayName when the prefix does not match', () => {
+    const slackish = { ...m, displayName: 'Slack: Add Reaction' }; // colon, not space
+    render(<PaletteItem manifest={slackish} stripVendorPrefix="Slack" />);
+    expect(screen.getByText('Slack: Add Reaction')).toBeInTheDocument();
+  });
+
+  it('drag payload is unaffected by stripVendorPrefix', () => {
+    const slackish = { ...m, componentId: 'slack.add_reaction', displayName: 'Slack Add Reaction' };
+    render(<PaletteItem manifest={slackish} stripVendorPrefix="Slack" />);
+    const item = screen.getByRole('button');
+    const setData = vi.fn();
+    const event = new Event('dragstart', { bubbles: true }) as unknown as DragEvent;
+    Object.defineProperty(event, 'dataTransfer', { value: { setData, effectAllowed: '' } });
+    item.dispatchEvent(event);
+    expect(setData).toHaveBeenCalledWith('application/x-ib-component', 'slack.add_reaction');
+  });
+});
