@@ -31,10 +31,8 @@ describe('RunEventsContext', () => {
         <DisplayStatus />
       </RunEventsProvider>,
     );
-    // Status flips to "running" the moment a flowRunId is mounted (we don't
-    // wait for the SSE run-started event to land); vertex map is still empty
-    // until the first vertex-* event arrives.
-    expect(screen.getByTestId('run-status')).toHaveTextContent('running');
+    // With a stub EventSource, no events dispatched — stays idle.
+    expect(screen.getByTestId('run-status')).toHaveTextContent('idle');
     expect(screen.getByTestId('vertex-count')).toHaveTextContent('0');
   });
 

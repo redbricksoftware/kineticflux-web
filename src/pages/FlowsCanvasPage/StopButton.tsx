@@ -23,6 +23,12 @@ export function StopButton({ activeFlowRunId, orgId }: StopButtonProps) {
         setPending(true);
         try {
           await cancelRun(orgId, activeFlowRunId);
+        } catch (e) {
+          // 409 = run already terminal (race between user click and SSE
+          // delivering run-finished). Swallow silently; UI catches up on the
+          // next SSE frame. Re-throw anything else.
+          const status = (e as { response?: { status?: number } }).response?.status;
+          if (status !== 409) throw e;
         } finally {
           setPending(false);
         }

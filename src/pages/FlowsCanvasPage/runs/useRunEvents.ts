@@ -47,7 +47,10 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
     lastEventIdRef.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({
-      runStatus: flowRunId ? 'running' : 'idle',
+      // Stay 'idle' until SSE confirms the actual run state. Optimistically
+      // flipping to 'running' would cause the Stop button to flash on for
+      // terminal runs the user navigated to (Stop hits /cancel → 409).
+      runStatus: 'idle',
       vertexStatus: new Map(),
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
