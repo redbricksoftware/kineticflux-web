@@ -37,6 +37,7 @@ import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnCon
 import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
+import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { NodeEditorPanel } from './NodeEditorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
@@ -574,24 +575,28 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
           )}
 
           <PublishFailedContext.Provider value={publishFailedCtxValue}>
-            <ReactFlow
-              nodeTypes={nodeTypes}
-              nodes={nodes}
-              edges={edges}
-              defaultEdgeOptions={defaultEdgeOptions}
-              connectionLineType={ConnectionLineType.Bezier}
-              colorMode={rfColorMode}
-              onNodesChange={!isReadOnly ? onNodesChange : undefined}
-              onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
-              onConnect={!isReadOnly ? onConnect : undefined}
-              isValidConnection={!isReadOnly ? isValidConnection : undefined}
-              onInit={setRfInstance}
-              fitView
-            >
-              <Background color="var(--color-border)" />
-              <Controls />
-              <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
-            </ReactFlow>
+            <RunStyledEdges edges={edges}>
+              {(styledEdges) => (
+                <ReactFlow
+                  nodeTypes={nodeTypes}
+                  nodes={nodes}
+                  edges={styledEdges}
+                  defaultEdgeOptions={defaultEdgeOptions}
+                  connectionLineType={ConnectionLineType.Bezier}
+                  colorMode={rfColorMode}
+                  onNodesChange={!isReadOnly ? onNodesChange : undefined}
+                  onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
+                  onConnect={!isReadOnly ? onConnect : undefined}
+                  isValidConnection={!isReadOnly ? isValidConnection : undefined}
+                  onInit={setRfInstance}
+                  fitView
+                >
+                  <Background color="var(--color-border)" />
+                  <Controls />
+                  <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
+                </ReactFlow>
+              )}
+            </RunStyledEdges>
           </PublishFailedContext.Provider>
 
           <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
@@ -788,6 +793,17 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
       />
     </div>
   );
+}
+
+// ── RunStyledEdges ────────────────────────────────────────────────────────────
+// Render-prop wrapper that reads vertexStatus from RunEventsContext and
+// overlays per-edge stroke styling reflecting whether each edge carried data
+// this run. We use the render-prop shape (vs an Edge wrapper component) so
+// the parent doesn't have to forward all ReactFlow props through us.
+function RunStyledEdges({ edges, children }: { edges: Edge[]; children: (styledEdges: Edge[]) => React.ReactNode }) {
+  const { vertexStatus } = useRunEventsContext();
+  const styledEdges = useMemo(() => applyRunStyledEdges(edges, vertexStatus), [edges, vertexStatus]);
+  return <>{children(styledEdges)}</>;
 }
 
 // ── TestRunButton ─────────────────────────────────────────────────────────────

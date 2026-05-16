@@ -37,24 +37,27 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
   const lastEventIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!flowRunId) {
-      abortRef.current?.abort();
-      abortRef.current = null;
-      lastEventIdRef.current = null;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setState({
-        runStatus: 'idle',
-        vertexStatus: new Map(),
-        vertexErrors: new Map(),
-        vertexOutputSummaries: new Map(),
-        lastEventId: null,
-      });
-      return;
-    }
+    // Reset on EVERY flowRunId transition (null→null, null→id, id→id', id→null).
+    // Previously this only reset when going to null, so re-running a flow left
+    // the prior run's vertexStatus / vertexErrors / vertexOutputSummaries on
+    // screen until the new SSE stream's first event arrived — flashing stale
+    // green/red borders that look like the new run already finished.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    lastEventIdRef.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState({
+      runStatus: flowRunId ? 'running' : 'idle',
+      vertexStatus: new Map(),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+    });
+
+    if (!flowRunId) return;
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    lastEventIdRef.current = null;
 
     const url = `${apiBase}/organizations/${orgId}/runs/${flowRunId}/events`;
 

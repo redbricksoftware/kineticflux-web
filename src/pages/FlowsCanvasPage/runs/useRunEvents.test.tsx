@@ -88,9 +88,45 @@ describe('useRunEvents', () => {
     expect(result.current.vertexStatus.get('vf')).toBe('skipped');
   });
 
-  it('starts with runStatus idle', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+  it('starts with runStatus idle when flowRunId is null', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', null));
     expect(result.current.runStatus).toBe('idle');
+  });
+
+  it('starts with runStatus running when flowRunId is set (before any SSE event arrives)', () => {
+    // We optimistically flip to "running" the moment a flowRunId is mounted so
+    // the UI doesn't briefly show stale "succeeded" / "failed" from the prior
+    // run while waiting for the new SSE stream's first frame.
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    expect(result.current.runStatus).toBe('running');
+  });
+
+  it('resets vertexStatus / vertexErrors / vertexOutputSummaries when flowRunId changes (no stale paint)', () => {
+    // Regression for the "test run doesn't reset prior state" bug:
+    // re-running a flow used to leave the previous run's node colors on
+    // screen until the new SSE stream's first event landed. Now we reset
+    // on every flowRunId transition.
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string }) => useRunEvents('org-1', id),
+      { initialProps: { id: 'fr-1' } },
+    );
+    const firstCall = captured[0]!;
+    act(() => {
+      dispatch(firstCall, 'vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'v1', ts: 't' });
+      dispatch(firstCall, 'vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'v1', ts: 't', outputSummary: { keys: ['x'], size: 1 } });
+      dispatch(firstCall, 'run-finished', { type: 'run-finished', runId: 'fr-1', ts: 't', status: 'SUCCEEDED' });
+    });
+    expect(result.current.vertexStatus.get('v1')).toBe('built');
+    expect(result.current.runStatus).toBe('succeeded');
+    expect(result.current.vertexOutputSummaries.has('v1')).toBe(true);
+
+    rerender({ id: 'fr-2' });
+    // After re-render the state should be the fresh-mounted shape with no
+    // carryover from fr-1; runStatus reflects the new run starting.
+    expect(result.current.vertexStatus.size).toBe(0);
+    expect(result.current.vertexErrors.size).toBe(0);
+    expect(result.current.vertexOutputSummaries.size).toBe(0);
+    expect(result.current.runStatus).toBe('running');
   });
 
   it('sets runStatus to running on run-started', () => {
