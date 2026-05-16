@@ -48,7 +48,7 @@ export function PaletteDrawer({
 
   const toggleVendor = (sectionKey: ComponentCategoryENUM, vendor: string) => {
     const key = `${sectionKey}::${vendor}`;
-    setCollapsedVendors((prev) => ({ ...prev, [key]: prev[key] === false ? true : false }));
+    setCollapsedVendors((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }));
   };
 
   const isVendorCollapsed = (sectionKey: ComponentCategoryENUM, vendor: string): boolean => {

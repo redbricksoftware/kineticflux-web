@@ -195,4 +195,19 @@ describe('PaletteDrawer — vendor grouping', () => {
     expect(screen.getByText('Slack A')).toBeInTheDocument();
     expect(screen.getByText('Slack B')).toBeInTheDocument();
   });
+
+  it('collapse state survives a search round-trip', () => {
+    render(<PaletteDrawer manifests={[slackA, slackB, stripeA]} onClose={noop} />);
+    // Expand Slack.
+    fireEvent.click(screen.getByText('Slack').closest('button')!);
+    expect(screen.getByText('A')).toBeInTheDocument();
+    // Search (flattens).
+    const search = screen.getByPlaceholderText(/search/i);
+    fireEvent.change(search, { target: { value: 'slack' } });
+    expect(screen.getByText('Slack A')).toBeInTheDocument();
+    // Clear search — vendor row returns and remains EXPANDED.
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByText('Slack')).toBeInTheDocument(); // header reappears
+    expect(screen.getByText('A')).toBeInTheDocument();     // still expanded
+  });
 });
