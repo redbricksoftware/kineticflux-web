@@ -164,6 +164,8 @@
   "palette.noMatch": "Ningún componente coincide con tu búsqueda.",
   "palette.closePalette": "Cerrar paleta",
   "palette.section.other": "Otro",
+  "palette.vendor.expandAria": "Expandir componentes de {{vendor}}",
+  "palette.vendor.collapseAria": "Contraer componentes de {{vendor}}",
 
   "run.error": "Error",
   "run.inputsAuthored": "Entradas (definidas)",

@@ -164,6 +164,8 @@
   "palette.noMatch": "No components match your search.",
   "palette.closePalette": "Close palette",
   "palette.section.other": "Other",
+  "palette.vendor.expandAria": "Expand {{vendor}} components",
+  "palette.vendor.collapseAria": "Collapse {{vendor}} components",
 
   "run.error": "Error",
   "run.inputsAuthored": "Inputs (authored)",
