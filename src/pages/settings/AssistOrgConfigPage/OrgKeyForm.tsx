@@ -7,6 +7,7 @@ import type {
   UpdateAssistOrgConfigDTO,
 } from '@kineticflux/shared-dto/dist/assist/assistOrgConfig.entity';
 import { useAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
+import { formatPricePerMTok } from '@/i18n/formatters';
 
 interface Props {
   initial: AssistOrgConfigViewDTO;
@@ -121,7 +122,11 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             <option value="">{t('assist.orgConfig.form.model.pickModel')}</option>
             {models.data?.map((m) => (
               <option key={m.id} value={m.id}>
-                {t('assist.orgConfig.form.modelOption', { label: m.label, inPrice: m.inputPricePerMTok, outPrice: m.outputPricePerMTok })}
+                {t('assist.orgConfig.form.modelOption', {
+                  label: m.label,
+                  inPrice: formatPricePerMTok(m.inputPricePerMTok),
+                  outPrice: formatPricePerMTok(m.outputPricePerMTok),
+                })}
               </option>
             ))}
           </select>

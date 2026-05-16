@@ -9,6 +9,7 @@ import {
 } from '@/api/assistConfig';
 import { useAlertStore } from '@/stores/alertStore';
 import { PageHeader } from '@/components/common/PageHeader';
+import { formatPricePerMTok } from '@/i18n/formatters';
 
 export function AssistConfigPage() {
   const { t } = useTranslation('admin');
@@ -133,7 +134,11 @@ export function AssistConfigPage() {
               <option value="">{t('assist.pickModel')}</option>
               {models.data?.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {t('assist.modelOption', { label: m.label, inPrice: m.inputPricePerMTok, outPrice: m.outputPricePerMTok })}
+                  {t('assist.modelOption', {
+                    label: m.label,
+                    inPrice: formatPricePerMTok(m.inputPricePerMTok),
+                    outPrice: formatPricePerMTok(m.outputPricePerMTok),
+                  })}
                 </option>
               ))}
             </select>
