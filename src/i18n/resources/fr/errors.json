@@ -39,5 +39,27 @@
   "form.maxLength": "Doit comporter au plus {{max}} caractères.",
   "form.passwordsDoNotMatch": "Les mots de passe ne correspondent pas.",
 
-  "fallback.unknown": "Une erreur inconnue s'est produite."
+  "fallback.unknown": "Une erreur inconnue s'est produite.",
+
+  "flowSave.validation_one": "Save failed — {{count}} validation error",
+  "flowSave.validation_other": "Save failed — {{count}} validation errors",
+  "flowSave.generic": "Save failed",
+  "flowLoad.generic": "Failed to load flow",
+  "http": "Request failed (HTTP {{status}})",
+  "unknown": "Something went wrong",
+  "showDetails": "Show details",
+  "modal.title": "Error details",
+  "modal.close": "Close",
+  "modal.openInConsole": "Open in error console",
+  "console.title": "Error console",
+  "console.badgeAriaLabel": "Open error console ({{count}})",
+  "console.empty": "No errors captured this session.",
+  "console.copy": "Copy",
+  "console.copied": "Copied",
+  "console.mute": "Mute",
+  "console.unmute": "Unmute",
+  "console.clearAll": "Clear all",
+  "console.ageJustNow": "just now",
+  "console.ageSeconds": "{{n}}s ago",
+  "console.ageMinutes": "{{n}}m ago"
 }
