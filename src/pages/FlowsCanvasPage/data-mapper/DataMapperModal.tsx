@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/field-mapping.dto';
+import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/transform-step.dto';
 import { useMapperConfig } from './useMapperConfig';
+import { useUpstreamSourceSync } from './useUpstreamSourceSync';
 import { SourcePane } from './panes/SourcePane';
 import { TargetPane } from './panes/TargetPane';
 import { PreviewPane } from './panes/PreviewPane';
@@ -60,8 +62,36 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title }: 
     return () => window.removeEventListener('beforeunload', handler);
   }, [open, cfg.isDirty]);
 
-  // Compute current record from source data
-  const sampleData = cfg.draft.source.kind === 'sample' ? cfg.draft.source.data : undefined;
+  // Auto-fetch upstream sample/schema when the source is bound to an upstream
+  // vertex. Cached snapshots are written silently (no dirty) and propagated
+  // back to the saved node via onSave so the canvas persists them on flow
+  // save without forcing the user to click the modal's Save button.
+  const upstreamSource: SchemaConfigUpstreamDTO | null =
+    cfg.draft.source.kind === 'upstream' ? cfg.draft.source : null;
+  // Note: depending on cfg.draft is intentional. The hook's onResolved is
+  // captured via a ref inside useUpstreamSourceSync, so this callback's
+  // identity changing per render does NOT refire the fetch effects — it
+  // only ensures the closure reads the latest draft when invoked.
+  const handleUpstreamResolved = useCallback(
+    (next: SchemaConfigUpstreamDTO) => {
+      cfg.syncSourceSilently(next);
+      onSave({ ...cfg.draft, source: next });
+    },
+    [cfg, onSave],
+  );
+  const upstream = useUpstreamSourceSync({
+    open,
+    source: upstreamSource,
+    onResolved: handleUpstreamResolved,
+  });
+
+  // Compute current record from source data. `sample` and `upstream` both
+  // carry raw payloads in `data`; `swagger` and `manual` don't surface a
+  // record (they're schema-only).
+  const sampleData =
+    cfg.draft.source.kind === 'sample' || cfg.draft.source.kind === 'upstream'
+      ? cfg.draft.source.data
+      : undefined;
   const recordCount = Array.isArray(sampleData) ? sampleData.length : 1;
   const currentRecord = Array.isArray(sampleData) ? sampleData[recordIndex] : sampleData;
   const computedOutput = useMemo(
@@ -172,6 +202,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title }: 
                 recordIndex={recordIndex}
                 onOpenPasteSample={() => setPasteOpen(true)}
                 onOpenSwagger={() => setSwaggerOpen(true)}
+                onRefreshUpstream={cfg.draft.source.kind === 'upstream' ? upstream.refresh : undefined}
               />
             </div>
             {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}

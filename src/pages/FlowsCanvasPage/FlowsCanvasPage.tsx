@@ -33,6 +33,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
+import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
@@ -219,6 +220,10 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   };
   const onConnect = (params: Connection) => {
     setEdges((eds) => addEdge(params, eds));
+    setNodes((nds) => {
+      const next = applyUpstreamFlipOnConnect(nds, params);
+      return next === nds ? nds : (next as Node[]);
+    });
     setDirty(true);
   };
 

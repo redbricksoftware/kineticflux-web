@@ -84,7 +84,11 @@ describe('computeCompatibleComponentIds', () => {
     expect(got!.has('cand')).toBe(true);
   });
 
-  it('selected node with only DATA outputs has no downstream matches but still has upstream matches', () => {
+  it('DATA outputs are wirable downstream (Output.data defaults to json handleType)', () => {
+    // Reproduces the Agent (DATA `response` output) -> Data Mapper (HANDLE `source`
+    // accepts json) case. Prior to the handle-compat refactor the palette filter
+    // ignored DATA outputs entirely; the canvas connection validator did not, so
+    // the palette and canvas disagreed.
     const selected = manifest('selected',
       [{ name: 'x', type: InputTypeENUM.HANDLE, accepts: 'json' }],
       [{ name: 'r', type: 'DATA' }],
@@ -95,9 +99,38 @@ describe('computeCompatibleComponentIds', () => {
     );
     const m = new Map([[selected.componentId, selected], [downstream.componentId, downstream]]);
     const got = computeCompatibleComponentIds([nodeOf('selected')], m);
-    // downstream is upstream-compatible (its 'out' = json matches selected's 'x' = json),
-    // so it appears via the upstream check, even though downstream-of-selected fails.
     expect(got!.has('downstream')).toBe(true);
+  });
+
+  it('Agent.response (DATA) is compatible with Data Mapper.source (HANDLE accepts json)', () => {
+    const agent = manifest('kineticflux.agent',
+      [{ name: 'input', type: InputTypeENUM.MULTILINE_STRING }],
+      [{ name: 'response', type: 'DATA' }],
+    );
+    const dm = manifest('core.data-mapper',
+      [{ name: 'source', type: InputTypeENUM.HANDLE, accepts: 'json' }],
+      [{ name: 'result', type: 'HANDLE', handleType: 'json' }],
+    );
+    const m = new Map([[agent.componentId, agent], [dm.componentId, dm]]);
+    const got = computeCompatibleComponentIds([nodeOf('kineticflux.agent')], m);
+    expect(got!.has('core.data-mapper')).toBe(true);
+  });
+
+  it('non-HANDLE inputs (per-input-handle-override) accept via effectiveAcceptsForInput table', () => {
+    // Webhook.body (json) -> Agent.input (MULTILINE_STRING). The per-input
+    // override table says MULTILINE_STRING accepts json, so the palette filter
+    // must consider Agent a compatible downstream of Webhook.
+    const webhook = manifest('webhook',
+      [],
+      [{ name: 'body', type: 'HANDLE', handleType: 'json' }],
+    );
+    const agent = manifest('agent',
+      [{ name: 'input', type: InputTypeENUM.MULTILINE_STRING }],
+      [{ name: 'response', type: 'DATA' }],
+    );
+    const m = new Map([[webhook.componentId, webhook], [agent.componentId, agent]]);
+    const got = computeCompatibleComponentIds([nodeOf('webhook')], m);
+    expect(got!.has('agent')).toBe(true);
   });
 
   it('multi-element accepts array matches when ANY element matches', () => {

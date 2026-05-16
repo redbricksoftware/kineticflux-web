@@ -1,27 +1,6 @@
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-
-interface CompatProfile {
-  outHandleTypes: Set<string>;
-  inAccepts: Set<string>;
-}
-
-function profileFromManifest(m: ComponentManifestDTO): CompatProfile {
-  const outHandleTypes = new Set<string>();
-  for (const o of m.outputs) {
-    if (o.type === 'HANDLE') {
-      outHandleTypes.add(o.handleType);
-    }
-  }
-  const inAccepts = new Set<string>();
-  for (const i of m.inputs) {
-    if (i.type !== InputTypeENUM.HANDLE) continue;
-    const accepts = Array.isArray(i.accepts) ? i.accepts : [i.accepts];
-    for (const a of accepts) inAccepts.add(a);
-  }
-  return { outHandleTypes, inAccepts };
-}
+import { profileFromManifest, type CompatProfile } from '../handle-compat';
 
 function isCompatible(selectedProfile: CompatProfile, candidateProfile: CompatProfile): boolean {
   for (const t of selectedProfile.outHandleTypes) {

@@ -7,6 +7,13 @@ export interface UseMapperConfigResult {
   draft: DataMapperConfigDTO;
   isDirty: boolean;
   setSource: (s: SchemaConfigDTO) => void;
+  /**
+   * Update `source` without marking the modal dirty. Use for refreshed
+   * upstream sample/schema snapshots — they're operator data, not user
+   * authoring, and should not gate the modal's discard confirmation.
+   * Both draft and snapshot move forward in lockstep.
+   */
+  syncSourceSilently: (s: SchemaConfigDTO) => void;
   setTarget: (t: SchemaConfigDTO) => void;
   addMapping: (m: FieldMappingDTO) => void;
   removeMapping: (id: string) => void;
@@ -37,6 +44,10 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     (s: SchemaConfigDTO) => setDraft((d) => ({ ...d, source: s })),
     [],
   );
+  const syncSourceSilently = useCallback((s: SchemaConfigDTO) => {
+    setDraft((d) => ({ ...d, source: s }));
+    setSnapshot((d) => ({ ...d, source: s }));
+  }, []);
   const setTarget = useCallback(
     (t: SchemaConfigDTO) => setDraft((d) => ({ ...d, target: t })),
     [],
@@ -75,6 +86,7 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     draft,
     isDirty,
     setSource,
+    syncSourceSilently,
     setTarget,
     addMapping,
     removeMapping,
