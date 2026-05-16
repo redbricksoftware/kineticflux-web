@@ -91,6 +91,9 @@
   "secretPicker.search.placeholder": "Search secrets…",
   "secretPicker.pickPrompt": "— pick a secret —",
   "secretPicker.valuePlaintext": "Value (plaintext)",
+  "secretPicker.uploadFile": "Upload file",
+  "secretPicker.fileClear": "Clear uploaded file",
+  "secretPicker.fileClearLabel": "clear",
 
   "templates.preview.title": "Template preview",
   "templates.preview.use": "Use this template",

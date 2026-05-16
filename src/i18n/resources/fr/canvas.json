@@ -91,6 +91,9 @@
   "secretPicker.search.placeholder": "Rechercher des secrets…",
   "secretPicker.pickPrompt": "— choisir un secret —",
   "secretPicker.valuePlaintext": "Valeur (texte clair)",
+  "secretPicker.uploadFile": "Téléverser un fichier",
+  "secretPicker.fileClear": "Effacer le fichier téléversé",
+  "secretPicker.fileClearLabel": "effacer",
 
   "templates.preview.title": "Aperçu du modèle",
   "templates.preview.use": "Utiliser ce modèle",

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Paperclip } from 'lucide-react';
 import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 
@@ -18,8 +19,21 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
   const [mode, setMode] = useState<'pick' | 'create'>('pick');
   const [newName, setNewName] = useState('');
   const [newValue, setNewValue] = useState('');
+  // Tracks whether the value was sourced from a file. When set, the value
+  // contains multi-line content (e.g. a PEM) that single-line text inputs
+  // would mangle, so we hide the value textarea entirely and surface a
+  // "✓ filename" badge in its place.
+  const [fileName, setFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (isLoading) return <span className="text-sm text-muted-foreground">{t('common:status.loading')}</span>;
+
+  const resetCreate = () => {
+    setMode('pick');
+    setNewName('');
+    setNewValue('');
+    setFileName(null);
+  };
 
   if (mode === 'create') {
     const submit = async () => {
@@ -27,11 +41,16 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
       try {
         const created = await create.mutateAsync({ name: newName, kind: kind ?? SecretKindENUM.GENERIC, value: newValue });
         onChange(created.secretRefId);
-        setMode('pick');
-        setNewName(''); setNewValue('');
+        resetCreate();
       } catch {
         // create.isError handles user-facing display
       }
+    };
+    const onFile = async (file: File) => {
+      const text = await file.text();
+      setNewValue(text);
+      setFileName(file.name);
+      if (!newName) setNewName(file.name);
     };
     return (
       <div className="flex flex-col gap-2">
@@ -43,14 +62,46 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
           className="rounded border px-2 py-1 text-sm"
           disabled={disabled}
         />
+        {fileName ? (
+          <div
+            data-testid="secret-picker-file-badge"
+            className="flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs"
+          >
+            <Paperclip size={12} aria-hidden="true" />
+            <span className="truncate">{fileName}</span>
+            <button
+              type="button"
+              onClick={() => { setFileName(null); setNewValue(''); }}
+              data-testid="secret-picker-file-clear"
+              className="ml-auto text-zinc-600 hover:text-red-600"
+              aria-label={t('canvas:secretPicker.fileClear')}
+            >
+              {t('canvas:secretPicker.fileClearLabel')}
+            </button>
+          </div>
+        ) : (
+          <input
+            type="password"
+            placeholder={t('canvas:secretPicker.valuePlaintext')}
+            value={newValue}
+            onChange={(e) => setNewValue(e.target.value)}
+            data-testid="secret-picker-value"
+            className="rounded border px-2 py-1 text-sm"
+            disabled={disabled}
+          />
+        )}
         <input
-          type="password"
-          placeholder={t('canvas:secretPicker.valuePlaintext')}
-          value={newValue}
-          onChange={(e) => setNewValue(e.target.value)}
-          data-testid="secret-picker-value"
-          className="rounded border px-2 py-1 text-sm"
-          disabled={disabled}
+          ref={fileInputRef}
+          type="file"
+          data-testid="secret-picker-file-input"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            // Reset the input element value so picking the same file twice in a row
+            // still fires onChange (browsers de-dupe identical values otherwise).
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            if (f) void onFile(f);
+          }}
         />
         <div className="flex gap-2">
           <button
@@ -64,7 +115,17 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
           </button>
           <button
             type="button"
-            onClick={() => { setMode('pick'); setNewName(''); setNewValue(''); }}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={disabled}
+            data-testid="secret-picker-upload"
+            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-sm"
+          >
+            <Paperclip size={12} aria-hidden="true" />
+            {t('canvas:secretPicker.uploadFile')}
+          </button>
+          <button
+            type="button"
+            onClick={resetCreate}
             className="rounded border px-2 py-1 text-sm"
             disabled={disabled}
           >

@@ -53,6 +53,56 @@ describe('SecretPicker', () => {
     expect(onChange).toHaveBeenCalledWith('newid');
   });
 
+  it('uploads a file via Upload file → fills value with raw text (newlines preserved)', async () => {
+    // Regression for the PEM-mangling bug: pasting multi-line PEM into the
+    // <input type=password> stripped newlines server-side, so OpenSSL rejected
+    // the secret at runtime with "no start line". The Upload file path must
+    // route file.text() into the create payload verbatim so the BEGIN/END
+    // wrappers and separators survive.
+    (listSecretRefs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (createSecretRef as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      secretRefId: 'pemid', name: 'cert.pem', kind: SecretKindENUM.GENERIC,
+      vaultPath: 'p', isActive: true,
+    });
+    const onChange = vi.fn();
+    render(wrap(<SecretPicker organizationId="o" onChange={onChange} />));
+
+    fireEvent.click(await screen.findByTestId('secret-picker-new'));
+
+    const pem = '-----BEGIN CERTIFICATE-----\nABCDEF\nGHIJKL\n-----END CERTIFICATE-----\n';
+    const file = new File([pem], 'cert.pem', { type: 'application/x-pem-file' });
+    const fileInput = screen.getByTestId('secret-picker-file-input') as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fireEvent.change(fileInput);
+
+    // The file badge + auto-name-from-filename appear once file.text() resolves.
+    await waitFor(() => expect(screen.getByTestId('secret-picker-file-badge')).toBeInTheDocument());
+    expect((screen.getByTestId('secret-picker-name') as HTMLInputElement).value).toBe('cert.pem');
+    // The value textbox is hidden while a file is bound (it would corrupt the
+    // multi-line content); only the badge is rendered in its place.
+    expect(screen.queryByTestId('secret-picker-value')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('secret-picker-save'));
+    await waitFor(() => expect(createSecretRef).toHaveBeenCalledWith('o', {
+      name: 'cert.pem', kind: SecretKindENUM.GENERIC, value: pem,
+    }));
+    expect(onChange).toHaveBeenCalledWith('pemid');
+  });
+
+  it('clearing the uploaded file restores the plaintext input', async () => {
+    (listSecretRefs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    render(wrap(<SecretPicker organizationId="o" onChange={vi.fn()} />));
+    fireEvent.click(await screen.findByTestId('secret-picker-new'));
+    const file = new File(['abc'], 'a.txt');
+    const fileInput = screen.getByTestId('secret-picker-file-input') as HTMLInputElement;
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fireEvent.change(fileInput);
+    await waitFor(() => expect(screen.getByTestId('secret-picker-file-badge')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('secret-picker-file-clear'));
+    expect(screen.queryByTestId('secret-picker-file-badge')).not.toBeInTheDocument();
+    expect(screen.getByTestId('secret-picker-value')).toBeInTheDocument();
+  });
+
   it('disables selecting and creating secrets when disabled=true', async () => {
     (listSecretRefs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([REF_A]);
     const onChange = vi.fn();

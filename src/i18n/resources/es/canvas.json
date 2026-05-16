@@ -91,6 +91,9 @@
   "secretPicker.search.placeholder": "Buscar secretos…",
   "secretPicker.pickPrompt": "— elige un secreto —",
   "secretPicker.valuePlaintext": "Valor (texto plano)",
+  "secretPicker.uploadFile": "Subir archivo",
+  "secretPicker.fileClear": "Borrar archivo subido",
+  "secretPicker.fileClearLabel": "borrar",
 
   "templates.preview.title": "Vista previa de la plantilla",
   "templates.preview.use": "Usar esta plantilla",
