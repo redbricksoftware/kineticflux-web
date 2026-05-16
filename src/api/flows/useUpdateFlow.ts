@@ -33,7 +33,12 @@ export function useUpdateFlow(orgId: string, flowId: string) {
     },
     onSuccess: (data) => {
       if (data.triggerSecrets && cache) {
-        cache.bulkSet(data.triggerSecrets);
+        const entries = Object.entries(data.triggerSecrets).map(([vertexId, secrets]) => ({
+          vertexId,
+          signingSecret: secrets.signingSecret,
+          pollingSecret: secrets.pollingSecret,
+        }));
+        cache.bulkSet(entries);
       }
       qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });

@@ -54,7 +54,7 @@ export function WebhookSecretCacheProvider({ children }: { children: ReactNode }
     bulkSet(entries) {
       setStore((prev) => {
         const next = new Map(prev);
-        for (const entry of entries) {
+        for (const entry of entries ?? []) {
           const existing = next.get(entry.vertexId) ?? {};
           const updated: TriggerCredentials = { ...existing };
           if (entry.signingSecret !== undefined) updated.signing = entry.signingSecret;
