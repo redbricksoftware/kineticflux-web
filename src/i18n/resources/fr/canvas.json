@@ -431,14 +431,14 @@
   "updateComponents.updatesAvailable_one": "{{count}} mise à jour disponible",
   "updateComponents.updatesAvailable_other": "{{count}} mises à jour disponibles",
 
-  "llmExtract.schema.tabVisual": "Visual",
-  "llmExtract.schema.tabRaw": "Raw",
-  "llmExtract.schema.visualLocked": "Schema uses keywords the visual builder cannot represent (e.g., oneOf, $ref). Edit in Raw mode.",
-  "llmExtract.schema.rawInvalid": "Must be a JSON object",
-  "llmExtract.schema.rawParseError": "Invalid JSON: {{msg}}",
-  "llmExtract.schema.fieldName": "field name",
-  "llmExtract.schema.fieldDescription": "description (LLM guidance)",
-  "llmExtract.schema.required": "required",
-  "llmExtract.schema.addField": "+ Add field",
-  "llmExtract.schema.removeField": "Remove"
+  "llmExtract.schema.tabVisual": "Visuel",
+  "llmExtract.schema.tabRaw": "Brut",
+  "llmExtract.schema.visualLocked": "Le schéma utilise des mots-clés que l'éditeur visuel ne peut pas représenter (par exemple, oneOf, $ref). Modifier en mode Brut.",
+  "llmExtract.schema.rawInvalid": "Doit être un objet JSON",
+  "llmExtract.schema.rawParseError": "JSON non valide : {{msg}}",
+  "llmExtract.schema.fieldName": "nom du champ",
+  "llmExtract.schema.fieldDescription": "description (guidage pour le LLM)",
+  "llmExtract.schema.required": "obligatoire",
+  "llmExtract.schema.addField": "+ Ajouter un champ",
+  "llmExtract.schema.removeField": "Supprimer"
 }

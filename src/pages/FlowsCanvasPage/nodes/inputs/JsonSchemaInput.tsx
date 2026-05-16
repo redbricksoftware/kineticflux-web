@@ -6,7 +6,6 @@ interface JsonSchemaInputProps {
   input: JsonSchemaInputDTO;
   value: object;
   onChange: (next: object) => void;
-  disabled?: boolean;
 }
 
 type Mode = 'visual' | 'raw';
@@ -20,7 +19,7 @@ interface FieldRow {
   properties?: FieldRow[];
 }
 
-export function JsonSchemaInput({ input, value, onChange, disabled }: JsonSchemaInputProps) {
+export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps) {
   const { t } = useTranslation('canvas');
   const [mode, setMode] = useState<Mode>(() =>
     representableAsVisual(value) ? 'visual' : 'raw',
@@ -33,28 +32,43 @@ export function JsonSchemaInput({ input, value, onChange, disabled }: JsonSchema
   const visualRows = useMemo(() => schemaToRows(value), [value]);
 
   return (
-    <div className="kf-json-schema-input" data-testid={`input-${input.name}`}>
-      <div className="kf-tab-toggle" role="tablist">
+    <div className="space-y-2" data-testid={`input-${input.name}`}>
+      {/* Tab toggle */}
+      <div className="flex gap-1" role="tablist">
         <button
           role="tab"
           aria-selected={mode === 'visual'}
-          disabled={visualLocked || disabled}
+          disabled={visualLocked}
           onClick={() => setMode('visual')}
+          className={
+            'rounded px-2 py-0.5 text-[11px] font-medium transition-colors ' +
+            (mode === 'visual'
+              ? 'bg-zinc-800 text-white'
+              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed')
+          }
         >
           {t('llmExtract.schema.tabVisual')}
         </button>
         <button
           role="tab"
           aria-selected={mode === 'raw'}
-          disabled={disabled}
           onClick={() => setMode('raw')}
+          className={
+            'rounded px-2 py-0.5 text-[11px] font-medium transition-colors ' +
+            (mode === 'raw'
+              ? 'bg-zinc-800 text-white'
+              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200')
+          }
         >
           {t('llmExtract.schema.tabRaw')}
         </button>
       </div>
 
       {visualLocked && mode === 'visual' && (
-        <div className="kf-input-notice" role="status">
+        <div
+          className="rounded bg-amber-50 p-2 text-[11px] text-amber-700"
+          role="status"
+        >
           {t('llmExtract.schema.visualLocked')}
         </div>
       )}
@@ -63,13 +77,11 @@ export function JsonSchemaInput({ input, value, onChange, disabled }: JsonSchema
         <VisualBuilder
           rows={visualRows}
           onChange={(rows) => onChange(rowsToSchema(rows))}
-          disabled={disabled}
         />
       ) : (
         <textarea
-          className="kf-textarea kf-json-schema-raw"
+          className="w-full rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono"
           value={rawText}
-          disabled={disabled}
           onChange={(e) => {
             setRawText(e.target.value);
             try {
@@ -94,7 +106,7 @@ export function JsonSchemaInput({ input, value, onChange, disabled }: JsonSchema
       )}
 
       {rawError && mode === 'raw' && (
-        <div className="kf-input-error" role="alert">
+        <div className="mt-1 text-[11px] text-red-600" role="alert">
           {rawError}
         </div>
       )}
@@ -167,11 +179,9 @@ function rowsToSchema(rows: FieldRow[]): object {
 function VisualBuilder({
   rows,
   onChange,
-  disabled,
 }: {
   rows: FieldRow[];
   onChange: (next: FieldRow[]) => void;
-  disabled?: boolean;
 }) {
   const { t } = useTranslation('canvas');
 
@@ -184,20 +194,20 @@ function VisualBuilder({
     onChange([...rows, { name: '', type: 'string', required: false, description: '' }]);
 
   return (
-    <div className="kf-json-schema-rows">
+    <div className="space-y-2">
       {rows.map((row, idx) => (
-        <div key={idx} className="kf-json-schema-row">
+        <div key={idx} className="flex flex-wrap items-center gap-1">
           <input
             type="text"
             placeholder={t('llmExtract.schema.fieldName') as string}
             value={row.name}
-            disabled={disabled}
             onChange={(e) => update(idx, { name: e.target.value })}
+            className="w-24 rounded border border-zinc-300 px-1.5 py-0.5 text-[11px]"
           />
           <select
             value={row.type}
-            disabled={disabled}
             onChange={(e) => update(idx, { type: e.target.value as FieldRow['type'] })}
+            className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[11px]"
           >
             <option value="string">string</option>
             <option value="number">number</option>
@@ -209,10 +219,10 @@ function VisualBuilder({
           {row.type === 'array' && (
             <select
               value={row.itemsType ?? 'string'}
-              disabled={disabled}
               onChange={(e) =>
                 update(idx, { itemsType: e.target.value as FieldRow['itemsType'] })
               }
+              className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[11px]"
             >
               <option value="string">string</option>
               <option value="number">number</option>
@@ -220,12 +230,12 @@ function VisualBuilder({
               <option value="boolean">boolean</option>
             </select>
           )}
-          <label>
+          <label className="flex items-center gap-1 text-[11px] text-zinc-600">
             <input
               type="checkbox"
               checked={row.required}
-              disabled={disabled}
               onChange={(e) => update(idx, { required: e.target.checked })}
+              className="accent-zinc-700"
             />
             {t('llmExtract.schema.required')}
           </label>
@@ -233,20 +243,24 @@ function VisualBuilder({
             type="text"
             placeholder={t('llmExtract.schema.fieldDescription') as string}
             value={row.description}
-            disabled={disabled}
             onChange={(e) => update(idx, { description: e.target.value })}
+            className="min-w-0 flex-1 rounded border border-zinc-300 px-1.5 py-0.5 text-[11px]"
           />
           <button
             type="button"
-            disabled={disabled}
             onClick={() => remove(idx)}
             aria-label={t('llmExtract.schema.removeField') as string}
+            className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
           >
             ×
           </button>
         </div>
       ))}
-      <button type="button" disabled={disabled} onClick={add}>
+      <button
+        type="button"
+        onClick={add}
+        className="rounded border border-zinc-300 px-2 py-0.5 text-[11px] text-zinc-600 hover:bg-zinc-50"
+      >
         {t('llmExtract.schema.addField')}
       </button>
     </div>
