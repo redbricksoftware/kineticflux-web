@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { TokenSvcProvider } from '@kineticflux/token-svc-ui';
 import { queryClient } from '@/api/queryClient';
 import { buildTokenSvcConfig } from '@/api/tokenSvc';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 export function Providers({ children }: { children: ReactNode }) {
   // Memoize so the provider doesn't churn axios + react-query subscriptions on every host re-render.
@@ -23,7 +24,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TokenSvcProvider config={tokenSvcConfig}>{children}</TokenSvcProvider>
+      <TokenSvcProvider config={tokenSvcConfig}>
+        <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
+      </TokenSvcProvider>
     </QueryClientProvider>
   );
 }

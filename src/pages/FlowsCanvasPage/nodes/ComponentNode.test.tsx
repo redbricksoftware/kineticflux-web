@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/componen
 import { ComponentNode } from './ComponentNode';
 import { RunEventsContext } from '../runs/RunEventsContext';
 import type { RunEventsState } from '../runs/useRunEvents';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 // ── xyflow hook mocks ─────────────────────────────────────────────────────────
 // useEdges / useNodes are mocked so tests can inject seeded graph state without
@@ -119,7 +121,9 @@ function wrapper({ children }: { children: ReactNode }) {
   return (
     <MemoryRouter>
       <QueryClientProvider client={qc}>
-        <ReactFlowProvider>{children}</ReactFlowProvider>
+        <TooltipProvider delayDuration={0}>
+          <ReactFlowProvider>{children}</ReactFlowProvider>
+        </TooltipProvider>
       </QueryClientProvider>
     </MemoryRouter>
   );
@@ -253,19 +257,23 @@ describe('ComponentNode', () => {
     expect(screen.queryByTestId('node-incompleteness-badge')).not.toBeInTheDocument();
   });
 
-  it('badge tooltip lists missing displayNames capped at 5 with +N more', () => {
+  it('badge tooltip lists missing displayNames capped at 5 with +N more', async () => {
+    const user = userEvent.setup();
     render(
       <ComponentNode {...baseProps} data={{ componentId: 'test.seven_required' }} />,
       { wrapper },
     );
     const badge = screen.getByTestId('node-incompleteness-badge');
     expect(badge.textContent).toBe('!7');
-    const tip = badge.getAttribute('title') ?? '';
-    expect(tip).toContain('Missing required inputs:');
-    expect(tip).toContain('Field 0');
-    expect(tip).toContain('Field 4');
-    expect(tip).toContain('+2 more');
-    expect(tip).not.toContain('Field 5');
+
+    // Open the tooltip by focusing the badge — Radix shows on focus too.
+    await user.tab();
+    const tip = await screen.findByTestId('node-incompleteness-tooltip');
+    expect(tip).toHaveTextContent('Missing required inputs:');
+    expect(tip).toHaveTextContent('Field 0');
+    expect(tip).toHaveTextContent('Field 4');
+    expect(tip).toHaveTextContent('+2 more');
+    expect(tip).not.toHaveTextContent('Field 5');
   });
 });
 

@@ -22,6 +22,7 @@ import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
 import { usePublishFailedContext } from '../publishFailedContext';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 /**
  * Header height in px — used to offset handle dots from node top.
@@ -224,15 +225,8 @@ export function ComponentNode({
     [manifest, data],
   );
   const missingCount = missingInputs.length;
-  // Native `title` collapses \n to spaces in Chrome/Safari but renders them
-  // as line breaks in Firefox. The bullet-per-line format is best-effort —
-  // a real Tooltip component is tracked as a follow-up.
-  const missingTooltip = useMemo(() => {
-    if (missingCount === 0) return undefined;
-    const lines = missingInputs.slice(0, 5).map((m) => `  • ${m.displayName}`);
-    const more = missingCount > 5 ? `\n${t('node.missingInputsMore', { count: missingCount - 5 })}` : '';
-    return `${t('node.missingInputsTooltip')}\n${lines.join('\n')}${more}`;
-  }, [missingInputs, missingCount, t]);
+  const visibleMissing = missingInputs.slice(0, 5);
+  const overflowCount = Math.max(0, missingCount - 5);
 
   useEffect(() => {
     if (selected && publishFailed) {
@@ -292,15 +286,36 @@ export function ComponentNode({
           <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />
           <VertexRunButton vertexId={id} />
           {missingCount > 0 && (
-            <span
-              role="img"
-              aria-label={t('node.missingInputsBadgeAria', { count: missingCount })}
-              title={missingTooltip}
-              data-testid="node-incompleteness-badge"
-              className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-none text-white shadow-sm"
-            >
-              !{missingCount}
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  role="img"
+                  tabIndex={0}
+                  aria-label={t('node.missingInputsBadgeAria', { count: missingCount })}
+                  data-testid="node-incompleteness-badge"
+                  className="inline-flex h-4 min-w-[16px] cursor-default items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-none text-white shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                >
+                  !{missingCount}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent
+                side="bottom"
+                align="end"
+                data-testid="node-incompleteness-tooltip"
+              >
+                <div className="font-semibold">{t('node.missingInputsTooltip')}</div>
+                <ul className="mt-1 space-y-0.5">
+                  {visibleMissing.map((m) => (
+                    <li key={m.name}>• {m.displayName}</li>
+                  ))}
+                </ul>
+                {overflowCount > 0 && (
+                  <div className="mt-1 text-muted-fg">
+                    {t('node.missingInputsMore', { count: overflowCount })}
+                  </div>
+                )}
+              </TooltipContent>
+            </Tooltip>
           )}
         </header>
 
