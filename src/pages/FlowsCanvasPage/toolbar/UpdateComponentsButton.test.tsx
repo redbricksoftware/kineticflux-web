@@ -53,13 +53,15 @@ describe('UpdateComponentsButton', () => {
     expect(screen.getByTestId('update-components-button')).not.toBeDisabled();
   });
 
-  it('is disabled when drift is empty', async () => {
+  it('is hidden when drift is empty', async () => {
     (client.get as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { flowVersionId: 'fv', computedAt: 'now', drift: [] },
     });
-    render(wrap(<UpdateComponentsButton />));
-    const btn = await screen.findByTestId('update-components-button');
-    expect(btn).toBeDisabled();
+    const { container } = render(wrap(<UpdateComponentsButton />));
+    // Wait a tick for the query to resolve, then assert nothing rendered
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId('update-components-button')).toBeNull();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('renders null while data is loading', () => {
