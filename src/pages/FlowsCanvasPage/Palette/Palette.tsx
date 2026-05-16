@@ -12,9 +12,18 @@ import { CATEGORY_META, RAIL_CATEGORIES } from './categories';
 interface Props {
   selectedNodes?: ReadonlyArray<Node>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
+  authPanelOpen?: boolean;
+  onToggleAuth?: () => void;
+  authSectionsPresent?: boolean;
 }
 
-export function Palette({ selectedNodes = [], manifestsById }: Props) {
+export function Palette({
+  selectedNodes = [],
+  manifestsById,
+  authPanelOpen = false,
+  onToggleAuth,
+  authSectionsPresent = false,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [manualOverride, setManualOverride] = useState(false);
   const [activeCategory, setActiveCategory] = useState<ComponentCategoryENUM | null>(null);
@@ -111,6 +120,9 @@ export function Palette({ selectedNodes = [], manifestsById }: Props) {
         activeCategoryKey={activeCategory}
         emptyCategoryKeys={emptyCategoryKeys}
         onCategoryClick={handleCategoryClick}
+        authPanelOpen={authPanelOpen}
+        onToggleAuth={onToggleAuth}
+        authSectionsPresent={authSectionsPresent}
       />
       {isOpen && (
         <PaletteDrawer

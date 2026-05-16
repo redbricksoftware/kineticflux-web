@@ -354,8 +354,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   }, [authSections]);
   // Wired through Palette in Tasks 8/9; declared here so the state machinery
   // is co-located with authPanelOpen.
-  const _toggleAuthPanel = useCallback(() => setAuthPanelOpen((v) => !v), []);
-  void _toggleAuthPanel;
+  const toggleAuthPanel = useCallback(() => setAuthPanelOpen((v) => !v), []);
 
   const onSplitProfile = useCallback((vendor: string) => {
     if (isReadOnly) return;
@@ -496,7 +495,13 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
 
   return (
     <div className="h-full w-full flex">
-      <Palette selectedNodes={selectedNodes} manifestsById={manifestsById} />
+      <Palette
+        selectedNodes={selectedNodes}
+        manifestsById={manifestsById}
+        authSectionsPresent={authSections.length > 0}
+        authPanelOpen={authPanelOpen}
+        onToggleAuth={toggleAuthPanel}
+      />
       {authSections.length > 0 && authPanelOpen && (
         <AuthenticationPanel
           organizationId={organizationId}
