@@ -133,6 +133,14 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     });
   }, []);
 
+  const publishFailedCtxValue = useMemo(
+    () => ({
+      isFailed: (id: string) => publishFailedNodes.has(id),
+      clear: clearPublishFailed,
+    }),
+    [publishFailedNodes, clearPublishFailed],
+  );
+
   // Version state tracked locally for publish button state
   const draftVersionId = (flow as { draftVersionId?: string | null } | undefined)?.draftVersionId ?? null;
   const publishedVersionId = (flow as { publishedVersionId?: string | null } | undefined)?.publishedVersionId ?? null;
@@ -560,12 +568,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             </div>
           )}
 
-          <PublishFailedContext.Provider
-            value={{
-              isFailed: (id) => publishFailedNodes.has(id),
-              clear: clearPublishFailed,
-            }}
-          >
+          <PublishFailedContext.Provider value={publishFailedCtxValue}>
             <ReactFlow
               nodeTypes={nodeTypes}
               nodes={nodes}
@@ -618,6 +621,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 draftVersionId={draftVersionId}
                 publishedVersionId={publishedVersionId}
                 canPublish={canPublish}
+                onPublished={() => setPublishFailedNodes(new Set())}
                 onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
               />
             )}
