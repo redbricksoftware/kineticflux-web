@@ -31,10 +31,9 @@ describe('VendorRow', () => {
   it('renders the vendor display name and count', () => {
     render(
       <VendorRow
-        vendor="slack"
         vendorDisplayName="Slack"
         vendorIcon="MessageSquare"
-        children={children}
+        items={children}
         collapsed={true}
         onToggle={() => {}}
       />,
@@ -46,10 +45,9 @@ describe('VendorRow', () => {
   it('hides children when collapsed=true', () => {
     render(
       <VendorRow
-        vendor="slack"
         vendorDisplayName="Slack"
         vendorIcon="MessageSquare"
-        children={children}
+        items={children}
         collapsed={true}
         onToggle={() => {}}
       />,
@@ -61,10 +59,9 @@ describe('VendorRow', () => {
   it('shows children with vendor prefix stripped when collapsed=false', () => {
     render(
       <VendorRow
-        vendor="slack"
         vendorDisplayName="Slack"
         vendorIcon="MessageSquare"
-        children={children}
+        items={children}
         collapsed={false}
         onToggle={() => {}}
       />,
@@ -78,10 +75,9 @@ describe('VendorRow', () => {
     const onToggle = vi.fn();
     render(
       <VendorRow
-        vendor="slack"
         vendorDisplayName="Slack"
         vendorIcon="MessageSquare"
-        children={children}
+        items={children}
         collapsed={true}
         onToggle={onToggle}
       />,
@@ -93,15 +89,58 @@ describe('VendorRow', () => {
   it('vendor header is not draggable', () => {
     render(
       <VendorRow
-        vendor="slack"
         vendorDisplayName="Slack"
         vendorIcon="MessageSquare"
-        children={children}
+        items={children}
         collapsed={true}
         onToggle={() => {}}
       />,
     );
     const header = screen.getByText('Slack').closest('button')!;
     expect(header.getAttribute('draggable')).not.toBe('true');
+  });
+
+  it('exposes aria-expanded reflecting the collapsed state', () => {
+    const { rerender } = render(
+      <VendorRow
+        vendorDisplayName="Slack"
+        vendorIcon="MessageSquare"
+        items={children}
+        collapsed={true}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText('Slack').closest('button')!.getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    rerender(
+      <VendorRow
+        vendorDisplayName="Slack"
+        vendorIcon="MessageSquare"
+        items={children}
+        collapsed={false}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText('Slack').closest('button')!.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+  });
+
+  it('falls back to Plug2 when vendorIcon does not resolve', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <VendorRow
+        vendorDisplayName="Mystery"
+        vendorIcon="ThisDoesNotExist"
+        items={children}
+        collapsed={true}
+        onToggle={() => {}}
+      />,
+    );
+    // Render still works (no crash). The warn is conditional on import.meta.env.DEV which is true under vitest.
+    expect(screen.getByText('Mystery')).toBeInTheDocument();
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('missing vendorIcon'));
+    warnSpy.mockRestore();
   });
 });
