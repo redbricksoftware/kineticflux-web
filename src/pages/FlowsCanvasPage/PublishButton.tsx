@@ -26,6 +26,12 @@ interface Props {
   canPublish: boolean;
   /** Called after a successful publish so the parent can update state */
   onPublished?: () => void;
+  /**
+   * Called when publish fails with a 422 carrying a ValidationError[] array.
+   * Receives the unique set of nodeIds that have errors so the canvas can
+   * highlight them.
+   */
+  onPublishFailed?: (nodeIds: string[]) => void;
 }
 
 type PublishState = 'unsaved' | 'unpublished' | 'published';
@@ -50,6 +56,7 @@ export function PublishButton({
   publishedVersionId,
   canPublish,
   onPublished,
+  onPublishFailed,
 }: Props) {
   const { t } = useTranslation('canvas');
   const publish = usePublishFlow(orgId, flowId);
@@ -92,8 +99,18 @@ export function PublishButton({
       await publish.mutateAsync();
       push({ variant: 'success', title: t('publish.success') });
       onPublished?.();
-    } catch {
-      push({ variant: 'error', title: t('publish.failed') });
+    } catch (err) {
+      const ax = err as { response?: { data?: { errors?: Array<{ nodeId?: string }> } } };
+      const errs = ax?.response?.data?.errors ?? [];
+      const nodeIds = Array.from(
+        new Set(errs.map((e) => e.nodeId).filter((id): id is string => typeof id === 'string')),
+      );
+      if (nodeIds.length > 0) {
+        push({ variant: 'error', title: t('publish.failedToast', { count: nodeIds.length }) });
+        onPublishFailed?.(nodeIds);
+      } else {
+        push({ variant: 'error', title: t('publish.failed') });
+      }
     } finally {
       setConfirmOpen(false);
     }

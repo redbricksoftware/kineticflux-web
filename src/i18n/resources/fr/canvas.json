@@ -231,6 +231,7 @@
   "publish.confirmSubmit": "Publier",
   "publish.success": "Flux publié",
   "publish.failed": "La publication a échoué. Veuillez réessayer.",
+  "publish.failedToast": "{{count}} nodes have validation errors. Check the highlighted nodes.",
   "publish.ariaLabel": "Confirmer la publication",
 
   "lock.lock": "Verrouiller ce flux pour modification.",

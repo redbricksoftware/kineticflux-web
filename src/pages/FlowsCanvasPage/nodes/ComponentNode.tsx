@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
@@ -21,6 +21,7 @@ import { STATUS_BORDER } from '@/lib/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
+import { usePublishFailedContext } from '../publishFailedContext';
 
 /**
  * Header height in px — used to offset handle dots from node top.
@@ -100,6 +101,8 @@ export function ComponentNode({
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
   const outputSummary = vertexOutputSummaries.get(id);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const { isFailed, clear: clearFailed } = usePublishFailedContext();
+  const publishFailed = isFailed(id);
 
   // ── Incoming-edges map ──────────────────────────────────────────────────────
   const allEdges = useEdges();
@@ -209,8 +212,9 @@ export function ComponentNode({
       if (assistStore.openVertexId === id) {
         assistStore.noteUserEdit(inputName);
       }
+      clearFailed(id);
     },
-    [id, setNodes],
+    [id, setNodes, clearFailed],
   );
 
   const isOutdated = useIsOutdated(id);
@@ -229,6 +233,12 @@ export function ComponentNode({
     const more = missingCount > 5 ? `\n${t('node.missingInputsMore', { count: missingCount - 5 })}` : '';
     return `${t('node.missingInputsTooltip')}\n${lines.join('\n')}${more}`;
   }, [missingInputs, missingCount, t]);
+
+  useEffect(() => {
+    if (selected && publishFailed) {
+      clearFailed(id);
+    }
+  }, [selected, publishFailed, id, clearFailed]);
 
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
@@ -257,6 +267,7 @@ export function ComponentNode({
           STATUS_BORDER[status],
           status === 'building' ? 'kf-running-pulse' : '',
           selected ? 'ring-2 ring-indigo-200 dark:ring-indigo-800' : '',
+          publishFailed ? 'ring-2 ring-red-500 animate-pulse' : '',
         ].join(' ')}
       >
         {isOutdated && (

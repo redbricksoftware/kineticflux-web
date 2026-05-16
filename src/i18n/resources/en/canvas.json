@@ -231,6 +231,7 @@
   "publish.confirmSubmit": "Publish",
   "publish.success": "Flow published",
   "publish.failed": "Publish failed. Please try again.",
+  "publish.failedToast": "{{count}} nodes have validation errors. Check the highlighted nodes.",
   "publish.ariaLabel": "Confirm publish",
 
   "lock.lock": "Lock this flow for editing.",

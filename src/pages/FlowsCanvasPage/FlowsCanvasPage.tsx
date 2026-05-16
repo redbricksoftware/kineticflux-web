@@ -44,6 +44,7 @@ import { AssistToggleButton } from './toolbar/AssistToggleButton';
 import { UpdateComponentsButton } from './toolbar/UpdateComponentsButton';
 import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTrigger';
 import { PublishButton } from './PublishButton';
+import { PublishFailedContext } from './publishFailedContext';
 import { LockToggle } from './LockToggle';
 import { WebhookSecretCacheProvider } from './WebhookSecretCacheContext';
 import {
@@ -121,6 +122,16 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
   const [authProfiles, setAuthProfiles] = useState<FlowConnectorAuthProfile[]>([]);
+  const [publishFailedNodes, setPublishFailedNodes] = useState<ReadonlySet<string>>(new Set());
+
+  const clearPublishFailed = useCallback((nodeId: string) => {
+    setPublishFailedNodes((prev) => {
+      if (!prev.has(nodeId)) return prev;
+      const next = new Set(prev);
+      next.delete(nodeId);
+      return next;
+    });
+  }, []);
 
   // Version state tracked locally for publish button state
   const draftVersionId = (flow as { draftVersionId?: string | null } | undefined)?.draftVersionId ?? null;
@@ -549,24 +560,31 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             </div>
           )}
 
-          <ReactFlow
-            nodeTypes={nodeTypes}
-            nodes={nodes}
-            edges={edges}
-            defaultEdgeOptions={defaultEdgeOptions}
-            connectionLineType={ConnectionLineType.Bezier}
-            colorMode={rfColorMode}
-            onNodesChange={!isReadOnly ? onNodesChange : undefined}
-            onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
-            onConnect={!isReadOnly ? onConnect : undefined}
-            isValidConnection={!isReadOnly ? isValidConnection : undefined}
-            onInit={setRfInstance}
-            fitView
+          <PublishFailedContext.Provider
+            value={{
+              isFailed: (id) => publishFailedNodes.has(id),
+              clear: clearPublishFailed,
+            }}
           >
-            <Background color="var(--color-border)" />
-            <Controls />
-            <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
-          </ReactFlow>
+            <ReactFlow
+              nodeTypes={nodeTypes}
+              nodes={nodes}
+              edges={edges}
+              defaultEdgeOptions={defaultEdgeOptions}
+              connectionLineType={ConnectionLineType.Bezier}
+              colorMode={rfColorMode}
+              onNodesChange={!isReadOnly ? onNodesChange : undefined}
+              onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
+              onConnect={!isReadOnly ? onConnect : undefined}
+              isValidConnection={!isReadOnly ? isValidConnection : undefined}
+              onInit={setRfInstance}
+              fitView
+            >
+              <Background color="var(--color-border)" />
+              <Controls />
+              <MiniMap nodeColor="var(--color-muted)" maskColor="var(--color-bg)" />
+            </ReactFlow>
+          </PublishFailedContext.Provider>
 
           <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
             {activeFlowRunId && (
@@ -600,6 +618,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                 draftVersionId={draftVersionId}
                 publishedVersionId={publishedVersionId}
                 canPublish={canPublish}
+                onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
               />
             )}
 
