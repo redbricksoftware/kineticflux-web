@@ -138,7 +138,7 @@
   "confirm.discard.title": "Discard changes?",
   "confirm.discard.body": "You have unsaved changes. Discard them?",
 
-  "unauthorized.title": "Not authorized",
+  "unauthorized.heading": "Not authorized",
   "unauthorized.message": "You don't have permission to view this page.",
 
   "notFound.title": "Not found",

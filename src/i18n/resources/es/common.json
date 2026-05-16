@@ -138,7 +138,7 @@
   "confirm.discard.title": "¿Descartar cambios?",
   "confirm.discard.body": "Tienes cambios sin guardar. ¿Descartarlos?",
 
-  "unauthorized.title": "No autorizado",
+  "unauthorized.heading": "No autorizado",
   "unauthorized.message": "No tienes permiso para ver esta página.",
 
   "notFound.title": "No encontrado",
