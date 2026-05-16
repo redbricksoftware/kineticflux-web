@@ -302,7 +302,8 @@ const flowWithAuthNode = {
           profileId: 'p2',
           connectorVendor: 'slack',
           name: 'Slack Auth 2',
-          fields: { botToken: 'sec-2' },
+          // Intentionally empty so the auth panel's smart-default opens it (Task 7 gating).
+          fields: { botToken: '' },
           vertexIds: [],
         },
       ],
@@ -578,7 +579,7 @@ describe('FlowsCanvasPage', () => {
       (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithAuthNode);
       render(wrap(<FlowsCanvasPage />));
 
-      expect(await screen.findByText('Authentication')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Authentication' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /split/i }));
 
       const save = await screen.findByTestId('save-button');
@@ -601,7 +602,7 @@ describe('FlowsCanvasPage', () => {
 
       render(wrap(<FlowsCanvasPage />));
 
-      await screen.findByText('Authentication');
+      await screen.findByRole('heading', { name: 'Authentication' });
       expect(screen.queryByLabelText('Authentication')).not.toBeInTheDocument();
       expect(screen.queryByTestId('save-button')).toBeNull();
     });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -60,6 +60,7 @@ import {
   type FlowConnectorAuthProfile,
 } from './authentication/authProfiles';
 import { AuthenticationPanel } from './authentication/AuthenticationPanel';
+import { hasUnconfiguredAuth } from './authentication/hasUnconfiguredAuth';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -340,6 +341,22 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     });
   }, [authProfiles, authTargets, manifestsById, nodes]);
 
+  const [authPanelOpen, setAuthPanelOpen] = useState<boolean>(false);
+  const authInitialisedRef = useRef(false);
+  useEffect(() => {
+    // Compute the smart default once, on first non-empty authSections snapshot.
+    // After that, user toggles are sticky for the lifetime of the page.
+    if (authInitialisedRef.current) return;
+    if (authSections.length === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAuthPanelOpen(hasUnconfiguredAuth(authSections));
+    authInitialisedRef.current = true;
+  }, [authSections]);
+  // Wired through Palette in Tasks 8/9; declared here so the state machinery
+  // is co-located with authPanelOpen.
+  const _toggleAuthPanel = useCallback(() => setAuthPanelOpen((v) => !v), []);
+  void _toggleAuthPanel;
+
   const onSplitProfile = useCallback((vendor: string) => {
     if (isReadOnly) return;
     setAuthProfiles((prev) => splitAuthProfile(prev, vendor));
@@ -480,22 +497,24 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   return (
     <div className="h-full w-full flex">
       <Palette selectedNodes={selectedNodes} manifestsById={manifestsById} />
-      <AuthenticationPanel
-        organizationId={organizationId}
-        readOnly={isReadOnly}
-        sections={authSections.map(({ vendor, profiles, authFields, nodes, nodeCounts }) => ({
-          vendor,
-          profiles,
-          authFields,
-          nodes,
-          nodeCounts,
-        }))}
-        onSplitProfile={onSplitProfile}
-        onRenameProfile={onRenameProfile}
-        onRemoveSplitProfile={onRemoveSplitProfile}
-        onProfileFieldChange={onProfileFieldChange}
-        onAssignNodeProfile={onAssignNodeProfile}
-      />
+      {authSections.length > 0 && authPanelOpen && (
+        <AuthenticationPanel
+          organizationId={organizationId}
+          readOnly={isReadOnly}
+          sections={authSections.map(({ vendor, profiles, authFields, nodes, nodeCounts }) => ({
+            vendor,
+            profiles,
+            authFields,
+            nodes,
+            nodeCounts,
+          }))}
+          onSplitProfile={onSplitProfile}
+          onRenameProfile={onRenameProfile}
+          onRemoveSplitProfile={onRemoveSplitProfile}
+          onProfileFieldChange={onProfileFieldChange}
+          onAssignNodeProfile={onAssignNodeProfile}
+        />
+      )}
       <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
         <CanvasRunControlsProvider
           value={{
