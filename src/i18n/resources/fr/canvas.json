@@ -207,6 +207,8 @@
   "canvas.missingFlowId": "Identifiant de flux manquant",
   "canvas.readOnly": "Lecture seule — verrouillé par {{user}}",
   "canvas.testRun": "Exécution de test",
+  "canvas.run": "Exécuter",
+  "canvas.run.tooltip": "Exécute la version publiée de ce flux.",
   "canvas.testRun.unsavedTitle": "Modifications non enregistrées",
   "canvas.testRun.unsavedBody": "Enregistrez et testez la dernière sauvegarde, ou testez le dernier brouillon enregistré sans enregistrer ?",
   "canvas.testRun.cancel": "Annuler",

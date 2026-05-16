@@ -59,7 +59,7 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
   } else if (hasNoPublished) {
     title = t('canvas.testRun.disabled.inactive');
   } else if (publishedVersionId) {
-    title = t('canvas.testRun.tooltip');
+    title = t('canvas.run.tooltip');
   }
 
   async function executeRun(): Promise<void> {
@@ -96,7 +96,7 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
         onClick={() => void handleClick()}
         className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
       >
-        <Play size={12} /> {t('canvas.testRun')}
+        <Play size={12} /> {t('canvas.run')}
       </button>
 
       {dialogOpen && (

@@ -207,6 +207,8 @@
   "canvas.missingFlowId": "Falta el ID del flujo",
   "canvas.readOnly": "Solo lectura — bloqueado por {{user}}",
   "canvas.testRun": "Ejecución de prueba",
+  "canvas.run": "Ejecutar",
+  "canvas.run.tooltip": "Ejecuta la versión publicada de este flujo.",
   "canvas.testRun.unsavedTitle": "Cambios sin guardar",
   "canvas.testRun.unsavedBody": "¿Guardar y hacer una prueba con lo último guardado, o probar el último borrador guardado sin guardar?",
   "canvas.testRun.cancel": "Cancelar",

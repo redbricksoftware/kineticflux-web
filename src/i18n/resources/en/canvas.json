@@ -207,6 +207,8 @@
   "canvas.missingFlowId": "Missing flow id",
   "canvas.readOnly": "Read-only — locked by {{user}}",
   "canvas.testRun": "Test run",
+  "canvas.run": "Run",
+  "canvas.run.tooltip": "Run the published version of this flow.",
   "canvas.testRun.unsavedTitle": "Unsaved changes",
   "canvas.testRun.unsavedBody": "Save and test-run the latest save, or test-run the last saved draft without saving?",
   "canvas.testRun.cancel": "Cancel",
