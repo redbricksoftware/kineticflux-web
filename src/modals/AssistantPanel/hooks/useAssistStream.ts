@@ -129,20 +129,26 @@ export function useAssistStream(orgId: string, flowId: string) {
               else assistantBlocks.push({ kind: 'text', text: event.delta });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'tool-call') {
+              // Lazy-allocate so tool-only turns (agent kept calling tools and
+              // never emitted final text, e.g. hit MAX_DISPATCH_LOOPS) still
+              // produce a visible assistant message — previously the blocks
+              // were dropped silently.
+              const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'tool-call',
                 callId: event.callId,
                 toolName: event.toolName,
                 args: event.args,
               });
-              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'tool-result') {
+              const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'tool-result',
                 callId: event.callId,
                 result: event.result,
               });
-              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'flow-snapshot') {
               // Server pushed the working flow graph after a successful
               // mutation tool. Stash it on the store; the canvas observes and
@@ -150,23 +156,25 @@ export function useAssistStream(orgId: string, flowId: string) {
               // updates without waiting for the end-of-turn refetch.
               setLatestFlowSnapshot(event.graph);
             } else if (event.type === 'form-prompt') {
+              const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'form-prompt',
                 callId: event.callId,
                 form: event.form,
               });
-              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
               setStreaming({
-                messageId: inflight?.id ?? '',
+                messageId: msg.id,
                 pendingFormCallId: event.callId,
               });
             } else if (event.type === 'form-submission') {
+              const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'form-submission',
                 callId: event.callId,
                 values: event.values,
               });
-              if (inflight) updateMessage(inflight.id, { blocks: [...assistantBlocks] });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'usage') {
               if (inflight) {
                 updateMessage(inflight.id, {
