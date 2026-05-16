@@ -1326,11 +1326,12 @@ npm run dev
     <h3>How to Add a Component to a Flow</h3>
     <ol>
       <li>Open a flow in the canvas editor.</li>
-      <li>Find the component in the <strong>palette panel</strong> (left side). Components are grouped by category.</li>
+      <li>Find the component in the <strong>palette panel</strong> (left side). Components are grouped by category. A <strong>key icon</strong> at the bottom of the palette rail toggles the auth panel (when the flow uses connectors that need credentials).</li>
       <li><strong>Drag</strong> the component onto the canvas. A new vertex appears.</li>
       <li>Click the vertex to open its <strong>side panel</strong>. Fill in configuration fields.</li>
       <li>Draw <strong>edges</strong>: hover over an output handle (right side of source vertex) until it highlights, then drag to an input handle (left side of target vertex).</li>
-      <li>Click <strong>Save</strong> in the toolbar. The flow is not persisted until saved.</li>
+      <li>Click <strong>Save</strong> in the toolbar. Drafts can be incomplete &mdash; required inputs may be unfilled. The node header shows an amber <code>!N</code> badge listing how many required inputs are missing.</li>
+      <li>Click <strong>Publish</strong> when the draft is complete. Publish enforces all validation rules; missing inputs are highlighted with a red ring on the affected nodes.</li>
       <li>Use <strong>Test Run</strong> to execute a trial run from the canvas without deploying.</li>
     </ol>
 
