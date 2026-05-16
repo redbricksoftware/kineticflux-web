@@ -321,6 +321,11 @@
       .component-sidebar .component-item.status-planned .status-dot {
         background-color: #6b7280;
       }
+
+      .nav-vendor-group { margin: 0.25rem 0 0.5rem 0; }
+      .nav-vendor-label { font-weight: 600; padding: 0.25rem 0; }
+      .nav-vendor-count { color: #9ca3af; font-weight: 400; }
+      .nav-vendor-child { padding-left: 1rem; }
     </style>
   
     <!-- COMPONENT_DOCS_STYLES_END -->
@@ -351,518 +356,598 @@
 
 <div class="nav-chapter">Triggers</div>
 
-<a href="#component-webhook" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Webhook
-</a>
+  
+  <a href="#component-webhook" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Webhook
+  </a>
+  
+
+
+<div class="nav-chapter">Connectors</div>
+
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></div>
+    
+    <a href="#component-adp-api-request.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      API Request
+    </a>
+    
+    <a href="#component-adp-tools.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Tools
+    </a>
+    
+    <a href="#component-adp-trigger.trigger" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Trigger
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></div>
+    
+    <a href="#component-s3-delete.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      S3 Delete
+    </a>
+    
+    <a href="#component-s3-download.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      S3 Download
+    </a>
+    
+    <a href="#component-s3-list.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      S3 List
+    </a>
+    
+    <a href="#component-s3-signed-url.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      S3 Signed URL
+    </a>
+    
+    <a href="#component-s3-upload.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      S3 Upload
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></div>
+    
+    <a href="#component-azure-blob-delete.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Delete
+    </a>
+    
+    <a href="#component-azure-blob-download.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Download
+    </a>
+    
+    <a href="#component-azure-blob-list.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List
+    </a>
+    
+    <a href="#component-azure-blob-signed-url.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Signed URL
+    </a>
+    
+    <a href="#component-azure-blob-upload.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Upload
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></div>
+    
+    <a href="#component-calendly-cancel-event.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Cancel Event
+    </a>
+    
+    <a href="#component-calendly-create-single-use-link.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Single-Use Link
+    </a>
+    
+    <a href="#component-calendly-list-event-types.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Event Types
+    </a>
+    
+    <a href="#component-calendly-list-scheduled-events.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Scheduled Events
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Gmail <span class="nav-vendor-count">(5)</span></div>
+    
+    <a href="#component-gmail-add-label.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Add Label
+    </a>
+    
+    <a href="#component-gmail-get-message.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Get Message
+    </a>
+    
+    <a href="#component-gmail-list-messages.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Messages
+    </a>
+    
+    <a href="#component-gmail-search-messages.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Search Messages
+    </a>
+    
+    <a href="#component-gmail-send-email.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Send Email
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Google Drive <span class="nav-vendor-count">(5)</span></div>
+    
+    <a href="#component-gdrive-create-folder.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Folder
+    </a>
+    
+    <a href="#component-gdrive-download-file.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Download File
+    </a>
+    
+    <a href="#component-gdrive-list-files.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Files
+    </a>
+    
+    <a href="#component-gdrive-share-file.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Share File
+    </a>
+    
+    <a href="#component-gdrive-upload-file.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Upload File
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></div>
+    
+    <a href="#component-hubspot-add-note.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Add Note
+    </a>
+    
+    <a href="#component-hubspot-create-contact.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Contact
+    </a>
+    
+    <a href="#component-hubspot-create-deal.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Deal
+    </a>
+    
+    <a href="#component-hubspot-list-companies.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Companies
+    </a>
+    
+    <a href="#component-hubspot-search-contacts.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Search Contacts
+    </a>
+    
+    <a href="#component-hubspot-update-contact.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Update Contact
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></div>
+    
+    <a href="#component-pipedrive-add-activity.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Add Activity
+    </a>
+    
+    <a href="#component-pipedrive-create-deal.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Deal
+    </a>
+    
+    <a href="#component-pipedrive-create-person.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Person
+    </a>
+    
+    <a href="#component-pipedrive-list-pipelines.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Pipelines
+    </a>
+    
+    <a href="#component-pipedrive-search-persons.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Search Persons
+    </a>
+    
+    <a href="#component-pipedrive-update-deal.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Update Deal
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></div>
+    
+    <a href="#component-salesforce-create-record.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Record
+    </a>
+    
+    <a href="#component-salesforce-delete-record.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Delete Record
+    </a>
+    
+    <a href="#component-salesforce-query.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Query (SOQL)
+    </a>
+    
+    <a href="#component-salesforce-update-record.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Update Record
+    </a>
+    
+    <a href="#component-salesforce-upsert-record.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Upsert Record
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">SFTP <span class="nav-vendor-count">(4)</span></div>
+    
+    <a href="#component-sftp-delete.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Delete
+    </a>
+    
+    <a href="#component-sftp-download.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Download
+    </a>
+    
+    <a href="#component-sftp-list.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List
+    </a>
+    
+    <a href="#component-sftp-upload.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Upload
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></div>
+    
+    <a href="#component-slack-add-reaction.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Add Reaction
+    </a>
+    
+    <a href="#component-slack-events.trigger" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Events
+    </a>
+    
+    <a href="#component-slack-get-user-info.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Get User Info
+    </a>
+    
+    <a href="#component-slack-list-channels.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Channels
+    </a>
+    
+    <a href="#component-slack-post-message.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Post Message
+    </a>
+    
+    <a href="#component-slack-upload-file.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Upload File
+    </a>
+    
+  </div>
+  
+  <div class="nav-vendor-group">
+    <div class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></div>
+    
+    <a href="#component-stripe-create-charge.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Charge
+    </a>
+    
+    <a href="#component-stripe-create-customer.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Customer
+    </a>
+    
+    <a href="#component-stripe-create-subscription.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Create Subscription
+    </a>
+    
+    <a href="#component-stripe-get-customer.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Get Customer
+    </a>
+    
+    <a href="#component-stripe-list-customers.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      List Customers
+    </a>
+    
+    <a href="#component-stripe-refund.component" class="nav-link nav-sub nav-vendor-child">
+      <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+      Refund
+    </a>
+    
+  </div>
+  
+  
 
 
 <div class="nav-chapter">AI &amp; LLM</div>
 
-<a href="#component-llm-chat" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
-  LLM Chat
-</a>
+  
+  <a href="#component-llm-chat" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
+    LLM Chat
+  </a>
+  
 
 
 <div class="nav-chapter">Data Movement &amp; Integration</div>
 
-<a href="#component-grpc-call" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
-  gRPC Call
-</a>
+  
+  <a href="#component-grpc-call" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
+    gRPC Call
+  </a>
+  
 
 
 <div class="nav-chapter">Data Transformation</div>
 
-<a href="#component-code-execution" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
-  Code Execution
-</a>
+  
+  <a href="#component-code-execution" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
+    Code Execution
+  </a>
+  
 
 
 <div class="nav-chapter">File &amp; Media</div>
 
-<a href="#component-pdf-generate" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
-  PDF Generate
-</a>
+  
+  <a href="#component-pdf-generate" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #6b7280; vertical-align: middle;"></span>
+    PDF Generate
+  </a>
+  
 
 
 <div class="nav-chapter">agent</div>
 
-<a href="#component-adp-tools.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  ADP Tools
-</a>
-
-<a href="#component-agent" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Agent
-</a>
-
-<a href="#component-current-date" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Current Date
-</a>
-
-<a href="#component-http-request-tool" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HTTP Request Tool
-</a>
-
-<a href="#component-llm" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Language Model
-</a>
+  
+  <a href="#component-agent" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Agent
+  </a>
+  
+  <a href="#component-current-date" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Current Date
+  </a>
+  
+  <a href="#component-http-request-tool" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    HTTP Request Tool
+  </a>
+  
+  <a href="#component-llm" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Language Model
+  </a>
+  
 
 
 <div class="nav-chapter">Other</div>
 
-<a href="#component-adp-api-request.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  ADP API Request
-</a>
-
-<a href="#component-adp-trigger.trigger" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  ADP Trigger
-</a>
-
-<a href="#component-api-poller" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  API Poller
-</a>
-
-<a href="#component-azure-blob-delete.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Azure Blob Delete
-</a>
-
-<a href="#component-azure-blob-download.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Azure Blob Download
-</a>
-
-<a href="#component-azure-blob-list.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Azure Blob List
-</a>
-
-<a href="#component-azure-blob-signed-url.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Azure Blob Signed URL
-</a>
-
-<a href="#component-azure-blob-upload.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Azure Blob Upload
-</a>
-
-<a href="#component-calendly-cancel-event.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Calendly Cancel Event
-</a>
-
-<a href="#component-calendly-create-single-use-link.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Calendly Create Single-Use Link
-</a>
-
-<a href="#component-calendly-list-event-types.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Calendly List Event Types
-</a>
-
-<a href="#component-calendly-list-scheduled-events.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Calendly List Scheduled Events
-</a>
-
-<a href="#component-create-file" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Create File
-</a>
-
-<a href="#component-csv-parser" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  CSV Parser
-</a>
-
-<a href="#component-data-mapper" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Data Mapper
-</a>
-
-<a href="#component-database-query" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Database Query
-</a>
-
-<a href="#component-delay" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Delay
-</a>
-
-<a href="#component-discord-message" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Discord Message
-</a>
-
-<a href="#component-email-send" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Email Send
-</a>
-
-<a href="#component-embedding" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Embedding
-</a>
-
-<a href="#component-error-handler" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Error Handler
-</a>
-
-<a href="#component-file-exporter" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  File Exporter
-</a>
-
-<a href="#component-file-upload" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  File Upload
-</a>
-
-<a href="#component-filter" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Filter
-</a>
-
-<a href="#component-gmail-add-label.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Gmail Add Label
-</a>
-
-<a href="#component-gmail-get-message.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Gmail Get Message
-</a>
-
-<a href="#component-gmail-list-messages.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Gmail List Messages
-</a>
-
-<a href="#component-gmail-search-messages.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Gmail Search Messages
-</a>
-
-<a href="#component-gmail-send-email.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Gmail Send Email
-</a>
-
-<a href="#component-gdrive-create-folder.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Google Drive Create Folder
-</a>
-
-<a href="#component-gdrive-download-file.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Google Drive Download File
-</a>
-
-<a href="#component-gdrive-list-files.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Google Drive List Files
-</a>
-
-<a href="#component-gdrive-share-file.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Google Drive Share File
-</a>
-
-<a href="#component-gdrive-upload-file.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Google Drive Upload File
-</a>
-
-<a href="#component-halt" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Halt
-</a>
-
-<a href="#component-http-request" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HTTP Request
-</a>
-
-<a href="#component-hubspot-add-note.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HubSpot Add Note
-</a>
-
-<a href="#component-hubspot-create-contact.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HubSpot Create Contact
-</a>
-
-<a href="#component-hubspot-create-deal.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HubSpot Create Deal
-</a>
-
-<a href="#component-hubspot-list-companies.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HubSpot List Companies
-</a>
-
-<a href="#component-hubspot-search-contacts.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HubSpot Search Contacts
-</a>
-
-<a href="#component-hubspot-update-contact.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  HubSpot Update Contact
-</a>
-
-<a href="#component-if-then-split" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  If / Then Split
-</a>
-
-<a href="#component-image-resize" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Image Resize
-</a>
-
-<a href="#component-json-transform" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  JSON Transform
-</a>
-
-<a href="#component-llm-router" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  LLM Router
-</a>
-
-<a href="#component-logger" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Logger
-</a>
-
-<a href="#component-loop" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Loop
-</a>
-
-<a href="#component-merge" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Merge
-</a>
-
-<a href="#component-pipedrive-add-activity.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Pipedrive Add Activity
-</a>
-
-<a href="#component-pipedrive-create-deal.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Pipedrive Create Deal
-</a>
-
-<a href="#component-pipedrive-create-person.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Pipedrive Create Person
-</a>
-
-<a href="#component-pipedrive-list-pipelines.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Pipedrive List Pipelines
-</a>
-
-<a href="#component-pipedrive-search-persons.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Pipedrive Search Persons
-</a>
-
-<a href="#component-pipedrive-update-deal.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Pipedrive Update Deal
-</a>
-
-<a href="#component-rag" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  RAG
-</a>
-
-<a href="#component-s3-delete.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  S3 Delete
-</a>
-
-<a href="#component-s3-download.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  S3 Download
-</a>
-
-<a href="#component-s3-list.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  S3 List
-</a>
-
-<a href="#component-s3-signed-url.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  S3 Signed URL
-</a>
-
-<a href="#component-s3-upload.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  S3 Upload
-</a>
-
-<a href="#component-salesforce-create-record.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Salesforce Create Record
-</a>
-
-<a href="#component-salesforce-delete-record.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Salesforce Delete Record
-</a>
-
-<a href="#component-salesforce-query.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Salesforce Query (SOQL)
-</a>
-
-<a href="#component-salesforce-update-record.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Salesforce Update Record
-</a>
-
-<a href="#component-salesforce-upsert-record.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Salesforce Upsert Record
-</a>
-
-<a href="#component-sftp-delete.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  SFTP Delete
-</a>
-
-<a href="#component-sftp-download.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  SFTP Download
-</a>
-
-<a href="#component-sftp-list.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  SFTP List
-</a>
-
-<a href="#component-sftp-upload.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  SFTP Upload
-</a>
-
-<a href="#component-slack-add-reaction.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Slack Add Reaction
-</a>
-
-<a href="#component-slack-events.trigger" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Slack Events
-</a>
-
-<a href="#component-slack-get-user-info.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Slack Get User Info
-</a>
-
-<a href="#component-slack-list-channels.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Slack List Channels
-</a>
-
-<a href="#component-slack-post-message.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Slack Post Message
-</a>
-
-<a href="#component-slack-upload-file.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Slack Upload File
-</a>
-
-<a href="#component-sms-send" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  SMS Send
-</a>
-
-<a href="#component-speech-to-text" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Speech-to-Text
-</a>
-
-<a href="#component-stripe-create-charge.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Stripe Create Charge
-</a>
-
-<a href="#component-stripe-create-customer.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Stripe Create Customer
-</a>
-
-<a href="#component-stripe-create-subscription.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Stripe Create Subscription
-</a>
-
-<a href="#component-stripe-get-customer.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Stripe Get Customer
-</a>
-
-<a href="#component-stripe-list-customers.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Stripe List Customers
-</a>
-
-<a href="#component-stripe-refund.component" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Stripe Refund
-</a>
-
-<a href="#component-template-render" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Template Render
-</a>
-
-<a href="#component-text-extract" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Text Extract
-</a>
-
-<a href="#component-text-to-speech" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Text-to-Speech
-</a>
-
-<a href="#component-vector-search" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  Vector Search
-</a>
-
-<a href="#component-xml-parse" class="nav-link nav-sub">
-  <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-  XML Parse
-</a>
+  
+  <a href="#component-api-poller" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    API Poller
+  </a>
+  
+  <a href="#component-create-file" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Create File
+  </a>
+  
+  <a href="#component-csv-parser" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    CSV Parser
+  </a>
+  
+  <a href="#component-data-mapper" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Data Mapper
+  </a>
+  
+  <a href="#component-database-query" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Database Query
+  </a>
+  
+  <a href="#component-delay" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Delay
+  </a>
+  
+  <a href="#component-discord-message" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Discord Message
+  </a>
+  
+  <a href="#component-email-send" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Email Send
+  </a>
+  
+  <a href="#component-embedding" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Embedding
+  </a>
+  
+  <a href="#component-error-handler" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Error Handler
+  </a>
+  
+  <a href="#component-file-exporter" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    File Exporter
+  </a>
+  
+  <a href="#component-file-upload" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    File Upload
+  </a>
+  
+  <a href="#component-filter" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Filter
+  </a>
+  
+  <a href="#component-halt" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Halt
+  </a>
+  
+  <a href="#component-http-request" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    HTTP Request
+  </a>
+  
+  <a href="#component-if-then-split" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    If / Then Split
+  </a>
+  
+  <a href="#component-image-resize" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Image Resize
+  </a>
+  
+  <a href="#component-json-transform" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    JSON Transform
+  </a>
+  
+  <a href="#component-llm-router" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    LLM Router
+  </a>
+  
+  <a href="#component-logger" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Logger
+  </a>
+  
+  <a href="#component-loop" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Loop
+  </a>
+  
+  <a href="#component-merge" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Merge
+  </a>
+  
+  <a href="#component-rag" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    RAG
+  </a>
+  
+  <a href="#component-sms-send" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    SMS Send
+  </a>
+  
+  <a href="#component-speech-to-text" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Speech-to-Text
+  </a>
+  
+  <a href="#component-template-render" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Template Render
+  </a>
+  
+  <a href="#component-text-extract" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Text Extract
+  </a>
+  
+  <a href="#component-text-to-speech" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Text-to-Speech
+  </a>
+  
+  <a href="#component-vector-search" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Vector Search
+  </a>
+  
+  <a href="#component-xml-parse" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    XML Parse
+  </a>
+  
 
 
 
