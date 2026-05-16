@@ -108,7 +108,45 @@ describe('PublishButton', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
 
     await waitFor(() => expect(onFailed).toHaveBeenCalledWith(['n1', 'n2']));
-    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' }));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: 'error',
+        title: expect.stringMatching(/2 nodes have/i),
+      }),
+    );
+  });
+
+  it('uses singular toast wording when exactly one node has validation errors', async () => {
+    const error422 = {
+      response: {
+        data: {
+          errors: [
+            { code: 'MISSING_REQUIRED_INPUT', nodeId: 'only-node', inputName: 'channel' },
+          ],
+        },
+      },
+    };
+    mockMutateAsync.mockRejectedValueOnce(error422);
+    const onFailed = vi.fn();
+
+    renderBtn({
+      dirty: false,
+      draftVersionId: 'draft-1',
+      publishedVersionId: 'pub-1',
+      onPublishFailed: onFailed,
+    });
+
+    fireEvent.click(screen.getByTestId('publish-button'));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+
+    await waitFor(() => expect(onFailed).toHaveBeenCalledWith(['only-node']));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: 'error',
+        title: expect.stringMatching(/1 node has/i),
+      }),
+    );
   });
 
   it('falls back to publish.failed toast when 422 has no nodeIds', async () => {

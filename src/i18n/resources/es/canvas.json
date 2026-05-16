@@ -231,7 +231,8 @@
   "publish.confirmSubmit": "Publicar",
   "publish.success": "Flujo publicado",
   "publish.failed": "La publicación falló. Por favor intenta de nuevo.",
-  "publish.failedToast": "{{count}} nodos tienen errores de validación. Revisa los nodos resaltados.",
+  "publish.failedToast_one": "1 nodo tiene errores de validación. Revisa el nodo resaltado.",
+  "publish.failedToast_other": "{{count}} nodos tienen errores de validación. Revisa los nodos resaltados.",
   "publish.ariaLabel": "Confirmar publicación",
 
   "lock.lock": "Bloquear este flujo para edición.",
