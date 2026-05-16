@@ -138,4 +138,44 @@ describe('NodeEditorPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /close editor/i }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  // Regression: NodeEditorPanel used to hardcode `triggerId: nodeId` when
+  // building placeholders, so the rendered webhook URL/curl used the canvas
+  // vertexId instead of the real Trigger.triggerId. The public ingress
+  // endpoint looks up by triggerId, so posting with the vertexId returned
+  // 401 NOT_FOUND. The panel now shares useNodePlaceholders with
+  // ComponentNode and resolves triggerId via useFlowTriggers.
+  it('substitutes {{triggerId}} with the resolved Trigger.triggerId, not the vertexId', async () => {
+    const { client } = await import('@/api/client');
+    vi.mocked(client.get).mockResolvedValue({
+      data: [{ triggerId: 'T-real-uuidv7', vertexId: 'n1', flowId: 'F-real' }],
+    } as unknown as Awaited<ReturnType<typeof client.get>>);
+
+    const webhookManifest: ComponentManifestDTO = {
+      ...manifest,
+      componentId: 'generic.webhook_trigger',
+      name: 'webhook_trigger',
+      inputs: [
+        {
+          type: InputTypeENUM.STRING,
+          name: 'endpointUrl',
+          displayName: 'Endpoint URL',
+          readOnly: true,
+          value: 'http://api/webhooks/{{flowId}}/{{triggerId}}',
+        },
+      ],
+    };
+
+    renderPanel({ flowId: 'F-real', nodeId: 'n1', manifest: webhookManifest });
+
+    // Wait for useFlowTriggers to resolve and the panel to re-render.
+    const url = await screen.findByDisplayValue(
+      'http://api/webhooks/F-real/T-real-uuidv7',
+    );
+    expect(url).toBeInTheDocument();
+    // Negative: vertexId must NOT appear in the URL position — that was the bug.
+    expect(
+      screen.queryByDisplayValue('http://api/webhooks/F-real/n1'),
+    ).toBeNull();
+  });
 });

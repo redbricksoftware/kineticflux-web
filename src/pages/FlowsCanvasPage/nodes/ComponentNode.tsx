@@ -10,7 +10,7 @@ import { useManifest, useManifests } from '../Palette/useComponentManifests';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
-import { useFlowTriggers } from '@/api/triggers';
+import { useNodePlaceholders } from '../useNodePlaceholders';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { AssistVertexButton } from './AssistVertexButton';
@@ -47,35 +47,6 @@ function ComponentIcon({ name }: { name: string }) {
 
 // ── ComponentNode ─────────────────────────────────────────────────────────────
 
-// Substitution context for inputs that declare readOnly: true and contain
-// {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook trigger).
-// flowId comes from the route; triggerId is resolved from the Trigger row whose
-// vertexId matches this node (fetched once per flow via useFlowTriggers and
-// cached by react-query). When no Trigger row exists yet — webhook node on the
-// canvas but the flow hasn't been saved — triggerId is left undefined so the
-// rendered URL/curl shows the literal `{{triggerId}}` token as a cue to Save.
-// backendUrl prefers VITE_API_BASE_URL so external SaaS callers hit svc
-// directly; falls back to window.location.origin for same-domain reverse-proxy
-// deployments.
-function useNodePlaceholders(nodeId: string, orgId: string) {
-  const { id: flowId } = useParams<{ id: string }>();
-  const { data: triggers } = useFlowTriggers(orgId, flowId ?? '');
-  const triggerId = useMemo(
-    () => triggers?.find((t) => t.vertexId === nodeId)?.triggerId,
-    [triggers, nodeId],
-  );
-  return useMemo(
-    () => ({
-      backendUrl:
-        (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
-        (typeof window !== 'undefined' ? window.location.origin : ''),
-      flowId: flowId ?? '',
-      triggerId,
-    }),
-    [flowId, triggerId],
-  );
-}
-
 function useIsOutdated(vertexId: string): boolean {
   const { id: flowId = '' } = useParams<{ id: string }>();
   const orgId = useAuthStore(
@@ -109,7 +80,8 @@ export function ComponentNode({
   const allEdges = useEdges();
   const allNodes = useNodes();
   const manifestsById = useManifests();
-  const placeholders = useNodePlaceholders(id, organizationId);
+  const { id: routeFlowId } = useParams<{ id: string }>();
+  const placeholders = useNodePlaceholders(organizationId, routeFlowId, id);
 
   const incomingByInput = useMemo(() => {
     const map = new Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>();

@@ -10,6 +10,7 @@ import { NodeInputForm } from './nodes/NodeInputForm';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
 import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
 import { useRunEventsContext } from './runs/RunEventsContext';
+import { useNodePlaceholders } from './useNodePlaceholders';
 import { cn } from '@/lib/utils';
 
 type Tab = 'config' | 'advanced' | 'output';
@@ -58,21 +59,9 @@ export function NodeEditorPanel({
 }: Props) {
   // Substitution context for inputs that declare readOnly: true and contain
   // {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook
-  // trigger's endpoint URL + curl example). backendUrl prefers
-  // VITE_API_BASE_URL (set to the public svc host in dev/prod so external
-  // SaaS callers reach the ingress route directly) and falls back to
-  // window.location.origin when the env is unset (same-domain reverse-
-  // proxy deployments).
-  const placeholders = useMemo(
-    () => ({
-      backendUrl:
-        (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
-        (typeof window !== 'undefined' ? window.location.origin : ''),
-      flowId: flowId ?? '',
-      triggerId: nodeId,
-    }),
-    [flowId, nodeId],
-  );
+  // trigger's endpoint URL + curl example). `triggerId` is resolved from
+  // the Trigger row matching `nodeId` (= vertexId) — see useNodePlaceholders.
+  const placeholders = useNodePlaceholders(orgId, flowId, nodeId);
   const { t } = useTranslation('canvas');
   const [tab, setTab] = useState<Tab>(initialTab ?? 'config');
   const { vertexStatus } = useRunEventsContext();
