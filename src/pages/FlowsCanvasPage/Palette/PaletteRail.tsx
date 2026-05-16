@@ -1,4 +1,6 @@
 import { createElement } from 'react';
+import { KeyRound } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { RAIL_CATEGORIES, type CategoryMeta } from './categories';
 
@@ -7,6 +9,9 @@ interface Props {
   activeCategoryKey: ComponentCategoryENUM | null;
   emptyCategoryKeys: ReadonlySet<ComponentCategoryENUM>;
   onCategoryClick: (key: ComponentCategoryENUM) => void;
+  authSectionsPresent?: boolean;
+  authPanelOpen?: boolean;
+  onToggleAuth?: () => void;
 }
 
 export function PaletteRail({
@@ -14,7 +19,11 @@ export function PaletteRail({
   activeCategoryKey,
   emptyCategoryKeys,
   onCategoryClick,
+  authSectionsPresent = false,
+  authPanelOpen = false,
+  onToggleAuth,
 }: Props) {
+  const { t } = useTranslation('canvas');
   return (
     <div className="w-11 bg-[#3F5765] text-white flex flex-col items-center py-3 gap-1.5">
       {categories.map((cat) => {
@@ -42,6 +51,27 @@ export function PaletteRail({
           </button>
         );
       })}
+
+      {authSectionsPresent && onToggleAuth && (
+        <>
+          <div className="my-1.5 h-px w-7 bg-white/20" aria-hidden="true" />
+          <button
+            type="button"
+            aria-label={t('palette.authToggle')}
+            title={t('palette.authToggle')}
+            aria-pressed={authPanelOpen}
+            onClick={onToggleAuth}
+            className={[
+              'w-9 h-9 rounded flex items-center justify-center transition-colors hover:bg-white/10 cursor-pointer',
+              authPanelOpen
+                ? 'ring-2 ring-white/40 text-white'
+                : 'text-white/60 hover:text-white',
+            ].join(' ')}
+          >
+            <KeyRound size={18} />
+          </button>
+        </>
+      )}
     </div>
   );
 }

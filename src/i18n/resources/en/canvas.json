@@ -1,5 +1,6 @@
 {
   "palette.title": "Components",
+  "palette.authToggle": "Toggle auth panel",
   "palette.search.placeholder": "Search components…",
   "palette.empty": "No components match.",
   "palette.section.triggers": "Triggers",
