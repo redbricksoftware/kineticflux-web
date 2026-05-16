@@ -1,6 +1,6 @@
 {
   "palette.title": "Componentes",
-  "palette.authToggle": "Toggle auth panel",
+  "palette.authToggle": "Alternar panel de autenticación",
   "palette.search.placeholder": "Buscar componentes…",
   "palette.empty": "Ningún componente coincide.",
   "palette.section.triggers": "Activadores",
@@ -108,9 +108,9 @@
   "modal.save": "Guardar",
   "modal.close": "Cerrar",
 
-  "node.missingInputsBadgeAria": "{{count}} missing required inputs",
-  "node.missingInputsMore": "+{{count}} more",
-  "node.missingInputsTooltip": "Missing required inputs:",
+  "node.missingInputsBadgeAria": "{{count}} entradas obligatorias faltantes",
+  "node.missingInputsMore": "+{{count}} más",
+  "node.missingInputsTooltip": "Entradas obligatorias faltantes:",
   "node.unknown": "Componente desconocido",
   "node.categoryVersion": "{{category}} · v{{version}}",
   "dataMapper.transform.addGlyph": "＋",
@@ -231,7 +231,7 @@
   "publish.confirmSubmit": "Publicar",
   "publish.success": "Flujo publicado",
   "publish.failed": "La publicación falló. Por favor intenta de nuevo.",
-  "publish.failedToast": "{{count}} nodes have validation errors. Check the highlighted nodes.",
+  "publish.failedToast": "{{count}} nodos tienen errores de validación. Revisa los nodos resaltados.",
   "publish.ariaLabel": "Confirmar publicación",
 
   "lock.lock": "Bloquear este flujo para edición.",

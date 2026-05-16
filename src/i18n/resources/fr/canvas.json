@@ -1,6 +1,6 @@
 {
   "palette.title": "Composants",
-  "palette.authToggle": "Toggle auth panel",
+  "palette.authToggle": "Basculer le panneau d'authentification",
   "palette.search.placeholder": "Rechercher des composants…",
   "palette.empty": "Aucun composant ne correspond.",
   "palette.section.triggers": "Déclencheurs",
@@ -108,9 +108,9 @@
   "modal.save": "Enregistrer",
   "modal.close": "Fermer",
 
-  "node.missingInputsBadgeAria": "{{count}} missing required inputs",
-  "node.missingInputsMore": "+{{count}} more",
-  "node.missingInputsTooltip": "Missing required inputs:",
+  "node.missingInputsBadgeAria": "{{count}} entrées obligatoires manquantes",
+  "node.missingInputsMore": "+{{count}} de plus",
+  "node.missingInputsTooltip": "Entrées obligatoires manquantes :",
   "node.unknown": "Composant inconnu",
   "node.categoryVersion": "{{category}} · v{{version}}",
   "dataMapper.transform.addGlyph": "＋",
@@ -231,7 +231,7 @@
   "publish.confirmSubmit": "Publier",
   "publish.success": "Flux publié",
   "publish.failed": "La publication a échoué. Veuillez réessayer.",
-  "publish.failedToast": "{{count}} nodes have validation errors. Check the highlighted nodes.",
+  "publish.failedToast": "{{count}} nœuds ont des erreurs de validation. Vérifiez les nœuds en surbrillance.",
   "publish.ariaLabel": "Confirmer la publication",
 
   "lock.lock": "Verrouiller ce flux pour modification.",
