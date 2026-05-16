@@ -888,6 +888,11 @@
     JSON Transform
   </a>
   
+  <a href="#component-llm-extract" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    LLM Extract
+  </a>
+  
   <a href="#component-llm-router" class="nav-link nav-sub">
     <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
     LLM Router
@@ -14593,6 +14598,158 @@ curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
   
 </section>
 
+<section id="component-llm-extract" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>LLM Extract</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> LLM
+  </div>
+
+  <div class="component-description">
+    <p>Extract structured JSON from arbitrary input. Schema-enforced at the model level.</p>
+  </div>
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>LLM Extract</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>JSON Schema Output</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Strict Validation</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-Retry on Parse Failure</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Provider-Native Tool Calling</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>llm</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: llm</td>
+        </tr>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: data</td>
+        </tr>
+        
+        <tr>
+          <td><code>instructions</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: instructions</td>
+        </tr>
+        
+        <tr>
+          <td><code>schema</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: schema</td>
+        </tr>
+        
+        <tr>
+          <td><code>systemPrompt</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: systemPrompt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>result</code></td>
+          <td><code>object</code></td>
+          <td>Output: result</td>
+        </tr>
+        
+        <tr>
+          <td><code>usage</code></td>
+          <td><code>object</code></td>
+          <td>Output: usage</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+</section>
+
 <section id="component-llm-router" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>LLM Router</h3>
@@ -15529,22 +15686,9 @@ curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
 
   <div class="component-description">
     <p>Reshape JSON payloads — drag-line mapping with transforms.</p>
-    <p>
-      <strong>Auto-seeded Source pane:</strong> when you wire an upstream
-      component's output handle into the Data Mapper's <code>source</code>
-      input, the modal automatically pulls that upstream vertex's most
-      recent run output and uses it to populate the Source schema and
-      sample preview — no paste-sample needed. The cached snapshot
-      refreshes every time you open the modal and again whenever a fresh
-      run finishes <code>SUCCEEDED</code> while the modal is open. The
-      banner at the top of the Source pane shows which upstream the data
-      came from, when it was captured, and a Refresh icon to re-fetch on
-      demand. Paste-sample and OpenAPI import still work as overrides if
-      you want to author against synthetic data.
-    </p>
   </div>
 
-
+  
   <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
   <p>
     The table below compares KineticFlux's <code>Data Mapper</code> component against the
