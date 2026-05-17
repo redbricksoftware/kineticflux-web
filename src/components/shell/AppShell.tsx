@@ -5,6 +5,7 @@ import { Toaster } from './Toaster';
 import { VaultLockBanner } from './VaultLockBanner';
 import { ErrorDetailsModal } from './ErrorDetailsModal';
 import { ErrorConsoleDock } from './ErrorConsoleDock';
+import { ImpersonationBanner } from './ImpersonationBanner';
 import { useTheme } from '@/hooks/useTheme';
 
 export function AppShell() {
@@ -13,6 +14,7 @@ export function AppShell() {
   return (
     <div className="flex h-screen flex-col">
       <Topbar />
+      <ImpersonationBanner />
       <VaultLockBanner />
       <div className="flex min-h-0 flex-1">
         <Sidebar />
