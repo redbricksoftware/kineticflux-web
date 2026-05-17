@@ -14,6 +14,7 @@ import { S3CredentialsForm } from './S3CredentialsForm';
 import { SftpCredentialsForm } from './SftpCredentialsForm';
 import { SlackBotTokenCredentialsForm } from './SlackBotTokenCredentialsForm';
 import { AdpCredentialsForm } from './AdpCredentialsForm';
+import { ApiKeyCredentialsForm } from './ApiKeyCredentialsForm';
 import { GenericHttpCredentialsForm } from './GenericHttpCredentialsForm';
 
 // generic_http uses vendor-based detection because it has multiple authTypes.
@@ -30,7 +31,8 @@ function usesCredsJsonForm(connector: CatalogConnectorDTO | null): boolean {
     authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY ||
     authType === ConnectorAuthTypeENUM.SFTP ||
     authType === ConnectorAuthTypeENUM.BOT_TOKEN ||
-    authType === ConnectorAuthTypeENUM.MTLS_OAUTH2
+    authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 ||
+    authType === ConnectorAuthTypeENUM.API_KEY
   );
 }
 
@@ -387,6 +389,9 @@ function ConfigureBody({
       )}
       {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 && (
         <AdpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.API_KEY && (
+        <ApiKeyCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
 
       {!useCredsForm && (
