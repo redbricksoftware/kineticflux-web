@@ -34,6 +34,7 @@ import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
+import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
@@ -62,7 +63,12 @@ import {
   updateAuthProfileField,
   type FlowConnectorAuthProfile,
 } from './authentication/authProfiles';
+import {
+  deriveConnectorInstanceTargets,
+  groupConnectorInstanceTargetsByVendor,
+} from './authentication/connectorInstanceTargets';
 import { AuthenticationPanel } from './authentication/AuthenticationPanel';
+import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { hasUnconfiguredAuth } from './authentication/hasUnconfiguredAuth';
 
 // Module-scope: prevents xyflow remount on every render
@@ -179,7 +185,15 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
     // After Phase 1, graph lives in draftVersion (or publishedVersion fallback).
     const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
     if (!graph) return;
-    setNodes(graph.nodes as Node[]);
+    // Migrate older flows: when an edge was already wired to a Data Mapper's
+    // `source` input before the upstream-source feature shipped, the saved
+    // node still has `source.kind: 'sample'`. The on-connect auto-flip never
+    // ran (it only fires on user-initiated wires), so backfill here. Safe by
+    // the same `mappings.length === 0` guard the on-connect path uses.
+    // Stays in-memory only — does not mark the canvas dirty, so the migrated
+    // shape persists on the user's next explicit save.
+    const flippedNodes = applyUpstreamFlipOnLoad(graph.nodes as Node[], graph.edges as Edge[]);
+    setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
     setAuthProfiles(((graph as FlowGraphWithAuth).authProfiles ?? []) as FlowConnectorAuthProfile[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -280,6 +294,57 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const authTargets = useMemo(
     () => deriveAuthNodeTargets(nodes, manifestsById),
     [nodes, manifestsById],
+  );
+  const instanceTargets = useMemo(
+    () => deriveConnectorInstanceTargets(nodes, manifestsById),
+    [nodes, manifestsById],
+  );
+  const instanceSections = useMemo(
+    () => groupConnectorInstanceTargetsByVendor(instanceTargets),
+    [instanceTargets],
+  );
+  const { data: availableInstances, isLoading: instancesLoading } = useConnectorInstances(organizationId);
+
+  const onAssignAllInstance = useCallback(
+    (vendor: string, connectorInstanceId: string) => {
+      if (isReadOnly) return;
+      const targets = instanceTargets.filter((t) => t.vendor === vendor);
+      if (targets.length === 0) return;
+      const inputName = targets[0]!.inputName;
+      const targetNodeIds = new Set(targets.map((t) => t.nodeId));
+      setNodes((nds) =>
+        nds.map((n) =>
+          targetNodeIds.has(n.id)
+            ? {
+                ...n,
+                data: { ...(n.data as Record<string, unknown>), [inputName]: connectorInstanceId },
+              }
+            : n,
+        ),
+      );
+      setDirty(true);
+    },
+    [instanceTargets, isReadOnly, setNodes, setDirty],
+  );
+
+  const onAssignVertexInstance = useCallback(
+    (vendor: string, nodeId: string, connectorInstanceId: string) => {
+      if (isReadOnly) return;
+      const target = instanceTargets.find((t) => t.nodeId === nodeId && t.vendor === vendor);
+      if (!target) return;
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === nodeId
+            ? {
+                ...n,
+                data: { ...(n.data as Record<string, unknown>), [target.inputName]: connectorInstanceId },
+              }
+            : n,
+        ),
+      );
+      setDirty(true);
+    },
+    [instanceTargets, isReadOnly, setNodes, setDirty],
   );
   useEffect(() => {
     setAuthProfiles((prev) => {
@@ -523,11 +588,11 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
       <Palette
         selectedNodes={selectedNodes}
         manifestsById={manifestsById}
-        authSectionsPresent={authSections.length > 0}
+        authSectionsPresent={authSections.length > 0 || instanceSections.length > 0}
         authPanelOpen={authPanelOpen}
         onToggleAuth={toggleAuthPanel}
       />
-      {authSections.length > 0 && authPanelOpen && (
+      {(authSections.length > 0 || instanceSections.length > 0) && authPanelOpen && (
         <AuthenticationPanel
           organizationId={organizationId}
           readOnly={isReadOnly}
@@ -538,11 +603,16 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
             nodes,
             nodeCounts,
           }))}
+          instanceSections={instanceSections}
+          availableInstances={availableInstances ?? []}
+          instancesLoading={instancesLoading}
           onSplitProfile={onSplitProfile}
           onRenameProfile={onRenameProfile}
           onRemoveSplitProfile={onRemoveSplitProfile}
           onProfileFieldChange={onProfileFieldChange}
           onAssignNodeProfile={onAssignNodeProfile}
+          onAssignAllInstance={onAssignAllInstance}
+          onAssignVertexInstance={onAssignVertexInstance}
         />
       )}
       <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
