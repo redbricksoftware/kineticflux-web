@@ -84,6 +84,11 @@ export default defineConfig({
       // hits the Vite SPA fallback and returns index.html, which the client
       // tries to use as the connector list (TypeError "filter is not a fn").
       '/connectors': apiProxy('http://localhost:3000'),
+      // Platform admin API (event log, audit log, search, dashboard, etc.).
+      // The SSE tail endpoint (/platform/event-log/stream) also lives under
+      // this prefix; EventSource with withCredentials works through the Vite
+      // proxy in dev.
+      '/platform': apiProxy('http://localhost:3000'),
     },
   },
 });
