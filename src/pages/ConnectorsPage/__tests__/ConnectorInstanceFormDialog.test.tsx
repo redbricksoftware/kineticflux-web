@@ -122,16 +122,14 @@ describe('ConnectorInstanceFormDialog — stepper structure', () => {
   it('advances to Step 2 when a connector is picked and Next is clicked', () => {
     renderDialog();
     // Step 1 still uses the existing select-as-placeholder until wedge 2 (1.8).
-    const typeSelect = screen.getByLabelText(/^type$/i) as HTMLSelectElement;
-    fireEvent.change(typeSelect, { target: { value: 'conn-slack' } });
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
     expect(screen.getByText(/step 2 of 3/i)).toBeInTheDocument();
   });
 
   it('advances to Step 3 from Step 2 when Next is clicked', () => {
     renderDialog();
-    const typeSelect = screen.getByLabelText(/^type$/i) as HTMLSelectElement;
-    fireEvent.change(typeSelect, { target: { value: 'conn-slack' } });
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
     // Provide name so Step 2 → Step 3 is valid.
     const nameInput = screen.getByLabelText(/^name$/i);
@@ -142,8 +140,7 @@ describe('ConnectorInstanceFormDialog — stepper structure', () => {
 
   it('Back button on Step 2 returns to Step 1', () => {
     renderDialog();
-    const typeSelect = screen.getByLabelText(/^type$/i) as HTMLSelectElement;
-    fireEvent.change(typeSelect, { target: { value: 'conn-slack' } });
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
     fireEvent.click(screen.getByRole('button', { name: /back/i }));
     expect(screen.getByText(/step 1 of 3/i)).toBeInTheDocument();
@@ -151,8 +148,7 @@ describe('ConnectorInstanceFormDialog — stepper structure', () => {
 
   it('shows Create button (not Next) on Step 3', () => {
     renderDialog();
-    const typeSelect = screen.getByLabelText(/^type$/i) as HTMLSelectElement;
-    fireEvent.change(typeSelect, { target: { value: 'conn-slack' } });
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
     fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'Production Slack' } });
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
@@ -167,8 +163,9 @@ describe('ConnectorInstanceFormDialog — Edit mode', () => {
     // Edit mode has no stepper indicator (one-step form per spec §2.2 Edit).
     expect(screen.queryByText(/step 1 of 3/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/step 3 of 3/i)).not.toBeInTheDocument();
-    // Vendor is locked — display name shown as text, not as a select.
-    expect(screen.queryByLabelText(/^type$/i)).not.toBeInTheDocument();
+    // Vendor is locked — display name shown as text, not as a picker.
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^slack$/i })).not.toBeInTheDocument();
     expect(screen.getByText('Slack')).toBeInTheDocument();
   });
 

@@ -182,6 +182,8 @@
   "connectors.form.step2of3": "Paso 2 de 3 · Configurar",
   "connectors.form.step3of3": "Paso 3 de 3 · Revisar",
   "connectors.form.reviewPlaceholder": "Revisa el conector antes de crearlo. El resumen específico del proveedor y la prueba de conexión opcional llegarán en una iteración posterior.",
+  "connectors.form.searchPlaceholder": "Buscar conectores…",
+  "connectors.form.searchNoResults": "Ningún conector coincide con tu búsqueda.",
   "connectors.form.errorNameRequired": "El nombre es obligatorio.",
   "connectors.form.errorTypeRequired": "El tipo de conector es obligatorio.",
   "connectors.form.errorSaveFailed": "Error al guardar el conector. Verifica que el nombre sea único e intenta de nuevo.",

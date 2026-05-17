@@ -182,6 +182,8 @@
   "connectors.form.step2of3": "Étape 2 sur 3 · Configurer",
   "connectors.form.step3of3": "Étape 3 sur 3 · Vérifier",
   "connectors.form.reviewPlaceholder": "Vérifiez le connecteur avant de le créer. Le résumé par fournisseur et le test de connexion optionnel arriveront ultérieurement.",
+  "connectors.form.searchPlaceholder": "Rechercher des connecteurs…",
+  "connectors.form.searchNoResults": "Aucun connecteur ne correspond à votre recherche.",
   "connectors.form.errorNameRequired": "Le nom est requis.",
   "connectors.form.errorTypeRequired": "Le type de connecteur est requis.",
   "connectors.form.errorSaveFailed": "Échec de l'enregistrement du connecteur. Vérifiez que le nom est unique et réessayez.",

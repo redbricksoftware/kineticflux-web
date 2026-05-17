@@ -2,38 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO } from '@/api/connectors';
 import type { CatalogConnectorDTO } from '@/api/connectors';
-import { ConnectorCategoryENUM, ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSecretRefs } from '@/api/secret-refs/useSecretRefs';
-
-const CATEGORY_KEYS: Record<ConnectorCategoryENUM, string> = {
-  [ConnectorCategoryENUM.HR_PAYROLL]: 'connectors.category.hrPayroll',
-  [ConnectorCategoryENUM.COMMUNICATIONS]: 'connectors.category.communications',
-  [ConnectorCategoryENUM.FINANCE]: 'connectors.category.finance',
-  [ConnectorCategoryENUM.LLM]: 'connectors.category.llm',
-  [ConnectorCategoryENUM.DATA]: 'connectors.category.data',
-  [ConnectorCategoryENUM.STORAGE]: 'connectors.category.storage',
-  [ConnectorCategoryENUM.DEVTOOLS]: 'connectors.category.devtools',
-  [ConnectorCategoryENUM.OTHER]: 'connectors.category.other',
-};
-
-function groupByCategory(
-  connectors: CatalogConnectorDTO[],
-): Array<{ category: ConnectorCategoryENUM; items: CatalogConnectorDTO[] }> {
-  const visible = connectors.filter(
-    (c) => c.vendor !== 'system' && c.status !== ConnectorStatusENUM.DEPRECATED,
-  );
-  const map = new Map<ConnectorCategoryENUM, CatalogConnectorDTO[]>();
-  for (const c of visible) {
-    const bucket = map.get(c.category) ?? [];
-    bucket.push(c);
-    map.set(c.category, bucket);
-  }
-  return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
-}
+import { ConnectorPickerStep } from './ConnectorPickerStep';
 
 type CreateStep = 'pick' | 'configure' | 'review';
 
@@ -86,7 +60,6 @@ export function ConnectorInstanceFormDialog({
     setError('');
   }
 
-  const grouped = groupByCategory(catalog);
   const selectedConnector = catalog.find((c) => c.connectorId === connectorId) ?? null;
 
   function handleClose() {
@@ -171,27 +144,11 @@ export function ConnectorInstanceFormDialog({
           )}
 
           {!isEdit && step === 'pick' && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="connector-type">{t('settings:connectors.form.typeLabel')}</Label>
-              <select
-                id="connector-type"
-                value={connectorId}
-                onChange={(e) => setConnectorId(e.target.value)}
-                className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                required
-              >
-                <option value="">{t('settings:connectors.form.selectPrompt')}</option>
-                {grouped.map(({ category, items }) => (
-                  <optgroup key={category} label={t(`settings:${CATEGORY_KEYS[category]}`)}>
-                    {items.map((c) => (
-                      <option key={c.connectorId} value={c.connectorId}>
-                        {c.displayName}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
+            <ConnectorPickerStep
+              catalog={catalog}
+              value={connectorId}
+              onChange={setConnectorId}
+            />
           )}
 
           {!isEdit && step === 'configure' && (
