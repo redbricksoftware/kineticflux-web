@@ -14,6 +14,8 @@ export interface PlatformFailedRunRow {
   status: 'FAILED';
   startedAt: string;
   finishedAt: string | null;
+  // TODO: migrate PlatformFailedRunRowDTO into shared-dto so the error shape is co-located with the backend DTO
+  error: { type: string | null; message: string | null } | null;
 }
 
 export interface FailedRunsFilters {

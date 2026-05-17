@@ -29,6 +29,7 @@ interface FailedRunRowProps {
 }
 
 function FailedRunRow({ row, onClick }: FailedRunRowProps) {
+  const { t } = useTranslation('platform');
   return (
     <tr
       className="cursor-pointer border-b last:border-0 hover:bg-muted/30"
@@ -52,6 +53,14 @@ function FailedRunRow({ row, onClick }: FailedRunRowProps) {
         )}
       </td>
       <td className="px-4 py-2">{row.flowName}</td>
+      <td
+        className="max-w-[420px] truncate px-4 py-2 text-red-700"
+        title={row.error?.message ?? ''}
+      >
+        {row.error?.message ?? (
+          <span className="text-gray-400">{t('failedRunsV2.noErrorMessage')}</span>
+        )}
+      </td>
       <td className="px-4 py-2 tabular-nums text-right">
         {formatDuration(row.startedAt, row.finishedAt)}
       </td>
@@ -97,6 +106,7 @@ export function FailedRunsPage() {
                 <th className="px-4 py-2 font-medium">{t('failedRuns.row.ranAt')}</th>
                 <th className="px-4 py-2 font-medium">{t('flows.filter.org')}</th>
                 <th className="px-4 py-2 font-medium">{t('nav.flows')}</th>
+                <th className="px-4 py-2 font-medium">{t('failedRunsV2.errorColumn')}</th>
                 <th className="px-4 py-2 text-right font-medium">{t('failedRuns.row.duration')}</th>
               </tr>
             </thead>
