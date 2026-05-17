@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO } from '@/api/connectors';
 import type { CatalogConnectorDTO } from '@/api/connectors';
+import { ConnectorAuthTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,12 @@ import { Label } from '@/components/ui/label';
 import { useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
 import { ConnectorReviewStep } from './ConnectorReviewStep';
+import { S3CredentialsForm } from './S3CredentialsForm';
+import { SftpCredentialsForm } from './SftpCredentialsForm';
+
+function usesCredsJsonForm(authType: ConnectorAuthTypeENUM | undefined): boolean {
+  return authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY || authType === ConnectorAuthTypeENUM.SFTP;
+}
 
 type CreateStep = 'pick' | 'configure' | 'review';
 
@@ -41,6 +48,7 @@ export function ConnectorInstanceFormDialog({
   const [name, setName] = useState('');
   const [secretRefId, setSecretRefId] = useState('');
   const [enabled, setEnabled] = useState(true);
+  const [credsJson, setCredsJson] = useState<Record<string, unknown>>({});
   const [error, setError] = useState('');
 
   const { data: secretRefs } = useSecretRefs(orgId);
@@ -57,8 +65,17 @@ export function ConnectorInstanceFormDialog({
     setName(editing?.name ?? '');
     setSecretRefId(editing?.secretRefId ?? '');
     setEnabled(editing?.enabled ?? true);
+    setCredsJson({});
     setStep(editing ? 'configure' : 'pick');
     setError('');
+  }
+
+  // Reset credsJson when the picker swaps to a different connector type so we
+  // never carry S3 fields into a Slack payload (or vice-versa).
+  const [credsForConnectorId, setCredsForConnectorId] = useState(connectorId);
+  if (credsForConnectorId !== connectorId) {
+    setCredsForConnectorId(connectorId);
+    setCredsJson({});
   }
 
   const selectedConnector = catalog.find((c) => c.connectorId === connectorId) ?? null;
@@ -79,11 +96,16 @@ export function ConnectorInstanceFormDialog({
     }
     setError('');
 
+    const usesCredsForm = usesCredsJsonForm(selectedConnector?.authType);
+    const credsPayload = usesCredsForm && Object.keys(credsJson).length > 0 ? credsJson : undefined;
+
     try {
       if (isEdit && editing) {
         const dto: UpdateConnectorInstanceDTO = {
           name: name.trim(),
-          secretRefId: secretRefId || undefined,
+          // credsForm vendors rotate via credsJson; legacy vendors keep using
+          // the linked SecretRef.
+          ...(usesCredsForm ? { credsJson: credsPayload } : { secretRefId: secretRefId || undefined }),
           enabled,
         };
         await onUpdate(editing.connectorInstanceId, dto);
@@ -91,7 +113,9 @@ export function ConnectorInstanceFormDialog({
         const dto: CreateConnectorInstanceDTO = {
           connectorId,
           name: name.trim(),
-          secretRefId: secretRefId || undefined,
+          ...(usesCredsForm
+            ? { credsJson: credsPayload }
+            : { secretRefId: secretRefId || undefined }),
         };
         await onCreate(dto);
       }
@@ -131,15 +155,19 @@ export function ConnectorInstanceFormDialog({
                   {selectedConnector?.displayName ?? editing?.connectorDisplayName ?? '—'}
                 </p>
               </div>
-              <ConfigureFields
+              <ConfigureBody
+                connector={selectedConnector}
                 name={name}
                 onNameChange={setName}
+                credsJson={credsJson}
+                onCredsJsonChange={setCredsJson}
                 secretRefId={secretRefId}
                 onSecretRefIdChange={setSecretRefId}
                 secretRefs={secretRefs}
                 showEnabled
                 enabled={enabled}
                 onEnabledChange={setEnabled}
+                isEdit
               />
             </div>
           )}
@@ -153,15 +181,19 @@ export function ConnectorInstanceFormDialog({
           )}
 
           {!isEdit && step === 'configure' && (
-            <ConfigureFields
+            <ConfigureBody
+              connector={selectedConnector}
               name={name}
               onNameChange={setName}
+              credsJson={credsJson}
+              onCredsJsonChange={setCredsJson}
               secretRefId={secretRefId}
               onSecretRefIdChange={setSecretRefId}
               secretRefs={secretRefs}
               showEnabled={false}
-              enabled={true}
+              enabled
               onEnabledChange={() => undefined}
+              isEdit={false}
             />
           )}
 
@@ -170,6 +202,7 @@ export function ConnectorInstanceFormDialog({
               orgId={orgId}
               connector={selectedConnector}
               name={name}
+              credsJson={usesCredsJsonForm(selectedConnector.authType) ? credsJson : undefined}
             />
           )}
 
@@ -231,28 +264,38 @@ export function ConnectorInstanceFormDialog({
   );
 }
 
-interface ConfigureFieldsProps {
+interface ConfigureBodyProps {
+  connector: CatalogConnectorDTO | null;
   name: string;
   onNameChange: (v: string) => void;
+  credsJson: Record<string, unknown>;
+  onCredsJsonChange: (v: Record<string, unknown>) => void;
   secretRefId: string;
   onSecretRefIdChange: (v: string) => void;
   secretRefs: ReadonlyArray<{ secretRefId: string; name: string }> | undefined;
   showEnabled: boolean;
   enabled: boolean;
   onEnabledChange: (v: boolean) => void;
+  isEdit: boolean;
 }
 
-function ConfigureFields({
+function ConfigureBody({
+  connector,
   name,
   onNameChange,
+  credsJson,
+  onCredsJsonChange,
   secretRefId,
   onSecretRefIdChange,
   secretRefs,
   showEnabled,
   enabled,
   onEnabledChange,
-}: ConfigureFieldsProps) {
+  isEdit,
+}: ConfigureBodyProps) {
   const { t } = useTranslation(['settings', 'common']);
+  const useCredsForm = usesCredsJsonForm(connector?.authType);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
@@ -266,23 +309,38 @@ function ConfigureFields({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="connector-secret">{t('settings:connectors.form.secretLabel')}</Label>
-        <select
-          id="connector-secret"
-          value={secretRefId}
-          onChange={(e) => onSecretRefIdChange(e.target.value)}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">{t('settings:connectors.form.secretNone')}</option>
-          {secretRefs?.map((s) => (
-            <option key={s.secretRefId} value={s.secretRefId}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <p className="text-xs text-muted-fg">{t('settings:connectors.form.secretHint')}</p>
-      </div>
+      {useCredsForm && isEdit && (
+        <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-fg">
+          {t('settings:connectors.form.editCredentialsHint')}
+        </p>
+      )}
+
+      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY && (
+        <S3CredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.SFTP && (
+        <SftpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+
+      {!useCredsForm && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="connector-secret">{t('settings:connectors.form.secretLabel')}</Label>
+          <select
+            id="connector-secret"
+            value={secretRefId}
+            onChange={(e) => onSecretRefIdChange(e.target.value)}
+            className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t('settings:connectors.form.secretNone')}</option>
+            {secretRefs?.map((s) => (
+              <option key={s.secretRefId} value={s.secretRefId}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-fg">{t('settings:connectors.form.secretHint')}</p>
+        </div>
+      )}
 
       {showEnabled && (
         <div className="flex items-center gap-3">
