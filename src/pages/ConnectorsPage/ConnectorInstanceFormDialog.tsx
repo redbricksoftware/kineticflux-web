@@ -13,12 +13,14 @@ import { ConnectorReviewStep } from './ConnectorReviewStep';
 import { S3CredentialsForm } from './S3CredentialsForm';
 import { SftpCredentialsForm } from './SftpCredentialsForm';
 import { SlackBotTokenCredentialsForm } from './SlackBotTokenCredentialsForm';
+import { AdpCredentialsForm } from './AdpCredentialsForm';
 
 function usesCredsJsonForm(authType: ConnectorAuthTypeENUM | undefined): boolean {
   return (
     authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY ||
     authType === ConnectorAuthTypeENUM.SFTP ||
-    authType === ConnectorAuthTypeENUM.BOT_TOKEN
+    authType === ConnectorAuthTypeENUM.BOT_TOKEN ||
+    authType === ConnectorAuthTypeENUM.MTLS_OAUTH2
   );
 }
 
@@ -328,6 +330,9 @@ function ConfigureBody({
       )}
       {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.BOT_TOKEN && (
         <SlackBotTokenCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 && (
+        <AdpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
 
       {!useCredsForm && (
