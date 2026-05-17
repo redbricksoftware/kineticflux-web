@@ -290,23 +290,6 @@ const flowWithAuthNode = {
       ],
       edges: [],
       viewport: { x: 0, y: 0, zoom: 1 },
-      authProfiles: [
-        {
-          profileId: 'p1',
-          connectorVendor: 'slack',
-          name: 'Slack Auth',
-          fields: { botToken: 'sec-1' },
-          vertexIds: ['n-auth'],
-        },
-        {
-          profileId: 'p2',
-          connectorVendor: 'slack',
-          name: 'Slack Auth 2',
-          // Intentionally empty so the auth panel's smart-default opens it (Task 7 gating).
-          fields: { botToken: '' },
-          vertexIds: [],
-        },
-      ],
     },
   },
 };
@@ -574,24 +557,7 @@ describe('FlowsCanvasPage', () => {
       expect(lastPaletteProps?.selectedNodes ?? []).toHaveLength(0);
     });
 
-    it('loads auth profiles and saves authProfiles metadata', async () => {
-      setPermissions(['FLOW_EDIT']);
-      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithAuthNode);
-      render(wrap(<FlowsCanvasPage />));
-
-      expect(await screen.findByRole('heading', { name: 'Authentication' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /split/i }));
-
-      const save = await screen.findByTestId('save-button');
-      fireEvent.click(save);
-
-      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
-      const arg = updateFlowMutateAsync.mock.calls[0]?.[0] as { data: { authProfiles?: unknown[] } };
-      expect(Array.isArray(arg.data.authProfiles)).toBe(true);
-      expect((arg.data.authProfiles ?? []).length).toBeGreaterThan(0);
-    });
-
-    it('does not render node-level auth selector in read-only mode', async () => {
+    it('does not render save button in read-only mode', async () => {
       setPermissions(['FLOW_EDIT']);
       const lockedFlowWithAuthNode = {
         ...flowWithAuthNode,
@@ -602,8 +568,7 @@ describe('FlowsCanvasPage', () => {
 
       render(wrap(<FlowsCanvasPage />));
 
-      await screen.findByRole('heading', { name: 'Authentication' });
-      expect(screen.queryByLabelText('Authentication')).not.toBeInTheDocument();
+      await waitFor(() => expect(getFlow).toHaveBeenCalled());
       expect(screen.queryByTestId('save-button')).toBeNull();
     });
   });

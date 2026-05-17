@@ -9,10 +9,9 @@ interface ConnectorInstanceInputProps {
   value: string;
 }
 
-// Node-card badge for CONNECTOR_INSTANCE inputs. The slide-out
-// AuthenticationPanel is the single source of truth for assignment;
-// this badge surfaces the current binding inline on the node so users
-// know which connection a vertex resolves to.
+// Node-card badge for CONNECTOR_INSTANCE inputs. Surfaces the current
+// binding inline on the node so users know which connection a vertex
+// resolves to.
 export function ConnectorInstanceInput({ orgId, vendor, value }: ConnectorInstanceInputProps) {
   const { t } = useTranslation('canvas');
   const { data: instances } = useConnectorInstances(orgId);

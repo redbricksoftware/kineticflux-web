@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
-import { getConnectorLabel } from './authProfiles';
 
 export interface ConnectorInstanceVertex {
   nodeId: string;
@@ -17,6 +16,14 @@ interface ConnectorInstanceSelectionSectionProps {
   readOnly: boolean;
   onAssignAll: (vendor: string, connectorInstanceId: string) => void;
   onAssignVertex: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
+}
+
+function getConnectorLabel(vendor: string): string {
+  return vendor
+    .split(/[_\-\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
 export function ConnectorInstanceSelectionSection({
