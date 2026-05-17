@@ -16,6 +16,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
+import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
 import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { AssistantPanel } from '@/modals/AssistantPanel';
@@ -77,7 +78,12 @@ function resolveFlowGraph(flow: { draftVersion?: unknown; publishedVersion?: unk
   return null;
 }
 
-function FlowsCanvasInner({ flowId }: { flowId: string }) {
+/**
+ * Pass mode="readOnly" to render the canvas without save/run/palette/edit
+ * affordances. Used by /platform/flows/:orgId/:flowId for platform-admin
+ * support viewing.
+ */
+function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'edit' | 'readOnly' }) {
   const { t } = useTranslation('canvas');
   const navigate = useNavigate();
   const organizationId = useAuthStore(
@@ -143,8 +149,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   const lockedAt = (flow as { lockedAt?: Date | null } | undefined)?.lockedAt ?? null;
   const isLockedByOther = isLocked && lockedByUserId !== currentUserId;
 
-  // Canvas is read-only if locked by another user or if the editor has no edit permission
-  const isReadOnly = isLockedByOther || !canEdit;
+  // Canvas is read-only if locked by another user, if the editor has no edit permission,
+  // or if an explicit 'readOnly' mode was passed (e.g., platform-admin support view).
+  const isReadOnly = mode === 'readOnly' || isLockedByOther || !canEdit;
 
   useUnsavedChangesGuard(dirty && canEdit && !isLockedByOther);
 
@@ -420,14 +427,17 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
   }
 
   return (
+    <CanvasModeProvider value={isReadOnly ? 'readOnly' : 'edit'}>
     <div className="h-full w-full flex">
-      <Palette
-        selectedNodes={selectedNodes}
-        manifestsById={manifestsById}
-        authSectionsPresent={instanceSections.length > 0}
-        authPanelOpen={authPanelOpen}
-        onToggleAuth={toggleAuthPanel}
-      />
+      {!isReadOnly && (
+        <Palette
+          selectedNodes={selectedNodes}
+          manifestsById={manifestsById}
+          authSectionsPresent={instanceSections.length > 0}
+          authPanelOpen={authPanelOpen}
+          onToggleAuth={toggleAuthPanel}
+        />
+      )}
       {instanceSections.length > 0 && authPanelOpen && (
         <aside className="w-80 shrink-0 border-r border-border bg-card-bg flex flex-col overflow-hidden">
           <div className="overflow-y-auto p-3 space-y-3">
@@ -491,6 +501,9 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}
                   isValidConnection={!isReadOnly ? isValidConnection : undefined}
+                  nodesDraggable={!isReadOnly}
+                  nodesConnectable={!isReadOnly}
+                  edgesUpdatable={!isReadOnly}
                   onInit={setRfInstance}
                   fitView
                 >
@@ -539,8 +552,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               />
             )}
 
-            {/* Test Run button — secondary styling */}
-            {flow && (
+            {/* Test Run button — hidden in read-only mode */}
+            {!isReadOnly && flow && (
               <TestRunButton
                 flow={{ flowId, isActive: (flow as { isActive?: boolean }).isActive ?? true }}
                 orgId={organizationId}
@@ -552,8 +565,8 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
               />
             )}
 
-            {/* Run (prod) button */}
-            {canEdit && flow && (
+            {/* Run (prod) button — hidden in read-only mode */}
+            {!isReadOnly && canEdit && flow && (
               <RunButton
                 flow={{ flowId, isActive: (flow as { isActive?: boolean }).isActive ?? true }}
                 orgId={organizationId}
@@ -695,6 +708,7 @@ function FlowsCanvasInner({ flowId }: { flowId: string }) {
         onApplyPatch={applyConfigPatchToVertex}
       />
     </div>
+    </CanvasModeProvider>
   );
 }
 
@@ -838,14 +852,25 @@ function NodeEditorPanelContextWrapper(props: {
   );
 }
 
-export function FlowsCanvasPage() {
+interface FlowsCanvasPageProps {
+  /** Override the flow id (useful when embedding without a router param). */
+  flowIdOverride?: string;
+  /**
+   * 'readOnly' hides save/run/palette/edit affordances and disables drag/connect.
+   * Defaults to 'edit'. Used by platform-admin FlowReadOnlyPage.
+   */
+  mode?: 'edit' | 'readOnly';
+}
+
+export function FlowsCanvasPage({ flowIdOverride, mode }: FlowsCanvasPageProps = {}) {
   const { t } = useTranslation('canvas');
   const { id } = useParams<{ id: string }>();
-  if (!id) return <div role="alert">{t('canvas.missingFlowId')}</div>;
+  const flowId = flowIdOverride ?? id;
+  if (!flowId) return <div role="alert">{t('canvas.missingFlowId')}</div>;
   return (
     <WebhookSecretCacheProvider>
       <ReactFlowProvider>
-        <FlowsCanvasInner flowId={id} />
+        <FlowsCanvasInner flowId={flowId} mode={mode} />
       </ReactFlowProvider>
     </WebhookSecretCacheProvider>
   );
