@@ -27,7 +27,14 @@
     "title": "All flows",
     "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
     "row": { "lastRun": "Last run", "active": "Active", "inactive": "Inactive" },
-    "empty": "No flows match your filters."
+    "empty": "No flows match your filters.",
+    "readOnly": {
+      "banner": "Consultation de {{flow}} de {{org}}{{ext}} — lecture seule",
+      "backToInventory": "Retour aux flux",
+      "graphDataLabel": "Données du graphe",
+      "graphDataNote": "Vue canvas enrichie disponible en v2. JSON brut affiché ci-dessous.",
+      "noData": "Ce flux n'a pas encore de données de graphe enregistrées."
+    }
   },
   "drift": {
     "title": "Component drift",

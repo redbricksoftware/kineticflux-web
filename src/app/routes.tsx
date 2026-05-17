@@ -46,6 +46,7 @@ import { FlowsInventoryPage } from '@/pages/platform/FlowsInventoryPage/FlowsInv
 import { DriftHeatmapPage } from '@/pages/platform/DriftHeatmapPage/DriftHeatmapPage';
 import { FailedRunsPage } from '@/pages/platform/FailedRunsPage/FailedRunsPage';
 import { AuditLogPage } from '@/pages/platform/AuditLogPage/AuditLogPage';
+import { FlowReadOnlyPage } from '@/pages/platform/FlowReadOnlyPage/FlowReadOnlyPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -188,6 +189,16 @@ export const router = createBrowserRouter(
           <Route path="/platform/runs/failed" element={<FailedRunsPage />} />
           <Route path="/platform/audit" element={<AuditLogPage />} />
         </Route>
+        {/* Full-screen platform flow viewer — mounted OUTSIDE PlatformLayout so the
+            canvas (and future canvas embed) can use the full viewport. */}
+        <Route
+          path="/platform/flows/:orgId/:flowId"
+          element={
+            <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
+              <FlowReadOnlyPage />
+            </RequirePermission>
+          }
+        />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Route>,
