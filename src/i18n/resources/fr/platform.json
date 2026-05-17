@@ -10,6 +10,7 @@
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
     "eventLog": "Journal d'événements",
+    "impersonateHistory": "Historique d'usurpation",
     "comingLater": "Coming later"
   },
   "dashboard": {
@@ -103,5 +104,69 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view."
+  },
+  "impersonation": {
+    "banner": {
+      "label": "Usurpation de {{name}} ({{email}}) dans {{org}}",
+      "reason": "Raison : \"{{reason}}\"",
+      "remaining": "{{minutes}}m restantes",
+      "endNow": "Terminer maintenant",
+      "elevationActive": "Privilèges élevés actifs pour {{seconds}}s — {{name}}, raison : \"{{reason}}\"",
+      "endingSoon": "Session se terminant bientôt — interagissez pour prolonger."
+    },
+    "start": {
+      "title": "Démarrer l'usurpation",
+      "headline": "Vous êtes sur le point d'usurper {{name}} ({{email}}) dans {{org}}.",
+      "readOnlyNotice": "Cette session est en lecture seule. Les écritures nécessitent une élévation explicite par action.",
+      "reasonLabel": "Pourquoi fais-tu cela ?",
+      "reasonPlaceholder": "(requis, 10–500 caractères)",
+      "typeToConfirmLabel": "Tapez \"{{org}}\" pour confirmer :",
+      "footer": "Limite de temps : 1 heure, prolongée automatiquement à 4 heures en cas d'activité. Chaque page consultée sera journalisée.",
+      "cancel": "Annuler",
+      "submit": "Démarrer la session"
+    },
+    "elevation": {
+      "title": "Confirmer l'action avec élévation",
+      "context": "Vous usurpez {{name}} ({{org}}).",
+      "actionLabel": "Action :",
+      "explainer": "Cette écriture sera enregistrée comme effectuée PAR VOUS au nom de {{name}}.",
+      "reasonLabel": "Pourquoi effectuez-vous cette écriture ?",
+      "reasonPlaceholder": "(requis, 10–500 caractères)",
+      "cancel": "Annuler",
+      "submit": "Élever et effectuer"
+    },
+    "history": {
+      "title": "Historique d'usurpation",
+      "columns": {
+        "started": "Commencée",
+        "ended": "Terminée",
+        "admin": "Administrateur",
+        "targetUser": "Utilisateur cible",
+        "targetOrg": "Organisation cible",
+        "endReason": "Raison de la fin",
+        "writes": "Écritures",
+        "reason": "Raison"
+      },
+      "endReason": {
+        "user": "utilisateur",
+        "idle": "inactif",
+        "hard_cap": "limite maximale",
+        "revoked": "révoqué"
+      },
+      "empty": "Aucune session d'usurpation pour le moment.",
+      "loadMore": "Charger plus"
+    },
+    "detail": {
+      "title": "Détails de la session d'usurpation",
+      "elevationsTitle": "Élévations",
+      "openAuditLog": "Ouvrir dans le journal d'audit"
+    },
+    "errors": {
+      "readOnly": "Les écritures pendant l'usurpation nécessitent une élévation. Terminez l'usurpation pour agir en tant que vous-même.",
+      "reasonTooShort": "La raison doit contenir au moins 10 caractères.",
+      "reasonTooLong": "La raison ne peut pas dépasser 500 caractères.",
+      "targetIsPlatformAdmin": "Impossible d'usurper un autre administrateur de plateforme.",
+      "targetNotInOrg": "L'utilisateur cible n'est pas membre de cette organisation."
+    }
   }
 }

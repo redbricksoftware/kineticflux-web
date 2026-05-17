@@ -10,6 +10,7 @@
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
     "eventLog": "Registro de eventos",
+    "impersonateHistory": "Historial de suplantaciones",
     "comingLater": "Coming later"
   },
   "dashboard": {
@@ -103,5 +104,69 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view."
+  },
+  "impersonation": {
+    "banner": {
+      "label": "Suplantando a {{name}} ({{email}}) en {{org}}",
+      "reason": "Razón: \"{{reason}}\"",
+      "remaining": "{{minutes}}m restantes",
+      "endNow": "Finalizar ahora",
+      "elevationActive": "Elevación activa durante {{seconds}}s — {{name}}, razón: \"{{reason}}\"",
+      "endingSoon": "Sesión finalizando pronto — interactúa para extender."
+    },
+    "start": {
+      "title": "Iniciar suplantación",
+      "headline": "Estás a punto de suplantar a {{name}} ({{email}}) en {{org}}.",
+      "readOnlyNotice": "Esta sesión es de solo lectura. Las escrituras requieren elevación explícita por acción.",
+      "reasonLabel": "¿Por qué estás haciendo esto?",
+      "reasonPlaceholder": "(requerido, 10–500 caracteres)",
+      "typeToConfirmLabel": "Escribe \"{{org}}\" para confirmar:",
+      "footer": "Límite de tiempo: 1 hora, se extiende automáticamente a 4 horas con actividad. Cada página que veas será registrada en auditoría.",
+      "cancel": "Cancelar",
+      "submit": "Iniciar sesión"
+    },
+    "elevation": {
+      "title": "Confirmar acción elevada",
+      "context": "Estás suplantando a {{name}} ({{org}}).",
+      "actionLabel": "Acción:",
+      "explainer": "Esta escritura se registrará como si TÚ la realizaras en nombre de {{name}}.",
+      "reasonLabel": "¿Por qué realizas esta escritura?",
+      "reasonPlaceholder": "(requerido, 10–500 caracteres)",
+      "cancel": "Cancelar",
+      "submit": "Elevar y realizar"
+    },
+    "history": {
+      "title": "Historial de suplantaciones",
+      "columns": {
+        "started": "Iniciada",
+        "ended": "Finalizada",
+        "admin": "Administrador",
+        "targetUser": "Usuario objetivo",
+        "targetOrg": "Organización objetivo",
+        "endReason": "Razón de finalización",
+        "writes": "Escrituras",
+        "reason": "Razón"
+      },
+      "endReason": {
+        "user": "usuario",
+        "idle": "inactivo",
+        "hard_cap": "límite máximo",
+        "revoked": "revocado"
+      },
+      "empty": "Aún no hay sesiones de suplantación.",
+      "loadMore": "Cargar más"
+    },
+    "detail": {
+      "title": "Sesión de suplantación",
+      "elevationsTitle": "Elevaciones",
+      "openAuditLog": "Abrir en registro de auditoría"
+    },
+    "errors": {
+      "readOnly": "Las escrituras durante la suplantación requieren elevación. Finaliza la suplantación para actuar como ti mismo.",
+      "reasonTooShort": "La razón debe tener al menos 10 caracteres.",
+      "reasonTooLong": "La razón no puede exceder 500 caracteres.",
+      "targetIsPlatformAdmin": "No se puede suplantar a otro administrador de plataforma.",
+      "targetNotInOrg": "El usuario objetivo no es miembro de esa organización."
+    }
   }
 }

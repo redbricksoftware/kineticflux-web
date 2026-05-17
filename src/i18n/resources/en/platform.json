@@ -10,6 +10,7 @@
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
     "eventLog": "Event log",
+    "impersonateHistory": "Impersonation history",
     "comingLater": "Coming later"
   },
   "dashboard": {
@@ -103,5 +104,69 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view."
+  },
+  "impersonation": {
+    "banner": {
+      "label": "Impersonating {{name}} ({{email}}) in {{org}}",
+      "reason": "Reason: \"{{reason}}\"",
+      "remaining": "{{minutes}}m remaining",
+      "endNow": "End now",
+      "elevationActive": "Elevation active for next {{seconds}}s — {{name}}, reason: \"{{reason}}\"",
+      "endingSoon": "Session ending soon — interact to extend."
+    },
+    "start": {
+      "title": "Start impersonation",
+      "headline": "You're about to impersonate {{name}} ({{email}}) in {{org}}.",
+      "readOnlyNotice": "This session is read-only. Writes require explicit elevation per action.",
+      "reasonLabel": "Why are you doing this?",
+      "reasonPlaceholder": "(required, 10–500 characters)",
+      "typeToConfirmLabel": "Type \"{{org}}\" to confirm:",
+      "footer": "Time-box: 1 hour, auto-extend on activity to 4 hours. Every page you view will be audit-logged.",
+      "cancel": "Cancel",
+      "submit": "Start session"
+    },
+    "elevation": {
+      "title": "Confirm elevated action",
+      "context": "You're impersonating {{name}} ({{org}}).",
+      "actionLabel": "Action:",
+      "explainer": "This write will be recorded as YOU performing it on {{name}}'s behalf.",
+      "reasonLabel": "Why are you performing this write?",
+      "reasonPlaceholder": "(required, 10–500 characters)",
+      "cancel": "Cancel",
+      "submit": "Elevate and perform"
+    },
+    "history": {
+      "title": "Impersonation history",
+      "columns": {
+        "started": "Started",
+        "ended": "Ended",
+        "admin": "Admin",
+        "targetUser": "Target user",
+        "targetOrg": "Target org",
+        "endReason": "End reason",
+        "writes": "Writes",
+        "reason": "Reason"
+      },
+      "endReason": {
+        "user": "user",
+        "idle": "idle",
+        "hard_cap": "hard cap",
+        "revoked": "revoked"
+      },
+      "empty": "No impersonation sessions yet.",
+      "loadMore": "Load more"
+    },
+    "detail": {
+      "title": "Impersonation session",
+      "elevationsTitle": "Elevations",
+      "openAuditLog": "Open in audit log"
+    },
+    "errors": {
+      "readOnly": "Writes during impersonation require elevation. End impersonation to act as yourself.",
+      "reasonTooShort": "Reason must be at least 10 characters.",
+      "reasonTooLong": "Reason cannot exceed 500 characters.",
+      "targetIsPlatformAdmin": "Cannot impersonate another platform admin.",
+      "targetNotInOrg": "Target user is not a member of that organization."
+    }
   }
 }
