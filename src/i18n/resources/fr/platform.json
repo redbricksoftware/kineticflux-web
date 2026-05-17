@@ -41,7 +41,7 @@
   },
   "auditLog": {
     "title": "Audit log",
-    "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target" },
+    "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
     "empty": "No audit entries yet."
   },
   "common": {
