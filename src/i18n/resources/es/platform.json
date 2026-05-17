@@ -55,7 +55,27 @@
   "eventLog": {
     "navTitle": "Registro de eventos",
     "pageTitle": "Registro de eventos global",
-    "filters": { "eventName": "Nombre de evento", "organization": "Organización", "actor": "Actor", "since": "Desde", "until": "Hasta" },
+    "filters": {
+      "eventName": "Nombre de evento",
+      "organization": "Organización",
+      "actor": "Actor",
+      "since": "Desde",
+      "until": "Hasta",
+      "eventNamePlaceholder": "Nombre de evento (ej. run.*)",
+      "orgUuidPlaceholder": "UUID de organización",
+      "actorUuidPlaceholder": "UUID de actor"
+    },
+    "columns": {
+      "when": "Cuándo",
+      "event": "Evento",
+      "org": "Organización",
+      "actor": "Actor",
+      "status": "Estado"
+    },
+    "platformPlaceholder": "plataforma",
+    "systemPlaceholder": "sistema",
+    "loadMore": "Cargar más",
+    "loading": "Cargando…",
     "redactionStatus": { "redacted": "Redactado", "unredacted_safe": "Seguro", "dropped": "Descartado" },
     "emptyState": "Ningún evento coincide con estos filtros.",
     "tooBroad": "Consulta demasiado amplia. Añade un filtro o acota la ventana de tiempo.",
@@ -63,6 +83,9 @@
     "gapMarker": "{{count}} eventos descartados",
     "tailConnecting": "Conectando…",
     "tailReconnecting": "Reconectando…",
+    "tailStreaming": "En directo",
+    "tailError": "Error",
+    "tailFilterRedactionStatus": "redacted, unredacted_safe, dropped",
     "openTail": "Abrir vista en tiempo real"
   },
   "search": {

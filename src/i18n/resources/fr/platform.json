@@ -55,7 +55,27 @@
   "eventLog": {
     "navTitle": "Journal d'événements",
     "pageTitle": "Journal d'événements global",
-    "filters": { "eventName": "Nom d'événement", "organization": "Organisation", "actor": "Acteur", "since": "Depuis", "until": "Jusqu'à" },
+    "filters": {
+      "eventName": "Nom d'événement",
+      "organization": "Organisation",
+      "actor": "Acteur",
+      "since": "Depuis",
+      "until": "Jusqu'à",
+      "eventNamePlaceholder": "Nom d'événement (ex. run.*)",
+      "orgUuidPlaceholder": "UUID de l'organisation",
+      "actorUuidPlaceholder": "UUID de l'acteur"
+    },
+    "columns": {
+      "when": "Quand",
+      "event": "Événement",
+      "org": "Organisation",
+      "actor": "Acteur",
+      "status": "Statut"
+    },
+    "platformPlaceholder": "plateforme",
+    "systemPlaceholder": "système",
+    "loadMore": "Charger plus",
+    "loading": "Chargement…",
     "redactionStatus": { "redacted": "Censuré", "unredacted_safe": "Sûr", "dropped": "Supprimé" },
     "emptyState": "Aucun événement ne correspond à ces filtres.",
     "tooBroad": "Requête trop large. Ajoutez un filtre ou réduisez la fenêtre temporelle.",
@@ -63,6 +83,9 @@
     "gapMarker": "{{count}} événements perdus",
     "tailConnecting": "Connexion…",
     "tailReconnecting": "Reconnexion…",
+    "tailStreaming": "En direct",
+    "tailError": "Erreur",
+    "tailFilterRedactionStatus": "redacted, unredacted_safe, dropped",
     "openTail": "Ouvrir le flux en direct"
   },
   "search": {

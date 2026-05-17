@@ -55,7 +55,27 @@
   "eventLog": {
     "navTitle": "Event log",
     "pageTitle": "Cross-org event log",
-    "filters": { "eventName": "Event name", "organization": "Organization", "actor": "Actor", "since": "Since", "until": "Until" },
+    "filters": {
+      "eventName": "Event name",
+      "organization": "Organization",
+      "actor": "Actor",
+      "since": "Since",
+      "until": "Until",
+      "eventNamePlaceholder": "Event name (e.g. run.*)",
+      "orgUuidPlaceholder": "Org UUID",
+      "actorUuidPlaceholder": "Actor UUID"
+    },
+    "columns": {
+      "when": "When",
+      "event": "Event",
+      "org": "Org",
+      "actor": "Actor",
+      "status": "Status"
+    },
+    "platformPlaceholder": "platform",
+    "systemPlaceholder": "system",
+    "loadMore": "Load more",
+    "loading": "Loading…",
     "redactionStatus": { "redacted": "Redacted", "unredacted_safe": "Safe", "dropped": "Dropped" },
     "emptyState": "No events match these filters.",
     "tooBroad": "Query too broad. Add a filter or narrow the time window.",
@@ -63,6 +83,9 @@
     "gapMarker": "{{count}} events dropped",
     "tailConnecting": "Connecting…",
     "tailReconnecting": "Reconnecting…",
+    "tailStreaming": "Streaming",
+    "tailError": "Error",
+    "tailFilterRedactionStatus": "redacted, unredacted_safe, dropped",
     "openTail": "Open live tail"
   },
   "search": {
