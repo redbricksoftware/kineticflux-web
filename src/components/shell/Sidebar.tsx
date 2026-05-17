@@ -21,6 +21,12 @@ import {
   Plug,
   Coins,
   Lock,
+  Globe,
+  Gauge,
+  GitBranch,
+  Boxes,
+  AlertCircle,
+  FileClock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -65,7 +71,7 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
 }
 
 export function Sidebar() {
-  const { t } = useTranslation(['common', 'admin', 'settings', 'flows']);
+  const { t } = useTranslation(['common', 'admin', 'settings', 'flows', 'platform']);
   const has = useAuthStore((s) => s.hasPermission);
   const primaryOrgId = useAuthStore(
     (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
@@ -78,6 +84,7 @@ export function Sidebar() {
 
   const [flowsOpen, setFlowsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [platformOpen, setPlatformOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const canConfigureAssist = has(primaryOrgId, PermissionENUM.ASSIST_ORG_CONFIGURE);
@@ -187,6 +194,26 @@ export function Sidebar() {
               <NavItem to="/admin/templates" icon={LayoutTemplate} label={t('admin:nav.templates')} />
               <NavItem to="/admin/assist-config" icon={Sparkles} label={t('settings:nav.assist')} />
               <NavItem to="/admin/token-svc" icon={Coins} label={t('admin:nav.tokenSvc')} />
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setPlatformOpen((o) => !o)}
+            className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+          >
+            <Globe size={15} strokeWidth={1.75} />
+            <span className="flex-1 text-left">{t('platform:section.sidebar')}</span>
+            {platformOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+          </button>
+
+          {platformOpen && (
+            <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
+              <NavItem to="/platform" end icon={Gauge} label={t('platform:nav.dashboard')} />
+              <NavItem to="/platform/flows" icon={GitBranch} label={t('platform:nav.flows')} />
+              <NavItem to="/platform/drift" icon={Boxes} label={t('platform:nav.drift')} />
+              <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
+              <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
             </div>
           )}
         </>

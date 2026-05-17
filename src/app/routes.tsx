@@ -40,6 +40,12 @@ import { RunInspectPage } from '@/pages/RunInspectPage/RunInspectPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
+import { PlatformLayout } from '@/pages/platform/PlatformLayout/PlatformLayout';
+import { DashboardPage as PlatformDashboardPage } from '@/pages/platform/DashboardPage/DashboardPage';
+import { FlowsInventoryPage } from '@/pages/platform/FlowsInventoryPage/FlowsInventoryPage';
+import { DriftHeatmapPage } from '@/pages/platform/DriftHeatmapPage/DriftHeatmapPage';
+import { FailedRunsPage } from '@/pages/platform/FailedRunsPage/FailedRunsPage';
+import { AuditLogPage } from '@/pages/platform/AuditLogPage/AuditLogPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -168,6 +174,19 @@ export const router = createBrowserRouter(
           <Route path="/admin/quotes" element={<AdminQuotesListPage />} />
           <Route path="/admin/quotes/:id" element={<AdminQuoteDetailPage />} />
           <Route path="/admin/settings/pro-service-quotes" element={<ProServiceQuoteSettingsPage />} />
+        </Route>
+        <Route
+          element={
+            <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
+              <PlatformLayout />
+            </RequirePermission>
+          }
+        >
+          <Route path="/platform" element={<PlatformDashboardPage />} />
+          <Route path="/platform/flows" element={<FlowsInventoryPage />} />
+          <Route path="/platform/drift" element={<DriftHeatmapPage />} />
+          <Route path="/platform/runs/failed" element={<FailedRunsPage />} />
+          <Route path="/platform/audit" element={<AuditLogPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
