@@ -17,6 +17,7 @@ import { AdpCredentialsForm } from './AdpCredentialsForm';
 import { ApiKeyCredentialsForm } from './ApiKeyCredentialsForm';
 import { AzureBlobCredentialsForm } from './AzureBlobCredentialsForm';
 import { SalesforceUserpassCredentialsForm } from './SalesforceUserpassCredentialsForm';
+import { GoogleOAuth2CredentialsForm } from './GoogleOAuth2CredentialsForm';
 import { GenericHttpCredentialsForm } from './GenericHttpCredentialsForm';
 
 // generic_http uses vendor-based detection because it has multiple authTypes.
@@ -36,7 +37,8 @@ function usesCredsJsonForm(connector: CatalogConnectorDTO | null): boolean {
     authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 ||
     authType === ConnectorAuthTypeENUM.API_KEY ||
     authType === ConnectorAuthTypeENUM.AZURE_BLOB_KEY ||
-    authType === ConnectorAuthTypeENUM.SALESFORCE_USERPASS
+    authType === ConnectorAuthTypeENUM.SALESFORCE_USERPASS ||
+    authType === ConnectorAuthTypeENUM.GOOGLE_OAUTH2
   );
 }
 
@@ -402,6 +404,14 @@ function ConfigureBody({
       )}
       {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.SALESFORCE_USERPASS && (
         <SalesforceUserpassCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.GOOGLE_OAUTH2 && (
+        <GoogleOAuth2CredentialsForm
+          value={credsJson}
+          onChange={onCredsJsonChange}
+          orgId={!isEdit ? orgId : undefined}
+          onOauthConnected={!isEdit ? onOauthConnected : undefined}
+        />
       )}
 
       {!useCredsForm && (
