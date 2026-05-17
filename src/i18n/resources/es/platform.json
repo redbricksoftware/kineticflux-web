@@ -135,6 +135,14 @@
       "cancel": "Cancelar",
       "submit": "Elevar y realizar"
     },
+    "startForm": {
+      "openButton": "Iniciar suplantación",
+      "alreadyActive": "Finaliza la sesión actual primero",
+      "title": "Iniciar sesión de suplantación",
+      "intro": "Pega el UUID del usuario objetivo y el UUID de la organización en la que deseas actuar. Ambos deben ser UUIDs.",
+      "targetUserIdLabel": "UUID del usuario objetivo",
+      "targetOrgIdLabel": "UUID de la organización objetivo"
+    },
     "history": {
       "title": "Historial de suplantaciones",
       "columns": {

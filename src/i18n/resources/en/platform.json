@@ -135,6 +135,14 @@
       "cancel": "Cancel",
       "submit": "Elevate and perform"
     },
+    "startForm": {
+      "openButton": "Start impersonation",
+      "alreadyActive": "End the current session first",
+      "title": "Start impersonation session",
+      "intro": "Paste the target user's UUID and the org UUID you want to act in. Both must be UUIDs.",
+      "targetUserIdLabel": "Target user UUID",
+      "targetOrgIdLabel": "Target organization UUID"
+    },
     "history": {
       "title": "Impersonation history",
       "columns": {

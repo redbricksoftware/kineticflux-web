@@ -1,20 +1,45 @@
 // web/src/pages/platform/ImpersonationHistoryPage/ImpersonationHistoryPage.tsx
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useImpersonationHistory } from '@/api/platform/useImpersonationHistory';
+import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import { StartImpersonationForm } from './StartImpersonationForm';
 
 export function ImpersonationHistoryPage() {
   const { t } = useTranslation('platform');
   const { data, fetchNextPage, hasNextPage, isFetching } = useImpersonationHistory({});
+  const { data: currentSession } = useImpersonationCurrent();
+  const [startOpen, setStartOpen] = useState(false);
 
   const items = data?.pages.flatMap((p) => p.items) ?? [];
+  const headerBar = (
+    <div className="flex items-center justify-between mb-4">
+      <h1 className="text-xl font-semibold">{t('impersonation.history.title')}</h1>
+      <button
+        className="px-3 py-1 bg-amber-600 text-white rounded disabled:bg-gray-300"
+        disabled={!!currentSession}
+        onClick={() => setStartOpen(true)}
+        title={currentSession ? t('impersonation.startForm.alreadyActive') : undefined}
+      >
+        {t('impersonation.startForm.openButton')}
+      </button>
+    </div>
+  );
+
   if (items.length === 0 && !isFetching) {
-    return <div className="p-6 text-gray-500">{t('impersonation.history.empty')}</div>;
+    return (
+      <div className="p-6">
+        {headerBar}
+        <div className="text-gray-500">{t('impersonation.history.empty')}</div>
+        <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
+      </div>
+    );
   }
 
   return (
     <div className="p-6">
-      <h1 className="text-xl font-semibold mb-4">{t('impersonation.history.title')}</h1>
+      {headerBar}
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-gray-600 border-b">
@@ -32,7 +57,9 @@ export function ImpersonationHistoryPage() {
           {items.map((row) => (
             <tr key={row.session.id} className="border-b last:border-0 align-top">
               <td className="py-2 whitespace-nowrap">{new Date(row.session.startedAt).toLocaleString()}</td>
-              <td className="whitespace-nowrap">{row.session.endedAt ? new Date(row.session.endedAt).toLocaleString() : '—'}</td>
+              <td className="whitespace-nowrap">
+                {row.session.endedAt ? new Date(row.session.endedAt).toLocaleString() : '—'}
+              </td>
               <td>{row.admin.emailOrUserName}</td>
               <td>{row.targetUser.emailOrUserName}</td>
               <td>{row.targetOrg.name}</td>
@@ -52,6 +79,7 @@ export function ImpersonationHistoryPage() {
           {t('impersonation.history.loadMore')}
         </button>
       )}
+      <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
     </div>
   );
 }

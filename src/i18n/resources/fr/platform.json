@@ -135,6 +135,14 @@
       "cancel": "Annuler",
       "submit": "Élever et effectuer"
     },
+    "startForm": {
+      "openButton": "Démarrer une usurpation",
+      "alreadyActive": "Terminez d'abord la session en cours",
+      "title": "Démarrer une session d'usurpation",
+      "intro": "Collez l'UUID de l'utilisateur cible et l'UUID de l'organisation dans laquelle vous souhaitez agir. Les deux doivent être des UUIDs.",
+      "targetUserIdLabel": "UUID de l'utilisateur cible",
+      "targetOrgIdLabel": "UUID de l'organisation cible"
+    },
     "history": {
       "title": "Historique d'usurpation",
       "columns": {
