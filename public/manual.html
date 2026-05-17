@@ -980,6 +980,17 @@
   </div>
 
   <div class="nav-section">
+    <div class="nav-chapter">Platform Admin</div>
+    <a href="#platform-admin" class="nav-link">Overview</a>
+    <a href="#platform-admin-dashboard" class="nav-link nav-sub">Cross-org dashboard</a>
+    <a href="#platform-admin-flows" class="nav-link nav-sub">All flows</a>
+    <a href="#platform-admin-drift" class="nav-link nav-sub">Component drift</a>
+    <a href="#platform-admin-failed-runs" class="nav-link nav-sub">Failed runs</a>
+    <a href="#platform-admin-audit" class="nav-link nav-sub">Audit log</a>
+    <a href="#platform-admin-external-org-id" class="nav-link nav-sub">External Org ID</a>
+  </div>
+
+  <div class="nav-section">
     <div class="nav-chapter">Deployment</div>
     <a href="#deployment" class="nav-link">Overview</a>
     <a href="#deployment-prereqs" class="nav-link nav-sub">Prerequisites</a>
@@ -17028,6 +17039,67 @@ curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
     <div class="callout">
       Template Library is part of the product experience (curated library), not a marketplace-first model.
     </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- PLATFORM ADMIN -->
+  <section id="platform-admin">
+    <h2>Platform Admin</h2>
+    <p class="chapter-intro">
+      The <code>/platform/*</code> section is a separate top-level area visible only to users with
+      a platform-level role (<code>PLATFORM_ADMIN</code> or <code>SUPER_ADMIN</code>). It is the
+      home for cross-tenant observability, support, and audit surfaces — distinct from
+      <em>/admin/*</em> which remains the configuration home (Users, Orgs, Templates, Assist
+      Config, Token-Svc, Quotes).
+    </p>
+
+    <h3 id="platform-admin-dashboard">Cross-Org Dashboard</h3>
+    <p>
+      <code>/platform</code> shows aggregate KPIs across every tenant (runs / failed / active orgs
+      / p95 latency), a run-volume history chart, and a top-N orgs breakdown. Switch between
+      24h / 7d / 30d windows.
+    </p>
+
+    <h3 id="platform-admin-flows">All flows inventory</h3>
+    <p>
+      <code>/platform/flows</code> is a cross-org flow inventory with filters (org, status, search).
+      Click a row to open the flow detail in a read-only viewer at
+      <code>/platform/flows/:orgId/:flowId</code>. The v1 viewer shows the flow metadata and graph
+      JSON; the read-only canvas embed is planned for v2.
+    </p>
+
+    <h3 id="platform-admin-drift">Component drift heatmap</h3>
+    <p>
+      <code>/platform/drift</code> is a display-only inventory of (org, flow, component) version
+      vs latest. Filter by minimum-versions-behind to surface the most-outdated components first.
+      Drift is informational — upgrades still happen per-org via the existing per-flow update
+      modal.
+    </p>
+
+    <h3 id="platform-admin-failed-runs">Failed runs queue</h3>
+    <p>
+      <code>/platform/runs/failed</code> shows the most recent FAILED runs across every org.
+      Default window is 24h (switchable to 7d / 30d). Click a row to navigate to the existing
+      per-run inspector at <code>/organizations/:orgId/runs/:flowRunId/inspect</code>.
+    </p>
+
+    <h3 id="platform-admin-audit">Audit log</h3>
+    <p>
+      <code>/platform/audit</code> is the viewer for the <code>platform_audit_logs</code> table.
+      v1 logs platform-admin mutations only (writes-only); deep-reads are deferred to v2. Today
+      the only mutation that writes an entry is the External Org ID PATCH (see next section).
+      Filter by actor, target org, or action.
+    </p>
+
+    <h3 id="platform-admin-external-org-id">External Org ID</h3>
+    <p>
+      Organizations carry an optional <code>externalOrgId</code> (free-form, up to 128
+      characters) for linking to a record in an external system (CRM, ticketing, professional-
+      services tracker). Edit it from the existing
+      <em>Admin &rsaquo; Organizations &rsaquo; &lt;Org&gt;</em> page. Every change writes an
+      audit-log entry with the before/after values.
+    </p>
   </section>
 
   <hr class="section-divider">
