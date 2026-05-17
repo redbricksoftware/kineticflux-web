@@ -27,6 +27,7 @@ const slack: CatalogConnectorDTO = {
   category: ConnectorCategoryENUM.COMMUNICATIONS,
   icon: 'slack',
   authType: ConnectorAuthTypeENUM.BOT_TOKEN,
+  allowedAuthTypes: [ConnectorAuthTypeENUM.BOT_TOKEN],
   status: ConnectorStatusENUM.GA,
   docsUrl: null,
   deprecationNote: null,

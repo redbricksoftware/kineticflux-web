@@ -14,8 +14,18 @@ import { S3CredentialsForm } from './S3CredentialsForm';
 import { SftpCredentialsForm } from './SftpCredentialsForm';
 import { SlackBotTokenCredentialsForm } from './SlackBotTokenCredentialsForm';
 import { AdpCredentialsForm } from './AdpCredentialsForm';
+import { GenericHttpCredentialsForm } from './GenericHttpCredentialsForm';
 
-function usesCredsJsonForm(authType: ConnectorAuthTypeENUM | undefined): boolean {
+// generic_http uses vendor-based detection because it has multiple authTypes.
+const GENERIC_HTTP_VENDOR = 'generic_http';
+
+function isGenericHttp(connector: CatalogConnectorDTO | null): boolean {
+  return connector?.vendor === GENERIC_HTTP_VENDOR;
+}
+
+function usesCredsJsonForm(connector: CatalogConnectorDTO | null): boolean {
+  if (isGenericHttp(connector)) return true;
+  const authType = connector?.authType;
   return (
     authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY ||
     authType === ConnectorAuthTypeENUM.SFTP ||
@@ -56,6 +66,11 @@ export function ConnectorInstanceFormDialog({
   const [secretRefId, setSecretRefId] = useState('');
   const [enabled, setEnabled] = useState(true);
   const [credsJson, setCredsJson] = useState<Record<string, unknown>>({});
+  // instanceAuthType is only used by generic_http (multi-auth-type vendor).
+  // For other vendors it is left as the catalog connector's authType.
+  const [instanceAuthType, setInstanceAuthType] = useState<ConnectorAuthTypeENUM>(
+    ConnectorAuthTypeENUM.NONE,
+  );
   const [error, setError] = useState('');
 
   const { data: secretRefs } = useSecretRefs(orgId);
@@ -73,16 +88,19 @@ export function ConnectorInstanceFormDialog({
     setSecretRefId(editing?.secretRefId ?? '');
     setEnabled(editing?.enabled ?? true);
     setCredsJson({});
+    // Seed from the instance's persisted authType (nullable — falls back to NONE for generic_http).
+    setInstanceAuthType(editing?.authType ?? ConnectorAuthTypeENUM.NONE);
     setStep(editing ? 'configure' : 'pick');
     setError('');
   }
 
-  // Reset credsJson when the picker swaps to a different connector type so we
-  // never carry S3 fields into a Slack payload (or vice-versa).
+  // Reset credsJson and instanceAuthType when the picker swaps to a different connector
+  // type so we never carry S3 fields into a Slack payload (or vice-versa).
   const [credsForConnectorId, setCredsForConnectorId] = useState(connectorId);
   if (credsForConnectorId !== connectorId) {
     setCredsForConnectorId(connectorId);
     setCredsJson({});
+    setInstanceAuthType(ConnectorAuthTypeENUM.NONE);
   }
 
   const selectedConnector = catalog.find((c) => c.connectorId === connectorId) ?? null;
@@ -103,8 +121,10 @@ export function ConnectorInstanceFormDialog({
     }
     setError('');
 
-    const usesCredsForm = usesCredsJsonForm(selectedConnector?.authType);
+    const usesCredsForm = usesCredsJsonForm(selectedConnector);
     const credsPayload = usesCredsForm && Object.keys(credsJson).length > 0 ? credsJson : undefined;
+    // Include authType in the payload for generic_http so svc can persist the choice.
+    const authTypePayload = isGenericHttp(selectedConnector) ? instanceAuthType : undefined;
 
     try {
       if (isEdit && editing) {
@@ -113,6 +133,7 @@ export function ConnectorInstanceFormDialog({
           // credsForm vendors rotate via credsJson; legacy vendors keep using
           // the linked SecretRef.
           ...(usesCredsForm ? { credsJson: credsPayload } : { secretRefId: secretRefId || undefined }),
+          ...(authTypePayload !== undefined ? { authType: authTypePayload } : {}),
           enabled,
         };
         await onUpdate(editing.connectorInstanceId, dto);
@@ -123,6 +144,7 @@ export function ConnectorInstanceFormDialog({
           ...(usesCredsForm
             ? { credsJson: credsPayload }
             : { secretRefId: secretRefId || undefined }),
+          ...(authTypePayload !== undefined ? { authType: authTypePayload } : {}),
         };
         await onCreate(dto);
       }
@@ -168,6 +190,8 @@ export function ConnectorInstanceFormDialog({
                 onNameChange={setName}
                 credsJson={credsJson}
                 onCredsJsonChange={setCredsJson}
+                instanceAuthType={instanceAuthType}
+                onInstanceAuthTypeChange={setInstanceAuthType}
                 secretRefId={secretRefId}
                 onSecretRefIdChange={setSecretRefId}
                 secretRefs={secretRefs}
@@ -194,6 +218,8 @@ export function ConnectorInstanceFormDialog({
               onNameChange={setName}
               credsJson={credsJson}
               onCredsJsonChange={setCredsJson}
+              instanceAuthType={instanceAuthType}
+              onInstanceAuthTypeChange={setInstanceAuthType}
               secretRefId={secretRefId}
               onSecretRefIdChange={setSecretRefId}
               secretRefs={secretRefs}
@@ -209,7 +235,7 @@ export function ConnectorInstanceFormDialog({
               orgId={orgId}
               connector={selectedConnector}
               name={name}
-              credsJson={usesCredsJsonForm(selectedConnector.authType) ? credsJson : undefined}
+              credsJson={usesCredsJsonForm(selectedConnector) ? credsJson : undefined}
             />
           )}
 
@@ -277,6 +303,8 @@ interface ConfigureBodyProps {
   onNameChange: (v: string) => void;
   credsJson: Record<string, unknown>;
   onCredsJsonChange: (v: Record<string, unknown>) => void;
+  instanceAuthType: ConnectorAuthTypeENUM;
+  onInstanceAuthTypeChange: (v: ConnectorAuthTypeENUM) => void;
   secretRefId: string;
   onSecretRefIdChange: (v: string) => void;
   secretRefs: ReadonlyArray<{ secretRefId: string; name: string }> | undefined;
@@ -292,6 +320,8 @@ function ConfigureBody({
   onNameChange,
   credsJson,
   onCredsJsonChange,
+  instanceAuthType,
+  onInstanceAuthTypeChange,
   secretRefId,
   onSecretRefIdChange,
   secretRefs,
@@ -301,7 +331,7 @@ function ConfigureBody({
   isEdit,
 }: ConfigureBodyProps) {
   const { t } = useTranslation(['settings', 'common']);
-  const useCredsForm = usesCredsJsonForm(connector?.authType);
+  const useCredsForm = usesCredsJsonForm(connector);
 
   return (
     <div className="flex flex-col gap-4">
@@ -322,16 +352,26 @@ function ConfigureBody({
         </p>
       )}
 
-      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY && (
+      {/* generic_http — multi-auth-type vendor: renders before the single-authType arms */}
+      {useCredsForm && isGenericHttp(connector) && (
+        <GenericHttpCredentialsForm
+          value={credsJson}
+          authType={instanceAuthType}
+          onChange={onCredsJsonChange}
+          onAuthTypeChange={onInstanceAuthTypeChange}
+        />
+      )}
+
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY && (
         <S3CredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
-      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.SFTP && (
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.SFTP && (
         <SftpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
-      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.BOT_TOKEN && (
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.BOT_TOKEN && (
         <SlackBotTokenCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
-      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 && (
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 && (
         <AdpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
 

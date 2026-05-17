@@ -9,13 +9,15 @@ import type { CatalogConnectorDTO } from '@/api/connectors';
 import { ConnectorPickerStep } from '../ConnectorPickerStep';
 
 function makeConnector(overrides: Partial<CatalogConnectorDTO> = {}): CatalogConnectorDTO {
+  const authType = overrides.authType ?? ConnectorAuthTypeENUM.BOT_TOKEN;
   return {
     connectorId: overrides.connectorId ?? 'conn-default',
     vendor: overrides.vendor ?? 'default',
     displayName: overrides.displayName ?? 'Default',
     category: overrides.category ?? ConnectorCategoryENUM.OTHER,
     icon: overrides.icon ?? null,
-    authType: overrides.authType ?? ConnectorAuthTypeENUM.BOT_TOKEN,
+    authType,
+    allowedAuthTypes: overrides.allowedAuthTypes ?? [authType],
     status: overrides.status ?? ConnectorStatusENUM.GA,
     docsUrl: overrides.docsUrl ?? null,
     deprecationNote: overrides.deprecationNote ?? null,
