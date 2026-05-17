@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
+import { ConnectorReviewStep } from './ConnectorReviewStep';
 
 type CreateStep = 'pick' | 'configure' | 'review';
 
@@ -164,14 +165,12 @@ export function ConnectorInstanceFormDialog({
             />
           )}
 
-          {!isEdit && step === 'review' && (
-            <div className="flex flex-col gap-3 text-sm">
-              <ReviewRow label={t('settings:connectors.form.typeLabel')} value={selectedConnector?.displayName ?? '—'} />
-              <ReviewRow label={t('common:label.name')} value={name || '—'} />
-              <p className="text-xs text-muted-fg mt-2">
-                {t('settings:connectors.form.reviewPlaceholder')}
-              </p>
-            </div>
+          {!isEdit && step === 'review' && selectedConnector && (
+            <ConnectorReviewStep
+              orgId={orgId}
+              connector={selectedConnector}
+              name={name}
+            />
           )}
 
           {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
@@ -301,11 +300,3 @@ function ConfigureFields({
   );
 }
 
-function ReviewRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-border pb-2 last:border-0">
-      <span className="text-muted-fg">{label}</span>
-      <span className="font-medium">{value}</span>
-    </div>
-  );
-}

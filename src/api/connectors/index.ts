@@ -4,10 +4,15 @@ import type {
   CreateConnectorInstanceDTO,
   UpdateConnectorInstanceDTO,
 } from '@kineticflux/shared-dto/dist/connectors/connectorInstance.dto';
+import type {
+  PreviewConnectorTestDTO,
+  PreviewConnectorTestResultDTO,
+} from '@kineticflux/shared-dto/dist/connectors/connectorPreviewTest.dto';
 import { client } from '@/api/client';
 
 export type { CatalogConnectorDTO };
 export type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO };
+export type { PreviewConnectorTestDTO, PreviewConnectorTestResultDTO };
 
 export async function listCatalog(): Promise<CatalogConnectorDTO[]> {
   const res = await client.get<CatalogConnectorDTO[]>('/connectors');
@@ -57,4 +62,15 @@ export async function deleteConnectorInstance(
   connectorInstanceId: string,
 ): Promise<void> {
   await client.delete(`/organizations/${orgId}/connectors/${connectorInstanceId}`);
+}
+
+export async function previewConnectorTest(
+  orgId: string,
+  body: PreviewConnectorTestDTO,
+): Promise<PreviewConnectorTestResultDTO> {
+  const res = await client.post<PreviewConnectorTestResultDTO>(
+    `/organizations/${orgId}/connectors/instances/preview-test`,
+    body,
+  );
+  return res.data;
 }
