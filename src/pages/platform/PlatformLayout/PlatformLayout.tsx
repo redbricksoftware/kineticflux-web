@@ -9,9 +9,10 @@ const ITEMS = [
   { to: '/platform/drift', key: 'drift' },
   { to: '/platform/runs/failed', key: 'failedRuns' },
   { to: '/platform/audit', key: 'auditLog' },
+  { to: '/platform/impersonate/history', key: 'impersonateHistory' },
 ] as const;
 
-const COMING_LATER = ['Cross-org logs', 'Impersonate org', 'Vendor health', 'Cost & usage'];
+const COMING_LATER = ['Cross-org logs', 'Vendor health', 'Cost & usage'];
 
 export function PlatformLayout() {
   const { t } = useTranslation('platform');

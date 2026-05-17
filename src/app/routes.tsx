@@ -49,6 +49,8 @@ import { AuditLogPage } from '@/pages/platform/AuditLogPage/AuditLogPage';
 import { EventLogPage } from '@/pages/platform/EventLogPage/EventLogPage';
 import { EventLogTailPage } from '@/pages/platform/EventLogPage/EventLogTailPage';
 import { FlowReadOnlyPage } from '@/pages/platform/FlowReadOnlyPage/FlowReadOnlyPage';
+import { ImpersonationHistoryPage } from '@/pages/platform/ImpersonationHistoryPage/ImpersonationHistoryPage';
+import { ImpersonationSessionDetailPage } from '@/pages/platform/ImpersonationSessionDetailPage/ImpersonationSessionDetailPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -192,6 +194,8 @@ export const router = createBrowserRouter(
           <Route path="/platform/audit" element={<AuditLogPage />} />
           <Route path="/platform/logs" element={<EventLogPage />} />
           <Route path="/platform/logs/tail" element={<EventLogTailPage />} />
+          <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />
+          <Route path="/platform/impersonate/sessions/:id" element={<ImpersonationSessionDetailPage />} />
         </Route>
         {/* Full-screen platform flow viewer — mounted OUTSIDE PlatformLayout so the
             canvas (and future canvas embed) can use the full viewport. */}
