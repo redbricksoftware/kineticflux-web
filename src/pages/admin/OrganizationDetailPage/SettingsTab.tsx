@@ -25,6 +25,7 @@ interface SettingsForm {
   name: string;
   slug: string;
   isActive: boolean;
+  externalOrgId: string;
 }
 
 export interface SettingsTabProps {
@@ -57,12 +58,12 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   }, [org]);
 
   const { register, handleSubmit, reset, control, formState } = useForm<SettingsForm>({
-    defaultValues: { name: '', slug: '', isActive: true },
+    defaultValues: { name: '', slug: '', isActive: true, externalOrgId: '' },
   });
   const isActive = useWatch({ control, name: 'isActive' });
 
   useEffect(() => {
-    if (org) reset({ name: org.name, slug: org.slug, isActive: org.isActive });
+    if (org) reset({ name: org.name, slug: org.slug, isActive: org.isActive, externalOrgId: org.externalOrgId ?? '' });
   }, [org, reset]);
 
   function addContact() {
@@ -103,10 +104,13 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
 
   const onSave = handleSubmit(async (values) => {
     if (!org) return;
-    const patch: { name?: string; slug?: string; isActive?: boolean } = {};
+    const patch: { name?: string; slug?: string; isActive?: boolean; externalOrgId?: string | null } = {};
     if (values.name !== org.name) patch.name = values.name;
     if (values.slug !== org.slug) patch.slug = values.slug;
     if (values.isActive !== org.isActive) patch.isActive = values.isActive;
+    const incomingExternal = values.externalOrgId.trim() || null;
+    const currentExternal = org.externalOrgId ?? null;
+    if (incomingExternal !== currentExternal) patch.externalOrgId = incomingExternal;
     if (Object.keys(patch).length === 0) return;
     try {
       await updateOrg.mutateAsync(patch);
@@ -158,6 +162,14 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
                 className="font-mono"
                 {...register('slug', { required: t('common:form.requiredField') })}
               />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="org-external-id">{t('orgSettings.externalOrgId.label')}</Label>
+              <Input
+                id="org-external-id"
+                {...register('externalOrgId', { maxLength: 128 })}
+              />
+              <p className="text-xs text-muted-fg">{t('orgSettings.externalOrgId.help')}</p>
             </div>
             <div className="flex items-center justify-between rounded-md border border-border p-3">
               <div>

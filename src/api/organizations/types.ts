@@ -22,6 +22,8 @@ export interface OrganizationDetail extends OrganizationSummary {
   runsPriorityTier?: string;
   /** Emails notified when any flow in this org fails. Empty array = no recipients configured. */
   flowFailureContacts?: string[];
+  /** Optional identifier linking this org to a record in an external system. */
+  externalOrgId?: string | null;
 }
 
 // PaginatedEnvelope shared in @/api/lib/list-envelope (used by admin-users too).
@@ -47,4 +49,6 @@ export interface UpdateOrgPayload {
   isActive?: boolean;
   /** Emails notified when any flow in this org fails. Up to 20 addresses. */
   flowFailureContacts?: string[];
+  /** Optional identifier linking this org to a record in an external system. Null clears the value. */
+  externalOrgId?: string | null;
 }

@@ -154,6 +154,8 @@
   "orgSettings.description": "Organization name, slug, and activation status.",
   "orgSettings.nameLabel": "Name",
   "orgSettings.slugLabel": "Slug",
+  "orgSettings.externalOrgId.label": "External Org ID",
+  "orgSettings.externalOrgId.help": "Optional identifier linking this org to a record in an external system (CRM, ticketing, professional-services tracking). Up to 128 characters.",
   "orgSettings.activeLabel": "Active",
   "orgSettings.activeOn": "Members can access flows and resources in this organization.",
   "orgSettings.activeOff": "Organization is deactivated; members cannot access it.",

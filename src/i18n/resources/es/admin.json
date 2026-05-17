@@ -154,6 +154,8 @@
   "orgSettings.description": "Nombre, identificador y estado de activación de la organización.",
   "orgSettings.nameLabel": "Nombre",
   "orgSettings.slugLabel": "Identificador",
+  "orgSettings.externalOrgId.label": "ID org externo",
+  "orgSettings.externalOrgId.help": "Identificador opcional que vincula esta organización a un registro en un sistema externo (CRM, tickets, seguimiento de servicios profesionales). Hasta 128 caracteres.",
   "orgSettings.activeLabel": "Activo",
   "orgSettings.activeOn": "Los miembros pueden acceder a los flujos y recursos de esta organización.",
   "orgSettings.activeOff": "La organización está desactivada; los miembros no pueden acceder a ella.",
