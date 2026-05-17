@@ -91,3 +91,17 @@ export async function listConnectorInstanceUsage(
   );
   return res.data;
 }
+
+export async function getSlackOauthStatus(orgId: string): Promise<{ configured: boolean }> {
+  const res = await client.get<{ configured: boolean }>(
+    `/organizations/${orgId}/connectors/slack/oauth/status`,
+  );
+  return res.data;
+}
+
+export async function startSlackOauth(orgId: string): Promise<{ authorizeUrl: string }> {
+  const res = await client.post<{ authorizeUrl: string }>(
+    `/organizations/${orgId}/connectors/slack/oauth/start`,
+  );
+  return res.data;
+}

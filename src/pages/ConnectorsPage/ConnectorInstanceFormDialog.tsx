@@ -199,6 +199,8 @@ export function ConnectorInstanceFormDialog({
                 enabled={enabled}
                 onEnabledChange={setEnabled}
                 isEdit
+                orgId={orgId}
+                onOauthConnected={onClose}
               />
             </div>
           )}
@@ -227,6 +229,8 @@ export function ConnectorInstanceFormDialog({
               enabled
               onEnabledChange={() => undefined}
               isEdit={false}
+              orgId={orgId}
+              onOauthConnected={onClose}
             />
           )}
 
@@ -312,6 +316,9 @@ interface ConfigureBodyProps {
   enabled: boolean;
   onEnabledChange: (v: boolean) => void;
   isEdit: boolean;
+  /** Drives the optional "Connect with Slack" OAuth affordance on the Slack form. */
+  orgId: string;
+  onOauthConnected: () => void;
 }
 
 function ConfigureBody({
@@ -329,6 +336,8 @@ function ConfigureBody({
   enabled,
   onEnabledChange,
   isEdit,
+  orgId,
+  onOauthConnected,
 }: ConfigureBodyProps) {
   const { t } = useTranslation(['settings', 'common']);
   const useCredsForm = usesCredsJsonForm(connector);
@@ -369,7 +378,12 @@ function ConfigureBody({
         <SftpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
       {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.BOT_TOKEN && (
-        <SlackBotTokenCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+        <SlackBotTokenCredentialsForm
+          value={credsJson}
+          onChange={onCredsJsonChange}
+          orgId={!isEdit ? orgId : undefined}
+          onOauthConnected={!isEdit ? onOauthConnected : undefined}
+        />
       )}
       {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.MTLS_OAUTH2 && (
         <AdpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />

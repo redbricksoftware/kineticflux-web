@@ -1,0 +1,106 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ConnectWithSlackButton } from '../ConnectWithSlackButton';
+
+const mockGetStatus = vi.fn();
+const mockStart = vi.fn();
+vi.mock('@/api/connectors', async () => ({
+  getSlackOauthStatus: (...args: unknown[]) => mockGetStatus(...args),
+  startSlackOauth: (...args: unknown[]) => mockStart(...args),
+}));
+
+function renderWithClient(ui: React.ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
+const ORG = 'org-1';
+
+describe('ConnectWithSlackButton', () => {
+  beforeEach(() => {
+    mockGetStatus.mockReset();
+    mockStart.mockReset();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders nothing when the deployment has Slack OAuth disabled', async () => {
+    mockGetStatus.mockResolvedValue({ configured: false });
+    const onConnected = vi.fn();
+    const { container } = renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={onConnected} />);
+    await waitFor(() => expect(mockGetStatus).toHaveBeenCalled());
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('renders the button when configured', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+  });
+
+  it('on click, calls /oauth/start and opens a popup with the returned authorizeUrl', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'https://slack.com/oauth/v2/authorize?stub' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as unknown as Window);
+
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('connect-with-slack-button'));
+
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(ORG));
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://slack.com/oauth/v2/authorize?stub',
+      'kf-slack-oauth',
+      expect.stringContaining('width='),
+    );
+  });
+
+  it('shows popupBlocked error when window.open returns null', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'https://slack.com/x' });
+    vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('connect-with-slack-button'));
+
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-error')).toBeInTheDocument());
+    expect(screen.getByTestId('connect-with-slack-error').textContent).toMatch(/popup.*blocked|blocked.*popup/i);
+  });
+
+  it('fires onConnected when a success postMessage arrives from the popup', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    const onConnected = vi.fn();
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={onConnected} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+
+    fireEvent(window, new MessageEvent('message', { data: { type: 'slack-oauth', ok: true, instanceId: 'ci-new', workspaceName: 'Acme' } }));
+
+    expect(onConnected).toHaveBeenCalledWith('ci-new', 'Acme');
+  });
+
+  it('shows the error message when a failure postMessage arrives', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+
+    fireEvent(window, new MessageEvent('message', { data: { type: 'slack-oauth', ok: false, message: 'User denied access' } }));
+
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-error')).toBeInTheDocument());
+    expect(screen.getByTestId('connect-with-slack-error').textContent).toContain('User denied access');
+  });
+
+  it('ignores postMessage payloads that are not type=slack-oauth', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    const onConnected = vi.fn();
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={onConnected} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+
+    fireEvent(window, new MessageEvent('message', { data: { type: 'unrelated', payload: 'stuff' } }));
+    fireEvent(window, new MessageEvent('message', { data: 'just a string' }));
+
+    expect(onConnected).not.toHaveBeenCalled();
+  });
+});
