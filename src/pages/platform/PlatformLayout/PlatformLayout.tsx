@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, NavLink } from 'react-router';
+import { GlobalSearchDialog } from '../GlobalSearchDialog/GlobalSearchDialog';
 
 const ITEMS = [
   { to: '/platform', key: 'dashboard', end: true },
@@ -13,7 +15,21 @@ const COMING_LATER = ['Cross-org logs', 'Impersonate org', 'Vendor health', 'Cos
 
 export function PlatformLayout() {
   const { t } = useTranslation('platform');
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
+    <>
     <div className="flex min-h-screen">
       <aside className="w-56 border-r bg-muted/30 p-3 text-sm">
         <div className="mb-3 px-2 text-xs uppercase tracking-wider text-muted-fg">
@@ -48,5 +64,7 @@ export function PlatformLayout() {
         <Outlet />
       </main>
     </div>
+    <GlobalSearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </>
   );
 }
