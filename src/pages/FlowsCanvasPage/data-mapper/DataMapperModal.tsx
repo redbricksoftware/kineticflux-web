@@ -24,6 +24,15 @@ interface Props {
   initial: DataMapperConfigDTO;
   onSave: (next: DataMapperConfigDTO) => void;
   title?: string;
+  /**
+   * The upstream vertex+output handle currently wired into this Data Mapper's
+   * `source` input, if any. When provided AND the current source kind is not
+   * already `upstream`, the Source pane shows a "Use upstream" button per
+   * spec §4.4 — letting the user opt-in to upstream mode even when the
+   * on-load auto-flip was skipped (because the user had pre-existing
+   * authored mappings).
+   */
+  wiredUpstream?: { vertexId: string; outputName: string } | null;
 }
 
 /**
@@ -39,7 +48,7 @@ interface Props {
  * so closing the modal discards draft state. The `key={nodeId}` pattern handles the
  * reseed-on-different-vertex case if the modal is kept mounted across nodes.
  */
-export function DataMapperModal({ open, onOpenChange, initial, onSave, title }: Props) {
+export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wiredUpstream }: Props) {
   const { t } = useTranslation('canvas');
   const resolvedTitle = title ?? t('dataMapper.title');
   const cfg = useMapperConfig(initial);
@@ -84,6 +93,23 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title }: 
     source: upstreamSource,
     onResolved: handleUpstreamResolved,
   });
+
+  // Per spec §4.4: a "Use upstream" button surfaces in the Source pane when
+  // an edge is wired into `source` AND the current source kind is not
+  // already `upstream`. Lets the user opt-in even when the on-load auto-flip
+  // was skipped because of pre-existing authored mappings.
+  const handleResetToUpstream = useCallback(() => {
+    if (!wiredUpstream) return;
+    cfg.setSource({
+      kind: 'upstream',
+      vertexId: wiredUpstream.vertexId,
+      outputName: wiredUpstream.outputName,
+      inferred: { kind: 'object', optional: false, fields: {} },
+      data: null,
+      capturedFromRunId: null,
+      capturedAt: null,
+    });
+  }, [cfg, wiredUpstream]);
 
   // Compute current record from source data. `sample` and `upstream` both
   // carry raw payloads in `data`; `swagger` and `manual` don't surface a
@@ -203,6 +229,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title }: 
                 onOpenPasteSample={() => setPasteOpen(true)}
                 onOpenSwagger={() => setSwaggerOpen(true)}
                 onRefreshUpstream={cfg.draft.source.kind === 'upstream' ? upstream.refresh : undefined}
+                onResetToUpstream={wiredUpstream ? handleResetToUpstream : undefined}
               />
             </div>
             {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}

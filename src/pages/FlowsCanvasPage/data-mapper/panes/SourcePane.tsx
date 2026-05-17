@@ -16,6 +16,16 @@ interface Props {
    * the upstream status banner calls this.
    */
   onRefreshUpstream?: () => Promise<void> | void;
+  /**
+   * Provided when an edge is wired into this Data Mapper's `source` input
+   * AND the current source kind is NOT `upstream`. Rendering the button
+   * lets the user opt the Source pane back into upstream mode after they
+   * overrode it with Paste sample / Import OpenAPI, or for older flows
+   * authored before the upstream-source feature shipped (where the
+   * on-load auto-migration was skipped because the user had already
+   * authored mappings).
+   */
+  onResetToUpstream?: () => void;
 }
 
 export function SourcePane({
@@ -24,6 +34,7 @@ export function SourcePane({
   onOpenPasteSample,
   onOpenSwagger,
   onRefreshUpstream,
+  onResetToUpstream,
 }: Props) {
   const { t } = useTranslation('canvas');
   const sampleData =
@@ -52,6 +63,17 @@ export function SourcePane({
           >{t('dataMapper.source.sample')}</Tabs.Trigger>
         </Tabs.List>
         <div className="flex gap-1">
+          {onResetToUpstream && source.kind !== 'upstream' && (
+            <button
+              type="button"
+              onClick={onResetToUpstream}
+              className="text-[10px] px-2 py-1 border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50"
+              data-testid="source-reset-to-upstream"
+              title={t('dataMapper.source.resetToUpstreamTitle')}
+            >
+              {t('dataMapper.source.resetToUpstream')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenPasteSample}

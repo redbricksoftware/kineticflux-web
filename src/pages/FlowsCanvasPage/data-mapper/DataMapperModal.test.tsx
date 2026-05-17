@@ -83,4 +83,55 @@ describe('DataMapperModal', () => {
     fireEvent.click(screen.getAllByTestId('pillchain-empty')[0]!);
     expect(screen.getByText('Built-in')).toBeInTheDocument();
   });
+
+  it('renders the reset-to-upstream button when wiredUpstream is provided and source is not upstream', () => {
+    render(
+      <DataMapperModal
+        open
+        initial={initial}
+        onOpenChange={() => {}}
+        onSave={() => {}}
+        wiredUpstream={{ vertexId: 'agent-1', outputName: 'response' }}
+      />,
+    );
+    expect(screen.getByTestId('source-reset-to-upstream')).toBeInTheDocument();
+  });
+
+  it('does not render reset-to-upstream when no wiredUpstream is provided', () => {
+    render(
+      <DataMapperModal
+        open
+        initial={initial}
+        onOpenChange={() => {}}
+        onSave={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('source-reset-to-upstream')).not.toBeInTheDocument();
+  });
+
+  it('flips source to upstream when reset-to-upstream is clicked', () => {
+    const onSave = vi.fn();
+    render(
+      <DataMapperModal
+        open
+        initial={initial}
+        onOpenChange={() => {}}
+        onSave={onSave}
+        wiredUpstream={{ vertexId: 'agent-1', outputName: 'response' }}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('source-reset-to-upstream'));
+    // After click, the modal becomes dirty so Save activates; clicking Save
+    // emits the new config with source.kind === 'upstream'.
+    fireEvent.click(screen.getByTestId('modal-save'));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: expect.objectContaining({
+          kind: 'upstream',
+          vertexId: 'agent-1',
+          outputName: 'response',
+        }),
+      }),
+    );
+  });
 });
