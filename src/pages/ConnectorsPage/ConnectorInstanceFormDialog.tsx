@@ -12,9 +12,14 @@ import { ConnectorPickerStep } from './ConnectorPickerStep';
 import { ConnectorReviewStep } from './ConnectorReviewStep';
 import { S3CredentialsForm } from './S3CredentialsForm';
 import { SftpCredentialsForm } from './SftpCredentialsForm';
+import { SlackBotTokenCredentialsForm } from './SlackBotTokenCredentialsForm';
 
 function usesCredsJsonForm(authType: ConnectorAuthTypeENUM | undefined): boolean {
-  return authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY || authType === ConnectorAuthTypeENUM.SFTP;
+  return (
+    authType === ConnectorAuthTypeENUM.S3_ACCESS_KEY ||
+    authType === ConnectorAuthTypeENUM.SFTP ||
+    authType === ConnectorAuthTypeENUM.BOT_TOKEN
+  );
 }
 
 type CreateStep = 'pick' | 'configure' | 'review';
@@ -320,6 +325,9 @@ function ConfigureBody({
       )}
       {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.SFTP && (
         <SftpCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+      {useCredsForm && connector?.authType === ConnectorAuthTypeENUM.BOT_TOKEN && (
+        <SlackBotTokenCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
 
       {!useCredsForm && (

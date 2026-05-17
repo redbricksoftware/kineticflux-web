@@ -157,6 +157,18 @@ describe('ConnectorInstanceFormDialog — stepper structure', () => {
   });
 });
 
+describe('ConnectorInstanceFormDialog — BOT_TOKEN (Slack)', () => {
+  it('renders SlackBotTokenCredentialsForm when connector.authType === BOT_TOKEN on Step 2', () => {
+    renderDialog();
+    // Step 1: pick Slack (BOT_TOKEN connector)
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    // Now on Step 2 — should render the bot token field, NOT the SecretRef select
+    expect(screen.getByLabelText(/bot token/i)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /secret/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('ConnectorInstanceFormDialog — Edit mode', () => {
   it('skips Step 1 and opens directly on the configure step', () => {
     renderDialog({ editing: makeInstance() });
