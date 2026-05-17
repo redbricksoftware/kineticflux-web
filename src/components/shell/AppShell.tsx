@@ -6,6 +6,7 @@ import { VaultLockBanner } from './VaultLockBanner';
 import { ErrorDetailsModal } from './ErrorDetailsModal';
 import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ImpersonationBanner } from './ImpersonationBanner';
+import { ElevationConfirmDialog } from './ElevationConfirmDialog';
 import { useTheme } from '@/hooks/useTheme';
 
 export function AppShell() {
@@ -25,6 +26,7 @@ export function AppShell() {
       <Toaster />
       <ErrorDetailsModal />
       <ErrorConsoleDock />
+      <ElevationConfirmDialog />
     </div>
   );
 }
