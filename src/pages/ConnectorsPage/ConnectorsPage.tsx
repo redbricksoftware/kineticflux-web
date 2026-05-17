@@ -13,9 +13,9 @@ import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorI
 import type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO } from '@/api/connectors';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ConnectorInstanceRow } from './ConnectorInstanceRow';
 import { ConnectorInstanceFormDialog } from './ConnectorInstanceFormDialog';
+import { ConnectorDeleteConfirmDialog } from './ConnectorDeleteConfirmDialog';
 
 export function ConnectorsPage() {
   const { t } = useTranslation(['settings', 'common']);
@@ -147,20 +147,21 @@ export function ConnectorsPage() {
         onUpdate={handleUpdate}
       />
 
-      <ConfirmDialog
+      <ConnectorDeleteConfirmDialog
         open={deleteTarget !== null}
+        instance={deleteTarget}
+        usage={deleteTarget ? usageById.get(deleteTarget.connectorInstanceId) : undefined}
         onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}
-        title={t('settings:connectors.delete.title')}
-        description={t('settings:connectors.delete.confirm', { name: deleteTarget?.name ?? '' })}
-        confirmLabel={t('common:actions.delete')}
-        confirmVariant="destructive"
-        onConfirm={async () => {
-          if (deleteTarget) {
-            await deleteMutation.mutateAsync(deleteTarget.connectorInstanceId);
-            setDeleteTarget(null);
-          }
+        onDelete={async (id) => {
+          await deleteMutation.mutateAsync(id);
+          setDeleteTarget(null);
         }}
-        isPending={deleteMutation.isPending}
+        onDisable={async (id) => {
+          await updateMutation.mutateAsync({ connectorInstanceId: id, body: { enabled: false } });
+          setDeleteTarget(null);
+        }}
+        isDeleting={deleteMutation.isPending}
+        isDisabling={updateMutation.isPending}
       />
     </div>
   );
