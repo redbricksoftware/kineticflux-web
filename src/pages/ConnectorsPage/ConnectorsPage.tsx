@@ -6,6 +6,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { useConnectorUsage } from '@/api/connectors/useConnectorUsage';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { useUpdateConnectorInstance } from '@/api/connectors/useUpdateConnectorInstance';
 import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorInstance';
@@ -25,6 +26,8 @@ export function ConnectorsPage() {
 
   const { data: catalog = [], isLoading: catalogLoading } = useCatalog();
   const { data: instances, isLoading: instancesLoading, isError } = useConnectorInstances(orgId);
+  const { data: usageList, isLoading: usageLoading } = useConnectorUsage(orgId);
+  const usageById = new Map((usageList ?? []).map((u) => [u.connectorInstanceId, u]));
 
   const createMutation = useCreateConnectorInstance(orgId);
   const updateMutation = useUpdateConnectorInstance(orgId);
@@ -111,6 +114,7 @@ export function ConnectorsPage() {
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.name')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('common:label.type')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:connectors.column.auth')}</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:connectors.column.usedBy')}</th>
                 <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">{t('settings:secrets.list.column.lastUsed')}</th>
                 <th className="px-4 py-2.5" aria-label={t('common:label.actions')} />
               </tr>
@@ -120,6 +124,8 @@ export function ConnectorsPage() {
                 <ConnectorInstanceRow
                   key={instance.connectorInstanceId}
                   instance={instance}
+                  usage={usageById.get(instance.connectorInstanceId)}
+                  usageLoading={usageLoading}
                   canManage={canManage}
                   onEdit={handleEditClick}
                   onDelete={setDeleteTarget}

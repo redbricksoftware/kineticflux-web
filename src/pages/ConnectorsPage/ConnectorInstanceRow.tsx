@@ -1,10 +1,13 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ConnectorInstanceRowDTO } from '@/api/connectors';
+import type { ConnectorInstanceRowDTO, ConnectorInstanceUsageDTO } from '@/api/connectors';
 import { ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { UsageCell } from './UsageCell';
 
 interface ConnectorInstanceRowProps {
   instance: ConnectorInstanceRowDTO;
+  usage: ConnectorInstanceUsageDTO | undefined;
+  usageLoading: boolean;
   canManage: boolean;
   onEdit: (instance: ConnectorInstanceRowDTO) => void;
   onDelete: (instance: ConnectorInstanceRowDTO) => void;
@@ -49,6 +52,8 @@ function StatusBadge({ status }: { status: ConnectorStatusENUM }) {
 
 export function ConnectorInstanceRow({
   instance,
+  usage,
+  usageLoading,
   canManage,
   onEdit,
   onDelete,
@@ -78,6 +83,7 @@ export function ConnectorInstanceRow({
           <span className="text-muted-fg/60 text-xs">{t('settings:connectors.auth.none')}</span>
         )}
       </td>
+      <UsageCell usage={usage} isLoading={usageLoading} />
       <td className="px-4 py-3 text-sm text-muted-fg">
         {formatRelativeTime(instance.lastUsedAt)}
       </td>
