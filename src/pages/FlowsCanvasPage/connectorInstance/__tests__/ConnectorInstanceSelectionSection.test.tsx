@@ -65,13 +65,14 @@ describe('ConnectorInstanceSelectionSection', () => {
     expect(screen.getByRole('heading', { name: /^s3$/i })).toBeInTheDocument();
   });
 
-  it('renders one option per available instance plus a placeholder', () => {
+  it('renders one option per available instance once the combobox is open', () => {
     renderSection({
       availableInstances: [
         makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' }),
         makeInstance({ connectorInstanceId: 'ci-2', name: 'Staging S3' }),
       ],
     });
+    fireEvent.focus(screen.getByRole('combobox', { name: /connection/i }));
     expect(screen.getByRole('option', { name: /prod s3/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /staging s3/i })).toBeInTheDocument();
   });
@@ -94,8 +95,9 @@ describe('ConnectorInstanceSelectionSection', () => {
       availableInstances: [makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' })],
       onAssignAll,
     });
-    const select = screen.getByRole('combobox', { name: /connection/i }) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: 'ci-1' } });
+    const input = screen.getByRole('combobox', { name: /connection/i });
+    fireEvent.focus(input);
+    fireEvent.mouseDown(screen.getByRole('option', { name: /prod s3/i }));
     expect(onAssignAll).toHaveBeenCalledWith('s3', 'ci-1');
   });
 
@@ -111,7 +113,7 @@ describe('ConnectorInstanceSelectionSection', () => {
     expect(screen.getByText('Sign URL')).toBeInTheDocument();
   });
 
-  it('calls onAssignVertex when a per-vertex dropdown changes', () => {
+  it('calls onAssignVertex when a per-vertex combobox picks an instance', () => {
     const onAssignVertex = vi.fn();
     renderSection({
       vertices: [
@@ -124,8 +126,9 @@ describe('ConnectorInstanceSelectionSection', () => {
       ],
       onAssignVertex,
     });
-    const uploadSelect = screen.getByLabelText('Upload') as HTMLSelectElement;
-    fireEvent.change(uploadSelect, { target: { value: 'ci-2' } });
+    const uploadCombobox = screen.getByRole('combobox', { name: 'Upload' });
+    fireEvent.focus(uploadCombobox);
+    fireEvent.mouseDown(screen.getByRole('option', { name: /staging s3/i }));
     expect(onAssignVertex).toHaveBeenCalledWith('s3', 'n1', 'ci-2');
   });
 
@@ -147,6 +150,7 @@ describe('ConnectorInstanceSelectionSection', () => {
         makeInstance({ connectorInstanceId: 'ci-2', name: 'Old S3', enabled: false }),
       ],
     });
+    fireEvent.focus(screen.getByRole('combobox', { name: /connection/i }));
     expect(screen.queryByRole('option', { name: /old s3/i })).not.toBeInTheDocument();
   });
 });

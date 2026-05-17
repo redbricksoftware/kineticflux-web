@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
+import { ConnectorInstanceCombobox } from './ConnectorInstanceCombobox';
 
 export interface ConnectorInstanceVertex {
   nodeId: string;
@@ -72,20 +73,13 @@ export function ConnectorInstanceSelectionSection({
         {!instancesLoading && usable.length > 0 && !multiVertex && (
           <label className="block space-y-1">
             <span className="text-[11px] text-muted-fg">{t('canvas:auth.instances.connectionLabel')}</span>
-            <select
-              aria-label={t('canvas:auth.instances.connectionLabel')}
-              className="w-full rounded border border-input bg-background px-2 py-1 text-xs"
+            <ConnectorInstanceCombobox
+              instances={usable}
               value={currentSelection}
               disabled={readOnly}
-              onChange={(e) => onAssignAll(vendor, e.target.value)}
-            >
-              <option value="">{t('canvas:auth.instances.pickPrompt')}</option>
-              {usable.map((inst) => (
-                <option key={inst.connectorInstanceId} value={inst.connectorInstanceId}>
-                  {inst.name}
-                </option>
-              ))}
-            </select>
+              ariaLabel={t('canvas:auth.instances.connectionLabel')}
+              onChange={(id) => onAssignAll(vendor, id)}
+            />
           </label>
         )}
 
@@ -96,23 +90,18 @@ export function ConnectorInstanceSelectionSection({
             </p>
             {vertices.map((v) => (
               <div key={v.nodeId} className="flex items-center gap-2">
-                <label htmlFor={`ci-${v.nodeId}`} className="flex-1 text-xs text-fg truncate">
+                <span className="flex-1 text-xs text-fg truncate" id={`ci-label-${v.nodeId}`}>
                   {v.label}
-                </label>
-                <select
-                  id={`ci-${v.nodeId}`}
-                  className="rounded border border-input bg-background px-2 py-1 text-xs"
-                  value={v.currentInstanceId}
-                  disabled={readOnly}
-                  onChange={(e) => onAssignVertex(vendor, v.nodeId, e.target.value)}
-                >
-                  <option value="">—</option>
-                  {usable.map((inst) => (
-                    <option key={inst.connectorInstanceId} value={inst.connectorInstanceId}>
-                      {inst.name}
-                    </option>
-                  ))}
-                </select>
+                </span>
+                <div className="w-48 flex-shrink-0">
+                  <ConnectorInstanceCombobox
+                    instances={usable}
+                    value={v.currentInstanceId}
+                    disabled={readOnly}
+                    ariaLabel={v.label}
+                    onChange={(id) => onAssignVertex(vendor, v.nodeId, id)}
+                  />
+                </div>
               </div>
             ))}
           </div>

@@ -283,6 +283,10 @@
   "auth.instances.emptyHint": "Aún no hay conexiones para este conector.",
   "auth.instances.manageLink": "Gestionar en Configuración → Conectores",
   "auth.instances.loading": "Cargando conexiones…",
+  "auth.instances.searchPlaceholder": "Buscar conexiones…",
+  "auth.instances.noMatches": "Sin coincidencias",
+  "auth.instances.clearSelection": "Limpiar selección",
+  "auth.instances.openMenu": "Abrir menú de conexiones",
   "connectorInstanceInput.notSet": "Sin configurar",
   "connectorInstanceInput.boundVia": "vía el panel de Autenticación",
 

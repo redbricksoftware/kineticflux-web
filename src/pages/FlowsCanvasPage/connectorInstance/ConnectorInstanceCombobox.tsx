@@ -1,0 +1,192 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Check, ChevronDown, X } from 'lucide-react';
+import type { ConnectorInstanceRowDTO } from '@/api/connectors';
+
+interface ConnectorInstanceComboboxProps {
+  instances: ReadonlyArray<ConnectorInstanceRowDTO>;
+  value: string;
+  disabled?: boolean;
+  ariaLabel: string;
+  onChange: (connectorInstanceId: string) => void;
+}
+
+/**
+ * Searchable picker for ConnectorInstanceRowDTO. Replaces the native <select>
+ * in ConnectorInstanceSelectionSection so flows whose org has dozens of
+ * instances per vendor can be scrolled by typing instead of a long dropdown.
+ *
+ * Keyboard model:
+ *  - ArrowDown / ArrowUp: move highlight; opens menu if closed
+ *  - Enter: commit highlighted option
+ *  - Escape: close menu (does not clear value)
+ *  - Typing into the input filters the option list by case-insensitive substring
+ *
+ * Click-outside closes the menu. The component is fully controlled — `value`
+ * is the connectorInstanceId, never the displayed name string.
+ */
+export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange }: ConnectorInstanceComboboxProps) {
+  const { t } = useTranslation(['canvas']);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [highlight, setHighlight] = useState(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listboxId = useId();
+
+  const selected = instances.find((i) => i.connectorInstanceId === value) ?? null;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q.length === 0) return instances;
+    return instances.filter((i) => i.name.toLowerCase().includes(q));
+  }, [instances, query]);
+
+  // Reset highlight when the filtered list changes so the first match is always
+  // pre-selected.
+  useEffect(() => {
+    setHighlight(0);
+  }, [query, open]);
+
+  // Close on click outside.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!containerRef.current?.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const commit = (instance: ConnectorInstanceRowDTO | null) => {
+    onChange(instance?.connectorInstanceId ?? '');
+    setQuery('');
+    setOpen(false);
+    inputRef.current?.blur();
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (disabled) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpen(true);
+      setHighlight((h) => Math.min(h + 1, Math.max(filtered.length - 1, 0)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setOpen(true);
+      setHighlight((h) => Math.max(h - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const pick = filtered[highlight];
+      if (pick) commit(pick);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+      setQuery('');
+    }
+  };
+
+  // The displayed text:
+  // - When the menu is open and the user is typing → show their query.
+  // - Otherwise → show the selected instance's name (or empty).
+  const displayValue = open ? query : (selected?.name ?? '');
+  const placeholder = selected ? '' : t('canvas:auth.instances.pickPrompt');
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div className="flex items-center gap-1">
+        <input
+          ref={inputRef}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-autocomplete="list"
+          aria-label={ariaLabel}
+          placeholder={placeholder || t('canvas:auth.instances.searchPlaceholder')}
+          value={displayValue}
+          disabled={disabled}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={onKeyDown}
+          className="w-full rounded border border-input bg-background px-2 py-1 pr-12 text-xs"
+          data-testid="connector-instance-combobox-input"
+        />
+        <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
+          {selected && !disabled && (
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                // mouseDown (not click) so we beat the click-outside close handler.
+                e.preventDefault();
+                commit(null);
+              }}
+              className="pointer-events-auto rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
+              aria-label={t('canvas:auth.instances.clearSelection')}
+              data-testid="connector-instance-combobox-clear"
+            >
+              <X size={12} />
+            </button>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              if (disabled) return;
+              setOpen((v) => !v);
+              inputRef.current?.focus();
+            }}
+            className="pointer-events-auto rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
+            aria-label={t('canvas:auth.instances.openMenu')}
+            data-testid="connector-instance-combobox-toggle"
+          >
+            <ChevronDown size={12} />
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <ul
+          id={listboxId}
+          role="listbox"
+          className="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded border border-border bg-background py-1 text-xs shadow-lg"
+          data-testid="connector-instance-combobox-listbox"
+        >
+          {filtered.length === 0 && (
+            <li className="px-2 py-1 text-muted-fg" data-testid="connector-instance-combobox-empty">
+              {t('canvas:auth.instances.noMatches')}
+            </li>
+          )}
+          {filtered.map((inst, idx) => {
+            const isSelected = inst.connectorInstanceId === value;
+            const isHighlight = idx === highlight;
+            return (
+              <li
+                key={inst.connectorInstanceId}
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setHighlight(idx)}
+                onMouseDown={(e) => {
+                  // mouseDown so the click happens before blur closes the menu.
+                  e.preventDefault();
+                  commit(inst);
+                }}
+                className={`flex cursor-pointer items-center gap-2 px-2 py-1 ${isHighlight ? 'bg-muted' : ''}`}
+                data-testid={`connector-instance-combobox-option-${inst.connectorInstanceId}`}
+              >
+                <Check size={10} className={isSelected ? 'opacity-100' : 'opacity-0'} />
+                <span className="truncate">{inst.name}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

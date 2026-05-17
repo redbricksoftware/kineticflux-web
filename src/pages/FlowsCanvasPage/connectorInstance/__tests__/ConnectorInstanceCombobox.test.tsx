@@ -1,0 +1,129 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ConnectorInstanceRowDTO } from '@/api/connectors';
+import { ConnectorInstanceCombobox } from '../ConnectorInstanceCombobox';
+
+function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): ConnectorInstanceRowDTO {
+  return {
+    connectorInstanceId: 'ci-1',
+    organizationId: 'org-1',
+    connectorId: 'conn-1',
+    connectorVendor: 's3',
+    connectorDisplayName: 'AWS S3',
+    connectorIcon: null,
+    connectorStatus: ConnectorStatusENUM.GA,
+    connectorAllowedAuthTypes: ['S3_ACCESS_KEY' as ConnectorInstanceRowDTO['connectorAllowedAuthTypes'][0]],
+    name: 'Default',
+    secretRefId: null,
+    authType: null,
+    enabled: true,
+    lastUsedAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    createdBy: null,
+    ...overrides,
+  };
+}
+
+const INSTANCES: ConnectorInstanceRowDTO[] = [
+  makeInstance({ connectorInstanceId: 'ci-prod', name: 'Production S3' }),
+  makeInstance({ connectorInstanceId: 'ci-stage', name: 'Staging S3' }),
+  makeInstance({ connectorInstanceId: 'ci-dev', name: 'Dev S3' }),
+];
+
+function renderCombobox(props: Partial<React.ComponentProps<typeof ConnectorInstanceCombobox>> = {}) {
+  const baseProps: React.ComponentProps<typeof ConnectorInstanceCombobox> = {
+    instances: props.instances ?? INSTANCES,
+    value: props.value ?? '',
+    onChange: props.onChange ?? vi.fn(),
+    ariaLabel: 'Connection',
+    ...props,
+  };
+  return render(<ConnectorInstanceCombobox {...baseProps} />);
+}
+
+describe('ConnectorInstanceCombobox', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows the selected instance name when value matches an entry', () => {
+    renderCombobox({ value: 'ci-stage' });
+    expect(screen.getByRole('combobox', { name: 'Connection' })).toHaveValue('Staging S3');
+  });
+
+  it('renders all options once the input is focused', () => {
+    renderCombobox();
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Connection' }));
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+  });
+
+  it('filters options by case-insensitive substring on the typed query', () => {
+    renderCombobox();
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'stag' } });
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getByRole('option', { name: /staging s3/i })).toBeInTheDocument();
+  });
+
+  it('shows the noMatches label when the filter has no hits', () => {
+    renderCombobox();
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'nothing matches' } });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    expect(screen.getByTestId('connector-instance-combobox-empty')).toBeInTheDocument();
+  });
+
+  it('commits via Enter on the highlighted option (default: index 0)', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('ci-prod');
+  });
+
+  it('moves highlight with ArrowDown and commits the new highlight on Enter', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('ci-stage');
+  });
+
+  it('closes the menu on Escape without changing value', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange, value: 'ci-prod' });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('exposes a clear button that emits empty string when a value is selected', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange, value: 'ci-stage' });
+    fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-clear'));
+    expect(onChange).toHaveBeenCalledWith('');
+  });
+
+  it('does not render the clear button when nothing is selected', () => {
+    renderCombobox({ value: '' });
+    expect(screen.queryByTestId('connector-instance-combobox-clear')).not.toBeInTheDocument();
+  });
+
+  it('respects disabled — input is disabled and clicks are inert', () => {
+    const onChange = vi.fn();
+    renderCombobox({ onChange, disabled: true, value: 'ci-prod' });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    expect(input).toBeDisabled();
+    // Clear button is hidden when disabled to avoid an interactive override.
+    expect(screen.queryByTestId('connector-instance-combobox-clear')).not.toBeInTheDocument();
+  });
+});
