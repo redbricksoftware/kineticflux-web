@@ -6,6 +6,7 @@ import type {
 } from '../../../api/assist/types';
 import { postSecretFromForm } from '../../../api/assist';
 import { useAssistStream } from '../hooks/useAssistStream';
+import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 
 interface Props {
   messageId: string;
@@ -39,6 +40,7 @@ export function FormPromptBlock({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { submitForm } = useAssistStream(orgId, flowId);
+  const { data: connectorInstances } = useConnectorInstances(orgId);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -112,6 +114,25 @@ export function FormPromptBlock({
                     {o.label}
                   </option>
                 ))}
+              </select>
+            ) : f.kind === 'connectorInstance' ? (
+              <select
+                value={values[f.name] ?? ''}
+                onChange={(e) =>
+                  setValues((v) => ({ ...v, [f.name]: e.target.value }))
+                }
+                className={inputClasses}
+              >
+                <option value="" disabled>
+                  {t('panel.form.choose')}
+                </option>
+                {(connectorInstances ?? [])
+                  .filter((i) => i.connectorVendor === f.vendor && i.enabled)
+                  .map((i) => (
+                    <option key={i.connectorInstanceId} value={i.connectorInstanceId}>
+                      {i.name}
+                    </option>
+                  ))}
               </select>
             ) : (
               <input

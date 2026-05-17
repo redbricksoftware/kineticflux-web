@@ -16,6 +16,62 @@ vi.mock('../../hooks/useAssistStream', () => ({
   useAssistStream: () => ({ submitForm: submitFormMock, sendUserText: vi.fn() }),
 }));
 
+vi.mock('@/api/connectors/useConnectorInstances', () => ({
+  useConnectorInstances: () => ({
+    data: [
+      {
+        connectorInstanceId: 'ci-prod',
+        organizationId: 'org-1',
+        connectorId: 'conn-s3',
+        connectorVendor: 's3',
+        connectorDisplayName: 'AWS S3',
+        connectorIcon: null,
+        connectorStatus: 'GA',
+        name: 'Production S3',
+        secretRefId: null,
+        enabled: true,
+        lastUsedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        createdBy: null,
+      },
+      {
+        connectorInstanceId: 'ci-staging',
+        organizationId: 'org-1',
+        connectorId: 'conn-s3',
+        connectorVendor: 's3',
+        connectorDisplayName: 'AWS S3',
+        connectorIcon: null,
+        connectorStatus: 'GA',
+        name: 'Staging S3',
+        secretRefId: null,
+        enabled: true,
+        lastUsedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        createdBy: null,
+      },
+      {
+        connectorInstanceId: 'ci-slack',
+        organizationId: 'org-1',
+        connectorId: 'conn-slack',
+        connectorVendor: 'slack',
+        connectorDisplayName: 'Slack',
+        connectorIcon: null,
+        connectorStatus: 'GA',
+        name: 'Prod Slack',
+        secretRefId: null,
+        enabled: true,
+        lastUsedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        createdBy: null,
+      },
+    ],
+    isLoading: false,
+  }),
+}));
+
 describe('FormPromptBlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,5 +136,63 @@ describe('FormPromptBlock', () => {
         apiKey: { variableName: 'KF_VAR_apiKey_xyz' },
       }),
     );
+  });
+
+  describe('connectorInstance field-kind', () => {
+    it('renders a select listing only the vendor-matching instances', () => {
+      render(
+        <FormPromptBlock
+          messageId="00000000-0000-0000-0000-000000000001"
+          callId="c-1"
+          orgId="org-1"
+          flowId="flow-1"
+          form={{
+            fields: [
+              {
+                name: 'connection',
+                label: 'S3 connection',
+                kind: 'connectorInstance',
+                vendor: 's3',
+                required: true,
+              },
+            ],
+          }}
+        />,
+      );
+      // Two S3 instances; the Slack one must NOT appear.
+      expect(screen.getByRole('option', { name: /production s3/i })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /staging s3/i })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /prod slack/i })).not.toBeInTheDocument();
+    });
+
+    it('on submit, sends the chosen connectorInstanceId as a plain-string value', async () => {
+      render(
+        <FormPromptBlock
+          messageId="00000000-0000-0000-0000-000000000001"
+          callId="c-1"
+          orgId="org-1"
+          flowId="flow-1"
+          form={{
+            fields: [
+              {
+                name: 'connection',
+                label: 'S3 connection',
+                kind: 'connectorInstance',
+                vendor: 's3',
+                required: true,
+              },
+            ],
+          }}
+        />,
+      );
+      await userEvent.selectOptions(
+        screen.getByLabelText(/s3 connection/i),
+        'ci-staging',
+      );
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() =>
+        expect(submitFormMock).toHaveBeenCalledWith('c-1', { connection: 'ci-staging' }),
+      );
+    });
   });
 });
