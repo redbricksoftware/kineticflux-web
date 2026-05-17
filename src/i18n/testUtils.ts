@@ -11,6 +11,7 @@ import errorsEn from './resources/en/errors.json';
 import vaultEn from './resources/en/vault.json';
 import authEn from './resources/en/auth.json';
 import canvasEn from './resources/en/canvas.json';
+import platformEn from './resources/en/platform.json';
 
 /**
  * Initialize the test i18n instance with real English resources.
@@ -40,6 +41,7 @@ export function setupI18nForTests(): void {
         vault: vaultEn,
         auth: authEn,
         canvas: canvasEn,
+        platform: platformEn,
       },
     },
     interpolation: { escapeValue: false },

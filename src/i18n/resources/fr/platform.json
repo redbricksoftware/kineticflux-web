@@ -1,0 +1,52 @@
+{
+  "section": {
+    "title": "Platform",
+    "sidebar": "Platform"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "flows": "All flows",
+    "drift": "Component drift",
+    "failedRuns": "Failed runs",
+    "auditLog": "Audit log",
+    "comingLater": "Coming later"
+  },
+  "dashboard": {
+    "title": "Cross-Org Dashboard",
+    "window": { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" },
+    "kpi": {
+      "runs": "Runs",
+      "failed": "Failed",
+      "activeOrgs": "Active orgs",
+      "p95Latency": "p95 latency"
+    },
+    "topOrgs": "Top orgs by run volume",
+    "viewAll": "View all"
+  },
+  "flows": {
+    "title": "All flows",
+    "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
+    "row": { "lastRun": "Last run", "active": "Active", "inactive": "Inactive" },
+    "empty": "No flows match your filters."
+  },
+  "drift": {
+    "title": "Component drift",
+    "row": { "versionsBehind": "{{n}} versions behind", "currentVs": "v{{cur}} → v{{latest}}" },
+    "empty": "No drift detected. All components on the latest version."
+  },
+  "failedRuns": {
+    "title": "Failed runs",
+    "row": { "ranAt": "Ran at", "duration": "Duration" },
+    "empty": "No failed runs in the selected window."
+  },
+  "auditLog": {
+    "title": "Audit log",
+    "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target" },
+    "empty": "No audit entries yet."
+  },
+  "common": {
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "error": "Something went wrong loading this view."
+  }
+}
