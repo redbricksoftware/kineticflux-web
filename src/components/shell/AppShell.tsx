@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { Topbar } from './Topbar';
 import { Sidebar } from './Sidebar';
@@ -8,9 +9,14 @@ import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ImpersonationBanner } from './ImpersonationBanner';
 import { ElevationConfirmDialog } from './ElevationConfirmDialog';
 import { useTheme } from '@/hooks/useTheme';
+import { setImpersonationActiveMirror } from '@/api/client';
+import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 
 export function AppShell() {
   useTheme();
+
+  const { data: imp } = useImpersonationCurrent();
+  useEffect(() => { setImpersonationActiveMirror(!!imp); }, [imp]);
 
   return (
     <div className="flex h-screen flex-col">
