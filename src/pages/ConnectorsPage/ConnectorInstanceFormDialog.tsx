@@ -16,6 +16,7 @@ import { SlackBotTokenCredentialsForm } from './SlackBotTokenCredentialsForm';
 import { AdpCredentialsForm } from './AdpCredentialsForm';
 import { ApiKeyCredentialsForm } from './ApiKeyCredentialsForm';
 import { AzureBlobCredentialsForm } from './AzureBlobCredentialsForm';
+import { SalesforceUserpassCredentialsForm } from './SalesforceUserpassCredentialsForm';
 import { GenericHttpCredentialsForm } from './GenericHttpCredentialsForm';
 
 // generic_http uses vendor-based detection because it has multiple authTypes.
@@ -398,6 +399,9 @@ function ConfigureBody({
       )}
       {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.AZURE_BLOB_KEY && (
         <AzureBlobCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
+      )}
+      {useCredsForm && !isGenericHttp(connector) && connector?.authType === ConnectorAuthTypeENUM.SALESFORCE_USERPASS && (
+        <SalesforceUserpassCredentialsForm value={credsJson} onChange={onCredsJsonChange} />
       )}
 
       {!useCredsForm && (
