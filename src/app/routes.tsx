@@ -46,6 +46,8 @@ import { FlowsInventoryPage } from '@/pages/platform/FlowsInventoryPage/FlowsInv
 import { DriftHeatmapPage } from '@/pages/platform/DriftHeatmapPage/DriftHeatmapPage';
 import { FailedRunsPage } from '@/pages/platform/FailedRunsPage/FailedRunsPage';
 import { AuditLogPage } from '@/pages/platform/AuditLogPage/AuditLogPage';
+import { EventLogPage } from '@/pages/platform/EventLogPage/EventLogPage';
+import { EventLogTailPage } from '@/pages/platform/EventLogPage/EventLogTailPage';
 import { FlowReadOnlyPage } from '@/pages/platform/FlowReadOnlyPage/FlowReadOnlyPage';
 
 export const router = createBrowserRouter(
@@ -188,6 +190,8 @@ export const router = createBrowserRouter(
           <Route path="/platform/drift" element={<DriftHeatmapPage />} />
           <Route path="/platform/runs/failed" element={<FailedRunsPage />} />
           <Route path="/platform/audit" element={<AuditLogPage />} />
+          <Route path="/platform/logs" element={<EventLogPage />} />
+          <Route path="/platform/logs/tail" element={<EventLogTailPage />} />
         </Route>
         {/* Full-screen platform flow viewer — mounted OUTSIDE PlatformLayout so the
             canvas (and future canvas embed) can use the full viewport. */}

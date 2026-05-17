@@ -9,6 +9,7 @@
     "drift": "Component drift",
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
+    "eventLog": "Journal d'événements",
     "comingLater": "Coming later"
   },
   "dashboard": {
@@ -50,6 +51,29 @@
     "title": "Audit log",
     "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
     "empty": "No audit entries yet."
+  },
+  "eventLog": {
+    "navTitle": "Journal d'événements",
+    "pageTitle": "Journal d'événements global",
+    "filters": { "eventName": "Nom d'événement", "organization": "Organisation", "actor": "Acteur", "since": "Depuis", "until": "Jusqu'à" },
+    "redactionStatus": { "redacted": "Censuré", "unredacted_safe": "Sûr", "dropped": "Supprimé" },
+    "emptyState": "Aucun événement ne correspond à ces filtres.",
+    "tooBroad": "Requête trop large. Ajoutez un filtre ou réduisez la fenêtre temporelle.",
+    "tailTitle": "Flux d'événements en direct",
+    "gapMarker": "{{count}} événements perdus",
+    "tailConnecting": "Connexion…",
+    "tailReconnecting": "Reconnexion…",
+    "openTail": "Ouvrir le flux en direct"
+  },
+  "search": {
+    "placeholder": "Rechercher par ID, email, nom… (⌘K)",
+    "interpretedAs": { "uuid-exact": "Correspondance exacte d'ID", "email": "Correspondance email", "external-org-id": "ID org externe", "free-text": "Recherche libre" },
+    "noResults": "Aucun résultat.",
+    "openDialog": "Rechercher"
+  },
+  "failedRunsV2": {
+    "errorColumn": "Erreur",
+    "noErrorMessage": "(aucun message)"
   },
   "common": {
     "loadMore": "Load more",

@@ -27,6 +27,7 @@ import {
   Boxes,
   AlertCircle,
   FileClock,
+  Activity,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -214,6 +215,7 @@ export function Sidebar() {
               <NavItem to="/platform/drift" icon={Boxes} label={t('platform:nav.drift')} />
               <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
               <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
+              <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
             </div>
           )}
         </>

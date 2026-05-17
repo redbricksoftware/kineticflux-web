@@ -9,6 +9,7 @@
     "drift": "Component drift",
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
+    "eventLog": "Registro de eventos",
     "comingLater": "Coming later"
   },
   "dashboard": {
@@ -50,6 +51,29 @@
     "title": "Audit log",
     "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
     "empty": "No audit entries yet."
+  },
+  "eventLog": {
+    "navTitle": "Registro de eventos",
+    "pageTitle": "Registro de eventos global",
+    "filters": { "eventName": "Nombre de evento", "organization": "Organización", "actor": "Actor", "since": "Desde", "until": "Hasta" },
+    "redactionStatus": { "redacted": "Redactado", "unredacted_safe": "Seguro", "dropped": "Descartado" },
+    "emptyState": "Ningún evento coincide con estos filtros.",
+    "tooBroad": "Consulta demasiado amplia. Añade un filtro o acota la ventana de tiempo.",
+    "tailTitle": "Eventos en tiempo real",
+    "gapMarker": "{{count}} eventos descartados",
+    "tailConnecting": "Conectando…",
+    "tailReconnecting": "Reconectando…",
+    "openTail": "Abrir vista en tiempo real"
+  },
+  "search": {
+    "placeholder": "Buscar por ID, email, nombre… (⌘K)",
+    "interpretedAs": { "uuid-exact": "Coincidencia exacta de ID", "email": "Coincidencia de email", "external-org-id": "ID de org externo", "free-text": "Búsqueda de texto libre" },
+    "noResults": "Sin resultados.",
+    "openDialog": "Buscar"
+  },
+  "failedRunsV2": {
+    "errorColumn": "Error",
+    "noErrorMessage": "(sin mensaje)"
   },
   "common": {
     "loadMore": "Load more",
