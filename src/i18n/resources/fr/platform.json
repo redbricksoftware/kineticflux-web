@@ -92,7 +92,8 @@
     "placeholder": "Rechercher par ID, email, nom… (⌘K)",
     "interpretedAs": { "uuid-exact": "Correspondance exacte d'ID", "email": "Correspondance email", "external-org-id": "ID org externe", "free-text": "Recherche libre" },
     "noResults": "Aucun résultat.",
-    "openDialog": "Rechercher"
+    "openDialog": "Rechercher",
+    "resultType": { "run": "Exécution", "flow": "Flux", "trigger": "Déclencheur", "secret_ref": "Secret", "org": "Org", "user": "Utilisateur" }
   },
   "failedRunsV2": {
     "errorColumn": "Erreur",

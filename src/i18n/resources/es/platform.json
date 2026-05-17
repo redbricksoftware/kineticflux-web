@@ -92,7 +92,8 @@
     "placeholder": "Buscar por ID, email, nombre… (⌘K)",
     "interpretedAs": { "uuid-exact": "Coincidencia exacta de ID", "email": "Coincidencia de email", "external-org-id": "ID de org externo", "free-text": "Búsqueda de texto libre" },
     "noResults": "Sin resultados.",
-    "openDialog": "Buscar"
+    "openDialog": "Buscar",
+    "resultType": { "run": "Ejecución", "flow": "Flujo", "trigger": "Disparador", "secret_ref": "Secreto", "org": "Org", "user": "Usuario" }
   },
   "failedRunsV2": {
     "errorColumn": "Error",
