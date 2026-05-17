@@ -290,6 +290,8 @@
   "auth.instances.emptyHint": "No connections yet for this connector.",
   "auth.instances.manageLink": "Manage in Settings → Connectors",
   "auth.instances.loading": "Loading connections…",
+  "connectorInstanceInput.notSet": "Not set",
+  "connectorInstanceInput.boundVia": "via Authentication panel",
 
   "settings.title": "Flow settings",
   "settings.tab.info": "Info",

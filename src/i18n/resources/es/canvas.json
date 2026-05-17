@@ -290,6 +290,8 @@
   "auth.instances.emptyHint": "Aún no hay conexiones para este conector.",
   "auth.instances.manageLink": "Gestionar en Configuración → Conectores",
   "auth.instances.loading": "Cargando conexiones…",
+  "connectorInstanceInput.notSet": "Sin configurar",
+  "connectorInstanceInput.boundVia": "vía el panel de Autenticación",
 
   "settings.title": "Configuración del flujo",
   "settings.tab.info": "Info",

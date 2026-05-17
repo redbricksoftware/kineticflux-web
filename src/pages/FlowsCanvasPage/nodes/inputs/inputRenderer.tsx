@@ -23,6 +23,7 @@ import { TabInput } from './TabInput';
 import { DataInput } from './DataInput';
 import { SecretInput } from './SecretInput';
 import { SecretFileInput } from './SecretFileInput';
+import { ConnectorInstanceInput } from './ConnectorInstanceInput';
 import { DataMapperConfigInput } from './DataMapperConfigInput';
 import { JsonSchemaInput } from './JsonSchemaInput';
 
@@ -185,6 +186,16 @@ export function renderInput(
       return <SecretInput organizationId={organizationId} value={value} onChange={onChange as (v: string) => void} />;
     case InputTypeENUM.SECRET_FILE:
       return <SecretFileInput organizationId={organizationId} value={value} onChange={onChange as (v: string) => void} />;
+    case InputTypeENUM.CONNECTOR_INSTANCE: {
+      const ciDef = input as { vendor?: string };
+      return (
+        <ConnectorInstanceInput
+          orgId={organizationId}
+          vendor={ciDef.vendor ?? ''}
+          value={typeof value === 'string' ? value : ''}
+        />
+      );
+    }
     case InputTypeENUM.HANDLE:
       return null;
     default:
