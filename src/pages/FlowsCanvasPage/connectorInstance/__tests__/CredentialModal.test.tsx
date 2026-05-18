@@ -7,6 +7,7 @@ import {
   ConnectorStatusENUM,
   CredentialTestStatusENUM,
 } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { CredentialFieldDTO } from '@kineticflux/shared-dto/dist/connectors/credential-schema.dto';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { CredentialModal } from '../CredentialModal';
 
@@ -41,7 +42,7 @@ function wrapper({ children }: { children: ReactNode }) {
 type TestField = {
   key: string;
   displayName: string;
-  type: 'text' | 'password' | 'url' | 'pem' | 'file' | 'select';
+  type: CredentialFieldDTO['type'];
   required: boolean;
   options?: Array<{ value: string; label: string }>;
   requiredWhen?: { fieldKey: string; equals: string | string[] };
