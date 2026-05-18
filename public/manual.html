@@ -16820,11 +16820,15 @@ npm run dev
     <div class="component-prose"><p>
   The Logger component emits a single structured log entry at a configurable
   severity level (<code>debug</code>, <code>info</code>, <code>warn</code>,
-  <code>error</code>) and then passes its <code>data</code> input through
-  unchanged to its <code>data</code> output. Logs are written to the
-  per-vertex log stream via <code>ctx.emit()</code>, where they surface in
-  the run viewer alongside the BUILDING/BUILT/CACHED/FAILED border colors of
-  the originating vertex.
+  <code>error</code>) via <code>ctx.emit()</code>, then passes its
+  <code>data</code> input through unchanged to its <code>data</code> output.
+  Today, the worker bootstrap routes the emitted event to <strong>pino</strong>,
+  so each Logger call produces a tagged line in worker stdout
+  (<code>vertexId</code>, <code>flowRunId</code>, level, message). The canvas
+  run inspector does <em>not</em> yet render these lines alongside the
+  BUILDING/BUILT/CACHED/FAILED vertex border colors — that's tracked as
+  <em>Spec G</em>, which will promote vertex-log into a first-class
+  <code>RunEvent</code> variant carried on the SSE stream.
 </p>
 <p>
   The <code>message</code> field accepts <strong>dumb interpolation</strong>:
@@ -16843,9 +16847,9 @@ npm run dev
 <h4>When to Use</h4>
 <ul>
   <li>You want to audit a value as it flows past a point in the graph — wire it inline between two existing vertices without changing the data.</li>
-  <li>You are debugging a misbehaving flow and need a checkpoint that says "execution reached here with this payload" without dropping into worker logs.</li>
+  <li>You are debugging a misbehaving flow and want a structured checkpoint ("execution reached here with this payload") in the worker log stream — searchable by <code>vertexId</code> and <code>flowRunId</code>.</li>
   <li>You want to annotate a branch (e.g., after an If-Then-Split) with a human-readable line like <code>"User {{email}} routed to premium path"</code>.</li>
-  <li>You need a per-level breadcrumb (<code>warn</code> on a soft-fail branch, <code>error</code> right before a Halt) so the run viewer's log filter can isolate it later.</li>
+  <li>You need a per-level breadcrumb (<code>warn</code> on a soft-fail branch, <code>error</code> right before a Halt) that downstream log tooling can filter on by level.</li>
   <li>You want a transparent pass-through that adds zero data transformation — the output handle is bit-for-bit the input handle.</li>
 </ul>
 <p><strong>Use something else when:</strong></p>
@@ -16976,10 +16980,17 @@ npm run dev
       </tr>
       
       <tr>
-        <td>Emits to per-vertex run-viewer log stream</td>
-        <td>✅ ctx.emit -&gt; SSE run stream</td>
-        <td>✅ self.log -&gt; event_manager.on_log</td>
-        <td>❌ No per-node UI log channel</td>
+        <td>Logger output reaches worker log stream</td>
+        <td>✅ pino line per emit (vertexId-tagged)</td>
+        <td>✅ self.log via event_manager</td>
+        <td>❌ No log surface</td>
+      </tr>
+      
+      <tr>
+        <td>Logger output visible in canvas run inspector</td>
+        <td>❌ Pending Spec G — not on SSE yet</td>
+        <td>✅ Streams to frontend live</td>
+        <td>❌ No per-node log channel</td>
       </tr>
       
       <tr>
@@ -16987,13 +16998,6 @@ npm run dev
         <td>✅ 3 fields: data, level, message</td>
         <td>❌ Notify needs context_key + append</td>
         <td>❌ DebugHelper has 4+ categories of subfields</td>
-      </tr>
-      
-      <tr>
-        <td>Production-ready log surface today</td>
-        <td>❌ ctx.emit dropped until Spec G wires SSE</td>
-        <td>✅ self.log live to frontend</td>
-        <td>❌ No log surface at all</td>
       </tr>
       
       <tr>
