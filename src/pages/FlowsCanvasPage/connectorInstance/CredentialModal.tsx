@@ -350,9 +350,12 @@ export function CredentialModal({
     if (!schema) return false;
     for (const field of schema.fields) {
       // Hidden fields are never required regardless of their flags.
+      // The visibility check above has already filtered them out, so any
+      // field with requiredWhen that reaches this point is visible — its
+      // condition is met and it counts as required.
       if (!isFieldVisible(field, fieldValues)) continue;
 
-      const isRequired = field.required || (!!field.requiredWhen && isFieldVisible(field, fieldValues));
+      const isRequired = field.required || !!field.requiredWhen;
       if (!isRequired) continue;
       if (isEdit && isSecretField(field)) continue;
       const v = fieldValues[field.key];
