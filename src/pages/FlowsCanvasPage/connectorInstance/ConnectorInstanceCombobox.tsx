@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Pencil, Plus, X } from 'lucide-react';
 import { CredentialTestStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -45,7 +46,12 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
   const [highlight, setHighlight] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listboxRef = useRef<HTMLUListElement | null>(null);
   const listboxId = useId();
+  // Fixed-positioned coordinates for the portaled listbox. We portal to
+  // document.body so the dropdown isn't clipped by ancestors with
+  // overflow:hidden / overflow-y:auto (the auth panel uses overflow-y:auto).
+  const [listboxRect, setListboxRect] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const selected = instances.find((i) => i.connectorInstanceId === value) ?? null;
 
@@ -61,16 +67,41 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     setHighlight(0);
   }, [query, open]);
 
-  // Close on click outside.
+  // Close on click outside. The listbox lives in a portal so we must also
+  // ignore mousedowns that originate inside it (target not contained by the
+  // input container).
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      const t = e.target as Node;
+      if (containerRef.current?.contains(t)) return;
+      if (listboxRef.current?.contains(t)) return;
+      setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  // Position the portaled listbox under the input. Recomputes on open and on
+  // ancestor scroll/resize so it stays anchored as the auth panel scrolls.
+  useLayoutEffect(() => {
+    if (!open) {
+      setListboxRect(null);
+      return;
+    }
+    const update = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (rect) {
+        setListboxRect({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+      }
+    };
+    update();
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+    };
   }, [open]);
 
   const commit = (instance: ConnectorInstanceRowDTO | null) => {
@@ -181,11 +212,18 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
         </div>
       </div>
 
-      {open && (
+      {open && listboxRect && createPortal(
         <ul
+          ref={listboxRef}
           id={listboxId}
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-1 max-h-56 overflow-y-auto rounded border border-border bg-background py-1 text-xs shadow-lg"
+          style={{
+            position: 'fixed',
+            top: listboxRect.top,
+            left: listboxRect.left,
+            width: listboxRect.width,
+          }}
+          className="z-50 max-h-56 overflow-y-auto rounded border border-border bg-background py-1 text-xs shadow-lg"
           data-testid="connector-instance-combobox-listbox"
         >
           {filtered.length === 0 && (
@@ -279,7 +317,8 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
               </li>
             </>
           )}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );
