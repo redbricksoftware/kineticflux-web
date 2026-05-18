@@ -2362,52 +2362,151 @@ npm run dev
   <div class="component-description">
     <p>Call ADP REST APIs using mTLS + OAuth2 client credentials.</p>
   </div>
+    <div class="component-prose"><p>
+  The ADP API Request component calls ADP REST endpoints (HR, Payroll, Time, Talent)
+  using <strong>mTLS + OAuth2 client credentials</strong>. The component fetches and caches
+  an access token per connector instance, dispatches the request over an mTLS-enabled
+  client, and parses the JSON response. On a <code>401</code> it forces a token refresh
+  and retries the request once.
+</p>
+<p>
+  The endpoint menu covers the most common ADP resources out of the box; pick
+  <em>Other (custom path)</em> to call any ADP endpoint not in the dropdown.
+  In <code>All</code> result mode the component auto-paginates with OData
+  <code>$top</code>/<code>$skip</code> and aggregates the first array it finds in each
+  page response. Outbound requests count against your ADP rate-limit budget through
+  the per-org limiter, including retries and pagination steps.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You need to read or mutate ADP HR, Payroll, Time, or Talent data and have an ADP API client provisioned (with a CA-issued mTLS certificate).</li>
+  <li>You want a typed result handle and automatic OAuth2 token management — no manual <code>Authorization</code> header juggling.</li>
+  <li>You need to paginate large ADP collections (the <code>All</code> result mode handles this for you).</li>
+  <li>You want ADP rate-limit awareness baked in — the per-org limiter consumes a token before each attempt.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You are calling any non-ADP REST API — use the <strong>HTTP Request</strong> component instead.</li>
+  <li>You want to expose ADP tools to an Agent (multi-call, tool-shaped) — use the <strong>ADP Tools</strong> component.</li>
+  <li>You are subscribing to ADP event notifications (worker.hire, etc.) — use the <strong>ADP Trigger</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>ADP Connection</td>
+      <td><code>connector_instance_id</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>ADP connection to use for this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Endpoint</td>
+      <td><code>endpoint</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>ADP API endpoint to call. Options: Workers, Worker Demographics, Pay Statements, Time Cards, Jobs, Meta, Other (custom path).</td>
+    </tr>
+    <tr>
+      <td>Custom Path</td>
+      <td><code>custom_path</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Path (e.g. <code>/hr/v2/workers</code>) when Endpoint is <em>Other (custom path)</em>. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Resource ID (aoid)</td>
+      <td><code>resource_id</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Leave empty for list endpoints; set to a worker ID for by-ID lookups. The ADP term is <em>AOID</em> (associate OID).</td>
+    </tr>
+    <tr>
+      <td>HTTP Method</td>
+      <td><code>method</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>GET, POST, PATCH, PUT, or DELETE. Defaults to GET. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Query Parameters</td>
+      <td><code>query_params</code></td>
+      <td>data (key→string map)</td>
+      <td>Yes</td>
+      <td>Extra OData filters (e.g. <code>$filter</code>, <code>$select</code>). <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Body</td>
+      <td><code>body</code></td>
+      <td>table (key/value rows)</td>
+      <td>Yes</td>
+      <td>Request body for non-GET methods. Ignored for GET/DELETE. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Result Mode</td>
+      <td><code>result_mode</code></td>
+      <td>tab</td>
+      <td>Yes</td>
+      <td><strong>Top 20</strong> returns a single page of 20 results; <strong>All</strong> auto-paginates with <code>$top</code>/<code>$skip</code>.</td>
+    </tr>
+    <tr>
+      <td>Timeout (seconds)</td>
+      <td><code>timeout</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Per-request timeout. Defaults to 30 seconds. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Raise on HTTP error (4xx/5xx)</td>
+      <td><code>raise_on_status</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>When enabled, raises an exception on non-2xx HTTP responses (otherwise the parsed body is returned and the run continues).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  ADP requires <strong>mTLS + OAuth2 client credentials</strong>. The component never
+  takes raw credentials inline — they live in an ADP <strong>Connector Instance</strong>
+  managed by the credential vault. Select an existing connection in the
+  <code>connector_instance_id</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>clientId</code> — ADP-issued OAuth2 client identifier.</li>
+  <li><code>clientSecret</code> — ADP-issued OAuth2 client secret.</li>
+  <li><code>certificatePem</code> — CA-issued mTLS certificate (PEM, full chain).</li>
+  <li><code>privateKeyPem</code> — private key for the mTLS certificate (PEM).</li>
+  <li><code>tokenUrl</code> — optional override for the OAuth2 token endpoint; defaults to <code>https://accounts.adp.com/auth/oauth/v2/token</code>.</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Provision an ADP API client at <a href="https://developers.adp.com/" rel="noreferrer noopener">developers.adp.com</a> — request access to the product family you need (HR, Payroll, Time, Talent).</li>
+  <li>Generate a Certificate Signing Request (CSR) and submit it to a CA that ADP trusts; ADP also accepts uploading your CSR to their portal for them to sign.</li>
+  <li>Download the signed certificate (PEM) and keep the corresponding private key (PEM).</li>
+  <li>In ADP's portal, copy the <code>Client ID</code> and <code>Client Secret</code>.</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the ADP API Request node. Paste the four PEM/credential fields. The vault encrypts them at rest.</li>
+  <li>(Optional) Override <code>tokenUrl</code> only if ADP has assigned you a region-specific token endpoint.</li>
+</ol>
+<p>
+  See ADP's official guide:
+  <a href="https://developers.adp.com/articles/guide/auth-process-overview" rel="noreferrer noopener">ADP — Authentication Process Overview</a>.
+</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connector_instance_id</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connector_instance_id</td>
-        </tr>
-        
-        <tr>
-          <td><code>endpoint</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: endpoint</td>
-        </tr>
-        
-        <tr>
-          <td><code>method</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: method</td>
-        </tr>
-        
-        <tr>
-          <td><code>result_mode</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: result_mode</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -2434,6 +2533,83 @@ npm run dev
   </div>
   
 
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>ADP API Request</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>ADP-specific node</td>
+        <td>✅ Native ADP component (mTLS + OAuth2 client_credentials)</td>
+        <td>❌ Generic api_request.py only</td>
+        <td>❌ Generic HttpRequest only</td>
+      </tr>
+      
+      <tr>
+        <td>mTLS client certificate</td>
+        <td>✅ Per-connector cert + key from vault</td>
+        <td>✅ cert_pem + key_pem on api_request.py</td>
+        <td>❌ Not in built-in HTTP node</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 client credentials</td>
+        <td>✅ Built-in, token cached + auto-refresh on 401</td>
+        <td>❌ Bearer token only, no client_credentials</td>
+        <td>✅ Via OAuth2 credential type</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-pagination</td>
+        <td>✅ OData $top/$skip, max 1000 iterations</td>
+        <td>❌ Manual loop required</td>
+        <td>✅ Pagination option (cursor/offset/URL)</td>
+      </tr>
+      
+      <tr>
+        <td>Raise on HTTP error</td>
+        <td>✅ raise_on_status boolean</td>
+        <td>❌ Errors routed to Error output port</td>
+        <td>✅ Ignore Response Code (inverse)</td>
+      </tr>
+      
+      <tr>
+        <td>Per-org rate limiting</td>
+        <td>✅ limiter.consume() per attempt incl. retries</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Curated endpoint menu</td>
+        <td>✅ 6 ADP resources + custom path escape hatch</td>
+        <td>❌ Free-form URL only</td>
+        <td>❌ Free-form URL only</td>
+      </tr>
+      
+      <tr>
+        <td>Path-injection guard</td>
+        <td>✅ Rejects .., %2e%2e, %2f in custom_path</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
