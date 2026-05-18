@@ -16577,38 +16577,91 @@ npm run dev
   <div class="component-description">
     <p>Route data down one of two branches based on a field predicate. The matching branch fires; the other is skipped.</p>
   </div>
+    <div class="component-prose"><p>
+  The If / Then Split component takes a single data payload and a single
+  declarative predicate, then routes the payload down one of two output
+  handles: <code>then</code> when the predicate is true,
+  <code>else</code> when it is false. Both handles are marked
+  <code>conditionalOutput: true</code> so the unselected branch's downstream
+  vertices are marked SKIPPED by the executor rather than receiving
+  <code>null</code> and running anyway. This is the per-record analog of
+  Filter — one item in, one branch out.
+</p>
+<p>
+  The component runs <strong>no user code</strong>. The predicate is a
+  single <code>{ field, operator, value }</code> object evaluated by the
+  same hardened interpreter Filter uses (<code>runner/src/components/shared/predicate.ts</code>).
+  Field paths use dot notation (e.g., <code>address.city</code>) and resolve
+  through a traversal that blocks <code>__proto__</code>,
+  <code>constructor</code>, and <code>prototype</code> segments. Seven
+  operators are supported: <code>eq</code>, <code>neq</code>,
+  <code>contains</code>, <code>gt</code>, <code>lt</code>, <code>in</code>,
+  and <code>exists</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have a single record (an event, a webhook payload, the output of one upstream vertex) and want to route it down one of two downstream paths based on a field value.</li>
+  <li>You want a guarantee that no flow-author-supplied expression runs as code — the predicate vocabulary is fixed and finite, identical to Filter's.</li>
+  <li>You want the unselected branch to be <strong>SKIPPED</strong>, not executed with a null payload — the engine's conditional-output guard enforces this automatically.</li>
+  <li>You want the matching branch to forward the <em>original</em> data payload unmodified — If / Then Split never transforms, only routes.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You have an array and want to partition rows by a per-item rule — use <strong>Filter</strong>; it returns <code>filtered</code> and <code>excluded</code> arrays plus a <code>count</code>.</li>
+  <li>You need three or more branches (n-way switch on a status field) — chain multiple If / Then Splits, or wait for a future <strong>Switch</strong> component. There is no built-in n-way today.</li>
+  <li>You need OR logic across multiple field rules — the predicate is a single object. Pre-shape the data upstream, or chain two If / Then Splits and merge with <strong>Merge</strong>.</li>
+  <li>You need to transform the payload before routing (project fields, rename keys, compute derived values) — wire <strong>Data Mapper</strong> upstream, then If / Then Split.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Data</td>
+      <td><code>data</code></td>
+      <td>handle (json)</td>
+      <td>Yes</td>
+      <td>Arbitrary JSON payload to route. Wired from an upstream node's output handle in the canvas — not edited in the side panel.</td>
+    </tr>
+    <tr>
+      <td>Predicate</td>
+      <td><code>predicate</code></td>
+      <td>data (object)</td>
+      <td>Yes</td>
+      <td>A single <code>{ field, operator, value }</code> object evaluated against the data. Operators: <code>eq</code>, <code>neq</code>, <code>contains</code>, <code>gt</code>, <code>lt</code>, <code>in</code>, <code>exists</code>. <code>exists</code> is the only operator that does not require a <code>value</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Operator reference</h4>
+<table>
+  <thead>
+    <tr><th>Operator</th><th>Semantics</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>eq</code></td><td><code>data[field] === value</code></td><td>Strict equality, no coercion.</td></tr>
+    <tr><td><code>neq</code></td><td><code>data[field] !== value</code></td><td>Strict inequality.</td></tr>
+    <tr><td><code>contains</code></td><td><code>String(data[field]).includes(String(value))</code></td><td>Both sides coerced to string. Case-sensitive.</td></tr>
+    <tr><td><code>gt</code></td><td><code>Number(data[field]) &gt; Number(value)</code></td><td>If either side coerces to NaN, predicate is false and a warn log is emitted.</td></tr>
+    <tr><td><code>lt</code></td><td><code>Number(data[field]) &lt; Number(value)</code></td><td>Same NaN handling as <code>gt</code>.</td></tr>
+    <tr><td><code>in</code></td><td><code>value.includes(data[field])</code></td><td><code>value</code> must be an array. Mismatch emits a warn log and the predicate is false.</td></tr>
+    <tr><td><code>exists</code></td><td><code>data[field]</code> is neither <code>undefined</code> nor <code>null</code></td><td>The only operator that does not require a <code>value</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. This component runs in-process and accepts no external credentials.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-        <tr>
-          <td><code>predicate</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: predicate</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16661,38 +16714,87 @@ npm run dev
       
       
       <tr>
-        <td>Expression-Based Condition</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>N-way switch (3+ branches)</td>
+        <td>❌ Two outputs (then/else) — chain for n-way</td>
+        <td>❌ Two outputs (true/false) only</td>
+        <td>✅ Switch node has dynamic output count</td>
       </tr>
       
       <tr>
-        <td>Multiple Branches (n-way Switch)</td>
+        <td>AND/OR combinator across multiple conditions</td>
+        <td>❌ Single predicate — chain nodes for AND/OR</td>
+        <td>❌ Single comparison only</td>
+        <td>✅ Filter UI with combinator + many conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Operator vocabulary</td>
+        <td>✅ 7 operators (eq, neq, contains, gt, lt, in, exists)</td>
+        <td>✅ 10 operators incl. starts/ends with</td>
+        <td>✅ 20+ type-aware operators</td>
+      </tr>
+      
+      <tr>
+        <td>Regex operator</td>
         <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>✅ `regex` operator (re.match)</td>
+        <td>✅ `matches regex` operator</td>
       </tr>
       
       <tr>
-        <td>AND / OR Combinators</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Case-sensitivity toggle</td>
+        <td>❌ Always case-sensitive</td>
+        <td>✅ `case_sensitive` toggle (default ON)</td>
+        <td>✅ `ignoreCase` option (default ON)</td>
       </tr>
       
       <tr>
-        <td>Default / Fallback Branch</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Unselected branch marks downstream SKIPPED</td>
+        <td>✅ Engine conditional-output guard</td>
+        <td>✅ stop() + conditional exclusion</td>
+        <td>❌ Unwired branch silently drops items</td>
       </tr>
       
       <tr>
-        <td>Comparison Operators (==, &gt;, contains, ...)</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Payload forwarded unmodified</td>
+        <td>✅ Original payload on matching branch</td>
+        <td>❌ Separate true/false Message inputs forwarded</td>
+        <td>✅ Original item on matching branch</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item partition over an array</td>
+        <td>❌ One record in, one branch out (use Filter for arrays)</td>
+        <td>❌ Single message in</td>
+        <td>✅ Partitions all input items into true/false arrays</td>
+      </tr>
+      
+      <tr>
+        <td>Predicate is data, never code</td>
+        <td>✅ {field,operator,value} — fixed interpreter</td>
+        <td>✅ Declarative text comparison</td>
+        <td>❌ Conditions may embed JS expressions</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Blocks __proto__/constructor/prototype segments</td>
+        <td>❌ No nested-field traversal at all</td>
+        <td>❌ No explicit segment block</td>
+      </tr>
+      
+      <tr>
+        <td>Cycle / max-iteration guard for loop-back wiring</td>
+        <td>❌ DAG only — no cycles</td>
+        <td>✅ max_iterations + default_route breaks cycles</td>
+        <td>❌ DAG only — no cycles</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item error tolerance</td>
+        <td>❌ Errors fail the vertex</td>
+        <td>❌ Invalid regex silently evaluates false</td>
+        <td>✅ `continueOnFail` routes errors to false branch</td>
       </tr>
       
     </tbody>
@@ -16715,45 +16817,84 @@ npm run dev
   <div class="component-description">
     <p>Emit a structured log line at a configurable level, then pass the input data through unchanged.</p>
   </div>
+    <div class="component-prose"><p>
+  The Logger component emits a single structured log entry at a configurable
+  severity level (<code>debug</code>, <code>info</code>, <code>warn</code>,
+  <code>error</code>) and then passes its <code>data</code> input through
+  unchanged to its <code>data</code> output. Logs are written to the
+  per-vertex log stream via <code>ctx.emit()</code>, where they surface in
+  the run viewer alongside the BUILDING/BUILT/CACHED/FAILED border colors of
+  the originating vertex.
+</p>
+<p>
+  The <code>message</code> field accepts <strong>dumb interpolation</strong>:
+  <code>{{path}}</code> tokens walk a dot-path against <code>data</code>
+  (e.g., <code>{{name}}</code> or <code>{{body.user.email}}</code>).
+  Identifier-only segments are supported — no array indexing
+  (<code>{{items.0.id}}</code> won't resolve), no expressions, no
+  <code>eval</code>. Unresolved paths are left as the literal
+  <code>{{path}}</code> so a typo is visible in the log line itself. As a
+  secret-safety guard, if <code>data</code> is a bare UUID string (a
+  plausible <code>SecretRef</code> id) the logged value is replaced with
+  <code>[redacted]</code>; the downstream output always carries the original
+  unredacted value regardless.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to audit a value as it flows past a point in the graph — wire it inline between two existing vertices without changing the data.</li>
+  <li>You are debugging a misbehaving flow and need a checkpoint that says "execution reached here with this payload" without dropping into worker logs.</li>
+  <li>You want to annotate a branch (e.g., after an If-Then-Split) with a human-readable line like <code>"User {{email}} routed to premium path"</code>.</li>
+  <li>You need a per-level breadcrumb (<code>warn</code> on a soft-fail branch, <code>error</code> right before a Halt) so the run viewer's log filter can isolate it later.</li>
+  <li>You want a transparent pass-through that adds zero data transformation — the output handle is bit-for-bit the input handle.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need to <em>route</em> based on a value, not just record it — use <strong>If-Then-Split</strong> (single record) or <strong>Filter</strong> (array).</li>
+  <li>You need to reshape, rename, or compute fields on the payload — use <strong>Data Mapper</strong>; Logger never edits the data it forwards.</li>
+  <li>You need to stop the flow on an error condition — use <strong>Halt</strong>; logging at <code>error</code> level does not terminate execution.</li>
+  <li>You need to send the message to an external system (Slack, email, PagerDuty) — use the corresponding connector component; Logger writes only to the run's internal log stream.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Data</td>
+      <td><code>data</code></td>
+      <td>handle (json)</td>
+      <td>Yes</td>
+      <td>Pass-through payload. Wired from upstream in the canvas. Do not wire SECRET-typed outputs here — bare UUIDs are redacted in the log line but other secret shapes are not.</td>
+    </tr>
+    <tr>
+      <td>Log Level</td>
+      <td><code>level</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Log severity level. Options: <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>. Defaults to <code>info</code>.</td>
+    </tr>
+    <tr>
+      <td>Message</td>
+      <td><code>message</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Log message template. Use <code>{{key}}</code> to interpolate top-level fields from <code>data</code> (dot-paths like <code>{{body.user.email}}</code> also work). Unresolved tokens are left literal. If left blank, the line reads <code>Logger: &lt;level&gt;</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. This component runs in-process and accepts no external credentials.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-        <tr>
-          <td><code>level</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: level</td>
-        </tr>
-        
-        <tr>
-          <td><code>message</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: message</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16847,59 +16988,96 @@ npm run dev
   <div class="component-description">
     <p>Iterate over an array, running the paired body once per item. Aggregates results 1:1.</p>
   </div>
+    <div class="component-prose"><p>
+  The Loop component drives iteration over an array by dispatching a paired
+  <strong>body sub-graph</strong> once per item. The body lives on the canvas
+  between the Loop node and its auto-paired <strong>LoopEnd</strong> marker;
+  the editor wires the two together on palette drop and stamps the LoopEnd
+  vertex id into the Loop's hidden <code>endVertexId</code> field. At runtime
+  the engine's <code>LoopExecutor</code> extracts the sub-graph, seeds
+  <code>{ item, index, total }</code> into the body's source vertices for each
+  iteration, and aggregates per-iteration body results in order.
+</p>
+<p>
+  When all iterations finish, the Loop emits a single <code>done</code> handle
+  carrying <code>{ results, errors, cancelled }</code> — a 1:1
+  result array (or <code>null</code> at indices that failed under
+  <code>continue</code> mode), an error list with each failed iteration's
+  index and message, and a cancellation flag. The per-iteration <code>item</code>
+  handle on the Loop is internal to the body sub-graph and never carries a
+  payload to downstream-of-LoopEnd vertices. Empty input arrays short-circuit:
+  the body is skipped entirely and <code>done</code> fires with empty arrays
+  so downstream nodes still run.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have an array (records from a database, items from a list webhook, paginated API results) and need to perform side-effects per item — call an API, write a file, post a Slack message — that can't be expressed as a single bulk call.</li>
+  <li>You want bounded parallelism — set <code>concurrency</code> 2–10 so an HTTP-bound body runs in parallel against a third-party API without DIY pool management.</li>
+  <li>You want best-effort processing across N items — set <code>errorMode</code> to <code>continue</code> so one bad row doesn't kill the run, then branch downstream on the <code>errors</code> array to quarantine the failures.</li>
+  <li>You want a 1:1 aggregated <code>results</code> array out of the loop, in input order, with no manual stitching — index <em>i</em> of <code>results</code> corresponds to input item <em>i</em>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only need to drop or keep rows by predicate — use <strong>Filter</strong>. It is single-pass, synchronous, and emits <code>filtered</code>/<code>excluded</code>/<code>count</code> in one node with no body sub-graph.</li>
+  <li>You need to reshape each item (rename keys, project fields, compute derived values) without side-effects — use <strong>Data Mapper</strong>. Loop's body sub-graph is overkill for pure transforms.</li>
+  <li>You need to route a single record down one of two branches — use <strong>If-Then-Split</strong>. Loop assumes an array; If-Then-Split is the per-record analog.</li>
+  <li>You need an LLM to decide the per-item action — use the <strong>Agent</strong> component (forthcoming). Loop's body is a fixed sub-graph chosen at design time.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Items</td>
+      <td><code>items</code></td>
+      <td>handle (json)</td>
+      <td>Yes</td>
+      <td>The array — or an object containing the array at <code>itemsPath</code>. Wired from an upstream node's output handle; not edited in the side panel.</td>
+    </tr>
+    <tr>
+      <td>Items Path</td>
+      <td><code>itemsPath</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional dot-path to the array within the <code>items</code> input. Empty string treats <code>items</code> as the array directly. Bracket-index notation (e.g., <code>data[0].rows</code>) is not supported.</td>
+    </tr>
+    <tr>
+      <td>Concurrency</td>
+      <td><code>concurrency</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum simultaneous iterations (1–10). Default 1 (sequential). Bound the body's downstream service rate-limit when raising this.</td>
+    </tr>
+    <tr>
+      <td>Error Mode</td>
+      <td><code>errorMode</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Options: <code>fail-fast</code> (halts the loop on the first failure and rejects the vertex) or <code>continue</code> (collects each failure in the <code>done.errors</code> array, keeps a <code>null</code> placeholder at that index in <code>results</code>, and proceeds).</td>
+    </tr>
+    <tr>
+      <td>End Vertex Id</td>
+      <td><code>endVertexId</code></td>
+      <td>string</td>
+      <td>Read-only</td>
+      <td>The paired LoopEnd vertex id. Set by the editor on palette drop; not user-editable. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. This component runs in-process and accepts no external credentials.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>items</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: items</td>
-        </tr>
-        
-        <tr>
-          <td><code>itemsPath</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: itemsPath</td>
-        </tr>
-        
-        <tr>
-          <td><code>concurrency</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: concurrency</td>
-        </tr>
-        
-        <tr>
-          <td><code>errorMode</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: errorMode</td>
-        </tr>
-        
-        <tr>
-          <td><code>endVertexId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: endVertexId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -17006,59 +17184,96 @@ npm run dev
   <div class="component-description">
     <p>Combine two arrays by concatenation or key-join (inner / left / right / full).</p>
   </div>
+    <div class="component-prose"><p>
+  The Merge component takes exactly <strong>two</strong> input arrays
+  (<code>left</code> and <code>right</code>) and combines them into a single
+  <code>merged</code> array. The combination strategy is picked from the
+  <code>mode</code> dropdown: <code>concat</code> appends the two arrays
+  end-to-end, while <code>inner</code>, <code>left</code>, <code>right</code>,
+  and <code>full</code> perform a relational key-join using dot-path field
+  lookups on each side.
+</p>
+<p>
+  For join modes, items are matched by stringified key value
+  (<code>String(leftItem[leftKey]) === String(rightItem[rightKey])</code>) so
+  numeric IDs join cleanly against their string equivalents. On a match the
+  left and right records are merged with a shallow spread
+  (<code>{ ...left, ...right }</code>) — right-hand fields win on key clash.
+  When the right side has more than one record per key, a warn log fires and
+  N&times;M rows are produced; null/undefined keys also warn. Path lookups go
+  through the same hardened <code>dotPath</code> traversal used by Filter
+  (blocks <code>__proto__</code>, <code>constructor</code>,
+  <code>prototype</code>).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have two upstream branches (e.g., users from one API, orders from another) and need to join them on a shared key to produce enriched records.</li>
+  <li>You want a simple end-to-end <code>concat</code> of two arrays without writing a Code node — preserves order, no dedupe, no transform.</li>
+  <li>You need a <strong>left join</strong> (keep every driver record, attach lookup data when present) or a <strong>full outer join</strong> (everyone shows up, matched rows are merged).</li>
+  <li>You want the engine to surface duplicate-key fan-out and null-key warnings rather than silently producing surprising row counts.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need field-level mapping, renames, or projections after the join (e.g., rename <code>id_left</code>/<code>id_right</code>, compute derived columns) — use <strong>Data Mapper</strong>; Merge only does shallow spread with right-wins.</li>
+  <li>You want to <em>split</em> one stream into two halves on a per-item predicate — Merge is the opposite shape. Use <strong>If-Then-Split</strong> for the one-in / two-out case or <strong>Filter</strong> when you need a third <code>count</code> handle.</li>
+  <li>You need to combine more than two streams in one step (3+ branches, or a SQL-style aggregation across N inputs) — chain multiple Merge nodes pairwise, or wait for the SQL-style aggregation node on the roadmap; n8n's <code>combineBySql</code> has no current KF equivalent.</li>
+  <li>You only need to wait for two parallel branches to <em>both finish</em> without actually combining their data — that's a flow-control concern; use the upcoming barrier/synchronization primitive rather than fabricating an unused merge.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Left Array</td>
+      <td><code>left</code></td>
+      <td>handle (json)</td>
+      <td>Yes</td>
+      <td>First array input. Wired from upstream in the canvas — not edited in the side panel.</td>
+    </tr>
+    <tr>
+      <td>Right Array</td>
+      <td><code>right</code></td>
+      <td>handle (json)</td>
+      <td>Yes</td>
+      <td>Second array input. Wired from upstream in the canvas — not edited in the side panel.</td>
+    </tr>
+    <tr>
+      <td>Mode</td>
+      <td><code>mode</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>How to combine the two arrays. Options: <code>concat</code> (default — append end-to-end), <code>inner</code> (keep matched rows only), <code>left</code> (keep every left row, attach right where matched), <code>right</code> (keep every right row, attach left where matched), <code>full</code> (outer join — every row from both sides).</td>
+    </tr>
+    <tr>
+      <td>Left Key</td>
+      <td><code>leftKey</code></td>
+      <td>string (dot path)</td>
+      <td>Yes</td>
+      <td>Field path on left-array items to join on (e.g., <code>id</code>, <code>customer.externalId</code>). Required for every mode except <code>concat</code>; ignored when mode is <code>concat</code>.</td>
+    </tr>
+    <tr>
+      <td>Right Key</td>
+      <td><code>rightKey</code></td>
+      <td>string (dot path)</td>
+      <td>Yes</td>
+      <td>Field path on right-array items to join on. Required for every mode except <code>concat</code>. Stringified on both sides so a numeric <code>123</code> matches a string <code>"123"</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. This component runs in-process and accepts no external credentials.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>left</code></td>
-          <td><code>array</code></td>
-          <td>Yes</td>
-          <td>Input parameter: left</td>
-        </tr>
-        
-        <tr>
-          <td><code>right</code></td>
-          <td><code>array</code></td>
-          <td>Yes</td>
-          <td>Input parameter: right</td>
-        </tr>
-        
-        <tr>
-          <td><code>mode</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: mode</td>
-        </tr>
-        
-        <tr>
-          <td><code>leftKey</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: leftKey</td>
-        </tr>
-        
-        <tr>
-          <td><code>rightKey</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: rightKey</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
