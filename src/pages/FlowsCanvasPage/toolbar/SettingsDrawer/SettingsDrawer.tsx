@@ -84,6 +84,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
               <SettingsTab
                 organizationId={props.organizationId}
                 flowId={props.flowId}
+                flowName={props.flow.name}
                 flowFailureContact={props.flowFailureContact}
               />
             </TabsContent>

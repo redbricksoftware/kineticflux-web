@@ -1,22 +1,32 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
+import { useDeleteFlow } from '@/api/flows/useDeleteFlow';
 import { useAlertStore } from '@/stores/alertStore';
+import { useAuthStore } from '@/auth/authStore';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { DeleteFlowDialog } from './DeleteFlowDialog';
 
 export interface SettingsTabProps {
   organizationId: string;
   flowId: string;
+  flowName: string;
   flowFailureContact: string | null;
 }
 
-export function SettingsTab({ organizationId, flowId, flowFailureContact }: SettingsTabProps) {
+export function SettingsTab({ organizationId, flowId, flowName, flowFailureContact }: SettingsTabProps) {
   const { t } = useTranslation('canvas');
+  const navigate = useNavigate();
   const [value, setValue] = useState(flowFailureContact ?? '');
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const updateFlow = useUpdateFlow(organizationId, flowId);
+  const deleteFlow = useDeleteFlow(organizationId, flowId);
   const pushAlert = useAlertStore((s) => s.push);
+  const canDelete = useAuthStore((s) => s.hasPermission(organizationId, PermissionENUM.FLOW_DELETE));
 
   async function onSave() {
     const trimmed = value.trim();
@@ -33,6 +43,25 @@ export function SettingsTab({ organizationId, flowId, flowFailureContact }: Sett
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
         t('settings.tab.settings.saved');
       pushAlert({ variant: 'error', title: msg });
+    }
+  }
+
+  async function onDeleteConfirm() {
+    try {
+      await deleteFlow.mutateAsync();
+      pushAlert({ variant: 'success', title: t('settings.tab.settings.deleteModal.deleted') });
+      setDeleteOpen(false);
+      void navigate(`/organizations/${organizationId}/flows`);
+    } catch (e: unknown) {
+      const status = (e as { response?: { status?: number } })?.response?.status;
+      if (status === 404) {
+        // Already gone — treat as success
+        pushAlert({ variant: 'success', title: t('settings.tab.settings.deleteModal.deleted') });
+        setDeleteOpen(false);
+        void navigate(`/organizations/${organizationId}/flows`);
+      } else {
+        pushAlert({ variant: 'error', title: t('settings.tab.settings.deleteModal.errorGeneric') });
+      }
     }
   }
 
@@ -65,6 +94,33 @@ export function SettingsTab({ organizationId, flowId, flowFailureContact }: Sett
           {t('settings.tab.settings.save')}
         </Button>
       </div>
+
+      {canDelete && (
+        <div className="border-t border-destructive/30 pt-4 mt-4 space-y-2">
+          <div className="text-sm font-medium text-destructive">
+            {t('settings.tab.settings.dangerZone.title')}
+          </div>
+          <div className="text-sm font-semibold">
+            {t('settings.tab.settings.dangerZone.deleteHeader')}
+          </div>
+          <p className="text-xs text-muted-fg">
+            {t('settings.tab.settings.dangerZone.deleteBody')}
+          </p>
+          <div className="flex justify-end pt-1">
+            <Button variant="destructive" type="button" onClick={() => setDeleteOpen(true)}>
+              {t('settings.tab.settings.dangerZone.deleteButton')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <DeleteFlowDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        flowName={flowName}
+        pending={deleteFlow.isPending}
+        onConfirm={() => void onDeleteConfirm()}
+      />
     </div>
   );
 }
