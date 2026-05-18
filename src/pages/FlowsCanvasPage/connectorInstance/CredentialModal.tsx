@@ -501,6 +501,23 @@ export function CredentialModal({
     );
   }
 
+  // Extracted help-icon: shared between the noDialogShell in-body title and
+  // the DialogTitle path. Declared after the `if (!schema) return …` early-
+  // return above so TypeScript narrows `schema` to non-null and the property
+  // read is clean (no `?.`). When `schema.helpUrl` is unset, the value is null
+  // and `{helpIcon}` renders nothing.
+  const helpIcon = schema.helpUrl ? (
+    <a
+      href={schema.helpUrl}
+      target="_blank"
+      rel="noreferrer noopener"
+      aria-label={t('auth.modal.helpLinkLabel', { vendor })}
+      className="text-muted-fg hover:text-fg"
+    >
+      <Info className="h-4 w-4" aria-hidden="true" />
+    </a>
+  ) : null;
+
   const body = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -612,17 +629,7 @@ export function CredentialModal({
           <div className="flex flex-col gap-1">
             <h2 className="flex items-center gap-2 text-base font-semibold">
               <span>{title}</span>
-              {schema.helpUrl ? (
-                <a
-                  href={schema.helpUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  aria-label={t('auth.modal.helpLinkLabel', { vendor })}
-                  className="text-muted-fg hover:text-fg"
-                >
-                  <Info className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ) : null}
+              {helpIcon}
             </h2>
             {requiredBy ? (
               <p className="text-sm text-muted-fg">
@@ -643,17 +650,7 @@ export function CredentialModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span>{title}</span>
-            {schema.helpUrl ? (
-              <a
-                href={schema.helpUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label={t('auth.modal.helpLinkLabel', { vendor })}
-                className="text-muted-fg hover:text-fg"
-              >
-                <Info className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ) : null}
+            {helpIcon}
           </DialogTitle>
           {requiredBy ? (
             <DialogDescription>

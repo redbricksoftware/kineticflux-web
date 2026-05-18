@@ -1056,9 +1056,19 @@ describe('CredentialModal', () => {
     });
     expect(link).toHaveAttribute('href', '/manual.html#credentials-s3');
     expect(link).toHaveAttribute('target', '_blank');
-    // rel must include noopener/noreferrer for target=_blank safety.
-    expect(link.getAttribute('rel')).toMatch(/noreferrer/);
-    expect(link.getAttribute('rel')).toMatch(/noopener/);
+    // rel must include BOTH noopener and noreferrer for target=_blank safety.
+    // Single lookahead-based assertion: order-agnostic, requires both tokens
+    // as whole words, fails if either is missing.
+    expect(link.getAttribute('rel') ?? '').toMatch(
+      /(?=.*\bnoopener\b)(?=.*\bnoreferrer\b)/,
+    );
+
+    // The lucide <Info> SVG inside the link must be aria-hidden so screen
+    // readers announce only the link's aria-label (not the icon's implicit
+    // role). Locks in the source-side aria-hidden="true" against regressions.
+    const icon = link.querySelector('svg');
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('does NOT render a help-link when schema.helpUrl is absent', async () => {
