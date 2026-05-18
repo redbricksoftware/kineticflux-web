@@ -2048,52 +2048,87 @@ npm run dev
       
       
       <tr>
-        <td>Retry on Failure</td>
-        <td>✅</td>
+        <td>Authentication modes</td>
+        <td>✅ None / Bearer / Basic / API Key / OAuth2 Client Credentials (via Connection)</td>
+        <td>✅ Bearer token only</td>
+        <td>✅ None / Predefined (200+ services) / Generic (Basic / Header / OAuth1 / OAuth2 / Digest / Query)</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 token cache + 401 auto-refresh</td>
+        <td>✅ Per-org cache; invalidate + re-mint + retry once on 401</td>
+        <td>❌ No OAuth2 support at all</td>
+        <td>❌ Credentials manager handles token, no auto-refresh in HTTP node</td>
+      </tr>
+      
+      <tr>
+        <td>mTLS / client certificates</td>
+        <td>❌ Not on generic_http; use ADP / vendor connector</td>
+        <td>✅ enable_mtls + cert/key/password fields</td>
+        <td>✅ SSL Certificates credential type</td>
+      </tr>
+      
+      <tr>
+        <td>SSRF protection (block private IPs)</td>
+        <td>✅ assertPublicUrl rejects private/loopback/link-local/metadata</td>
+        <td>❌ Warns about SSRF in field info but does not enforce</td>
+        <td>❌ No built-in block; relies on network segmentation</td>
+      </tr>
+      
+      <tr>
+        <td>Response size cap</td>
+        <td>✅ Hard 10 MB cap; oversize requests rejected</td>
+        <td>❌ No cap</td>
+        <td>❌ No explicit cap (bounded by Node memory)</td>
+      </tr>
+      
+      <tr>
+        <td>Transient retry (5xx / 429)</td>
+        <td>✅ Built-in: configurable maxAttempts + retry-on-statuses, exp backoff + jitter</td>
+        <td>❌ No retry; surfaces failures via Error output port</td>
+        <td>✅ Generic Retry-On-Fail node setting (not HTTP-specific)</td>
+      </tr>
+      
+      <tr>
+        <td>Built-in pagination</td>
+        <td>❌ Wrap in a Loop component instead</td>
+        <td>❌ No pagination support</td>
+        <td>✅ updateAParameter / responseContainsNextURL with completion conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Batching (rate-controlled multi-item)</td>
+        <td>❌ Use Loop with explicit concurrency / delay</td>
+        <td>❌ No batching</td>
+        <td>✅ batchSize + batchInterval options</td>
+      </tr>
+      
+      <tr>
+        <td>Proxy support</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Timeout Configuration</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Custom Headers</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Authentication</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>SSL/TLS Verification</td>
-        <td>✅</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>✅ Per-node proxy URL</td>
       </tr>
       
       <tr>
-        <td>Request Body Transformation</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>cURL import / paste</td>
+        <td>❌ Not supported</td>
+        <td>✅ Paste curl into multiline field, fields auto-populate</td>
+        <td>✅ Paste a curl command, fields auto-populate</td>
       </tr>
       
       <tr>
-        <td>Response Caching</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Follow redirects (default)</td>
+        <td>✅ OFF by default (SSRF defense); max 5 hops when enabled</td>
+        <td>✅ ON by default; warns about SSRF in field info</td>
+        <td>✅ ON by default with configurable maxRedirects</td>
+      </tr>
+      
+      <tr>
+        <td>Binary file download / upload</td>
+        <td>❌ Not supported; use artifact storage components</td>
+        <td>✅ save_to_file flag writes response to disk</td>
+        <td>✅ responseFormat: file + n8n Binary File body type</td>
       </tr>
       
     </tbody>
@@ -4248,45 +4283,160 @@ npm run dev
   <div class="component-description">
     <p>Make an HTTP/HTTPS request to any public URL.</p>
   </div>
+    <div class="component-prose"><p>
+  The HTTP Request component makes a single HTTP/HTTPS call to a public URL. The
+  request method, URL, query parameters, headers, body, and retry budget all come
+  from the canvas side panel; authentication is sourced from a
+  <strong>generic_http Connection</strong> referenced by ID. The component returns
+  the parsed response body as a single <code>body</code> handle (JSON parsed when
+  the response <code>Content-Type</code> is JSON-ish; otherwise raw string).
+</p>
+<p>
+  Before the wire, the URL is run through an <strong>SSRF guard</strong> that
+  rejects private, loopback, link-local, and metadata-service addresses. Responses
+  larger than <strong>10&nbsp;MB</strong> are rejected — for file downloads, use
+  artifact storage. Transient failures (HTTP 5xx, 429) are retried with exponential
+  backoff and jitter; OAuth2 client-credentials tokens are cached per-organization,
+  and a 401 triggers exactly one auto-invalidate + retry before the error surfaces.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You need to call a REST API that does <em>not</em> have a dedicated KineticFlux connector.</li>
+  <li>You want a single typed JSON body handle and don't need vendor-specific helpers (pagination, batching, file uploads).</li>
+  <li>You want built-in <strong>SSRF protection</strong>, a hard 10&nbsp;MB response cap, and configurable transient-retry policy without writing it yourself.</li>
+  <li>You want managed OAuth2 client-credentials tokens — fetch, cache per-org, auto-refresh on 401, all hidden behind the Connection.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You are calling a SaaS with a dedicated KF connector (ADP, S3, SFTP, etc.) — use the vendor component for typed inputs, vendor-specific auth handshakes, and per-org rate limiting.</li>
+  <li>You need an LLM Agent to <em>decide</em> which endpoint to call — use the <strong>HTTP Request Tool</strong> component instead (tool-shaped wrapper around the same engine).</li>
+  <li>You need to download a binary file or upload multipart form-data — use the artifact-storage components; this node enforces a 10&nbsp;MB body cap and parses responses as JSON or text.</li>
+  <li>You need to paginate or batch many requests — wrap this node in a <strong>Loop</strong>. Pagination is intentionally not built in.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pick a <code>generic_http</code> connection (or create one in <em>Settings → Connectors</em>). Defines the auth scheme used for the request.</td>
+    </tr>
+    <tr>
+      <td>Method</td>
+      <td><code>method</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>HTTP verb. Options: GET, POST, PUT, PATCH, DELETE, HEAD. Defaults to GET.</td>
+    </tr>
+    <tr>
+      <td>URL</td>
+      <td><code>url</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Full URL. Private/internal addresses are blocked. Responses larger than 10&nbsp;MB are rejected — for file downloads, use artifact storage.</td>
+    </tr>
+    <tr>
+      <td>Query Parameters</td>
+      <td><code>queryParams</code></td>
+      <td>data (key→string map)</td>
+      <td>Yes</td>
+      <td>Appended to the URL's query string. Existing query params in the URL are preserved.</td>
+    </tr>
+    <tr>
+      <td>Headers</td>
+      <td><code>headers</code></td>
+      <td>data (key→string map)</td>
+      <td>Yes</td>
+      <td>Header names are lower-cased before sending. <code>content-type</code> and <code>authorization</code> are set automatically when the Connection or body type requires it.</td>
+    </tr>
+    <tr>
+      <td>Body Type</td>
+      <td><code>bodyType</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Options: <code>none</code>, <code>json</code>, <code>raw</code>, <code>form-urlencoded</code>. Ignored for GET/HEAD.</td>
+    </tr>
+    <tr>
+      <td>Body</td>
+      <td><code>body</code></td>
+      <td>data</td>
+      <td>Yes</td>
+      <td>Request body. For <code>json</code>, an object/array (serialised with <code>JSON.stringify</code>); for <code>form-urlencoded</code>, a key/value map; for <code>raw</code>, a string.</td>
+    </tr>
+    <tr>
+      <td>Timeout (seconds)</td>
+      <td><code>timeoutSeconds</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Per-attempt timeout. Defaults to 30. Range 1–300. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Max Attempts</td>
+      <td><code>maxAttempts</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Total wire-request budget across the build. Defaults to 3. Component retries handle transient HTTP errors (5xx, 429). For broader vertex fault-tolerance, configure the engine retry on the flow. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Retry On Statuses</td>
+      <td><code>retryOnStatuses</code></td>
+      <td>multi-select</td>
+      <td>Yes</td>
+      <td>Which HTTP status codes trigger a transient retry. Defaults to 408, 429, 500, 502, 503, 504. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Follow Redirects</td>
+      <td><code>followRedirects</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>Off by default to prevent redirect-based SSRF (public hosts redirecting to internal IPs). Enable only if the target API uses redirects you trust. Caps at 5 hops when enabled. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  The HTTP Request component does <strong>not</strong> take credentials inline.
+  Auth is owned by a <code>generic_http</code> <strong>Connector Instance</strong>
+  managed by the credential vault, and the component references it by ID through
+  the <code>connectorInstanceId</code> field. Five auth modes are supported on the
+  Connection:
+</p>
+<ul>
+  <li><strong>None</strong> — no <code>Authorization</code> header is set.</li>
+  <li><strong>Bearer</strong> — credential: <code>{ token }</code>. Sent as <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+  <li><strong>Basic</strong> — credential: <code>{ username, password }</code>. Sent as <code>Authorization: Basic &lt;base64(user:pass)&gt;</code>.</li>
+  <li><strong>API Key</strong> — credential: <code>{ headerName, value }</code>. Sent as the named header verbatim (e.g., <code>X-Api-Key: &lt;value&gt;</code>).</li>
+  <li><strong>OAuth2 Client Credentials</strong> — credential: <code>{ clientId, clientSecret, tokenUrl, scopes? }</code>. The component fetches a token from <code>tokenUrl</code> (which itself goes through the SSRF guard), caches it per-organization, and applies it as a Bearer header. On a 401 it invalidates the cache, mints a fresh token, and re-fires the request once. Subsequent 401s propagate — they mean the credentials themselves are bad, not just expired.</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open <em>Settings → Connectors → New Connection → Generic HTTP</em>. Give the connection a name you will recognise on the canvas (e.g., <em>Stripe API (live)</em>, <em>Internal Reporting API</em>).</li>
+  <li>Pick the auth mode that matches the target API (None / Bearer / Basic / API Key / OAuth2 Client Credentials).</li>
+  <li>Paste the credential fields the mode requires. The vault encrypts everything at rest.</li>
+  <li>Save. The connection is now selectable from any HTTP Request node in the org.</li>
+  <li>On the canvas, drag an HTTP Request node, open it, and pick the connection from the <em>Connection</em> field.</li>
+</ol>
+<div class="callout">
+  <strong>v1 → v2 migration:</strong> the previous version of this component carried 10 auth fields directly on the node
+  (<code>authType</code>, <code>authBearerToken</code>, basic user/pass, API-key header/value, OAuth2 client/secret/token-url/scopes).
+  v2 removes all 10 and adds <code>connectorInstanceId</code>. Existing v1 nodes are migrated with the 10 fields stripped and
+  <code>connectorInstanceId</code> left empty — open each node and pick a connection before running the flow.
+</div></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>method</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: method</td>
-        </tr>
-        
-        <tr>
-          <td><code>url</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: url</td>
-        </tr>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4333,52 +4483,87 @@ npm run dev
       
       
       <tr>
-        <td>Retry on Failure</td>
-        <td>✅</td>
+        <td>Authentication modes</td>
+        <td>✅ None / Bearer / Basic / API Key / OAuth2 Client Credentials (via Connection)</td>
+        <td>✅ Bearer token only</td>
+        <td>✅ None / Predefined (200+ services) / Generic (Basic / Header / OAuth1 / OAuth2 / Digest / Query)</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 token cache + 401 auto-refresh</td>
+        <td>✅ Per-org cache; invalidate + re-mint + retry once on 401</td>
+        <td>❌ No OAuth2 support at all</td>
+        <td>❌ Credentials manager handles token, no auto-refresh in HTTP node</td>
+      </tr>
+      
+      <tr>
+        <td>mTLS / client certificates</td>
+        <td>❌ Not on generic_http; use ADP / vendor connector</td>
+        <td>✅ enable_mtls + cert/key/password fields</td>
+        <td>✅ SSL Certificates credential type</td>
+      </tr>
+      
+      <tr>
+        <td>SSRF protection (block private IPs)</td>
+        <td>✅ assertPublicUrl rejects private/loopback/link-local/metadata</td>
+        <td>❌ Warns about SSRF in field info but does not enforce</td>
+        <td>❌ No built-in block; relies on network segmentation</td>
+      </tr>
+      
+      <tr>
+        <td>Response size cap</td>
+        <td>✅ Hard 10 MB cap; oversize requests rejected</td>
+        <td>❌ No cap</td>
+        <td>❌ No explicit cap (bounded by Node memory)</td>
+      </tr>
+      
+      <tr>
+        <td>Transient retry (5xx / 429)</td>
+        <td>✅ Built-in: configurable maxAttempts + retry-on-statuses, exp backoff + jitter</td>
+        <td>❌ No retry; surfaces failures via Error output port</td>
+        <td>✅ Generic Retry-On-Fail node setting (not HTTP-specific)</td>
+      </tr>
+      
+      <tr>
+        <td>Built-in pagination</td>
+        <td>❌ Wrap in a Loop component instead</td>
+        <td>❌ No pagination support</td>
+        <td>✅ updateAParameter / responseContainsNextURL with completion conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Batching (rate-controlled multi-item)</td>
+        <td>❌ Use Loop with explicit concurrency / delay</td>
+        <td>❌ No batching</td>
+        <td>✅ batchSize + batchInterval options</td>
+      </tr>
+      
+      <tr>
+        <td>Proxy support</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Timeout Configuration</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Custom Headers</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Authentication</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>SSL/TLS Verification</td>
-        <td>✅</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>✅ Per-node proxy URL</td>
       </tr>
       
       <tr>
-        <td>Request Body Transformation</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>cURL import / paste</td>
+        <td>❌ Not supported</td>
+        <td>✅ Paste curl into multiline field, fields auto-populate</td>
+        <td>✅ Paste a curl command, fields auto-populate</td>
       </tr>
       
       <tr>
-        <td>Response Caching</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Follow redirects (default)</td>
+        <td>✅ OFF by default (SSRF defense); max 5 hops when enabled</td>
+        <td>✅ ON by default; warns about SSRF in field info</td>
+        <td>✅ ON by default with configurable maxRedirects</td>
+      </tr>
+      
+      <tr>
+        <td>Binary file download / upload</td>
+        <td>❌ Not supported; use artifact storage components</td>
+        <td>✅ save_to_file flag writes response to disk</td>
+        <td>✅ responseFormat: file + n8n Binary File body type</td>
       </tr>
       
     </tbody>
