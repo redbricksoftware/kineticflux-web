@@ -644,4 +644,156 @@ describe('CredentialModal', () => {
     // privateKey is hidden (ssh_key mode not selected) — must NOT be in payload
     expect(bodyArg.credsJson).not.toHaveProperty('privateKey');
   });
+
+  // ── number field type (Task 8) ────────────────────────────────────────────
+  //
+  // SFTP's `port` field is `type: 'number'` (Task 2 landed this in runner).
+  // The modal must:
+  //   1. Render the field as `<input type="number">` so mobile keyboards are
+  //      numeric and the browser blocks non-digit input.
+  //   2. Coerce the submitted value to Number before calling the API — both
+  //      for the Save path (credsJson) and the Test path (fields). svc rejects
+  //      string-typed numbers in Task 4's validateMetadataPatch.
+
+  /** SFTP-style schema with a numeric `port` field for Task 8 coverage. */
+  function makeSftpSchemaWithPort() {
+    return {
+      vendor: 'sftp',
+      testable: true,
+      fields: [
+        { key: 'host', displayName: 'Host', type: 'text' as const, required: true },
+        { key: 'port', displayName: 'Port', type: 'number' as const, required: false },
+        { key: 'username', displayName: 'Username', type: 'text' as const, required: true },
+        { key: 'password', displayName: 'Password', type: 'password' as const, required: true },
+      ],
+    };
+  }
+
+  it('renders type:number as <input type="number"> and coerces value to Number on Save', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      makeSftpSchemaWithPort(),
+    );
+    const created = makeInstance({ connectorInstanceId: 'new-sftp', name: 'My SFTP', connectorVendor: 'sftp' });
+    (createConnectorInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce(created);
+    (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        connectorId: 'conn-sftp',
+        vendor: 'sftp',
+        displayName: 'SFTP',
+        icon: null,
+        category: 'Storage',
+        authType: 'API_KEY',
+        allowedAuthTypes: ['API_KEY'],
+        status: ConnectorStatusENUM.GA,
+      },
+    ]);
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    const portInput = (await screen.findByLabelText(/Port/i)) as HTMLInputElement;
+    expect(portInput.type).toBe('number');
+
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'My SFTP' } });
+    fireEvent.change(screen.getByLabelText(/Host/), { target: { value: 'sftp.example.com' } });
+    fireEvent.change(portInput, { target: { value: '2222' } });
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'user' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
+    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(bodyArg.credsJson.port).toBe(2222);
+    expect(typeof bodyArg.credsJson.port).toBe('number');
+    // Non-number fields stay as strings
+    expect(bodyArg.credsJson.host).toBe('sftp.example.com');
+  });
+
+  it('Test button also coerces number fields to Number', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      makeSftpSchemaWithPort(),
+    );
+    (testCredentials as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      status: CredentialTestStatusENUM.VERIFIED,
+      durationMs: 100,
+    });
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    const portInput = (await screen.findByLabelText(/Port/i)) as HTMLInputElement;
+    fireEvent.change(screen.getByLabelText(/Host/), { target: { value: 'sftp.example.com' } });
+    fireEvent.change(portInput, { target: { value: '22' } });
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'user' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+
+    await waitFor(() => expect(testCredentials).toHaveBeenCalledTimes(1));
+    const [, , fieldsArg] = (testCredentials as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(fieldsArg.port).toBe(22);
+    expect(typeof fieldsArg.port).toBe('number');
+    expect(fieldsArg.host).toBe('sftp.example.com');
+  });
+
+  it('number field: empty input omits the field from the payload (not 0, not NaN)', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      makeSftpSchemaWithPort(),
+    );
+    const created = makeInstance({ connectorInstanceId: 'new-sftp', name: 'My SFTP', connectorVendor: 'sftp' });
+    (createConnectorInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce(created);
+    (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        connectorId: 'conn-sftp',
+        vendor: 'sftp',
+        displayName: 'SFTP',
+        icon: null,
+        category: 'Storage',
+        authType: 'API_KEY',
+        allowedAuthTypes: ['API_KEY'],
+        status: ConnectorStatusENUM.GA,
+      },
+    ]);
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Port/i);
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'My SFTP' } });
+    fireEvent.change(screen.getByLabelText(/Host/), { target: { value: 'sftp.example.com' } });
+    // Leave Port blank (it is optional in this schema)
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'user' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
+    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(bodyArg.credsJson).not.toHaveProperty('port');
+  });
 });

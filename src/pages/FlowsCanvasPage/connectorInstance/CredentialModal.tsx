@@ -205,7 +205,13 @@ function CredentialFieldInput({
   }
 
   const inputType =
-    field.type === 'password' ? 'password' : field.type === 'url' ? 'url' : 'text';
+    field.type === 'password'
+      ? 'password'
+      : field.type === 'url'
+        ? 'url'
+        : field.type === 'number'
+          ? 'number'
+          : 'text';
 
   return (
     <div className="flex flex-col gap-1">
@@ -223,6 +229,36 @@ function CredentialFieldInput({
       />
     </div>
   );
+}
+
+/**
+ * Coerce schema-defined field values to the JSON shape svc expects. Numeric
+ * fields (`type: 'number'`) ship as `Number`; everything else stays a string.
+ *
+ * We keep `fieldValues` as `Record<string, string>` in form state (the input
+ * controls all bind to string) and coerce here at the API boundary — both
+ * Save and Test paths funnel through this helper.
+ *
+ * Empty numeric input → field omitted from the payload (so svc sees no `port`
+ * key rather than `0` or `NaN`).
+ */
+function coerceFieldValuesForApi(
+  fields: ReadonlyArray<CredentialFieldDTO>,
+  fieldValues: Record<string, string>,
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const f of fields) {
+    const raw = fieldValues[f.key];
+    if (raw === undefined || raw === '') continue;
+    if (f.type === 'number') {
+      const n = Number(raw);
+      if (Number.isFinite(n)) out[f.key] = n;
+      // Drop NaN/Infinity silently — svc will reject string numbers anyway.
+      continue;
+    }
+    out[f.key] = raw;
+  }
+  return out;
 }
 
 export function CredentialModal({
@@ -340,12 +376,16 @@ export function CredentialModal({
   const handleTest = async () => {
     if (!schema) return;
     try {
-      const fieldsToSend: Record<string, string> = {};
-      for (const f of schema.fields) {
-        const v = fieldValues[f.key];
-        if (v) fieldsToSend[f.key] = v;
-      }
-      const res = await testMut.mutateAsync(fieldsToSend);
+      // Only send visible fields, and coerce `type:'number'` values to Number
+      // (svc rejects string-typed numbers in validateMetadataPatch). Cast at the
+      // boundary — useTestCredentials' Record<string,string> signature predates
+      // the introduction of numeric fields; broadening it would cascade into
+      // the API client. The HTTP body accepts mixed types.
+      const visibleFields = schema.fields.filter((f) => isFieldVisible(f, fieldValues));
+      const fieldsToSend = coerceFieldValuesForApi(visibleFields, fieldValues);
+      const res = await testMut.mutateAsync(
+        fieldsToSend as unknown as Record<string, string>,
+      );
       setLastTestStatus(res.status);
       setLastTestReason(res.reason ?? null);
       setLastTestedAt(new Date().toISOString());
@@ -363,16 +403,13 @@ export function CredentialModal({
     // Hidden fields (requiredWhen condition not met) are excluded from the payload —
     // this is the simplest approach: filter at submit time rather than clearing state
     // on transition, avoiding stale-state edge cases when users toggle the discriminator.
-    const credsJson: Record<string, string> = {};
-    let anySecretFilled = false;
-    for (const f of schema.fields) {
-      if (!isFieldVisible(f, fieldValues)) continue; // exclude hidden fields
-      const v = fieldValues[f.key];
-      if (v) {
-        credsJson[f.key] = v;
-        if (isSecretField(f)) anySecretFilled = true;
-      }
-    }
+    // `type:'number'` fields are coerced to Number here (Task 8) — form state stays
+    // string-typed; coercion happens at the API boundary only.
+    const visibleFields = schema.fields.filter((f) => isFieldVisible(f, fieldValues));
+    const credsJson = coerceFieldValuesForApi(visibleFields, fieldValues);
+    const anySecretFilled = visibleFields.some(
+      (f) => isSecretField(f) && (fieldValues[f.key] ?? '') !== '',
+    );
 
     if (isEdit && existingInstance) {
       const patch: UpdateConnectorInstanceDTO = {
@@ -388,13 +425,9 @@ export function CredentialModal({
         // No secret field was filled → svc will load+merge+rotate via credsJsonPatch.
         // If the user typed any non-secret field, send those as a partial patch.
         // Hidden fields (requiredWhen condition not met) are excluded.
-        const nonSecretInputs: Record<string, string> = {};
-        for (const f of schema.fields) {
-          if (!isFieldVisible(f, fieldValues)) continue;
-          if (!isSecretField(f) && fieldValues[f.key] !== undefined && fieldValues[f.key] !== '') {
-            nonSecretInputs[f.key] = fieldValues[f.key];
-          }
-        }
+        // Number coercion (Task 8) flows through coerceFieldValuesForApi.
+        const nonSecretVisibleFields = visibleFields.filter((f) => !isSecretField(f));
+        const nonSecretInputs = coerceFieldValuesForApi(nonSecretVisibleFields, fieldValues);
         if (Object.keys(nonSecretInputs).length > 0) {
           patch.credsJsonPatch = nonSecretInputs;
         }
