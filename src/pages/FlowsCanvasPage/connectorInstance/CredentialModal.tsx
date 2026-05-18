@@ -1,0 +1,418 @@
+import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Paperclip } from 'lucide-react';
+import {
+  ConnectorEnvironmentENUM,
+  CredentialTestStatusENUM,
+} from '@kineticflux/shared-dto/dist/shared/enums';
+import type {
+  CredentialFieldDTO,
+  CredentialSchemaDTO,
+} from '@kineticflux/shared-dto/dist/connectors/credential-schema.dto';
+import type {
+  ConnectorInstanceRowDTO,
+  CreateConnectorInstanceDTO,
+  UpdateConnectorInstanceDTO,
+} from '@/api/connectors';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useCatalog } from '@/api/connectors/useCatalog';
+import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
+import { useCredentialSchema } from './hooks/useCredentialSchema';
+import { useTestCredentials } from './hooks/useTestCredentials';
+import { useUpdateConnectorInstanceForVendor } from './hooks/useUpdateConnectorInstanceForVendor';
+
+interface Props {
+  vendor: string;
+  orgId: string;
+  mode: 'create' | 'edit';
+  existingInstance?: ConnectorInstanceRowDTO;
+  requiredBy?: string;
+  onClose: () => void;
+  onSaved: (instance: ConnectorInstanceRowDTO) => void;
+}
+
+// Field types whose values are SECRET (never echoed back from svc).
+// In edit mode these render with an empty value + a "leave blank to keep" placeholder.
+const SECRET_FIELD_TYPES: ReadonlySet<CredentialFieldDTO['type']> = new Set([
+  'password',
+  'pem',
+  'file',
+]);
+
+// Field types that surface a file-upload affordance instead of a text input.
+const FILE_FIELD_TYPES: ReadonlySet<CredentialFieldDTO['type']> = new Set(['pem', 'file']);
+
+function isSecretField(field: CredentialFieldDTO): boolean {
+  return SECRET_FIELD_TYPES.has(field.type);
+}
+
+function isFileField(field: CredentialFieldDTO): boolean {
+  return FILE_FIELD_TYPES.has(field.type);
+}
+
+interface FieldInputProps {
+  field: CredentialFieldDTO;
+  value: string;
+  onChange: (v: string) => void;
+  // In edit mode secret fields render empty with a "leave blank" placeholder.
+  secretEditPlaceholder?: string;
+  editMode: boolean;
+}
+
+function CredentialFieldInput({
+  field,
+  value,
+  onChange,
+  secretEditPlaceholder,
+  editMode,
+}: FieldInputProps) {
+  const { t } = useTranslation('canvas');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const inputId = `cred-field-${field.key}`;
+
+  if (isFileField(field)) {
+    const onFile = async (file: File) => {
+      const text = await file.text();
+      onChange(text);
+      setFileName(file.name);
+    };
+    return (
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={inputId}>
+          {field.displayName}
+          {field.required ? ' *' : ''}
+        </Label>
+        {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          type="file"
+          className="hidden"
+          accept={field.acceptMimeTypes?.join(',')}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            if (f) void onFile(f);
+          }}
+        />
+        {fileName ? (
+          <div className="flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs">
+            <Paperclip size={12} aria-hidden="true" />
+            <span className="truncate">{fileName}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setFileName(null);
+                onChange('');
+              }}
+            >
+              {t('auth.modal.replaceFile')}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-xs text-muted-fg">
+            <span>
+              {editMode && isSecretField(field)
+                ? secretEditPlaceholder
+                : t('auth.modal.fileNone')}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Paperclip size={12} aria-hidden="true" />
+              {t('auth.modal.uploadFile')}
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const inputType =
+    field.type === 'password' ? 'password' : field.type === 'url' ? 'url' : 'text';
+
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={inputId}>
+        {field.displayName}
+        {field.required ? ' *' : ''}
+      </Label>
+      {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
+      <Input
+        id={inputId}
+        type={inputType}
+        value={value}
+        placeholder={editMode && isSecretField(field) ? secretEditPlaceholder : undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+export function CredentialModal({
+  vendor,
+  orgId,
+  mode,
+  existingInstance,
+  requiredBy,
+  onClose,
+  onSaved,
+}: Props) {
+  const { t } = useTranslation('canvas');
+  const isEdit = mode === 'edit';
+
+  const schemaQuery = useCredentialSchema(vendor);
+  const catalogQuery = useCatalog();
+  const testMut = useTestCredentials(orgId, vendor);
+  const createMut = useCreateConnectorInstance(orgId);
+  const updateMut = useUpdateConnectorInstanceForVendor(
+    orgId,
+    vendor,
+    existingInstance?.connectorInstanceId ?? '',
+  );
+
+  const schema: CredentialSchemaDTO | undefined = schemaQuery.data;
+
+  const [name, setName] = useState(existingInstance?.name ?? '');
+  const [environment, setEnvironment] = useState<ConnectorEnvironmentENUM>(
+    existingInstance?.environment ?? ConnectorEnvironmentENUM.PRODUCTION,
+  );
+  // Field values keyed by CredentialFieldDTO.key.
+  // In edit mode secret fields START empty (the user can leave them blank to keep existing).
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+
+  // Last test result persisted across renders so it rides along on Save.
+  const [lastTestStatus, setLastTestStatus] = useState<CredentialTestStatusENUM | null>(null);
+  const [lastTestReason, setLastTestReason] = useState<string | null>(null);
+  const [lastTestedAt, setLastTestedAt] = useState<string | null>(null);
+
+  const setFieldValue = (key: string, v: string) =>
+    setFieldValues((prev) => ({ ...prev, [key]: v }));
+
+  const connectorId = useMemo(() => {
+    if (existingInstance?.connectorId) return existingInstance.connectorId;
+    const cat = catalogQuery.data?.find((c) => c.vendor === vendor);
+    return cat?.connectorId ?? '';
+  }, [catalogQuery.data, vendor, existingInstance]);
+
+  // CREATE-mode: every required schema field must have a non-empty value.
+  // EDIT-mode: only NON-secret required fields must be filled (blank secret == keep existing).
+  const allRequiredFieldsSatisfied = useMemo(() => {
+    if (!schema) return false;
+    for (const field of schema.fields) {
+      if (!field.required) continue;
+      if (isEdit && isSecretField(field)) continue;
+      const v = fieldValues[field.key];
+      if (!v || v.length === 0) return false;
+    }
+    return true;
+  }, [schema, fieldValues, isEdit]);
+
+  const saveDisabled =
+    name.trim().length === 0 ||
+    !allRequiredFieldsSatisfied ||
+    createMut.isPending ||
+    updateMut.isPending;
+
+  // Test is enabled the moment ANY field has been typed/uploaded; backend will reject if insufficient.
+  const testDisabled =
+    !schema?.testable ||
+    Object.values(fieldValues).every((v) => !v) ||
+    testMut.isPending;
+
+  const handleTest = async () => {
+    if (!schema) return;
+    try {
+      const fieldsToSend: Record<string, string> = {};
+      for (const f of schema.fields) {
+        const v = fieldValues[f.key];
+        if (v) fieldsToSend[f.key] = v;
+      }
+      const res = await testMut.mutateAsync(fieldsToSend);
+      setLastTestStatus(res.status);
+      setLastTestReason(res.reason ?? null);
+      setLastTestedAt(new Date().toISOString());
+    } catch {
+      setLastTestStatus(CredentialTestStatusENUM.FAILED);
+      setLastTestReason(null);
+      setLastTestedAt(new Date().toISOString());
+    }
+  };
+
+  const handleSave = async () => {
+    if (!schema) return;
+
+    // Collect schema-defined field values into a credsJson object (only non-empty keys).
+    const credsJson: Record<string, string> = {};
+    let anySecretFilled = false;
+    for (const f of schema.fields) {
+      const v = fieldValues[f.key];
+      if (v) {
+        credsJson[f.key] = v;
+        if (isSecretField(f)) anySecretFilled = true;
+      }
+    }
+
+    if (isEdit && existingInstance) {
+      // Critical: if NO secret field was filled, omit credsJson entirely so svc
+      // leaves the existing SecretRef envelope untouched. There is no
+      // partial-field merge — one secretRefId per instance holds the whole creds blob.
+      const patch: UpdateConnectorInstanceDTO = {
+        name,
+        environment,
+      };
+      if (anySecretFilled) {
+        patch.credsJson = credsJson;
+      } else {
+        // Even when secrets are unchanged we may still want to update non-secret
+        // schema fields. If the user touched any non-secret field, include it.
+        const nonSecretChanges: Record<string, string> = {};
+        for (const f of schema.fields) {
+          if (!isSecretField(f) && fieldValues[f.key]) {
+            nonSecretChanges[f.key] = fieldValues[f.key];
+          }
+        }
+        if (Object.keys(nonSecretChanges).length > 0) {
+          // Sending only non-secret fields in credsJson would erase the secret
+          // half of the envelope (whole-blob replace semantics). Skip this path
+          // for now — non-secret-only edits on existing creds are out of scope
+          // for Task 20 and will be handled when svc supports field-merge.
+        }
+      }
+      if (lastTestStatus) {
+        patch.lastTestStatus = lastTestStatus;
+        if (lastTestedAt) patch.lastTestedAt = lastTestedAt;
+      }
+      const result = await updateMut.mutateAsync(patch);
+      onSaved(result);
+      return;
+    }
+
+    // CREATE mode
+    const body: CreateConnectorInstanceDTO = {
+      connectorId,
+      name,
+      environment,
+      credsJson,
+    };
+    if (lastTestStatus) {
+      body.lastTestStatus = lastTestStatus;
+      if (lastTestedAt) body.lastTestedAt = lastTestedAt;
+    }
+    const result = await createMut.mutateAsync(body);
+    onSaved(result);
+  };
+
+  const title = isEdit
+    ? t('auth.modal.titleEdit', { vendor, name: existingInstance?.name ?? '' })
+    : t('auth.modal.titleNew', { vendor });
+
+  const secretEditPlaceholder = t('auth.modal.secretEditPlaceholder');
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {requiredBy ? (
+            <DialogDescription>
+              {t('auth.modal.requiredBy', { components: requiredBy })}
+            </DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">{title}</DialogDescription>
+          )}
+        </DialogHeader>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="cred-modal-name">{t('auth.modal.field.name')} *</Label>
+            <Input
+              id="cred-modal-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="cred-modal-env">{t('auth.modal.field.environment')}</Label>
+            <select
+              id="cred-modal-env"
+              value={environment}
+              onChange={(e) => setEnvironment(e.target.value as ConnectorEnvironmentENUM)}
+              className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
+            >
+              <option value={ConnectorEnvironmentENUM.PRODUCTION}>
+                {t('auth.modal.field.environmentProduction')}
+              </option>
+              <option value={ConnectorEnvironmentENUM.SANDBOX}>
+                {t('auth.modal.field.environmentSandbox')}
+              </option>
+            </select>
+          </div>
+
+          {schema?.fields.map((field) => (
+            <CredentialFieldInput
+              key={field.key}
+              field={field}
+              value={fieldValues[field.key] ?? ''}
+              onChange={(v) => setFieldValue(field.key, v)}
+              editMode={isEdit}
+              secretEditPlaceholder={secretEditPlaceholder}
+            />
+          ))}
+        </div>
+
+        <DialogFooter className="!justify-between">
+          <div className="flex items-center gap-2">
+            {schema?.testable ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={testDisabled}
+                onClick={handleTest}
+              >
+                {testMut.isPending ? t('auth.modal.testing') : t('auth.modal.test')}
+              </Button>
+            ) : null}
+            {lastTestStatus === CredentialTestStatusENUM.VERIFIED ? (
+              <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
+                {t('auth.modal.testStatus.verified')}
+              </span>
+            ) : null}
+            {lastTestStatus === CredentialTestStatusENUM.FAILED ? (
+              <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+                {t('auth.modal.testStatus.failed', { reason: lastTestReason ?? '' })}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('auth.modal.cancel')}
+            </Button>
+            <Button type="button" disabled={saveDisabled} onClick={handleSave}>
+              {t('auth.modal.save')}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
