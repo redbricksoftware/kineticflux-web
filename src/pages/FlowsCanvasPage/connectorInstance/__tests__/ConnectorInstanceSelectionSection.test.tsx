@@ -123,9 +123,9 @@ describe('ConnectorInstanceSelectionSection', () => {
     expect(screen.getByText(/no.*connections.*yet/i)).toBeInTheDocument();
   });
 
-  it('shows a "Manage in Settings" link in the empty state', () => {
-    renderSection({ availableInstances: [] });
-    const link = screen.getByRole('link', { name: /manage in settings|new connection/i });
+  it('shows a "Manage in Settings" link in the empty state for vendors outside the in-canvas-create allowlist', () => {
+    renderSection({ vendor: 'slack', availableInstances: [] });
+    const link = screen.getByRole('link', { name: /manage in settings/i });
     expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
   });
 
@@ -212,15 +212,41 @@ describe('ConnectorInstanceSelectionSection', () => {
       expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
     });
 
-    it('empty state for non-ADP shows ONLY the Settings link (no Create button)', () => {
+    it('empty state for a vendor outside the in-canvas-create allowlist shows ONLY the Settings link (no Create button)', () => {
       renderSection({
-        vendor: 's3',
+        vendor: 'slack',
         availableInstances: [],
       });
       expect(
-        screen.queryByRole('button', { name: /create new s3/i }),
+        screen.queryByRole('button', { name: /create new slack/i }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole('link', { name: /manage in settings/i })).toBeInTheDocument();
+    });
+
+    it('empty state for S3 shows the in-canvas Create button as primary CTA + demoted Settings link', () => {
+      renderSection({
+        vendor: 's3',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Upload', currentInstanceId: '' }],
+      });
+      expect(
+        screen.getByRole('button', { name: /create new s3/i }),
+      ).toBeInTheDocument();
+      const link = screen.getByRole('link', { name: /manage in settings/i });
+      expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
+    });
+
+    it('empty state for SFTP shows the in-canvas Create button as primary CTA + demoted Settings link', () => {
+      renderSection({
+        vendor: 'sftp',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Upload', currentInstanceId: '' }],
+      });
+      expect(
+        screen.getByRole('button', { name: /create new sftp/i }),
+      ).toBeInTheDocument();
+      const link = screen.getByRole('link', { name: /manage in settings/i });
+      expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
     });
 
     it('clicking Create on empty ADP opens the CredentialModal in create mode', () => {
@@ -255,12 +281,17 @@ describe('ConnectorInstanceSelectionSection', () => {
       expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/edit adp connection: prod adp/i);
     });
 
-    it('non-ADP populated combobox does NOT render an edit pencil', () => {
+    it('populated combobox for a vendor outside the in-canvas-create allowlist does NOT render an edit pencil', () => {
       renderSection({
-        vendor: 's3',
-        vertices: [{ nodeId: 'n1', label: 'Upload', currentInstanceId: 'ci-1' }],
+        vendor: 'slack',
+        vertices: [{ nodeId: 'n1', label: 'Notify', currentInstanceId: 'ci-1' }],
         availableInstances: [
-          makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' }),
+          makeInstance({
+            connectorInstanceId: 'ci-1',
+            name: 'Prod Slack',
+            connectorVendor: 'slack',
+            connectorDisplayName: 'Slack',
+          }),
         ],
       });
       fireEvent.focus(screen.getByRole('combobox', { name: /connection/i }));

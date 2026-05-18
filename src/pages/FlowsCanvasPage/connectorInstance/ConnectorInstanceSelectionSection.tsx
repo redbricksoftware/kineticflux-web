@@ -54,9 +54,13 @@ export function ConnectorInstanceSelectionSection({
   // points at. The slide-out keeps everything in sync via onAssignAll.
   const currentSelection = vertices[0]?.currentInstanceId ?? '';
 
-  // ADP is the first connector to support in-canvas credential creation;
-  // other vendors continue to use the Settings-page-only flow.
-  const supportsInCanvasCreate = vendor === 'adp';
+  // Literal allowlist of vendors with a registered CredentialSchemaDTO in the
+  // runner registry (adp, s3, sftp as of the credential-pattern-polish
+  // initiative). Other vendors continue to use the Settings-page-only flow.
+  // Extend this list as the parent initiative's Task 29+ propagates the
+  // pattern to more vendors. Eventually this can derive from a registry
+  // query, but for 3 vendors a literal is fine.
+  const supportsInCanvasCreate = ['adp', 's3', 'sftp'].includes(vendor);
 
   const [modalState, setModalState] = useState<ModalState>({ open: false });
   // Default to assign-all even when multi-vertex. Opt-in to per-vertex rows
