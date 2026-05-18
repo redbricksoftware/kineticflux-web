@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { SettingsDrawer } from '../SettingsDrawer';
 
 vi.mock('@/api/flows/useUpdateFlowInfo', () => ({
@@ -51,23 +52,25 @@ vi.mock('@/api/cost/useEstimateFlowCost', () => ({
 function renderOpen(overrides: Partial<Parameters<typeof SettingsDrawer>[0]> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      <SettingsDrawer
-        open
-        onClose={vi.fn()}
-        flowId="flow-1"
-        organizationId="org-1"
-        canEdit
-        canPublish
-        hasCostBearing
-        flow={{ name: 'X', description: null, icon: null, gradient: null }}
-        flowFailureContact={null}
-        draftVersionId={null}
-        publishedVersionId={null}
-        flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
-        {...overrides}
-      />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>
+        <SettingsDrawer
+          open
+          onClose={vi.fn()}
+          flowId="flow-1"
+          organizationId="org-1"
+          canEdit
+          canPublish
+          hasCostBearing
+          flow={{ name: 'X', description: null, icon: null, gradient: null }}
+          flowFailureContact={null}
+          draftVersionId={null}
+          publishedVersionId={null}
+          flowDataForEstimate={{ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }}
+          {...overrides}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
