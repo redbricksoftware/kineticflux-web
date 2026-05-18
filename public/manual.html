@@ -16237,38 +16237,89 @@ npm run dev
   <div class="component-description">
     <p>Keep or exclude array items using declarative field predicates — no code execution.</p>
   </div>
+    <div class="component-prose"><p>
+  The Filter component takes an array of items and a list of declarative
+  field predicates, then partitions the array into three outputs:
+  <code>filtered</code> (items that passed), <code>excluded</code> (items
+  that did not), and <code>count</code> (the length of <code>filtered</code>).
+  Multiple predicates are AND-combined — an item must satisfy <em>every</em>
+  predicate to land in <code>filtered</code>.
+</p>
+<p>
+  The component runs <strong>no user code</strong>. Predicates are
+  <code>{ field, operator, value }</code> objects evaluated by a built-in
+  interpreter. Field paths use dot notation (e.g., <code>address.city</code>)
+  and resolve through a hardened traversal that blocks
+  <code>__proto__</code>, <code>constructor</code>, and <code>prototype</code>
+  segments so a poisoned predicate cannot reach the JavaScript prototype
+  chain. Seven operators are supported: <code>eq</code>, <code>neq</code>,
+  <code>contains</code>, <code>gt</code>, <code>lt</code>, <code>in</code>,
+  and <code>exists</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have an array (records from a database, items from a list webhook, paginated API results) and want to keep only the rows matching one or more field rules.</li>
+  <li>You want a guarantee that no flow-author-supplied expression runs as code — the predicate vocabulary is fixed and finite.</li>
+  <li>You want both halves of the split: <code>filtered</code> for the happy path, <code>excluded</code> wired to a logging or quarantine branch.</li>
+  <li>You want a <code>count</code> handle to gate a downstream branch on "did anything survive the filter?" without a separate node.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need to route a single record to one of two branches based on a condition — use <strong>If-Then-Split</strong>; it's the per-record analog and has only two outputs.</li>
+  <li>You need OR logic across predicates or regex/between/starts-with operators — Filter is AND-only with a fixed seven-operator vocabulary. Pre-shape the data upstream, or use multiple Filter nodes chained with a <strong>Merge</strong>.</li>
+  <li>You need to transform each item (project fields, rename keys, compute derived values) — use <strong>Data Mapper</strong>. Filter only keeps or drops; it never edits.</li>
+  <li>You need to iterate side-effects per item (call an API per row, write a file per record) — use <strong>Loop</strong>; Filter is single-pass and synchronous.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Items</td>
+      <td><code>items</code></td>
+      <td>handle (json array)</td>
+      <td>Yes</td>
+      <td>Array of items to filter. Wired from an upstream node's output handle — not edited in the side panel.</td>
+    </tr>
+    <tr>
+      <td>Predicates</td>
+      <td><code>predicates</code></td>
+      <td>data (array of objects)</td>
+      <td>Yes</td>
+      <td>Array of <code>{ field, operator, value }</code> objects. At least one is required. All predicates must pass for an item to be kept (AND semantics). Operators: <code>eq</code>, <code>neq</code>, <code>contains</code>, <code>gt</code>, <code>lt</code>, <code>in</code>, <code>exists</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Operator reference</h4>
+<table>
+  <thead>
+    <tr><th>Operator</th><th>Semantics</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>eq</code></td><td><code>item[field] === value</code></td><td>Strict equality, no coercion.</td></tr>
+    <tr><td><code>neq</code></td><td><code>item[field] !== value</code></td><td>Strict inequality.</td></tr>
+    <tr><td><code>contains</code></td><td><code>String(item[field]).includes(String(value))</code></td><td>Both sides coerced to string. Case-sensitive.</td></tr>
+    <tr><td><code>gt</code></td><td><code>Number(item[field]) > Number(value)</code></td><td>If either side coerces to NaN, predicate is false and a warn log is emitted.</td></tr>
+    <tr><td><code>lt</code></td><td><code>Number(item[field]) < Number(value)</code></td><td>Same NaN handling as <code>gt</code>.</td></tr>
+    <tr><td><code>in</code></td><td><code>value.includes(item[field])</code></td><td><code>value</code> must be an array. Mismatch emits a warn log and the predicate is false.</td></tr>
+    <tr><td><code>exists</code></td><td><code>item[field]</code> is neither <code>undefined</code> nor <code>null</code></td><td>The only operator that does not require a <code>value</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. Filter runs in-process and accepts no external credentials.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>items</code></td>
-          <td><code>array</code></td>
-          <td>Yes</td>
-          <td>Input parameter: items</td>
-        </tr>
-        
-        <tr>
-          <td><code>predicates</code></td>
-          <td><code>array</code></td>
-          <td>Yes</td>
-          <td>Input parameter: predicates</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16327,31 +16378,87 @@ npm run dev
       
       
       <tr>
-        <td>Expression-Based Predicate</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Count output handle</td>
+        <td>✅ Third `count` handle, no node needed</td>
+        <td>❌ Two outputs only (Matched/Unmatched)</td>
+        <td>❌ Two outputs only (Kept/Discarded)</td>
       </tr>
       
       <tr>
-        <td>Pass-Through vs Drop</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>AND/OR combinator across predicates</td>
+        <td>❌ AND only — chain Filter nodes for OR</td>
+        <td>✅ AND/OR dropdown</td>
+        <td>✅ AND or OR per condition group</td>
       </tr>
       
       <tr>
-        <td>Multiple Comparison Operators</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Operator vocabulary</td>
+        <td>✅ 7 operators (eq, neq, contains, gt, lt, in, exists)</td>
+        <td>✅ 14 operators</td>
+        <td>✅ 20+ type-aware operators</td>
       </tr>
       
       <tr>
-        <td>Negation / NOT</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Regex operator</td>
+        <td>❌ Not supported</td>
+        <td>✅ `matches regex` with upfront compile validation</td>
+        <td>✅ `matches regex` operator</td>
+      </tr>
+      
+      <tr>
+        <td>`between` range operator</td>
+        <td>❌ Use two predicates (gt + lt)</td>
+        <td>✅ `between` operator (comma-separated)</td>
+        <td>✅ `between` operator</td>
+      </tr>
+      
+      <tr>
+        <td>Case-sensitivity toggle</td>
+        <td>❌ Always case-sensitive</td>
+        <td>❌ Always case-sensitive</td>
+        <td>✅ `ignoreCase` option (default ON)</td>
+      </tr>
+      
+      <tr>
+        <td>Type-validation strictness toggle</td>
+        <td>❌ Implicit numeric coercion for gt/lt only</td>
+        <td>❌ No type validation switch</td>
+        <td>✅ Strict vs loose toggle per version</td>
+      </tr>
+      
+      <tr>
+        <td>Typed record / DataFrame input</td>
+        <td>❌ Plain JSON arrays only</td>
+        <td>✅ Data, list[Data], and DataFrame in</td>
+        <td>❌ INodeExecutionData arrays (no DataFrame)</td>
+      </tr>
+      
+      <tr>
+        <td>Array-index path syntax (`items[0].sku`)</td>
+        <td>❌ Dot notation only — no bracket index</td>
+        <td>✅ Dot + bracket index in field path</td>
+        <td>✅ Full expression engine</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Blocks __proto__/constructor/prototype segments</td>
+        <td>❌ No explicit segment block</td>
+        <td>❌ No explicit segment block</td>
+      </tr>
+      
+      <tr>
+        <td>Predicate is data, never code</td>
+        <td>✅ {field,operator,value} — fixed interpreter</td>
+        <td>✅ Declarative table rows</td>
+        <td>❌ Conditions may embed JS expressions</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item error tolerance</td>
+        <td>❌ Errors fail the vertex</td>
+        <td>❌ Upfront validation raises before run</td>
+        <td>✅ `continueOnFail` routes errors to Discarded</td>
       </tr>
       
     </tbody>
