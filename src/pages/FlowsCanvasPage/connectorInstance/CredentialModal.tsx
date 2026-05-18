@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paperclip } from 'lucide-react';
 import {
@@ -222,6 +222,28 @@ export function CredentialModal({
   const setFieldValue = (key: string, v: string) =>
     setFieldValues((prev) => ({ ...prev, [key]: v }));
 
+  // Edit mode: pre-populate non-secret fields from existingInstance.metadata once the
+  // schema has loaded. Secret fields start blank ("leave blank to keep existing").
+  // Guard: only run when fieldValues is still empty (first render) to avoid
+  // overwriting user input on re-renders.
+  useEffect(() => {
+    if (!isEdit || !schema || !existingInstance?.metadata) return;
+    if (Object.keys(fieldValues).length > 0) return; // user already typed something
+    const metadata = existingInstance.metadata as Record<string, unknown>;
+    const prefill: Record<string, string> = {};
+    for (const f of schema.fields) {
+      if (isSecretField(f)) continue; // never prefill secret fields
+      const v = metadata[f.key];
+      if (typeof v === 'string' && v.length > 0) {
+        prefill[f.key] = v;
+      }
+    }
+    if (Object.keys(prefill).length > 0) {
+      setFieldValues(prefill);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schema, isEdit, existingInstance]);
+
   const connectorId = useMemo(() => {
     if (existingInstance?.connectorId) return existingInstance.connectorId;
     const cat = catalogQuery.data?.find((c) => c.vendor === vendor);
@@ -297,17 +319,16 @@ export function CredentialModal({
         // so svc re-encrypts the Vault envelope with the new values.
         patch.credsJson = credsJson;
       } else {
-        // No secret field was filled → the Vault envelope is unchanged.
-        // If the user typed any non-secret field, send those as a partial patch
-        // so svc can merge them into instance.metadata without touching the SecretRef.
-        const nonSecretChanges: Record<string, string> = {};
+        // No secret field was filled → svc will load+merge+rotate via credsJsonPatch.
+        // If the user typed any non-secret field, send those as a partial patch.
+        const nonSecretInputs: Record<string, string> = {};
         for (const f of schema.fields) {
-          if (!isSecretField(f) && fieldValues[f.key]) {
-            nonSecretChanges[f.key] = fieldValues[f.key];
+          if (!isSecretField(f) && fieldValues[f.key] !== undefined && fieldValues[f.key] !== '') {
+            nonSecretInputs[f.key] = fieldValues[f.key];
           }
         }
-        if (Object.keys(nonSecretChanges).length > 0) {
-          patch.credsJsonPatch = nonSecretChanges;
+        if (Object.keys(nonSecretInputs).length > 0) {
+          patch.credsJsonPatch = nonSecretInputs;
         }
         // If nothing was typed in any field, send neither — only name/environment update.
       }

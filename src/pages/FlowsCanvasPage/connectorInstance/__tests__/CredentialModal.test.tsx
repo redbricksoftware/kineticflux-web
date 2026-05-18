@@ -349,6 +349,74 @@ describe('CredentialModal', () => {
     expect(screen.queryByRole('heading', { name: /New adp connection/i })).not.toBeInTheDocument();
   });
 
+  it('EDIT mode — user changes nothing in field grid: neither credsJson nor credsJsonPatch sent', async () => {
+    // Use a schema where the ONLY required field is a secret (so Save is not blocked
+    // by an empty required non-secret field when the user touches nothing).
+    const secretOnlySchema = makeSchema({
+      fields: [
+        { key: 'apiKey', displayName: 'API Key', type: 'password' as const, required: true },
+      ],
+    });
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(secretOnlySchema);
+    const updated = makeInstance({ name: 'Existing ADP (renamed)' });
+    (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(updated);
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="edit"
+        existingInstance={makeInstance()}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/API Key/);
+    // Only rename — do not touch any credential field.
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Existing ADP (renamed)' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    // Neither field sent when user typed nothing in the credential grid
+    expect(patchArg).not.toHaveProperty('credsJson');
+    expect(patchArg).not.toHaveProperty('credsJsonPatch');
+    expect(patchArg).toMatchObject({ name: 'Existing ADP (renamed)' });
+  });
+
+  it('EDIT mode — non-secret field pre-populated from existingInstance.metadata when schema loads', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+    const instanceWithMeta = makeInstance({
+      metadata: { clientId: 'pre-existing-client-id' } as Record<string, unknown>,
+    });
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="edit"
+        existingInstance={instanceWithMeta}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // Wait for schema to load and pre-fill to apply
+    const clientIdInput = await screen.findByLabelText(/Client ID/);
+    await waitFor(() => {
+      expect((clientIdInput as HTMLInputElement).value).toBe('pre-existing-client-id');
+    });
+
+    // Secret field (password type) must remain blank — never prefilled
+    const clientSecretInput = screen.getByLabelText(/Client Secret/);
+    expect((clientSecretInput as HTMLInputElement).value).toBe('');
+  });
+
   it('renders a file input + Upload button for pem/file field types (not a text input)', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       makeSchema({
