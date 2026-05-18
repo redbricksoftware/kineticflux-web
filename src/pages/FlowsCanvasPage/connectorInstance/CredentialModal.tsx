@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Paperclip } from 'lucide-react';
+import { Info, Paperclip } from 'lucide-react';
 import {
   ConnectorEnvironmentENUM,
   CredentialTestStatusENUM,
@@ -610,7 +610,20 @@ export function CredentialModal({
       <div className="flex flex-col gap-4">
         {!hideHeader && (
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">{title}</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              <span>{title}</span>
+              {schema.helpUrl ? (
+                <a
+                  href={schema.helpUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label={t('auth.modal.helpLinkLabel', { vendor })}
+                  className="text-muted-fg hover:text-fg"
+                >
+                  <Info className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ) : null}
+            </h2>
             {requiredBy ? (
               <p className="text-sm text-muted-fg">
                 {t('auth.modal.requiredBy', { components: requiredBy })}
@@ -628,7 +641,20 @@ export function CredentialModal({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <span>{title}</span>
+            {schema.helpUrl ? (
+              <a
+                href={schema.helpUrl}
+                target="_blank"
+                rel="noreferrer noopener"
+                aria-label={t('auth.modal.helpLinkLabel', { vendor })}
+                className="text-muted-fg hover:text-fg"
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ) : null}
+          </DialogTitle>
           {requiredBy ? (
             <DialogDescription>
               {t('auth.modal.requiredBy', { components: requiredBy })}

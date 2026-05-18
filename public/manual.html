@@ -350,6 +350,12 @@
   </div>
 
   <div class="nav-section">
+    <div class="nav-chapter">Connector Credentials</div>
+    <a href="#connector-credentials" class="nav-link">Overview</a>
+    <a href="#credentials-s3" class="nav-link nav-sub">AWS S3</a>
+  </div>
+
+  <div class="nav-section">
     <div class="nav-chapter">Components</div>
     <a href="#components" class="nav-link">Overview</a>
     <!-- COMPONENT_SIDEBAR_NAV_START -->
@@ -1256,6 +1262,121 @@ npm run dev
       Deployment note: in production, treat <code>svc</code> as the only public edge. Keep
       runner, Postgres, Redis, Vault, and token-svc on private networks with explicit ingress.
     </div>
+  </section>
+
+  <hr class="section-divider">
+
+  <!-- CONNECTOR CREDENTIALS -->
+  <section id="connector-credentials">
+    <h2>Connector Credentials</h2>
+    <p class="chapter-intro">
+      Most connectors talk to an external API or storage system on your behalf. Before a connector
+      can do anything useful, KineticFlux needs <strong>credentials</strong> for that system — an
+      API key, an OAuth refresh token, an access key + secret, an SSH private key, etc. This
+      chapter explains how to obtain those credentials from the upstream vendor and paste them into
+      the in-canvas credential modal.
+    </p>
+
+    <p>
+      Generating credentials is something you do <em>once per connector instance</em>, in the
+      vendor's own admin console. KineticFlux never sees your password — only the narrowly scoped
+      token or key you mint for it. Secret fields (passwords, secret keys, private keys) are
+      encrypted in HashiCorp Vault on save; non-secret identifiers (region, bucket, host, username,
+      etc.) live in plain instance metadata so they can be inspected without unsealing the vault.
+    </p>
+
+    <div class="callout">
+      Tip: the info icon next to a credential modal's title links straight to the vendor-specific
+      section below. If a connector you're trying to use isn't covered yet, the modal still works
+      — the schema-driven fields tell you what to fill in. Open an issue and we'll write the prose
+      page.
+    </div>
+
+    <section id="credentials-s3">
+      <h3>AWS S3</h3>
+      <p>
+        KineticFlux uses S3 credentials to read, write, list, and delete objects in your bucket on
+        behalf of S3-using flows (Upload, Download, List, Delete, Signed URL). You need a dedicated
+        AWS IAM user with a narrowly scoped policy — <strong>do not</strong> reuse your AWS root
+        credentials, and don't reuse a user that has broader permissions.
+      </p>
+
+      <h4>1. Create a dedicated IAM user</h4>
+      <p>
+        Go to <strong>AWS Console → IAM → Users → Create user</strong>. Name it something like
+        <code>kineticflux-s3-user</code>. Do <strong>not</strong> enable AWS Management Console
+        sign-in — this is a programmatic-access-only user. Click <em>Next</em>.
+      </p>
+
+      <h4>2. Attach an inline policy with the minimum scope KineticFlux needs</h4>
+      <p>
+        On the <em>Permissions</em> step, choose <strong>Attach policies directly →
+        Create policy → JSON</strong> tab, and paste:
+      </p>
+      <pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::YOUR-BUCKET-NAME",
+        "arn:aws:s3:::YOUR-BUCKET-NAME/*"
+      ]
+    }
+  ]
+}</code></pre>
+      <p>
+        Replace <code>YOUR-BUCKET-NAME</code> with the bucket KineticFlux will read/write. If you
+        want this user to have access to multiple buckets, repeat the two <code>arn:aws:s3:::…</code>
+        entries (bucket ARN + <code>/*</code> object ARN) for each. Save the policy as something
+        like <code>kineticflux-s3-access</code>, attach it to the user, and finish creating the
+        user.
+      </p>
+
+      <h4>3. Create an access key</h4>
+      <p>
+        Open the new user → <strong>Security credentials</strong> → <strong>Create access
+        key</strong>. Choose the use case <em>Application running outside AWS</em>. Copy
+        <strong>both</strong>:
+      </p>
+      <ul>
+        <li>The <strong>Access Key ID</strong> (looks like <code>AKIA…</code>) — this is the public-side identifier and is not a secret.</li>
+        <li>The <strong>Secret Access Key</strong> — this is shown <em>only once</em>. Save it somewhere safe before leaving the page.</li>
+      </ul>
+
+      <h4>4. Paste into KineticFlux</h4>
+      <p>
+        Open the credential modal in KineticFlux (e.g. by adding an S3 component to your flow and
+        clicking <em>Create new connection</em>), and fill in:
+      </p>
+      <ul>
+        <li><strong>Access Key ID</strong> — the <code>AKIA…</code> value from step 3.</li>
+        <li><strong>Secret Access Key</strong> — the secret from step 3.</li>
+        <li><strong>Region</strong> — the AWS region the bucket lives in, e.g. <code>us-east-1</code>. This is required even if you set a custom endpoint.</li>
+        <li><strong>Bucket</strong> — the default bucket name. Individual components can override this.</li>
+        <li><strong>Custom Endpoint URL</strong> (optional) — only set this if you're talking to MinIO, Cloudflare R2, or another S3-compatible store.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. If everything's wired up, you should see
+        <strong>✓ Authenticated</strong>. If not, the failure chip will show the AWS-side error
+        — the most common ones are a typo in the access key, a region/bucket mismatch, or the IAM
+        policy not actually listing the bucket you typed.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: when the secret access key needs to rotate, mint a new access key
+        for the same IAM user in the AWS console, open the connection in <em>Settings →
+        Connectors</em>, paste the new secret, click <em>Test connection</em>, then <em>Save</em>.
+        Don't delete the old access key in AWS until the test succeeds — that way you can fall
+        back if you typo'd.
+      </div>
+    </section>
   </section>
 
   <hr class="section-divider">

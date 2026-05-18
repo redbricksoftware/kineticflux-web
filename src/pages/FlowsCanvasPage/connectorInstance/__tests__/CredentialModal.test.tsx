@@ -1022,4 +1022,113 @@ describe('CredentialModal', () => {
     // The chip and Save must NOT share the same direct flex group.
     expect(chip.parentElement).not.toBe(saveButton.parentElement);
   });
+
+  // ── helpUrl info-icon (vendor-level credential help link) ────────────────
+  //
+  // CredentialSchemaDTO.helpUrl is an optional URL the modal surfaces as a
+  // small info icon next to the title. The link opens in a new tab and lands
+  // users on a kineticflux manual section (e.g. /manual.html#credentials-s3).
+  // When unset, no icon renders. Inside the noDialogShell path, the icon must
+  // also appear in the in-body title.
+
+  it('renders a help-link info icon when schema.helpUrl is set', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: '/manual.html#credentials-s3',
+    });
+
+    render(
+      <CredentialModal
+        vendor="s3"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // Wait for schema-driven UI.
+    await screen.findByLabelText(/Client ID/);
+
+    const link = screen.getByRole('link', {
+      name: /Help with s3 credentials \(opens in new tab\)/i,
+    });
+    expect(link).toHaveAttribute('href', '/manual.html#credentials-s3');
+    expect(link).toHaveAttribute('target', '_blank');
+    // rel must include noopener/noreferrer for target=_blank safety.
+    expect(link.getAttribute('rel')).toMatch(/noreferrer/);
+    expect(link.getAttribute('rel')).toMatch(/noopener/);
+  });
+
+  it('does NOT render a help-link when schema.helpUrl is absent', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    expect(
+      screen.queryByRole('link', { name: /Help with .* credentials/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders the help-link inside the dialog header (next to the title)', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: '/manual.html#credentials-s3',
+    });
+
+    render(
+      <CredentialModal
+        vendor="s3"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+
+    // The dialog title is a heading; the help link must be a descendant
+    // of the same DialogTitle element so the icon sits beside the title.
+    const heading = screen.getByRole('heading', { name: /New s3 connection/i });
+    const link = screen.getByRole('link', { name: /Help with s3 credentials/i });
+    expect(heading.contains(link)).toBe(true);
+  });
+
+  it('noDialogShell=true: help-link renders inside the in-body title heading', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: '/manual.html#credentials-s3',
+    });
+
+    render(
+      <CredentialModal
+        vendor="s3"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+        noDialogShell
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    const heading = screen.getByRole('heading', { name: /New s3 connection/i });
+    const link = screen.getByRole('link', { name: /Help with s3 credentials/i });
+    expect(heading.contains(link)).toBe(true);
+    expect(link).toHaveAttribute('href', '/manual.html#credentials-s3');
+  });
 });

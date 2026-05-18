@@ -308,6 +308,7 @@
   "auth.modal.replaceFile": "Reemplazar",
   "auth.modal.uploadFile": "Subir archivo",
   "auth.modal.fileNone": "Ningún archivo seleccionado",
+  "auth.modal.helpLinkLabel": "Ayuda con credenciales de {{vendor}} (se abre en una pestaña nueva)",
   "auth.modal.secretEditPlaceholder": "Dejar en blanco para conservar el actual",
   "auth.modal.testStatus.verified": "✓ Autenticado",
   "auth.modal.testStatus.failed": "✗ {{reason}}",
