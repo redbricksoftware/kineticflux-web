@@ -217,7 +217,7 @@ describe('CredentialModal', () => {
     expect(onSaved).toHaveBeenCalledWith(created);
   });
 
-  it('EDIT mode with all secret fields blank: patch does NOT include credsJson', async () => {
+  it('EDIT mode with all secret fields blank and a non-secret changed: patch includes credsJsonPatch (not credsJson)', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
     const updated = makeInstance({ name: 'Existing ADP (renamed)' });
     (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(updated);
@@ -235,15 +235,20 @@ describe('CredentialModal', () => {
     );
 
     await screen.findByLabelText(/Client ID/);
-    // Touch a non-secret to satisfy required-field check (clientId is required text type).
-    fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+    // Touch a non-secret field (clientId is required text type — not a secret).
+    fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'new-client-id' } });
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Existing ADP (renamed)' } });
+    // Leave Client Secret (password field) blank — no secret rotation.
 
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
     const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    // No full rotation — credsJson must NOT be present
     expect(patchArg).not.toHaveProperty('credsJson');
+    // Non-secret field is sent as a partial patch
+    expect(patchArg).toHaveProperty('credsJsonPatch');
+    expect(patchArg.credsJsonPatch).toEqual({ clientId: 'new-client-id' });
     expect(patchArg).toMatchObject({ name: 'Existing ADP (renamed)' });
   });
 

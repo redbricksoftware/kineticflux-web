@@ -287,18 +287,19 @@ export function CredentialModal({
     }
 
     if (isEdit && existingInstance) {
-      // Critical: if NO secret field was filled, omit credsJson entirely so svc
-      // leaves the existing SecretRef envelope untouched. There is no
-      // partial-field merge — one secretRefId per instance holds the whole creds blob.
       const patch: UpdateConnectorInstanceDTO = {
         name,
         environment,
       };
+
       if (anySecretFilled) {
+        // At least one secret was typed → full rotation: send the complete credsJson
+        // so svc re-encrypts the Vault envelope with the new values.
         patch.credsJson = credsJson;
       } else {
-        // Even when secrets are unchanged we may still want to update non-secret
-        // schema fields. If the user touched any non-secret field, include it.
+        // No secret field was filled → the Vault envelope is unchanged.
+        // If the user typed any non-secret field, send those as a partial patch
+        // so svc can merge them into instance.metadata without touching the SecretRef.
         const nonSecretChanges: Record<string, string> = {};
         for (const f of schema.fields) {
           if (!isSecretField(f) && fieldValues[f.key]) {
@@ -306,12 +307,11 @@ export function CredentialModal({
           }
         }
         if (Object.keys(nonSecretChanges).length > 0) {
-          // Sending only non-secret fields in credsJson would erase the secret
-          // half of the envelope (whole-blob replace semantics). Skip this path
-          // for now — non-secret-only edits on existing creds are out of scope
-          // for Task 20 and will be handled when svc supports field-merge.
+          patch.credsJsonPatch = nonSecretChanges;
         }
+        // If nothing was typed in any field, send neither — only name/environment update.
       }
+
       if (lastTestStatus) {
         patch.lastTestStatus = lastTestStatus;
         if (lastTestedAt) patch.lastTestedAt = lastTestedAt;
