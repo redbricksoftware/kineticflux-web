@@ -51,14 +51,14 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
       await deleteFlow.mutateAsync();
       pushAlert({ variant: 'success', title: t('settings.tab.settings.deleteModal.deleted') });
       setDeleteOpen(false);
-      void navigate(`/organizations/${organizationId}/flows`);
+      void navigate('/flows');
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number } })?.response?.status;
       if (status === 404) {
         // Already gone — treat as success
         pushAlert({ variant: 'success', title: t('settings.tab.settings.deleteModal.deleted') });
         setDeleteOpen(false);
-        void navigate(`/organizations/${organizationId}/flows`);
+        void navigate('/flows');
       } else {
         pushAlert({ variant: 'error', title: t('settings.tab.settings.deleteModal.errorGeneric') });
       }
