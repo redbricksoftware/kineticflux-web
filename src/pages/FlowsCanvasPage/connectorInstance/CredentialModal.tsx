@@ -473,6 +473,31 @@ export function CredentialModal({
 
   const secretEditPlaceholder = t('auth.modal.secretEditPlaceholder');
 
+  // Render a skeleton until the schema is loaded. This is the fix for a race
+  // identified in the credential-pattern audit (Task 9): edit-mode prefill
+  // depends on the schema, but Name/Environment used to render before the
+  // schema arrived. If a user typed into any input between mount and
+  // schema-resolution, the prefill effect's "fieldValues is empty" guard would
+  // skip, eating the prefill. Gating the entire body on schema-loaded means
+  // there is nothing to type into until prefill has already populated state.
+  if (schemaQuery.isLoading || !schema) {
+    const skeleton = <CredentialModalSkeleton label={t('auth.modal.loading')} />;
+    if (noDialogShell) {
+      return skeleton;
+    }
+    return (
+      <Dialog open onOpenChange={(o) => !o && onClose()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription className="sr-only">{title}</DialogDescription>
+          </DialogHeader>
+          {skeleton}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   const body = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -606,6 +631,28 @@ export function CredentialModal({
         <DialogFooter className="!justify-between">{footerInner}</DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Loading skeleton shown while the credential schema query is in flight.
+// Renders no editable inputs and no action buttons — the only "interactive"
+// element a user could reach is the dialog's own close affordance (provided by
+// Radix at the DialogContent level, not by us). `role=status` + `aria-busy`
+// announces the wait to assistive tech.
+function CredentialModalSkeleton({ label }: { label: string }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      className="flex flex-col gap-3"
+    >
+      <span className="sr-only">{label}</span>
+      <div className="h-9 w-full animate-pulse rounded bg-muted" />
+      <div className="h-9 w-full animate-pulse rounded bg-muted" />
+      <div className="h-9 w-full animate-pulse rounded bg-muted" />
+      <div className="h-9 w-2/3 animate-pulse rounded bg-muted" />
+    </div>
   );
 }
 

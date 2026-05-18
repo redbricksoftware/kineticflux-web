@@ -311,6 +311,7 @@
   "auth.modal.secretEditPlaceholder": "Laisser vide pour conserver l'actuel",
   "auth.modal.testStatus.verified": "✓ Authentifié",
   "auth.modal.testStatus.failed": "✗ {{reason}}",
+  "auth.modal.loading": "Chargement du formulaire d'identification…",
   "auth.splitPerNode": "Diviser par nœud",
   "connectorInstanceInput.notSet": "Non défini",
   "connectorInstanceInput.boundVia": "via le panneau d'authentification",

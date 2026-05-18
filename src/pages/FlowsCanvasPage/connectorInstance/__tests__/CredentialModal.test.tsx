@@ -796,4 +796,82 @@ describe('CredentialModal', () => {
     const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(bodyArg.credsJson).not.toHaveProperty('port');
   });
+
+  // ── schema-loading skeleton (Task 9) ──────────────────────────────────────
+  //
+  // Race the audit identified: when the modal mounts, it reads
+  // existingInstance.metadata to prefill non-secret fields. But field rendering
+  // depends on the schema. If a user can type into a field BEFORE the schema
+  // resolves, that keystroke beats the prefill effect (which is guarded to run
+  // only when fieldValues is empty), eating the prefill silently. Fix: render a
+  // skeleton until the schema is loaded — no inputs, no Save/Test buttons.
+
+  it('disables all form inputs while the schema query is loading', async () => {
+    // Return a never-resolving promise so the query stays in flight.
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockReturnValueOnce(
+      new Promise(() => {}),
+    );
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // No schema-driven fields render yet.
+    expect(screen.queryByLabelText(/Client ID/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Client Secret/)).not.toBeInTheDocument();
+    // No Name / Environment inputs either — the whole form is gated on schema.
+    expect(screen.queryByLabelText(/Name/)).not.toBeInTheDocument();
+    // No action buttons — the user has nothing to act on yet.
+    expect(screen.queryByRole('button', { name: /^Save$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Test connection/i })).not.toBeInTheDocument();
+    // Loading affordance is present and marked busy for assistive tech.
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('typing before schema loads does NOT block prefill — prefill runs when schema resolves', async () => {
+    // Hold the schema promise until we explicitly resolve it, so we can observe
+    // the loading→loaded transition deterministically.
+    let resolveSchema: (s: ReturnType<typeof makeSchema>) => void = () => {};
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockReturnValueOnce(
+      new Promise((res) => {
+        resolveSchema = res;
+      }),
+    );
+
+    const instanceWithMeta = makeInstance({
+      metadata: { clientId: 'pre-existing-client-id' } as Record<string, unknown>,
+    });
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="edit"
+        existingInstance={instanceWithMeta}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // While schema is loading there are no inputs to type into — the skeleton
+    // is the entire defense against the race. Verify no Client ID input yet.
+    expect(screen.queryByLabelText(/Client ID/)).not.toBeInTheDocument();
+
+    // Now let the schema resolve.
+    resolveSchema(makeSchema());
+
+    // Once the schema arrives, the form renders with prefill already applied.
+    const clientIdInput = (await screen.findByLabelText(/Client ID/)) as HTMLInputElement;
+    await waitFor(() => {
+      expect(clientIdInput.value).toBe('pre-existing-client-id');
+    });
+  });
 });

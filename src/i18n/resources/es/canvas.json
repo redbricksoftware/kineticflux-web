@@ -311,6 +311,7 @@
   "auth.modal.secretEditPlaceholder": "Dejar en blanco para conservar el actual",
   "auth.modal.testStatus.verified": "✓ Autenticado",
   "auth.modal.testStatus.failed": "✗ {{reason}}",
+  "auth.modal.loading": "Cargando formulario de credenciales…",
   "auth.splitPerNode": "Dividir por nodo",
   "connectorInstanceInput.notSet": "Sin configurar",
   "connectorInstanceInput.boundVia": "vía el panel de Autenticación",
