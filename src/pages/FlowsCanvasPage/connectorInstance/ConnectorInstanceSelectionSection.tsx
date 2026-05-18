@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { ConnectorInstanceCombobox } from './ConnectorInstanceCombobox';
 
 export interface ConnectorInstanceVertex {
@@ -37,6 +38,8 @@ export function ConnectorInstanceSelectionSection({
   onAssignVertex,
 }: ConnectorInstanceSelectionSectionProps) {
   const { t } = useTranslation(['canvas', 'settings']);
+  const orgId = useActiveOrgId();
+  const connectorsHref = orgId ? `/organizations/${orgId}/settings/connectors` : '/settings/connectors';
   const usable = availableInstances.filter((i) => i.enabled);
   const multiVertex = vertices.length > 1;
   // Heuristic when not splitting: the assignment is whatever the first vertex
@@ -60,7 +63,7 @@ export function ConnectorInstanceSelectionSection({
           <div className="space-y-1">
             <p className="text-[11px] text-muted-fg">{t('canvas:auth.instances.emptyHint')}</p>
             <Link
-              to="/settings/connectors"
+              to={connectorsHref}
               target="_blank"
               rel="noreferrer"
               className="text-[11px] font-medium underline"
