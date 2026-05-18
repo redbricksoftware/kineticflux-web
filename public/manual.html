@@ -17362,31 +17362,87 @@ npm run dev
       
       
       <tr>
-        <td>Multiple Inputs</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>3+ input streams in one node</td>
+        <td>❌ Two inputs only — chain for N</td>
+        <td>❌ Left + Right only</td>
+        <td>✅ `numberInputs` up to many</td>
       </tr>
       
       <tr>
-        <td>Wait for All Branches</td>
-        <td>✅</td>
+        <td>SQL JOIN across inputs</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅ `combineBySql` via AlaSQL sandbox</td>
       </tr>
       
       <tr>
-        <td>Merge Strategies (concat / object-merge / first-wins)</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Concat / append mode</td>
+        <td>✅ `concat` mode (default)</td>
+        <td>✅ `Append` mode</td>
+        <td>✅ `append` mode</td>
       </tr>
       
       <tr>
-        <td>Pass-Through on Single Input</td>
-        <td>✅</td>
+        <td>Relational key-join modes (inner / left / right / full)</td>
+        <td>✅ inner / left / right / full</td>
+        <td>✅ inner / left / right / outer (pandas)</td>
+        <td>✅ keepMatches / enrichInput1 / enrichInput2 / keepEverything</td>
+      </tr>
+      
+      <tr>
+        <td>Composite (multi-field) join key</td>
+        <td>❌ Single key per side</td>
+        <td>✅ Comma-separated `join_keys`</td>
+        <td>✅ Comma-separated `fieldsToMatchString`</td>
+      </tr>
+      
+      <tr>
+        <td>Different field name per side</td>
+        <td>✅ Independent `leftKey` / `rightKey`</td>
+        <td>❌ Same key on both sides</td>
+        <td>✅ `advanced` toggle exposes per-side pairs</td>
+      </tr>
+      
+      <tr>
+        <td>Field-clash resolution options</td>
+        <td>❌ Right always wins (shallow spread)</td>
+        <td>✅ pandas `_left`/`_right` suffixes</td>
+        <td>✅ preferInput1 / preferInput2 / addSuffix / deep merge</td>
+      </tr>
+      
+      <tr>
+        <td>Fuzzy compare (loose type matching)</td>
+        <td>✅ Always String()-coerced</td>
+        <td>❌ Strict pandas equality</td>
+        <td>✅ `fuzzyCompare` toggle</td>
+      </tr>
+      
+      <tr>
+        <td>Duplicate-key fan-out visibility</td>
+        <td>✅ Warn log per duplicated key</td>
+        <td>❌ Silent N×M fan-out</td>
+        <td>✅ `multipleMatches` first-only switch</td>
+      </tr>
+      
+      <tr>
+        <td>Combine by position (zip)</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅ `combineByPosition` with unpaired-items toggle</td>
+      </tr>
+      
+      <tr>
+        <td>Choose-branch / barrier-style discard</td>
+        <td>❌ Not supported — flow-control concern</td>
+        <td>❌ Not supported</td>
+        <td>✅ `chooseBranch` waits for all, emits one</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Shared dotPath blocks __proto__/constructor/prototype</td>
+        <td>❌ No dot-path traversal (pandas)</td>
+        <td>❌ `disableDotNotation` toggle only</td>
       </tr>
       
     </tbody>
