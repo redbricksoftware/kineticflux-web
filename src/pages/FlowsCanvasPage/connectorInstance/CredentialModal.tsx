@@ -74,6 +74,23 @@ function isFileField(field: CredentialFieldDTO): boolean {
   return FILE_FIELD_TYPES.has(field.type);
 }
 
+/**
+ * Returns true if `field` should be visible given the current form values.
+ *
+ * A field with no `requiredWhen` is always visible. When `requiredWhen` is set,
+ * the field is visible only if the named sibling field's value matches `equals`
+ * (single string) or any value in the `equals` array.
+ */
+function isFieldVisible(field: CredentialFieldDTO, fieldValues: Record<string, string>): boolean {
+  if (!field.requiredWhen) return true;
+  const { fieldKey, equals } = field.requiredWhen;
+  const currentValue = fieldValues[fieldKey] ?? '';
+  if (Array.isArray(equals)) {
+    return equals.includes(currentValue);
+  }
+  return currentValue === equals;
+}
+
 interface FieldInputProps {
   field: CredentialFieldDTO;
   value: string;
@@ -94,6 +111,34 @@ function CredentialFieldInput({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const inputId = `cred-field-${field.key}`;
+
+  // Select field — render a <select> with the provided options.
+  // If options is absent or empty, render nothing (runtime no-op as documented).
+  if (field.type === 'select') {
+    if (!field.options || field.options.length === 0) return null;
+    return (
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={inputId}>
+          {field.displayName}
+          {field.required ? ' *' : ''}
+        </Label>
+        {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
+        <select
+          id={inputId}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
+        >
+          <option value="">— select —</option>
+          {field.options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
 
   if (isFileField(field)) {
     const onFile = async (file: File) => {
@@ -226,6 +271,15 @@ export function CredentialModal({
   // schema has loaded. Secret fields start blank ("leave blank to keep existing").
   // Guard: only run when fieldValues is still empty (first render) to avoid
   // overwriting user input on re-renders.
+  //
+  // NOTE — authMode prefill limitation (select-type discriminator fields):
+  // For vendors like SFTP, authMode is stored in vaultJson (not metadata) because
+  // splitCredsJson routes it there alongside the secret credentials. The modal only
+  // has access to metadata on open, so authMode will NOT be pre-populated in edit
+  // mode — the user must re-select their auth mode each time they open the edit dialog.
+  // This is a known limitation for v1; a future improvement would be to mirror
+  // non-secret select fields into metadata in svc's splitCredsJson, similar to how
+  // host/port/fingerprint are mirrored for SFTP.
   useEffect(() => {
     if (!isEdit || !schema || !existingInstance?.metadata) return;
     if (Object.keys(fieldValues).length > 0) return; // user already typed something
@@ -252,10 +306,18 @@ export function CredentialModal({
 
   // CREATE-mode: every required schema field must have a non-empty value.
   // EDIT-mode: only NON-secret required fields must be filled (blank secret == keep existing).
+  //
+  // requiredWhen semantics: a field with requiredWhen is treated as required when
+  // its condition is met (i.e. it is visible). Static `required` flag takes
+  // precedence for always-visible fields; hidden fields are never required.
   const allRequiredFieldsSatisfied = useMemo(() => {
     if (!schema) return false;
     for (const field of schema.fields) {
-      if (!field.required) continue;
+      // Hidden fields are never required regardless of their flags.
+      if (!isFieldVisible(field, fieldValues)) continue;
+
+      const isRequired = field.required || (!!field.requiredWhen && isFieldVisible(field, fieldValues));
+      if (!isRequired) continue;
       if (isEdit && isSecretField(field)) continue;
       const v = fieldValues[field.key];
       if (!v || v.length === 0) return false;
@@ -298,9 +360,13 @@ export function CredentialModal({
     if (!schema) return;
 
     // Collect schema-defined field values into a credsJson object (only non-empty keys).
+    // Hidden fields (requiredWhen condition not met) are excluded from the payload —
+    // this is the simplest approach: filter at submit time rather than clearing state
+    // on transition, avoiding stale-state edge cases when users toggle the discriminator.
     const credsJson: Record<string, string> = {};
     let anySecretFilled = false;
     for (const f of schema.fields) {
+      if (!isFieldVisible(f, fieldValues)) continue; // exclude hidden fields
       const v = fieldValues[f.key];
       if (v) {
         credsJson[f.key] = v;
@@ -321,8 +387,10 @@ export function CredentialModal({
       } else {
         // No secret field was filled → svc will load+merge+rotate via credsJsonPatch.
         // If the user typed any non-secret field, send those as a partial patch.
+        // Hidden fields (requiredWhen condition not met) are excluded.
         const nonSecretInputs: Record<string, string> = {};
         for (const f of schema.fields) {
+          if (!isFieldVisible(f, fieldValues)) continue;
           if (!isSecretField(f) && fieldValues[f.key] !== undefined && fieldValues[f.key] !== '') {
             nonSecretInputs[f.key] = fieldValues[f.key];
           }
@@ -401,16 +469,18 @@ export function CredentialModal({
         </select>
       </div>
 
-      {schema?.fields.map((field) => (
-        <CredentialFieldInput
-          key={field.key}
-          field={field}
-          value={fieldValues[field.key] ?? ''}
-          onChange={(v) => setFieldValue(field.key, v)}
-          editMode={isEdit}
-          secretEditPlaceholder={secretEditPlaceholder}
-        />
-      ))}
+      {schema?.fields
+        .filter((field) => isFieldVisible(field, fieldValues))
+        .map((field) => (
+          <CredentialFieldInput
+            key={field.key}
+            field={field}
+            value={fieldValues[field.key] ?? ''}
+            onChange={(v) => setFieldValue(field.key, v)}
+            editMode={isEdit}
+            secretEditPlaceholder={secretEditPlaceholder}
+          />
+        ))}
     </div>
   );
 

@@ -38,15 +38,19 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
+type TestField = {
+  key: string;
+  displayName: string;
+  type: 'text' | 'password' | 'url' | 'pem' | 'file' | 'select';
+  required: boolean;
+  options?: Array<{ value: string; label: string }>;
+  requiredWhen?: { fieldKey: string; equals: string | string[] };
+};
+
 function makeSchema(
   overrides: Partial<{
     testable: boolean;
-    fields: Array<{
-      key: string;
-      displayName: string;
-      type: 'text' | 'password' | 'url' | 'pem' | 'file';
-      required: boolean;
-    }>;
+    fields: TestField[];
   }> = {},
 ) {
   return {
@@ -55,6 +59,43 @@ function makeSchema(
     fields: overrides.fields ?? [
       { key: 'clientId', displayName: 'Client ID', type: 'text' as const, required: true },
       { key: 'clientSecret', displayName: 'Client Secret', type: 'password' as const, required: true },
+    ],
+  };
+}
+
+/** SFTP-style schema with a select discriminator and conditional fields */
+function makeSftpSchema() {
+  return {
+    vendor: 'sftp',
+    testable: true,
+    fields: [
+      { key: 'host', displayName: 'Host', type: 'text' as const, required: true },
+      { key: 'username', displayName: 'Username', type: 'text' as const, required: true },
+      {
+        key: 'authMode',
+        displayName: 'Auth Mode',
+        type: 'select' as const,
+        required: true,
+        options: [
+          { value: 'password', label: 'Password' },
+          { value: 'ssh_key', label: 'SSH Private Key' },
+        ],
+      },
+      {
+        key: 'password',
+        displayName: 'Password',
+        type: 'password' as const,
+        required: false,
+        requiredWhen: { fieldKey: 'authMode', equals: 'password' },
+      },
+      {
+        key: 'privateKey',
+        displayName: 'Private Key (PEM)',
+        type: 'pem' as const,
+        required: false,
+        requiredWhen: { fieldKey: 'authMode', equals: ['ssh_key'] },
+        accept: ['.pem', '.key'],
+      },
     ],
   };
 }
@@ -444,5 +485,162 @@ describe('CredentialModal', () => {
     expect((boundInput as HTMLInputElement).type).toBe('file');
     // Upload affordance exists.
     expect(screen.getByRole('button', { name: /Upload file/i })).toBeInTheDocument();
+  });
+
+  // ── select field + requiredWhen tests ─────────────────────────────────────
+
+  it('select field: renders a <select> element with all defined options', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // Wait for schema to load
+    await screen.findByLabelText(/Auth Mode/);
+    const select = screen.getByLabelText(/Auth Mode/);
+    expect(select.tagName).toBe('SELECT');
+    expect(screen.getByRole('option', { name: 'Password' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'SSH Private Key' })).toBeInTheDocument();
+  });
+
+  it('requiredWhen: conditional field is hidden when discriminator does not match', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Auth Mode/);
+    // No auth mode selected yet — both conditional fields should be hidden
+    expect(screen.queryByLabelText(/^Password/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Private Key/)).not.toBeInTheDocument();
+  });
+
+  it('requiredWhen: conditional field appears when discriminator matches', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    const authModeSelect = await screen.findByLabelText(/Auth Mode/);
+    // Select 'password' → Password field should appear
+    fireEvent.change(authModeSelect, { target: { value: 'password' } });
+    expect(await screen.findByLabelText(/^Password/)).toBeInTheDocument();
+    // Private Key should still be hidden (condition requires 'ssh_key')
+    expect(screen.queryByLabelText(/Private Key/)).not.toBeInTheDocument();
+
+    // Now switch to 'ssh_key' → Private Key appears, Password hidden
+    fireEvent.change(authModeSelect, { target: { value: 'ssh_key' } });
+    await waitFor(() => {
+      expect(screen.queryByLabelText(/^Password/)).not.toBeInTheDocument();
+    });
+    // Use label query to distinguish the "Private Key (PEM)" label from option text
+    expect(screen.getByLabelText(/Private Key/)).toBeInTheDocument();
+  });
+
+  it('requiredWhen: Save button disabled until conditional required field is filled', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    const authModeSelect = await screen.findByLabelText(/Auth Mode/);
+    const saveBtn = screen.getByRole('button', { name: /^Save$/i });
+
+    // Fill required static fields
+    fireEvent.change(screen.getByLabelText(/Host/), { target: { value: 'example.com' } });
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'My SFTP' } });
+
+    // Select password mode — Save should remain disabled (Password field now required but empty)
+    fireEvent.change(authModeSelect, { target: { value: 'password' } });
+    await waitFor(() => expect(screen.getByLabelText(/^Password/)).toBeInTheDocument());
+    expect(saveBtn).toBeDisabled();
+
+    // Fill the conditional password field — Save should become enabled
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'secret123' } });
+    await waitFor(() => expect(saveBtn).not.toBeDisabled());
+  });
+
+  it('requiredWhen: submit payload includes discriminator + active conditional fields, excludes hidden ones', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+    const created = makeInstance({ connectorInstanceId: 'new-sftp', name: 'My SFTP', connectorVendor: 'sftp' });
+    (createConnectorInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce(created);
+    (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        connectorId: 'conn-sftp',
+        vendor: 'sftp',
+        displayName: 'SFTP',
+        icon: null,
+        category: 'Storage',
+        authType: 'API_KEY',
+        allowedAuthTypes: ['API_KEY'],
+        status: ConnectorStatusENUM.GA,
+      },
+    ]);
+    const onSaved = vi.fn();
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={onSaved}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Auth Mode/);
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'My SFTP' } });
+    fireEvent.change(screen.getByLabelText(/Host/), { target: { value: 'sftp.example.com' } });
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'user' } });
+    fireEvent.change(screen.getByLabelText(/Auth Mode/), { target: { value: 'password' } });
+    await waitFor(() => expect(screen.getByLabelText(/^Password/)).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'secret' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
+    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(bodyArg.credsJson).toMatchObject({
+      host: 'sftp.example.com',
+      username: 'user',
+      authMode: 'password',
+      password: 'secret',
+    });
+    // privateKey is hidden (ssh_key mode not selected) — must NOT be in payload
+    expect(bodyArg.credsJson).not.toHaveProperty('privateKey');
   });
 });
