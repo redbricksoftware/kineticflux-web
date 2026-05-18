@@ -15,6 +15,8 @@ interface Props {
   authPanelOpen?: boolean;
   onToggleAuth?: () => void;
   authSectionsPresent?: boolean;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function Palette({
@@ -23,8 +25,20 @@ export function Palette({
   authPanelOpen = false,
   onToggleAuth,
   authSectionsPresent = false,
+  isOpen: isOpenProp,
+  onOpenChange,
 }: Props) {
-  const [isOpen, setIsOpen] = useState(false);
+  const isControlled = isOpenProp !== undefined;
+  const [isOpenInternal, setIsOpenInternal] = useState(false);
+  const isOpen = isControlled ? isOpenProp : isOpenInternal;
+  const setIsOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) setIsOpenInternal(next);
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange],
+  );
+
   const [manualOverride, setManualOverride] = useState(false);
   const [activeCategory, setActiveCategory] = useState<ComponentCategoryENUM | null>(null);
   const [scrollTarget, setScrollTarget] = useState<ComponentCategoryENUM | null>(null);
@@ -72,12 +86,18 @@ export function Palette({
     setActiveCategory(key);
     setScrollTarget(key);
     setIsOpen(true);
-  }, []);
+  }, [setIsOpen]);
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
     setActiveCategory(null);
-  }, []);
+  }, [setIsOpen]);
+
+  // If parent flips isOpen false externally (e.g. user opened auth panel),
+  // reset the active category so a later `/` reopen doesn't replay it.
+  useEffect(() => {
+    if (!isOpen) setActiveCategory(null);
+  }, [isOpen]);
 
   // Reset scrollTarget after it has been consumed by PaletteDrawer.
   useEffect(() => {
@@ -112,7 +132,7 @@ export function Palette({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleClose]);
+  }, [isOpen, handleClose, setIsOpen]);
 
   return (
     <div className="flex h-full">

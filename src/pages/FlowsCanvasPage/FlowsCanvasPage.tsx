@@ -373,8 +373,18 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     ? manifestsById.get((openPanelNode.data as ComponentNodeData)?.componentId ?? '')
     : undefined;
 
-  const [authPanelOpen, setAuthPanelOpen] = useState<boolean>(false);
-  const toggleAuthPanel = useCallback(() => setAuthPanelOpen((v) => !v), []);
+  // Single discriminated state so the palette drawer and the auth panel are
+  // mutually exclusive — opening one closes the other.
+  const [activeSidebar, setActiveSidebar] = useState<'palette' | 'auth' | null>(null);
+  const paletteOpen = activeSidebar === 'palette';
+  const authPanelOpen = activeSidebar === 'auth';
+  const handlePaletteOpenChange = useCallback((open: boolean) => {
+    setActiveSidebar(open ? 'palette' : null);
+  }, []);
+  const toggleAuthPanel = useCallback(
+    () => setActiveSidebar((curr) => (curr === 'auth' ? null : 'auth')),
+    [],
+  );
 
   const jumpToVertex = useCallback(
     (vid: string) => {
@@ -436,6 +446,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           authSectionsPresent={instanceSections.length > 0}
           authPanelOpen={authPanelOpen}
           onToggleAuth={toggleAuthPanel}
+          isOpen={paletteOpen}
+          onOpenChange={handlePaletteOpenChange}
         />
       )}
       {instanceSections.length > 0 && authPanelOpen && (
