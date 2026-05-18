@@ -874,4 +874,88 @@ describe('CredentialModal', () => {
       expect(clientIdInput.value).toBe('pre-existing-client-id');
     });
   });
+
+  // ── Task 11: regression tests for fields that used to live in vault ──────
+  //
+  // Before the credential-pattern-polish initiative, ADP's `clientId` (a non-
+  // secret text field) was being routed to vault by svc's per-vendor
+  // `splitCredsJson`. When the user opened the modal in edit mode, prefill
+  // read `instance.metadata` — which lacked `clientId` — so the field showed
+  // empty and users had to retype it each edit. Tasks 3+4 fixed the split via
+  // a schema-driven materialiser; `clientId` now lives in metadata and the
+  // modal prefills it. The SFTP case also pins discriminator-driven
+  // `requiredWhen` evaluation against prefilled values.
+  describe('edit mode — prefill of fields that used to live in vault', () => {
+    it('prefills ADP clientId from instance.metadata in edit mode', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+      const instance = makeInstance({
+        connectorInstanceId: 'inst-1',
+        connectorVendor: 'adp',
+        // password/cert fields NOT here — they're in vault and never sent down.
+        metadata: { clientId: 'visible-cid' } as Record<string, unknown>,
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={instance}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      // wait for schema query to resolve
+      expect(await screen.findByDisplayValue('visible-cid')).toBeInTheDocument();
+    });
+
+    it('prefills SFTP username + authMode from instance.metadata in edit mode', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+      (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+        {
+          connectorId: 'conn-sftp',
+          vendor: 'sftp',
+          displayName: 'SFTP',
+          icon: null,
+          category: 'Storage',
+          authType: 'API_KEY',
+          allowedAuthTypes: ['API_KEY'],
+          status: ConnectorStatusENUM.GA,
+        },
+      ]);
+
+      const instance = makeInstance({
+        connectorInstanceId: 'inst-2',
+        connectorId: 'conn-sftp',
+        connectorVendor: 'sftp',
+        metadata: {
+          host: 'sftp.example.com',
+          port: 2222,
+          username: 'sftpuser',
+          authMode: 'password',
+        } as Record<string, unknown>,
+      });
+
+      render(
+        <CredentialModal
+          vendor="sftp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={instance}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('sftpuser')).toBeInTheDocument();
+      expect(((await screen.findByLabelText(/Mode/i)) as HTMLSelectElement).value).toBe('password');
+      // and password-mode fields are visible (requiredWhen evaluation works on prefilled discriminator)
+      expect(screen.getByLabelText(/^Password/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Private Key/i)).not.toBeInTheDocument();
+    });
+  });
 });
