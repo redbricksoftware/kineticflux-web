@@ -335,6 +335,19 @@
   "settings.tab.settings.invalidEmail": "Entrez un e-mail valide ou effacez le champ",
   "settings.tab.settings.saved": "Paramètres du flux enregistrés",
 
+  "settings.tab.settings.dangerZone.title": "Danger zone",
+  "settings.tab.settings.dangerZone.deleteHeader": "Delete this flow",
+  "settings.tab.settings.dangerZone.deleteBody": "The flow will stop running and disappear from the flows list. Run history stays accessible from the Logs page. This cannot be undone from the UI.",
+  "settings.tab.settings.dangerZone.deleteButton": "Delete flow",
+
+  "settings.tab.settings.deleteModal.title": "Delete \"{{name}}\"?",
+  "settings.tab.settings.deleteModal.body": "This flow will stop running immediately. Webhooks will return 410, schedules will stop firing, and the flow will be removed from the flows list. Existing run history remains accessible from the Logs page.",
+  "settings.tab.settings.deleteModal.confirmLabel": "Type the flow name to confirm:",
+  "settings.tab.settings.deleteModal.cancel": "Cancel",
+  "settings.tab.settings.deleteModal.confirm": "Delete flow",
+  "settings.tab.settings.deleteModal.deleted": "Flow deleted.",
+  "settings.tab.settings.deleteModal.errorGeneric": "Couldn't delete. Try again.",
+
   "versions.loadingVersion": "Chargement de la version…",
   "versions.failedVersion": "Échec du chargement de la version.",
   "versions.loading": "Chargement…",

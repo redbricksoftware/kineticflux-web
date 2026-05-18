@@ -118,5 +118,9 @@
   "inspect.shortRunPrefix": "Exécution",
   "inspect.rerun": "Réexécuter",
   "inspect.rerunDisabledHint": "Réexécution disponible en phase 3",
-  "inspect.truncatedBanner": "Les données par nœud n'ont pas été capturées pour cette exécution (exécution plus ancienne — capture des données à partir d'un déploiement plus récent)."
+  "inspect.truncatedBanner": "Les données par nœud n'ont pas été capturées pour cette exécution (exécution plus ancienne — capture des données à partir d'un déploiement plus récent).",
+
+  "flowFilter.deletedSuffix": "{{name}} (deleted)",
+  "flowFilter.activeSectionLabel": "Active",
+  "flowFilter.deletedSectionLabel": "Deleted"
 }
