@@ -8,6 +8,47 @@ import {
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { ConnectorInstanceSelectionSection } from '../ConnectorInstanceSelectionSection';
 
+// useActiveOrgId reads from authStore + react-router; stub so the section can
+// mount the modal in tests without bootstrapping auth.
+vi.mock('@/auth/useActiveOrgId', () => ({
+  useActiveOrgId: vi.fn().mockReturnValue('org-1'),
+}));
+
+// Replace CredentialModal with a stub so we can assert wiring in isolation
+// without booting react-query / catalog fetches.
+vi.mock('../CredentialModal', () => ({
+  CredentialModal: ({
+    vendor,
+    mode,
+    existingInstance,
+    onSaved,
+    onClose,
+  }: {
+    vendor: string;
+    mode: 'create' | 'edit';
+    existingInstance?: { name: string; connectorInstanceId: string };
+    onSaved: (i: { connectorInstanceId: string; name: string }) => void;
+    onClose: () => void;
+  }) => (
+    <div data-testid="cred-modal-mock">
+      <div data-testid="cred-modal-title">
+        {mode === 'edit'
+          ? `Edit ${vendor} connection: ${existingInstance?.name ?? ''}`
+          : `New ${vendor} connection`}
+      </div>
+      <button
+        type="button"
+        onClick={() => onSaved({ connectorInstanceId: 'new-id', name: 'X' })}
+      >
+        save
+      </button>
+      <button type="button" onClick={onClose}>
+        close
+      </button>
+    </div>
+  ),
+}));
+
 function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): ConnectorInstanceRowDTO {
   return {
     connectorInstanceId: 'ci-1',
@@ -152,5 +193,127 @@ describe('ConnectorInstanceSelectionSection', () => {
     });
     fireEvent.focus(screen.getByRole('combobox', { name: /connection/i }));
     expect(screen.queryByRole('option', { name: /old s3/i })).not.toBeInTheDocument();
+  });
+
+  describe('in-canvas create (ADP)', () => {
+    it('empty state for ADP shows the Create button as primary CTA + demoted Settings link', () => {
+      renderSection({
+        vendor: 'adp',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Sync employees', currentInstanceId: '' }],
+      });
+      expect(
+        screen.getByRole('button', { name: /create new adp/i }),
+      ).toBeInTheDocument();
+      // Settings link still present but demoted.
+      const link = screen.getByRole('link', { name: /manage in settings/i });
+      expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
+    });
+
+    it('empty state for non-ADP shows ONLY the Settings link (no Create button)', () => {
+      renderSection({
+        vendor: 's3',
+        availableInstances: [],
+      });
+      expect(
+        screen.queryByRole('button', { name: /create new s3/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /manage in settings/i })).toBeInTheDocument();
+    });
+
+    it('clicking Create on empty ADP opens the CredentialModal in create mode', () => {
+      renderSection({
+        vendor: 'adp',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Sync employees', currentInstanceId: '' }],
+      });
+      fireEvent.click(screen.getByRole('button', { name: /create new adp/i }));
+      expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+      expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(
+        /new adp connection/i,
+      );
+    });
+
+    it('clicking the row pencil on a populated ADP combobox opens the modal in edit mode', () => {
+      renderSection({
+        vendor: 'adp',
+        vertices: [{ nodeId: 'n1', label: 'Sync employees', currentInstanceId: 'ci-1' }],
+        availableInstances: [
+          makeInstance({
+            connectorInstanceId: 'ci-1',
+            name: 'Prod ADP',
+            connectorVendor: 'adp',
+            connectorDisplayName: 'ADP',
+          }),
+        ],
+      });
+      fireEvent.focus(screen.getByRole('combobox', { name: /connection/i }));
+      fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-edit-ci-1'));
+      expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+      expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/edit adp connection: prod adp/i);
+    });
+
+    it('non-ADP populated combobox does NOT render an edit pencil', () => {
+      renderSection({
+        vendor: 's3',
+        vertices: [{ nodeId: 'n1', label: 'Upload', currentInstanceId: 'ci-1' }],
+        availableInstances: [
+          makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' }),
+        ],
+      });
+      fireEvent.focus(screen.getByRole('combobox', { name: /connection/i }));
+      expect(
+        screen.queryByTestId('connector-instance-combobox-edit-ci-1'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('modal onSaved closes the modal and calls onAssignAll with the saved instance id', () => {
+      const onAssignAll = vi.fn();
+      renderSection({
+        vendor: 'adp',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Sync employees', currentInstanceId: '' }],
+        onAssignAll,
+      });
+      fireEvent.click(screen.getByRole('button', { name: /create new adp/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'save' }));
+      expect(onAssignAll).toHaveBeenCalledWith('adp', 'new-id');
+      // Modal closes after save.
+      expect(screen.queryByTestId('cred-modal-mock')).not.toBeInTheDocument();
+    });
+
+    it('modal close button dismisses without calling onAssignAll', () => {
+      const onAssignAll = vi.fn();
+      renderSection({
+        vendor: 'adp',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Sync employees', currentInstanceId: '' }],
+        onAssignAll,
+      });
+      fireEvent.click(screen.getByRole('button', { name: /create new adp/i }));
+      fireEvent.click(screen.getByRole('button', { name: 'close' }));
+      expect(onAssignAll).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('cred-modal-mock')).not.toBeInTheDocument();
+    });
+
+    it('multi-vertex ADP wires Create on each per-vertex combobox', () => {
+      renderSection({
+        vendor: 'adp',
+        vertices: [
+          { nodeId: 'n1', label: 'Sync', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'Upload', currentInstanceId: 'ci-1' },
+        ],
+        availableInstances: [
+          makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod ADP', connectorVendor: 'adp' }),
+        ],
+      });
+      // Open the second combobox and pick its inline create.
+      const combos = screen.getAllByRole('combobox');
+      expect(combos).toHaveLength(2);
+      fireEvent.focus(combos[1]);
+      fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-create'));
+      expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+      expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/new adp connection/i);
+    });
   });
 });

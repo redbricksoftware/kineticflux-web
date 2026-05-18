@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { Button } from '@/components/ui/button';
 import { ConnectorInstanceCombobox } from './ConnectorInstanceCombobox';
+import { CredentialModal } from './CredentialModal';
 
 export interface ConnectorInstanceVertex {
   nodeId: string;
@@ -28,6 +31,11 @@ function getConnectorLabel(vendor: string): string {
     .join(' ');
 }
 
+type ModalState =
+  | { open: false }
+  | { open: true; mode: 'create' }
+  | { open: true; mode: 'edit'; instanceId: string };
+
 export function ConnectorInstanceSelectionSection({
   vendor,
   vertices,
@@ -46,6 +54,17 @@ export function ConnectorInstanceSelectionSection({
   // points at. The slide-out keeps everything in sync via onAssignAll.
   const currentSelection = vertices[0]?.currentInstanceId ?? '';
 
+  // ADP is the first connector to support in-canvas credential creation;
+  // other vendors continue to use the Settings-page-only flow.
+  const supportsInCanvasCreate = vendor === 'adp';
+
+  const [modalState, setModalState] = useState<ModalState>({ open: false });
+
+  const openCreate = () => setModalState({ open: true, mode: 'create' });
+  const openEdit = (instanceId: string) =>
+    setModalState({ open: true, mode: 'edit', instanceId });
+  const closeModal = () => setModalState({ open: false });
+
   return (
     <section className="rounded-md border border-border bg-background">
       <div className="border-b border-border px-3 py-2">
@@ -62,14 +81,37 @@ export function ConnectorInstanceSelectionSection({
         {!instancesLoading && usable.length === 0 && (
           <div className="space-y-1">
             <p className="text-[11px] text-muted-fg">{t('canvas:auth.instances.emptyHint')}</p>
-            <Link
-              to={connectorsHref}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[11px] font-medium underline"
-            >
-              {t('canvas:auth.instances.manageLink')}
-            </Link>
+            {supportsInCanvasCreate ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={readOnly}
+                  onClick={openCreate}
+                >
+                  {`+ ${t('canvas:auth.instances.createCta', { vendor: getConnectorLabel(vendor) })}`}
+                </Button>
+                <div>
+                  <Link
+                    to={connectorsHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[10px] text-muted-fg underline"
+                  >
+                    {t('canvas:auth.instances.manageLink')}
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <Link
+                to={connectorsHref}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[11px] font-medium underline"
+              >
+                {t('canvas:auth.instances.manageLink')}
+              </Link>
+            )}
           </div>
         )}
 
@@ -82,6 +124,9 @@ export function ConnectorInstanceSelectionSection({
               disabled={readOnly}
               ariaLabel={t('canvas:auth.instances.connectionLabel')}
               onChange={(id) => onAssignAll(vendor, id)}
+              {...(supportsInCanvasCreate
+                ? { onCreate: openCreate, onEdit: openEdit }
+                : {})}
             />
           </label>
         )}
@@ -103,6 +148,9 @@ export function ConnectorInstanceSelectionSection({
                     disabled={readOnly}
                     ariaLabel={v.label}
                     onChange={(id) => onAssignVertex(vendor, v.nodeId, id)}
+                    {...(supportsInCanvasCreate
+                      ? { onCreate: openCreate, onEdit: openEdit }
+                      : {})}
                   />
                 </div>
               </div>
@@ -110,6 +158,25 @@ export function ConnectorInstanceSelectionSection({
           </div>
         )}
       </div>
+
+      {modalState.open && orgId && (
+        <CredentialModal
+          vendor={vendor}
+          orgId={orgId}
+          mode={modalState.mode}
+          existingInstance={
+            modalState.mode === 'edit'
+              ? usable.find((i) => i.connectorInstanceId === modalState.instanceId)
+              : undefined
+          }
+          requiredBy={vertices.map((v) => v.label).join(', ')}
+          onClose={closeModal}
+          onSaved={(inst) => {
+            closeModal();
+            onAssignAll(vendor, inst.connectorInstanceId);
+          }}
+        />
+      )}
     </section>
   );
 }
