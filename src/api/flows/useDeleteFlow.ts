@@ -12,7 +12,7 @@ export function useDeleteFlow(orgId: string, flowId: string) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
-      void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
+      qc.removeQueries({ queryKey: flowQueryKey(orgId, flowId) });
     },
   });
 }
