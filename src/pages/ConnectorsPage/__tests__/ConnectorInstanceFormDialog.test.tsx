@@ -8,8 +8,42 @@ import {
   ConnectorAuthTypeENUM,
 } from '@kineticflux/shared-dto/dist/shared/enums';
 
-vi.mock('@/api/secret-refs/useSecretRefs', () => ({
-  useSecretRefs: () => ({ data: [], isLoading: false }),
+// Mock CredentialModal so we can assert wiring (vendor, mode, existingInstance,
+// noDialogShell) without booting react-query catalog fetches or the credential
+// schema. The vendor-specific form internals are covered by CredentialModal's
+// own tests.
+vi.mock('@/pages/FlowsCanvasPage/connectorInstance/CredentialModal', () => ({
+  CredentialModal: ({
+    vendor,
+    mode,
+    existingInstance,
+    noDialogShell,
+    onSaved,
+    onClose,
+  }: {
+    vendor: string;
+    mode: 'create' | 'edit';
+    existingInstance?: { name: string; connectorInstanceId: string };
+    noDialogShell?: boolean;
+    onSaved: (i: { connectorInstanceId: string; name: string }) => void;
+    onClose: () => void;
+  }) => (
+    <div data-testid="cred-modal-mock">
+      <div data-testid="cred-modal-summary">
+        {vendor}:{mode}:{noDialogShell ? 'noShell' : 'shell'}
+        {existingInstance ? `:${existingInstance.name}` : ''}
+      </div>
+      <button
+        type="button"
+        onClick={() => onSaved({ connectorInstanceId: 'new-id', name: 'New Instance' })}
+      >
+        modal-save
+      </button>
+      <button type="button" onClick={onClose}>
+        modal-close
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('@/api/client', () => ({
@@ -78,10 +112,8 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ConnectorInstan
     orgId: 'org-1',
     catalog: makeCatalog(),
     editing: null,
-    isSubmitting: false,
     onClose: vi.fn(),
-    onCreate: vi.fn().mockResolvedValue(undefined),
-    onUpdate: vi.fn().mockResolvedValue(undefined),
+    onSaved: vi.fn(),
     ...props,
   };
   return render(
@@ -91,112 +123,118 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ConnectorInstan
   );
 }
 
-describe('ConnectorInstanceFormDialog — stepper structure', () => {
+describe('ConnectorInstanceFormDialog — Create flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('renders Step 1 of 3 initially in Create mode', () => {
+  it('renders the connector picker first (CredentialModal not yet mounted)', () => {
     renderDialog();
-    expect(screen.getByText(/step 1 of 3/i)).toBeInTheDocument();
+    // Picker step is visible — search box is part of ConnectorPickerStep.
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^slack$/i })).toBeInTheDocument();
+    // Modal mock is NOT yet rendered.
+    expect(screen.queryByTestId('cred-modal-mock')).not.toBeInTheDocument();
   });
 
-  it('keeps the footer structurally outside the scrollable body', () => {
+  it('shows the outer dialog footer (Cancel + Next) on the picker step', () => {
     renderDialog();
-    const body = screen.getByTestId('dialog-body');
-    const footer = screen.getByTestId('dialog-footer');
-    // Body scrolls; footer must NOT be inside it (otherwise it scrolls off).
-    expect(body.className).toMatch(/overflow-y-auto/);
-    expect(body.className).toMatch(/flex-1/);
-    expect(footer.className).toMatch(/shrink-0/);
-    expect(body.contains(footer)).toBe(false);
-  });
-
-  it('renders Cancel and Next buttons on Step 1', () => {
-    renderDialog();
+    expect(screen.getByTestId('dialog-footer')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
   });
 
-  it('disables Next on Step 1 until a connector is picked', () => {
+  it('disables Next until a connector is picked', () => {
     renderDialog();
     expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
   });
 
-  it('advances to Step 2 when a connector is picked and Next is clicked', () => {
+  it('mounts CredentialModal in create mode for the picked vendor after Next', () => {
     renderDialog();
-    // Step 1 still uses the existing select-as-placeholder until wedge 2 (1.8).
     fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    expect(screen.getByText(/step 2 of 3/i)).toBeInTheDocument();
+
+    expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+    expect(screen.getByTestId('cred-modal-summary')).toHaveTextContent('slack:create:noShell');
+    // Outer footer is gone — CredentialModal owns its own footer now.
+    expect(screen.queryByTestId('dialog-footer')).not.toBeInTheDocument();
   });
 
-  it('advances to Step 3 from Step 2 when Next is clicked', () => {
+  it('passes the picked S3 vendor through to CredentialModal', () => {
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /aws s3/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    // Provide name so Step 2 → Step 3 is valid.
-    const nameInput = screen.getByLabelText(/^name$/i);
-    fireEvent.change(nameInput, { target: { value: 'Production Slack' } });
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    expect(screen.getByText(/step 3 of 3/i)).toBeInTheDocument();
+
+    expect(screen.getByTestId('cred-modal-summary')).toHaveTextContent('s3:create:noShell');
   });
 
-  it('Back button on Step 2 returns to Step 1', () => {
-    renderDialog();
+  it('forwards CredentialModal onSaved to the parent onSaved prop', () => {
+    const onSaved = vi.fn();
+    renderDialog({ onSaved });
     fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    fireEvent.click(screen.getByRole('button', { name: /back/i }));
-    expect(screen.getByText(/step 1 of 3/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /modal-save/i }));
+    expect(onSaved).toHaveBeenCalledWith({ connectorInstanceId: 'new-id', name: 'New Instance' });
   });
 
-  it('shows Create button (not Next) on Step 3', () => {
-    renderDialog();
+  it('forwards CredentialModal onClose to the parent onClose prop', () => {
+    const onClose = vi.fn();
+    renderDialog({ onClose });
     fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
     fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'Production Slack' } });
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    expect(screen.getByRole('button', { name: /create connector/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^next$/i })).not.toBeInTheDocument();
-  });
-});
 
-describe('ConnectorInstanceFormDialog — BOT_TOKEN (Slack)', () => {
-  it('renders SlackBotTokenCredentialsForm when connector.authType === BOT_TOKEN on Step 2', () => {
-    renderDialog();
-    // Step 1: pick Slack (BOT_TOKEN connector)
-    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
-    // Now on Step 2 — should render the bot token field, NOT the SecretRef select
-    expect(screen.getByLabelText(/bot token/i)).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: /secret/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /modal-close/i }));
+    expect(onClose).toHaveBeenCalled();
   });
 });
 
-describe('ConnectorInstanceFormDialog — Edit mode', () => {
-  it('skips Step 1 and opens directly on the configure step', () => {
+describe('ConnectorInstanceFormDialog — Edit flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('skips the picker and mounts CredentialModal in edit mode immediately', () => {
     renderDialog({ editing: makeInstance() });
-    // Edit mode has no stepper indicator (one-step form per spec §2.2 Edit).
-    expect(screen.queryByText(/step 1 of 3/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/step 3 of 3/i)).not.toBeInTheDocument();
-    // Vendor is locked — display name shown as text, not as a picker.
+
+    // No picker UI.
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^slack$/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Slack')).toBeInTheDocument();
+
+    // Modal mounted with edit mode and the existing instance.
+    expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+    expect(screen.getByTestId('cred-modal-summary')).toHaveTextContent(
+      'slack:edit:noShell:Production Slack',
+    );
   });
 
-  it('shows Save Changes (not Next or Create) in Edit mode', () => {
+  it('does not render the outer dialog footer in edit mode (modal owns it)', () => {
     renderDialog({ editing: makeInstance() });
-    expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^next$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /create connector/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dialog-footer')).not.toBeInTheDocument();
   });
 
-  it('keeps footer structurally outside scroll region in Edit mode too', () => {
-    renderDialog({ editing: makeInstance() });
+  it('uses editing.connectorVendor regardless of the catalog contents', () => {
+    renderDialog({
+      editing: makeInstance({ connectorVendor: 'adp', connectorDisplayName: 'ADP' }),
+    });
+    expect(screen.getByTestId('cred-modal-summary')).toHaveTextContent(/^adp:edit:noShell:/);
+  });
+
+  it('forwards CredentialModal onSaved to the parent in edit mode', () => {
+    const onSaved = vi.fn();
+    renderDialog({ editing: makeInstance(), onSaved });
+    fireEvent.click(screen.getByRole('button', { name: /modal-save/i }));
+    expect(onSaved).toHaveBeenCalledWith({ connectorInstanceId: 'new-id', name: 'New Instance' });
+  });
+});
+
+describe('ConnectorInstanceFormDialog — structural', () => {
+  it('keeps the picker-step footer structurally outside the scrollable body', () => {
+    renderDialog();
     const body = screen.getByTestId('dialog-body');
     const footer = screen.getByTestId('dialog-footer');
     expect(body.className).toMatch(/overflow-y-auto/);
+    expect(body.className).toMatch(/flex-1/);
     expect(footer.className).toMatch(/shrink-0/);
     expect(body.contains(footer)).toBe(false);
   });

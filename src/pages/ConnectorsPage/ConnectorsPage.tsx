@@ -7,10 +7,9 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useConnectorUsage } from '@/api/connectors/useConnectorUsage';
-import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { useUpdateConnectorInstance } from '@/api/connectors/useUpdateConnectorInstance';
 import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorInstance';
-import type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO } from '@/api/connectors';
+import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ConnectorInstanceRow } from './ConnectorInstanceRow';
@@ -29,7 +28,6 @@ export function ConnectorsPage() {
   const { data: usageList, isLoading: usageLoading } = useConnectorUsage(orgId);
   const usageById = new Map((usageList ?? []).map((u) => [u.connectorInstanceId, u]));
 
-  const createMutation = useCreateConnectorInstance(orgId);
   const updateMutation = useUpdateConnectorInstance(orgId);
   const deleteMutation = useDeleteConnectorInstance(orgId);
 
@@ -38,7 +36,6 @@ export function ConnectorsPage() {
   const [deleteTarget, setDeleteTarget] = useState<ConnectorInstanceRowDTO | null>(null);
 
   const isLoading = catalogLoading || instancesLoading;
-  const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   function handleAddClick() {
     setEditingInstance(null);
@@ -55,15 +52,12 @@ export function ConnectorsPage() {
     setEditingInstance(null);
   }
 
-  async function handleCreate(dto: CreateConnectorInstanceDTO): Promise<void> {
-    await createMutation.mutateAsync(dto);
-  }
-
-  async function handleUpdate(
-    connectorInstanceId: string,
-    dto: UpdateConnectorInstanceDTO,
-  ): Promise<void> {
-    await updateMutation.mutateAsync({ connectorInstanceId, body: dto });
+  // CredentialModal (mounted by ConnectorInstanceFormDialog) owns the network
+  // call now — onSaved fires AFTER svc has persisted the create or update, so
+  // the parent only needs to close the dialog. Instance-list invalidation is
+  // handled inside useCreateConnectorInstance / useUpdateConnectorInstanceForVendor.
+  function handleSaved() {
+    handleFormClose();
   }
 
   return (
@@ -141,10 +135,8 @@ export function ConnectorsPage() {
         orgId={orgId}
         catalog={catalog}
         editing={editingInstance}
-        isSubmitting={isSubmitting}
         onClose={handleFormClose}
-        onCreate={handleCreate}
-        onUpdate={handleUpdate}
+        onSaved={handleSaved}
       />
 
       <ConnectorDeleteConfirmDialog

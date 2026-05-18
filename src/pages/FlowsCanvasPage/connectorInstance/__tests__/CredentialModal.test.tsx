@@ -276,6 +276,74 @@ describe('CredentialModal', () => {
     expect(patchArg.credsJson).toEqual({ clientId: 'newcid', clientSecret: 'newsec' });
   });
 
+  it('noDialogShell=true: does not render its own Dialog wrapper, still renders body + footer', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+        noDialogShell
+      />,
+      { wrapper },
+    );
+
+    // Body fields are still rendered.
+    await screen.findByLabelText(/Client ID/);
+    expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
+    // Footer actions are still rendered.
+    expect(screen.getByRole('button', { name: /^Save$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cancel$/i })).toBeInTheDocument();
+    // The modal must NOT render its own Radix dialog (caller hosts it).
+    // Radix Dialog mounts an element with role="dialog" on DialogContent.
+    // Filter out any unrelated dialogs by scoping to this rendered tree —
+    // there should be ZERO dialog roles here because the test renders only
+    // the CredentialModal output.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('noDialogShell=true: renders an in-body title by default', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+        noDialogShell
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    expect(screen.getByRole('heading', { name: /New adp connection/i })).toBeInTheDocument();
+  });
+
+  it('noDialogShell=true with hideHeader=true: suppresses the in-body title', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+        noDialogShell
+        hideHeader
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    expect(screen.queryByRole('heading', { name: /New adp connection/i })).not.toBeInTheDocument();
+  });
+
   it('renders a file input + Upload button for pem/file field types (not a text input)', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       makeSchema({

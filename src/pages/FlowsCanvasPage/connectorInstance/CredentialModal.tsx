@@ -39,6 +39,20 @@ interface Props {
   requiredBy?: string;
   onClose: () => void;
   onSaved: (instance: ConnectorInstanceRowDTO) => void;
+  /**
+   * When true, the modal renders ONLY its body + footer (no outer <Dialog> /
+   * <DialogContent> wrappers). The caller is responsible for hosting the
+   * content inside its own dialog shell. Used by Settings → Connectors so the
+   * existing ConnectorInstanceFormDialog can wrap the canvas-side modal and
+   * present the same credential UX.
+   *
+   * The dialog title is still rendered as a header inside the body so callers
+   * without their own visible title still get one. If the caller already
+   * provides a title, set `hideHeader` as well.
+   */
+  noDialogShell?: boolean;
+  /** When true, suppresses the in-body title row (only meaningful with `noDialogShell`). */
+  hideHeader?: boolean;
 }
 
 // Field types whose values are SECRET (never echoed back from svc).
@@ -174,6 +188,8 @@ export function CredentialModal({
   requiredBy,
   onClose,
   onSaved,
+  noDialogShell = false,
+  hideHeader = false,
 }: Props) {
   const { t } = useTranslation('canvas');
   const isEdit = mode === 'edit';
@@ -326,6 +342,109 @@ export function CredentialModal({
 
   const secretEditPlaceholder = t('auth.modal.secretEditPlaceholder');
 
+  const body = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="cred-modal-name">{t('auth.modal.field.name')} *</Label>
+        <Input
+          id="cred-modal-name"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="cred-modal-env">{t('auth.modal.field.environment')}</Label>
+        <select
+          id="cred-modal-env"
+          value={environment}
+          onChange={(e) => setEnvironment(e.target.value as ConnectorEnvironmentENUM)}
+          className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
+        >
+          <option value={ConnectorEnvironmentENUM.PRODUCTION}>
+            {t('auth.modal.field.environmentProduction')}
+          </option>
+          <option value={ConnectorEnvironmentENUM.SANDBOX}>
+            {t('auth.modal.field.environmentSandbox')}
+          </option>
+        </select>
+      </div>
+
+      {schema?.fields.map((field) => (
+        <CredentialFieldInput
+          key={field.key}
+          field={field}
+          value={fieldValues[field.key] ?? ''}
+          onChange={(v) => setFieldValue(field.key, v)}
+          editMode={isEdit}
+          secretEditPlaceholder={secretEditPlaceholder}
+        />
+      ))}
+    </div>
+  );
+
+  // Footer is intentionally two top-level child divs (test status group + action
+  // buttons group) so it composes cleanly with both DialogFooter
+  // (`justify-between` flex container) and a plain wrapper div used by the
+  // shell-less path.
+  const footerInner = (
+    <>
+      <div className="flex items-center gap-2">
+        {schema?.testable ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={testDisabled}
+            onClick={handleTest}
+          >
+            {testMut.isPending ? t('auth.modal.testing') : t('auth.modal.test')}
+          </Button>
+        ) : null}
+        {lastTestStatus === CredentialTestStatusENUM.VERIFIED ? (
+          <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
+            {t('auth.modal.testStatus.verified')}
+          </span>
+        ) : null}
+        {lastTestStatus === CredentialTestStatusENUM.FAILED ? (
+          <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+            {t('auth.modal.testStatus.failed', { reason: lastTestReason ?? '' })}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-2">
+        <Button type="button" variant="outline" onClick={onClose}>
+          {t('auth.modal.cancel')}
+        </Button>
+        <Button type="button" disabled={saveDisabled} onClick={handleSave}>
+          {t('auth.modal.save')}
+        </Button>
+      </div>
+    </>
+  );
+
+  // Shell-less render: caller provides the Dialog/DialogContent. We still
+  // render a plain title row by default so callers without their own header
+  // get one for free; pass `hideHeader` to suppress it.
+  if (noDialogShell) {
+    return (
+      <div className="flex flex-col gap-4">
+        {!hideHeader && (
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-semibold">{title}</h2>
+            {requiredBy ? (
+              <p className="text-sm text-muted-fg">
+                {t('auth.modal.requiredBy', { components: requiredBy })}
+              </p>
+            ) : null}
+          </div>
+        )}
+        {body}
+        <div className="flex items-center justify-between gap-2">{footerInner}</div>
+      </div>
+    );
+  }
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
@@ -340,78 +459,9 @@ export function CredentialModal({
           )}
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="cred-modal-name">{t('auth.modal.field.name')} *</Label>
-            <Input
-              id="cred-modal-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
+        {body}
 
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="cred-modal-env">{t('auth.modal.field.environment')}</Label>
-            <select
-              id="cred-modal-env"
-              value={environment}
-              onChange={(e) => setEnvironment(e.target.value as ConnectorEnvironmentENUM)}
-              className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
-            >
-              <option value={ConnectorEnvironmentENUM.PRODUCTION}>
-                {t('auth.modal.field.environmentProduction')}
-              </option>
-              <option value={ConnectorEnvironmentENUM.SANDBOX}>
-                {t('auth.modal.field.environmentSandbox')}
-              </option>
-            </select>
-          </div>
-
-          {schema?.fields.map((field) => (
-            <CredentialFieldInput
-              key={field.key}
-              field={field}
-              value={fieldValues[field.key] ?? ''}
-              onChange={(v) => setFieldValue(field.key, v)}
-              editMode={isEdit}
-              secretEditPlaceholder={secretEditPlaceholder}
-            />
-          ))}
-        </div>
-
-        <DialogFooter className="!justify-between">
-          <div className="flex items-center gap-2">
-            {schema?.testable ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={testDisabled}
-                onClick={handleTest}
-              >
-                {testMut.isPending ? t('auth.modal.testing') : t('auth.modal.test')}
-              </Button>
-            ) : null}
-            {lastTestStatus === CredentialTestStatusENUM.VERIFIED ? (
-              <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
-                {t('auth.modal.testStatus.verified')}
-              </span>
-            ) : null}
-            {lastTestStatus === CredentialTestStatusENUM.FAILED ? (
-              <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">
-                {t('auth.modal.testStatus.failed', { reason: lastTestReason ?? '' })}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t('auth.modal.cancel')}
-            </Button>
-            <Button type="button" disabled={saveDisabled} onClick={handleSave}>
-              {t('auth.modal.save')}
-            </Button>
-          </div>
-        </DialogFooter>
+        <DialogFooter className="!justify-between">{footerInner}</DialogFooter>
       </DialogContent>
     </Dialog>
   );
