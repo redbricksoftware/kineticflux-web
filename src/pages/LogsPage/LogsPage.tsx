@@ -9,6 +9,7 @@ import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shar
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
+import { useFlowFilterOptions } from '@/api/flows/useFlowFilterOptions';
 import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
 import { StatusBadge, STATUS_STYLES, useStatusLabels } from '@/components/runs/StatusBadge';
 import { cn } from '@/lib/utils';
@@ -91,10 +92,11 @@ function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {
 interface RunDetailPanelProps {
   run: FlowRun;
   flowName: string;
+  flowIsDeleted: boolean;
   onClose: () => void;
 }
 
-function RunDetailPanel({ run, flowName, onClose }: RunDetailPanelProps) {
+function RunDetailPanel({ run, flowName, flowIsDeleted, onClose }: RunDetailPanelProps) {
   const { t } = useTranslation(['runs', 'common']);
   const statusLabels = useStatusLabels();
   const triggerLabels = useTriggerLabels();
@@ -126,14 +128,16 @@ function RunDetailPanel({ run, flowName, onClose }: RunDetailPanelProps) {
           </div>
         ))}
       </div>
-      <div className="pt-2">
-        <Link
-          to={`/flows/${run.flowId}`}
-          className="text-xs text-primary hover:underline dark:text-accent"
-        >
-          {t('runs:detail.openCanvas')} →
-        </Link>
-      </div>
+      {!flowIsDeleted && (
+        <div className="pt-2">
+          <Link
+            to={`/flows/${run.flowId}`}
+            className="text-xs text-primary hover:underline dark:text-accent"
+          >
+            {t('runs:detail.openCanvas')} →
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }
@@ -146,12 +150,25 @@ export function LogsPage() {
   const orgId = useActiveOrgId() ?? '';
   const { data: runs, isLoading } = useListRuns(orgId, 200);
   const { data: flows } = useListFlows(orgId);
+  const { data: flowOptions } = useFlowFilterOptions(orgId);
   const statusLabels = useStatusLabels();
   const triggerLabels = useTriggerLabels();
 
   const flowsById = useMemo(
     () => new Map((flows ?? []).map((f) => [f.flowId, f])),
     [flows],
+  );
+
+  const sortedFilterOptions = useMemo(() => {
+    if (!flowOptions) return { active: [], deleted: [] };
+    const active = flowOptions.filter((f) => !f.deletedAt).sort((a, b) => a.name.localeCompare(b.name));
+    const deleted = flowOptions.filter((f) => !!f.deletedAt).sort((a, b) => a.name.localeCompare(b.name));
+    return { active, deleted };
+  }, [flowOptions]);
+
+  const deletedFlowIds = useMemo(
+    () => new Set(sortedFilterOptions.deleted.map((f) => f.flowId)),
+    [sortedFilterOptions],
   );
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -326,9 +343,22 @@ export function LogsPage() {
           className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-fg focus:outline-none"
         >
           <option value="">{t('runs:list.filter.allFlows')}</option>
-          {(flows ?? []).map((f) => (
-            <option key={f.flowId} value={f.flowId}>{f.name}</option>
-          ))}
+          {sortedFilterOptions.active.length > 0 && (
+            <optgroup label={t('runs:flowFilter.activeSectionLabel')}>
+              {sortedFilterOptions.active.map((f) => (
+                <option key={f.flowId} value={f.flowId}>{f.name}</option>
+              ))}
+            </optgroup>
+          )}
+          {sortedFilterOptions.deleted.length > 0 && (
+            <optgroup label={t('runs:flowFilter.deletedSectionLabel')}>
+              {sortedFilterOptions.deleted.map((f) => (
+                <option key={f.flowId} value={f.flowId}>
+                  {t('runs:flowFilter.deletedSuffix', { name: f.name })}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
 
         {hasActiveFilters && (
@@ -415,7 +445,11 @@ export function LogsPage() {
                               className="font-medium text-fg hover:underline"
                               onClick={(e) => { e.stopPropagation(); }}
                             >
-                              <Link to={`/flows/${flow.flowId}`}>{flow.name}</Link>
+                              {deletedFlowIds.has(run.flowId) ? (
+                                <span className="text-muted-fg">{flow.name}</span>
+                              ) : (
+                                <Link to={`/flows/${flow.flowId}`}>{flow.name}</Link>
+                              )}
                             </span>
                           ) : (
                             <span className="font-mono text-xs text-muted-fg">{run.flowId.slice(0, 8)}…</span>
@@ -468,6 +502,7 @@ export function LogsPage() {
           <RunDetailPanel
             run={selectedRun}
             flowName={flowsById.get(selectedRun.flowId)?.name ?? selectedRun.flowId}
+            flowIsDeleted={deletedFlowIds.has(selectedRun.flowId)}
             onClose={() => setSelectedRunId(null)}
           />
         )}
