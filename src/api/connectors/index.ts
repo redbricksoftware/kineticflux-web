@@ -133,7 +133,7 @@ export async function fetchCredentialSchema(vendor: string): Promise<CredentialS
 export async function testCredentials(
   orgId: string,
   vendor: string,
-  fields: Record<string, string>,
+  fields: Record<string, string | number>,
 ): Promise<CredentialTestResponseDTO> {
   const res = await client.post<CredentialTestResponseDTO>(
     `/organizations/${orgId}/connectors/${vendor}/credential-test`,

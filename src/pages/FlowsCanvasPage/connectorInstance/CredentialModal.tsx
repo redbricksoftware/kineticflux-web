@@ -380,15 +380,12 @@ export function CredentialModal({
     if (!schema) return;
     try {
       // Only send visible fields, and coerce `type:'number'` values to Number
-      // (svc rejects string-typed numbers in validateMetadataPatch). Cast at the
-      // boundary — useTestCredentials' Record<string,string> signature predates
-      // the introduction of numeric fields; broadening it would cascade into
-      // the API client. The HTTP body accepts mixed types.
+      // (svc rejects string-typed numbers in validateMetadataPatch). The
+      // useTestCredentials hook and the testCredentials API client both accept
+      // Record<string, string | number> after the polish-initiative widening.
       const visibleFields = schema.fields.filter((f) => isFieldVisible(f, fieldValues));
       const fieldsToSend = coerceFieldValuesForApi(visibleFields, fieldValues);
-      const res = await testMut.mutateAsync(
-        fieldsToSend as unknown as Record<string, string>,
-      );
+      const res = await testMut.mutateAsync(fieldsToSend);
       setLastTestStatus(res.status);
       setLastTestReason(res.reason ?? null);
       setLastTestedAt(new Date().toISOString());
@@ -486,14 +483,40 @@ export function CredentialModal({
   if (schemaQuery.isLoading || !schema) {
     const skeleton = <CredentialModalSkeleton label={t('auth.modal.loading')} />;
     if (noDialogShell) {
-      return skeleton;
+      // Match the main path's shell-less render: title row by default,
+      // suppressed when `hideHeader` is true. Including `requiredBy` here so
+      // the description doesn't pop in when the schema resolves.
+      if (hideHeader) {
+        return skeleton;
+      }
+      return (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
+              <span>{title}</span>
+            </h2>
+            {requiredBy ? (
+              <p className="text-sm text-muted-fg">
+                {t('auth.modal.requiredBy', { components: requiredBy })}
+              </p>
+            ) : null}
+          </div>
+          {skeleton}
+        </div>
+      );
     }
     return (
       <Dialog open onOpenChange={(o) => !o && onClose()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription className="sr-only">{title}</DialogDescription>
+            {requiredBy ? (
+              <DialogDescription>
+                {t('auth.modal.requiredBy', { components: requiredBy })}
+              </DialogDescription>
+            ) : (
+              <DialogDescription className="sr-only">{title}</DialogDescription>
+            )}
           </DialogHeader>
           {skeleton}
         </DialogContent>
