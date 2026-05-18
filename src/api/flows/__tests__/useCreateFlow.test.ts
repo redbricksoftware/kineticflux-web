@@ -28,6 +28,9 @@ const mockFlow: Flow = {
   isEphemeralTestRun: false,
   flowFailureContact: null,
   proServiceQuoteActive: false,
+  deletedAt: null,
+  deletedByUserId: null,
+  deletedByUser: null,
 };
 
 vi.mock('@/api/client', () => ({
