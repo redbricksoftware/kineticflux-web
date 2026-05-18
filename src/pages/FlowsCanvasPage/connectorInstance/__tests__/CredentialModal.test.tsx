@@ -958,4 +958,68 @@ describe('CredentialModal', () => {
       expect(screen.queryByLabelText(/Private Key/i)).not.toBeInTheDocument();
     });
   });
+
+  // ── footer layout regression: long Test error must not clip Save ──────────
+  //
+  // Bug surfaced by manual smoke testing: when a credential test returned a
+  // long failure reason (e.g. backend stack trace), the inline result chip
+  // grew unbounded and pushed Save off the dialog's right edge, making it
+  // unreachable. Fix wraps the footer rows + caps the chip's horizontal size
+  // with whitespace-normal + break-words so it grows vertically instead.
+  //
+  // JSDOM does not enforce real layout, so this is a structural guard: the
+  // Save button must remain in the DOM, enabled, and clickable without
+  // userEvent throwing. The real visual verification is manual.
+  it('Save button remains accessible when a long Test error is displayed', async () => {
+    const longError =
+      'Connection refused: ' +
+      'extremely long error message about the connection failing '.repeat(10);
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+    (testCredentials as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      status: CredentialTestStatusENUM.FAILED,
+      durationMs: 100,
+      reason: longError,
+    });
+
+    render(
+      <CredentialModal
+        vendor="adp"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // Fill required fields so Save becomes enabled (we need to assert it is
+    // reachable AND functional, not merely present-but-disabled).
+    const clientId = await screen.findByLabelText(/Client ID/);
+    fireEvent.change(clientId, { target: { value: 'cid' } });
+    fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'csec' } });
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'My ADP' } });
+
+    // Trigger Test → produce the long-error chip.
+    fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+    await screen.findByText(/Connection refused/i);
+
+    // Save button must still be present, enabled, and clickable. JSDOM cannot
+    // assert "visually unclipped" but it can assert the click reaches the
+    // handler without the element being detached or disabled.
+    const saveButton = screen.getByRole('button', { name: /^Save$/i });
+    expect(saveButton).toBeInTheDocument();
+    expect(saveButton).not.toBeDisabled();
+    // Click should not throw. We don't assert on what fires next — the value
+    // of this test is purely regression-guarding the structural invariant
+    // that Save stays reachable.
+    expect(() => fireEvent.click(saveButton)).not.toThrow();
+
+    // Stronger guard: the chip lives in its own flex group, separate from the
+    // action-buttons group. Walk up the DOM and assert that Save's nearest
+    // flex container does NOT also contain the failure chip — they sit in
+    // sibling groups, which is what keeps Save from being pushed off-screen.
+    const chip = screen.getByText(/Connection refused/i);
+    // The chip and Save must NOT share the same direct flex group.
+    expect(chip.parentElement).not.toBe(saveButton.parentElement);
+  });
 });

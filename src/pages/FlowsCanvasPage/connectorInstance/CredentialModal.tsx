@@ -549,9 +549,15 @@ export function CredentialModal({
   // buttons group) so it composes cleanly with both DialogFooter
   // (`justify-between` flex container) and a plain wrapper div used by the
   // shell-less path.
+  //
+  // Layout guard (manual-smoke regression): both groups carry `flex-wrap` and
+  // the failure chip caps at `max-w-full` with `break-words`/`whitespace-normal`
+  // so a long Test error or Save error reason can never push the Cancel/Save
+  // buttons off the dialog's right edge. Long messages wrap vertically; Save
+  // stays reachable.
   const footerInner = (
     <>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">
         {schema?.testable ? (
           <Button
             type="button"
@@ -568,15 +574,18 @@ export function CredentialModal({
           </span>
         ) : null}
         {lastTestStatus === CredentialTestStatusENUM.FAILED ? (
-          <span className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+          <span
+            className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
+            title={lastTestReason ?? ''}
+          >
             {t('auth.modal.testStatus.failed', { reason: lastTestReason ?? '' })}
           </span>
         ) : null}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {(createMut.isError || updateMut.isError) ? (
           <span
-            className="max-w-[260px] truncate rounded bg-red-50 px-2 py-1 text-xs text-red-700"
+            className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
             role="alert"
             title={extractSaveErrorMessage(createMut.error ?? updateMut.error)}
           >
@@ -610,7 +619,7 @@ export function CredentialModal({
           </div>
         )}
         {body}
-        <div className="flex items-center justify-between gap-2">{footerInner}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">{footerInner}</div>
       </div>
     );
   }
@@ -631,7 +640,7 @@ export function CredentialModal({
 
         {body}
 
-        <DialogFooter className="!justify-between">{footerInner}</DialogFooter>
+        <DialogFooter className="!justify-between flex-wrap gap-2">{footerInner}</DialogFooter>
       </DialogContent>
     </Dialog>
   );
