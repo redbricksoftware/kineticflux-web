@@ -12,12 +12,17 @@ import type {
   ConnectorInstanceUsageDTO,
   ConnectorInstanceUsageFlowDTO,
 } from '@kineticflux/shared-dto/dist/connectors/connectorInstanceUsage.dto';
+import type { CredentialSchemaDTO } from '@kineticflux/shared-dto/dist/connectors/credential-schema.dto';
+import type {
+  CredentialTestResponseDTO,
+} from '@kineticflux/shared-dto/dist/connectors/credential-test.dto';
 import { client } from '@/api/client';
 
 export type { CatalogConnectorDTO };
 export type { ConnectorInstanceRowDTO, CreateConnectorInstanceDTO, UpdateConnectorInstanceDTO };
 export type { PreviewConnectorTestDTO, PreviewConnectorTestResultDTO };
 export type { ConnectorInstanceUsageDTO, ConnectorInstanceUsageFlowDTO };
+export type { CredentialSchemaDTO, CredentialTestResponseDTO };
 
 export async function listCatalog(): Promise<CatalogConnectorDTO[]> {
   const res = await client.get<CatalogConnectorDTO[]>('/connectors');
@@ -116,6 +121,36 @@ export async function getGoogleOauthStatus(orgId: string): Promise<{ configured:
 export async function startGoogleOauth(orgId: string): Promise<{ authorizeUrl: string }> {
   const res = await client.post<{ authorizeUrl: string }>(
     `/organizations/${orgId}/connectors/google/oauth/start`,
+  );
+  return res.data;
+}
+
+export async function fetchCredentialSchema(vendor: string): Promise<CredentialSchemaDTO> {
+  const res = await client.get<CredentialSchemaDTO>(`/connectors/${vendor}/credential-schema`);
+  return res.data;
+}
+
+export async function testCredentials(
+  orgId: string,
+  vendor: string,
+  fields: Record<string, string>,
+): Promise<CredentialTestResponseDTO> {
+  const res = await client.post<CredentialTestResponseDTO>(
+    `/organizations/${orgId}/connectors/${vendor}/credential-test`,
+    { fields },
+  );
+  return res.data;
+}
+
+export async function updateConnectorInstanceForVendor(
+  orgId: string,
+  vendor: string,
+  instanceId: string,
+  patch: UpdateConnectorInstanceDTO,
+): Promise<ConnectorInstanceRowDTO> {
+  const res = await client.patch<ConnectorInstanceRowDTO>(
+    `/organizations/${orgId}/connectors/${vendor}/instances/${instanceId}`,
+    patch,
   );
   return res.data;
 }
