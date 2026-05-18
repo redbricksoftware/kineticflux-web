@@ -60,7 +60,7 @@ export function ConnectorInstanceSelectionSection({
   // Extend this list as the parent initiative's Task 29+ propagates the
   // pattern to more vendors. Eventually this can derive from a registry
   // query, but for 3 vendors a literal is fine.
-  const supportsInCanvasCreate = ['adp', 's3', 'sftp'].includes(vendor);
+  const supportsInCanvasCreate = ['adp', 's3', 'sftp', 'stripe'].includes(vendor);
 
   const [modalState, setModalState] = useState<ModalState>({ open: false });
   // Default to assign-all even when multi-vertex. Opt-in to per-vertex rows

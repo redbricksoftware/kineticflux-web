@@ -353,6 +353,7 @@
     <div class="nav-chapter">Connector Credentials</div>
     <a href="#connector-credentials" class="nav-link">Overview</a>
     <a href="#credentials-s3" class="nav-link nav-sub">AWS S3</a>
+    <a href="#credentials-stripe" class="nav-link nav-sub">Stripe</a>
   </div>
 
   <div class="nav-section">
@@ -1375,6 +1376,74 @@ npm run dev
         Connectors</em>, paste the new secret, click <em>Test connection</em>, then <em>Save</em>.
         Don't delete the old access key in AWS until the test succeeds — that way you can fall
         back if you typo'd.
+      </div>
+    </section>
+
+    <section id="credentials-stripe">
+      <h3>Stripe</h3>
+      <p>
+        KineticFlux uses Stripe credentials to create customers, charges, subscriptions, and
+        refunds, and to look up customers on behalf of Stripe-using flows (Create Customer,
+        Get Customer, List Customers, Create Charge, Create Subscription, Refund). You'll mint
+        a <strong>restricted API key</strong> in the Stripe Dashboard so KineticFlux gets only
+        the permissions it needs — <strong>do not</strong> use your secret key (<code>sk_live_…</code>
+        or <code>sk_test_…</code>) directly in production.
+      </p>
+
+      <h4>1. Create a restricted API key</h4>
+      <p>
+        Go to <strong>Stripe Dashboard → Developers → API keys → Create restricted key</strong>.
+        Name it something like <code>kineticflux-runner</code>. Give it
+        <strong>Read</strong> + <strong>Write</strong> access to the resources the components
+        you'll use need — for the bundled Stripe components, that means:
+      </p>
+      <ul>
+        <li><strong>Customers</strong> — Read + Write</li>
+        <li><strong>Charges</strong> — Read + Write</li>
+        <li><strong>Subscriptions</strong> — Read + Write</li>
+        <li><strong>Refunds</strong> — Read + Write</li>
+      </ul>
+      <p>
+        Leave every other resource on <em>None</em>. The narrower the scope, the smaller the
+        blast radius if the key ever leaks.
+      </p>
+
+      <h4>2. Copy the key</h4>
+      <p>
+        Stripe shows the key <em>only once</em>. Copy the entire value:
+      </p>
+      <ul>
+        <li><code>rk_test_…</code> — restricted key for the <strong>test mode</strong> dashboard (sandbox).</li>
+        <li><code>rk_live_…</code> — restricted key for the <strong>live mode</strong> dashboard (production).</li>
+      </ul>
+      <p>
+        If you accidentally close the dialog before copying, roll the key (the "Roll key" action
+        in the Dashboard) and copy the new value. The previous one is invalidated immediately.
+      </p>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        Open the credential modal in KineticFlux (e.g. by adding a Stripe component to your flow
+        and clicking <em>Create new connection</em>), and fill in:
+      </p>
+      <ul>
+        <li><strong>API Key</strong> — the <code>rk_test_…</code> or <code>rk_live_…</code> value from step 2. Secret keys (<code>sk_test_…</code>, <code>sk_live_…</code>) are also accepted but discouraged because they have full account scope.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux calls Stripe's <code>GET /v1/account</code>
+        with the key. If everything's wired up, you should see <strong>✓ Authenticated</strong>.
+        If not, the failure chip will surface the Stripe-side error — the most common one is a
+        typo in the key, a key from the wrong mode (test vs live), or a restricted key that
+        doesn't include the <em>Customers</em> resource scope (which the test endpoint reads to
+        confirm the key works).
+      </p>
+
+      <div class="callout">
+        Rotating credentials: in the Stripe Dashboard, click <em>Roll key</em> on the existing
+        restricted key, copy the new value, open the connection in <em>Settings →
+        Connectors</em>, paste the new key, click <em>Test connection</em>, then <em>Save</em>.
+        Stripe lets you keep the previous key live during an overlap window — handy if you typo
+        the rotation and need to fall back.
       </div>
     </section>
   </section>
