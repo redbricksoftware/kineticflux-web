@@ -59,6 +59,9 @@ export function ConnectorInstanceSelectionSection({
   const supportsInCanvasCreate = vendor === 'adp';
 
   const [modalState, setModalState] = useState<ModalState>({ open: false });
+  // Default to assign-all even when multi-vertex. Opt-in to per-vertex rows
+  // via the toggle below.
+  const [split, setSplit] = useState(false);
 
   const openCreate = () => setModalState({ open: true, mode: 'create' });
   const openEdit = (instanceId: string) =>
@@ -115,7 +118,24 @@ export function ConnectorInstanceSelectionSection({
           </div>
         )}
 
-        {!instancesLoading && usable.length > 0 && !multiVertex && (
+        {!instancesLoading && usable.length > 0 && multiVertex && (
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-muted-fg">
+              {t('canvas:auth.nodeAssignment')}
+            </span>
+            <label className="text-[11px] flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={split}
+                onChange={(e) => setSplit(e.target.checked)}
+                data-testid="connector-instance-split-toggle"
+              />
+              {t('canvas:auth.splitPerNode')}
+            </label>
+          </div>
+        )}
+
+        {!instancesLoading && usable.length > 0 && (!multiVertex || !split) && (
           <label className="block space-y-1">
             <span className="text-[11px] text-muted-fg">{t('canvas:auth.instances.connectionLabel')}</span>
             <ConnectorInstanceCombobox
@@ -131,11 +151,8 @@ export function ConnectorInstanceSelectionSection({
           </label>
         )}
 
-        {!instancesLoading && usable.length > 0 && multiVertex && (
+        {!instancesLoading && usable.length > 0 && multiVertex && split && (
           <div className="space-y-2">
-            <p className="text-[11px] uppercase tracking-wide text-muted-fg">
-              {t('canvas:auth.nodeAssignment')}
-            </p>
             {vertices.map((v) => (
               <div key={v.nodeId} className="flex items-center gap-2">
                 <span className="flex-1 text-xs text-fg truncate" id={`ci-label-${v.nodeId}`}>

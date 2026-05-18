@@ -142,7 +142,7 @@ describe('ConnectorInstanceSelectionSection', () => {
     expect(onAssignAll).toHaveBeenCalledWith('s3', 'ci-1');
   });
 
-  it('renders per-vertex assignment dropdowns when there are 2+ vertices', () => {
+  it('renders per-vertex assignment dropdowns when there are 2+ vertices and split is toggled on', () => {
     renderSection({
       vertices: [
         { nodeId: 'n1', label: 'Upload PDF', currentInstanceId: 'ci-1' },
@@ -150,11 +150,12 @@ describe('ConnectorInstanceSelectionSection', () => {
       ],
       availableInstances: [makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' })],
     });
+    fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
     expect(screen.getByText('Upload PDF')).toBeInTheDocument();
     expect(screen.getByText('Sign URL')).toBeInTheDocument();
   });
 
-  it('calls onAssignVertex when a per-vertex combobox picks an instance', () => {
+  it('calls onAssignVertex when a per-vertex combobox picks an instance (split mode)', () => {
     const onAssignVertex = vi.fn();
     renderSection({
       vertices: [
@@ -167,6 +168,7 @@ describe('ConnectorInstanceSelectionSection', () => {
       ],
       onAssignVertex,
     });
+    fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
     const uploadCombobox = screen.getByRole('combobox', { name: 'Upload' });
     fireEvent.focus(uploadCombobox);
     fireEvent.mouseDown(screen.getByRole('option', { name: /staging s3/i }));
@@ -307,6 +309,8 @@ describe('ConnectorInstanceSelectionSection', () => {
           makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod ADP', connectorVendor: 'adp' }),
         ],
       });
+      // Toggle into split mode to expose per-vertex comboboxes.
+      fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
       // Open the second combobox and pick its inline create.
       const combos = screen.getAllByRole('combobox');
       expect(combos).toHaveLength(2);
@@ -314,6 +318,160 @@ describe('ConnectorInstanceSelectionSection', () => {
       fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-create'));
       expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
       expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/new adp connection/i);
+    });
+  });
+
+  describe('split per node toggle (multi-vertex)', () => {
+    it('does NOT render the split toggle for single-vertex sections', () => {
+      renderSection({
+        vertices: [{ nodeId: 'n1', label: 'Upload', currentInstanceId: '' }],
+      });
+      expect(
+        screen.queryByTestId('connector-instance-split-toggle'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('multi-vertex defaults to ONE combobox (assign-all) with toggle unchecked', () => {
+      renderSection({
+        vertices: [
+          { nodeId: 'n1', label: 'Upload', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'List', currentInstanceId: 'ci-1' },
+        ],
+        availableInstances: [makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' })],
+      });
+      const toggle = screen.getByTestId('connector-instance-split-toggle') as HTMLInputElement;
+      expect(toggle.checked).toBe(false);
+      const combos = screen.getAllByRole('combobox');
+      expect(combos).toHaveLength(1);
+    });
+
+    it('toggling on switches to TWO comboboxes (per-vertex rows)', () => {
+      renderSection({
+        vertices: [
+          { nodeId: 'n1', label: 'Upload', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'List', currentInstanceId: 'ci-1' },
+        ],
+        availableInstances: [makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' })],
+      });
+      const toggle = screen.getByTestId('connector-instance-split-toggle') as HTMLInputElement;
+      fireEvent.click(toggle);
+      expect(toggle.checked).toBe(true);
+      expect(screen.getAllByRole('combobox')).toHaveLength(2);
+    });
+
+    it('toggling off switches back to ONE combobox', () => {
+      renderSection({
+        vertices: [
+          { nodeId: 'n1', label: 'Upload', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'List', currentInstanceId: 'ci-1' },
+        ],
+        availableInstances: [makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' })],
+      });
+      const toggle = screen.getByTestId('connector-instance-split-toggle') as HTMLInputElement;
+      fireEvent.click(toggle);
+      expect(screen.getAllByRole('combobox')).toHaveLength(2);
+      fireEvent.click(toggle);
+      expect(toggle.checked).toBe(false);
+      expect(screen.getAllByRole('combobox')).toHaveLength(1);
+    });
+
+    it('in split mode, changing a per-vertex combobox calls onAssignVertex with the right nodeId', () => {
+      const onAssignVertex = vi.fn();
+      const onAssignAll = vi.fn();
+      renderSection({
+        vertices: [
+          { nodeId: 'n1', label: 'Upload', currentInstanceId: '' },
+          { nodeId: 'n2', label: 'List', currentInstanceId: '' },
+        ],
+        availableInstances: [
+          makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' }),
+          makeInstance({ connectorInstanceId: 'ci-2', name: 'Staging S3' }),
+        ],
+        onAssignVertex,
+        onAssignAll,
+      });
+      fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
+      const uploadCombobox = screen.getByRole('combobox', { name: 'Upload' });
+      fireEvent.focus(uploadCombobox);
+      fireEvent.mouseDown(screen.getByRole('option', { name: /staging s3/i }));
+      expect(onAssignVertex).toHaveBeenCalledWith('s3', 'n1', 'ci-2');
+      expect(onAssignAll).not.toHaveBeenCalled();
+    });
+
+    it('in default (assign-all) mode, changing the single combobox calls onAssignAll (not onAssignVertex)', () => {
+      const onAssignVertex = vi.fn();
+      const onAssignAll = vi.fn();
+      renderSection({
+        vertices: [
+          { nodeId: 'n1', label: 'Upload', currentInstanceId: '' },
+          { nodeId: 'n2', label: 'List', currentInstanceId: '' },
+        ],
+        availableInstances: [
+          makeInstance({ connectorInstanceId: 'ci-1', name: 'Prod S3' }),
+          makeInstance({ connectorInstanceId: 'ci-2', name: 'Staging S3' }),
+        ],
+        onAssignVertex,
+        onAssignAll,
+      });
+      // No toggle click — default is assign-all.
+      const input = screen.getByRole('combobox', { name: /connection/i });
+      fireEvent.focus(input);
+      fireEvent.mouseDown(screen.getByRole('option', { name: /staging s3/i }));
+      expect(onAssignAll).toHaveBeenCalledWith('s3', 'ci-2');
+      expect(onAssignVertex).not.toHaveBeenCalled();
+    });
+
+    it('ADP edit pencil works in default mode (single assign-all combobox)', () => {
+      renderSection({
+        vendor: 'adp',
+        vertices: [
+          { nodeId: 'n1', label: 'Sync', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'Upload', currentInstanceId: 'ci-1' },
+        ],
+        availableInstances: [
+          makeInstance({
+            connectorInstanceId: 'ci-1',
+            name: 'Prod ADP',
+            connectorVendor: 'adp',
+            connectorDisplayName: 'ADP',
+          }),
+        ],
+      });
+      // Default mode — should be one combobox with edit pencil.
+      const combos = screen.getAllByRole('combobox');
+      expect(combos).toHaveLength(1);
+      fireEvent.focus(combos[0]);
+      fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-edit-ci-1'));
+      expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+      expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/edit adp connection: prod adp/i);
+    });
+
+    it('ADP edit pencil works in split mode (per-vertex comboboxes)', () => {
+      renderSection({
+        vendor: 'adp',
+        vertices: [
+          { nodeId: 'n1', label: 'Sync', currentInstanceId: 'ci-1' },
+          { nodeId: 'n2', label: 'Upload', currentInstanceId: 'ci-1' },
+        ],
+        availableInstances: [
+          makeInstance({
+            connectorInstanceId: 'ci-1',
+            name: 'Prod ADP',
+            connectorVendor: 'adp',
+            connectorDisplayName: 'ADP',
+          }),
+        ],
+      });
+      fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
+      const combos = screen.getAllByRole('combobox');
+      expect(combos).toHaveLength(2);
+      fireEvent.focus(combos[1]);
+      // Both rows render an edit pencil for ci-1; clicking either opens edit.
+      const pencils = screen.getAllByTestId('connector-instance-combobox-edit-ci-1');
+      expect(pencils.length).toBeGreaterThanOrEqual(1);
+      fireEvent.mouseDown(pencils[pencils.length - 1]);
+      expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+      expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/edit adp connection: prod adp/i);
     });
   });
 });
