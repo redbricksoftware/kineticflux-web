@@ -16941,31 +16941,73 @@ npm run dev
       
       
       <tr>
-        <td>Log Level (info / warn / error)</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Dedicated logger component</td>
+        <td>✅ First-class Logger node</td>
+        <td>❌ No dedicated node — only self.log() API</td>
+        <td>❌ No dedicated node — reuse NoOp/Set</td>
       </tr>
       
       <tr>
-        <td>Template / Interpolated Message</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Configurable log level (debug/info/warn/error)</td>
+        <td>✅ 4 levels via dropdown</td>
+        <td>❌ self.log() is single-level</td>
+        <td>❌ No log level — no log at all</td>
       </tr>
       
       <tr>
-        <td>Pass-Through Output</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Template interpolation in message</td>
+        <td>✅ {{path}} dot-path, no eval</td>
+        <td>❌ No interpolation on log()</td>
+        <td>✅ Full expression engine in Set</td>
       </tr>
       
       <tr>
-        <td>Structured (JSON) Fields</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Pass-through output (data forwarded unchanged)</td>
+        <td>✅ `data` out === `data` in</td>
+        <td>✅ Pass component forwards Message</td>
+        <td>✅ NoOp returns items unchanged</td>
+      </tr>
+      
+      <tr>
+        <td>Built-in secret/UUID redaction</td>
+        <td>✅ Bare UUIDs replaced with [redacted]</td>
+        <td>❌ Raw value logged</td>
+        <td>❌ No log surface</td>
+      </tr>
+      
+      <tr>
+        <td>Emits to per-vertex run-viewer log stream</td>
+        <td>✅ ctx.emit -&gt; SSE run stream</td>
+        <td>✅ self.log -&gt; event_manager.on_log</td>
+        <td>❌ No per-node UI log channel</td>
+      </tr>
+      
+      <tr>
+        <td>Minimal config surface</td>
+        <td>✅ 3 fields: data, level, message</td>
+        <td>❌ Notify needs context_key + append</td>
+        <td>❌ DebugHelper has 4+ categories of subfields</td>
+      </tr>
+      
+      <tr>
+        <td>Production-ready log surface today</td>
+        <td>❌ ctx.emit dropped until Spec G wires SSE</td>
+        <td>✅ self.log live to frontend</td>
+        <td>❌ No log surface at all</td>
+      </tr>
+      
+      <tr>
+        <td>Structured JSON fields (multi-key payload)</td>
+        <td>❌ Single string message + data echo</td>
+        <td>✅ log() accepts dict/list/Data</td>
+        <td>✅ Set emits arbitrary key/value object</td>
+      </tr>
+      
+      <tr>
+        <td>Array-index in interpolation path</td>
+        <td>❌ Identifier segments only</td>
+        <td>❌ N/A — no template</td>
+        <td>✅ Full JS index syntax</td>
       </tr>
       
     </tbody>
