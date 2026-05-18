@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Pencil, Plus, X } from 'lucide-react';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 
 interface ConnectorInstanceComboboxProps {
@@ -9,6 +9,18 @@ interface ConnectorInstanceComboboxProps {
   disabled?: boolean;
   ariaLabel: string;
   onChange: (connectorInstanceId: string) => void;
+  /**
+   * When provided, renders a divider + "Create new connection" item at the END of
+   * the dropdown. Clicking it closes the menu and invokes onCreate without
+   * committing a selection.
+   */
+  onCreate?: () => void;
+  /**
+   * When provided, renders a small pencil icon next to each row's name. Clicking
+   * it invokes onEdit(instance.connectorInstanceId) and does NOT commit the row
+   * as the selection.
+   */
+  onEdit?: (instanceId: string) => void;
 }
 
 /**
@@ -25,7 +37,7 @@ interface ConnectorInstanceComboboxProps {
  * Click-outside closes the menu. The component is fully controlled — `value`
  * is the connectorInstanceId, never the displayed name string.
  */
-export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange }: ConnectorInstanceComboboxProps) {
+export function ConnectorInstanceCombobox({ instances, value, disabled = false, ariaLabel, onChange, onCreate, onEdit }: ConnectorInstanceComboboxProps) {
   const { t } = useTranslation(['canvas']);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -67,18 +79,35 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     inputRef.current?.blur();
   };
 
+  // Total navigable rows in the listbox: filtered options plus the optional
+  // trailing "Create new connection" item.
+  const createItemIndex = onCreate ? filtered.length : -1;
+  const totalItems = filtered.length + (onCreate ? 1 : 0);
+
+  const fireCreate = () => {
+    if (!onCreate) return;
+    setQuery('');
+    setOpen(false);
+    inputRef.current?.blur();
+    onCreate();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (disabled) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
-      setHighlight((h) => Math.min(h + 1, Math.max(filtered.length - 1, 0)));
+      setHighlight((h) => Math.min(h + 1, Math.max(totalItems - 1, 0)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setOpen(true);
       setHighlight((h) => Math.max(h - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      if (createItemIndex !== -1 && highlight === createItemIndex) {
+        fireCreate();
+        return;
+      }
       const pick = filtered[highlight];
       if (pick) commit(pick);
     } else if (e.key === 'Escape') {
@@ -181,10 +210,53 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
                 data-testid={`connector-instance-combobox-option-${inst.connectorInstanceId}`}
               >
                 <Check size={10} className={isSelected ? 'opacity-100' : 'opacity-0'} />
-                <span className="truncate">{inst.name}</span>
+                <span className="flex-1 truncate">{inst.name}</span>
+                {onEdit && (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onMouseDown={(e) => {
+                      // Beat the parent row's mouseDown commit handler.
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onEdit(inst.connectorInstanceId);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                    className="pointer-events-auto rounded p-0.5 text-muted-fg hover:bg-muted-foreground/10 hover:text-fg"
+                    aria-label={t('canvas:auth.instances.editAria', { name: inst.name })}
+                    data-testid={`connector-instance-combobox-edit-${inst.connectorInstanceId}`}
+                  >
+                    <Pencil size={12} />
+                  </button>
+                )}
               </li>
             );
           })}
+          {onCreate && (
+            <>
+              {filtered.length > 0 && (
+                <li role="separator" className="my-1 border-t border-border" data-testid="connector-instance-combobox-create-separator" />
+              )}
+              <li
+                role="option"
+                aria-selected={false}
+                aria-label={t('canvas:auth.instances.createNewInline')}
+                onMouseEnter={() => setHighlight(createItemIndex)}
+                onMouseDown={(e) => {
+                  // mouseDown so the click happens before blur closes the menu.
+                  e.preventDefault();
+                  fireCreate();
+                }}
+                className={`flex cursor-pointer items-center gap-2 px-2 py-1 text-muted-fg ${highlight === createItemIndex ? 'bg-muted' : ''}`}
+                data-testid="connector-instance-combobox-create"
+              >
+                <Plus size={12} />
+                <span className="truncate">{t('canvas:auth.instances.createNewInline')}</span>
+              </li>
+            </>
+          )}
         </ul>
       )}
     </div>

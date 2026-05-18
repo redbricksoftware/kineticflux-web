@@ -288,6 +288,7 @@
   "auth.instances.clearSelection": "Limpiar selección",
   "auth.instances.openMenu": "Abrir menú de conexiones",
   "auth.instances.createCta": "Crear nueva conexión {{vendor}}",
+  "auth.instances.createNewInline": "Crear nueva conexión",
   "auth.instances.selectPlaceholder": "Selecciona o crea una conexión…",
   "auth.instances.pill.verified": "Verificada",
   "auth.instances.pill.failed": "Prueba fallida",

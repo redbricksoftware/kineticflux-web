@@ -126,4 +126,33 @@ describe('ConnectorInstanceCombobox', () => {
     // Clear button is hidden when disabled to avoid an interactive override.
     expect(screen.queryByTestId('connector-instance-combobox-clear')).not.toBeInTheDocument();
   });
+
+  it('renders a Create new… item at the end of the list when onCreate is provided', () => {
+    const onCreate = vi.fn();
+    const onChange = vi.fn();
+    renderCombobox({ onChange, onCreate });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    const createOption = screen.getByRole('option', { name: /create new/i });
+    expect(createOption).toBeInTheDocument();
+    fireEvent.mouseDown(createOption);
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('renders an edit pencil per row when onEdit is provided and emits the instance id without committing', () => {
+    const onEdit = vi.fn();
+    const onChange = vi.fn();
+    renderCombobox({
+      onChange,
+      onEdit,
+      instances: [makeInstance({ connectorInstanceId: 'ci-only', name: 'A' })],
+    });
+    const input = screen.getByRole('combobox', { name: 'Connection' });
+    fireEvent.focus(input);
+    const editBtn = screen.getByLabelText(/edit a/i);
+    fireEvent.mouseDown(editBtn);
+    expect(onEdit).toHaveBeenCalledWith('ci-only');
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

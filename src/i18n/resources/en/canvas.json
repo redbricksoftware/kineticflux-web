@@ -288,6 +288,7 @@
   "auth.instances.clearSelection": "Clear selection",
   "auth.instances.openMenu": "Open connections menu",
   "auth.instances.createCta": "Create new {{vendor}} connection",
+  "auth.instances.createNewInline": "Create new connection",
   "auth.instances.selectPlaceholder": "Select or create a connection…",
   "auth.instances.pill.verified": "Verified",
   "auth.instances.pill.failed": "Test failed",
