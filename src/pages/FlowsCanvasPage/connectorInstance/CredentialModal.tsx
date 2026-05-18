@@ -113,7 +113,7 @@ function CredentialFieldInput({
           id={inputId}
           type="file"
           className="hidden"
-          accept={field.acceptMimeTypes?.join(',')}
+          accept={field.accept?.join(',')}
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (fileInputRef.current) fileInputRef.current.value = '';
