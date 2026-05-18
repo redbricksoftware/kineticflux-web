@@ -1,0 +1,94 @@
+import { describe, it, expect } from 'vitest';
+import { computeAutoInheritUpdates } from './computeAutoInheritUpdates';
+import type { ConnectorInstanceTarget } from './connectorInstanceTargets';
+
+function target(
+  nodeId: string,
+  vendor: string,
+  currentInstanceId: string,
+  inputName = 'connectorInstanceId',
+): ConnectorInstanceTarget {
+  return { nodeId, vendor, currentInstanceId, inputName, label: nodeId };
+}
+
+describe('computeAutoInheritUpdates', () => {
+  it('does not auto-fill the first-ever connector node (no siblings)', () => {
+    const seen = new Set<string>();
+    const targets = [target('n1', 's3', '')];
+    const { updates, nextSeen } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([]);
+    expect(nextSeen.has('n1')).toBe(true);
+  });
+
+  it('inherits the sibling consensus for a NEW second connector node', () => {
+    // n1 already seen and assigned to 'inst-a'. n2 is new, unassigned.
+    const seen = new Set<string>(['n1']);
+    const targets = [target('n1', 's3', 'inst-a'), target('n2', 's3', '')];
+    const { updates, nextSeen } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([
+      { nodeId: 'n2', inputName: 'connectorInstanceId', instanceId: 'inst-a' },
+    ]);
+    expect(nextSeen.has('n2')).toBe(true);
+    expect(nextSeen.has('n1')).toBe(true);
+  });
+
+  it('does not auto-fill when sibling consensus disagrees', () => {
+    // n1 -> inst-a, n2 -> inst-b (both seen). n3 is new, unassigned. Ambiguous.
+    const seen = new Set<string>(['n1', 'n2']);
+    const targets = [
+      target('n1', 's3', 'inst-a'),
+      target('n2', 's3', 'inst-b'),
+      target('n3', 's3', ''),
+    ];
+    const { updates, nextSeen } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([]);
+    // n3 is now marked seen so we never auto-fill it later either.
+    expect(nextSeen.has('n3')).toBe(true);
+  });
+
+  it('does not re-fill a node the user cleared after it was seen', () => {
+    // n1 assigned, n2 was previously assigned but user cleared it. Both seen.
+    // Even though n1 still has consensus, n2 must NOT be re-filled.
+    const seen = new Set<string>(['n1', 'n2']);
+    const targets = [target('n1', 's3', 'inst-a'), target('n2', 's3', '')];
+    const { updates, nextSeen } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([]);
+    expect(nextSeen.has('n2')).toBe(true);
+  });
+
+  it('respects vendor boundaries (S3 consensus does not affect Slack)', () => {
+    const seen = new Set<string>(['s3-1']);
+    const targets = [
+      target('s3-1', 's3', 'inst-s3'),
+      target('slack-1', 'slack', ''),
+    ];
+    const { updates } = computeAutoInheritUpdates(seen, targets);
+    // Slack has only one node and no consensus from siblings -> no auto-fill.
+    expect(updates).toEqual([]);
+  });
+
+  it('uses the inputName from the new target, not the sibling', () => {
+    // Different vendors can use different input names; verify we read each
+    // target's own inputName.
+    const seen = new Set<string>(['n1']);
+    const targets = [
+      target('n1', 's3', 'inst-a', 'creds'),
+      target('n2', 's3', '', 'creds'),
+    ];
+    const { updates } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([
+      { nodeId: 'n2', inputName: 'creds', instanceId: 'inst-a' },
+    ]);
+  });
+
+  it('skips new targets that already have their own explicit assignment', () => {
+    // n2 is new, but already has its own value (user explicitly chose). No-op.
+    const seen = new Set<string>(['n1']);
+    const targets = [
+      target('n1', 's3', 'inst-a'),
+      target('n2', 's3', 'inst-other'),
+    ];
+    const { updates } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([]);
+  });
+});

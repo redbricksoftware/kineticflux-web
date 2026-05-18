@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -55,6 +55,7 @@ import {
   deriveConnectorInstanceTargets,
   groupConnectorInstanceTargetsByVendor,
 } from './connectorInstance/connectorInstanceTargets';
+import { computeAutoInheritUpdates } from './connectorInstance/computeAutoInheritUpdates';
 import { ConnectorInstanceSelectionSection } from './connectorInstance/ConnectorInstanceSelectionSection';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 
@@ -332,6 +333,32 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     },
     [instanceTargets, isReadOnly, setNodes, setDirty],
   );
+
+  // Auto-inherit sibling-consensus assignment when a NEW connector-instance
+  // target appears. Tracks already-seen nodeIds in a ref so we never re-fill
+  // a node the user intentionally cleared. See computeAutoInheritUpdates.
+  const seenTargetNodeIds = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (isReadOnly) return;
+    const { updates, nextSeen } = computeAutoInheritUpdates(
+      seenTargetNodeIds.current,
+      instanceTargets,
+    );
+    seenTargetNodeIds.current = nextSeen;
+    if (updates.length === 0) return;
+    setNodes((nds) =>
+      nds.map((n) => {
+        const u = updates.find((x) => x.nodeId === n.id);
+        if (!u) return n;
+        return {
+          ...n,
+          data: { ...(n.data as Record<string, unknown>), [u.inputName]: u.instanceId },
+        };
+      }),
+    );
+    setDirty(true);
+  }, [instanceTargets, isReadOnly, setNodes, setDirty]);
+
   useEffect(() => {
     if (error) {
       reportError({ id: 'canvas.load', boundary: 'load', error });
