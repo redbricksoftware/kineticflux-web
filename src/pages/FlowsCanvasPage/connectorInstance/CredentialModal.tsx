@@ -241,7 +241,7 @@ export function CredentialModal({
     if (Object.keys(prefill).length > 0) {
       setFieldValues(prefill);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fieldValues intentionally excluded — adding it would re-run on every keystroke, defeating the "first render only" guard.
   }, [schema, isEdit, existingInstance]);
 
   const connectorId = useMemo(() => {
