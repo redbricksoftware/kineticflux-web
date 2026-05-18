@@ -316,8 +316,13 @@ export function CredentialModal({
         patch.lastTestStatus = lastTestStatus;
         if (lastTestedAt) patch.lastTestedAt = lastTestedAt;
       }
-      const result = await updateMut.mutateAsync(patch);
-      onSaved(result);
+      try {
+        const result = await updateMut.mutateAsync(patch);
+        onSaved(result);
+      } catch {
+        // Error already surfaces via updateMut.isError chip in the footer; swallow here
+        // so we don't trigger an unhandled-rejection log.
+      }
       return;
     }
 
@@ -332,8 +337,12 @@ export function CredentialModal({
       body.lastTestStatus = lastTestStatus;
       if (lastTestedAt) body.lastTestedAt = lastTestedAt;
     }
-    const result = await createMut.mutateAsync(body);
-    onSaved(result);
+    try {
+      const result = await createMut.mutateAsync(body);
+      onSaved(result);
+    } catch {
+      // Error already surfaces via createMut.isError chip in the footer; swallow here.
+    }
   };
 
   const title = isEdit
@@ -413,6 +422,15 @@ export function CredentialModal({
         ) : null}
       </div>
       <div className="flex items-center gap-2">
+        {(createMut.isError || updateMut.isError) ? (
+          <span
+            className="max-w-[260px] truncate rounded bg-red-50 px-2 py-1 text-xs text-red-700"
+            role="alert"
+            title={extractSaveErrorMessage(createMut.error ?? updateMut.error)}
+          >
+            {extractSaveErrorMessage(createMut.error ?? updateMut.error)}
+          </span>
+        ) : null}
         <Button type="button" variant="outline" onClick={onClose}>
           {t('auth.modal.cancel')}
         </Button>
@@ -465,4 +483,19 @@ export function CredentialModal({
       </DialogContent>
     </Dialog>
   );
+}
+
+// Pulls a human-readable message from an axios/react-query error. Falls back
+// to a generic phrase so the chip is never empty.
+function extractSaveErrorMessage(err: unknown): string {
+  if (!err) return 'Save failed';
+  const ax = err as { response?: { data?: { message?: unknown } }; message?: string };
+  const body = ax.response?.data;
+  if (body && typeof body === 'object') {
+    const m = (body as { message?: unknown }).message;
+    if (typeof m === 'string' && m.length > 0) return m;
+    if (Array.isArray(m) && m.length > 0 && typeof m[0] === 'string') return m[0];
+  }
+  if (typeof ax.message === 'string' && ax.message.length > 0) return ax.message;
+  return 'Save failed';
 }
