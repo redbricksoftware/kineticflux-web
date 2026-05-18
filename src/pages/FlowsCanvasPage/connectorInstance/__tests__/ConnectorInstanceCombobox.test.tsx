@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ConnectorStatusENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { ConnectorInstanceCombobox } from '../ConnectorInstanceCombobox';
 
@@ -154,5 +154,53 @@ describe('ConnectorInstanceCombobox', () => {
     fireEvent.mouseDown(editBtn);
     expect(onEdit).toHaveBeenCalledWith('ci-only');
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('renders a green Verified pill when lastTestStatus is VERIFIED', () => {
+    renderCombobox({
+      instances: [
+        makeInstance({
+          connectorInstanceId: 'ci-verified',
+          name: 'Verified Conn',
+          lastTestStatus: CredentialTestStatusENUM.VERIFIED,
+        }),
+      ],
+    });
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Connection' }));
+    const pill = screen.getByText('Verified');
+    expect(pill).toBeInTheDocument();
+    expect(pill.className).toContain('bg-green-100');
+  });
+
+  it('renders an amber Not tested pill when lastTestStatus is null', () => {
+    renderCombobox({
+      instances: [
+        makeInstance({
+          connectorInstanceId: 'ci-untested',
+          name: 'Untested Conn',
+          lastTestStatus: null,
+        }),
+      ],
+    });
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Connection' }));
+    const pill = screen.getByText('Not tested');
+    expect(pill).toBeInTheDocument();
+    expect(pill.className).toContain('bg-amber-100');
+  });
+
+  it('renders a red Test failed pill when lastTestStatus is FAILED', () => {
+    renderCombobox({
+      instances: [
+        makeInstance({
+          connectorInstanceId: 'ci-failed',
+          name: 'Failed Conn',
+          lastTestStatus: CredentialTestStatusENUM.FAILED,
+        }),
+      ],
+    });
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Connection' }));
+    const pill = screen.getByText('Test failed');
+    expect(pill).toBeInTheDocument();
+    expect(pill.className).toContain('bg-red-100');
   });
 });

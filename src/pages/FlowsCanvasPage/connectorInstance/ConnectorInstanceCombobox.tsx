@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Pencil, Plus, X } from 'lucide-react';
+import { CredentialTestStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 
 interface ConnectorInstanceComboboxProps {
@@ -211,6 +212,27 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
               >
                 <Check size={10} className={isSelected ? 'opacity-100' : 'opacity-0'} />
                 <span className="flex-1 truncate">{inst.name}</span>
+                {(() => {
+                  let pillLabel: string;
+                  let pillColors: string;
+                  if (inst.lastTestStatus === CredentialTestStatusENUM.VERIFIED) {
+                    pillLabel = t('canvas:auth.instances.pill.verified');
+                    pillColors = 'bg-green-100 text-green-800';
+                  } else if (inst.lastTestStatus === CredentialTestStatusENUM.FAILED) {
+                    pillLabel = t('canvas:auth.instances.pill.failed');
+                    pillColors = 'bg-red-100 text-red-800';
+                  } else {
+                    pillLabel = t('canvas:auth.instances.pill.notTested');
+                    pillColors = 'bg-amber-100 text-amber-800';
+                  }
+                  return (
+                    <span
+                      className={`ml-auto inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ${pillColors}`}
+                    >
+                      {pillLabel}
+                    </span>
+                  );
+                })()}
                 {onEdit && (
                   <button
                     type="button"
