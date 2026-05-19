@@ -63,6 +63,7 @@ export function ConnectorInstanceSelectionSection({
   const supportsInCanvasCreate = [
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
+    'slack',
   ].includes(vendor);
 
   const [modalState, setModalState] = useState<ModalState>({ open: false });
