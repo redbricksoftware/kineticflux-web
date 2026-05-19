@@ -857,11 +857,6 @@
     Error Handler
   </a>
   
-  <a href="#component-file-exporter" class="nav-link nav-sub">
-    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-    File Exporter
-  </a>
-  
   <a href="#component-file-upload" class="nav-link nav-sub">
     <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
     File Upload
@@ -925,6 +920,11 @@
   <a href="#component-rag" class="nav-link nav-sub">
     <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
     RAG
+  </a>
+  
+  <a href="#component-record-artifact" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Record Artifact
   </a>
   
   <a href="#component-sms-send" class="nav-link nav-sub">
@@ -15771,6 +15771,240 @@ npm run dev
   
 </section>
 
+<section id="component-record-artifact" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Record Artifact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>Write a file to a destination and register it as a durable run artifact.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Record Artifact component is the <strong>durable sink</strong> for a
+  file handle on the wire. It writes the bytes to a configured destination
+  (Phase 1: <strong>S3</strong>) via the runner's
+  <code>artifactStore.write()</code> adapter, then registers a
+  <code>RunArtifact</code> row in svc via <code>ctx.recordArtifact()</code>
+  so the file appears under the run in the UI with retention, audit trail,
+  and a presigned-URL download. Always pair it with <strong>Create File</strong>
+  (or any <code>*Download</code> component) upstream — Record Artifact does
+  not produce bytes, it only sinks them.
+</p>
+<p>
+  The destination is a structured object that references a connector
+  instance by id; credentials are resolved at run time by svc, never
+  inlined on the component. The svc destination walker is class-agnostic
+  and locates this input by the static
+  <code>destinationInputs = ['destination']</code> declaration — same
+  mechanism every other artifact-recording node uses.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You generated a file in an upstream node (a CSV from <strong>Data Mapper</strong>, a PDF, an image, a downloaded blob) and want it to <em>appear under the run</em> in svc — with retention, audit trail, and a presigned download URL surfaced in the run-history UI.</li>
+  <li>You want a single, durable archive write for end users to retrieve the artifact later from run history, independent of any vendor-specific upload that happens elsewhere in the flow.</li>
+  <li>You want the <code>runArtifactId</code> handle downstream — e.g., to reference the archived file from a notification (<strong>Slack Post Message</strong>, <strong>Gmail Send Email</strong>) or to attach the presigned URL to a CRM record.</li>
+  <li>You're fanning out a generated file to multiple sinks — one branch into <strong>S3 Upload</strong> / <strong>SFTP Upload</strong> for the user-owned destination, a parallel branch into Record Artifact for the run-history archive.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only need to land the bytes on a user-owned S3 bucket or SFTP server <em>without</em> a <code>RunArtifact</code> row — wire <strong>Create File → S3 Upload</strong> or <strong>Create File → SFTP Upload</strong> directly and skip Record Artifact entirely. There is no run-level audit record for those vendor-specific uploads, by design.</li>
+  <li>You need to transform bytes and pipe them to another component (e.g., re-encode, compress, split) — keep the <code>FileHandle</code> on the wire and don't sink it yet. Record Artifact is terminal for that handle; downstream nodes see <code>runArtifactId</code>, not bytes.</li>
+  <li>You need to upload to <strong>Azure Blob</strong>, <strong>GCS</strong>, or another store that's <em>not</em> the artifact destination — those are separate connectors. Phase 1 of Record Artifact is S3-only.</li>
+  <li>You produced the file purely for in-flow side-effects (attach to an email, post to Slack) and don't want a long-lived archive — pass the <code>FileHandle</code> straight to the attachment input on the notification node.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>File</td>
+      <td><code>file</code></td>
+      <td>handle (file)</td>
+      <td>Yes</td>
+      <td>File handle to record. Wired from an upstream node's output handle (typically <strong>Create File</strong> or a <code>*Download</code> component) — not edited in the side panel.</td>
+    </tr>
+    <tr>
+      <td>Destination</td>
+      <td><code>destination</code></td>
+      <td>data (S3 destination)</td>
+      <td>Yes</td>
+      <td>Structured destination object: <code>{ kind: 'S3', connectorInstanceId, bucketKey, expirySeconds? }</code>. <code>connectorInstanceId</code> references an S3 connector whose credentials live in svc; <code>bucketKey</code> is the object key the file is written to; optional <code>expirySeconds</code> sets the presigned-URL TTL. Phase 1 supports <code>kind: 'S3'</code> only.</td>
+    </tr>
+    <tr>
+      <td>Metadata</td>
+      <td><code>metadata</code></td>
+      <td>data (object) <span class="badge badge-advanced">Advanced</span></td>
+      <td>Yes</td>
+      <td>Optional. Arbitrary key/value pairs persisted on the <code>RunArtifact</code> row for downstream queries or display. Defaults to empty.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>runArtifactId</code></td>
+      <td>string</td>
+      <td>Id of the <code>RunArtifact</code> row registered in svc. Use this downstream to reference the archived file (e.g., to fetch a presigned URL via the run-artifacts API).</td>
+    </tr>
+    <tr>
+      <td><code>sizeBytes</code></td>
+      <td>number</td>
+      <td>Bytes written to the destination — matches <code>file.sizeBytes</code> on success.</td>
+    </tr>
+    <tr>
+      <td><code>mimeType</code></td>
+      <td>string</td>
+      <td>MIME type recorded on the artifact row. Echoes the file handle's <code>mimeType</code>.</td>
+    </tr>
+    <tr>
+      <td><code>filename</code></td>
+      <td>string</td>
+      <td>Filename recorded on the artifact row. Echoes the file handle's <code>filename</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  No credentials are configured on the Record Artifact node itself. The
+  <code>destination.connectorInstanceId</code> references an
+  <strong>S3 connector instance</strong> whose credentials live in the svc
+  credential vault and are resolved at run time. To author or rotate
+  those credentials, edit the S3 connector instance — not this node.
+</p>
+<p>
+  See the <strong>S3 Upload</strong> component's Authentication section
+  for the full set of vault fields (<code>accessKeyId</code>,
+  <code>secretAccessKey</code>, <code>region</code>, optional
+  <code>endpoint</code>) and the required IAM permission
+  (<code>s3:PutObject</code> on the target bucket).
+</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>runArtifactId</code></td>
+          <td><code>string</code></td>
+          <td>Output: runArtifactId</td>
+        </tr>
+        
+        <tr>
+          <td><code>sizeBytes</code></td>
+          <td><code>number</code></td>
+          <td>Output: sizeBytes</td>
+        </tr>
+        
+        <tr>
+          <td><code>mimeType</code></td>
+          <td><code>string</code></td>
+          <td>Output: mimeType</td>
+        </tr>
+        
+        <tr>
+          <td><code>filename</code></td>
+          <td><code>string</code></td>
+          <td>Output: filename</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Record Artifact</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Writes file via destination adapter</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Records durable artifact metadata row</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Retention / expiry tracking</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Presigned-URL retrieval from run history</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Pairs with any FileHandle producer</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-s3-delete.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>S3 Delete</h3>
@@ -18061,170 +18295,6 @@ npm run dev
       <tr>
         <td>Multi-Provider (SMTP / SendGrid / SES)</td>
         <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-    </tbody>
-  </table>
-  
-</section>
-
-<section id="component-file-exporter" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>File Exporter</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> INPUT_OUTPUT
-  </div>
-
-  <div class="component-description">
-    <p>Serialize data to CSV/JSON/XML/XLSX and write to artifact storage.</p>
-  </div>
-  
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-        <tr>
-          <td><code>format</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: format</td>
-        </tr>
-        
-        <tr>
-          <td><code>filename</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: filename</td>
-        </tr>
-        
-        <tr>
-          <td><code>destination</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: destination</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>runArtifactId</code></td>
-          <td><code>string</code></td>
-          <td>Output: runArtifactId</td>
-        </tr>
-        
-        <tr>
-          <td><code>fileSize</code></td>
-          <td><code>number</code></td>
-          <td>Output: fileSize</td>
-        </tr>
-        
-        <tr>
-          <td><code>mimeType</code></td>
-          <td><code>string</code></td>
-          <td>Output: mimeType</td>
-        </tr>
-        
-        <tr>
-          <td><code>filename</code></td>
-          <td><code>string</code></td>
-          <td>Output: filename</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
-  <p>
-    The table below compares KineticFlux's <code>File Exporter</code> component against the
-    equivalent in the Langflow fork and n8n.
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th>Feature</th>
-        <th>KineticFlux</th>
-        <th>Langflow (fork)</th>
-        <th>n8n</th>
-      </tr>
-    </thead>
-    <tbody>
-      
-      
-      
-      <tr>
-        <td>CSV Output</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>JSON Output</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Excel / XLSX Output</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Custom Column Order</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Encoding Selection (UTF-8 / Latin-1)</td>
-        <td>✅</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
