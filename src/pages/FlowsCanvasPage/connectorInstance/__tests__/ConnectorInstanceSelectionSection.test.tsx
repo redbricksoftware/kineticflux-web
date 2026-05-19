@@ -124,7 +124,7 @@ describe('ConnectorInstanceSelectionSection', () => {
   });
 
   it('shows a "Manage in Settings" link in the empty state for vendors outside the in-canvas-create allowlist', () => {
-    renderSection({ vendor: 'gmail', availableInstances: [] });
+    renderSection({ vendor: '__out_of_allowlist__', availableInstances: [] });
     const link = screen.getByRole('link', { name: /manage in settings/i });
     expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
   });
@@ -214,7 +214,7 @@ describe('ConnectorInstanceSelectionSection', () => {
 
     it('empty state for a vendor outside the in-canvas-create allowlist shows ONLY the Settings link (no Create button)', () => {
       renderSection({
-        vendor: 'gmail',
+        vendor: '__out_of_allowlist__',
         availableInstances: [],
       });
       expect(
@@ -283,14 +283,14 @@ describe('ConnectorInstanceSelectionSection', () => {
 
     it('populated combobox for a vendor outside the in-canvas-create allowlist does NOT render an edit pencil', () => {
       renderSection({
-        vendor: 'gmail',
+        vendor: '__out_of_allowlist__',
         vertices: [{ nodeId: 'n1', label: 'Notify', currentInstanceId: 'ci-1' }],
         availableInstances: [
           makeInstance({
             connectorInstanceId: 'ci-1',
-            name: 'Prod Gmail',
-            connectorVendor: 'gmail',
-            connectorDisplayName: 'Gmail',
+            name: 'Prod Connection',
+            connectorVendor: '__out_of_allowlist__',
+            connectorDisplayName: 'Out-of-Allowlist Vendor',
           }),
         ],
       });
