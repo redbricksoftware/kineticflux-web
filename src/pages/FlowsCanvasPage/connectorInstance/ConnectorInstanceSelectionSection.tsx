@@ -54,12 +54,14 @@ export function ConnectorInstanceSelectionSection({
   // points at. The slide-out keeps everything in sync via onAssignAll.
   const currentSelection = vertices[0]?.currentInstanceId ?? '';
 
-  // Literal allowlist of vendors with a registered CredentialSchemaDTO in the
-  // runner registry (adp, s3, sftp as of the credential-pattern-polish
-  // initiative). Other vendors continue to use the Settings-page-only flow.
-  // Extend this list as the parent initiative's Task 29+ propagates the
-  // pattern to more vendors. Eventually this can derive from a registry
-  // query, but for 3 vendors a literal is fine.
+  // Literal allowlist of vendors whose CredentialSchemaDTO + (optional)
+  // testCredentials adapter are wired through svc's ConnectorRegistryService
+  // such that the in-canvas Create modal can render and submit them. Vendors
+  // not in this list fall back to the Settings → Connectors flow.
+  // Extend this list when a new vendor gains a credential schema + svc
+  // registration. Long-term this should derive from a registry query rather
+  // than a literal — leave that for when the list outgrows a comfortable
+  // single-line scan.
   const supportsInCanvasCreate = [
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
