@@ -14929,31 +14929,87 @@ npm run dev
       
       
       <tr>
-        <td>JSON Schema Output</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>JSON Schema (draft-07+) Output</td>
+        <td>✅ draft-07+ JSON Schema; compiled with Ajv</td>
+        <td>✅ Pydantic model compiled from table editor</td>
+        <td>✅ JSON Schema or attribute list or example-based</td>
       </tr>
       
       <tr>
-        <td>Strict Validation</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Strict Ajv Validation (allErrors)</td>
+        <td>✅ Ajv allErrors:true; schema compile-validated</td>
+        <td>✅ Pydantic via trustcall / with_structured_output</td>
+        <td>✅ Zod via StructuredOutputParser (LangChain)</td>
       </tr>
       
       <tr>
-        <td>Auto-Retry on Parse Failure</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Auto-Retry on Schema Failure (errors fed back)</td>
+        <td>✅ Exactly one retry with Ajv error paths in system prompt</td>
+        <td>❌ Trustcall falls back; does not loop on validation</td>
+        <td>✅ OutputFixingParser auto-retries with fix prompt</td>
       </tr>
       
       <tr>
-        <td>Provider-Native Tool Calling</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Provider-Native Structured Output</td>
+        <td>✅ Anthropic tool_use / OpenAI json_schema / Ollama format</td>
+        <td>✅ Trustcall create_extractor with tool_choice</td>
+        <td>✅ LangChain StructuredOutputParser (provider-agnostic)</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-Provider via Handle (Anthropic/OpenAI/Ollama)</td>
+        <td>✅ Provider owned by upstream Language Model node</td>
+        <td>✅ ModelInput dropdown from unified registry</td>
+        <td>✅ AiLanguageModel sub-connection</td>
+      </tr>
+      
+      <tr>
+        <td>Prompt-Injection Sanitiser (role-prefix stripping)</td>
+        <td>✅ Strips system:/user:/assistant:/tool: line prefixes</td>
+        <td>❌ No input sanitisation</td>
+        <td>❌ No input sanitisation</td>
+      </tr>
+      
+      <tr>
+        <td>Input Size Cap (100K chars, hard fail)</td>
+        <td>✅ Throws if data &gt; 100K chars; split upstream</td>
+        <td>❌ No explicit cap (relies on context window)</td>
+        <td>❌ No explicit cap (relies on context window)</td>
+      </tr>
+      
+      <tr>
+        <td>Deterministic Mode (temperature forced to 0)</td>
+        <td>✅ Hardcoded temperature:0 on both attempts</td>
+        <td>❌ Temperature controlled by upstream model node</td>
+        <td>❌ Temperature controlled by upstream model node</td>
+      </tr>
+      
+      <tr>
+        <td>Token Usage Output Handle (summed across retries)</td>
+        <td>✅ usage handle exposes {inputTokens, outputTokens} summed</td>
+        <td>✅ TokenUsageCallbackHandler captures; not a separate handle</td>
+        <td>❌ Usage not exposed on output</td>
+      </tr>
+      
+      <tr>
+        <td>Per-Org Token Budgeting (token-svc auto-push)</td>
+        <td>❌ costContract declared; runner does not push usage to token-svc — wire manually</td>
+        <td>❌ No cross-org budgeting</td>
+        <td>❌ No cross-org budgeting</td>
+      </tr>
+      
+      <tr>
+        <td>Custom System Prompt Override</td>
+        <td>✅ systemPrompt input (advanced); defaults to extraction-tuned prompt</td>
+        <td>✅ system_prompt MultilineInput</td>
+        <td>✅ systemPromptTemplate option</td>
+      </tr>
+      
+      <tr>
+        <td>Batched / Multi-Item Processing</td>
+        <td>❌ Single-call per vertex; use Loop for arrays</td>
+        <td>❌ Returns single Data or DataFrame, no batching</td>
+        <td>✅ Built-in batchSize + delayBetweenBatches</td>
       </tr>
       
     </tbody>
