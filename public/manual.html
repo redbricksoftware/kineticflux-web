@@ -11465,45 +11465,105 @@ npm run dev
   <div class="component-description">
     <p>Create a record on any Salesforce sObject (Account, Contact, Lead, custom, etc.).</p>
   </div>
+    <div class="component-prose"><p>
+  The Salesforce Create Record component creates a row on any Salesforce
+  sObject — Account, Contact, Lead, Opportunity, Case, or any custom
+  <code>*__c</code> object — via the jsforce
+  <code>conn.sobject(sobject).create(fields)</code> call. You pass the
+  sObject API name as a string and a generic field-name → value map.
+  Returns the new record's <code>id</code> plus a <code>success</code>
+  boolean.
+</p>
+<p>
+  Worth flagging the field-handling tradeoff: n8n's Salesforce node has
+  <strong>typed inputs per sObject</strong> — Lead Create gives you
+  "First Name", "Last Name", "Company" as named fields with their own
+  validation; Account Create gives you "Name", "Type", etc. (see
+  <code>AccountDescription.ts:24</code>, <code>CustomObjectDescription.ts:60-156</code>).
+  kf v1 trades that ergonomics for a single generic <code>fields</code>
+  map that works for every sObject including custom ones — you supply
+  the field names directly and jsforce validates them against the org's
+  schema at API-call time. For custom objects this is actually a wash;
+  for standard objects, you lose the discoverability n8n offers.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're creating a new Salesforce record from any source — webhook, CSV row, upstream component — and you know the sObject + field map.</li>
+  <li>You're working with a custom object (<code>MyCustomEntity__c</code>) — kf treats it the same as any standard object.</li>
+  <li>You're building a generic "create a Salesforce row" step that doesn't need typed field hints — flow author already knows the schema.</li>
+  <li>You need to set custom fields alongside standard ones — drop hash-keyed custom field names directly into <code>fields</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want upsert-by-external-ID semantics (don't duplicate if a matching record exists) — use <strong>Salesforce Upsert Record</strong>.</li>
+  <li>You're updating an existing record — use <strong>Salesforce Update Record</strong>.</li>
+  <li>You need to query before creating to dedupe — use <strong>Salesforce Query (SOQL)</strong> first, then branch.</li>
+  <li>You need typed per-sObject UI hints — drop to <strong>HTTP Request</strong> against <code>POST /services/data/vXX.X/sobjects/{sobject}</code> or use n8n; kf v1 keeps the surface generic.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Salesforce Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Salesforce connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>sObject</td>
+      <td><code>sobject</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. API name of the object (e.g. <code>Account</code>, <code>Contact</code>, <code>MyCustom__c</code>).</td>
+    </tr>
+    <tr>
+      <td>Fields</td>
+      <td><code>fields</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Required. Field name → value map. Field names use Salesforce API names (e.g. <code>FirstName</code>, <code>LastName</code>, <code>Custom_Field__c</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Salesforce-assigned record ID (18-char).</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the create.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Create Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>loginUrl</code> — <code>https://login.salesforce.com</code> (prod), <code>https://test.salesforce.com</code> (sandbox), or your my-domain URL. kf validates this against an HTTPS-only <code>*.salesforce.com</code> allowlist to block SSRF.</li>
+  <li><code>username</code> — Salesforce username (typically an email).</li>
+  <li><code>password</code> — Salesforce account password.</li>
+  <li><code>securityToken</code> — per-user security token (Personal Settings → Reset My Security Token). Concatenated server-side to <code>password</code> on SOAP login.</li>
+</ul></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>sobject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: sobject</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -11556,45 +11616,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create record on any sObject</td>
+        <td>✅ Generic sobject + fields map</td>
+        <td>❌ No native Salesforce component</td>
+        <td>✅ Per-resource typed Create (Account/Lead/Contact/Case/CustomObject)</td>
       </tr>
       
       <tr>
-        <td>Lead / Contact / Account CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed per-sObject field UI</td>
+        <td>❌ Free-form fields object</td>
+        <td>❌ N/A</td>
+        <td>✅ Dropdowns from describe()</td>
       </tr>
       
       <tr>
-        <td>SOQL Query Builder</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Works for custom *__c sObjects without preconfiguration</td>
+        <td>✅ Any sobject string</td>
+        <td>❌ N/A</td>
+        <td>✅ CustomObject resource</td>
       </tr>
       
       <tr>
-        <td>Custom Object Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>loginUrl SSRF allowlist (salesforce.com only)</td>
+        <td>✅ HTTPS *.salesforce.com only</td>
+        <td>❌ N/A</td>
+        <td>❌ No host validation</td>
       </tr>
       
       <tr>
-        <td>Bulk API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>OAuth2 / JWT auth</td>
+        <td>❌ SOAP userpass + security token only</td>
+        <td>❌ N/A</td>
+        <td>✅ OAuth2 (default) or salesforceJwtApi</td>
       </tr>
       
       <tr>
-        <td>Platform Event Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Typed error classes + session-token redaction</td>
+        <td>✅ SalesforceError/AuthError; redactSalesforceToken</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -11617,45 +11677,68 @@ npm run dev
   <div class="component-description">
     <p>Delete a Salesforce record by ID.</p>
   </div>
+    <div class="component-prose"><p>
+  The Salesforce Delete Record component issues a hard delete via the
+  jsforce <code>conn.sobject(sobject).destroy(recordId)</code> call —
+  Salesforce moves the row to the Recycle Bin (where it's recoverable
+  for 15 days by an admin) and the row stops appearing in SOQL results,
+  reports, and views. You pass the sObject API name and the 15- or
+  18-char record ID. Returns the deleted record's <code>id</code> plus
+  a <code>success</code> boolean.
+</p>
+<p>
+  No nuance beyond what Salesforce's DELETE endpoint offers — the
+  semantics are intentionally minimal. n8n exposes the same operation
+  per-sObject (see <code>CustomObjectDescription.ts:276-308</code>),
+  with the same recordId-based shape. The most common surprise is
+  failing-silently on a recently-deleted record: Salesforce's DELETE
+  on a row already in the Recycle Bin returns an
+  <code>ENTITY_IS_DELETED</code> error, not a no-op.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're cleaning up a record that was created in error — flow knows the ID, just delete it.</li>
+  <li>You're processing a downstream "deactivation" event (CRM cleanup, GDPR erasure) — wire <strong>Webhook</strong> → Delete Record.</li>
+  <li>You're removing test rows after an automated test run — loop the IDs and call Delete.</li>
+  <li>You're enforcing a retention policy — pair with <strong>Salesforce Query (SOQL)</strong> to find aged rows, then delete the IDs.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want a soft "mark inactive" (set <code>Inactive__c = true</code>) — use <strong>Salesforce Update Record</strong>.</li>
+  <li>You want to restore a recently-deleted record — Salesforce supports undelete via SOAP/REST, but kf v1 doesn't expose it; use <strong>HTTP Request</strong> against the Tooling API.</li>
+  <li>You don't have the record ID yet — use <strong>Salesforce Query (SOQL)</strong> first to find it.</li>
+  <li>You're deleting many records at once — Salesforce has a batch DELETE endpoint, but kf v1 only exposes single-record delete; loop this component or drop to HTTP Request for <code>DELETE /composite/sobjects</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>sObject</td><td><code>sobject</code></td><td>string</td><td>Yes</td><td>Required. API name of the object.</td></tr>
+    <tr><td>Record ID</td><td><code>recordId</code></td><td>string</td><td>Yes</td><td>Required. 15- or 18-char Salesforce ID of the record to delete.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Echo of the deleted record's ID.</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the delete.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Delete Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>loginUrl</code>, <code>username</code>, <code>password</code>, <code>securityToken</code> (per the SOAP login flow).</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>sobject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: sobject</td>
-        </tr>
-        
-        <tr>
-          <td><code>recordId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: recordId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -11708,45 +11791,38 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Delete record by ID</td>
+        <td>✅ jsforce sobject.destroy</td>
+        <td>❌ No native</td>
+        <td>✅ Per-resource Delete</td>
       </tr>
       
       <tr>
-        <td>Lead / Contact / Account CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Moves to Recycle Bin (15-day recovery)</td>
+        <td>✅ Salesforce native — admin can restore</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
       <tr>
-        <td>SOQL Query Builder</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Batch delete (composite/sobjects)</td>
+        <td>❌ Single-record; loop or use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Single-record; loop</td>
       </tr>
       
       <tr>
-        <td>Custom Object Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Undelete from Recycle Bin</td>
+        <td>❌ Not in v1 — HTTP Request to Tooling API</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
       </tr>
       
       <tr>
-        <td>Bulk API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Platform Event Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ SalesforceError + redactSalesforceToken</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -11769,45 +11845,85 @@ npm run dev
   <div class="component-description">
     <p>Run a SOQL query against Salesforce and return matching records.</p>
   </div>
+    <div class="component-prose"><p>
+  The Salesforce Query component runs a <strong>SOQL</strong> (Salesforce
+  Object Query Language) query against the connected org. SOQL is
+  Salesforce's read-only query language — it looks like SQL but is
+  scoped to objects and their relationships rather than arbitrary
+  joins. Returns the raw <code>records</code> array (an array of objects
+  whose fields match the SELECT clause), the <code>totalSize</code>
+  reported by Salesforce, and a <code>done</code> boolean indicating
+  whether all results fit in this page.
+</p>
+<p>
+  The critical feature here is <strong>parameterized bindings</strong>.
+  The Bindings input is a <code>:name → value</code> map; references in
+  the SOQL like <code>WHERE Email = :email</code> are substituted with
+  type-aware escaping — strings are SOQL-quoted and backslash/quote/
+  newline escaped, numbers and booleans are emitted as literals, Date
+  values become ISO datetimes, and arrays/objects are explicitly
+  rejected (expand <code>IN</code> clauses in the caller). n8n's
+  Salesforce node exposes the same <code>/query</code> endpoint
+  (<code>SearchDescription.ts:26-45</code>) but takes the SOQL as a raw
+  string with <strong>no binding support</strong> — flow authors have
+  to escape user-controlled values themselves, and any mistake is a
+  SOQL-injection risk. kf's bindings are the safe default; only use
+  raw concatenation in the SOQL string if you're certain the values
+  came from a trusted source.
+</p>
+<p>
+  Pagination note: Salesforce caps each page at 200 (default) or 2000
+  (max) records. If <code>done</code> is <code>false</code>, more
+  records exist — kf v1 doesn't auto-paginate (n8n's
+  <code>salesforceApiRequestAllItems</code> at
+  <code>GenericFunctions.ts:143-164</code> does loop on
+  <code>nextRecordsUrl</code>); the caller must re-query with a higher
+  LIMIT or use <code>OFFSET</code> / a keyset pattern.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're looking up records by ANY criterion — Salesforce ID, email, custom field, date range, related-record traversal.</li>
+  <li>You're deduplicating before a write — query by external-id-equivalent, branch on result.</li>
+  <li>You're feeding Salesforce data to an LLM or report — pull the rows you need.</li>
+  <li>You want to traverse relationships in one round-trip — SOQL supports child relationships (<code>SELECT Id, (SELECT Id FROM Contacts) FROM Account</code>).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need full-text search (SOSL) — kf v1 doesn't expose it; use <strong>HTTP Request</strong> against <code>/search</code>.</li>
+  <li>You're walking thousands of results — paginate manually or use <strong>HTTP Request</strong> against <code>/queryMore</code>.</li>
+  <li>You only need to confirm a record exists — use <code>SELECT COUNT() FROM ...</code> and check <code>totalSize</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>SOQL Query</td><td><code>soql</code></td><td>multiline string</td><td>Yes</td><td>Required. Use <code>:name</code> placeholders for any user-controlled value — string interpolation is vulnerable to SOQL injection.</td></tr>
+    <tr><td>Query Bindings</td><td><code>bindings</code></td><td>object</td><td>Yes</td><td>Optional. <code>:name → value</code> map. Strings are SOQL-quoted; numbers/booleans/null/Date are emitted as literals. Arrays and nested objects are rejected — expand <code>IN</code> clauses in the caller.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>records</code></td><td>array</td><td>The matching records, each shaped like <code>{ Id, FieldA, FieldB, ... }</code> per the SELECT clause.</td></tr>
+    <tr><td><code>totalSize</code></td><td>number</td><td>Total count of matching records (across all pages).</td></tr>
+    <tr><td><code>done</code></td><td>boolean</td><td><code>false</code> if more pages exist (re-query manually).</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Query uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>loginUrl</code>, <code>username</code>, <code>password</code>, <code>securityToken</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>soql</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: soql</td>
-        </tr>
-        
-        <tr>
-          <td><code>bindings</code></td>
-          <td><code>object</code></td>
-          <td>No</td>
-          <td>Input parameter: bindings</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -11866,45 +11982,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Run SOQL query</td>
+        <td>✅ GET /query via jsforce</td>
+        <td>❌ No native</td>
+        <td>✅ Search resource: Query operation</td>
       </tr>
       
       <tr>
-        <td>Lead / Contact / Account CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Parameterized :name bindings with type-aware escaping</td>
+        <td>✅ substituteSoqlBindings — strings quoted, Date→ISO, arrays rejected</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw string only; escapeSoqlString exists internally but not exposed</td>
       </tr>
       
       <tr>
-        <td>SOQL Query Builder</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Automatic pagination (nextRecordsUrl)</td>
+        <td>❌ Returns done flag; caller paginates</td>
+        <td>❌ N/A</td>
+        <td>✅ salesforceApiRequestAllItems loops</td>
       </tr>
       
       <tr>
-        <td>Custom Object Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Rejects array/object bindings (forces explicit IN expansion)</td>
+        <td>✅ Throws INVALID_BINDING</td>
+        <td>❌ N/A</td>
+        <td>❌ No binding system</td>
       </tr>
       
       <tr>
-        <td>Bulk API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>SOSL full-text search</td>
+        <td>❌ Not in v1 — HTTP Request /search</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
       </tr>
       
       <tr>
-        <td>Platform Event Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Child-relationship traversal in one query</td>
+        <td>✅ Native SOQL feature</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
     </tbody>
@@ -11927,52 +12043,75 @@ npm run dev
   <div class="component-description">
     <p>Update fields on an existing Salesforce record.</p>
   </div>
+    <div class="component-prose"><p>
+  The Salesforce Update Record component patches fields on an existing
+  Salesforce record via the jsforce
+  <code>conn.sobject(sobject).update({ Id, ...fields })</code> call.
+  You pass the sObject API name, the 15- or 18-char record ID, and a
+  field-name → value map of just the fields you want to change. Returns
+  the record's <code>id</code> plus a <code>success</code> boolean.
+</p>
+<p>
+  Salesforce's update is a <strong>partial update</strong> — fields you
+  don't include are untouched, not nulled. To explicitly null a field
+  pass <code>null</code> as its value. n8n's equivalent ("Update" on
+  Lead, Account, Contact, etc.) takes the same shape but enumerates
+  common per-sObject fields in the UI for discoverability
+  (<code>Salesforce.node.ts:1170-1244</code>); kf v1 trades that for a
+  generic <code>fields</code> map that works against any sObject
+  including custom <code>*__c</code> ones.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You already have the Salesforce record ID (from a query, a webhook, or an upstream Create) and want to patch a subset of fields.</li>
+  <li>You're enriching a Lead with data from another system — pass <code>{ Phone: "..." }</code> without disturbing other fields.</li>
+  <li>You're changing a status field (<code>Opportunity.StageName</code>, <code>Case.Status</code>) — pass just the one field.</li>
+  <li>You're nulling a field — pass <code>{ FieldName__c: null }</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't have the Salesforce ID and need to find-or-create — use <strong>Salesforce Upsert Record</strong> against an external ID field.</li>
+  <li>You don't know the record exists yet — use <strong>Salesforce Query (SOQL)</strong> first, branch, then update.</li>
+  <li>You're creating a new record — use <strong>Salesforce Create Record</strong>.</li>
+  <li>You're deleting the record — use <strong>Salesforce Delete Record</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>sObject</td><td><code>sobject</code></td><td>string</td><td>Yes</td><td>Required. API name of the object.</td></tr>
+    <tr><td>Record ID</td><td><code>recordId</code></td><td>string</td><td>Yes</td><td>Required. 15- or 18-char Salesforce ID of the record to update.</td></tr>
+    <tr><td>Fields</td><td><code>fields</code></td><td>object</td><td>Yes</td><td>Required. Field name → value map of fields to change. Omitted fields are untouched; explicit <code>null</code> clears the field.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Echo of the updated record's ID.</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the update.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Update Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>loginUrl</code> — HTTPS Salesforce host (allowlist-validated to block SSRF).</li>
+  <li><code>username</code>, <code>password</code>, <code>securityToken</code> — SOAP login fields; the password and security token are concatenated server-side.</li>
+</ul></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>sobject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: sobject</td>
-        </tr>
-        
-        <tr>
-          <td><code>recordId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: recordId</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -12025,45 +12164,38 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Update record by ID on any sObject</td>
+        <td>✅ PATCH via jsforce sobject.update</td>
+        <td>❌ No native</td>
+        <td>✅ Per-resource Update + updateFields collection</td>
       </tr>
       
       <tr>
-        <td>Lead / Contact / Account CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Partial update (omitted fields preserved)</td>
+        <td>✅ Only supplied keys mutate</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
       <tr>
-        <td>SOQL Query Builder</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed per-sObject field hints</td>
+        <td>❌ Free-form fields object</td>
+        <td>❌ N/A</td>
+        <td>✅ Typed per-resource forms (Lead/Account/Contact/...)</td>
       </tr>
       
       <tr>
-        <td>Custom Object Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Explicit null clears field</td>
+        <td>✅ Pass null in fields map</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
       <tr>
-        <td>Bulk API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Platform Event Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>loginUrl SSRF allowlist</td>
+        <td>✅ HTTPS *.salesforce.com only</td>
+        <td>❌ N/A</td>
+        <td>❌ No host validation</td>
       </tr>
       
     </tbody>
@@ -12086,52 +12218,81 @@ npm run dev
   <div class="component-description">
     <p>Upsert a record by external ID — create if missing, update if matching.</p>
   </div>
+    <div class="component-prose"><p>
+  The Salesforce Upsert Record component creates a record if no match
+  exists, or updates it if one does — keyed by an
+  <strong>external ID field</strong> rather than the Salesforce-assigned
+  record ID. You pass the sObject API name, the external-ID field name
+  (any field marked "External ID" in Salesforce, plus optional "Unique"),
+  and a <code>fields</code> map that <strong>must include</strong> the
+  external-ID field's value. jsforce routes to
+  <code>PATCH /sobjects/{sobject}/{externalIdField}/{externalIdValue}</code>.
+  Returns the record's <code>id</code>, a <code>created</code> boolean
+  (<code>true</code> if a new row was inserted), and a
+  <code>success</code> boolean.
+</p>
+<p>
+  This is the canonical "import from another system without duplicating"
+  pattern: your source system stores its row's primary key in a
+  Salesforce external-ID field (e.g. <code>Stripe_Customer_Id__c</code>),
+  and you upsert by that key. n8n exposes the same operation
+  (see <code>Salesforce.node.ts:1158-1166</code>,
+  <code>CustomObjectDescription.ts:80-97</code>) with a notable UX
+  improvement: n8n's externalId picker is a <strong>dropdown loaded
+  dynamically</strong> from the sObject's <code>describe</code> metadata,
+  while kf v1 takes the field name as a free-form string — flow author
+  must know the API name. The trade is fewer round-trips on flow load;
+  in exchange the author needs to type the field name correctly. n8n
+  also strips the external-ID field from the request body to avoid a
+  redundant transmission; kf passes the full <code>fields</code> object
+  through, which jsforce handles transparently.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're importing records from another system that has its own primary key — store that key in a Salesforce External ID field and upsert by it.</li>
+  <li>You're processing webhook events from a SaaS — same event might fire twice; upsert is idempotent.</li>
+  <li>You're doing a one-time migration — pair with <strong>Loop</strong> over a CSV.</li>
+  <li>You want the same flow to handle both "new" and "existing" records without branching — Upsert is the simpler shape.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You already have the Salesforce record ID — <strong>Salesforce Update Record</strong> is one round-trip.</li>
+  <li>You always want to create (and accept duplicates) — <strong>Salesforce Create Record</strong>.</li>
+  <li>You need to look up the existing record's other fields before deciding what to write — <strong>Salesforce Query (SOQL)</strong> first.</li>
+  <li>The field isn't marked as External ID in Salesforce — upsert will fail; use Query + branch + Create/Update instead.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>sObject</td><td><code>sobject</code></td><td>string</td><td>Yes</td><td>Required. API name of the object.</td></tr>
+    <tr><td>External ID Field</td><td><code>externalIdField</code></td><td>string</td><td>Yes</td><td>Required. API name of the external-id field (must be marked External ID in Salesforce). Example: <code>Stripe_Customer_Id__c</code>.</td></tr>
+    <tr><td>Fields</td><td><code>fields</code></td><td>object</td><td>Yes</td><td>Required. Field name → value map. <strong>Must include</strong> the external-id field's value so Salesforce knows what to match on.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Salesforce-assigned record ID.</td></tr>
+    <tr><td><code>created</code></td><td>boolean</td><td><code>true</code> if a new row was inserted; <code>false</code> if an existing row was updated.</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the upsert.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Upsert Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>loginUrl</code>, <code>username</code>, <code>password</code>, <code>securityToken</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>sobject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: sobject</td>
-        </tr>
-        
-        <tr>
-          <td><code>externalIdField</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: externalIdField</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -12190,45 +12351,38 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Upsert by external ID</td>
+        <td>✅ PATCH /sobjects/{type}/{extId}/{value}</td>
+        <td>❌ No native</td>
+        <td>✅ Per-resource &#34;Create or Update&#34;</td>
       </tr>
       
       <tr>
-        <td>Lead / Contact / Account CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>External-ID field dropdown from describe()</td>
+        <td>❌ Free-form externalIdField string</td>
+        <td>❌ N/A</td>
+        <td>✅ Dynamic loadOptions dropdown</td>
       </tr>
       
       <tr>
-        <td>SOQL Query Builder</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Strips external-ID from request body</td>
+        <td>❌ jsforce handles; full fields object passed</td>
+        <td>❌ N/A</td>
+        <td>✅ Explicitly removed (line 1163-1165)</td>
       </tr>
       
       <tr>
-        <td>Custom Object Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Explicit &#34;created&#34; boolean in result</td>
+        <td>✅ Returns {id,created,success}</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw Salesforce response</td>
       </tr>
       
       <tr>
-        <td>Bulk API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-      </tr>
-      
-      <tr>
-        <td>Platform Event Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Requires External ID field marker in Salesforce</td>
+        <td>✅ Salesforce native constraint</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
     </tbody>
@@ -14189,45 +14343,66 @@ npm run dev
   <div class="component-description">
     <p>Delete a blob from an Azure Blob Storage container.</p>
   </div>
+    <div class="component-prose"><p>
+  The Azure Blob Delete component removes a blob from a container via
+  <code>BlobClient.deleteIfExists()</code>. The "if exists" semantics
+  are important: deleting a blob that's already gone returns
+  <code>{ deleted: false }</code> rather than throwing — useful for
+  idempotent cleanup steps where you don't want a missing target to
+  fail a flow. Returns <code>{ blobName, deleted }</code>.
+</p>
+<p>
+  n8n's Azure Storage Blob Delete operation
+  (<code>BlobDescription.ts:67-98</code>) uses
+  <code>ignoreHttpStatusErrors: true</code> to swallow 404s but doesn't
+  surface the explicit "did the delete actually remove something?"
+  signal — kf's <code>deleted</code> boolean tells you whether the
+  blob existed at the time of the call. This matters for "is this
+  thing actually gone now?" assertions in cleanup flows.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're cleaning up staging blobs after a successful downstream consumer pickup.</li>
+  <li>You're rotating temporary artifacts (per-run debug dumps) — pair with a date-prefix List.</li>
+  <li>You're enforcing retention — pair with <strong>Azure Blob List</strong> filtered by prefix and lastModified.</li>
+  <li>You want an idempotent cleanup step — the deleteIfExists semantics mean re-running won't fail on already-gone blobs.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to delete an entire container — kf v1 only deletes blobs; drop to <strong>HTTP Request</strong> against the Container Delete API.</li>
+  <li>You want to soft-delete (move to a backup container) — Azure supports soft-delete at the account level; turn it on in the portal rather than relying on a "move" component.</li>
+  <li>You're deleting many blobs in one batch — Azure supports Batch Delete; kf v1 doesn't expose it; loop this component.</li>
+  <li>You want to fail if the blob doesn't exist — kf treats missing as success; add an explicit existence check via <strong>Azure Blob List</strong> with a prefix first.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>blobName</code></td><td>string</td><td>Echo of the blob name.</td></tr>
+    <tr><td><code>deleted</code></td><td>boolean</td><td><code>true</code> if a blob was removed; <code>false</code> if it wasn't present at the time of the call.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Delete uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>container</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: container</td>
-        </tr>
-        
-        <tr>
-          <td><code>blobName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: blobName</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -14280,38 +14455,38 @@ npm run dev
       
       
       <tr>
-        <td>Upload / Download Blob</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Delete blob</td>
+        <td>✅ deleteIfExists</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ DELETE with ignoreHttpStatusErrors</td>
       </tr>
       
       <tr>
-        <td>List Blobs with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Idempotent — missing blob → deleted:false (no error)</td>
+        <td>✅ Explicit deleted flag in result</td>
+        <td>❌ N/A</td>
+        <td>❌ Swallows 404 but no explicit flag</td>
       </tr>
       
       <tr>
-        <td>SAS Token URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Batch delete</td>
+        <td>❌ Single-blob; loop</td>
+        <td>❌ N/A</td>
+        <td>❌ Single-blob; loop</td>
       </tr>
       
       <tr>
-        <td>Container Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Delete entire container</td>
+        <td>❌ Not in v1 — HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ Container resource: Delete</td>
       </tr>
       
       <tr>
-        <td>Tier Selection (Hot / Cool / Archive)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Typed error classes (Auth/RateLimit/base)</td>
+        <td>✅ AzureBlobError/Auth/RateLimit</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -14334,45 +14509,70 @@ npm run dev
   <div class="component-description">
     <p>Download a blob from an Azure Blob Storage container.</p>
   </div>
+    <div class="component-prose"><p>
+  The Azure Blob Download component fetches a blob from an Azure Blob
+  Storage container and emits its bytes (as a <code>Buffer</code>) plus
+  the server-reported <code>mimeType</code> (from the blob's stored
+  Content-Type), the echoed <code>blobName</code>, and
+  <code>sizeBytes</code>. Uses the SDK's
+  <code>BlobClient.downloadToBuffer()</code> — kf v1 buffers the full
+  blob in memory rather than streaming to disk.
+</p>
+<p>
+  Worth flagging: n8n's Azure Storage Blob Get operation
+  (<code>BlobDescription.ts:100-178</code>) auto-extracts the filename
+  from the response's <code>Content-Disposition</code> header, while
+  kf returns the blobName you passed in. n8n also offers a
+  <code>simplify</code> flag to drop low-value headers (server,
+  requestId, version); kf doesn't return the headers at all — only
+  the four typed fields above. If you need raw header inspection,
+  drop to <strong>HTTP Request</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're pulling a known-name file from Azure storage (configs, datasets, partner drops).</li>
+  <li>You're moving files between systems — Download → Upload (to S3, SFTP, another Azure account).</li>
+  <li>You're feeding blob bytes into an LLM or parser — pass <code>data</code> downstream.</li>
+  <li>You want the blob's stored Content-Type to drive downstream MIME handling.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't know the blob name in advance — use <strong>Azure Blob List</strong> first to find it.</li>
+  <li>The blob is larger than the runner's memory budget — kf v1 buffers in-memory; consider <strong>Azure Blob Signed URL</strong> and stream client-side, or split the file at the source.</li>
+  <li>You need byte-range downloads (resume, partial fetches) — Azure supports it; kf doesn't expose it.</li>
+  <li>You want a download URL to hand to a browser or external system — use <strong>Azure Blob Signed URL</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required. Container that holds the blob.</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required. Blob name to download.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>data</code></td><td>Buffer</td><td>Raw bytes.</td></tr>
+    <tr><td><code>blobName</code></td><td>string</td><td>Echo of the requested blob name.</td></tr>
+    <tr><td><code>mimeType</code></td><td>string</td><td>The blob's stored Content-Type, or <code>application/octet-stream</code> if unset.</td></tr>
+    <tr><td><code>sizeBytes</code></td><td>number</td><td>Bytes downloaded.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Download uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>. Account keys are redacted from any logs and error messages.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>container</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: container</td>
-        </tr>
-        
-        <tr>
-          <td><code>blobName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: blobName</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -14437,38 +14637,38 @@ npm run dev
       
       
       <tr>
-        <td>Upload / Download Blob</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Download blob → Buffer + metadata</td>
+        <td>✅ downloadToBuffer + getProperties</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ GET arraybuffer + prepareBinaryData</td>
       </tr>
       
       <tr>
-        <td>List Blobs with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Filename from Content-Disposition header</td>
+        <td>❌ Returns supplied blobName only</td>
+        <td>❌ N/A</td>
+        <td>✅ Extracts from response headers</td>
       </tr>
       
       <tr>
-        <td>SAS Token URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Byte-range download (resume / partial)</td>
+        <td>❌ Full blob only</td>
+        <td>❌ N/A</td>
+        <td>❌ Full blob only</td>
       </tr>
       
       <tr>
-        <td>Container Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed output shape ({data,blobName,mimeType,sizeBytes})</td>
+        <td>✅ 4 typed fields</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw headers + binary blob</td>
       </tr>
       
       <tr>
-        <td>Tier Selection (Hot / Cool / Archive)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>In-memory buffering (no streaming to disk)</td>
+        <td>✅ Buffer-only</td>
+        <td>❌ N/A</td>
+        <td>❌ Stream via arraybuffer encoding</td>
       </tr>
       
     </tbody>
@@ -14491,52 +14691,72 @@ npm run dev
   <div class="component-description">
     <p>List blobs in an Azure Blob Storage container, optionally filtered by prefix.</p>
   </div>
+    <div class="component-prose"><p>
+  The Azure Blob List component enumerates blobs in a container via the
+  SDK's <code>ContainerClient.listBlobsFlat()</code> async iterator
+  — flat listing (no virtual-directory grouping). Optional
+  <code>prefix</code> server-side-filters to blobs whose name starts
+  with the supplied string. <code>maxResults</code> caps the iterator
+  (default 1000, ceiling 5000). Returns <code>items</code> (each:
+  <code>{ name, size, lastModified ISO string, contentType }</code>)
+  and a <code>count</code>.
+</p>
+<p>
+  Two notes worth flagging: (1) n8n's Get Many operation
+  (<code>BlobDescription.ts:180-229</code>) returns whatever fits in
+  the first page (no <code>maxResults</code> exposed in its UI, no
+  continuation-token surface) — kf v1 also doesn't expose the
+  continuation token, but the explicit <code>maxResults</code> ceiling
+  makes the behavior auditable. For containers with >5000 blobs you'd
+  iterate by tightening the prefix (e.g.
+  <code>logs/2026-05-19/</code>) or drop to <strong>HTTP Request</strong>
+  to walk continuation tokens. (2) The <code>lastModified</code> is
+  emitted as an ISO 8601 string, not an epoch — matches Azure's wire
+  format and is friendlier for downstream display.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to know what's in a container — list with no prefix.</li>
+  <li>You're processing a date-partitioned drop folder — use prefix <code>2026/05/19/</code> to scope to today.</li>
+  <li>You're enforcing retention — list by prefix, filter by <code>lastModified</code>, delete the aged blobs.</li>
+  <li>You're feeding a downstream "process each file" loop — list then loop on <code>items</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You expect more than 5000 results in one call — tighten the prefix or paginate via <strong>HTTP Request</strong>.</li>
+  <li>You want hierarchical listing (virtual directories grouped) — kf v1 only does flat; drop to <strong>HTTP Request</strong> for <code>delimiter=/</code> walks.</li>
+  <li>You know the exact blob name — use <strong>Azure Blob Download</strong> directly.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Prefix</td><td><code>prefix</code></td><td>string</td><td>Yes</td><td>Optional. Server-side filter: only blobs whose name starts with this string.</td></tr>
+    <tr><td>Max Results</td><td><code>maxResults</code></td><td>integer</td><td>Yes</td><td>Default <code>1000</code>; ceiling <code>5000</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>items</code></td><td>array</td><td><code>{ name, size, lastModified (ISO), contentType }</code> per blob.</td></tr>
+    <tr><td><code>count</code></td><td>number</td><td>Length of <code>items</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob List uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>container</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: container</td>
-        </tr>
-        
-        <tr>
-          <td><code>prefix</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: prefix</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxResults</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxResults</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -14589,38 +14809,45 @@ npm run dev
       
       
       <tr>
-        <td>Upload / Download Blob</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>List blobs in container (flat)</td>
+        <td>✅ listBlobsFlat async iterator</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ restype=container&amp;comp=list</td>
       </tr>
       
       <tr>
-        <td>List Blobs with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Server-side prefix filter</td>
+        <td>✅ prefix input</td>
+        <td>❌ N/A</td>
+        <td>✅ prefix query param</td>
       </tr>
       
       <tr>
-        <td>SAS Token URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Explicit maxResults ceiling</td>
+        <td>✅ Default 1000, ceiling 5000</td>
+        <td>❌ N/A</td>
+        <td>❌ First page only; no UI cap</td>
       </tr>
       
       <tr>
-        <td>Container Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Continuation token pagination</td>
+        <td>❌ Not in v1 — tighten prefix or HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
       </tr>
       
       <tr>
-        <td>Tier Selection (Hot / Cool / Archive)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Hierarchical listing (delimiter)</td>
+        <td>❌ Flat only</td>
+        <td>❌ N/A</td>
+        <td>❌ Flat only</td>
+      </tr>
+      
+      <tr>
+        <td>ISO 8601 lastModified</td>
+        <td>✅ lastModified ISO string</td>
+        <td>❌ N/A</td>
+        <td>✅ Pass-through from XML</td>
       </tr>
       
     </tbody>
@@ -14643,59 +14870,79 @@ npm run dev
   <div class="component-description">
     <p>Generate a time-limited SAS URL for an Azure blob.</p>
   </div>
+    <div class="component-prose"><p>
+  The Azure Blob Signed URL component generates a time-limited
+  <strong>SAS (Shared Access Signature)</strong> URL for a single blob,
+  signed with the connector's account key via
+  <code>generateBlobSASQueryParameters</code>. SAS URLs let you hand
+  off a temporary, narrow-permission link — to a browser, an external
+  system, a recipient who doesn't have direct Azure access — without
+  exposing the account key. Returns the full HTTPS URL (account host +
+  encoded container + encoded blob + <code>?sig=…</code>) and the
+  ISO expiry timestamp.
+</p>
+<p>
+  <strong>This is a kf-only operation</strong> — n8n's Azure Storage
+  Blob node has no SAS-generation operation, so users have to either
+  drop to <strong>HTTP Request</strong> with their own canonical-
+  signing implementation or pre-mint SAS URLs out of band. kf bakes
+  it into a one-step component using the SDK's signer.
+</p>
+<p>
+  Permissions string is the canonical Azure SAS character set:
+  <strong>r</strong> read · <strong>w</strong> write ·
+  <strong>d</strong> delete · <strong>l</strong> list ·
+  <strong>a</strong> add · <strong>c</strong> create. Default is
+  <code>r</code> (read-only). Expiry default is 3600 seconds (1 hour);
+  the SDK accepts 60 seconds to 7 days. Once issued, the URL
+  <strong>cannot be revoked</strong> short of rotating the account key
+  (which voids every URL signed by that key) — keep expiries short.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're sending a download link to an end-user via email — generate a 1-hour read-only URL.</li>
+  <li>You're letting a third-party service pull a one-off file — generate, send, expire.</li>
+  <li>You're embedding a download link in an admin UI — generate per click rather than persisting.</li>
+  <li>You're handing off a write-target to an external uploader — use <code>w</code> permission so they can <code>PUT</code> without holding the account key.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need the bytes inside the flow — use <strong>Azure Blob Download</strong> directly.</li>
+  <li>You need account-level SAS or container-level SAS — kf v1 only signs blob-level URLs; drop to <strong>HTTP Request</strong>.</li>
+  <li>You need user-delegation SAS (signed by an Entra identity rather than the account key) — kf v1 uses shared-key signing only.</li>
+  <li>You need IP-range or protocol restrictions on the SAS — kf v1 doesn't expose them; drop to <strong>HTTP Request</strong> with the SDK options.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Permissions</td><td><code>permissions</code></td><td>string</td><td>Yes</td><td>Default <code>r</code>. Combine letters: <code>r</code>ead, <code>w</code>rite, <code>d</code>elete, <code>l</code>ist, <code>a</code>dd, <code>c</code>reate.</td></tr>
+    <tr><td>Expires In (seconds)</td><td><code>expiresInSeconds</code></td><td>integer</td><td>Yes</td><td>Default <code>3600</code> (1h). Min 60s, max 7 days.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>url</code></td><td>string</td><td>Signed HTTPS URL (includes <code>?sig=…</code>). <strong>Treat as a credential</strong> until it expires.</td></tr>
+    <tr><td><code>expiresAt</code></td><td>string</td><td>ISO 8601 expiry.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Signed URL uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>. The SAS is signed with the account key locally inside the runner; the key never leaves the runner. <code>sig=…</code> patterns are redacted from any logs (see <code>_shared.ts:23-26</code>).</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>container</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: container</td>
-        </tr>
-        
-        <tr>
-          <td><code>blobName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: blobName</td>
-        </tr>
-        
-        <tr>
-          <td><code>permissions</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: permissions</td>
-        </tr>
-        
-        <tr>
-          <td><code>expiresInSeconds</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: expiresInSeconds</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -14748,38 +14995,45 @@ npm run dev
       
       
       <tr>
-        <td>Upload / Download Blob</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Generate blob-level SAS URL</td>
+        <td>✅ SDK generateBlobSASQueryParameters</td>
+        <td>❌ No blob-storage component</td>
+        <td>❌ Not exposed — HTTP Request only</td>
       </tr>
       
       <tr>
-        <td>List Blobs with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom permissions string (r/w/d/l/a/c)</td>
+        <td>✅ Default &#34;r&#34;; combine letters</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — no SAS op</td>
       </tr>
       
       <tr>
-        <td>SAS Token URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Configurable expiry (60s-7d)</td>
+        <td>✅ expiresInSeconds, default 3600</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Container Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>User-delegation SAS (Entra-signed)</td>
+        <td>❌ SharedKey signing only in v1</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
       </tr>
       
       <tr>
-        <td>Tier Selection (Hot / Cool / Archive)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>IP-range / protocol restrictions on SAS</td>
+        <td>❌ Not in v1 — HTTP Request with SDK opts</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>sig= redaction in logs/errors</td>
+        <td>✅ redactAzureBlobSecret</td>
+        <td>❌ N/A</td>
+        <td>❌ No explicit redaction</td>
       </tr>
       
     </tbody>
@@ -14802,59 +15056,82 @@ npm run dev
   <div class="component-description">
     <p>Upload bytes to an Azure Blob Storage container.</p>
   </div>
+    <div class="component-prose"><p>
+  The Azure Blob Upload component writes a <code>Buffer</code>,
+  <code>Uint8Array</code>, or UTF-8 string to an Azure Blob Storage
+  container under the supplied blob name, via the official
+  <code>@azure/storage-blob</code> SDK's
+  <code>BlockBlobClient.uploadData()</code>. Blob name is validated
+  client-side — non-empty, ≤1024 chars, no leading <code>/</code>, no
+  null bytes — before any network call. Returns the blob's
+  <code>url</code>, the server-assigned <code>etag</code>, the echoed
+  <code>blobName</code>, and <code>sizeBytes</code>.
+</p>
+<p>
+  Two practical notes: (1) kf v1 always uploads as a Block Blob —
+  Azure's standard whole-file blob type. Append Blobs (for log-style
+  appends) and Page Blobs (for VHD-style random writes) aren't
+  exposed; drop to <strong>HTTP Request</strong> if you need them.
+  (2) Content-Type is set from your explicit <code>contentType</code>
+  input if provided; otherwise Azure defaults the blob to
+  <code>application/octet-stream</code>. n8n's Azure Storage Blob
+  Create operation (<code>BlobDescription.ts:34-65</code>) auto-detects
+  Content-Type from the upstream binary's mimeType (line 337-338),
+  which kf doesn't yet do — but kf also accepts plain strings and
+  Buffers directly, while n8n requires a binary property reference.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're staging files produced by a flow (PDFs, CSVs, JSON exports) for download by humans or other systems.</li>
+  <li>You're delivering output to a Microsoft-shop customer that uses Azure as their primary cloud.</li>
+  <li>You're capturing run artifacts (screenshots, logs, payloads) keyed by run ID.</li>
+  <li>You're building a backup pipeline — upload nightly snapshots into a versioned container.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>Your stack is AWS — use <strong>S3 Upload</strong> (cheaper egress to the rest of your AWS infra).</li>
+  <li>You need Append Blobs or Page Blobs — drop to <strong>HTTP Request</strong> against the Azure REST API with the SDK-generated SAS for auth.</li>
+  <li>You need to upload from a URL (Azure supports remote-source copy) — kf v1 takes bytes only; download via <strong>HTTP Request</strong> first, then upload.</li>
+  <li>You need server-side encryption with a customer-managed key — kf v1 uses Azure's default SSE; supply your own only via <strong>HTTP Request</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required. Target container name (must already exist).</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required. Path-style blob name (e.g. <code>exports/report.csv</code>). Must not start with <code>/</code>, max 1024 chars, no null bytes.</td></tr>
+    <tr><td>Data</td><td><code>data</code></td><td>Buffer / Uint8Array / string</td><td>Yes</td><td>Required. Bytes to upload. Plain strings are encoded as UTF-8.</td></tr>
+    <tr><td>Content-Type</td><td><code>contentType</code></td><td>string</td><td>Yes</td><td>Optional. Defaults to <code>application/octet-stream</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>blobName</code></td><td>string</td><td>Echo of the uploaded blob name.</td></tr>
+    <tr><td><code>url</code></td><td>string</td><td>The blob's HTTPS URL (private; requires auth or a SAS to fetch).</td></tr>
+    <tr><td><code>etag</code></td><td>string</td><td>Server-assigned ETag.</td></tr>
+    <tr><td><code>sizeBytes</code></td><td>number</td><td>Bytes uploaded.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Upload uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>accountName</code> — Storage Account name (3-24 lowercase alphanumeric).</li>
+  <li><code>accountKey</code> — Storage Account shared key, found under <em>Storage Account → Access Keys → key1 or key2</em>. Built into a <code>StorageSharedKeyCredential</code> server-side; <code>AccountKey=…</code> patterns are redacted from any error messages or logs (see <code>_shared.ts:23-26</code>).</li>
+</ul>
+<p>OAuth (Microsoft Entra) authentication is on the roadmap but not exposed in v1; use the shared-key model for now.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>container</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: container</td>
-        </tr>
-        
-        <tr>
-          <td><code>blobName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: blobName</td>
-        </tr>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-        <tr>
-          <td><code>contentType</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: contentType</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -14919,38 +15196,45 @@ npm run dev
       
       
       <tr>
-        <td>Upload / Download Blob</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Upload Buffer/Uint8Array/string → Block Blob</td>
+        <td>✅ @azure/storage-blob uploadData()</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ PUT with x-ms-blob-type: BlockBlob</td>
       </tr>
       
       <tr>
-        <td>List Blobs with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Blob-name validation (no leading /, no null, ≤1024 chars)</td>
+        <td>✅ Pre-network assertBlobName</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
       </tr>
       
       <tr>
-        <td>SAS Token URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Auto-detect Content-Type from upstream binary</td>
+        <td>❌ Explicit contentType input</td>
+        <td>❌ N/A</td>
+        <td>✅ mimeType from binary metadata</td>
       </tr>
       
       <tr>
-        <td>Container Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Append Blobs / Page Blobs</td>
+        <td>❌ Block Blob only — HTTP Request for others</td>
+        <td>❌ N/A</td>
+        <td>❌ Block Blob only</td>
       </tr>
       
       <tr>
-        <td>Tier Selection (Hot / Cool / Archive)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>AccountKey/sig redaction in errors + logs</td>
+        <td>✅ redactAzureBlobSecret applied to all errors</td>
+        <td>❌ N/A</td>
+        <td>❌ No explicit redaction</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 (Microsoft Entra) auth</td>
+        <td>❌ SharedKey only in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ OAuth2 (Entra) + SharedKey</td>
       </tr>
       
     </tbody>
@@ -16701,45 +16985,66 @@ npm run dev
   <div class="component-description">
     <p>Delete a file or directory on an SFTP server.</p>
   </div>
+    <div class="component-prose"><p>
+  The SFTP Delete component removes a file or a directory at an
+  absolute remote path. Optional <code>recursive</code> flag (default
+  <strong>false</strong>) is honored only when the target is a
+  directory — kf <code>stat</code>s the path first to pick
+  <code>delete</code> for files vs <code>rmdir</code> for directories.
+  Returns <code>{ deleted: true }</code> on success;
+  <code>SftpNotFoundError</code> if the path doesn't exist.
+</p>
+<p>
+  The stat-probe is the notable kf detail: n8n's FTP node
+  (<code>Ftp.node.ts:692-706</code>) requires the user to flag whether
+  the target is a folder (<code>folder: true</code> on the params) and
+  picks the deletion method from that — get it wrong and the call
+  fails. kf auto-detects via stat, which costs one extra round-trip
+  but eliminates the footgun. The recursive flag still has to be
+  passed explicitly when you want to delete a non-empty directory —
+  there's no auto-recursion.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're cleaning up after a successful download — delete the source file so it's not re-processed.</li>
+  <li>You're rotating drop folders — recursive-delete yesterday's directory after archiving.</li>
+  <li>You're cancelling a partial upload — delete the half-written remote file.</li>
+  <li>You're enforcing retention — pair with <strong>SFTP List</strong> + filter by mtime.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to rename or move the file (the common "mark processed" pattern) — SFTP rename isn't exposed in kf v1; drop to <strong>HTTP Request</strong> or custom code.</li>
+  <li>You want a soft-delete (move to <code>.archive/</code>) — same: not exposed, build it with Download + Upload + Delete.</li>
+  <li>The target might not exist — be prepared to catch <code>SftpNotFoundError</code>; consider <strong>SFTP List</strong> first to confirm.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>SFTP Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>SFTP connection used to authenticate this node.</td></tr>
+    <tr><td>Remote Path</td><td><code>remotePath</code></td><td>string</td><td>Yes</td><td>Required. Absolute path of the file or directory to delete.</td></tr>
+    <tr><td>Recursive</td><td><code>recursive</code></td><td>boolean</td><td>Yes</td><td>Default <strong>false</strong>. Only applies to directories — required to delete a non-empty directory.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>deleted</code></td><td>boolean</td><td><code>true</code> on success. Throws <code>SftpNotFoundError</code> if the path doesn't exist.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  SFTP Delete uses an <strong>SFTP connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>host</code>, <code>port</code>, <code>username</code>, <code>authMode</code>, plus auth-mode-specific fields. Optional <code>hostKeyFingerprint</code> for host-key pinning.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>remotePath</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: remotePath</td>
-        </tr>
-        
-        <tr>
-          <td><code>recursive</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: recursive</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16767,6 +17072,62 @@ npm run dev
   
 
   
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>SFTP Delete</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Delete file or directory</td>
+        <td>✅ Stat-probe picks delete/rmdir</td>
+        <td>❌ Not available</td>
+        <td>✅ User-supplied folder:true flag</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-detect file vs directory (no manual flag)</td>
+        <td>✅ stat() then pick method</td>
+        <td>❌ N/A</td>
+        <td>❌ User flags folder:true manually</td>
+      </tr>
+      
+      <tr>
+        <td>Recursive directory delete</td>
+        <td>✅ recursive flag for dirs</td>
+        <td>❌ N/A</td>
+        <td>✅ recursive flag for dirs</td>
+      </tr>
+      
+      <tr>
+        <td>Typed not-found error</td>
+        <td>✅ SftpNotFoundError</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw ssh2-sftp-client error</td>
+      </tr>
+      
+      <tr>
+        <td>Rename / move (mark-processed pattern)</td>
+        <td>❌ Not in v1 — Download+Upload+Delete</td>
+        <td>❌ N/A</td>
+        <td>✅ Rename operation available</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
 </section>
 
 <section id="component-sftp-download.component" class="component-doc" data-status="implemented">
@@ -16784,45 +17145,73 @@ npm run dev
   <div class="component-description">
     <p>Download a file from an SFTP server and emit a file handle.</p>
   </div>
+    <div class="component-prose"><p>
+  The SFTP Download component fetches a file from an absolute path on
+  an SFTP server and emits a typed <code>FileHandle</code> downstream.
+  Required: the remote absolute path (e.g. <code>/imports/report.csv</code>).
+  Optional <code>mimeTypeOverride</code> — defaults to
+  <code>application/octet-stream</code>, which downstream components
+  may or may not infer the actual type from. Returns a single
+  <code>file</code> handle <code>{ bytes, filename, mimeType, sizeBytes }</code>
+  ready to feed into any other file-aware component.
+</p>
+<p>
+  Three safety properties worth flagging: (1) the remote path is
+  validated by the same <code>assertSftpRemotePath()</code> rules as
+  SFTP Upload — absolute, no <code>..</code>, no null bytes, ≤4096
+  chars. (2) The file's size is checked <strong>twice</strong> —
+  pre-flight via SFTP <code>stat</code>, then defense-in-depth after
+  <code>get</code> returns the buffer — against <code>FILE_HANDLE_MAX_BYTES</code>,
+  so a lying server can't smuggle a huge buffer past the cap. (3) The
+  filename is derived from the remote path via <code>path.basename</code>
+  — server-supplied filenames are not trusted. n8n's FTP node
+  (<code>Ftp.node.ts:727-761</code>) takes a different shape: it
+  streams to a temp file on disk and offers
+  <code>enableConcurrentReads</code> for parallel chunk fetches; kf v1
+  buffers in memory and downloads serially.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're picking up daily/hourly drops from a partner SFTP — wire <strong>Scheduler</strong> → <strong>SFTP List</strong> → SFTP Download → parser.</li>
+  <li>You're pulling a specific named file (no listing needed) — pass the path directly.</li>
+  <li>You're moving files between systems — Download → Upload (to S3, Azure Blob, another SFTP).</li>
+  <li>You want to set the downstream MIME type explicitly — pass <code>mimeTypeOverride: "text/csv"</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't know the filename in advance — use <strong>SFTP List</strong> first to find it, then Download.</li>
+  <li>You're downloading from S3, GCS, or Azure Blob — use the cloud-specific download.</li>
+  <li>The file is larger than <code>FILE_HANDLE_MAX_BYTES</code> — kf v1 buffers in-memory; split the file at the source or drop to a streaming approach via custom code.</li>
+  <li>You need parallel chunk reads (large file, fast server) — n8n's FTP node has <code>enableConcurrentReads</code>; kf doesn't.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>SFTP Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>SFTP connection used to authenticate this node.</td></tr>
+    <tr><td>Remote Path</td><td><code>remotePath</code></td><td>string</td><td>Yes</td><td>Required. Absolute path of the file to download.</td></tr>
+    <tr><td>MIME Type</td><td><code>mimeTypeOverride</code></td><td>string</td><td>Yes</td><td>Optional. Default <code>application/octet-stream</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>file</code></td><td>file handle</td><td>Typed FileHandle: <code>{ bytes, filename, mimeType, sizeBytes }</code>. Filename is derived from the remote path.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  SFTP Download uses an <strong>SFTP connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>host</code>, <code>port</code>, <code>username</code>, <code>authMode</code>, plus the auth-mode-specific fields (<code>password</code> OR <code>privateKey</code> [+ <code>passphrase</code>]). Optional <code>hostKeyFingerprint</code> for SHA256 host-key pinning (recommended in production).</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>remotePath</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: remotePath</td>
-        </tr>
-        
-        <tr>
-          <td><code>mimeTypeOverride</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: mimeTypeOverride</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16850,6 +17239,62 @@ npm run dev
   
 
   
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>SFTP Download</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Download remote file → typed FileHandle</td>
+        <td>✅ In-memory Buffer + FileHandle</td>
+        <td>❌ No general SFTP download</td>
+        <td>✅ Streams to temp file (tmp-promise)</td>
+      </tr>
+      
+      <tr>
+        <td>Double size-cap enforcement (stat + post-get)</td>
+        <td>✅ Pre-flight stat + buffer re-check (lying-server defense)</td>
+        <td>❌ N/A</td>
+        <td>❌ No cap</td>
+      </tr>
+      
+      <tr>
+        <td>Concurrent chunk reads (fastGet)</td>
+        <td>❌ Serial download only</td>
+        <td>❌ N/A</td>
+        <td>✅ enableConcurrentReads option</td>
+      </tr>
+      
+      <tr>
+        <td>Filename derived from path (server-supplied not trusted)</td>
+        <td>✅ path.basename(remotePath)</td>
+        <td>❌ N/A</td>
+        <td>✅ Same (file written by name)</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit MIME-type override</td>
+        <td>✅ mimeTypeOverride input</td>
+        <td>❌ N/A</td>
+        <td>❌ Inferred only</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
 </section>
 
 <section id="component-sftp-list.component" class="component-doc" data-status="implemented">
@@ -16867,45 +17312,69 @@ npm run dev
   <div class="component-description">
     <p>List the contents of a directory on an SFTP server.</p>
   </div>
+    <div class="component-prose"><p>
+  The SFTP List component returns the entries in a remote directory
+  via ssh2-sftp-client's <code>list</code> call. Defaults to listing
+  the server's root (<code>/</code>). Optional <code>pattern</code> is
+  a glob (e.g. <code>*.csv</code>) — kf compiles it with
+  <code>minimatch</code> and applies it as a filter callback per
+  ssh2-sftp-client v11's contract. Returns an <code>entries</code>
+  array; each entry is <code>{ name, sizeBytes, mtime, isDirectory }</code>.
+</p>
+<p>
+  Two notes worth flagging: (1) the pattern field is capped at
+  <strong>256 chars</strong> to prevent ReDoS-class glob expressions
+  from blowing up the worker — flow authors shouldn't notice, but
+  attacker-supplied patterns can't run away. (2) The mtime is
+  normalized to a Unix-ms number regardless of whether the server
+  returned epoch or ISO; downstream components get a consistent
+  numeric timestamp. n8n's FTP node (<code>Ftp.node.ts:672-689</code>)
+  has no client-side glob — it returns the full directory listing and
+  expects the user to filter downstream — but n8n does support
+  recursive listing via a shared helper, which kf v1 omits (single
+  level only).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to know what files are sitting in a drop folder — list, then route or download by name.</li>
+  <li>You're polling for new files — list, compare against last-seen state, branch on what's new.</li>
+  <li>You're filtering by name pattern — pass <code>*.csv</code> or <code>orders-*.json</code> so kf does the filtering server-roundtrip-free.</li>
+  <li>You want directory metadata (sizes, mtimes) without downloading — list returns it directly.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need recursive directory traversal — kf v1 lists single level; loop manually or drop to a custom <strong>HTTP Request</strong> against an HTTP-fronted file index.</li>
+  <li>You know the exact filename — skip the list and go straight to <strong>SFTP Download</strong>.</li>
+  <li>You need atime or other POSIX metadata — kf returns only the four fields above; drop to custom code.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>SFTP Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>SFTP connection used to authenticate this node.</td></tr>
+    <tr><td>Remote Directory</td><td><code>remotePath</code></td><td>string</td><td>Yes</td><td>Required. Default <code>/</code> — the SFTP server's root.</td></tr>
+    <tr><td>Pattern</td><td><code>pattern</code></td><td>string</td><td>Yes</td><td>Optional glob (e.g. <code>*.csv</code>). Max 256 chars to prevent ReDoS-class patterns.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>entries</code></td><td>array</td><td>Array of <code>{ name, sizeBytes, mtime (Unix ms), isDirectory }</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  SFTP List uses an <strong>SFTP connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>host</code>, <code>port</code>, <code>username</code>, <code>authMode</code>, plus auth-mode-specific fields. Optional <code>hostKeyFingerprint</code> for host-key pinning.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>remotePath</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: remotePath</td>
-        </tr>
-        
-        <tr>
-          <td><code>pattern</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: pattern</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16933,6 +17402,62 @@ npm run dev
   
 
   
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>SFTP List</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List directory contents</td>
+        <td>✅ Single level</td>
+        <td>❌ Not available</td>
+        <td>✅ Single level + recursive helper</td>
+      </tr>
+      
+      <tr>
+        <td>Server-side glob pattern filter</td>
+        <td>✅ minimatch filter (256-char ReDoS cap)</td>
+        <td>❌ N/A</td>
+        <td>❌ No filter — post-fetch</td>
+      </tr>
+      
+      <tr>
+        <td>Recursive directory traversal</td>
+        <td>❌ Single level; loop manually</td>
+        <td>❌ N/A</td>
+        <td>✅ callRecursiveList helper</td>
+      </tr>
+      
+      <tr>
+        <td>Normalized numeric mtime (Unix ms)</td>
+        <td>✅ Number regardless of server format</td>
+        <td>❌ N/A</td>
+        <td>❌ Pass-through raw string/number</td>
+      </tr>
+      
+      <tr>
+        <td>Output shape: {name,sizeBytes,mtime,isDirectory}</td>
+        <td>✅ 4 fields</td>
+        <td>❌ N/A</td>
+        <td>✅ ~7 fields incl. type/path</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
 </section>
 
 <section id="component-sftp-upload.component" class="component-doc" data-status="implemented">
@@ -16950,52 +17475,82 @@ npm run dev
   <div class="component-description">
     <p>Upload a file to an SFTP server.</p>
   </div>
+    <div class="component-prose"><p>
+  The SFTP Upload component uploads a <strong>file handle</strong>
+  (the canonical inter-component file format in kf) to an absolute path
+  on an SFTP server, using ssh2-sftp-client under the hood. Required:
+  the file handle (typically produced by an upstream component like
+  HTTP download, S3 download, or a webhook with a multipart body) and
+  the remote absolute path (e.g. <code>/exports/report.csv</code>).
+  Optional <code>overwrite</code> flag (defaults to <strong>true</strong>):
+  when disabled, the upload fails with an <code>SftpAlreadyExists</code>
+  error if the target already exists.
+</p>
+<p>
+  Two safety properties to flag: (1) the remote path is validated
+  client-side before any network activity —
+  <code>assertSftpRemotePath()</code> at <code>_shared.ts:74-91</code>
+  rejects relative paths, <code>..</code> segments, null bytes, and
+  paths over 4096 chars, blocking the common "user-controlled filename
+  ⇒ path traversal" footgun. (2) The file's
+  <code>sizeBytes</code> is checked against <code>FILE_HANDLE_MAX_BYTES</code>
+  before the connection is opened, so a spoofed handle can't smuggle a
+  huge buffer past the runner's resource limits. n8n's FTP node
+  (<code>Ftp.node.ts:763-792</code>) doesn't do either check —
+  <code>put()</code> is called directly with no path validation and no
+  size cap, and there's no <code>overwrite</code> flag (every upload
+  silently overwrites).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're delivering reports to a partner's SFTP drop folder — generate the file upstream (CSV builder, PDF generator), then upload.</li>
+  <li>You're pushing data into a legacy ETL pipeline that only accepts SFTP — wire <strong>Scheduler</strong> → file builder → SFTP Upload.</li>
+  <li>You're staging files for a downstream batch process — disable <code>overwrite</code> so a re-run doesn't clobber yesterday's drop.</li>
+  <li>You need to honor a vendor's exact directory layout — supply the full absolute remote path.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're targeting S3, GCS, or Azure Blob — use the cloud-specific upload (cheaper, faster, IAM-scoped).</li>
+  <li>You need streaming uploads beyond <code>FILE_HANDLE_MAX_BYTES</code> — kf v1 buffers in-memory; drop to <strong>HTTP Request</strong> against a presigned URL, or split the file.</li>
+  <li>You want resumable uploads — SFTP doesn't support resume; pick a cloud target.</li>
+  <li>You need byte-level rewrites in place — SFTP supports it, but kf only exposes whole-file <code>put</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>SFTP Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>SFTP connection used to authenticate this node.</td></tr>
+    <tr><td>File</td><td><code>file</code></td><td>file handle</td><td>Yes</td><td>Required. File handle from any upstream component.</td></tr>
+    <tr><td>Remote Path</td><td><code>remotePath</code></td><td>string</td><td>Yes</td><td>Required. Absolute destination path (e.g. <code>/exports/file.csv</code>). Rejected if relative, contains <code>..</code>, contains null bytes, or exceeds 4096 chars.</td></tr>
+    <tr><td>Overwrite</td><td><code>overwrite</code></td><td>boolean</td><td>Yes</td><td>Default <strong>true</strong>. When disabled, fails if the remote file already exists.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>remotePath</code></td><td>string</td><td>Echo of the destination path.</td></tr>
+    <tr><td><code>sizeBytes</code></td><td>number</td><td>Bytes uploaded.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  SFTP Upload uses an <strong>SFTP connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>host</code>, <code>port</code> (default 22), <code>username</code> — the SSH endpoint.</li>
+  <li><code>authMode</code> — one of <code>password</code>, <code>ssh_key</code>, or <code>ssh_key_with_passphrase</code>.</li>
+  <li><code>password</code>, <code>privateKey</code> (PEM), <code>passphrase</code> — conditionally required per auth mode.</li>
+  <li><code>hostKeyFingerprint</code> — optional <code>SHA256:…</code> pin for the server's host key. <strong>Strongly recommended in production</strong>: when unpinned, kf accepts any host key and emits an audit log line. n8n has no equivalent; pinning is unique to kf.</li>
+</ul></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>file</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: file</td>
-        </tr>
-        
-        <tr>
-          <td><code>remotePath</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: remotePath</td>
-        </tr>
-        
-        <tr>
-          <td><code>overwrite</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: overwrite</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -17028,6 +17583,62 @@ npm run dev
   </div>
   
 
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>SFTP Upload</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upload file to absolute remote path</td>
+        <td>✅ ssh2-sftp-client put()</td>
+        <td>❌ CSV-only via SFTPCSVUploadComponent</td>
+        <td>✅ Same SDK; FTP+SFTP toggle</td>
+      </tr>
+      
+      <tr>
+        <td>Overwrite flag (fail if exists when off)</td>
+        <td>✅ overwrite=false → SftpAlreadyExistsError</td>
+        <td>❌ N/A</td>
+        <td>❌ Always silently overwrites</td>
+      </tr>
+      
+      <tr>
+        <td>Path validation (no ../null/relative, max 4096)</td>
+        <td>✅ Pre-network assertSftpRemotePath</td>
+        <td>❌ N/A</td>
+        <td>❌ No path validation</td>
+      </tr>
+      
+      <tr>
+        <td>Pre-flight size cap (FILE_HANDLE_MAX_BYTES)</td>
+        <td>✅ Rejects oversized before SSH connect</td>
+        <td>❌ N/A</td>
+        <td>❌ No cap</td>
+      </tr>
+      
+      <tr>
+        <td>SHA256 host-key pinning</td>
+        <td>✅ hostKeyFingerprint vault field; audit log when unpinned</td>
+        <td>✅ Supported via asyncssh known_hosts</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
