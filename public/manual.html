@@ -7467,45 +7467,107 @@ npm run dev
   <div class="component-description">
     <p>Cancel a Calendly scheduled event by UUID.</p>
   </div>
+    <div class="component-prose"><p>
+  The Calendly Cancel Event component cancels a scheduled event via
+  <code>POST /scheduled_events/{eventUuid}/cancellation</code> on the
+  Calendly REST API. You supply the event UUID (the trailing identifier
+  from a Calendly scheduled-event URI like
+  <code>https://api.calendly.com/scheduled_events/{uuid}</code>) and an
+  optional cancellation reason that gets surfaced to both the invitee and
+  in Calendly's audit trail. Returns the canceled event's URI plus the
+  ISO timestamp Calendly recorded the cancellation.
+</p>
+<p>
+  Worth calling out: <strong>n8n doesn't have this</strong>. n8n's
+  Calendly node is a webhook trigger only — there are no action
+  operations at all. To cancel an event in n8n you have to drop to HTTP
+  Request and hand-roll the call. All four of kf's Calendly action
+  components (Cancel Event, Create Single-Use Link, List Event Types,
+  List Scheduled Events) are kf-unique vs. n8n. Langflow has a Composio
+  bridge for Calendly which resolves tools dynamically through
+  Composio's auth-app system, but no native Calendly component exists in
+  langflow either.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to auto-cancel meetings when an invitee no-shows according to your CRM — wire <strong>List Scheduled Events</strong> + a check against your no-show ledger + Cancel Event with <code>reason: "Auto-canceled: no-show"</code>.</li>
+  <li>You're cleaning up test bookings after a CI run.</li>
+  <li>You want to cancel meetings in bulk after a sales rep leaves — fan out <strong>List Scheduled Events</strong> by their <code>userUri</code>, then loop into Cancel Event.</li>
+  <li>You're integrating with a downstream system that triggers a cancellation (e.g., a customer's CRM marks a deal lost — auto-cancel the demo).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to <em>reschedule</em>, not cancel — Calendly doesn't expose reschedule on the v2 API; the invitee must use the reschedule link in their email.</li>
+  <li>You're canceling because the event type changed — change the event type via Calendly UI; canceling here only voids the booking.</li>
+  <li>You want to delete the event record entirely — Calendly keeps canceled events with <code>status: "canceled"</code>; there's no hard-delete on v2.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Event UUID</td>
+      <td><code>eventUuid</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The UUID portion of the scheduled event URI (the path segment after <code>/scheduled_events/</code>).</td>
+    </tr>
+    <tr>
+      <td>Cancellation Reason</td>
+      <td><code>reason</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Sent to the invitee and stored in Calendly's cancellation record.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>uri</code></td>
+      <td>string</td>
+      <td>The canceled event's URI (Calendly resource identifier).</td>
+    </tr>
+    <tr>
+      <td><code>canceledAt</code></td>
+      <td>string | null</td>
+      <td>ISO timestamp Calendly recorded the cancellation, or <code>null</code> if Calendly's response did not include one.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly Cancel Event uses a <strong>Calendly connection</strong>
+  stored in the credential vault. In the canvas, click the
+  <strong>Connection Required</strong> pill →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — a Calendly <strong>Personal Access Token</strong>. Found in Calendly under <em>Account → Integrations &amp; apps → API &amp; webhooks</em>. Sent on every call as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<p><strong>Safety:</strong> Bearer-header substrings and JWT-shaped tokens (anything starting with <code>eyJ</code>) are redacted from error messages and logs. The <code>CalendlyClient</code> instance's <code>toJSON()</code> returns only <code>{kind: 'CalendlyClient'}</code> so <code>JSON.stringify(client)</code> cannot leak the token.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>eventUuid</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: eventUuid</td>
-        </tr>
-        
-        <tr>
-          <td><code>reason</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: reason</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -7558,31 +7620,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Cancel scheduled event</td>
+        <td>✅ POST /scheduled_events/{uuid}/cancellation</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
       </tr>
       
       <tr>
-        <td>List Scheduled Events</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Cancellation reason field</td>
+        <td>✅ Sent to invitee + stored</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Webhook Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed error classes (Auth / RateLimit / base)</td>
+        <td>✅ 401→Auth, 429→RateLimit</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — no action ops</td>
       </tr>
       
       <tr>
-        <td>Cancel / Reschedule Event</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Bearer + JWT redaction in logs</td>
+        <td>✅ eyJ* + Bearer * stripped</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind: CalendlyClient}</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>AbortSignal threading</td>
+        <td>✅ ctx.signal propagates to fetch</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
     </tbody>
@@ -7605,45 +7681,103 @@ npm run dev
   <div class="component-description">
     <p>Create a single-use scheduling link for a Calendly event type.</p>
   </div>
+    <div class="component-prose"><p>
+  The Calendly Create Single-Use Link component creates a
+  <strong>one-time-use scheduling link</strong> for a Calendly event
+  type via <code>POST /scheduling_links</code>. You pass the event-type
+  URI (a Calendly resource identifier — find it under
+  <em>Event Types → Share → API</em>) and optionally a
+  <code>maxEventCount</code> (Calendly currently supports <code>1</code>;
+  the field exists for future flexibility). Returns a
+  <code>bookingUrl</code> — a unique URL you can hand to a specific
+  invitee that becomes invalid after one booking.
+</p>
+<p>
+  Use this when you want to send a personalised "book a call" link to
+  one person without making your full booking page public to them.
+  Common in sales outreach: rep generates a single-use link, drops it in
+  a personalised email, the prospect books once and the link expires.
+  Again worth flagging: <strong>n8n doesn't expose this</strong> —
+  Calendly support in n8n is webhook-trigger-only, so single-use link
+  creation requires a hand-rolled HTTP Request in n8n. This is one of
+  the kf-unique Calendly capabilities. The <code>owner_type</code> is
+  always <code>"EventType"</code> in v1 — Calendly also accepts
+  <code>"User"</code> and <code>"Group"</code> as owner types, but those
+  are not exposed in v1.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're auto-generating a unique booking link as part of an outbound sales sequence — wire the link into a personalised email template.</li>
+  <li>You're embedding a one-time scheduling link into a follow-up CRM activity — chain Create Single-Use Link → <strong>HubSpot Add Note</strong> with the URL.</li>
+  <li>You want a link that can't be re-shared — single-use means once it's booked, it's done.</li>
+  <li>You're letting an LLM agent schedule meetings on behalf of a rep — the agent generates a link per prospect, attaches it to the outgoing message.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want a permanent link — Calendly event types already expose a permanent share URL; you don't need this component.</li>
+  <li>You want a group event link (multiple bookings allowed) — Calendly's <code>owner_type: "Group"</code> path is not in v1; use <strong>HTTP Request</strong>.</li>
+  <li>You want to send the invitee the actual booking — Calendly does not let you book on behalf of the invitee via the public API; only the invitee can complete a booking.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Event Type URI</td>
+      <td><code>eventTypeUri</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Calendly event-type URI to scope this link to. Find under <em>Event Types → Share → API</em>.</td>
+    </tr>
+    <tr>
+      <td>Max Event Count</td>
+      <td><code>maxEventCount</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>How many times the link can be used. Default <code>1</code>; Calendly currently only supports <code>1</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>bookingUrl</code></td>
+      <td>string</td>
+      <td>The single-use scheduling URL. Share it with one invitee.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly Create Single-Use Link uses a <strong>Calendly connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Personal Access Token. <em>Account → Integrations &amp; apps → API &amp; webhooks</em> in Calendly.</p>
+<p><strong>Required permissions:</strong> the token's owner must have write access on the event type's owner.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>eventTypeUri</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: eventTypeUri</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxEventCount</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxEventCount</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -7690,31 +7824,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create single-use scheduling link</td>
+        <td>✅ POST /scheduling_links</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
       </tr>
       
       <tr>
-        <td>List Scheduled Events</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>EventType owner type</td>
+        <td>✅ owner_type: EventType only in v1</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Webhook Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>User/Group owner type</td>
+        <td>❌ Not in v1 — drop to HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Cancel / Reschedule Event</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Max event count config</td>
+        <td>✅ Default 1 (Calendly limit)</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + JWT/Bearer redaction</td>
+        <td>✅ Auth/RateLimit/base; eyJ* redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind: CalendlyClient}</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
     </tbody>
@@ -7737,52 +7885,115 @@ npm run dev
   <div class="component-description">
     <p>List event types owned by a Calendly user.</p>
   </div>
+    <div class="component-prose"><p>
+  The Calendly List Event Types component returns one page of event
+  types owned by a Calendly user via <code>GET /event_types?user=&lt;uri&gt;</code>.
+  Event types are the bookable meeting templates a user has set up (e.g.
+  "15-min intro", "30-min demo"). The component supports an
+  <code>active</code> filter (true → only active event types) and a
+  <code>count</code> page size (default 20, ceiling 100). Returns
+  <code>items</code> (raw Calendly event-type objects with all their
+  metadata), a <code>count</code> (page length), and a
+  <code>nextPageToken</code> cursor.
+</p>
+<p>
+  You need the <code>userUri</code> input — that's the URI you get from
+  <code>GET /users/me</code> against the same token. v1 does not have a
+  dedicated "Get Current User" component, so the typical first step is
+  <strong>HTTP Request</strong> against <code>/users/me</code> on the
+  Calendly API to obtain the URI, then pipe that into this component.
+  This is another kf-unique component vs. n8n (which only exposes the
+  webhook trigger for Calendly).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're building a UI that lets a user pick which Calendly event type to generate a single-use link for — feed <code>items</code> into a dropdown, then pass the chosen URI to <strong>Create Single-Use Link</strong>.</li>
+  <li>You're enumerating a user's event types as part of an onboarding flow.</li>
+  <li>You want to filter active-only event types — pass <code>active: true</code>.</li>
+  <li>You're building a dashboard of "all the meeting types a rep can host" before constructing personalised outreach.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want event types across an organization — pass an organization URI as <code>userUri</code> via HTTP Request; this component's input is named for the common case but Calendly's <code>user</code> query param also accepts org URIs.</li>
+  <li>You want one specific event type by URI — use <strong>HTTP Request</strong> against <code>GET /event_types/{uuid}</code> for one round-trip.</li>
+  <li>You want availability for an event type (open slots) — Calendly's availability API is not exposed in v1.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>User URI</td>
+      <td><code>userUri</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The Calendly user URI to list event types for. Look up via <code>GET /users/me</code>.</td>
+    </tr>
+    <tr>
+      <td>Active Only</td>
+      <td><code>active</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>Optional. <code>true</code> returns only active event types; omit for all.</td>
+    </tr>
+    <tr>
+      <td>Count</td>
+      <td><code>count</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>20</code>; Calendly ceiling <code>100</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Page of Calendly event-type objects.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> for this page.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string | null</td>
+      <td>Cursor for the next page, or <code>null</code> when there are no more pages.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly List Event Types uses a <strong>Calendly connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Personal Access Token.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>userUri</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: userUri</td>
-        </tr>
-        
-        <tr>
-          <td><code>active</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: active</td>
-        </tr>
-        
-        <tr>
-          <td><code>count</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: count</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -7841,31 +8052,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>List event types</td>
+        <td>✅ GET /event_types?user=...</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
       </tr>
       
       <tr>
-        <td>List Scheduled Events</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Active-only filter</td>
+        <td>✅ active=true/false</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Webhook Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Cursor pagination</td>
+        <td>✅ next_page_token cursor</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Cancel / Reschedule Event</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Configurable page size</td>
+        <td>✅ Default 20, ceiling 100</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>AbortSignal threading</td>
+        <td>✅ ctx.signal propagates to fetch</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
     </tbody>
@@ -7888,66 +8113,132 @@ npm run dev
   <div class="component-description">
     <p>List a user\</p>
   </div>
+    <div class="component-prose"><p>
+  The Calendly List Scheduled Events component returns one page of
+  scheduled events (bookings) for a Calendly user via
+  <code>GET /scheduled_events?user=&lt;uri&gt;</code>. Filters: status
+  (<code>active</code> | <code>canceled</code>), <code>minStartTime</code>
+  / <code>maxStartTime</code> (ISO date-time range). Default page size
+  is 20; Calendly ceiling is 100. Returns <code>items</code> (the
+  scheduled event objects — invitee details, start/end time, location,
+  status), <code>count</code> (page length), and
+  <code>nextPageToken</code> for cursor pagination.
+</p>
+<p>
+  This is the read counterpart to <strong>Cancel Event</strong> and the
+  go-to component for "did this user have any bookings last week?",
+  "what's on their calendar tomorrow?", "who showed up?" workflows.
+  Calendly's API ranges are inclusive on <code>minStartTime</code> and
+  exclusive on <code>maxStartTime</code> — same as their UI's "Show
+  events from X to Y" filter. Output items include invitee URIs but
+  <em>not</em> invitee details — to get invitee names / emails, follow
+  this with <strong>HTTP Request</strong> against
+  <code>GET /scheduled_events/{uuid}/invitees</code>. Again kf-unique
+  vs. n8n (which only ships the webhook trigger).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're surfacing "today's bookings" in a Slack digest — set <code>minStartTime</code> to today's 00:00, <code>maxStartTime</code> to tomorrow's 00:00, status <code>active</code>.</li>
+  <li>You're polling for new bookings on a fixed cadence as an alternative to webhooks — page through with <code>nextPageToken</code> on a schedule.</li>
+  <li>You're auditing canceled meetings for a sales rep — filter status to <code>canceled</code>, date range to "last 30 days".</li>
+  <li>You're building a "meetings I'm hosting next week" dashboard for a rep.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want real-time push notifications instead of polling — use a Calendly webhook subscription (not exposed in v1; needs <strong>HTTP Request</strong> + Webhook trigger plumbing).</li>
+  <li>You need invitee details on each event — list returns event metadata only; fan out to HTTP Request against <code>/scheduled_events/{uuid}/invitees</code>.</li>
+  <li>You're canceling them — use <strong>Calendly Cancel Event</strong> after listing.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>User URI</td>
+      <td><code>userUri</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Calendly user URI to list events for.</td>
+    </tr>
+    <tr>
+      <td>Status</td>
+      <td><code>status</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Optional. <code>active</code> | <code>canceled</code>.</td>
+    </tr>
+    <tr>
+      <td>Min Start Time (ISO)</td>
+      <td><code>minStartTime</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Inclusive lower bound on event start time. ISO 8601 format.</td>
+    </tr>
+    <tr>
+      <td>Max Start Time (ISO)</td>
+      <td><code>maxStartTime</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Exclusive upper bound on event start time. ISO 8601 format.</td>
+    </tr>
+    <tr>
+      <td>Count</td>
+      <td><code>count</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>20</code>; Calendly ceiling <code>100</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Page of Calendly scheduled-event objects.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> for this page.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string | null</td>
+      <td>Cursor for the next page, or <code>null</code> at the end.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly List Scheduled Events uses a <strong>Calendly connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Personal Access Token.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>userUri</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: userUri</td>
-        </tr>
-        
-        <tr>
-          <td><code>status</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: status</td>
-        </tr>
-        
-        <tr>
-          <td><code>minStartTime</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: minStartTime</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxStartTime</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: maxStartTime</td>
-        </tr>
-        
-        <tr>
-          <td><code>count</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: count</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -8006,31 +8297,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>List scheduled events</td>
+        <td>✅ GET /scheduled_events?user=...</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
       </tr>
       
       <tr>
-        <td>List Scheduled Events</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Status filter (active / canceled)</td>
+        <td>✅ Dropdown with 2 options</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Webhook Subscription</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Min/max start-time date-range filter</td>
+        <td>✅ ISO 8601, inclusive min / exclusive max</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Cancel / Reschedule Event</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
+        <td>Cursor pagination</td>
+        <td>✅ next_page_token cursor</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Returns invitee details on each event</td>
+        <td>❌ Metadata only — fan out to invitees endpoint</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
     </tbody>
@@ -8391,52 +8696,116 @@ npm run dev
   <div class="component-description">
     <p>Add a note engagement to a contact or deal in HubSpot.</p>
   </div>
+    <div class="component-prose"><p>
+  The HubSpot Add Note component creates a <strong>note engagement</strong> on
+  a contact or deal via the HubSpot CRM v3 <code>/crm/v3/objects/notes</code>
+  endpoint. You supply the note body (markdown / plain text — HubSpot
+  renders both in the timeline) and one or both association IDs
+  (<code>associatedContactId</code>, <code>associatedDealId</code>). The
+  component sets <code>hs_timestamp</code> to <code>Date.now()</code> so
+  the note appears in real time on the record's activity feed.
+</p>
+<p>
+  Worth calling out: n8n's HubSpot node exposes an "Engagement: Create"
+  operation, but its types are <code>call</code>, <code>email</code>,
+  <code>meeting</code>, and <code>task</code> — <strong>not</strong>
+  <code>note</code>. To create a note in n8n you have to drop to HTTP
+  Request against the CRM v3 notes endpoint by hand. Add Note is a kf-only
+  first-class operation. Associations use HubSpot's typed association IDs
+  (<code>202</code> for note→contact, <code>214</code> for note→deal,
+  both with <code>HUBSPOT_DEFINED</code> category) — those magic numbers
+  are baked into the component so you never have to look them up. If you
+  supply both IDs, the note is associated to both records in a single
+  call.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're logging an AI-summarized email reply against a contact's HubSpot record — wire <strong>LLM Summarize</strong> → Add Note with <code>associatedContactId</code>.</li>
+  <li>You want a deal's timeline to show what an automation just did — Add Note with <code>associatedDealId</code> and a structured body ("Auto-routed to AE because lead-score &gt; 80").</li>
+  <li>You're annotating a HubSpot record with an internal reference URL from another system (Jira ticket, Notion page) so the rep sees it next time they open the contact.</li>
+  <li>You want a permanent audit trail of an automated action on a CRM object — notes are searchable in HubSpot UI and persist across exports.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're logging a phone call, meeting, or task — those are different engagement types; v1 doesn't expose them, use <strong>HTTP Request</strong> against <code>/crm/v3/objects/calls</code> / <code>meetings</code> / <code>tasks</code>.</li>
+  <li>You're updating a property on the contact rather than adding a timeline entry — use <strong>HubSpot Update Contact</strong>.</li>
+  <li>You want to associate to a company or ticket — only contact + deal are exposed in v1; use <strong>HTTP Request</strong> with the appropriate <code>associationTypeId</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Note Body</td>
+      <td><code>body</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Required. Note text shown on the record's activity feed. Supports plain text and HubSpot's limited markdown.</td>
+    </tr>
+    <tr>
+      <td>Contact ID</td>
+      <td><code>associatedContactId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. HubSpot contact ID to associate the note with. At least one of contact ID / deal ID is typically supplied.</td>
+    </tr>
+    <tr>
+      <td>Deal ID</td>
+      <td><code>associatedDealId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. HubSpot deal ID to associate the note with.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>noteId</code></td>
+      <td>string</td>
+      <td>HubSpot-assigned note engagement ID.</td>
+    </tr>
+    <tr>
+      <td><code>createdAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp the note was created in HubSpot.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Add Note uses a <strong>HubSpot connection</strong> stored in
+  the credential vault. In the canvas, click the
+  <strong>Connection Required</strong> pill → <strong>New Connection</strong>
+  to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — a HubSpot <strong>Private App Token</strong> (formatted <code>pat-na1-…</code>, <code>pat-eu1-…</code>, or <code>pat-au1-…</code>). Found in HubSpot under <em>Settings → Integrations → Private Apps</em>.</p>
+<p><strong>Required scopes on the Private App:</strong> <code>crm.objects.notes.write</code>, plus <code>crm.objects.contacts.read</code> and/or <code>crm.objects.deals.read</code> for whichever association you supply.</p>
+<p><strong>Safety:</strong> token values are redacted from logs and error messages (substrings matching the <code>pat-(na1|eu1|au1)-…</code> pattern and any <code>Bearer …</code> header become <code>[redacted-hubspot-pat]</code>). The <code>HubspotClient</code> instance's <code>toJSON()</code> returns only <code>{kind: 'HubspotClient'}</code> so <code>JSON.stringify(client)</code> cannot leak the inner SDK or token.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>body</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: body</td>
-        </tr>
-        
-        <tr>
-          <td><code>associatedContactId</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: associatedContactId</td>
-        </tr>
-        
-        <tr>
-          <td><code>associatedDealId</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: associatedDealId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -8489,38 +8858,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Key Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create note engagement (v3)</td>
+        <td>✅ POST /crm/v3/objects/notes</td>
+        <td>❌ No native HubSpot component</td>
+        <td>❌ Engagement: call/email/meeting/task only — no note</td>
       </tr>
       
       <tr>
-        <td>Contact CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-typed association IDs</td>
+        <td>✅ 202 contact, 214 deal baked in</td>
+        <td>❌ N/A</td>
+        <td>❌ User must look up assocTypeId</td>
       </tr>
       
       <tr>
-        <td>Deal / Company CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Associate to contact AND deal in one call</td>
+        <td>✅ Both IDs supported together</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — no note op</td>
       </tr>
       
       <tr>
-        <td>Custom Property Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-stamps hs_timestamp</td>
+        <td>✅ Date.now() at send</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Search / Filter API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed error classes + PAT redaction</td>
+        <td>✅ Auth/RateLimit/base; pat-*** redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind}; sdkClient non-enum</td>
+        <td>❌ N/A</td>
+        <td>❌ No client wrapper</td>
       </tr>
       
     </tbody>
@@ -8543,73 +8919,139 @@ npm run dev
   <div class="component-description">
     <p>Create a contact in HubSpot.</p>
   </div>
+    <div class="component-prose"><p>
+  The HubSpot Create Contact component creates a new contact record via
+  the HubSpot CRM v3 <code>/crm/v3/objects/contacts</code> endpoint. The
+  required field is <code>email</code> (validated as an email address by
+  the input Zod schema before the API call). All other identity fields
+  (<code>firstName</code>, <code>lastName</code>, <code>phone</code>,
+  <code>company</code>) are optional convenience inputs; under the hood
+  they map to HubSpot's lowercase internal property names
+  (<code>firstname</code>, <code>lastname</code>, etc.) plus anything you
+  spread in via the <code>properties</code> map.
+</p>
+<p>
+  This is a <strong>create-only</strong> operation: if a contact with the
+  same email already exists, HubSpot returns 409 Conflict and the
+  component throws <code>HubspotError</code>. Worth contrasting with
+  n8n's HubSpot node, which exposes <strong>Create or Update</strong>
+  (an upsert keyed on email) and 60+ standardised fields plus the ability
+  to associate the contact to a company on create. v1 of this component
+  is deliberately narrower: pure create, no upsert, no association. If
+  you need upsert semantics, run <strong>Search Contacts</strong> first,
+  branch on the result, and call <strong>Update Contact</strong> on
+  match. If you need to associate the new contact to a company, follow
+  this component with <strong>HTTP Request</strong> against
+  <code>/crm/v3/objects/contacts/{id}/associations/companies/{companyId}/contact_to_company</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're piping form submissions into HubSpot — wire <strong>Webhook</strong> → Create Contact with <code>email</code>, <code>firstName</code>, <code>lastName</code>, <code>phone</code> from the form payload.</li>
+  <li>You're enriching a lead from a third-party source (Clearbit, ZoomInfo) before handoff to sales — gather the fields, create the contact, then chain <strong>Add Note</strong> with the enrichment context.</li>
+  <li>You're migrating contacts from another system on a one-time backfill — fan out via <strong>Loop</strong> with email-deduped input.</li>
+  <li>You need to set custom HubSpot properties on create — pass them as a key/value map in <code>properties</code>; values must be strings (HubSpot requires this).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want upsert semantics ("create if not exists, update if exists") — use <strong>Search Contacts</strong> + <strong>Update Contact</strong>, or drop to <strong>HTTP Request</strong> against HubSpot's legacy <code>/contacts/v1/contact/createOrUpdate/email/{email}</code> endpoint.</li>
+  <li>You're updating an existing contact — use <strong>HubSpot Update Contact</strong>.</li>
+  <li>You're creating a company, deal, or ticket — use the matching <strong>HubSpot</strong> component (deal, company list via <strong>List Companies</strong>) or HTTP Request for tickets.</li>
+  <li>You need bulk batch-create — v1 does one record per call; n8n batches via <code>/crm/v3/objects/contacts/batch/create</code>, which kf v1 does not expose.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Email</td>
+      <td><code>email</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Contact email — validated by Zod before the API call. HubSpot rejects duplicates with 409.</td>
+    </tr>
+    <tr>
+      <td>First Name</td>
+      <td><code>firstName</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Maps to HubSpot's <code>firstname</code> property.</td>
+    </tr>
+    <tr>
+      <td>Last Name</td>
+      <td><code>lastName</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Maps to <code>lastname</code>.</td>
+    </tr>
+    <tr>
+      <td>Phone</td>
+      <td><code>phone</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Free-format; HubSpot normalises.</td>
+    </tr>
+    <tr>
+      <td>Company</td>
+      <td><code>company</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Sets the <code>company</code> property (a string field). Does NOT associate to a Company record — for that, use the associations API.</td>
+    </tr>
+    <tr>
+      <td>Extra Properties</td>
+      <td><code>properties</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Additional HubSpot contact properties as a key/value map. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>contactId</code></td>
+      <td>string</td>
+      <td>HubSpot-assigned contact ID.</td>
+    </tr>
+    <tr>
+      <td><code>createdAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp the contact was created.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Create Contact uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token (<code>pat-na1-…</code> / <code>pat-eu1-…</code> / <code>pat-au1-…</code>). <em>Settings → Integrations → Private Apps</em> in HubSpot.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.contacts.write</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>email</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: email</td>
-        </tr>
-        
-        <tr>
-          <td><code>firstName</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: firstName</td>
-        </tr>
-        
-        <tr>
-          <td><code>lastName</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: lastName</td>
-        </tr>
-        
-        <tr>
-          <td><code>phone</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: phone</td>
-        </tr>
-        
-        <tr>
-          <td><code>company</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: company</td>
-        </tr>
-        
-        <tr>
-          <td><code>properties</code></td>
-          <td><code>object</code></td>
-          <td>No</td>
-          <td>Input parameter: properties</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -8662,38 +9104,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Key Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create contact (v3 basic create)</td>
+        <td>✅ POST /crm/v3/objects/contacts</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Create or Update upsert path</td>
       </tr>
       
       <tr>
-        <td>Contact CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Upsert (create-or-update) semantics</td>
+        <td>❌ Pair Search + Update (explicit)</td>
+        <td>❌ N/A</td>
+        <td>✅ createOrUpdate/email endpoint</td>
       </tr>
       
       <tr>
-        <td>Deal / Company CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Zod email validation</td>
+        <td>✅ z.string().email() before API call</td>
+        <td>❌ N/A</td>
+        <td>❌ No client-side validation</td>
       </tr>
       
       <tr>
-        <td>Custom Property Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Free-form custom properties map</td>
+        <td>✅ properties: Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ 60+ typed fields + customFields</td>
       </tr>
       
       <tr>
-        <td>Search / Filter API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Associate to company on create</td>
+        <td>❌ Not in v1 — follow-up associations call</td>
+        <td>❌ N/A</td>
+        <td>✅ associatedCompanyId batch</td>
+      </tr>
+      
+      <tr>
+        <td>Credential redaction in errors</td>
+        <td>✅ pat-*** redacted; no cause chain</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw response in error</td>
       </tr>
       
     </tbody>
@@ -8716,73 +9165,139 @@ npm run dev
   <div class="component-description">
     <p>Create a deal in HubSpot CRM.</p>
   </div>
+    <div class="component-prose"><p>
+  The HubSpot Create Deal component creates a deal record via the
+  HubSpot CRM v3 <code>/crm/v3/objects/deals</code> endpoint. The single
+  required field is <code>dealName</code> (mapped to HubSpot's
+  <code>dealname</code> property). Optional fields cover the standard
+  deal shape: <code>amount</code> (numeric, serialised to a string
+  because HubSpot wants strings for all properties), <code>pipeline</code>,
+  <code>dealStage</code>, and <code>closeDate</code> (ISO 8601). The
+  <code>properties</code> bag lets you set any custom HubSpot property.
+</p>
+<p>
+  No associations on create in v1: n8n's HubSpot Deal: Create supports
+  <code>associatedVids</code> (contacts) and <code>associatedCompanyIds</code>
+  on the same call. kf v1 sends <code>associations: []</code> always,
+  which means contact/company linkage is a follow-up step
+  (<strong>HTTP Request</strong> against the deal associations API).
+  We left this out of v1 because the n8n-style flat
+  associatedCompanyIds field requires knowing the
+  <code>associationTypeId</code> per direction (deal-to-contact is 3,
+  deal-to-company is 5), and we'd rather hold that until we can show it
+  as a typed picker in the UI rather than a magic number.
+  <code>pipeline</code> and <code>dealStage</code> are also opaque IDs in
+  HubSpot — discover them via the pipelines API
+  (<code>/crm/v3/pipelines/deals</code>) or copy them from a HubSpot UI
+  URL while looking at the stage.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're auto-creating an opportunity when a high-value lead form is submitted — wire <strong>Webhook</strong> → <strong>Create Contact</strong> → Create Deal with the contact ID stashed for a follow-up association call.</li>
+  <li>You're syncing deals from an external CRM during a migration — pass <code>pipeline</code> and <code>dealStage</code> mapped to the target pipeline.</li>
+  <li>You're setting a custom HubSpot deal property at creation time — use <code>properties</code> (advanced) with the internal property name as the key.</li>
+  <li>You want the close date to be calculated by the flow — feed an upstream date computation into <code>closeDate</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You also need to associate the deal to a contact / company on the same call — v1 doesn't expose associations; follow this component with <strong>HTTP Request</strong> to <code>/crm/v3/objects/deals/{dealId}/associations/contacts/{contactId}/deal_to_contact</code>.</li>
+  <li>You're updating an existing deal — v1 does not expose update; drop to <strong>HTTP Request</strong> against <code>PATCH /crm/v3/objects/deals/{dealId}</code>.</li>
+  <li>You want to log a note against the deal — use <strong>HubSpot Add Note</strong> with <code>associatedDealId</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Deal Name</td>
+      <td><code>dealName</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Maps to HubSpot's <code>dealname</code> property.</td>
+    </tr>
+    <tr>
+      <td>Amount</td>
+      <td><code>amount</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Deal value. Serialised to string at the API boundary (HubSpot stores all properties as strings).</td>
+    </tr>
+    <tr>
+      <td>Pipeline ID</td>
+      <td><code>pipeline</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. HubSpot pipeline ID. Discover via <code>/crm/v3/pipelines/deals</code>.</td>
+    </tr>
+    <tr>
+      <td>Deal Stage</td>
+      <td><code>dealStage</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Stage ID within the pipeline.</td>
+    </tr>
+    <tr>
+      <td>Close Date (ISO)</td>
+      <td><code>closeDate</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. ISO 8601 close date.</td>
+    </tr>
+    <tr>
+      <td>Extra Properties</td>
+      <td><code>properties</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Map of additional HubSpot deal properties. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dealId</code></td>
+      <td>string</td>
+      <td>HubSpot-assigned deal ID.</td>
+    </tr>
+    <tr>
+      <td><code>createdAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp the deal was created.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Create Deal uses a <strong>HubSpot connection</strong>. In the
+  canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.deals.write</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>dealName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: dealName</td>
-        </tr>
-        
-        <tr>
-          <td><code>amount</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: amount</td>
-        </tr>
-        
-        <tr>
-          <td><code>pipeline</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: pipeline</td>
-        </tr>
-        
-        <tr>
-          <td><code>dealStage</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: dealStage</td>
-        </tr>
-        
-        <tr>
-          <td><code>closeDate</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: closeDate</td>
-        </tr>
-        
-        <tr>
-          <td><code>properties</code></td>
-          <td><code>object</code></td>
-          <td>No</td>
-          <td>Input parameter: properties</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -8835,38 +9350,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Key Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create deal (v3 basic create)</td>
+        <td>✅ POST /crm/v3/objects/deals</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Deal: Create operation</td>
       </tr>
       
       <tr>
-        <td>Contact CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Associate to contacts/companies on create</td>
+        <td>❌ Not in v1 — assocTypeId magic numbers held back</td>
+        <td>❌ N/A</td>
+        <td>✅ associatedVids + associatedCompanyIds</td>
       </tr>
       
       <tr>
-        <td>Deal / Company CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Set pipeline + stage on create</td>
+        <td>✅ pipeline + dealStage opaque IDs</td>
+        <td>❌ N/A</td>
+        <td>✅ stage required, pipeline optional</td>
       </tr>
       
       <tr>
-        <td>Custom Property Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-stringifies numeric fields</td>
+        <td>✅ amount→string (HubSpot req)</td>
+        <td>❌ N/A</td>
+        <td>❌ User responsibility</td>
       </tr>
       
       <tr>
-        <td>Search / Filter API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Free-form custom properties map</td>
+        <td>✅ properties: Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ additionalFields collection</td>
+      </tr>
+      
+      <tr>
+        <td>Retry-After honoured on 429</td>
+        <td>✅ retryAfterSec on RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ No backoff</td>
       </tr>
       
     </tbody>
@@ -8889,45 +9411,111 @@ npm run dev
   <div class="component-description">
     <p>List companies in HubSpot. Cursor-paginated.</p>
   </div>
+    <div class="component-prose"><p>
+  The HubSpot List Companies component returns one page of companies via
+  the HubSpot CRM v3 <code>/crm/v3/objects/companies</code> endpoint
+  using <strong>cursor pagination</strong> — pass the previous response's
+  <code>nextCursor</code> back as the <code>after</code> input to fetch
+  the next page. Default page size is 10; HubSpot's hard ceiling is 100
+  per page. Returns the raw HubSpot company objects (id + properties +
+  associations + timestamps) in <code>items</code>, plus a
+  <code>count</code> (just the page length) and <code>nextCursor</code>
+  (<code>null</code> when no more pages exist).
+</p>
+<p>
+  Worth flagging: n8n's HubSpot Company: GetMany uses the older v2
+  <code>/companies/v2/companies/paged</code> endpoint with offset-based
+  pagination, while kf uses v3 with cursor pagination — v3 is the
+  HubSpot-recommended modern API and gives consistent results when records
+  are being created concurrently. The trade-off is that v3 returns fewer
+  default properties (no all-properties dump); if you need a specific
+  custom property, supply it via HubSpot's properties query parameter…
+  except v1 doesn't expose that input. For deep property fetches drop
+  to <strong>HTTP Request</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're enumerating every company in HubSpot for a one-time export — page through with <code>after</code> until <code>nextCursor</code> is <code>null</code>.</li>
+  <li>You want a periodic sample for analytics — set <code>limit: 10</code> and don't paginate; useful for "snapshot of newest companies".</li>
+  <li>You're building a per-org dashboard — feed <code>items</code> into <strong>Loop</strong> to fan out follow-up reads.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're searching companies by property value — v1 doesn't expose company search; drop to <strong>HTTP Request</strong> against <code>POST /crm/v3/objects/companies/search</code>.</li>
+  <li>You need a specific company by ID — use <strong>HTTP Request</strong> with <code>GET /crm/v3/objects/companies/{id}</code>.</li>
+  <li>You want associated contacts / deals — use the associations API; not exposed in v1.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>10</code>; HubSpot ceiling <code>100</code>.</td>
+    </tr>
+    <tr>
+      <td>Cursor</td>
+      <td><code>after</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Pagination cursor from the previous response's <code>nextCursor</code>. Leave blank on the first page. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Page of HubSpot company objects.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> for this page (not the total across all pages).</td>
+    </tr>
+    <tr>
+      <td><code>nextCursor</code></td>
+      <td>string | null</td>
+      <td>Cursor for the next page, or <code>null</code> if you've reached the end.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot List Companies uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.companies.read</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>limit</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: limit</td>
-        </tr>
-        
-        <tr>
-          <td><code>after</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: after</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -8986,38 +9574,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Key Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>List companies (v3 cursor-paginated)</td>
+        <td>✅ GET /crm/v3/objects/companies</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ v2 /companies/v2 — offset-paginated (legacy)</td>
       </tr>
       
       <tr>
-        <td>Contact CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Cursor pagination (after token)</td>
+        <td>✅ Consistent under concurrent writes</td>
+        <td>❌ N/A</td>
+        <td>❌ Offset-based (v2)</td>
       </tr>
       
       <tr>
-        <td>Deal / Company CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Configurable page size (max 100)</td>
+        <td>✅ Default 10, ceiling 100</td>
+        <td>❌ N/A</td>
+        <td>✅ returnAll auto-pages</td>
       </tr>
       
       <tr>
-        <td>Custom Property Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Returns raw HubSpot objects</td>
+        <td>✅ items: HubSpot company shape</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
       <tr>
-        <td>Search / Filter API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom property selection (properties query)</td>
+        <td>❌ Not in v1 — drop to HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ propertiesCollection field</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -9040,45 +9635,110 @@ npm run dev
   <div class="component-description">
     <p>Search HubSpot contacts by free-text query (matches email, name, company, etc.).</p>
   </div>
+    <div class="component-prose"><p>
+  The HubSpot Search Contacts component runs a <strong>free-text search</strong>
+  via HubSpot's CRM v3 <code>/crm/v3/objects/contacts/search</code>
+  endpoint. The <code>query</code> string matches across email,
+  firstname, lastname, company, and a handful of other indexed fields —
+  same behavior as typing in HubSpot's UI search bar. Default limit is 10
+  results; HubSpot ceiling is 100 per page. Returns <code>items</code>
+  (the matching contact objects, each carrying email / firstname /
+  lastname / phone / company) plus the <strong>total match count</strong>
+  across all pages.
+</p>
+<p>
+  Important contrast with n8n: n8n's HubSpot Contact: Search exposes the
+  full CRM v3 search syntax — <code>filterGroups</code> with up to three
+  AND'd groups, each containing OR'd filters with operators
+  (<code>EQ</code>, <code>NEQ</code>, <code>CONTAINS_TOKEN</code>,
+  <code>GTE</code>, <code>LTE</code>, etc.) and a <code>sorts</code>
+  array. Our v1 sets <code>filterGroups: []</code> and <code>sorts: []</code>
+  always — you get free-text query only. For complex
+  property-equals / range filters drop to
+  <strong>HTTP Request</strong> against the same endpoint with a
+  hand-built body. The free-text path is far simpler to reason about and
+  covers ~80% of real "find a contact" use cases.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're branching on "does this email exist in HubSpot?" — search with the email, branch on <code>total &gt; 0</code>.</li>
+  <li>You're looking up a contact by name to attach a note — search by display name, take <code>items[0]</code>, feed its ID into <strong>Add Note</strong>.</li>
+  <li>You want a quick dedupe check before <strong>Create Contact</strong> — search first; if a match exists, route to <strong>Update Contact</strong> instead.</li>
+  <li>You're surfacing matches to a human reviewer in a flow — show the top 10 results in a UI.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need property-equals filters (e.g. <code>jobtitle = "VP Sales"</code>, <code>lifecyclestage = "customer"</code>) — use <strong>HTTP Request</strong> with the full v3 search body (<code>filterGroups</code>).</li>
+  <li>You want range filters (created in last 7 days, lastmodified &gt; X) — same: drop to HTTP Request.</li>
+  <li>You're listing all contacts (not searching) — v1 doesn't expose List Contacts; use HTTP Request against <code>GET /crm/v3/objects/contacts</code>.</li>
+  <li>You only have a contact ID — use <strong>HTTP Request</strong> against <code>GET /crm/v3/objects/contacts/{id}</code> for one round-trip instead of search.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Search Query</td>
+      <td><code>query</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Free-text query — matches email, firstname, lastname, company.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>10</code>; HubSpot ceiling <code>100</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Matching HubSpot contact objects.</td>
+    </tr>
+    <tr>
+      <td><code>total</code></td>
+      <td>number</td>
+      <td>Total matches across all pages (NOT just <code>items.length</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Search Contacts uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.contacts.read</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>query</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: query</td>
-        </tr>
-        
-        <tr>
-          <td><code>limit</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: limit</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -9131,38 +9791,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Key Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Free-text contact search (v3)</td>
+        <td>✅ POST /crm/v3/objects/contacts/search</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Same endpoint</td>
       </tr>
       
       <tr>
-        <td>Contact CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>filterGroups + filters + operators</td>
+        <td>❌ Free-text only — filterGroups: []</td>
+        <td>❌ N/A</td>
+        <td>✅ Up to 3 filterGroups + EQ/NEQ/GT/...</td>
       </tr>
       
       <tr>
-        <td>Deal / Company CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Configurable sort order</td>
+        <td>❌ sorts: [] — server default order</td>
+        <td>❌ N/A</td>
+        <td>✅ sortBy + direction</td>
       </tr>
       
       <tr>
-        <td>Custom Property Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Default property projection</td>
+        <td>✅ email/firstname/lastname/phone/company</td>
+        <td>❌ N/A</td>
+        <td>❌ User-supplied list</td>
       </tr>
       
       <tr>
-        <td>Search / Filter API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Total match count returned</td>
+        <td>✅ total across all pages</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -9185,45 +9852,109 @@ npm run dev
   <div class="component-description">
     <p>Update properties on an existing HubSpot contact.</p>
   </div>
+    <div class="component-prose"><p>
+  The HubSpot Update Contact component issues a <strong>PATCH</strong>
+  to <code>/crm/v3/objects/contacts/{contactId}</code> with the supplied
+  <code>properties</code> map. Partial update — only the keys you
+  provide are touched; everything else on the contact is left alone.
+  Property names must be HubSpot's internal lowercase form
+  (<code>firstname</code>, <code>lastname</code>, <code>email</code>,
+  <code>jobtitle</code>, etc.). Values are strings (HubSpot stores
+  everything as strings internally).
+</p>
+<p>
+  Worth pointing out: n8n's HubSpot doesn't have a separate "Update
+  Contact" operation at all — it folds update into the upsert endpoint
+  <code>/contacts/v1/contact/createOrUpdate/email/{email}</code> (the
+  same one Create Contact uses). That conflates create and update, which
+  is convenient but obscures intent. kf keeps them as separate
+  operations: Update Contact requires the <code>contactId</code> (an
+  opaque HubSpot ID, not the email), which forces an explicit lookup or
+  upstream wiring. If you want upsert semantics, pair
+  <strong>Search Contacts</strong> with this component — search first,
+  branch on <code>total &gt; 0</code>, update if match else
+  <strong>Create Contact</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You know the contact ID (from a webhook, from <strong>Search Contacts</strong>, from prior state) and need to update fields — supply <code>properties: { jobtitle: "Director", lifecyclestage: "customer" }</code>.</li>
+  <li>You're enriching a contact post-creation with data from another system — chain <strong>Create Contact</strong> → enrichment lookup → Update Contact.</li>
+  <li>You're moving a contact through a lifecycle — update <code>lifecyclestage</code> from <code>"marketingqualifiedlead"</code> to <code>"salesqualifiedlead"</code>.</li>
+  <li>You're recording a flow's outcome on the contact (custom property like <code>last_automation_status</code>).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't have a contact ID — use <strong>Search Contacts</strong> first to find it.</li>
+  <li>You want upsert by email — search, branch, then Create or Update; or drop to HTTP Request against the legacy <code>createOrUpdate/email</code> endpoint.</li>
+  <li>You're appending a timeline entry rather than mutating a property — use <strong>HubSpot Add Note</strong>.</li>
+  <li>You want to delete a property's value — set the property to empty string <code>""</code> (HubSpot's convention); v1 doesn't expose property deletion.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Contact ID</td>
+      <td><code>contactId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Opaque HubSpot contact ID. Get from <strong>Search Contacts</strong> or a HubSpot webhook payload.</td>
+    </tr>
+    <tr>
+      <td>Properties</td>
+      <td><code>properties</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Required. Map of property name → value. Property names use HubSpot's lowercase internal form (<code>firstname</code>, <code>lifecyclestage</code>, …).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>contactId</code></td>
+      <td>string</td>
+      <td>Echo of the updated contact's ID.</td>
+    </tr>
+    <tr>
+      <td><code>updatedAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp HubSpot recorded the update.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Update Contact uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.contacts.write</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>contactId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: contactId</td>
-        </tr>
-        
-        <tr>
-          <td><code>properties</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: properties</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -9276,38 +10007,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth / API Key Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>PATCH update by contact ID</td>
+        <td>✅ PATCH /crm/v3/objects/contacts/{id}</td>
+        <td>❌ No native HubSpot component</td>
+        <td>❌ No standalone Update op — folds into upsert</td>
       </tr>
       
       <tr>
-        <td>Contact CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Partial update (only supplied keys)</td>
+        <td>✅ PATCH semantics — untouched keys preserved</td>
+        <td>❌ N/A</td>
+        <td>✅ Same via upsert</td>
       </tr>
       
       <tr>
-        <td>Deal / Company CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Free-form properties map</td>
+        <td>✅ Required Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ Typed fields + customFields collection</td>
       </tr>
       
       <tr>
-        <td>Custom Property Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Lookup by email (no separate find step)</td>
+        <td>❌ Requires contactId — pair Search + Update</td>
+        <td>❌ N/A</td>
+        <td>✅ createOrUpdate/email/{email}</td>
       </tr>
       
       <tr>
-        <td>Search / Filter API</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind}; sdkClient non-enum</td>
+        <td>❌ N/A</td>
+        <td>❌ No client wrapper</td>
       </tr>
       
     </tbody>
@@ -9330,94 +10068,163 @@ npm run dev
   <div class="component-description">
     <p>Add an activity (task, call, meeting, etc.) to Pipedrive.</p>
   </div>
+    <div class="component-prose"><p>
+  The Pipedrive Add Activity component creates an activity (task / call /
+  meeting / email / etc.) via <code>POST /v1/activities</code> on the
+  Pipedrive REST API. Required field is <code>subject</code>. Optional
+  fields cover the standard Pipedrive activity shape: <code>type</code>
+  (the activity-type key, default <code>"task"</code>), <code>dueDate</code>
+  (YYYY-MM-DD), <code>dueTime</code> (HH:MM), <code>note</code>, plus
+  association IDs to a person, deal, or organization. Returns the
+  Pipedrive-assigned <code>activityId</code> plus the full activity
+  record under <code>data</code>.
+</p>
+<p>
+  Worth noting: the <code>type</code> input takes a Pipedrive activity
+  <strong>type key</strong> (e.g. <code>"task"</code>, <code>"call"</code>,
+  <code>"meeting"</code>, <code>"email"</code>, <code>"lunch"</code>),
+  not a display name. Default activity types ship with every Pipedrive
+  account; admins can add custom types under <em>Settings →
+  Customisation → Activity types</em>. Discover the keys via the
+  Pipedrive <code>/activityTypes</code> endpoint (not exposed in v1; use
+  <strong>HTTP Request</strong>). n8n's Pipedrive Activity: Create
+  exposes more structured fields via a loadOptions dropdown that fetches
+  available types — kf v1 takes the raw key string so the input is
+  serialisable and AI-friendly. Auth detail: the kf connector sends the
+  api token as <code>Authorization: Bearer &lt;token&gt;</code>, NOT as
+  Pipedrive's legacy <code>?api_token=</code> query parameter; n8n uses
+  the query-param form. The Bearer form keeps the token out of
+  URLs / logs.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're creating a follow-up task on a deal — pass <code>dealId</code> and <code>type: "task"</code> with a meaningful subject like <code>"Follow up on Q3 proposal"</code>.</li>
+  <li>You're auto-scheduling a call from an inbound lead — wire <strong>Webhook</strong> → <strong>Create Person</strong> → Add Activity with <code>type: "call"</code>.</li>
+  <li>You want to log a completed action (an email sent, a meeting that happened) — Pipedrive activities can represent both future tasks and past events.</li>
+  <li>You're linking the activity to multiple records — supply <code>personId</code> + <code>dealId</code> + <code>orgId</code> together.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're creating a deal, not activity — use <strong>Pipedrive Create Deal</strong>.</li>
+  <li>You want to mark an existing activity as done — v1 doesn't expose update; use <strong>HTTP Request</strong> against <code>PUT /v1/activities/{id}</code> with <code>{ done: 1 }</code>.</li>
+  <li>You need a recurring activity — Pipedrive supports it via the UI but not via the public v1 API directly; closest path is creating multiple activities in a loop.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive company subdomain (e.g. <code>"yourco"</code>). Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+    <tr>
+      <td>Subject</td>
+      <td><code>subject</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The activity's subject / title.</td>
+    </tr>
+    <tr>
+      <td>Type</td>
+      <td><code>type</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Activity type key. Default <code>"task"</code>. Common values: <code>task</code>, <code>call</code>, <code>meeting</code>, <code>email</code>, <code>lunch</code>.</td>
+    </tr>
+    <tr>
+      <td>Due Date (YYYY-MM-DD)</td>
+      <td><code>dueDate</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Date of the activity.</td>
+    </tr>
+    <tr>
+      <td>Due Time (HH:MM)</td>
+      <td><code>dueTime</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Time of the activity in the user's timezone.</td>
+    </tr>
+    <tr>
+      <td>Note</td>
+      <td><code>note</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Optional. Free-text note attached to the activity.</td>
+    </tr>
+    <tr>
+      <td>Person ID</td>
+      <td><code>personId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive person ID to link.</td>
+    </tr>
+    <tr>
+      <td>Deal ID</td>
+      <td><code>dealId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive deal ID to link.</td>
+    </tr>
+    <tr>
+      <td>Organization ID</td>
+      <td><code>orgId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive organization ID to link.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>activityId</code></td>
+      <td>number</td>
+      <td>Pipedrive-assigned activity ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full activity record returned by Pipedrive.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Add Activity uses a <strong>Pipedrive connection</strong>
+  stored in the credential vault. In the canvas, click the
+  <strong>Connection Required</strong> pill →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token (40-character hex). Found in Pipedrive under <em>Settings → Personal preferences → API</em>. Sent as <code>Authorization: Bearer &lt;token&gt;</code> on every call (kf does NOT use Pipedrive's legacy <code>?api_token=</code> query parameter, which leaks the token into URLs and access logs).</p>
+<p><strong>Safety:</strong> any string containing <code>api_token=…</code> or <code>Bearer …</code> is redacted from logs and error messages. The <code>PipedriveClient</code> instance's <code>_apiToken</code> field is non-enumerable and <code>toJSON()</code> returns only <code>{kind: 'PipedriveClient'}</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>domain</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: domain</td>
-        </tr>
-        
-        <tr>
-          <td><code>subject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: subject</td>
-        </tr>
-        
-        <tr>
-          <td><code>type</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: type</td>
-        </tr>
-        
-        <tr>
-          <td><code>dueDate</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: dueDate</td>
-        </tr>
-        
-        <tr>
-          <td><code>dueTime</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: dueTime</td>
-        </tr>
-        
-        <tr>
-          <td><code>note</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: note</td>
-        </tr>
-        
-        <tr>
-          <td><code>personId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: personId</td>
-        </tr>
-        
-        <tr>
-          <td><code>dealId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: dealId</td>
-        </tr>
-        
-        <tr>
-          <td><code>orgId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: orgId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -9470,38 +10277,45 @@ npm run dev
       
       
       <tr>
-        <td>API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create activity</td>
+        <td>✅ POST /v1/activities</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Activity: Create</td>
       </tr>
       
       <tr>
-        <td>Deal CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
       </tr>
       
       <tr>
-        <td>Person / Organization CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Link to person/deal/organization in one call</td>
+        <td>✅ All three IDs supported</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
       <tr>
-        <td>Activity Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom activity type (raw key)</td>
+        <td>✅ String key — task/call/meeting/email/...</td>
+        <td>❌ N/A</td>
+        <td>✅ loadOptions dropdown</td>
       </tr>
       
       <tr>
-        <td>Pipeline / Stage Filtering</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; api_token=*** redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>Retry-After honoured on 429</td>
+        <td>✅ retryAfterSeconds on RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ No backoff</td>
       </tr>
       
     </tbody>
@@ -9524,80 +10338,141 @@ npm run dev
   <div class="component-description">
     <p>Create a deal in Pipedrive.</p>
   </div>
+    <div class="component-prose"><p>
+  The Pipedrive Create Deal component creates a deal via
+  <code>POST /v1/deals</code>. Required field is <code>title</code>.
+  Optional fields cover value (<code>value</code> + <code>currency</code>
+  3-letter ISO code), the deal's pipeline stage (<code>stageId</code> — a
+  Pipedrive stage ID from <strong>List Pipelines</strong>), and
+  associations to a person (<code>personId</code>) or organization
+  (<code>orgId</code>). Returns the new <code>dealId</code> plus the
+  full deal record.
+</p>
+<p>
+  Pipedrive's v2 API requires that a new deal be associated with at
+  least one of person / organization (<code>associateWith</code> field).
+  Our v1 component does <em>not</em> enforce this client-side — if both
+  are omitted, Pipedrive may either accept the deal (older v1
+  behaviour) or 400. Always supply at least <code>personId</code> or
+  <code>orgId</code> for forward compatibility. <code>stageId</code> is
+  optional: if omitted, Pipedrive assigns the deal to the first stage of
+  the default pipeline. Discover stage IDs via
+  <strong>List Pipelines</strong> (each pipeline's response includes
+  its stages). n8n's Pipedrive Deal: Create exposes more structured
+  fields (currency dropdown, owner_id loadOption, visible_to enum) — kf
+  v1 holds those back in favour of the leaner input surface.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're auto-creating a deal from a high-value lead — wire <strong>Webhook</strong> → <strong>Create Person</strong> → Create Deal with the person's ID.</li>
+  <li>You want to track the value of an inbound opportunity — supply <code>value</code> + <code>currency</code> (e.g. <code>"USD"</code>).</li>
+  <li>You're syncing deals from another CRM — pass <code>stageId</code> mapped to the matching Pipedrive stage.</li>
+  <li>You want the deal in a non-default pipeline — pass the desired <code>stageId</code> (each stage belongs to exactly one pipeline).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're updating an existing deal — use <strong>Pipedrive Update Deal</strong>.</li>
+  <li>You also need to set custom fields with hash-suffixed keys (Pipedrive's custom-field convention) — v1 doesn't expose a properties bag; drop to <strong>HTTP Request</strong>.</li>
+  <li>You want to set the deal's owner — v1 doesn't expose <code>user_id</code>; use HTTP Request.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain (e.g. <code>"yourco"</code>). Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+    <tr>
+      <td>Title</td>
+      <td><code>title</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Deal title.</td>
+    </tr>
+    <tr>
+      <td>Value</td>
+      <td><code>value</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Deal value.</td>
+    </tr>
+    <tr>
+      <td>Currency</td>
+      <td><code>currency</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. 3-letter ISO currency code (e.g. <code>"USD"</code>).</td>
+    </tr>
+    <tr>
+      <td>Person ID</td>
+      <td><code>personId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional but recommended. Pipedrive person ID to associate.</td>
+    </tr>
+    <tr>
+      <td>Organization ID</td>
+      <td><code>orgId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional but recommended. Pipedrive organization ID to associate.</td>
+    </tr>
+    <tr>
+      <td>Stage ID</td>
+      <td><code>stageId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive stage ID. Omit to use the first stage of the default pipeline.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dealId</code></td>
+      <td>number</td>
+      <td>Pipedrive-assigned deal ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full deal record returned by Pipedrive.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Create Deal uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token. Sent as Bearer header.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>domain</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: domain</td>
-        </tr>
-        
-        <tr>
-          <td><code>title</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: title</td>
-        </tr>
-        
-        <tr>
-          <td><code>value</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: value</td>
-        </tr>
-        
-        <tr>
-          <td><code>currency</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: currency</td>
-        </tr>
-        
-        <tr>
-          <td><code>personId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: personId</td>
-        </tr>
-        
-        <tr>
-          <td><code>orgId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: orgId</td>
-        </tr>
-        
-        <tr>
-          <td><code>stageId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: stageId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -9650,38 +10525,45 @@ npm run dev
       
       
       <tr>
-        <td>API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create deal</td>
+        <td>✅ POST /v1/deals</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Deal: Create</td>
       </tr>
       
       <tr>
-        <td>Deal CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Value + currency on create</td>
+        <td>✅ Both typed inputs</td>
+        <td>❌ N/A</td>
+        <td>✅ value + currency dropdown</td>
       </tr>
       
       <tr>
-        <td>Person / Organization CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Associate to person/organization + set stage</td>
+        <td>✅ personId/orgId/stageId optional</td>
+        <td>❌ N/A</td>
+        <td>✅ associateWith required</td>
       </tr>
       
       <tr>
-        <td>Activity Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Set deal owner / visibility</td>
+        <td>❌ Not in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ user_id + visible_to</td>
       </tr>
       
       <tr>
-        <td>Pipeline / Stage Filtering</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -9704,66 +10586,125 @@ npm run dev
   <div class="component-description">
     <p>Create a person in Pipedrive.</p>
   </div>
+    <div class="component-prose"><p>
+  The Pipedrive Create Person component creates a person record via
+  <code>POST /v1/persons</code>. Required field is <code>name</code>.
+  Optional convenience fields: <code>email</code> (single string —
+  marshalled internally into Pipedrive's array shape
+  <code>[{ value: email, primary: true }]</code>), <code>phone</code>
+  (same shape), and <code>orgId</code> to link the person to a Pipedrive
+  organization. Returns the new <code>personId</code> plus the full
+  person record under <code>data</code>.
+</p>
+<p>
+  Worth flagging the email/phone shape simplification: Pipedrive's
+  native API accepts an array of <code>{ value, label, primary }</code>
+  objects for both email and phone — letting you record "work email",
+  "personal email", multiple phones with labels (work/home/mobile), etc.
+  n8n exposes this as a fixedCollection where the user adds each
+  contact-method row with a label dropdown. kf v1 simplifies to a
+  single string each; we wrap them as <code>primary: true</code> with
+  no label. For multi-contact-method cases (rep needs both work email
+  and personal email on the same person) drop to <strong>HTTP Request</strong>
+  against <code>/v1/persons</code> with the full array shape.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're capturing a new inbound lead and storing them as a Pipedrive person — wire <strong>Webhook</strong> → Create Person with form fields.</li>
+  <li>You're enriching a lead and want to attach them to an existing Pipedrive organization — supply <code>orgId</code>.</li>
+  <li>You're piping contacts from another CRM during a migration — fan out via <strong>Loop</strong>.</li>
+  <li>You're auto-creating the person, then immediately creating a deal — chain Create Person → <strong>Create Deal</strong> with the new ID.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need multi-contact-method (multiple emails with labels) — v1 takes one of each; use <strong>HTTP Request</strong> with the array shape.</li>
+  <li>You want upsert by email (don't duplicate if person exists) — use <strong>Pipedrive Search Persons</strong> first, branch on result.</li>
+  <li>You're updating an existing person — v1 doesn't expose update; use HTTP Request against <code>PUT /v1/persons/{id}</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain. Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+    <tr>
+      <td>Name</td>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Person's display name.</td>
+    </tr>
+    <tr>
+      <td>Email</td>
+      <td><code>email</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Single email; wrapped as <code>primary: true</code> internally.</td>
+    </tr>
+    <tr>
+      <td>Phone</td>
+      <td><code>phone</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Single phone; wrapped as <code>primary: true</code> internally.</td>
+    </tr>
+    <tr>
+      <td>Organization ID</td>
+      <td><code>orgId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Link the person to a Pipedrive organization.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>personId</code></td>
+      <td>number</td>
+      <td>Pipedrive-assigned person ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full person record returned by Pipedrive.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Create Person uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token. Sent as Bearer header.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>domain</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: domain</td>
-        </tr>
-        
-        <tr>
-          <td><code>name</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: name</td>
-        </tr>
-        
-        <tr>
-          <td><code>email</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: email</td>
-        </tr>
-        
-        <tr>
-          <td><code>phone</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: phone</td>
-        </tr>
-        
-        <tr>
-          <td><code>orgId</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: orgId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -9816,38 +10757,45 @@ npm run dev
       
       
       <tr>
-        <td>API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Create person</td>
+        <td>✅ POST /v1/persons</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Person: Create</td>
       </tr>
       
       <tr>
-        <td>Deal CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Single email/phone (primary-only)</td>
+        <td>✅ Auto-wrapped as primary:true</td>
+        <td>❌ N/A</td>
+        <td>❌ Full fixedCollection w/ labels</td>
       </tr>
       
       <tr>
-        <td>Person / Organization CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Multi-contact-method with labels</td>
+        <td>❌ Not in v1 — drop to HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ work/home/mobile + primary flag</td>
       </tr>
       
       <tr>
-        <td>Activity Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Zod email validation</td>
+        <td>✅ z.string().email() before send</td>
+        <td>❌ N/A</td>
+        <td>❌ No client-side validation</td>
       </tr>
       
       <tr>
-        <td>Pipeline / Stage Filtering</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Link to organization on create</td>
+        <td>✅ orgId optional</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Typed errors + non-enumerable token field</td>
+        <td>✅ _apiToken non-enum; toJSON → {kind}</td>
+        <td>❌ N/A</td>
+        <td>❌ No client wrapper</td>
       </tr>
       
     </tbody>
@@ -9870,38 +10818,95 @@ npm run dev
   <div class="component-description">
     <p>List all Pipedrive pipelines available to the API token.</p>
   </div>
+    <div class="component-prose"><p>
+  The Pipedrive List Pipelines component returns every pipeline the API
+  token can see via <code>GET /v1/pipelines</code>. Pipelines are the
+  named deal-flow templates a Pipedrive account has set up (e.g.
+  "Outbound Sales", "Customer Renewals"). The component takes no
+  filter inputs in v1 — it returns the full list. Returns
+  <code>items</code> (the raw pipeline objects, each with its stages
+  embedded as a sub-array) and a <code>count</code>.
+</p>
+<p>
+  Worth flagging: <strong>n8n does NOT expose pipelines as a separate
+  resource</strong>. n8n's Pipedrive node only surfaces pipelines
+  indirectly via a loadOption dropdown when picking a stage on the Deal
+  resource. kf v1 surfaces them as a first-class read operation, which
+  is useful for "discover pipeline/stage IDs at flow build time" or
+  "auto-route a deal to a pipeline based on lead properties". List
+  Pipelines is the canonical way to find the <code>stageId</code> values
+  you need to pass into <strong>Create Deal</strong> and
+  <strong>Update Deal</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're letting a user pick a Pipedrive pipeline in the flow UI — feed <code>items</code> into a dropdown.</li>
+  <li>You're auto-discovering stage IDs at runtime instead of hard-coding them — list pipelines, traverse to the right stage by name, feed the ID into Create Deal.</li>
+  <li>You're building a one-time mapping table during a CRM migration — dump <code>items</code> as the source of truth.</li>
+  <li>You want a quick sanity check that the API token has access to expected pipelines.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want one specific pipeline by ID — use <strong>HTTP Request</strong> against <code>GET /v1/pipelines/{id}</code>.</li>
+  <li>You want deals within a pipeline — use HTTP Request against <code>GET /v1/pipelines/{id}/deals</code>.</li>
+  <li>You want stages alone — pipelines already include their stages; just traverse <code>items[].stages</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain. Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Every pipeline the API token can see. Each pipeline includes its stages embedded as a sub-array.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive List Pipelines uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token. Sent as Bearer header.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>domain</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: domain</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -9954,38 +10959,45 @@ npm run dev
       
       
       <tr>
-        <td>API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>List pipelines (first-class read op)</td>
+        <td>✅ GET /v1/pipelines</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>❌ Indirect — loadOption dropdown only</td>
       </tr>
       
       <tr>
-        <td>Deal CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Stages embedded in each pipeline</td>
+        <td>✅ items[].stages sub-array</td>
+        <td>❌ N/A</td>
+        <td>❌ Stages via separate getStageIds loader</td>
       </tr>
       
       <tr>
-        <td>Person / Organization CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Zero filter inputs (return-all)</td>
+        <td>✅ No filters — full list</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — not exposed</td>
       </tr>
       
       <tr>
-        <td>Activity Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
       </tr>
       
       <tr>
-        <td>Pipeline / Stage Filtering</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; redaction</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>AbortSignal threading</td>
+        <td>✅ ctx.signal propagates to fetch</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
     </tbody>
@@ -10008,59 +11020,117 @@ npm run dev
   <div class="component-description">
     <p>Search Pipedrive persons by free-text term (matches name, email, phone).</p>
   </div>
+    <div class="component-prose"><p>
+  The Pipedrive Search Persons component runs a free-text search via
+  <code>GET /v1/persons/search</code>. Required <code>term</code> is
+  matched across the fields listed in <code>fields</code> (default
+  <code>"name,email,phone"</code>); <code>limit</code> caps results
+  (default 10, ceiling 500). Returns <code>items</code> — the raw
+  Pipedrive person results wrapped in a search-result envelope
+  (each item contains <code>item</code> + <code>result_score</code>) —
+  plus a <code>count</code> of items in this response.
+</p>
+<p>
+  Use this as the typical dedupe / lookup step before
+  <strong>Create Person</strong>: search for the term (say, an email
+  address), branch on <code>count &gt; 0</code>, route to Update Person
+  via HTTP Request (v1 doesn't expose Pipedrive person-update as a
+  component) instead of duplicating. n8n exposes the same endpoint with
+  an additional <code>exactMatch</code> boolean and an
+  <code>organizationId</code> filter; kf v1 omits both — for exact-match
+  semantics, post-filter the results client-side, or use HTTP Request
+  with the full query string.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're deduplicating before <strong>Create Person</strong> — search by email, branch on match.</li>
+  <li>You're surfacing matches to a human reviewer — show the top 10 with names + emails.</li>
+  <li>You're looking up a person to attach an activity — search, take <code>items[0].item.id</code>, feed into <strong>Add Activity</strong>.</li>
+  <li>You want loose matches across all common contact fields — leave <code>fields</code> at the default <code>"name,email,phone"</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need exact-match semantics — Pipedrive's <code>exact_match=true</code> is not in v1; use <strong>HTTP Request</strong> with that query param.</li>
+  <li>You're listing all persons (not searching) — v1 doesn't expose list; use HTTP Request against <code>GET /v1/persons</code>.</li>
+  <li>You have a person ID already — use HTTP Request against <code>GET /v1/persons/{id}</code> for one round-trip.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain.</td>
+    </tr>
+    <tr>
+      <td>Search Term</td>
+      <td><code>term</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Free-text query.</td>
+    </tr>
+    <tr>
+      <td>Fields</td>
+      <td><code>fields</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Comma-separated field names to search across. Default <code>"name,email,phone"</code>.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Result cap. Default <code>10</code>; ceiling <code>500</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Pipedrive search-result envelopes. Each contains <code>item</code> (the person record) and <code>result_score</code>.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> in this response.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Search Persons uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>domain</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: domain</td>
-        </tr>
-        
-        <tr>
-          <td><code>term</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: term</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-        <tr>
-          <td><code>limit</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: limit</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -10113,38 +11183,45 @@ npm run dev
       
       
       <tr>
-        <td>API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Free-text person search</td>
+        <td>✅ GET /v1/persons/search</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Person: Search same endpoint</td>
       </tr>
       
       <tr>
-        <td>Deal CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Configurable search fields</td>
+        <td>✅ fields default name,email,phone</td>
+        <td>❌ N/A</td>
+        <td>❌ Fixed</td>
       </tr>
       
       <tr>
-        <td>Person / Organization CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Exact-match filter</td>
+        <td>❌ Not in v1 — post-filter client-side</td>
+        <td>❌ N/A</td>
+        <td>✅ exactMatch boolean</td>
       </tr>
       
       <tr>
-        <td>Activity Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Filter by organization ID</td>
+        <td>❌ Not in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ organizationId param</td>
       </tr>
       
       <tr>
-        <td>Pipeline / Stage Filtering</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Limit (max 500)</td>
+        <td>✅ Default 10, ceiling 500</td>
+        <td>❌ N/A</td>
+        <td>✅ returnAll + limit</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; api_token=*** redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -10167,52 +11244,114 @@ npm run dev
   <div class="component-description">
     <p>Update fields on an existing Pipedrive deal.</p>
   </div>
+    <div class="component-prose"><p>
+  The Pipedrive Update Deal component issues a <strong>PUT</strong> to
+  <code>/v1/deals/{dealId}</code> with the supplied <code>updates</code>
+  map. Only the fields you provide are touched — Pipedrive's PUT does a
+  partial update, not a full replace. Common updatable fields:
+  <code>title</code>, <code>value</code>, <code>currency</code>,
+  <code>status</code> (<code>open</code> | <code>won</code> | <code>lost</code> |
+  <code>deleted</code>), <code>stage_id</code>, <code>person_id</code>,
+  <code>org_id</code>, plus any custom hash-keyed Pipedrive field.
+  Returns the updated <code>dealId</code> plus the full updated deal
+  record under <code>data</code>.
+</p>
+<p>
+  The <code>updates</code> field is a passthrough <code>Record&lt;string,
+  unknown&gt;</code> — kf v1 doesn't enumerate every Pipedrive deal
+  field as a typed input. This keeps the component flexible (you can
+  set custom-field hashes like
+  <code>"abcdef123456": "custom value"</code> alongside standard
+  fields) at the cost of UI-discoverability. n8n's Update Deal exposes
+  a fixed list of common fields with typed inputs; kf v1 trades that
+  ergonomics for a fully-generic surface. The most common
+  status-transition pattern (mark won/lost) is:
+  <code>{ status: "won" }</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're marking a deal as won/lost based on a downstream event — pass <code>{ status: "won" }</code> or <code>{ status: "lost" }</code>.</li>
+  <li>You're updating a deal's stage as it moves through your pipeline — pass <code>{ stage_id: 42 }</code>.</li>
+  <li>You're updating a custom field (Pipedrive uses hash-keyed names) — drop the hash directly into <code>updates</code>.</li>
+  <li>You're correcting the deal value after an upstream calculation — pass <code>{ value: 5000, currency: "USD" }</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're creating a brand-new deal — use <strong>Pipedrive Create Deal</strong>.</li>
+  <li>You're adding an activity instead of mutating the deal — use <strong>Pipedrive Add Activity</strong>.</li>
+  <li>You're deleting the deal — set <code>status: "deleted"</code> (soft delete) or use HTTP Request against <code>DELETE /v1/deals/{id}</code> for a hard delete (not in v1).</li>
+  <li>You want to update many deals at once — Pipedrive doesn't expose batch deal updates; loop this component.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain.</td>
+    </tr>
+    <tr>
+      <td>Deal ID</td>
+      <td><code>dealId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Required. Pipedrive deal ID to update.</td>
+    </tr>
+    <tr>
+      <td>Updates</td>
+      <td><code>updates</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Required. Map of fields to update. Common keys: <code>title</code>, <code>value</code>, <code>currency</code>, <code>status</code>, <code>stage_id</code>, <code>person_id</code>, <code>org_id</code>, plus custom-field hashes.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dealId</code></td>
+      <td>number</td>
+      <td>Echo of the updated deal's ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full deal record after the update.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Update Deal uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>domain</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: domain</td>
-        </tr>
-        
-        <tr>
-          <td><code>dealId</code></td>
-          <td><code>number</code></td>
-          <td>Yes</td>
-          <td>Input parameter: dealId</td>
-        </tr>
-        
-        <tr>
-          <td><code>updates</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: updates</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -10265,38 +11404,45 @@ npm run dev
       
       
       <tr>
-        <td>API Token Authentication</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Update deal (PUT)</td>
+        <td>✅ PUT /v1/deals/{id}</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Deal: Update (PATCH)</td>
       </tr>
       
       <tr>
-        <td>Deal CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Free-form updates passthrough</td>
+        <td>✅ Record&lt;string,unknown&gt; — supports custom hash fields</td>
+        <td>❌ N/A</td>
+        <td>❌ Fixed typed field list</td>
       </tr>
       
       <tr>
-        <td>Person / Organization CRUD</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Partial update (untouched keys preserved)</td>
+        <td>✅ Only supplied keys mutate</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
       </tr>
       
       <tr>
-        <td>Activity Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom hash-keyed Pipedrive fields</td>
+        <td>✅ Drop hash key directly in updates</td>
+        <td>❌ N/A</td>
+        <td>✅ customProperties collection</td>
       </tr>
       
       <tr>
-        <td>Pipeline / Stage Filtering</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; redaction</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
