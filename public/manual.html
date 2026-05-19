@@ -5830,31 +5830,31 @@ npm run dev
       
       
       <tr>
-        <td>Custom Exit Reason / Message</td>
-        <td>✅</td>
+        <td>OAuth / API Token Authentication</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Successful</td>
-        <td>✅</td>
+        <td>List Scheduled Events</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Failed (stop-and-error)</td>
-        <td>✅</td>
+        <td>Webhook Subscription</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Available as Branch Terminator</td>
-        <td>✅</td>
+        <td>Cancel / Reschedule Event</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
       </tr>
       
     </tbody>
@@ -5962,31 +5962,31 @@ npm run dev
       
       
       <tr>
-        <td>Custom Exit Reason / Message</td>
-        <td>✅</td>
+        <td>OAuth / API Token Authentication</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Successful</td>
-        <td>✅</td>
+        <td>List Scheduled Events</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Failed (stop-and-error)</td>
-        <td>✅</td>
+        <td>Webhook Subscription</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Available as Branch Terminator</td>
-        <td>✅</td>
+        <td>Cancel / Reschedule Event</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
       </tr>
       
     </tbody>
@@ -6113,31 +6113,31 @@ npm run dev
       
       
       <tr>
-        <td>Custom Exit Reason / Message</td>
-        <td>✅</td>
+        <td>OAuth / API Token Authentication</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Successful</td>
-        <td>✅</td>
+        <td>List Scheduled Events</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Failed (stop-and-error)</td>
-        <td>✅</td>
+        <td>Webhook Subscription</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Available as Branch Terminator</td>
-        <td>✅</td>
+        <td>Cancel / Reschedule Event</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
       </tr>
       
     </tbody>
@@ -6278,31 +6278,31 @@ npm run dev
       
       
       <tr>
-        <td>Custom Exit Reason / Message</td>
-        <td>✅</td>
+        <td>OAuth / API Token Authentication</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Successful</td>
-        <td>✅</td>
+        <td>List Scheduled Events</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Marks Run Failed (stop-and-error)</td>
-        <td>✅</td>
+        <td>Webhook Subscription</td>
+        <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
       </tr>
       
       <tr>
-        <td>Available as Branch Terminator</td>
-        <td>✅</td>
+        <td>Cancel / Reschedule Event</td>
         <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
       </tr>
       
     </tbody>
@@ -14741,59 +14741,142 @@ npm run dev
   <div class="component-description">
     <p>Extract structured JSON from arbitrary input. Schema-enforced at the model level.</p>
   </div>
+    <div class="component-prose"><p>
+  The LLM Extract component takes arbitrary input (free-form text, JSON, or any
+  object — automatically <code>JSON.stringify</code>'d), a natural-language
+  <em>instructions</em> string, and a target <strong>JSON Schema</strong>, then
+  calls the upstream Language Model and returns a <code>result</code> handle
+  whose shape is guaranteed to match the schema. The component itself does not
+  pick the provider — it consumes an <code>LlmClient</code> handle wired in
+  from a separate <strong>Language Model</strong> node, so the same extractor
+  works against Anthropic, OpenAI, or a local Ollama install without code
+  changes.
+</p>
+<p>
+  Structured-output is enforced at the provider's own canonical path:
+  Anthropic forced tool-use, OpenAI <code>response_format: json_schema</code>,
+  Ollama's <code>format</code> param. The response is parsed and validated
+  against the supplied schema with Ajv; on a mismatch, the component retries
+  <strong>exactly once</strong> with a stricter system prompt that includes the
+  specific Ajv error paths. A second mismatch raises
+  <code>LlmExtractValidationError</code> with a 500-char snippet of the bad
+  payload. Two safety rails are baked in: the input is hard-capped at
+  <strong>100,000 characters</strong> (split larger payloads upstream with a
+  Loop), and incoming text is sanitised to strip any
+  <code>system:</code> / <code>user:</code> / <code>assistant:</code> /
+  <code>tool:</code> line prefixes — a basic prompt-injection guard against
+  data that tries to impersonate a chat role. Temperature is forced to
+  <code>0</code> on both attempts for determinism. Token usage from both
+  attempts is summed and emitted on the <code>usage</code> handle.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have unstructured or semi-structured input (an email body, a PDF excerpt, an LLM's free-form reply, a webhook payload from a system that doesn't document its shape) and need a typed object out the other side.</li>
+  <li>You want a <em>guarantee</em> the downstream branch sees JSON matching a schema you defined — not "the model usually returns valid JSON".</li>
+  <li>You want one extractor that works across providers — swap the upstream Language Model node from Anthropic to OpenAI to Ollama without touching the extract node.</li>
+  <li>You want the schema authored once and enforced twice: at the provider (structured-output API) and again in-process (Ajv) before the value leaves the vertex.</li>
+  <li>You want a single auto-retry on a malformed response, with the Ajv errors fed back to the model — without writing the retry loop yourself.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>The input is already structured and you only need to reshape, rename, or compute fields — use <strong>Data Mapper</strong>. There's no point paying an LLM round-trip to rename keys.</li>
+  <li>You want free-form text generation (a draft email, a summary, a chat reply) with no enforced shape — use the <strong>LLM</strong> component directly with the same upstream Language Model.</li>
+  <li>Extraction requires multiple tool calls (look up the customer, then read the order, then check inventory) — use the <strong>Agent</strong> component, which loops with tools until the model emits <code>end_turn</code>.</li>
+  <li>You're keeping or dropping items from an array based on field predicates — use <strong>Filter</strong>; the rules are deterministic and cost nothing.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Language Model</td>
+      <td><code>llm</code></td>
+      <td>handle (LlmClient)</td>
+      <td>Yes</td>
+      <td>Wired from an upstream <strong>Language Model</strong> node. Determines the provider (Anthropic / OpenAI / Ollama) and model; the extractor itself is provider-agnostic.</td>
+    </tr>
+    <tr>
+      <td>Data</td>
+      <td><code>data</code></td>
+      <td>data</td>
+      <td>Yes</td>
+      <td>The input to extract from. Strings pass through as-is; objects and arrays are <code>JSON.stringify</code>'d with 2-space indent. Hard cap of 100,000 characters — split larger payloads upstream with <strong>Loop</strong>.</td>
+    </tr>
+    <tr>
+      <td>Instructions</td>
+      <td><code>instructions</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Natural-language description of what to extract — e.g., <em>"Extract the customer's name, email, and order total."</em> Required.</td>
+    </tr>
+    <tr>
+      <td>Output Schema</td>
+      <td><code>schema</code></td>
+      <td>JSON Schema (draft-07+)</td>
+      <td>Yes</td>
+      <td>The shape the extracted output must match. Validated at compile time (a malformed schema raises <code>LlmExtractInputError</code> on the <code>schema</code> field) and again against every response with Ajv (<code>allErrors: true</code>).</td>
+    </tr>
+    <tr>
+      <td>System Prompt</td>
+      <td><code>systemPrompt</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Overrides the built-in extraction system prompt. The default tells the model to return JSON only, use <code>null</code> for unknown fields, and never fabricate values. Leave empty to use the default. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>result</code></td>
+      <td>data (matches <code>schema</code>)</td>
+      <td>The parsed, schema-validated extraction. Shape is whatever your <code>schema</code> declared.</td>
+    </tr>
+    <tr>
+      <td><code>usage</code></td>
+      <td>data <code>{ inputTokens, outputTokens }</code></td>
+      <td>Token counts <em>summed across both attempts</em> when a retry occurred. Useful for cost dashboards and budget gates.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  The LLM Extract component takes <strong>no credentials of its own</strong>.
+  Provider auth lives on the upstream <strong>Language Model</strong> node that
+  feeds the <code>llm</code> handle: it's the Language Model component that
+  owns the provider (Anthropic / OpenAI / Ollama), the model name, the
+  <code>apiKey</code> field, and any <code>baseUrl</code> override for
+  self-hosted Ollama. Whatever provider is wired in at canvas-build time is
+  the provider this extractor calls at run time.
+</p>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>On the canvas, drag a <strong>Language Model</strong> node onto the flow.</li>
+  <li>In its side panel pick a <code>provider</code> (Anthropic, OpenAI, or Ollama), a <code>model</code>, and paste the provider API key into <code>apiKey</code> (for Anthropic / OpenAI). For Ollama, set <code>baseUrl</code> to your Ollama install (the default is <code>http://localhost:11434</code> — public Ollama hosts go through the SSRF guard; localhost is allowed only on ports 11434/11435).</li>
+  <li>Drag an <strong>LLM Extract</strong> node onto the flow.</li>
+  <li>Connect the Language Model node's <code>llm</code> output to the LLM Extract node's <code>llm</code> input handle.</li>
+  <li>Fill in <code>data</code> (typically wired from an upstream node), <code>instructions</code>, and <code>schema</code>. Save the flow.</li>
+</ol>
+<div class="callout">
+  <strong>Per-org budgeting:</strong> the <code>usage</code> handle reports the input/output token counts for this call, but the runner does <em>not</em> currently push those numbers to the token-svc budgeting service automatically. If you want a per-org spend gate, wire the <code>usage</code> handle into a downstream component that calls token-svc, or trip an <strong>If-Then-Split</strong> on the running total.
+</div></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>llm</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: llm</td>
-        </tr>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-        <tr>
-          <td><code>instructions</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: instructions</td>
-        </tr>
-        
-        <tr>
-          <td><code>schema</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: schema</td>
-        </tr>
-        
-        <tr>
-          <td><code>systemPrompt</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: systemPrompt</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -15816,18 +15899,128 @@ npm run dev
     <p>Reshape JSON payloads — drag-line mapping with transforms.</p>
   </div>
     <div class="component-prose"><p>
+  The Data Mapper reshapes a JSON payload — a single record or an array of
+  records — into a target shape using a saved
+  <code>DataMapperConfigDTO</code>. The config carries a <strong>source
+  schema</strong>, a <strong>target schema</strong>, and a list of per-line
+  <strong>field mappings</strong>; each mapping reads a value at a JSONPath
+  on the input, runs it through a chained
+  <strong>transform pipeline</strong>, and writes the result to a JSONPath
+  on the output. The single <code>result</code> handle emits the assembled
+  output, optionally wrapped in an array via the <code>outputMode</code>
+  flag. After every record the output is validated against the target
+  schema; validation failures route through the configured
+  <code>errorMode</code> (<code>fail</code>, <code>emitEmpty</code>, or
+  <code>fallback</code> to a saved payload).
+</p>
+<p>
+  Schemas are discovered, not hand-written by default. Both source and
+  target accept four authoring modes — <code>sample</code> (paste JSON, KF
+  infers the tree), <code>swagger</code> (paste an OpenAPI spec, pick
+  path+method+status), <code>manual</code> (hand-authored tree), and the
+  source-only <code>upstream</code> mode described below. Transforms come
+  from a fixed library: <code>TRIM</code>, <code>LOWERCASE</code>,
+  <code>UPPERCASE</code>, <code>IF_BLANK</code>, <code>DEFAULT</code>,
+  <code>PARSE_NUMBER</code>, <code>PARSE_DATE</code>,
+  <code>FORMAT_DATE</code>, and <code>REGEX_REPLACE</code> (sandboxed via a
+  <code>node:vm</code> context with pattern, input-length, and 100&nbsp;ms
+  timeout caps). For anything the library doesn't cover, a per-line
+  <strong>JS transform</strong> runs the user body inside a fresh
+  <code>isolated-vm</code> isolate (default 100&nbsp;ms / 8&nbsp;MB) with
+  <code>value</code> and <code>$source</code> in scope.
+</p>
+<p>
   <strong>Auto-seeded Source pane:</strong> when you wire an upstream
   component's output handle into the Data Mapper's <code>source</code>
-  input, the modal automatically pulls that upstream vertex's most
-  recent run output and uses it to populate the Source schema and
-  sample preview — no paste-sample needed. The cached snapshot
-  refreshes every time you open the modal and again whenever a fresh
-  run finishes <code>SUCCEEDED</code> while the modal is open. The
-  banner at the top of the Source pane shows which upstream the data
-  came from, when it was captured, and a Refresh icon to re-fetch on
-  demand. Paste-sample and OpenAPI import still work as overrides if
-  you want to author against synthetic data.
-</p></div>
+  input, the modal automatically pulls that upstream vertex's most recent
+  run output and uses it to populate the Source schema and sample preview
+  — no paste-sample needed. The cached snapshot refreshes every time you
+  open the modal and again whenever a fresh run finishes
+  <code>SUCCEEDED</code> while the modal is open. The banner at the top of
+  the Source pane shows which upstream the data came from, when it was
+  captured, and a Refresh icon to re-fetch on demand. Paste-sample and
+  OpenAPI import still work as overrides if you want to author against
+  synthetic data.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You need to translate one JSON shape into another — rename keys, project a subset, restructure nesting — between two services with different contracts (e.g., webhook payload &rarr; CRM record).</li>
+  <li>You want field-by-field authoring with a visible source/target side-by-side instead of writing a one-off JS transform.</li>
+  <li>You want light per-field cleanup (trim whitespace, lowercase emails, parse "2025-01-15" into an ISO datetime, default a missing field) without dropping into code.</li>
+  <li>You have an upstream component that already produced sample output — KF will auto-seed the source schema from the most recent successful run so you don't have to hand-paste a sample.</li>
+  <li>You're consuming a documented API and want to import its OpenAPI/Swagger spec to author the target shape (path + method + status &rarr; inferred schema).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only need to keep or drop rows by predicate — use <strong>Filter</strong>. Data Mapper edits each record; it does not partition arrays.</li>
+  <li>You need to iterate side-effects per item (call an API per row) — use <strong>Loop</strong>. Data Mapper transforms in-process and emits one result handle.</li>
+  <li>You need a single interpolated string (e.g., a Slack message body, an email subject) — use <strong>Template Render</strong>. Data Mapper outputs structured JSON, not formatted strings.</li>
+  <li>You need an LLM to extract structured fields from unstructured prose — use the <strong>Agent</strong> or a forthcoming structured-output LLM component. Data Mapper's transforms are deterministic and don't call models.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Source</td>
+      <td><code>source</code></td>
+      <td>handle (json)</td>
+      <td>Yes</td>
+      <td>Input record(s) to map — a single object or an array of objects. Wired from an upstream node's output handle; not edited in the side panel. When wired, the modal auto-seeds the Source schema from that upstream's most recent run output.</td>
+    </tr>
+    <tr>
+      <td>Mapping configuration</td>
+      <td><code>config</code></td>
+      <td>data-mapper config</td>
+      <td>Yes</td>
+      <td>Saved <code>DataMapperConfigDTO</code> — source schema, target schema, per-line mappings (each with a source JSONPath, target JSONPath, and transform pipeline), <code>outputMode</code> (<code>single</code> | <code>wrapInArray</code>), <code>errorMode</code> (<code>fail</code> | <code>emitEmpty</code> | <code>fallback</code>), optional <code>fallbackPayload</code>, and <code>cacheMode</code>. Authored exclusively in the Data Mapper modal, not as a plain text field.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Output schema modes</h4>
+<table>
+  <thead>
+    <tr><th>Mode</th><th>What's persisted</th><th>When to pick it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>sample</code></td><td>Pasted JSON + inferred tree.</td><td>You have a representative payload but no spec.</td></tr>
+    <tr><td><code>swagger</code></td><td>Verbatim OpenAPI spec + path + method + status + inferred tree.</td><td>You're targeting (or pulling from) a documented API.</td></tr>
+    <tr><td><code>manual</code></td><td>Hand-authored schema tree only.</td><td>You're authoring a synthetic target shape with no upstream sample.</td></tr>
+    <tr><td><code>upstream</code> (source only)</td><td>Upstream vertex id + output name + cached <code>inferred</code> and <code>data</code> snapshot + captured run id + timestamp.</td><td>Default when the <code>source</code> input is wired to an upstream — schema follows real run output.</td></tr>
+  </tbody>
+</table>
+
+<h4>Built-in transforms</h4>
+<table>
+  <thead>
+    <tr><th>Op</th><th>Args</th><th>Semantics</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>TRIM</code></td><td>—</td><td>Coerce to string, strip leading/trailing whitespace.</td></tr>
+    <tr><td><code>LOWERCASE</code></td><td>—</td><td>Coerce to string, lowercase.</td></tr>
+    <tr><td><code>UPPERCASE</code></td><td>—</td><td>Coerce to string, uppercase.</td></tr>
+    <tr><td><code>IF_BLANK</code></td><td><code>replacement: string</code></td><td>Replace <code>null</code>, <code>undefined</code>, or empty string with <code>replacement</code>.</td></tr>
+    <tr><td><code>DEFAULT</code></td><td><code>value: any</code></td><td>Replace <code>undefined</code> only with <code>value</code>.</td></tr>
+    <tr><td><code>PARSE_NUMBER</code></td><td>—</td><td><code>Number(value)</code>; throws on <code>NaN</code>.</td></tr>
+    <tr><td><code>PARSE_DATE</code></td><td>—</td><td>Parse via <code>new Date(...)</code>, emit ISO string; throws on invalid date.</td></tr>
+    <tr><td><code>FORMAT_DATE</code></td><td><code>format: string</code></td><td>Parse, then format with tokens <code>YYYY MM DD HH mm ss</code> (UTC).</td></tr>
+    <tr><td><code>REGEX_REPLACE</code></td><td><code>pattern, replacement, flags?</code></td><td>Sandboxed via <code>node:vm</code>; pattern &le; 500 chars, input &le; 1&nbsp;MB, 100&nbsp;ms timeout, flags restricted to <code>g i m s u y</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. Data Mapper runs in-process and accepts no external credentials.</p></div>
   
   
 
@@ -16481,31 +16674,66 @@ npm run dev
   <div class="component-description">
     <p>Stops the run when reached. Used at the end of error-handling chains or early-exit branches.</p>
   </div>
+    <div class="component-prose"><p>
+  The Halt component is a <strong>terminator</strong>: when the executor
+  reaches a Halt vertex it stops scheduling further work and marks every
+  remaining downstream vertex SKIPPED with reason
+  <code>upstream-failed</code>. There is no output handle — Halt produces
+  no payload, only a side effect on run-level state.
+</p>
+<p>
+  The terminal status of the run is decided <strong>by the edge that
+  carried execution into Halt</strong>, not by a config field. If at
+  least one incoming edge originates from an upstream vertex's
+  error-port output, the run finishes <code>FAILED</code>; otherwise it
+  finishes <code>SUCCEEDED</code>. The same component class handles both
+  "early-exit on the success path" and "end-of-error-handling chain" —
+  flow authors choose the meaning by where they wire it in the graph.
+  The optional <code>reason</code> input is logged at <code>info</code>
+  level via <code>ctx.emit</code> when present; it is not surfaced
+  anywhere else in v1.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want a branch coming off an upstream node's <strong>error port</strong> to mark the whole run FAILED — wire that error edge into Halt and the executor will set the terminal status correctly.</li>
+  <li>You want an explicit early-exit on the happy path (e.g., "if the record was already processed, stop here") — wire a normal output edge into Halt and the run finishes SUCCEEDED without touching the rest of the graph.</li>
+  <li>You want every downstream vertex to be visibly <strong>SKIPPED</strong> in the run inspector (not silently never-run), so the operator can see what was bypassed at a glance.</li>
+  <li>You want to emit a single human-readable line ("Run halted: customer opted out") to the worker log stream at the moment the run terminates, without writing a separate Logger node.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only want to <em>log</em> at the end of a branch but let the rest of the run continue — use <strong>Logger</strong>; logging at <code>error</code> level does not terminate execution.</li>
+  <li>You want to route a single record into one of two branches based on a condition — use <strong>If-Then-Split</strong>; the unselected branch is already SKIPPED automatically, no Halt needed.</li>
+  <li>You want to drop items from an array but keep processing the survivors — use <strong>Filter</strong>; Halt stops the entire run, not just a record stream.</li>
+  <li>You need to attach a structured error <em>payload</em> (code, description, metadata) that callers can inspect on the failed run — Halt only carries an optional free-text <code>reason</code> in v1. Track the request and use a custom component if richer error data is required.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Reason</td>
+      <td><code>reason</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional message logged at <code>info</code> level via <code>ctx.emit</code> when the run halts (e.g., <code>"Run halted: customer opted out"</code>). Has no effect on whether the run is marked SUCCEEDED or FAILED — that is decided by the incoming edge type.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>No authentication. This component runs in-process and accepts no external credentials.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>reason</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: reason</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -16530,31 +16758,59 @@ npm run dev
       
       
       <tr>
-        <td>Custom Exit Reason / Message</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Dedicated terminator component</td>
+        <td>✅ TERMINATOR-kind Halt</td>
+        <td>❌ No equivalent — graphs end at leaves</td>
+        <td>✅ Stop and Error node</td>
       </tr>
       
       <tr>
-        <td>Marks Run Successful</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Marks run SUCCEEDED on success path</td>
+        <td>✅ Normal-edge entry → SUCCEEDED</td>
+        <td>❌ No halt component</td>
+        <td>❌ Stop and Error always fails the run</td>
       </tr>
       
       <tr>
-        <td>Marks Run Failed (stop-and-error)</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Marks run FAILED on error path</td>
+        <td>✅ Error-edge entry → FAILED</td>
+        <td>❌ No halt component</td>
+        <td>✅ Throws NodeOperationError</td>
       </tr>
       
       <tr>
-        <td>Available as Branch Terminator</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Structured error object (code/description/metadata)</td>
+        <td>❌ Free-text `reason` only</td>
+        <td>❌ No halt component</td>
+        <td>✅ JSON error object with code/description</td>
+      </tr>
+      
+      <tr>
+        <td>Downstream vertices marked SKIPPED in run inspector</td>
+        <td>✅ SKIPPED with reason=upstream-failed</td>
+        <td>❌ No halt component</td>
+        <td>❌ Workflow aborts; no SKIPPED status</td>
+      </tr>
+      
+      <tr>
+        <td>Logs reason to run log stream</td>
+        <td>✅ ctx.emit info-level on reason</td>
+        <td>❌ No halt component</td>
+        <td>❌ Error in execution view, not logger</td>
+      </tr>
+      
+      <tr>
+        <td>Pure terminator (no output handles)</td>
+        <td>✅ No outputs — true leaf</td>
+        <td>❌ No halt component</td>
+        <td>✅ No outputs — true leaf</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable from canvas with no code</td>
+        <td>✅ Side panel — one Reason field</td>
+        <td>❌ No halt component</td>
+        <td>✅ Error Type + Message/Object</td>
       </tr>
       
     </tbody>
