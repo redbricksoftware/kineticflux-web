@@ -4720,52 +4720,116 @@ npm run dev
   <div class="component-description">
     <p>Add an emoji reaction to a Slack message.</p>
   </div>
+    <div class="component-prose"><p>
+  The Slack Add Reaction component adds an emoji reaction to a specific
+  Slack message via <code>reactions.add</code>. It takes the target
+  message's <code>channel</code> + <code>timestamp</code> (the
+  <code>ts</code> handle from an upstream <strong>Slack Events</strong>
+  trigger or <strong>Slack Post Message</strong> node) plus an emoji
+  <code>name</code>, and returns <code>{ ok: true }</code> on success.
+</p>
+<p>
+  The emoji <code>name</code> is the bare Slack code without colons —
+  <code>thumbsup</code>, <code>white_check_mark</code>,
+  <code>eyes</code>. The component is forgiving: leading and trailing
+  colons (<code>:thumbsup:</code>) are stripped before the call, so wiring
+  the value from a Block Kit-style upstream doesn't break the call.
+  Errors are mapped to typed <code>SlackError</code> /
+  <code>SlackAuthError</code> / <code>SlackRateLimitError</code> classes
+  with bot-token substrings redacted from messages.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want a flow to visibly <em>acknowledge</em> a Slack message it processed — e.g., react with <code>eyes</code> when ingesting and <code>white_check_mark</code> when done.</li>
+  <li>You want a lightweight, threadless way to confirm receipt without posting a reply that triggers notifications.</li>
+  <li>You're building a Slack-driven approval bot — react to the parent message with <code>thumbsup</code> / <code>x</code> to surface the decision in the channel without extra noise.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need a full reply (text, blocks, threaded conversation) — use <strong>Slack Post Message</strong> with <code>threadTs</code> set to the parent message's <code>ts</code>.</li>
+  <li>You want to <em>remove</em> a reaction — there is no built-in remove-reaction component in v1; call <code>reactions.remove</code> from <strong>HTTP Request</strong> with the bot token.</li>
+  <li>You're reacting to a brand-new message you just posted — wire the post's <code>ts</code> output straight into <code>timestamp</code> rather than calling a lookup.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Slack Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Slack connection to use for this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Channel</td>
+      <td><code>channel</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Channel ID containing the message to react to. The bot must be a member of this channel.</td>
+    </tr>
+    <tr>
+      <td>Message Timestamp</td>
+      <td><code>timestamp</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>The <code>ts</code> timestamp of the target message. Typically wired from an upstream Slack node's <code>ts</code> output.</td>
+    </tr>
+    <tr>
+      <td>Emoji Name</td>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Emoji name without colons (e.g. <code>thumbsup</code>, <code>white_check_mark</code>). Surrounding colons are stripped automatically.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ok</code></td>
+      <td>boolean</td>
+      <td>Always <code>true</code> when the call succeeds. On failure the component throws a typed Slack error and this handle is not emitted.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Slack Add Reaction uses a <strong>Slack connection</strong> stored in
+  the credential vault — the component never takes a raw bot token
+  inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>botToken</code> — Slack bot user OAuth token (<code>xoxb-…</code>). Required scope for this node: <code>reactions:write</code>.</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open your Slack App at <a href="https://api.slack.com/apps" rel="noreferrer noopener">api.slack.com/apps</a>.</li>
+  <li>Under <em>OAuth &amp; Permissions → Scopes → Bot Token Scopes</em>, add <code>reactions:write</code>.</li>
+  <li>Click <em>Reinstall to Workspace</em> and copy the <em>Bot User OAuth Token</em>.</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the Slack Add Reaction node (or re-use an existing Slack connection). Paste the <code>xoxb-</code> token and save.</li>
+  <li>Invite the bot to each channel where it will react: <code>/invite @your-app-name</code>.</li>
+</ol></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>channel</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: channel</td>
-        </tr>
-        
-        <tr>
-          <td><code>timestamp</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: timestamp</td>
-        </tr>
-        
-        <tr>
-          <td><code>name</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: name</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4812,45 +4876,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Add emoji reaction by channel + ts</td>
+        <td>✅ reactions.add via @slack/web-api</td>
+        <td>❌ No native LangChain Slack reaction tool</td>
+        <td>✅ Reaction → Add operation</td>
       </tr>
       
       <tr>
-        <td>Post Channel Message</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Tolerant emoji name input (strips colons)</td>
+        <td>✅ &#34;:thumbsup:&#34; → &#34;thumbsup&#34; auto-strip</td>
+        <td>❌ N/A</td>
+        <td>❌ Validation comment in field; raw passthrough</td>
       </tr>
       
       <tr>
-        <td>Block Kit / Rich Formatting</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-retry on rate-limit (429)</td>
+        <td>✅ WebClient retryConfig: 3 retries</td>
+        <td>❌ N/A</td>
+        <td>✅ maxRetries=3</td>
       </tr>
       
       <tr>
-        <td>User / Channel Lookup</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed errors (auth / ratelimit / generic)</td>
+        <td>✅ SlackAuthError / SlackRateLimitError / SlackError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
       <tr>
-        <td>File Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Token redaction in error messages</td>
+        <td>✅ xoxb-/xoxp-/xapp- stripped</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
       </tr>
       
       <tr>
-        <td>Slash Command / Event Trigger</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Remove reaction (companion op)</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ Reaction → Remove operation</td>
       </tr>
       
     </tbody>
@@ -4873,45 +4937,126 @@ npm run dev
   <div class="component-description">
     <p>Fire a flow run when a Slack event is received via the Events API.</p>
   </div>
+    <div class="component-prose"><p>
+  The Slack Events trigger fires a flow run when Slack delivers an event to
+  your app's <strong>Events API</strong> URL. Every inbound webhook is
+  verified with Slack's <strong>HMAC-SHA256 signature</strong> (v0 scheme)
+  using a per-app <code>signingSecret</code> stored as a secret on the
+  trigger; the signature is computed over the byte-exact raw body plus the
+  request timestamp, and Slack requests older than <strong>5 minutes</strong>
+  are rejected as replays. Signature comparison uses
+  <code>crypto.timingSafeEqual</code> to defeat timing oracles.
+</p>
+<p>
+  The trigger emits the normalized inner event on the <code>event</code>
+  handle (with <code>type</code>, <code>user</code>, <code>channel</code>,
+  <code>ts</code>, <code>text</code> projected for the common message-style
+  shape), the workspace <code>teamId</code>, and the full
+  <code>raw</code> payload as a fallback for non-message event types.
+  Slack's <code>url_verification</code> challenge is handled at the svc
+  ingress layer (it answers Slack synchronously with the
+  <code>challenge</code> token), so flow runs are never spawned for
+  endpoint-confirmation requests. An optional <code>eventTypes</code>
+  multiselect filters which event types start a run; leaving it empty
+  accepts every supported event type.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want a flow to react to chat activity in real time — new messages, app-mentions of your bot, reactions, channel joins/leaves, team joins, channel creations.</li>
+  <li>You want signature validation handled for you — the trigger rejects any request whose v0 HMAC doesn't match or whose timestamp is &gt; 5 minutes old.</li>
+  <li>You want to scope a flow to a narrow set of event types — set <code>eventTypes</code> to (e.g.) just <code>app_mention</code> to ignore the firehose of ordinary <code>message</code> events.</li>
+  <li>You want raw access to the unprojected payload — read the <code>raw</code> output for events whose shape isn't covered by the normalized <code>event</code> projection.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want a generic HTTP webhook from any source — use the <strong>Webhook</strong> trigger. Slack Events expects Slack's specific signature scheme and rejects everything else.</li>
+  <li>You want to react to a Slack <em>slash command</em> rather than an event — slash commands use a different Slack endpoint and are not handled by this trigger in v1.</li>
+  <li>You want to poll Slack on a schedule rather than receive pushes — schedule a flow with <strong>Slack List Channels</strong> + a downstream loop.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Signing Secret</td>
+      <td><code>signingSecret</code></td>
+      <td>secret</td>
+      <td>Yes</td>
+      <td>Per-app Signing Secret from the Slack App dashboard (<em>Basic Information → App Credentials → Signing Secret</em>). Stored encrypted in the credential vault — paste it once, never echoed back to the canvas.</td>
+    </tr>
+    <tr>
+      <td>Event Types</td>
+      <td><code>eventTypes</code></td>
+      <td>multiselect</td>
+      <td>Yes</td>
+      <td>Filter to only these event types. Leave empty to receive all events. Options: <code>message</code>, <code>app_mention</code>, <code>reaction_added</code>, <code>member_joined_channel</code>, <code>member_left_channel</code>, <code>team_join</code>, <code>channel_created</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>event</code></td>
+      <td>data <code>{ type, user?, channel?, ts?, text? }</code></td>
+      <td>The inner Slack event with the common message-style fields projected. Empty <code>{}</code> when the event type is filtered out or the payload is non-event shaped.</td>
+    </tr>
+    <tr>
+      <td><code>teamId</code></td>
+      <td>string</td>
+      <td>The Slack workspace (team) ID — useful for multi-workspace flows that need to route on which workspace the event originated from.</td>
+    </tr>
+    <tr>
+      <td><code>raw</code></td>
+      <td>data (full payload)</td>
+      <td>The complete, unprojected webhook payload. Use this when the projected <code>event</code> shape doesn't cover the field you need.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Slack Events uses a per-app <strong>Signing Secret</strong> — not a bot
+  token. Slack signs every outbound webhook with HMAC-SHA256 over the
+  timestamp + raw body; this trigger verifies that signature before
+  spawning a run. The secret lives on the trigger itself (encrypted in
+  the credential vault) rather than on a shared Slack connection, because
+  the signing secret is a per-app value distinct from the bot token used
+  by the action components.
+</p>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open your Slack App at <a href="https://api.slack.com/apps" rel="noreferrer noopener">api.slack.com/apps</a>.</li>
+  <li>Under <em>Basic Information → App Credentials</em>, copy the <em>Signing Secret</em>. Paste it into the <code>signingSecret</code> field on this trigger.</li>
+  <li>Under <em>Event Subscriptions</em>, toggle <em>Enable Events</em> on and set the <em>Request URL</em> to your KineticFlux webhook ingress URL for this flow. Slack will immediately send a <code>url_verification</code> challenge — the svc ingress responds with the challenge value automatically.</li>
+  <li>Under <em>Event Subscriptions → Subscribe to bot events</em>, add the event types you want to receive (must include any type you list in <code>eventTypes</code>). Save changes.</li>
+  <li>Under <em>OAuth &amp; Permissions</em>, add the corresponding read scopes for each event (e.g. <code>channels:history</code> + <code>app_mentions:read</code> for <code>app_mention</code>), then <em>Reinstall to Workspace</em>.</li>
+  <li>Invite the bot to any channel whose events you want to receive: <code>/invite @your-app-name</code>.</li>
+</ol>
+<div class="callout">
+  <strong>Outbound amplification:</strong> a flow with N
+  <strong>Slack Post Message</strong> nodes can issue up to N×4 outbound
+  API calls per inbound event (each call may retry up to 3 times on
+  rate-limit). Slack's per-app rate limits apply to the sum across all
+  outbound calls for the connected app. In v1 the only bound is the
+  per-org run-queue depth; a per-connector outbound limiter is a future
+  enhancement.
+</div></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>signingSecret</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: signingSecret</td>
-        </tr>
-        
-        <tr>
-          <td><code>eventTypes</code></td>
-          <td><code>array</code></td>
-          <td>No</td>
-          <td>Input parameter: eventTypes</td>
-        </tr>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4970,45 +5115,59 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Slack Events API webhook trigger</td>
+        <td>✅ Native trigger with Slack-specific projection</td>
+        <td>❌ No Slack-specific trigger; only generic WebhookComponent</td>
+        <td>✅ SlackTrigger node</td>
       </tr>
       
       <tr>
-        <td>Post Channel Message</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>HMAC-SHA256 signature validation (v0)</td>
+        <td>✅ crypto.timingSafeEqual on v0=hmac</td>
+        <td>❌ No HMAC support in WebhookComponent</td>
+        <td>✅ v0 HMAC, comparison method UNCLEAR</td>
       </tr>
       
       <tr>
-        <td>Block Kit / Rich Formatting</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Replay-window check (5-minute timestamp gate)</td>
+        <td>✅ Rejects requests &gt; 5min old</td>
+        <td>❌ No timestamp concept</td>
+        <td>❌ Reads timestamp header; no window enforcement</td>
       </tr>
       
       <tr>
-        <td>User / Channel Lookup</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Event-type filter (multiselect)</td>
+        <td>✅ multiselect over 7 supported types</td>
+        <td>❌ N/A</td>
+        <td>✅ multiOptions over ~9 types</td>
       </tr>
       
       <tr>
-        <td>File Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>url_verification challenge handled</td>
+        <td>✅ svc ingress answers; trigger short-circuits as safety</td>
+        <td>❌ N/A</td>
+        <td>✅ Returns challenge token</td>
       </tr>
       
       <tr>
-        <td>Slash Command / Event Trigger</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Normalized event projection + raw passthrough</td>
+        <td>✅ event/teamId/raw outputs</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw event payload only</td>
+      </tr>
+      
+      <tr>
+        <td>Signing secret stored in credential vault</td>
+        <td>✅ Input.secret encrypted in vault</td>
+        <td>❌ N/A</td>
+        <td>✅ In Slack credential type</td>
+      </tr>
+      
+      <tr>
+        <td>Slash-command support</td>
+        <td>❌ Events API only in v1</td>
+        <td>❌ N/A</td>
+        <td>❌ Separate Slack interactive node</td>
       </tr>
       
     </tbody>
@@ -5031,38 +5190,101 @@ npm run dev
   <div class="component-description">
     <p>Look up a Slack user by their user ID and return their profile.</p>
   </div>
+    <div class="component-prose"><p>
+  The Slack Get User Info component looks up a Slack user by their workspace
+  user ID via <code>users.info</code> and emits a normalized profile —
+  <code>{ id, realName, email, isBot }</code>. It's the typical way to turn
+  a raw user ID (e.g., the <code>user</code> field on a
+  <strong>Slack Events</strong> message payload) into a human-readable name
+  and email address that downstream nodes can route on.
+</p>
+<p>
+  The <code>email</code> field is only populated when the bot has the
+  <code>users:read.email</code> scope <em>and</em> the user has an email on
+  file; otherwise it's omitted from the output. <code>isBot</code> is the
+  best filter for ignoring bot-authored events to avoid feedback loops
+  (your own app posting then re-processing its own messages). Errors map to
+  typed <code>SlackError</code> / <code>SlackAuthError</code> /
+  <code>SlackRateLimitError</code> classes with bot-token substrings
+  redacted from messages.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to map an inbound Slack event's <code>user</code> ID to a display name for a notification, audit log, or downstream personalization.</li>
+  <li>You want to look up a user's email so a downstream node can match them against a CRM record or send them an email.</li>
+  <li>You want to filter out bot-authored messages by checking <code>isBot</code> — wire the output into <strong>If-Then-Split</strong> on <code>user.isBot === false</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to look up <em>channels</em> rather than users — use <strong>Slack List Channels</strong>.</li>
+  <li>You need to look up many users in one call — there is no batch lookup in v1; fan out with <strong>Loop</strong> over a user-id array.</li>
+  <li>You're matching a Slack user back to a CRM record by email — call Get User Info first to read the email, then pass it into the CRM lookup node.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Slack Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Slack connection to use for this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>User ID</td>
+      <td><code>user</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Slack user ID (e.g. <code>U01234567</code>). Typically wired from an upstream Slack Events payload's <code>user</code> field.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>user</code></td>
+      <td>data <code>{ id, realName, email?, isBot }</code></td>
+      <td>Normalized user profile. <code>email</code> is omitted when the bot lacks <code>users:read.email</code> scope or the user has no email on file. <code>isBot</code> distinguishes app/integration users from human members.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Slack Get User Info uses a <strong>Slack connection</strong> stored in
+  the credential vault — the component never takes a raw bot token
+  inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>botToken</code> — Slack bot user OAuth token (<code>xoxb-…</code>). Required scope for this node: <code>users:read</code>. Add <code>users:read.email</code> if you need email addresses in the output.</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open your Slack App at <a href="https://api.slack.com/apps" rel="noreferrer noopener">api.slack.com/apps</a>.</li>
+  <li>Under <em>OAuth &amp; Permissions → Scopes → Bot Token Scopes</em>, add <code>users:read</code> (and <code>users:read.email</code> if you need emails).</li>
+  <li>Click <em>Reinstall to Workspace</em> and copy the <em>Bot User OAuth Token</em>.</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the Slack Get User Info node (or re-use an existing Slack connection). Paste the <code>xoxb-</code> token and save.</li>
+</ol></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>user</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: user</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -5109,45 +5331,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Lookup user by ID (users.info)</td>
+        <td>✅ users.info via @slack/web-api</td>
+        <td>❌ No native LangChain Slack user-lookup tool</td>
+        <td>✅ User → info operation</td>
       </tr>
       
       <tr>
-        <td>Post Channel Message</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Normalized output (id / realName / email / isBot)</td>
+        <td>✅ {id,realName,email?,isBot} projection</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw Slack user object</td>
       </tr>
       
       <tr>
-        <td>Block Kit / Rich Formatting</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Email field surfaced (with scope)</td>
+        <td>✅ email projected (needs users:read.email)</td>
+        <td>❌ N/A</td>
+        <td>❌ In raw response; not explicitly surfaced</td>
       </tr>
       
       <tr>
-        <td>User / Channel Lookup</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>isBot flag for filter-out-bots</td>
+        <td>✅ isBot explicit on output</td>
+        <td>❌ N/A</td>
+        <td>❌ In raw response</td>
       </tr>
       
       <tr>
-        <td>File Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-retry on rate-limit (429)</td>
+        <td>✅ WebClient retryConfig: 3 retries</td>
+        <td>❌ N/A</td>
+        <td>✅ maxRetries=3</td>
       </tr>
       
       <tr>
-        <td>Slash Command / Event Trigger</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Token redaction in error messages</td>
+        <td>✅ xoxb-/xoxp-/xapp- stripped</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
       </tr>
       
     </tbody>
@@ -5170,52 +5392,126 @@ npm run dev
   <div class="component-description">
     <p>List channels in the workspace, optionally filtered by type.</p>
   </div>
+    <div class="component-prose"><p>
+  The Slack List Channels component reads the workspace channel directory via
+  <code>conversations.list</code> and emits a normalized
+  <code>channels</code> array — each entry projects the underlying Slack
+  channel down to <code>{ id, name, isPrivate, isMember }</code>. It supports
+  Slack's <strong>cursor-based pagination</strong>: the response
+  <code>response_metadata.next_cursor</code> is forwarded on the
+  <code>nextCursor</code> output handle when more pages are available, so a
+  downstream <strong>Loop</strong> can drive subsequent calls with that
+  cursor passed back into this node's <code>cursor</code> input.
+</p>
+<p>
+  Channel type is controlled by the <code>types</code> input, a
+  comma-separated list of Slack's conversation kinds:
+  <code>public_channel</code>, <code>private_channel</code>,
+  <code>mpim</code>, and <code>im</code>. The default
+  (<code>public_channel,private_channel</code>) lists only the workspace's
+  open and private channels — pass a wider list to include multi-party DMs
+  or direct messages. The page size defaults to <code>100</code> (Slack's
+  maximum is 1000); errors are mapped to typed
+  <code>SlackError</code> / <code>SlackRateLimitError</code> / <code>SlackAuthError</code>
+  with all <code>xoxb-…</code> token substrings redacted from messages.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to enumerate workspace channels to drive a downstream broadcast — pass the resulting <code>channels</code> array through <strong>Loop</strong> + <strong>Slack Post Message</strong>.</li>
+  <li>You want to resolve a channel <em>name</em> ("#sales") to a channel <em>ID</em> ("C01234567") before calling another node that requires the ID.</li>
+  <li>You need to filter channels by type — set <code>types</code> to <code>public_channel</code> only, or include <code>mpim</code> / <code>im</code> for DM-style conversations.</li>
+  <li>You expect more than 100 channels and need to paginate — wire <code>nextCursor</code> back into <code>cursor</code> in a Loop body that stops when the cursor is empty.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You already know the channel ID — there's nothing to look up; skip List Channels and pass the ID directly into <strong>Slack Post Message</strong>.</li>
+  <li>You want to find a user, not a channel — use <strong>Slack Get User Info</strong>; <code>conversations.list</code> does not include workspace members.</li>
+  <li>You need a real-time stream of channel-created events — use <strong>Slack Events</strong> with the <code>channel_created</code> event type; List Channels is a one-shot snapshot.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Slack Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Slack connection to use for this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum number of channels to return per page (1–1000). Defaults to 100.</td>
+    </tr>
+    <tr>
+      <td>Cursor</td>
+      <td><code>cursor</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Pagination cursor from a previous response's <code>nextCursor</code> output. Leave empty for the first page.</td>
+    </tr>
+    <tr>
+      <td>Channel Types</td>
+      <td><code>types</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Comma-separated channel types: <code>public_channel</code>, <code>private_channel</code>, <code>mpim</code>, <code>im</code>. Defaults to <code>public_channel,private_channel</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>channels</code></td>
+      <td>data (array of <code>{ id, name, isPrivate, isMember }</code>)</td>
+      <td>One entry per channel on the current page. <code>isMember</code> indicates whether the connected bot is in the channel — if <code>false</code>, posting via Slack Post Message will fail until the bot is invited.</td>
+    </tr>
+    <tr>
+      <td><code>nextCursor</code></td>
+      <td>string (optional)</td>
+      <td>Cursor for the next page. Omitted (or empty) when the current page is the last.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Slack List Channels uses a <strong>Slack connection</strong> stored in the
+  credential vault — the component never takes a raw bot token inline. Select
+  an existing connection in the <code>connectorInstanceId</code> field, or
+  create a new one from the <em>Connection Required</em> pill in the canvas
+  side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>botToken</code> — Slack bot user OAuth token (<code>xoxb-…</code>). Required scopes for this node: <code>channels:read</code> (public channels), <code>groups:read</code> (private channels), <code>mpim:read</code> (multi-party DMs), <code>im:read</code> (direct messages) — add only the scopes for the types you include in <code>types</code>.</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open your Slack App at <a href="https://api.slack.com/apps" rel="noreferrer noopener">api.slack.com/apps</a>.</li>
+  <li>Under <em>OAuth &amp; Permissions → Scopes → Bot Token Scopes</em>, add <code>channels:read</code> (and the others above if you need private / DM lookup).</li>
+  <li>Click <em>Reinstall to Workspace</em> to grant the new scopes; re-copy the <em>Bot User OAuth Token</em>.</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the Slack List Channels node (or re-use the same Slack connection as your other Slack nodes). Paste the <code>xoxb-</code> token and save.</li>
+</ol></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>limit</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: limit</td>
-        </tr>
-        
-        <tr>
-          <td><code>cursor</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: cursor</td>
-        </tr>
-        
-        <tr>
-          <td><code>types</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: types</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -5268,45 +5564,52 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>List workspace channels</td>
+        <td>✅ conversations.list via @slack/web-api</td>
+        <td>✅ SlackGetChannel LangChain tool</td>
+        <td>✅ channel.getAll operation</td>
       </tr>
       
       <tr>
-        <td>Post Channel Message</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Cursor-based pagination</td>
+        <td>✅ cursor input + nextCursor output</td>
+        <td>❌ SlackGetChannel returns all in one call</td>
+        <td>✅ Native via Slack response_metadata</td>
       </tr>
       
       <tr>
-        <td>Block Kit / Rich Formatting</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Channel-type filter (public/private/mpim/im)</td>
+        <td>✅ types input as comma-separated</td>
+        <td>❌ Not exposed</td>
+        <td>✅ multiOptions selector</td>
       </tr>
       
       <tr>
-        <td>User / Channel Lookup</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Normalized output shape (isMember projected)</td>
+        <td>✅ {id,name,isPrivate,isMember} per row</td>
+        <td>❌ Raw object</td>
+        <td>❌ Raw Slack channel object</td>
       </tr>
       
       <tr>
-        <td>File Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-retry on rate-limit (429)</td>
+        <td>✅ WebClient retryConfig: 3 retries</td>
+        <td>❌ No retry</td>
+        <td>✅ maxRetries=3 + Retry-After</td>
       </tr>
       
       <tr>
-        <td>Slash Command / Event Trigger</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed errors (auth / ratelimit / generic)</td>
+        <td>✅ SlackAuthError / SlackRateLimitError / SlackError</td>
+        <td>❌ Generic Python exception</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>Token redaction in error messages</td>
+        <td>✅ xoxb-/xoxp-/xapp- stripped</td>
+        <td>❌ No redaction</td>
+        <td>❌ No redaction</td>
       </tr>
       
     </tbody>
@@ -5329,59 +5632,141 @@ npm run dev
   <div class="component-description">
     <p>Send a message to a Slack channel or DM.</p>
   </div>
+    <div class="component-prose"><p>
+  The Slack Post Message component sends a message to a channel or DM using a
+  saved <strong>Slack connection</strong>. It posts via the Slack Web API
+  <code>chat.postMessage</code> endpoint and accepts either plain text (with
+  Slack <em>mrkdwn</em> formatting) or a <strong>Block Kit</strong> JSON array
+  for rich layouts. When <code>blocks</code> is set, it takes precedence over
+  <code>text</code>; the <code>text</code> field then becomes a fallback used
+  for notifications and screen readers.
+</p>
+<p>
+  The underlying <code>@slack/web-api</code> WebClient is configured with
+  <strong>3 automatic retries</strong> on rate-limit (HTTP 429 / Slack's
+  <code>ratelimited</code> error) and transient HTTP failures, with
+  exponential backoff. Errors are mapped to typed
+  <code>SlackError</code> / <code>SlackAuthError</code> /
+  <code>SlackRateLimitError</code> classes; any <code>xoxb-…</code> /
+  <code>xoxp-…</code> token substring that leaks into an error message is
+  <strong>redacted</strong> before the error propagates, so a failing run will
+  never echo the bot token into logs or the run inspector. Use the
+  <code>threadTs</code> input to post as a reply in an existing thread —
+  pass the parent message's <code>ts</code> handle from an upstream
+  <strong>Slack Events</strong> trigger or <strong>Slack Post Message</strong>
+  output.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to notify a channel or user when a flow reaches a decision point — e.g., a new lead arrives in the CRM and the sales channel should know.</li>
+  <li>You want a structured Block Kit layout (headers, sections, action buttons, dividers) instead of plain text — pass the Block Kit JSON via the <code>blocks</code> input.</li>
+  <li>You want to keep a conversation in a thread — wire an upstream <code>ts</code> handle into <code>threadTs</code> and the message posts as a threaded reply.</li>
+  <li>You want token-redacted, typed errors on failure so a misbehaving flow can be triaged without leaking the bot token into log aggregators.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need to send a file attachment — use <strong>Slack Upload File</strong>. <code>chat.postMessage</code> can reference a URL but cannot upload binary content.</li>
+  <li>You need to add an emoji response to an existing message — use <strong>Slack Add Reaction</strong>; <code>chat.postMessage</code> creates a new message, not a reaction.</li>
+  <li>You need to broadcast to many channels at once — fan out with <strong>Loop</strong> over a channel-id array; one Post Message invocation targets one channel.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Slack Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Slack connection to use for this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Channel</td>
+      <td><code>channel</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Channel ID or name (e.g. <code>#general</code> or <code>C01234567</code>). The bot must be a member of the target channel.</td>
+    </tr>
+    <tr>
+      <td>Message Text</td>
+      <td><code>text</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>The message text. Supports Slack mrkdwn formatting. When <code>blocks</code> is present, <code>text</code> is used as the notification fallback only.</td>
+    </tr>
+    <tr>
+      <td>Thread Timestamp</td>
+      <td><code>threadTs</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Post as a reply to the message with this timestamp. Typically wired from an upstream Slack node's <code>ts</code> output.</td>
+    </tr>
+    <tr>
+      <td>Blocks (JSON)</td>
+      <td><code>blocks</code></td>
+      <td>data (JSON array)</td>
+      <td>Yes</td>
+      <td>Block Kit JSON array for rich message layout. Overrides <code>text</code> as the visible content when present.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ts</code></td>
+      <td>string</td>
+      <td>The message timestamp returned by Slack. Use as <code>threadTs</code> on a follow-up Post Message to thread the reply, or as the <code>timestamp</code> input to <strong>Slack Add Reaction</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>channel</code></td>
+      <td>string</td>
+      <td>The resolved channel ID (e.g. <code>C01234567</code>) — useful when you posted by channel name and need the ID for downstream nodes.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Slack Post Message uses a <strong>Slack connection</strong> stored in the
+  credential vault — the component never takes a raw bot token inline. Select
+  an existing connection in the <code>connectorInstanceId</code> field, or
+  create a new one from the <em>Connection Required</em> pill in the canvas
+  side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>botToken</code> — Slack bot user OAuth token (<code>xoxb-…</code>). Required scopes for this node: <code>chat:write</code> (post to public channels the bot belongs to) and <code>chat:write.customize</code> (to override username / icon). Legacy <code>xoxa-</code> tokens are rejected at client-construction time with a clear message.</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Create or open a Slack App at <a href="https://api.slack.com/apps" rel="noreferrer noopener">api.slack.com/apps</a>.</li>
+  <li>Under <em>OAuth &amp; Permissions → Scopes → Bot Token Scopes</em>, add <code>chat:write</code> (and any others you need, e.g. <code>files:write</code> if this connection will also drive Upload File).</li>
+  <li>Click <em>Install to Workspace</em> and approve. Copy the <em>Bot User OAuth Token</em> (starts with <code>xoxb-</code>).</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the Slack Post Message node. Choose <em>Bot Token</em> as the auth mode, paste the <code>xoxb-</code> token, and save. The vault encrypts it at rest.</li>
+  <li>Invite the bot to each channel it should post in: in Slack, type <code>/invite @your-app-name</code> in the target channel.</li>
+</ol>
+<p>
+  Deployments with <code>SLACK_CLIENT_ID</code> configured can use the
+  <em>Connect with Slack</em> OAuth2 button in the connection wizard
+  instead of pasting a token; the OAuth flow installs the app and stores
+  the resulting bot token in the vault for you.
+</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>channel</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: channel</td>
-        </tr>
-        
-        <tr>
-          <td><code>text</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: text</td>
-        </tr>
-        
-        <tr>
-          <td><code>threadTs</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: threadTs</td>
-        </tr>
-        
-        <tr>
-          <td><code>blocks</code></td>
-          <td><code>object</code></td>
-          <td>No</td>
-          <td>Input parameter: blocks</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -5434,45 +5819,66 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Post plain text to channel</td>
+        <td>✅ chat.postMessage via @slack/web-api</td>
+        <td>✅ SlackSendMessage LangChain tool (no native LF component)</td>
+        <td>✅ MessageDescription.ts text + message operation</td>
       </tr>
       
       <tr>
-        <td>Post Channel Message</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Block Kit / rich blocks JSON</td>
+        <td>✅ blocks input passed straight to API</td>
+        <td>❌ SlackSendMessage tool is text-only</td>
+        <td>✅ blocksUi builder + raw JSON</td>
       </tr>
       
       <tr>
-        <td>Block Kit / Rich Formatting</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Threaded reply (thread_ts)</td>
+        <td>✅ threadTs input wires from upstream ts</td>
+        <td>❌ No threaded-reply path</td>
+        <td>✅ thread_ts + reply_broadcast fields</td>
       </tr>
       
       <tr>
-        <td>User / Channel Lookup</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Bot token (xoxb-) auth</td>
+        <td>✅ BOT_TOKEN connector instance via vault</td>
+        <td>✅ Via Composio or LangChain SLACK_USER_TOKEN env</td>
+        <td>✅ slackApi credential</td>
       </tr>
       
       <tr>
-        <td>File Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>OAuth2 connection setup</td>
+        <td>✅ OAUTH2 ships behind SLACK_CLIENT_ID env gate; falls back to BOT_TOKEN paste</td>
+        <td>✅ Composio handles OAuth</td>
+        <td>✅ slackOAuth2Api credential with full scope picker</td>
       </tr>
       
       <tr>
-        <td>Slash Command / Event Trigger</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-retry on rate-limit (429)</td>
+        <td>✅ WebClient retryConfig: 3 retries</td>
+        <td>❌ No retry path in LangChain tool</td>
+        <td>✅ maxRetries=3 + Retry-After header</td>
+      </tr>
+      
+      <tr>
+        <td>Token redaction in error messages</td>
+        <td>✅ xoxb-/xoxp-/xapp- stripped from all error text</td>
+        <td>❌ No redaction</td>
+        <td>❌ No redaction; raw error JSON</td>
+      </tr>
+      
+      <tr>
+        <td>Legacy xoxa- token rejected upfront</td>
+        <td>✅ Client constructor throws SlackAuthError</td>
+        <td>❌ No upfront validation</td>
+        <td>❌ Deferred to first API call</td>
+      </tr>
+      
+      <tr>
+        <td>Connection object scrubbed on JSON.stringify</td>
+        <td>✅ toJSON()={kind:SlackClient}; WebClient non-enumerable</td>
+        <td>❌ Not addressed</td>
+        <td>❌ Credentials managed separately, not client objects</td>
       </tr>
       
     </tbody>
@@ -5495,66 +5901,137 @@ npm run dev
   <div class="component-description">
     <p>Upload a file to one or more Slack channels.</p>
   </div>
+    <div class="component-prose"><p>
+  The Slack Upload File component uploads a file to one or more Slack channels
+  via Slack's modern <code>files.uploadV2</code> endpoint. It accepts file
+  bytes as a <strong>Node Buffer</strong>, a <strong>base64-encoded
+  string</strong>, or a <strong>file-handle object</strong>
+  (<code>{ bytes: Buffer | Uint8Array }</code>) — the component coerces all
+  three shapes into a Buffer before handing them to the Slack SDK.
+</p>
+<p>
+  Multi-channel sharing is supported by passing a comma-separated list in
+  <code>channels</code>; the component splits, trims, and forwards the IDs to
+  Slack. An optional <code>initialComment</code> posts a message alongside
+  the file, and <code>threadTs</code> targets the upload at a specific
+  thread. The output <code>fileId</code> + optional <code>permalink</code>
+  let downstream nodes reference or link to the uploaded asset. Errors are
+  typed (<code>SlackError</code>, <code>SlackAuthError</code>,
+  <code>SlackRateLimitError</code>) with bot-token substrings redacted from
+  any message that bubbles out.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to share a generated artifact (a CSV report, an image, a PDF invoice) into a Slack channel as a real file rather than a link.</li>
+  <li>You want a single file shared into multiple channels in one call — set <code>channels</code> to a comma-separated list of channel IDs.</li>
+  <li>You want a message and the file to appear together — set <code>initialComment</code> to the message body; Slack posts it as the file's caption.</li>
+  <li>You want the upload to land in an existing thread — pass the parent message's <code>ts</code> via <code>threadTs</code> (typically wired from an upstream Slack node).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only want to send text or rich blocks — use <strong>Slack Post Message</strong>; upload is more expensive and not needed for body content.</li>
+  <li>You want to link to an externally-hosted file — use <strong>Slack Post Message</strong> and put the URL in <code>text</code> (or as a Block Kit link); Slack unfurls it inline.</li>
+  <li>You need to upload to S3 / GCS / Azure Blob rather than Slack — use the corresponding storage connector; this node only targets Slack.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Slack Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Slack connection to use for this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Channels</td>
+      <td><code>channels</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Comma-separated channel IDs to share the file into (e.g. <code>C01234567,C09876543</code>). Optional — if omitted, the file is uploaded to the workspace but not shared.</td>
+    </tr>
+    <tr>
+      <td>File</td>
+      <td><code>file</code></td>
+      <td>data (Buffer / base64 / file handle)</td>
+      <td>Yes</td>
+      <td>File bytes. Accepts a Node <code>Buffer</code>, a base64-encoded string, or a file-handle object <code>{ bytes }</code>.</td>
+    </tr>
+    <tr>
+      <td>Filename</td>
+      <td><code>filename</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Name for the uploaded file, including extension (e.g. <code>report.csv</code>). Slack infers the MIME type from this name.</td>
+    </tr>
+    <tr>
+      <td>Initial Comment</td>
+      <td><code>initialComment</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional message to post alongside the file — appears as the file's caption in the destination channels.</td>
+    </tr>
+    <tr>
+      <td>Thread Timestamp</td>
+      <td><code>threadTs</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Post into the thread of the message with this timestamp.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>fileId</code></td>
+      <td>string</td>
+      <td>Slack-assigned file ID (e.g. <code>F012ABCD3</code>). Reference this in subsequent <code>files.*</code> API calls.</td>
+    </tr>
+    <tr>
+      <td><code>permalink</code></td>
+      <td>string (optional)</td>
+      <td>Public permalink URL to the uploaded file. Useful in downstream Block Kit messages or audit logs.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Slack Upload File uses a <strong>Slack connection</strong> stored in the
+  credential vault — the component never takes a raw bot token inline. Select
+  an existing connection in the <code>connectorInstanceId</code> field, or
+  create a new one from the <em>Connection Required</em> pill in the canvas
+  side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>botToken</code> — Slack bot user OAuth token (<code>xoxb-…</code>). Required scopes for this node: <code>files:write</code> (upload) and <code>chat:write</code> (post the initial comment / share into channels).</li>
+</ul>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open your Slack App at <a href="https://api.slack.com/apps" rel="noreferrer noopener">api.slack.com/apps</a>.</li>
+  <li>Under <em>OAuth &amp; Permissions → Scopes → Bot Token Scopes</em>, add <code>files:write</code> and <code>chat:write</code>.</li>
+  <li>Click <em>Reinstall to Workspace</em> and copy the <em>Bot User OAuth Token</em>.</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the Slack Upload File node (or re-use an existing Slack connection). Paste the <code>xoxb-</code> token and save.</li>
+  <li>Invite the bot to every channel listed in <code>channels</code>: <code>/invite @your-app-name</code> in each target channel.</li>
+</ol></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>channels</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: channels</td>
-        </tr>
-        
-        <tr>
-          <td><code>file</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: file</td>
-        </tr>
-        
-        <tr>
-          <td><code>filename</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: filename</td>
-        </tr>
-        
-        <tr>
-          <td><code>initialComment</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: initialComment</td>
-        </tr>
-        
-        <tr>
-          <td><code>threadTs</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: threadTs</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -5607,45 +6084,52 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>File upload to Slack</td>
+        <td>✅ files.uploadV2 via @slack/web-api</td>
+        <td>❌ No upload tool in LangChain Slack toolkit</td>
+        <td>✅ upload operation (files.upload variant)</td>
       </tr>
       
       <tr>
-        <td>Post Channel Message</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Flexible input shapes (Buffer / base64 / handle)</td>
+        <td>✅ Buffer / base64 string / {bytes} handle</td>
+        <td>❌ No upload path</td>
+        <td>❌ Binary property only (n8n-internal binary format)</td>
       </tr>
       
       <tr>
-        <td>Block Kit / Rich Formatting</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Multi-channel share in one call</td>
+        <td>✅ channels accepts comma-separated IDs</td>
+        <td>❌ Not available</td>
+        <td>✅ channelIds in V2.0-2.1 only</td>
       </tr>
       
       <tr>
-        <td>User / Channel Lookup</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Initial comment alongside file</td>
+        <td>✅ initialComment input</td>
+        <td>❌ Not available</td>
+        <td>✅ initialComment field</td>
       </tr>
       
       <tr>
-        <td>File Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Threaded upload (post into thread)</td>
+        <td>✅ threadTs input</td>
+        <td>❌ Not available</td>
+        <td>✅ threadTs field</td>
       </tr>
       
       <tr>
-        <td>Slash Command / Event Trigger</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Returns permalink alongside file ID</td>
+        <td>✅ fileId + permalink outputs</td>
+        <td>❌ N/A</td>
+        <td>❌ Returns full file object (permalink inside)</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-retry + token redaction</td>
+        <td>✅ 3 retries + xoxb- stripped</td>
+        <td>❌ N/A</td>
+        <td>✅ Retries via GenericFunctions, no redaction</td>
       </tr>
       
     </tbody>
