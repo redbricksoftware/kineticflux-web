@@ -1643,66 +1643,158 @@ npm run dev
   <div class="component-description">
     <p>An LLM agent that uses tools to accomplish tasks through a multi-step reasoning loop.</p>
   </div>
+    <div class="component-prose"><p>
+  The Agent component runs a multi-step tool-using reasoning loop driven
+  by an upstream <strong>Language Model</strong> node. It accepts a
+  natural-language <em>input</em> string, an optional pipeline of
+  <strong>Tool</strong> handles from upstream tool-emitting components,
+  and a configurable system prompt. On each turn it asks the model for
+  the next action; if the model emits one or more <code>tool_use</code>
+  calls, the component dispatches them in parallel, returns the results
+  as tool messages, and loops. The loop terminates the first time the
+  model returns <code>end_turn</code>, <code>stop</code>, or
+  <code>max_tokens</code> — at which point the final assistant text is
+  emitted on the single <code>response</code> handle.
+</p>
+<p>
+  Three reliability rails are built in. <strong>Schema-guarded tool
+  args</strong>: every tool's Zod schema parses the model's arguments
+  before <code>invoke()</code> is called — a bad-argument failure is
+  returned to the model as an <code>isError</code> tool message so the
+  next turn can correct itself rather than crashing the run.
+  <strong>Per-tool error containment</strong>: thrown errors inside a
+  tool become <code>isError</code> messages too, with one exception —
+  <code>AbortError</code> propagates so flow-level cancellation still
+  works. <strong>Hard iteration cap</strong>: when the loop hits
+  <code>maxIterations</code> (default 15) without a terminal stop
+  reason, the component throws <code>AgentMaxIterationsError</code>
+  rather than running forever. The optional built-in
+  <code>current_date</code> tool (on by default) gives the model a
+  reliable answer to "what is today's date?" without a tool wiring; it
+  can be disabled when the flow is feeding the model a different clock
+  source.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want the model to choose <em>which</em> tools to call and <em>in what order</em>, based on the input — instead of pre-wiring a fixed sequence of HTTP requests or DB queries on the canvas.</li>
+  <li>You want the model to call several tools in parallel each turn (e.g., "look up the customer in CRM and the order in the warehouse system simultaneously") rather than waiting for one before deciding the next — the executor dispatches the whole turn's tool calls via <code>Promise.all</code>.</li>
+  <li>You want a single agent node that works against Anthropic, OpenAI, or a local Ollama install — swap the upstream <strong>Language Model</strong> node and the same agent runs without changes.</li>
+  <li>You want bad tool arguments (the model hallucinates a wrong field name or type) to <em>self-correct</em> via a retry rather than fail the run — the Zod parse error is fed back as a tool message and the next turn fixes it.</li>
+  <li>You want a deterministic ceiling on agent cost — <code>maxIterations</code> caps the number of LLM round-trips per invocation, so a misbehaving agent can't burn the budget unbounded.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need a typed structured extraction from unstructured input and the answer is a single LLM call — use <strong>LLM Extract</strong>. The Agent's reasoning loop is overkill (and more expensive) when no tool calls are needed.</li>
+  <li>You want free-form text generation with no tool use — use the <strong>LLM</strong> component directly. Agent always offers tools to the model, which biases responses and adds latency.</li>
+  <li>You need persistent chat memory across separate runs (a multi-turn conversation that survives flow invocations) — Agent is <em>stateless per run</em>; each invocation starts fresh with <code>[system, user]</code> only. Wait for the planned Chat Memory component, or persist the transcript yourself via an upstream lookup.</li>
+  <li>You need a streaming text output the canvas renders token-by-token — Agent returns one final string. Streaming output is a planned enhancement, not v1 behavior.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Language Model</td>
+      <td><code>llm</code></td>
+      <td>handle (LlmClient)</td>
+      <td>Yes</td>
+      <td>Wired from an upstream <strong>Language Model</strong> node. Determines the provider (Anthropic / OpenAI / Ollama) and model. The same Agent component works across providers without code changes.</td>
+    </tr>
+    <tr>
+      <td>Input</td>
+      <td><code>input</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>The user task or prompt the agent should work on. Required, non-empty. Typically wired from upstream so each run's input drives a fresh reasoning loop.</td>
+    </tr>
+    <tr>
+      <td>Agent Instructions</td>
+      <td><code>systemPrompt</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>System-level instructions for how the agent should behave. Defaults to a generic "helpful assistant with tools" prompt. Override to scope the agent's role, list available tools, or constrain output format.</td>
+    </tr>
+    <tr>
+      <td>Tools</td>
+      <td><code>tools</code></td>
+      <td>handle (Tool[])</td>
+      <td>Yes</td>
+      <td>Wired from one or more upstream tool-emitting components. Multiple incoming edges are flattened — if three tool sources are connected, all their tools are presented to the model on every turn.</td>
+    </tr>
+    <tr>
+      <td>Max Iterations</td>
+      <td><code>maxIterations</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum number of LLM turns before the agent throws <code>AgentMaxIterationsError</code>. Default 15. Range 1–100. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Add Current Date Tool</td>
+      <td><code>addCurrentDateTool</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>When on, the executor auto-injects a <code>current_date</code> tool that returns the current UTC time in ISO 8601 format. Default <code>true</code>. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>response</code></td>
+      <td>string</td>
+      <td>The final assistant text from the turn that emitted a terminal <code>stopReason</code> (<code>end_turn</code>, <code>stop</code>, or <code>max_tokens</code>). Empty string if the model produced no text on the terminating turn.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  The Agent component takes <strong>no credentials of its own</strong>.
+  Provider auth lives on the upstream <strong>Language Model</strong>
+  node that feeds the <code>llm</code> handle: that node owns the
+  provider (Anthropic / OpenAI / Ollama), the model name, the
+  <code>apiKey</code>, and any <code>baseUrl</code> override. Each tool
+  wired into the <code>tools</code> handle owns its own auth too — a
+  Slack tool resolves a Slack connector instance, an HTTP tool resolves
+  its target's credentials, and so on. The agent itself only orchestrates;
+  it never sees a raw API key.
+</p>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>On the canvas, drag a <strong>Language Model</strong> node onto the flow. In its side panel pick a <code>provider</code>, a <code>model</code>, and paste the provider API key.</li>
+  <li>Drag the tool-emitting components the agent should be able to call (e.g., HTTP Request, Slack, a database query). Each one configures its own auth in its side panel.</li>
+  <li>Drag an <strong>Agent</strong> node onto the flow.</li>
+  <li>Connect the Language Model node's <code>llm</code> output to the Agent's <code>llm</code> input.</li>
+  <li>Connect each tool component's tool-output handle to the Agent's <code>tools</code> input. Multiple edges into <code>tools</code> are flattened — every connected tool is presented to the model each turn.</li>
+  <li>Fill in <code>input</code> (typically wired from upstream) and optionally tighten <code>systemPrompt</code> for the agent's role. Save the flow.</li>
+</ol>
+<div class="callout">
+  <strong>Per-org budgeting:</strong> the Agent declares a
+  <code>costContract</code> on its manifest (used by token-svc for
+  pre-flight cost estimates), but the runner does <em>not</em> currently
+  emit per-run token usage from the executor — there is no
+  <code>usage</code> output handle on this component in v1. A
+  per-org spend cap therefore has to be enforced at the upstream
+  Language Model node's level (or via a hard
+  <code>maxIterations</code> ceiling, which bounds turn count rather
+  than tokens). Auto-pushing usage to token-svc is on the roadmap.
+</div></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>llm</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: llm</td>
-        </tr>
-        
-        <tr>
-          <td><code>input</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: input</td>
-        </tr>
-        
-        <tr>
-          <td><code>systemPrompt</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: systemPrompt</td>
-        </tr>
-        
-        <tr>
-          <td><code>tools</code></td>
-          <td><code>array</code></td>
-          <td>No</td>
-          <td>Input parameter: tools</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxIterations</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxIterations</td>
-        </tr>
-        
-        <tr>
-          <td><code>addCurrentDateTool</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: addCurrentDateTool</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -1749,45 +1841,87 @@ npm run dev
       
       
       <tr>
-        <td>Tool Use Loop</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Multi-step tool-call reasoning loop</td>
+        <td>✅ AgentExecutor loops on stopReason==tool_use</td>
+        <td>✅ LangChain AgentExecutor</td>
+        <td>✅ ToolsAgent V3 iterative executor</td>
       </tr>
       
       <tr>
-        <td>Max Iterations Cap</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Provider-agnostic LLM handle</td>
+        <td>✅ Single llm handle from upstream LM node</td>
+        <td>✅ ModelInput + unified_models resolver</td>
+        <td>✅ ai_languageModel input — any LangChain chat model</td>
       </tr>
       
       <tr>
-        <td>System Prompt</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Upstream tool wiring (Tool handle)</td>
+        <td>✅ tools handle accepts Tool[] or Tool[][], flattened</td>
+        <td>✅ HandleInput(is_list=True) over Tool inputs</td>
+        <td>✅ ai_tool sub-nodes wired to dedicated slot</td>
       </tr>
       
       <tr>
-        <td>Streaming Output</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Built-in current-date tool</td>
+        <td>✅ addCurrentDateTool default true</td>
+        <td>✅ add_current_date_tool default true</td>
+        <td>❌ Not present in v3 ToolsAgent</td>
       </tr>
       
       <tr>
-        <td>Token / Cost Tracking</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Parallel tool-call dispatch per turn</td>
+        <td>✅ Promise.all over turn toolCalls</td>
+        <td>❌ LangChain AgentExecutor awaits each tool serially</td>
+        <td>✅ executeBatch Promise.allSettled</td>
       </tr>
       
       <tr>
-        <td>Memory / Conversation History</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Configurable max-iterations cap</td>
+        <td>✅ maxIterations default 15, throws on exceed</td>
+        <td>✅ max_iterations default 15</td>
+        <td>✅ Max Iterations default 10</td>
+      </tr>
+      
+      <tr>
+        <td>Schema-validated tool args with retry-on-error</td>
+        <td>✅ Zod parse; bad args return isError to LLM</td>
+        <td>✅ StructuredTool args_schema via LangChain</td>
+        <td>✅ LangChain Zod schemas on DynamicStructuredTool</td>
+      </tr>
+      
+      <tr>
+        <td>Persistent chat memory across runs</td>
+        <td>❌ Stateless per run; no memory input</td>
+        <td>✅ External MemoryComponent (Langflow DB / Mem0)</td>
+        <td>✅ ai_memory input — Buffer/Postgres/Redis/Zep</td>
+      </tr>
+      
+      <tr>
+        <td>Streaming text output</td>
+        <td>❌ Single response string after final turn</td>
+        <td>❌ Single Message; no astream output</td>
+        <td>✅ streamEvents in v2.1+ (default on)</td>
+      </tr>
+      
+      <tr>
+        <td>Human approval gate between tool calls</td>
+        <td>❌ No HITL hook in executor</td>
+        <td>❌ No human-in-the-loop primitive</td>
+        <td>✅ HITL-gated tool subnodes pause runs</td>
+      </tr>
+      
+      <tr>
+        <td>Per-org token usage pushed to budgeting service</td>
+        <td>❌ costContract on manifest; no usage handle in v1</td>
+        <td>❌ TokenUsageCallback local; no auto-push</td>
+        <td>❌ Tracing metadata only; no cost service</td>
+      </tr>
+      
+      <tr>
+        <td>Cooperative cancellation (AbortSignal propagates)</td>
+        <td>✅ AbortError rethrown; signal threaded to tools</td>
+        <td>✅ asyncio cancellation through AgentExecutor</td>
+        <td>✅ Cancellation via execution context</td>
       </tr>
       
     </tbody>
