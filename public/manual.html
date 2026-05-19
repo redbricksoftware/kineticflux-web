@@ -16068,38 +16068,87 @@ npm run dev
       
       
       <tr>
-        <td>Field-by-Field Mapping</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Visual Field-by-Field Mapping</td>
+        <td>✅ Side-by-side panes in modal — source-JSONPath → target-JSONPath per line</td>
+        <td>❌ Per-action input lists, no mapping surface</td>
+        <td>✅ Manual mode in Edit Fields — one row per field</td>
       </tr>
       
       <tr>
-        <td>Expression / Formula per Field</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-Seed Source Schema from Upstream Run Output</td>
+        <td>✅ Modal pulls latest SUCCEEDED upstream output; refreshes on open + new run</td>
+        <td>❌ No equivalent — components see prior Data at runtime only</td>
+        <td>❌ Pinned items in expression editor — not a persisted source schema</td>
       </tr>
       
       <tr>
-        <td>Type Coercion</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>OpenAPI / Swagger Schema Import</td>
+        <td>✅ Paste OpenAPI doc, pick path + method + status</td>
+        <td>❌ Not in DataOperations</td>
+        <td>❌ Not in Set/Edit Fields</td>
       </tr>
       
       <tr>
-        <td>Drop / Rename Fields</td>
-        <td>✅</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Paste-Sample Schema Inference</td>
+        <td>✅ Paste a JSON sample; KF infers SchemaTreeDTO</td>
+        <td>❌ No paste-sample schema inference</td>
+        <td>❌ No persisted sample-as-schema artifact</td>
       </tr>
       
       <tr>
-        <td>Array-of-Object Mapping</td>
-        <td>✅</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Per-Field Transform Pipeline (Built-in Ops)</td>
+        <td>✅ Chain TRIM/LOWER/IF_BLANK/PARSE_DATE/REGEX_REPLACE per line</td>
+        <td>❌ One op per component, not chained per field</td>
+        <td>❌ Single expression per field; no chained pipeline pills</td>
+      </tr>
+      
+      <tr>
+        <td>Sandboxed JS Transform per Field</td>
+        <td>✅ Per-line js transform in fresh isolated-vm (100ms / 8MB)</td>
+        <td>❌ Per-field JS not exposed; Python Code Tool is a separate component</td>
+        <td>✅ Expression engine evaluates {{...}}; Code node is the heavier escape hatch</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit Type Coercion (string ↔ number ↔ bool ↔ date)</td>
+        <td>✅ PARSE_NUMBER + PARSE_DATE + FORMAT_DATE; bool/object via JS</td>
+        <td>❌ No first-class type coercion in DataOperations</td>
+        <td>✅ Per-row Type dropdown built into Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable Per-Mapping Error Mode + Fallback Payload</td>
+        <td>✅ errorMode = fail | emitEmpty | fallback (with payload)</td>
+        <td>❌ No structured error-mode contract</td>
+        <td>❌ Workflow-level continue-on-fail; no per-node payload</td>
+      </tr>
+      
+      <tr>
+        <td>Output Schema Validation</td>
+        <td>✅ Output walked against target SchemaTreeDTO; errors route through errorMode</td>
+        <td>❌ No per-component output schema validation</td>
+        <td>❌ No built-in output validation in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Array-of-Object Item-Wise Mapping</td>
+        <td>✅ Input array triggers per-record loop; outputMode controls shape</td>
+        <td>✅ Accepts Data | list[Data] and applies op to each</td>
+        <td>✅ Per-item by default (execution model)</td>
+      </tr>
+      
+      <tr>
+        <td>Content-Addressable Output Cache</td>
+        <td>❌ cacheMode DTO field defined; runtime cache not yet implemented</td>
+        <td>❌ No per-component content-hash cache</td>
+        <td>❌ No per-node content-hash cache</td>
+      </tr>
+      
+      <tr>
+        <td>JQ / Query-Language Selection</td>
+        <td>❌ Minimal JSONPath subset only (dotted keys + indices)</td>
+        <td>✅ JQ Expression action backed by jq library</td>
+        <td>❌ No JQ; own expression dialect</td>
       </tr>
       
     </tbody>
