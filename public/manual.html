@@ -354,6 +354,13 @@
     <a href="#connector-credentials" class="nav-link">Overview</a>
     <a href="#credentials-s3" class="nav-link nav-sub">AWS S3</a>
     <a href="#credentials-stripe" class="nav-link nav-sub">Stripe</a>
+    <a href="#credentials-anthropic" class="nav-link nav-sub">Anthropic</a>
+    <a href="#credentials-azure-blob" class="nav-link nav-sub">Azure Blob</a>
+    <a href="#credentials-calendly" class="nav-link nav-sub">Calendly</a>
+    <a href="#credentials-hubspot" class="nav-link nav-sub">HubSpot</a>
+    <a href="#credentials-pipedrive" class="nav-link nav-sub">Pipedrive</a>
+    <a href="#credentials-salesforce" class="nav-link nav-sub">Salesforce</a>
+    <a href="#credentials-generic-http" class="nav-link nav-sub">HTTP (generic)</a>
   </div>
 
   <div class="nav-section">
@@ -1444,6 +1451,390 @@ npm run dev
         Connectors</em>, paste the new key, click <em>Test connection</em>, then <em>Save</em>.
         Stripe lets you keep the previous key live during an overlap window — handy if you typo
         the rotation and need to fall back.
+      </div>
+    </section>
+
+    <section id="credentials-anthropic">
+      <h3>Anthropic</h3>
+      <p>
+        KineticFlux uses Anthropic credentials to call the Messages API on behalf of LLM and
+        (future) Agent components. The bundled <strong>Anthropic LLM</strong> component sends
+        prompts and reads back completions; future Agent nodes will reuse the same key for tool
+        loops. The key is your account's <em>only</em> auth surface for the Messages API today —
+        there are no granular scopes per resource, so any active key can call any model.
+      </p>
+
+      <h4>1. Create the API key</h4>
+      <p>
+        Sign in at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>,
+        then go to <strong>Settings → API Keys → Create Key</strong>. Name the key something
+        like <code>kineticflux-runner</code> so you can revoke it independently of other
+        integrations. Keys mint immediately and are usable across all Messages API models your
+        account has access to.
+      </p>
+
+      <h4>2. Copy the key</h4>
+      <p>
+        The console shows the key <em>once</em>, in the format <code>sk-ant-…</code>. Copy the
+        entire value. If you lose it before pasting into KineticFlux, you'll need to delete the
+        key and create a new one — there's no "show again" option.
+      </p>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        In the credential modal, fill in:
+      </p>
+      <ul>
+        <li><strong>API Key</strong> — the <code>sk-ant-…</code> value from step 2.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux fires a 1-token <code>POST /v1/messages</code>
+        with the key. A successful test costs a fraction of a cent. If the test fails, the most
+        common cause is a key that's been revoked in the console or a typo at copy-paste; the
+        Anthropic-side error code surfaces in the failure chip.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: in the console, open <em>API Keys</em>, click <em>Roll</em> on the
+        existing key, copy the new <code>sk-ant-…</code>, open the connection in <em>Settings →
+        Connectors</em>, paste the new value, click <em>Test connection</em>, then <em>Save</em>.
+        The old key is invalidated the moment you roll, so update the connection promptly to
+        avoid in-flight flow failures.
+      </div>
+    </section>
+
+    <section id="credentials-azure-blob">
+      <h3>Azure Blob Storage</h3>
+      <p>
+        KineticFlux uses Azure Blob credentials to read, write, list, and delete objects in a
+        storage account, and to mint signed URLs. The bundled components are <strong>Upload
+        Blob</strong>, <strong>Download Blob</strong>, <strong>Delete Blob</strong>, <strong>List
+        Blobs</strong>, and <strong>Signed URL</strong>. KineticFlux authenticates with a
+        <em>Shared Key</em> (account name + account key), which authorizes against the entire
+        storage account.
+      </p>
+
+      <h4>1. Find the access key</h4>
+      <p>
+        In the <strong>Azure Portal</strong>, open your <strong>Storage Account</strong>, then
+        in the left nav go to <strong>Security + networking → Access keys</strong>. Click
+        <em>Show keys</em>. Azure exposes two keys (<code>key1</code> and <code>key2</code>) for
+        zero-downtime rotation — either works.
+      </p>
+
+      <h4>2. Copy account name and key</h4>
+      <p>
+        Two values go into KineticFlux:
+      </p>
+      <ul>
+        <li><strong>Account name</strong> — the storage account's name (the <em>Storage account name</em> column in the portal's Storage accounts list). Lowercase, 3-24 chars.</li>
+        <li><strong>Account key</strong> — the base64 string under <code>key1</code> or <code>key2</code>. Copy the entire value including any trailing <code>==</code>.</li>
+      </ul>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        In the credential modal, fill in:
+      </p>
+      <ul>
+        <li><strong>Account Name</strong> — from step 2.</li>
+        <li><strong>Account Key</strong> — from step 2.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux issues a <em>List Containers</em>
+        call with <code>maxPageSize: 1</code> to confirm the credentials authenticate. The most
+        common failure is a key copied from the wrong account, or an account key that has
+        already been rotated (Azure invalidates the old value instantly when you re-generate).
+      </p>
+
+      <div class="callout">
+        Rotating credentials: in the Azure Portal, click <em>Rotate key</em> on
+        <code>key1</code> (or <code>key2</code>) — Azure issues a new value immediately. Because
+        Azure keeps both keys live independently, the canonical rotation is to swap to the
+        <em>other</em> key in KineticFlux first, then rotate the now-unused one. <strong>Security
+        note:</strong> Shared Key auth grants account-wide access. For tightly-scoped
+        per-container access, SAS tokens are the right primitive — that's tracked as future work.
+      </div>
+    </section>
+
+    <section id="credentials-calendly">
+      <h3>Calendly</h3>
+      <p>
+        KineticFlux uses Calendly credentials to read event types, list scheduled events, cancel
+        events, and mint single-use scheduling links on behalf of the authenticated user. The
+        bundled components are <strong>List Event Types</strong>, <strong>List Scheduled
+        Events</strong>, <strong>Cancel Event</strong>, and <strong>Create Single-Use Link</strong>.
+        Calendly uses a Personal Access Token — JWT-shaped — that inherits the user's account
+        scope.
+      </p>
+
+      <h4>1. Mint a personal access token</h4>
+      <p>
+        Sign in to <a href="https://calendly.com" target="_blank" rel="noopener">calendly.com</a>,
+        click your avatar, and open <strong>Integrations &amp; apps → API &amp; webhooks → Personal
+        Access Tokens</strong>. Click <strong>Get a new token</strong>, give it a recognizable
+        name (e.g. <code>kineticflux-runner</code>), and confirm. The token mints immediately.
+      </p>
+
+      <h4>2. Copy the token</h4>
+      <p>
+        The token is a JWT — a long string starting with <code>eyJ</code>. Calendly shows it
+        once; copy the whole value. If you close the dialog before copying, revoke the token and
+        mint a new one in the same screen.
+      </p>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        In the credential modal, fill in:
+      </p>
+      <ul>
+        <li><strong>API Key</strong> — the JWT (<code>eyJ…</code>) from step 2.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux calls <code>GET /users/me</code>
+        with the token. A successful test confirms both the token and the account it's bound to.
+        The most common failure is a token revoked or expired in Calendly — re-mint and re-paste.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: in <em>Integrations &amp; apps → API &amp; webhooks → Personal
+        Access Tokens</em>, revoke the existing token and mint a new one. Calendly does not
+        support overlapping rotation — the old token dies immediately on revoke — so schedule the
+        swap when no flows are mid-run.
+      </div>
+    </section>
+
+    <section id="credentials-hubspot">
+      <h3>HubSpot</h3>
+      <p>
+        KineticFlux uses HubSpot credentials to read and mutate CRM objects on your portal. The
+        bundled components are <strong>Create Contact</strong>, <strong>Update Contact</strong>,
+        <strong>Search Contacts</strong>, <strong>Create Deal</strong>, <strong>List
+        Companies</strong>, and <strong>Add Note</strong>. KineticFlux authenticates with a
+        <em>Private App</em> token — HubSpot's modern replacement for the deprecated API keys —
+        which carries an explicit scope list you opt into at creation time.
+      </p>
+
+      <h4>1. Create a private app</h4>
+      <p>
+        In your HubSpot account, open <strong>Settings (gear icon) → Integrations → Private
+        Apps</strong>, then click <strong>Create a private app</strong>. Name it
+        <code>kineticflux-runner</code>, then switch to the <strong>Scopes</strong> tab and
+        check exactly these boxes:
+      </p>
+      <ul>
+        <li><code>crm.objects.contacts.read</code></li>
+        <li><code>crm.objects.contacts.write</code></li>
+        <li><code>crm.objects.companies.read</code></li>
+        <li><code>crm.objects.deals.read</code></li>
+        <li><code>crm.objects.deals.write</code></li>
+        <li><code>crm.objects.owners.read</code> — required for the test endpoint</li>
+        <li><code>crm.objects.notes.write</code></li>
+      </ul>
+      <p>
+        Click <strong>Create app</strong>; HubSpot confirms and reveals the token.
+      </p>
+
+      <h4>2. Copy the token</h4>
+      <p>
+        The token prefix depends on your data center:
+      </p>
+      <ul>
+        <li><code>pat-na1-…</code> — North America</li>
+        <li><code>pat-eu1-…</code> — Europe</li>
+        <li><code>pat-au1-…</code> — Australia</li>
+      </ul>
+      <p>
+        HubSpot shows the token in a "Show token" reveal; copy the whole string. You can revisit
+        the Private App later to view it again.
+      </p>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        In the credential modal, fill in:
+      </p>
+      <ul>
+        <li><strong>API Key</strong> — the <code>pat-…</code> token from step 2.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux calls <code>GET /crm/v3/owners?limit=1</code>
+        with the token. The most common failure is a missing scope — if the failure chip
+        mentions <em>owners.read</em>, go back to the Private App's Scopes tab and add it.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: open the Private App in <em>Settings → Integrations → Private
+        Apps</em>, click <strong>Rotate</strong> on the access token, copy the new value, then
+        update the connection in <em>Settings → Connectors</em>. HubSpot lets you keep the
+        previous token live for a short overlap window — useful for catching in-flight flow
+        runs.
+      </div>
+    </section>
+
+    <section id="credentials-pipedrive">
+      <h3>Pipedrive</h3>
+      <p>
+        KineticFlux uses Pipedrive credentials to create and update people, deals, and
+        activities, and to read pipelines and search records. The bundled components are
+        <strong>Create Person</strong>, <strong>Create Deal</strong>, <strong>Update Deal</strong>,
+        <strong>Search Persons</strong>, <strong>Add Activity</strong>, and <strong>List
+        Pipelines</strong>. Pipedrive uses a personal API token scoped to the issuing user's
+        permissions.
+      </p>
+
+      <h4>1. Find the API token</h4>
+      <p>
+        Sign in to the Pipedrive web app, click your avatar in the bottom-left, then
+        <strong>Personal preferences → API</strong>. Pipedrive exposes a single value: <strong>Your
+        personal API token</strong> — a 40-character hex string.
+      </p>
+
+      <h4>2. Copy the token</h4>
+      <p>
+        Copy the 40-char value. Unlike most providers, Pipedrive keeps the same token visible
+        every time you visit the screen — there's no one-shot reveal. The trade-off is that the
+        token doesn't auto-rotate; you have to regenerate manually (see callout).
+      </p>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        In the credential modal, fill in:
+      </p>
+      <ul>
+        <li><strong>API Key</strong> — the 40-char hex value from step 2.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux calls <code>GET /v1/users/me</code>
+        with <code>Authorization: Bearer &lt;apiKey&gt;</code>. The most common failure is a
+        token from a different Pipedrive workspace than the one you intended — Pipedrive's UI
+        doesn't surface which company a token is bound to, so verify <em>Your personal API
+        token</em> while logged in to the right workspace.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: in <em>Personal preferences → API</em>, click <strong>Regenerate
+        token</strong>. The old value is invalidated immediately. <strong>Tip:</strong> the form's
+        optional company subdomain field is currently ignored by the runner, which always calls
+        <code>api.pipedrive.com</code>. Leave it blank unless future versions of the connector
+        ask for it.
+      </div>
+    </section>
+
+    <section id="credentials-salesforce">
+      <h3>Salesforce</h3>
+      <p>
+        KineticFlux uses Salesforce credentials to query and mutate SObjects via the REST and
+        SOAP APIs. The bundled components are <strong>Query</strong>, <strong>Create
+        Record</strong>, <strong>Update Record</strong>, <strong>Upsert Record</strong>, and
+        <strong>Delete Record</strong>. Today KineticFlux authenticates with the legacy
+        username + password + security token flow (SOAP login → REST session); OAuth2 is tracked
+        as future work.
+      </p>
+
+      <h4>1. Identify your login URL and user</h4>
+      <p>
+        Choose the <strong>loginUrl</strong> for your Salesforce environment:
+      </p>
+      <ul>
+        <li><code>https://login.salesforce.com</code> — production</li>
+        <li><code>https://test.salesforce.com</code> — sandbox</li>
+        <li><code>https://&lt;myDomain&gt;.my.salesforce.com</code> — My Domain orgs</li>
+      </ul>
+      <p>
+        Your <strong>username</strong> is typically your Salesforce account email. Your
+        <strong>password</strong> is your Salesforce login password.
+      </p>
+
+      <h4>2. Mint a security token</h4>
+      <p>
+        In Salesforce, click your avatar and open <strong>Settings → My Personal Information →
+        Reset My Security Token</strong>. Click <strong>Reset Security Token</strong>. Salesforce
+        emails the token to the address on your user record — copy the entire value from the
+        email. Each reset invalidates the previous token immediately.
+      </p>
+
+      <h4>3. Paste into KineticFlux</h4>
+      <p>
+        In the credential modal, fill in:
+      </p>
+      <ul>
+        <li><strong>Login URL</strong> — from step 1.</li>
+        <li><strong>Username</strong> — from step 1.</li>
+        <li><strong>Password</strong> — from step 1.</li>
+        <li><strong>Security Token</strong> — from step 2.</li>
+      </ul>
+      <p>
+        Click <strong>Test connection</strong>. KineticFlux performs a SOAP login then calls
+        <code>GET /services/data/v60.0/sobjects</code> (describe-global) to confirm. The most
+        common failures: a stale security token (reset invalidates the prior value), or a login
+        from an IP Salesforce blocks — add the runner's outbound IP to <em>Setup → Security →
+        Network Access → Trusted IP Ranges</em> to skip the security token requirement entirely.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: reset the security token in <em>Settings → My Personal Information
+        → Reset My Security Token</em>, copy the new value from the email, and update the
+        connection in <em>Settings → Connectors</em>. <strong>Security note:</strong> password +
+        security token is Salesforce's legacy SOAP auth. OAuth2 migration is future work — when
+        it lands, this section will document the connected-app flow instead.
+      </div>
+    </section>
+
+    <section id="credentials-generic-http">
+      <h3>HTTP (generic)</h3>
+      <p>
+        KineticFlux's <strong>HTTP Request</strong> component (in-flow) and <strong>HTTP Request
+        Tool</strong> (agent-driven) call arbitrary HTTP endpoints. To avoid pasting secrets into
+        flow inputs, both components accept a <em>Connection</em> that bundles an auth mode and
+        its credential material. The generic HTTP connection supports five auth modes, plus a
+        no-auth mode for public endpoints.
+      </p>
+
+      <p>
+        <strong>Important:</strong> The generic HTTP connection is created from <em>Settings →
+        Connectors</em>, <strong>not</strong> from the in-canvas "Create new connection" modal —
+        the five-mode auth shape is too dense for the canvas form. The canvas dropdown lists
+        existing HTTP connections but the Create button is suppressed for this vendor.
+      </p>
+
+      <h4>1. Choose an auth mode</h4>
+      <p>
+        Pick one of:
+      </p>
+      <ul>
+        <li><strong>NONE</strong> — no auth headers, for public endpoints.</li>
+        <li><strong>BEARER</strong> — sends <code>Authorization: Bearer &lt;token&gt;</code>. One field: the bearer token.</li>
+        <li><strong>BASIC</strong> — HTTP Basic auth. Two fields: username + password (base64-encoded by the runner).</li>
+        <li><strong>API_KEY</strong> — sends a configurable header. Two fields: header name (e.g. <code>X-API-Key</code>) and the value.</li>
+        <li><strong>OAUTH2_CLIENT_CREDENTIALS</strong> — client-credentials grant. Three fields: client ID, client secret, token URL. The runner caches the resulting access token until it expires.</li>
+      </ul>
+
+      <h4>2. Gather the secret material</h4>
+      <p>
+        How you obtain the secret depends on the target API — consult the API vendor's docs to
+        mint the right token or credentials. For OAuth2 client-credentials, the token URL is
+        usually documented as the OAuth <em>token endpoint</em> (often <code>/oauth/token</code>
+        or <code>/oauth2/token</code>). For API_KEY mode, the header name comes from the
+        vendor's docs (e.g. AWS uses <code>X-Amz-Security-Token</code>, custom APIs frequently use
+        <code>X-API-Key</code> or <code>Authorization</code>).
+      </p>
+
+      <h4>3. Create the connection in Settings</h4>
+      <p>
+        Open <em>Settings → Connectors → HTTP (generic) → New connection</em>. Pick the auth
+        mode and fill in the matching fields. <strong>There is no Test connection button</strong>
+        — multi-mode auth can't be validated without a target URL, so the first real flow run
+        is also the first auth check. Inspect the run's HTTP node output to confirm the auth
+        header was applied as expected.
+      </p>
+
+      <div class="callout">
+        Rotating credentials: edit the connection in <em>Settings → Connectors</em>, swap in the
+        new secret, and save. There is no overlap window because there's no Test step — schedule
+        the swap when no flows are mid-run, or temporarily disable the flows that use the
+        connection. <strong>Note:</strong> the connection's optional <code>scopes</code> list is
+        not exposed as an in-form field today; set scope strings via the connection's metadata
+        through the API if your OAuth2 token endpoint requires them (future work to surface it
+        in the form).
       </div>
     </section>
   </section>
