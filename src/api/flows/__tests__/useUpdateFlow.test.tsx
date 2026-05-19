@@ -21,7 +21,7 @@ describe('useUpdateFlow', () => {
 
   it('writes signing triggerSecret into the cache on success', async () => {
     (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { flowId: 'f1', triggerSecrets: [{ vertexId: 'wh1', signingSecret: 'sig-1' }] },
+      data: { flowId: 'f1', triggerSecrets: { wh1: { signingSecret: 'sig-1' } } },
     });
     const { result } = renderHook(() => {
       const mut = useUpdateFlow('org1', 'f1');
@@ -34,7 +34,7 @@ describe('useUpdateFlow', () => {
 
   it('writes both signing and polling triggerSecrets into the cache on success', async () => {
     (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: { flowId: 'f1', triggerSecrets: [{ vertexId: 'wh1', signingSecret: 'sig-1', pollingSecret: 'poll-1' }] },
+      data: { flowId: 'f1', triggerSecrets: { wh1: { signingSecret: 'sig-1', pollingSecret: 'poll-1' } } },
     });
     const { result } = renderHook(() => {
       const mut = useUpdateFlow('org1', 'f1');

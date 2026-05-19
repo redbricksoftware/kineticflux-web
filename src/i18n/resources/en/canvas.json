@@ -494,5 +494,16 @@
   "llmExtract.schema.fieldDescription": "description (LLM guidance)",
   "llmExtract.schema.required": "required",
   "llmExtract.schema.addField": "+ Add field",
-  "llmExtract.schema.removeField": "Remove"
+  "llmExtract.schema.removeField": "Remove",
+
+  "auth.title": "Authentication",
+  "auth.subtitle": "Manage authentication profiles and which nodes use each.",
+  "auth.split": "Split",
+  "auth.profileAriaLabel": "Authentication profile {{name}}",
+  "auth.nodeCount_one": "{{count}} node",
+  "auth.nodeCount_other": "{{count}} nodes",
+  "auth.removeProfile": "Remove {{name}}",
+  "auth.removeSplitTooltip": "Remove this split profile",
+  "auth.addProfile": "+ Add profile",
+  "auth.nodeAssignment": "Node assignment"
 }

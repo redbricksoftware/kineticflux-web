@@ -494,5 +494,16 @@
   "llmExtract.schema.fieldDescription": "description (guidage pour le LLM)",
   "llmExtract.schema.required": "obligatoire",
   "llmExtract.schema.addField": "+ Ajouter un champ",
-  "llmExtract.schema.removeField": "Supprimer"
+  "llmExtract.schema.removeField": "Supprimer",
+
+  "auth.title": "Authentification",
+  "auth.subtitle": "Gérez les profils d'authentification et leurs nœuds.",
+  "auth.split": "Scinder",
+  "auth.profileAriaLabel": "Profil d'authentification {{name}}",
+  "auth.nodeCount_one": "{{count}} nœud",
+  "auth.nodeCount_other": "{{count}} nœuds",
+  "auth.removeProfile": "Supprimer {{name}}",
+  "auth.removeSplitTooltip": "Supprimer ce profil scindé",
+  "auth.addProfile": "+ Ajouter un profil",
+  "auth.nodeAssignment": "Affectation des nœuds"
 }
