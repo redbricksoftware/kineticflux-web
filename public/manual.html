@@ -3278,52 +3278,112 @@ npm run dev
   <div class="component-description">
     <p>Add (and optionally remove) labels on a Gmail message using users.messages.modify.</p>
   </div>
+    <div class="component-prose"><p>
+  The Gmail Add Label component calls
+  <code>users.messages.modify</code> to add (and optionally remove)
+  labels on a single Gmail message. Both <code>addLabelIds</code> and
+  <code>removeLabelIds</code> are <strong>comma-separated strings</strong>
+  in the UI — the component splits, trims, and filters out empty
+  entries before sending. You can do both operations in a single call:
+  add <code>Processed</code> while removing <code>UNREAD</code> as
+  part of the same modify, atomic from Gmail's POV.
+</p>
+<p>
+  Labels are referenced by <strong>ID</strong>, not display name. Gmail
+  has well-known system label IDs (<code>INBOX</code>, <code>UNREAD</code>,
+  <code>STARRED</code>, <code>IMPORTANT</code>, <code>SPAM</code>,
+  <code>TRASH</code>, <code>SENT</code>, <code>DRAFT</code>,
+  <code>CATEGORY_PERSONAL</code>, etc.) and custom labels get opaque
+  IDs like <code>Label_4234123</code>. v1 does <strong>not</strong>
+  auto-create labels — if you pass a label ID that doesn't exist, Gmail
+  returns 400. n8n similarly requires existing labels; neither
+  platform's add-label operation creates them. To create a label
+  programmatically, drop to <strong>HTTP Request</strong> against
+  <code>users.labels.create</code>. Output is the message's
+  <strong>final</strong> label set after the modify — useful for
+  asserting the operation worked.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're tagging an inbound message as <code>Processed</code> after running it through a flow — wire <strong>Get Message</strong> → <strong>Add Label</strong> with the custom label ID.</li>
+  <li>You want to mark a message read after triage — set <code>removeLabelIds: "UNREAD"</code>.</li>
+  <li>You're starring high-priority mail — <code>addLabelIds: "STARRED"</code>.</li>
+  <li>You're moving a message out of <code>INBOX</code> into a custom folder — set <code>addLabelIds: "Label_X"</code> and <code>removeLabelIds: "INBOX"</code> in one call.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need to create the label first — not exposed in v1; use <strong>HTTP Request</strong> against <code>POST /gmail/v1/users/me/labels</code>, then pass the returned ID here.</li>
+  <li>You want to label <em>every</em> message in a thread — use <strong>HTTP Request</strong> against <code>users.threads.modify</code>; this component is message-level only.</li>
+  <li>You're deleting a label entirely — not exposed in v1; use <strong>HTTP Request</strong> against <code>DELETE /gmail/v1/users/me/labels/:id</code>.</li>
+  <li>You need to bulk-label a list of messages — call this component inside a <strong>Loop</strong>, or use Gmail's <code>batchModify</code> via <strong>HTTP Request</strong> for efficiency.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Message ID</td>
+      <td><code>messageId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The Gmail message ID to modify.</td>
+    </tr>
+    <tr>
+      <td>Add Label IDs</td>
+      <td><code>addLabelIds</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Comma-separated list of label IDs to add. Example: <code>STARRED,Label_123</code>. Labels must already exist.</td>
+    </tr>
+    <tr>
+      <td>Remove Label IDs</td>
+      <td><code>removeLabelIds</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Comma-separated list of label IDs to remove. Example: <code>UNREAD</code>. Add + remove are atomic.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>labelIds</code></td>
+      <td>array of strings</td>
+      <td>The message's final label set <em>after</em> the modify. Includes the labels just added, minus any just removed.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Gmail Add Label uses a <strong>Google connection</strong> stored in
+  the credential vault.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/gmail.modify</code> — required because label changes mutate the mailbox. <code>gmail.readonly</code> is insufficient.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>messageId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: messageId</td>
-        </tr>
-        
-        <tr>
-          <td><code>addLabelIds</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: addLabelIds</td>
-        </tr>
-        
-        <tr>
-          <td><code>removeLabelIds</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: removeLabelIds</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -3370,38 +3430,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Add labels to message</td>
+        <td>✅ users.messages.modify</td>
+        <td>❌ No native label modify</td>
+        <td>✅ message:addLabels</td>
       </tr>
       
       <tr>
-        <td>Send Message</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Remove labels in same call</td>
+        <td>✅ Atomic add+remove</td>
+        <td>❌ N/A</td>
+        <td>✅ Separate removeLabels op</td>
       </tr>
       
       <tr>
-        <td>List / Search Threads</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Multiple labels per call (CSV)</td>
+        <td>✅ Comma-separated</td>
+        <td>❌ N/A</td>
+        <td>✅ Multi-select picker</td>
       </tr>
       
       <tr>
-        <td>Label Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Auto-create missing labels</td>
+        <td>❌ Must use HTTP Request to labels.create</td>
+        <td>❌ N/A</td>
+        <td>❌ Picker requires existing label</td>
       </tr>
       
       <tr>
-        <td>Attachment Handling</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Returns final label set</td>
+        <td>✅ labelIds after modify</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw API response only</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ Auth / RateLimit / base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -3424,38 +3491,106 @@ npm run dev
   <div class="component-description">
     <p>Fetch a Gmail message by ID with full parsing: headers (from/to/subject), decoded body, and attachment metadata.</p>
   </div>
+    <div class="component-prose"><p>
+  The Gmail Get Message component fetches one Gmail message by ID and
+  returns a <strong>fully parsed</strong> object — the wire-level
+  Gmail API response is denormalised RFC 822 with base64url-encoded
+  bodies and headers as an array of <code>{name, value}</code> pairs,
+  which is awkward downstream. This component does that parsing for
+  you: it lifts <code>from</code> / <code>to</code> / <code>subject</code>
+  out of the header array, decodes the body (preferring
+  <code>text/plain</code>, falling back to <code>text/html</code>,
+  walking multipart parts recursively), and gathers attachment metadata
+  into a flat array.
+</p>
+<p>
+  Attachment bytes are <strong>not</strong> downloaded by default —
+  the output's <code>attachments</code> field contains
+  <code>{filename, attachmentId, size, mimeType}</code> stubs only.
+  Use <strong>HTTP Request</strong> against
+  <code>users.messages.attachments.get</code> with the
+  <code>attachmentId</code> to fetch the actual bytes when you need
+  them. n8n similarly defers attachment download (it's gated behind a
+  separate flag); we made the same trade-off — parsing every message's
+  attachments would be expensive in bulk-list scenarios. The component
+  always requests <code>format: 'full'</code> from Gmail; if you only
+  need metadata (e.g. just <code>labelIds</code>), drop to HTTP Request
+  with <code>format: 'minimal'</code> for ~10× less payload.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have a message ID (from a webhook, from <strong>List Messages</strong> / <strong>Search Messages</strong>) and need the parsed body + headers.</li>
+  <li>You're routing inbound mail by sender or subject — feed <code>from</code> / <code>subject</code> into a <strong>Filter</strong> or <strong>If-Then-Split</strong>.</li>
+  <li>You want to feed an email body to an LLM (summarize, classify, extract) — pass <code>body</code> into <strong>LLM Extract</strong>.</li>
+  <li>You need to discover what attachments a message has before deciding to fetch them — read <code>attachments[]</code> for filenames + sizes.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only need attachment bytes — read this component's <code>attachments[].attachmentId</code>, then use <strong>HTTP Request</strong> against <code>users.messages.attachments.get</code>.</li>
+  <li>You want raw RFC 822 bytes (for forensic or .eml export) — use <strong>HTTP Request</strong> with <code>format: 'raw'</code>; this component returns parsed fields only.</li>
+  <li>You need the full headers list (DKIM, Authentication-Results, custom X-headers) — only <code>from</code>/<code>to</code>/<code>subject</code> are surfaced; use <strong>HTTP Request</strong> for everything else.</li>
+  <li>You only need a list of messages, not full content — use <strong>List Messages</strong> / <strong>Search Messages</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Message ID</td>
+      <td><code>messageId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The Gmail message ID to fetch — usually from a previous <strong>List Messages</strong> or <strong>Search Messages</strong> output.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>message</code></td>
+      <td>object</td>
+      <td>Parsed message:<br>
+        • <code>id</code>, <code>threadId</code>, <code>snippet</code><br>
+        • <code>from</code>, <code>to</code>, <code>subject</code> (lifted from headers)<br>
+        • <code>body</code> (decoded plain text, falling back to HTML)<br>
+        • <code>labelIds</code> — array of Gmail label IDs<br>
+        • <code>internalDate</code> — Gmail's received-time epoch ms (string)<br>
+        • <code>attachments</code> — array of <code>{filename, attachmentId, size, mimeType}</code> stubs (bytes <em>not</em> included)
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Gmail Get Message uses a <strong>Google connection</strong> stored
+  in the credential vault.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object). Same credential shape as Google Drive.</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/gmail.readonly</code> — read-only access to the inbox.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>messageId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: messageId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -3502,38 +3637,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Fetch single message by ID</td>
+        <td>✅ users.messages.get full</td>
+        <td>✅ GmailLoader (legacy)</td>
+        <td>✅ message:get with format opts</td>
       </tr>
       
       <tr>
-        <td>Send Message</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Parsed headers (from/to/subject)</td>
+        <td>✅ Lifted from header array</td>
+        <td>❌ Document metadata</td>
+        <td>✅ Simplified output mode</td>
       </tr>
       
       <tr>
-        <td>List / Search Threads</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Decoded body with multipart walk</td>
+        <td>✅ Plain → HTML fallback, recursive</td>
+        <td>❌ N/A</td>
+        <td>✅ parseRawEmail in raw mode</td>
       </tr>
       
       <tr>
-        <td>Label Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Attachment metadata (no auto-fetch bytes)</td>
+        <td>✅ attachments[] stubs by default</td>
+        <td>❌ N/A</td>
+        <td>✅ Behind downloadAttachments flag</td>
       </tr>
       
       <tr>
-        <td>Attachment Handling</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Format choice (metadata / full / raw)</td>
+        <td>❌ Always format=full</td>
+        <td>❌ N/A</td>
+        <td>✅ Simplified / raw toggle</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ GmailAuthError / RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -3556,59 +3698,122 @@ npm run dev
   <div class="component-description">
     <p>List Gmail messages, optionally filtered by a Gmail query string and/or label IDs.</p>
   </div>
+    <div class="component-prose"><p>
+  The Gmail List Messages component returns one page of message
+  references (<code>id</code> + <code>threadId</code> pairs) filtered by
+  an optional <strong>Gmail search query</strong> and/or a
+  comma-separated <strong>label-ID filter</strong>. The two filter
+  axes combine: e.g. <code>labelIds: "INBOX"</code> +
+  <code>q: "from:alice@example.com"</code> returns inbox mail from
+  Alice only. Pagination uses Gmail's <code>nextPageToken</code> cursor
+  model. Default <code>maxResults</code> is 20; ceiling is 500 per page.
+</p>
+<p>
+  The output is <strong>just the references, not the full messages</strong> —
+  Gmail's <code>users.messages.list</code> endpoint returns this thin
+  shape so you don't pay the cost of decoding every match. Wire to
+  <strong>Loop</strong> + <strong>Gmail Get Message</strong> to fetch
+  bodies/headers when you actually need them, or to <strong>Loop</strong> +
+  <strong>Gmail Add Label</strong> to bulk-modify by label. The
+  <code>q</code> param is the same syntax you type in Gmail's search
+  box: <code>from:</code>, <code>to:</code>, <code>subject:</code>,
+  <code>has:attachment</code>, <code>before:2026/05/01</code>,
+  <code>is:unread</code>, <code>label:Starred</code>, etc. — see the
+  <a href="https://support.google.com/mail/answer/7190" rel="noreferrer noopener">Gmail search reference</a>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're polling for new inbox mail since a known timestamp — set <code>labelIds: "INBOX,UNREAD"</code> and <code>q: "after:2026/05/19"</code>.</li>
+  <li>You're enumerating all messages with a given label — set <code>labelIds</code> alone, page until <code>nextPageToken</code> is empty.</li>
+  <li>You're building a per-sender dashboard — filter by <code>q: "from:user@x.com"</code>, fan out to <strong>Get Message</strong>.</li>
+  <li>You want to find messages that need a follow-up label — combine a query (<code>"subject:invoice"</code>) with a label exclusion (<code>"-label:Processed"</code>).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only have a search-style intent and no label needs — use <strong>Gmail Search Messages</strong> (simpler input surface, q-required).</li>
+  <li>You already have one specific message ID — use <strong>Gmail Get Message</strong>.</li>
+  <li>You want the full parsed body in one round-trip — list is references-only; fan out to <strong>Get Message</strong> after.</li>
+  <li>You want a real-time push instead of polling — use Gmail Push Notifications via Pub/Sub (not exposed in v1; would need <strong>HTTP Request</strong>).</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Query</td>
+      <td><code>q</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Gmail search query (same syntax as the Gmail search box). Example: <code>from:alice@example.com is:unread</code>.</td>
+    </tr>
+    <tr>
+      <td>Max Results</td>
+      <td><code>maxResults</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum messages to return per page. Default <code>20</code>; Gmail's hard ceiling is <code>500</code>.</td>
+    </tr>
+    <tr>
+      <td>Page Token</td>
+      <td><code>pageToken</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Pagination cursor from a previous <code>nextPageToken</code> output. Leave blank for the first page.</td>
+    </tr>
+    <tr>
+      <td>Label IDs</td>
+      <td><code>labelIds</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Comma-separated list of label IDs to filter by. Example: <code>INBOX,UNREAD</code>. Combines with <code>q</code> if both supplied.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>messages</code></td>
+      <td>array of <code>{id, threadId}</code></td>
+      <td>Thin message references — IDs only, no body or headers. Fan out to <strong>Gmail Get Message</strong> when you need content.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string</td>
+      <td>Cursor for the next page. <code>undefined</code> when no more pages exist.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Gmail List Messages uses a <strong>Google connection</strong> stored
+  in the credential vault.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/gmail.readonly</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>q</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: q</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxResults</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxResults</td>
-        </tr>
-        
-        <tr>
-          <td><code>pageToken</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: pageToken</td>
-        </tr>
-        
-        <tr>
-          <td><code>labelIds</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: labelIds</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -3661,38 +3866,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>List messages with filter</td>
+        <td>✅ users.messages.list</td>
+        <td>✅ GmailLoader (label IDs)</td>
+        <td>✅ message:getAll</td>
       </tr>
       
       <tr>
-        <td>Send Message</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Gmail search syntax (q param)</td>
+        <td>✅ Native Gmail q</td>
+        <td>❌ N/A</td>
+        <td>✅ q + convenience filters</td>
       </tr>
       
       <tr>
-        <td>List / Search Threads</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Label-ID filter</td>
+        <td>✅ Comma-separated CSV</td>
+        <td>✅ Comma-separated</td>
+        <td>✅ Multi-select labelIds</td>
       </tr>
       
       <tr>
-        <td>Label Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Cursor pagination (pageToken)</td>
+        <td>✅ nextPageToken in/out</td>
+        <td>❌ maxResults only</td>
+        <td>✅ Auto-paginate option</td>
       </tr>
       
       <tr>
-        <td>Attachment Handling</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Convenience filters (sender / read / date)</td>
+        <td>❌ Raw q only</td>
+        <td>❌ N/A</td>
+        <td>✅ Built-in convenience filters</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ Auth / RateLimit / base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -3715,45 +3927,106 @@ npm run dev
   <div class="component-description">
     <p>Search Gmail messages using Gmail search syntax (e.g. </p>
   </div>
+    <div class="component-prose"><p>
+  The Gmail Search Messages component is the search-first variant of
+  <strong>Gmail List Messages</strong>: <code>q</code> is required, and
+  the only other parameter is <code>maxResults</code>. Returns thin
+  <code>{id, threadId}</code> references, same shape as List Messages.
+  Use this when your intent is "find me messages matching this query"
+  and you don't need the more general filter surface (label IDs, page
+  token) that List Messages exposes.
+</p>
+<p>
+  Under the hood this calls the same
+  <code>users.messages.list</code> endpoint — n8n collapses both into a
+  single <code>message:getAll</code> operation, but we split them in
+  the palette so the search use case has a smaller, clearer input
+  surface. Query syntax is the standard Gmail search grammar (the same
+  as List Messages' <code>q</code> field): <code>from:</code>,
+  <code>to:</code>, <code>subject:</code>, <code>has:attachment</code>,
+  <code>before:</code> / <code>after:</code>,
+  <code>label:</code> / <code>-label:</code>, <code>is:unread</code>,
+  <code>is:starred</code>, etc. The query throws if blank.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're hunting for a specific message by sender + subject — set <code>q: "from:boss@company.com subject:report"</code>.</li>
+  <li>You want recent attachments — <code>q: "has:attachment newer_than:7d"</code>.</li>
+  <li>You're filtering by date range for a periodic digest — <code>q: "after:2026/05/01 before:2026/05/15"</code>.</li>
+  <li>You want a fast user-facing search bar in a flow — wire the user's query string straight into <code>q</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need label-based filtering or pagination — use <strong>Gmail List Messages</strong> (exposes <code>labelIds</code> + <code>pageToken</code>).</li>
+  <li>You already have a message ID — use <strong>Gmail Get Message</strong> (one round-trip vs. search).</li>
+  <li>You need full message body in one shot — search returns IDs only; fan out to <strong>Get Message</strong> after.</li>
+  <li>You want to receive every new inbox message — poll <strong>List Messages</strong> with <code>labelIds: "INBOX"</code> or build a Pub/Sub-based push trigger.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Search Query</td>
+      <td><code>q</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Gmail search query using standard Gmail syntax. Example: <code>from:boss@company.com subject:report</code>.</td>
+    </tr>
+    <tr>
+      <td>Max Results</td>
+      <td><code>maxResults</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum messages to return per page. Default <code>20</code>; Gmail's hard ceiling is <code>500</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>messages</code></td>
+      <td>array of <code>{id, threadId}</code></td>
+      <td>Thin message references matching the search query. Fan out to <strong>Gmail Get Message</strong> for full bodies.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string</td>
+      <td>Cursor for the next page (if more results exist). The component does not currently expose a <code>pageToken</code> input — use <strong>List Messages</strong> if you need to page beyond <code>maxResults</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Gmail Search Messages uses a <strong>Google connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/gmail.readonly</code>.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>q</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: q</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxResults</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxResults</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -3806,38 +4079,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Search messages (q required)</td>
+        <td>✅ Search-first variant of list</td>
+        <td>❌ No native search</td>
+        <td>✅ message:getAll with filters.q</td>
       </tr>
       
       <tr>
-        <td>Send Message</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Gmail search syntax</td>
+        <td>✅ Native Gmail q</td>
+        <td>❌ N/A</td>
+        <td>✅ q + convenience filters</td>
       </tr>
       
       <tr>
-        <td>List / Search Threads</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>maxResults (1–500)</td>
+        <td>✅ Default 20</td>
+        <td>❌ N/A</td>
+        <td>✅ Same Gmail ceiling</td>
       </tr>
       
       <tr>
-        <td>Label Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Pagination (use list for cursor)</td>
+        <td>❌ Not exposed on search variant</td>
+        <td>❌ N/A</td>
+        <td>✅ pageToken support</td>
       </tr>
       
       <tr>
-        <td>Attachment Handling</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>q-required (minimum surface)</td>
+        <td>✅ Split from list for clearer intent</td>
+        <td>❌ N/A</td>
+        <td>❌ Merged into getAll</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ Auth / RateLimit / base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -3860,80 +4140,146 @@ npm run dev
   <div class="component-description">
     <p>Compose and send an email via Gmail. Supports plain text and HTML, with optional attachments (max 5, combined 25 MB).</p>
   </div>
+    <div class="component-prose"><p>
+  The Gmail Send Email component composes and sends an email from the
+  authenticated Gmail account using the
+  <code>users.messages.send</code> endpoint. It supports plain-text or
+  HTML bodies (toggle via <code>isHtml</code>), <code>cc</code> /
+  <code>bcc</code> (comma-separated lists), and up to 5 attachments
+  combined ≤ 25 MB. The component builds an RFC 822 message internally,
+  base64url-encodes it, and sends as <code>raw</code> — you don't write
+  MIME headers manually.
+</p>
+<p>
+  Two security-engineering details that aren't obvious from the input
+  list. First, every header value (<code>to</code>, <code>cc</code>,
+  <code>bcc</code>, <code>subject</code>) is scanned for CR/LF before
+  send and rejected with a <code>GmailError</code> if either is present
+  — this prevents <strong>header injection</strong> (an attacker who
+  controls a downstream field can't inject a
+  <code>\r\nBcc: evil@x.com</code> line to silently exfiltrate the
+  message). Second, attachment size is capped at <strong>25 MB
+  combined</strong>; oversize uploads throw before hitting Gmail's
+  servers. <code>isHtml: true</code> ships the body as-is — the caller
+  is responsible for escaping any untrusted input that ends up in the
+  HTML body. <strong>n8n has no header-injection guard</strong> on its
+  Gmail node; that's a connector-quality differentiator we built in.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're sending a transactional notification from your shared Gmail (welcome email, password reset, weekly digest) — set <code>to</code> + <code>subject</code> + <code>body</code> + <code>isHtml: true</code> for templated HTML.</li>
+  <li>You're delivering a generated report — feed a PDF buffer into <code>attachments</code> as <code>[{filename: 'report.pdf', data: pdfBuffer, mimeType: 'application/pdf'}]</code>.</li>
+  <li>You need a cc'd team email for audit logs — set <code>cc</code> with the team alias.</li>
+  <li>You want to alert someone privately on a public email thread — set <code>bcc</code>; recipients in <code>to</code> won't see them.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're sending high-volume transactional or marketing email — use a dedicated provider (SendGrid, Postmark, SES) via <strong>HTTP Request</strong>; Gmail's send quotas (500/day for free, 2000/day for Workspace) are too low.</li>
+  <li>You want to reply within an existing Gmail thread (keep the conversation threaded) — not exposed in v1 (n8n has a separate <code>reply</code> operation); use <strong>HTTP Request</strong> against <code>users.messages.send</code> with a manually-set <code>References</code> header and a <code>threadId</code> field on the request body.</li>
+  <li>You want to save a draft instead of sending — not exposed in v1; use <strong>HTTP Request</strong> against <code>users.drafts.create</code>.</li>
+  <li>You need delivery receipts / open tracking — Gmail doesn't natively support these; use a provider that does (SendGrid, Mailgun).</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>To</td>
+      <td><code>to</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Recipient email address (or comma-separated list). CR/LF rejected as header injection.</td>
+    </tr>
+    <tr>
+      <td>Subject</td>
+      <td><code>subject</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Email subject line. CR/LF rejected as header injection.</td>
+    </tr>
+    <tr>
+      <td>Body</td>
+      <td><code>body</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Required. Email body. Set <code>isHtml: true</code> to send as <code>text/html</code>; otherwise <code>text/plain</code>.</td>
+    </tr>
+    <tr>
+      <td>Cc</td>
+      <td><code>cc</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Carbon-copy recipients (comma-separated). CR/LF rejected.</td>
+    </tr>
+    <tr>
+      <td>Bcc</td>
+      <td><code>bcc</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Blind carbon-copy recipients (comma-separated). CR/LF rejected.</td>
+    </tr>
+    <tr>
+      <td>HTML Body</td>
+      <td><code>isHtml</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>Default <code>false</code>. When true, body is sent as <code>text/html</code> — caller must escape untrusted content.</td>
+    </tr>
+    <tr>
+      <td>Attachments</td>
+      <td><code>attachments</code></td>
+      <td>array of objects</td>
+      <td>Yes</td>
+      <td>Optional. Array of <code>{filename, data, mimeType}</code> where <code>data</code> is Buffer / base64 / file handle. Max 5 attachments, combined ≤ 25 MB.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>messageId</code></td>
+      <td>string</td>
+      <td>The Gmail message ID of the sent message. Pass to <strong>Gmail Add Label</strong> or <strong>Gmail Get Message</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>threadId</code></td>
+      <td>string</td>
+      <td>The Gmail thread ID. New sends always create a new thread in v1 (no inReplyTo / References support yet).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Gmail Send Email uses a <strong>Google connection</strong> stored
+  in the credential vault — the component never takes a raw refresh
+  token inline.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object). Same credential shape as Google Drive connections — a single Google connection can be reused across both vendors.</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/gmail.send</code> — the send-only scope. Doesn't grant read access to the inbox; pair with a separate <code>gmail.readonly</code>-scoped connection for read operations if you want least-privilege.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>to</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: to</td>
-        </tr>
-        
-        <tr>
-          <td><code>subject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: subject</td>
-        </tr>
-        
-        <tr>
-          <td><code>body</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: body</td>
-        </tr>
-        
-        <tr>
-          <td><code>cc</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: cc</td>
-        </tr>
-        
-        <tr>
-          <td><code>bcc</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: bcc</td>
-        </tr>
-        
-        <tr>
-          <td><code>isHtml</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: isHtml</td>
-        </tr>
-        
-        <tr>
-          <td><code>attachments</code></td>
-          <td><code>object</code></td>
-          <td>No</td>
-          <td>Input parameter: attachments</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -3986,45 +4332,52 @@ npm run dev
       
       
       <tr>
-        <td>SMTP Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Send email (text + HTML)</td>
+        <td>✅ isHtml toggle, RFC 822 build</td>
+        <td>❌ Read-only loader; Composio has send</td>
+        <td>✅ message:send with HTML/text</td>
       </tr>
       
       <tr>
-        <td>HTML / Plain-Text Body</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Header-injection guard (CR/LF reject)</td>
+        <td>✅ Throws on CR/LF in headers</td>
+        <td>❌ N/A</td>
+        <td>❌ No guard</td>
       </tr>
       
       <tr>
-        <td>Attachments</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Attachment size cap (combined ≤ 25 MB)</td>
+        <td>✅ Pre-flight 25 MB cap</td>
+        <td>❌ N/A</td>
+        <td>❌ Server enforces only</td>
       </tr>
       
       <tr>
-        <td>CC / BCC Recipients</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Multiple attachments (multipart)</td>
+        <td>✅ Up to 5 attachments, multipart/mixed</td>
+        <td>❌ N/A</td>
+        <td>✅ Binary fields</td>
       </tr>
       
       <tr>
-        <td>Template / Variable Interpolation</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Cc / Bcc support</td>
+        <td>✅ Comma-separated</td>
+        <td>❌ N/A</td>
+        <td>✅ Comma-separated</td>
       </tr>
       
       <tr>
-        <td>Multi-Provider (SMTP / SendGrid / SES)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Reply-in-thread (threadId / References)</td>
+        <td>❌ New thread only in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ message:reply operation</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ GmailAuthError / RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -4047,45 +4400,104 @@ npm run dev
   <div class="component-description">
     <p>Create a new folder in Google Drive. Outputs the new folder ID.</p>
   </div>
+    <div class="component-prose"><p>
+  The Google Drive Create Folder component creates a new folder in
+  Drive and returns its <code>folderId</code>. Pass an optional
+  <code>parentFolderId</code> to nest it inside an existing folder;
+  omit to create at My Drive root. The folder is created by setting
+  <code>mimeType</code> to <code>application/vnd.google-apps.folder</code>
+  on a regular <code>files.create</code> call, so it behaves like any
+  other Drive object for sharing, listing, and permissions.
+</p>
+<p>
+  Auth runs through the kineticflux <strong>Google connection</strong>
+  in the credential vault — the component never sees a raw refresh
+  token inline. Required scope is
+  <code>https://www.googleapis.com/auth/drive.file</code>, the
+  per-file scope that only grants access to objects the app itself
+  creates (folders created here are visible to this app forever, but
+  the app can't see folders it didn't create). Errors surface as typed
+  <code>GoogleDriveError</code> / <code>GoogleDriveAuthError</code> /
+  <code>GoogleDriveRateLimitError</code> with credential-redacted
+  messages — no refresh_token / access_token / client_secret can leak
+  via <code>JSON.stringify(err)</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You need a per-customer folder before uploading their files — wire <strong>Google Drive Create Folder</strong> → <strong>Google Drive Upload File</strong> with the new <code>folderId</code> as <code>parentFolderId</code>.</li>
+  <li>You're building a date-stamped archive ("2026-05/", "2026-06/") at the start of each run — create the folder, then loop over files.</li>
+  <li>You want a fresh sub-folder under a shared team folder — pass the team folder's ID as <code>parentFolderId</code>.</li>
+  <li>You need the <code>folderId</code> downstream to set permissions — wire to <strong>Google Drive Share File</strong>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to find or list folders that already exist — use <strong>Google Drive List Files</strong> with <code>q: "mimeType='application/vnd.google-apps.folder'"</code>.</li>
+  <li>You need to rename, move, or trash an existing folder — not exposed in v1; use <strong>HTTP Request</strong> against <code>PATCH /drive/v3/files/:id</code>.</li>
+  <li>You want to set a folder color or starred flag — not exposed in v1; use <strong>HTTP Request</strong> with <code>folderColorRgb</code> in the request body.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Folder Name</td>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Name for the new folder.</td>
+    </tr>
+    <tr>
+      <td>Parent Folder ID</td>
+      <td><code>parentFolderId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Google Drive folder ID to create the folder inside. Defaults to My Drive root.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>folderId</code></td>
+      <td>string</td>
+      <td>The newly created folder's Drive file ID. Pass this to <strong>Google Drive Upload File</strong> as <code>parentFolderId</code> or to <strong>Google Drive Share File</strong> as <code>fileId</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Google Drive Create Folder uses a <strong>Google connection</strong>
+  stored in the credential vault — the component never takes a raw
+  refresh token inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, and <code>refresh_token</code> (JSON object). Generate the refresh token via the standard Google OAuth 2.0 installed-app flow with at minimum the <code>drive.file</code> scope.</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/drive.file</code> — the per-file scope (only objects the app creates are visible to it). Other Drive components in your flow may require broader scopes (<code>drive.readonly</code> for list/download, <code>drive</code> for share).</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>name</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: name</td>
-        </tr>
-        
-        <tr>
-          <td><code>parentFolderId</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: parentFolderId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4132,38 +4544,52 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Create folder operation</td>
+        <td>✅ folder:create via files.create</td>
+        <td>❌ No native Drive write component</td>
+        <td>✅ folder:create operation</td>
       </tr>
       
       <tr>
-        <td>Upload / Download File</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Nested parent folder</td>
+        <td>✅ parentFolderId optional</td>
+        <td>❌ N/A</td>
+        <td>✅ Parent drive + folder RLC</td>
       </tr>
       
       <tr>
-        <td>List Files in Folder</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ GoogleDriveAuthError / RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
       <tr>
-        <td>Share / Permission Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Credential redaction in errors</td>
+        <td>✅ refresh_token / access_token redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Not redacted</td>
       </tr>
       
       <tr>
-        <td>Google Docs / Sheets Export</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Folder color (folderColorRgb)</td>
+        <td>❌ Not exposed in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ Folder color option</td>
+      </tr>
+      
+      <tr>
+        <td>Shared Drive parent selection</td>
+        <td>❌ parentFolderId only (no driveId surface)</td>
+        <td>❌ N/A</td>
+        <td>✅ Drive RLC + parent RLC</td>
+      </tr>
+      
+      <tr>
+        <td>Connector instance auth (vault)</td>
+        <td>✅ connectorInstanceId → vault</td>
+        <td>❌ JSON token field</td>
+        <td>❌ Credential per node</td>
       </tr>
       
     </tbody>
@@ -4186,38 +4612,111 @@ npm run dev
   <div class="component-description">
     <p>Download a file from Google Drive by file ID. Outputs a Buffer plus the file name and MIME type.</p>
   </div>
+    <div class="component-prose"><p>
+  The Google Drive Download File component fetches a file's bytes by
+  Drive file ID and emits a Node.js <code>Buffer</code> along with the
+  detected <code>mimeType</code> and <code>name</code>. It makes two
+  round-trips per call: a metadata GET (to learn the file's name and
+  MIME type) followed by an <code>alt=media</code> GET for the content
+  bytes. Output goes directly into a Buffer in memory — useful for
+  small-to-medium files passed downstream to <strong>S3 Put Object</strong>,
+  <strong>HTTP Request</strong> (as a multipart body), or
+  <strong>Gmail Send Email</strong> (as an attachment).
+</p>
+<p>
+  <strong>v1 limitation:</strong> Google Workspace files (Docs, Sheets,
+  Slides, Drawings) are <em>not</em> exported to their content format
+  by this component — it downloads them as their native Google MIME
+  type (e.g. <code>application/vnd.google-apps.document</code>), which
+  is a small metadata blob rather than the actual document. To get a
+  PDF / DOCX / CSV / XLSX export of a Workspace file, drop down to
+  <strong>HTTP Request</strong> against
+  <code>GET /drive/v3/files/:id/export?mimeType=...</code>. <strong>n8n
+  has full Workspace export support</strong> (Docs → PDF/DOCX/MD, Sheets
+  → CSV/XLSX, Slides → PPTX) — that's a real gap we'll close in a
+  future revision. The component does not stream; for files larger than
+  a few hundred MB you'll want to either chunk via Range requests
+  (HTTP Request) or wait for a streaming v2 of this component.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have a Drive file ID (from a webhook, from <strong>Google Drive List Files</strong>, from a stored DB value) and need the bytes for a downstream component.</li>
+  <li>You're piping a Drive-hosted asset into <strong>S3 Put Object</strong> for archiving — feed <code>data</code> + <code>mimeType</code> into S3.</li>
+  <li>You want to attach a Drive file to an outgoing email — feed the Buffer into <strong>Gmail Send Email</strong>'s <code>attachments</code>.</li>
+  <li>You're computing a hash of file content — feed the Buffer into a hashing component.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to download a Google Doc, Sheet, or Slides file as PDF/DOCX/CSV — use <strong>HTTP Request</strong> against <code>/drive/v3/files/:id/export?mimeType=application/pdf</code> (Workspace export not yet in v1).</li>
+  <li>You only need the file's metadata (name, size, mime, owner) — use <strong>Google Drive List Files</strong> with a <code>q: "name = 'x'"</code> filter; one round-trip vs. two.</li>
+  <li>You're working with files &gt; a few hundred MB — use <strong>HTTP Request</strong> with Range headers; this component buffers the whole file in memory.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>File ID</td>
+      <td><code>fileId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The Google Drive file ID to download.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>data</code></td>
+      <td>Buffer</td>
+      <td>The file content as a Node.js <code>Buffer</code>. Suitable for binary or text. Pair downstream with a component that accepts <code>Buffer | base64 | { bytes }</code>.</td>
+    </tr>
+    <tr>
+      <td><code>mimeType</code></td>
+      <td>string</td>
+      <td>The MIME type returned by Drive's metadata GET. For Workspace files this is the Google MIME (<code>application/vnd.google-apps.document</code>), not the export format.</td>
+    </tr>
+    <tr>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>The file's name as stored in Drive (e.g. <code>report.pdf</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Google Drive Download File uses a <strong>Google connection</strong>
+  stored in the credential vault — the component never takes a raw
+  refresh token inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/drive.readonly</code> — read-only access to all files in the user's Drive (broader than <code>drive.file</code> because users typically download files the app didn't itself create).</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>fileId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fileId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4276,38 +4775,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Download file bytes (Buffer)</td>
+        <td>✅ alt=media → Buffer</td>
+        <td>✅ GoogleDriveLoader.load (document-shaped)</td>
+        <td>✅ prepareBinaryData binary field</td>
       </tr>
       
       <tr>
-        <td>Upload / Download File</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Google Workspace export (Docs→PDF, Sheets→CSV)</td>
+        <td>❌ Returns native Google MIME stub only</td>
+        <td>❌ N/A</td>
+        <td>✅ Full export format choice</td>
       </tr>
       
       <tr>
-        <td>List Files in Folder</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Streaming / chunked download</td>
+        <td>❌ Buffers whole file in memory</td>
+        <td>❌ N/A</td>
+        <td>✅ useStream / arraybuffer encoding</td>
       </tr>
       
       <tr>
-        <td>Share / Permission Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ GoogleDriveAuthError / RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
       <tr>
-        <td>Google Docs / Sheets Export</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Credential redaction in errors</td>
+        <td>✅ refresh_token redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Not redacted</td>
+      </tr>
+      
+      <tr>
+        <td>Returns MIME type + name</td>
+        <td>✅ mimeType + name outputs</td>
+        <td>❌ Document object only</td>
+        <td>✅ Binary field carries mime</td>
       </tr>
       
     </tbody>
@@ -4330,59 +4836,126 @@ npm run dev
   <div class="component-description">
     <p>List files in Google Drive, optionally filtered by a Drive query string.</p>
   </div>
+    <div class="component-prose"><p>
+  The Google Drive List Files component returns a page of files matching
+  an optional Drive <strong>query string</strong>. Pagination uses
+  Google's <code>pageToken</code> cursor model: pass the
+  <code>nextPageToken</code> from a previous response back as
+  <code>pageToken</code> to walk to the next page. Default
+  <code>pageSize</code> is 100 (Drive's hard ceiling is 1000); default
+  <code>fields</code> mask is
+  <code>files(id,name,mimeType,size,modifiedTime)</code> — narrow this
+  for speed or widen it (e.g.
+  <code>files(id,name,mimeType,size,modifiedTime,owners,permissions)</code>)
+  when you need richer metadata.
+</p>
+<p>
+  The Drive query syntax is powerful but not obvious. Examples:
+  <code>"'root' in parents and mimeType='text/plain'"</code> (all plain
+  text files at My Drive root),
+  <code>"name contains 'invoice' and modifiedTime > '2026-01-01T00:00:00'"</code>
+  (recent invoices),
+  <code>"mimeType='application/vnd.google-apps.folder'"</code> (all
+  folders). See the
+  <a href="https://developers.google.com/drive/api/guides/search-files" rel="noreferrer noopener">Drive search reference</a>
+  for the full grammar. Files matching the filter are returned as raw
+  Drive <code>File</code> objects — pair with <strong>Data Mapper</strong>
+  if you want a narrower projection or <strong>Filter</strong> if you
+  want to keep only certain rows.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're scanning a folder for new files since a known timestamp — set <code>q: "'FOLDER_ID' in parents and modifiedTime > 'ISO_TIMESTAMP'"</code>.</li>
+  <li>You're looking up a file by name (no fileId yet) — set <code>q: "name = 'exact-name.csv'"</code>, take <code>files[0]</code>.</li>
+  <li>You're enumerating all files in a shared drive — page through with <code>pageToken</code> until <code>nextPageToken</code> is empty.</li>
+  <li>You want all folders under a parent — set <code>q: "'PARENT_ID' in parents and mimeType='application/vnd.google-apps.folder'"</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You already have the file ID — use <strong>Google Drive Download File</strong> (one round-trip vs. a search).</li>
+  <li>You need shared-drive-specific filters like <code>driveId</code> or <code>corpora</code> — not exposed in v1; use <strong>HTTP Request</strong> against <code>/drive/v3/files</code>.</li>
+  <li>You want to subscribe to changes (push notifications, watch channels) instead of polling — use <strong>HTTP Request</strong> against <code>/drive/v3/files/watch</code> or build a custom trigger.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Query</td>
+      <td><code>q</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Drive query string. Example: <code>"'root' in parents and mimeType='text/plain'"</code>.</td>
+    </tr>
+    <tr>
+      <td>Page Size</td>
+      <td><code>pageSize</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum number of files to return per page. Default <code>100</code>; Drive's hard ceiling is <code>1000</code>.</td>
+    </tr>
+    <tr>
+      <td>Page Token</td>
+      <td><code>pageToken</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Pagination token from a previous <code>nextPageToken</code> output. Leave blank for the first page.</td>
+    </tr>
+    <tr>
+      <td>Fields</td>
+      <td><code>fields</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Drive fields mask for the response. Default <code>files(id,name,mimeType,size,modifiedTime)</code>; widen to include <code>owners</code>, <code>permissions</code>, <code>webViewLink</code>, etc.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>files</code></td>
+      <td>array of file objects</td>
+      <td>One page of Drive <code>File</code> resources. Empty array when the query matches nothing.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string</td>
+      <td>Cursor for the next page. <code>undefined</code> when no more pages exist.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Google Drive List Files uses a <strong>Google connection</strong>
+  stored in the credential vault — the component never takes a raw
+  refresh token inline.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/drive.readonly</code> — listing files the user can see is broader than just the files this app created, so the read-only scope is needed.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>q</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: q</td>
-        </tr>
-        
-        <tr>
-          <td><code>pageSize</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: pageSize</td>
-        </tr>
-        
-        <tr>
-          <td><code>pageToken</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: pageToken</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4435,38 +5008,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>List / search files</td>
+        <td>✅ files.list with q</td>
+        <td>✅ GoogleDriveSearch (read-only)</td>
+        <td>✅ fileFolder:search</td>
       </tr>
       
       <tr>
-        <td>Upload / Download File</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Drive query syntax (q param)</td>
+        <td>✅ Full q passthrough</td>
+        <td>✅ field+operator+term</td>
+        <td>✅ Native + simple name mode</td>
       </tr>
       
       <tr>
-        <td>List Files in Folder</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Cursor pagination (pageToken)</td>
+        <td>✅ nextPageToken in/out</td>
+        <td>❌ Single-shot list</td>
+        <td>✅ returnAll auto-paginates</td>
       </tr>
       
       <tr>
-        <td>Share / Permission Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom fields mask</td>
+        <td>✅ fields param passthrough</td>
+        <td>❌ N/A</td>
+        <td>✅ Field selector UI</td>
       </tr>
       
       <tr>
-        <td>Google Docs / Sheets Export</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>UI helpers: MIME picker, drive picker, trashed toggle</td>
+        <td>❌ Raw q only</td>
+        <td>❌ N/A</td>
+        <td>✅ Builder UI on top of q</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ Auth / RateLimit / base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
@@ -4489,66 +5069,127 @@ npm run dev
   <div class="component-description">
     <p>Share a Google Drive file or folder by creating a permission entry.</p>
   </div>
+    <div class="component-prose"><p>
+  The Google Drive Share File component creates a <strong>permission
+  entry</strong> on a Drive file or folder, granting access to a
+  specific user or making it link-shareable to anyone. <code>role</code>
+  controls what they can do (<code>reader</code> — view only,
+  <code>commenter</code> — view + comment, <code>writer</code> — full
+  edit) and <code>type</code> controls who (<code>user</code> — a single
+  Google account, <code>anyone</code> — public link). When
+  <code>type</code> is <code>user</code>, <code>emailAddress</code> is
+  required; the component throws
+  <em>"emailAddress is required when type is 'user'"</em> if you forget.
+</p>
+<p>
+  <code>sendNotificationEmail</code> defaults to <code>false</code> —
+  the recipient won't get an automated "Bob shared a file with you"
+  email unless you explicitly opt in. <strong>v1 deliberately does not
+  expose</strong> the high-blast-radius options Google's API supports:
+  <code>transferOwnership</code> (gives the file away permanently),
+  <code>moveToNewOwnersRoot</code>, <code>useDomainAdminAccess</code>,
+  or the <code>fileOrganizer</code> / <code>organizer</code> / <code>owner</code>
+  roles. n8n exposes all of those; we held them back because they're
+  destructive when scripted wrong. The component returns
+  <code>permissionId</code> — store it if you need to revoke later via
+  <strong>HTTP Request</strong> against
+  <code>DELETE /drive/v3/files/:id/permissions/:permissionId</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You've just uploaded a report and need to share it with a stakeholder — wire <strong>Upload File</strong> → <strong>Share File</strong> with <code>role: reader</code>, <code>type: user</code>, <code>emailAddress: stakeholder@x.com</code>.</li>
+  <li>You're building a public-link delivery flow — set <code>type: anyone</code>, <code>role: reader</code>, copy the file's <code>webViewLink</code> from <strong>Upload File</strong> output and send it via <strong>Gmail Send Email</strong>.</li>
+  <li>You're granting edit access to a contractor on a shared folder — <code>role: writer</code>, <code>type: user</code>, send notification email so they know.</li>
+  <li>You're auto-sharing every file in a per-customer folder with that customer — wire after <strong>Upload File</strong> with the customer's email from the input row.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to share with an entire workspace domain — not exposed in v1; use <strong>HTTP Request</strong> with <code>type: domain</code>.</li>
+  <li>You want to transfer ownership of a file — not exposed in v1 (intentionally — destructive); use <strong>HTTP Request</strong> with <code>transferOwnership: true</code>.</li>
+  <li>You want to revoke an existing share — not exposed in v1; use <strong>HTTP Request</strong> against <code>DELETE /drive/v3/files/:id/permissions/:permissionId</code>.</li>
+  <li>You want to list current permissions before sharing — not exposed in v1; use <strong>HTTP Request</strong> against <code>GET /drive/v3/files/:id/permissions</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>File ID</td>
+      <td><code>fileId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The Google Drive file or folder ID to share.</td>
+    </tr>
+    <tr>
+      <td>Role</td>
+      <td><code>role</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Required. Permission level: <code>reader</code> (view only), <code>commenter</code> (view + comment), <code>writer</code> (full edit). Default <code>reader</code>.</td>
+    </tr>
+    <tr>
+      <td>Type</td>
+      <td><code>type</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Required. <code>user</code> (share with a specific email) or <code>anyone</code> (public link). Default <code>user</code>.</td>
+    </tr>
+    <tr>
+      <td>Email Address</td>
+      <td><code>emailAddress</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required when <code>type</code> is <code>user</code>. The email address to share with. Ignored when <code>type</code> is <code>anyone</code>.</td>
+    </tr>
+    <tr>
+      <td>Send Notification Email</td>
+      <td><code>sendNotificationEmail</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>Default <code>false</code>. When true, Google sends the recipient an automated email about the share.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>permissionId</code></td>
+      <td>string</td>
+      <td>The newly created permission's ID. Store this if you'll need to revoke the share later via <code>DELETE /drive/v3/files/:id/permissions/:permissionId</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Google Drive Share File uses a <strong>Google connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/drive</code> — the broad scope, because mutating permissions on files the app didn't create requires full Drive access. If you only ever share files this app itself created, you could theoretically use <code>drive.file</code>, but the component requests <code>drive</code> for consistency.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>fileId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fileId</td>
-        </tr>
-        
-        <tr>
-          <td><code>role</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: role</td>
-        </tr>
-        
-        <tr>
-          <td><code>type</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: type</td>
-        </tr>
-        
-        <tr>
-          <td><code>emailAddress</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: emailAddress</td>
-        </tr>
-        
-        <tr>
-          <td><code>sendNotificationEmail</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: sendNotificationEmail</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4595,38 +5236,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Share / permission creation</td>
+        <td>✅ permissions.create</td>
+        <td>❌ No native share component</td>
+        <td>✅ file:share operation</td>
       </tr>
       
       <tr>
-        <td>Upload / Download File</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Role: reader / commenter / writer</td>
+        <td>✅ Three safe roles</td>
+        <td>❌ N/A</td>
+        <td>✅ +fileOrganizer / organizer / owner</td>
       </tr>
       
       <tr>
-        <td>List Files in Folder</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Type: group + domain scopes</td>
+        <td>❌ user + anyone only (held back)</td>
+        <td>❌ N/A</td>
+        <td>✅ user / group / domain / anyone</td>
       </tr>
       
       <tr>
-        <td>Share / Permission Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Send notification email toggle</td>
+        <td>✅ Defaults to false (safe)</td>
+        <td>❌ N/A</td>
+        <td>✅ sendNotificationEmail option</td>
       </tr>
       
       <tr>
-        <td>Google Docs / Sheets Export</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Transfer ownership (destructive)</td>
+        <td>❌ Intentionally held back</td>
+        <td>❌ N/A</td>
+        <td>✅ transferOwnership + moveToNewOwnersRoot</td>
+      </tr>
+      
+      <tr>
+        <td>Pre-flight validation (emailAddress when user)</td>
+        <td>✅ Throws before API call</td>
+        <td>❌ N/A</td>
+        <td>❌ Server validates</td>
       </tr>
       
     </tbody>
@@ -4649,59 +5297,123 @@ npm run dev
   <div class="component-description">
     <p>Upload a file to Google Drive (max 5 MB in v1). Outputs the new file ID and web view link.</p>
   </div>
+    <div class="component-prose"><p>
+  The Google Drive Upload File component uploads bytes to Drive and
+  returns the new <code>fileId</code> plus a <code>webViewLink</code>
+  for the browser. <code>data</code> accepts a Node.js <code>Buffer</code>,
+  a base64-encoded string, or a file-handle object
+  <code>{ bytes: Buffer | Uint8Array }</code> — the component normalises
+  these into a Buffer before sending. <code>parentFolderId</code> is
+  optional; omit to upload at My Drive root.
+</p>
+<p>
+  <strong>v1 hard limit: 5 MB per file.</strong> Uploads above that
+  throw <code>GoogleDriveError</code> with code
+  <code>file_too_large</code> — we'll add resumable / chunked upload in
+  a future revision. n8n supports 2 MB chunks with resumable upload for
+  large streams; we deliberately shipped the simple multipart path
+  first to validate end-to-end. For files between 5 MB and a few GB
+  today, drop to <strong>HTTP Request</strong> against
+  <code>/upload/drive/v3/files?uploadType=resumable</code> (Google's
+  resumable upload protocol). MIME type must be supplied explicitly —
+  the component does not sniff from the bytes or extension. Pick the
+  right one (<code>text/csv</code>, <code>application/pdf</code>,
+  <code>image/png</code>, etc.) so Drive renders it correctly in the
+  browser.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're archiving a generated report (CSV, PDF) to a per-customer Drive folder — wire <strong>Create Folder</strong> → <strong>Upload File</strong> with the folder ID.</li>
+  <li>You're saving a file fetched from an external API into Drive — wire <strong>HTTP Request</strong> (response as buffer) → <strong>Upload File</strong>.</li>
+  <li>You're persisting an LLM-generated artifact (markdown, image) into a shared team folder — feed the bytes in.</li>
+  <li>You want the <code>webViewLink</code> for downstream sharing — output it into a Slack message or email.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>The file is larger than 5 MB — use <strong>HTTP Request</strong> against Google's resumable upload endpoint until we ship v2.</li>
+  <li>You want to <em>update</em> the contents of an existing file (in-place revision) — not exposed in v1; use <strong>HTTP Request</strong> against <code>PATCH /upload/drive/v3/files/:id</code>.</li>
+  <li>You want to convert an uploaded file to a Google Doc (auto-convert CSV → Sheet, DOCX → Doc) — not exposed in v1; use <strong>HTTP Request</strong> with the <code>?convert=true</code> query param (deprecated, but still works for some MIME types).</li>
+  <li>You want to upload to a Shared Drive (not My Drive) — works today via <code>parentFolderId</code>, but Shared Drive uploads sometimes need <code>supportsAllDrives=true</code> which v1 doesn't surface; use HTTP Request for edge cases.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Google Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Google account connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>File Name</td>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Name for the uploaded file, including extension (e.g. <code>report.csv</code>).</td>
+    </tr>
+    <tr>
+      <td>File Data</td>
+      <td><code>data</code></td>
+      <td>data (Buffer / base64 / file handle)</td>
+      <td>Yes</td>
+      <td>Required. File data as a Node.js Buffer, base64-encoded string, or file-handle object <code>{bytes}</code>. <strong>Max 5 MB in v1.</strong></td>
+    </tr>
+    <tr>
+      <td>MIME Type</td>
+      <td><code>mimeType</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. MIME type of the file (e.g. <code>text/plain</code>, <code>application/pdf</code>, <code>image/png</code>). Must be supplied; no sniffing.</td>
+    </tr>
+    <tr>
+      <td>Parent Folder ID</td>
+      <td><code>parentFolderId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Google Drive folder ID to upload into. Defaults to My Drive root.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>fileId</code></td>
+      <td>string</td>
+      <td>The newly created file's Drive ID. Pass to <strong>Share File</strong> to grant access or store for later download.</td>
+    </tr>
+    <tr>
+      <td><code>webViewLink</code></td>
+      <td>string</td>
+      <td>Browser URL for the file in Drive (e.g. <code>https://drive.google.com/file/d/.../view</code>). Suitable for embedding in emails or Slack messages.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Google Drive Upload File uses a <strong>Google connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>client_id</code>, <code>client_secret</code>, <code>refresh_token</code> (JSON object).</p>
+<p><strong>Required OAuth scope:</strong> <code>https://www.googleapis.com/auth/drive.file</code> — the per-file scope is sufficient here because the app is creating the file (so it implicitly owns it).</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>name</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: name</td>
-        </tr>
-        
-        <tr>
-          <td><code>data</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: data</td>
-        </tr>
-        
-        <tr>
-          <td><code>mimeType</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: mimeType</td>
-        </tr>
-        
-        <tr>
-          <td><code>parentFolderId</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: parentFolderId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -4754,38 +5466,45 @@ npm run dev
       
       
       <tr>
-        <td>OAuth Authentication</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Upload file bytes</td>
+        <td>✅ files.create multipart</td>
+        <td>❌ No native upload</td>
+        <td>✅ multipart + resumable</td>
       </tr>
       
       <tr>
-        <td>Upload / Download File</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Resumable / chunked upload (large files)</td>
+        <td>❌ 5 MB hard cap in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ 2 MB chunks, stream-aware</td>
       </tr>
       
       <tr>
-        <td>List Files in Folder</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Flexible input shape (Buffer / base64 / handle)</td>
+        <td>✅ 3 input forms normalised</td>
+        <td>❌ N/A</td>
+        <td>❌ Binary field only</td>
       </tr>
       
       <tr>
-        <td>Share / Permission Management</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Parent folder placement</td>
+        <td>✅ parentFolderId optional</td>
+        <td>❌ N/A</td>
+        <td>✅ Drive + folder RLC</td>
       </tr>
       
       <tr>
-        <td>Google Docs / Sheets Export</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>webViewLink returned for browser embed</td>
+        <td>✅ webViewLink output handle</td>
+        <td>❌ N/A</td>
+        <td>✅ In response body</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ Auth / RateLimit / file_too_large</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
       </tr>
       
     </tbody>
