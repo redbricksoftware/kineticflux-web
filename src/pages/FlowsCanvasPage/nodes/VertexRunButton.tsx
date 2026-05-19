@@ -42,7 +42,7 @@ export function VertexRunButton({ vertexId }: Props) {
       targetVertexId: vertexId,
       reuseStrategy: 'RERUN_ALL',
     });
-    onRunStarted(flowRunId);
+    onRunStarted(flowRunId, { seedBuildingVertexId: vertexId });
   }
 
   async function handleSaveAndRun(): Promise<void> {

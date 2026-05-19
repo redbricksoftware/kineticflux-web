@@ -122,6 +122,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [proServiceQuoteOpen, setProServiceQuoteOpen] = useState(false);
   const [publishFailedNodes, setPublishFailedNodes] = useState<ReadonlySet<string>>(new Set());
+  // Optimistic vertex-id paired with the flowRunId that triggered it. When the
+  // per-node play button kicks off a partial run, the click handler stores
+  // { flowRunId, vertexId } here so we can paint the building border on the
+  // target vertex immediately — without it, fast partial runs can finish
+  // before SSE attaches and the intermediate 'building' state never paints.
+  // Paired with flowRunId so navigating to a different run drops the seed.
+  const [optimisticSeed, setOptimisticSeed] = useState<{ flowRunId: string; vertexId: string } | null>(null);
 
   const clearPublishFailed = useCallback((nodeId: string) => {
     setPublishFailedNodes((prev) => {
@@ -497,7 +504,17 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           </div>
         </aside>
       )}
-      <RunEventsProvider orgId={organizationId} flowRunId={activeFlowRunId}>
+      <RunEventsProvider
+        orgId={organizationId}
+        flowRunId={activeFlowRunId}
+        seedBuildingVertexId={
+          // Only honor the seed when its paired flowRunId matches the URL —
+          // protects against stale seeds when the user navigates between runs.
+          optimisticSeed && optimisticSeed.flowRunId === activeFlowRunId
+            ? optimisticSeed.vertexId
+            : null
+        }
+      >
         <CanvasRunControlsProvider
           value={{
             flowId,
@@ -505,7 +522,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             canExecute,
             dirty,
             ensureSaved: handleSave,
-            onRunStarted: (flowRunId) => setSearchParams({ run: flowRunId }),
+            onRunStarted: (flowRunId, opts) => {
+              setOptimisticSeed(
+                opts?.seedBuildingVertexId
+                  ? { flowRunId, vertexId: opts.seedBuildingVertexId }
+                  : null,
+              );
+              setSearchParams({ run: flowRunId });
+            },
           }}
         >
         <div

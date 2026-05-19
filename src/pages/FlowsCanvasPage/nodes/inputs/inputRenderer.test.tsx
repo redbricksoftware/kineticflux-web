@@ -40,6 +40,14 @@ describe('renderInput dispatcher', () => {
     )}</>, { wrapper });
     expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
+  it('TAB -> falls back to manifest default when stored value is undefined', () => {
+    render(<>{renderInput(
+      { type: InputTypeENUM.TAB, name: 'result_mode', displayName: 'Result Mode', options: ['Top 20', 'All'], value: 'Top 20' },
+      undefined, vi.fn(), 'org-1',
+    )}</>);
+    expect(screen.getByRole('button', { name: 'Top 20' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+  });
   it('HANDLE -> null (no form rendering)', () => {
     const out = renderInput(
       { type: InputTypeENUM.HANDLE, name: 'h', displayName: 'H', accepts: 'X' },

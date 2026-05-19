@@ -80,7 +80,7 @@ describe('VertexRunButton', () => {
     );
     const { value } = wrap(<VertexRunButton vertexId="v-A" />);
     fireEvent.click(screen.getByTestId('vertex-run-button'));
-    await waitFor(() => expect(value.onRunStarted).toHaveBeenCalledWith('run-9'));
+    await waitFor(() => expect(value.onRunStarted).toHaveBeenCalledWith('run-9', { seedBuildingVertexId: 'v-A' }));
     expect(capturedBody).toEqual({ targetVertexId: 'v-A', reuseStrategy: 'RERUN_ALL' });
   });
 
@@ -108,7 +108,7 @@ describe('VertexRunButton', () => {
     fireEvent.click(screen.getByTestId('vertex-run-button'));
     fireEvent.click(await screen.findByRole('button', { name: /save & run/i }));
     await waitFor(() => expect(value.ensureSaved).toHaveBeenCalled());
-    await waitFor(() => expect(value.onRunStarted).toHaveBeenCalledWith('run-2'));
+    await waitFor(() => expect(value.onRunStarted).toHaveBeenCalledWith('run-2', { seedBuildingVertexId: 'v-1' }));
   });
 
   it('disabled while a run is in flight', () => {

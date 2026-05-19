@@ -175,6 +175,31 @@ describe('useRunEvents', () => {
     expect(signal.aborted).toBe(true);
   });
 
+  it('seeds vertexStatus[seedBuildingVertexId] = building on flowRunId change', () => {
+    // Optimistic UI fix: when a partial run is kicked off from the per-vertex
+    // play button, the click can outrace SSE attach — both vertex-started and
+    // vertex-built end up batched in one React commit, and 'building' never
+    // paints. Seeding 'building' at run start guarantees the yellow border
+    // shows immediately; SSE then overwrites with the real status.
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1', 'v-target'));
+    expect(result.current.vertexStatus.get('v-target')).toBe('building');
+  });
+
+  it('seed is overridden when SSE delivers a real vertex status', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1', 'v-target'));
+    expect(result.current.vertexStatus.get('v-target')).toBe('building');
+    const call = captured[0]!;
+    act(() => {
+      dispatch(call, 'vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'v-target', ts: 't' });
+    });
+    expect(result.current.vertexStatus.get('v-target')).toBe('built');
+  });
+
+  it('ignores seed when flowRunId is null', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', null, 'v-target'));
+    expect(result.current.vertexStatus.size).toBe(0);
+  });
+
   it('records lastEventId from SSE frames', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;

@@ -25,7 +25,11 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 class RetriableError extends Error {}
 class FatalError extends Error {}
 
-export function useRunEvents(orgId: string, flowRunId: string | null): RunEventsState {
+export function useRunEvents(
+  orgId: string,
+  flowRunId: string | null,
+  seedBuildingVertexId?: string | null,
+): RunEventsState {
   const [state, setState] = useState<RunEventsState>({
     runStatus: 'idle',
     vertexStatus: new Map(),
@@ -45,13 +49,23 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
     abortRef.current?.abort();
     abortRef.current = null;
     lastEventIdRef.current = null;
+    // Optimistic seed: when a partial run is kicked off from a per-vertex play
+    // button, the caller passes the target vertex via `seedBuildingVertexId` so
+    // the yellow building border paints on click — without it, a fast partial
+    // run can finish before SSE attaches, both events arrive in one TCP chunk,
+    // and React 19 batches the setStates so the intermediate 'building' state
+    // never commits. Only honored when flowRunId is non-null.
+    const initialVertexStatus = new Map<string, VertexStatus>();
+    if (flowRunId && seedBuildingVertexId) {
+      initialVertexStatus.set(seedBuildingVertexId, 'building');
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({
       // Stay 'idle' until SSE confirms the actual run state. Optimistically
       // flipping to 'running' would cause the Stop button to flash on for
       // terminal runs the user navigated to (Stop hits /cancel → 409).
       runStatus: 'idle',
-      vertexStatus: new Map(),
+      vertexStatus: initialVertexStatus,
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
@@ -139,7 +153,7 @@ export function useRunEvents(orgId: string, flowRunId: string | null): RunEvents
     return () => {
       ctrl.abort();
     };
-  }, [orgId, flowRunId]);
+  }, [orgId, flowRunId, seedBuildingVertexId]);
 
   return state;
 }

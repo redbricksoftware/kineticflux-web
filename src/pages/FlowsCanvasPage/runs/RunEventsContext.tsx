@@ -13,11 +13,17 @@ export const RunEventsContext = createContext<RunEventsState>({
 interface ProviderProps {
   orgId: string;
   flowRunId: string | null;
+  /**
+   * Optimistic vertex-id to seed as `building` for the current run while we
+   * wait for SSE to attach. Only honored when its caller-paired flowRunId
+   * matches `flowRunId`; otherwise the caller should pass `null`.
+   */
+  seedBuildingVertexId?: string | null;
   children: ReactNode;
 }
 
-export function RunEventsProvider({ orgId, flowRunId, children }: ProviderProps) {
-  const state = useRunEvents(orgId, flowRunId);
+export function RunEventsProvider({ orgId, flowRunId, seedBuildingVertexId, children }: ProviderProps) {
+  const state = useRunEvents(orgId, flowRunId, seedBuildingVertexId);
   return <RunEventsContext.Provider value={state}>{children}</RunEventsContext.Provider>;
 }
 

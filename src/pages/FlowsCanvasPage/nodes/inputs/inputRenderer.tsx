@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO, TabInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/dist/components/llm-extract/json-schema-input.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -163,8 +163,16 @@ export function renderInput(
     }
     case InputTypeENUM.MULTISELECT:
       return <MultiselectInput options={input.options} value={value} onChange={onChange as (v: string[]) => void} />;
-    case InputTypeENUM.TAB:
-      return <TabInput options={input.options} value={value} onChange={onChange as (v: string) => void} />;
+    case InputTypeENUM.TAB: {
+      const tabDef = input as TabInputDTO;
+      return (
+        <TabInput
+          options={tabDef.options}
+          value={typeof value === 'string' ? value : (tabDef.value ?? '')}
+          onChange={onChange as (v: string) => void}
+        />
+      );
+    }
     case InputTypeENUM.DATA:
       return <DataInput value={value} onChange={onChange} />;
     case InputTypeENUM.DATA_MAPPER_CONFIG:
