@@ -12774,45 +12774,103 @@ npm run dev
   <div class="component-description">
     <p>Delete an object from an S3 bucket. Idempotent — does not error if the key does not exist.</p>
   </div>
+    <div class="component-prose"><p>
+  The S3 Delete component removes an object from an S3 bucket via
+  <code>DeleteObjectCommand</code>. S3's delete semantics are
+  <strong>idempotent</strong>: removing a key that doesn't exist returns
+  <code>204 No Content</code> just like a successful delete, so this
+  component returns <code>{ deleted: true }</code> in both cases. That
+  means the node is safe to retry without conditional logic — a flow
+  that re-runs after a partial failure won't fail on the second pass
+  trying to delete an already-deleted key.
+</p>
+<p>
+  Object keys are validated against S3 naming rules (no leading
+  <code>/</code>, ≤ 1024 chars, no null bytes) before the call;
+  bucket-name validation runs only when the per-component
+  <code>bucket</code> override is set. On <strong>versioned
+  buckets</strong>, this v1 deletes the latest version and leaves a
+  delete marker; specific-version deletion is not exposed yet — call S3
+  via <strong>HTTP Request</strong> with the <code>versionId</code>
+  query parameter if you need it.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to remove temp/intermediate files after a flow finishes processing them.</li>
+  <li>You're cleaning up failed-upload artifacts at the end of a flow's error branch.</li>
+  <li>You want a retry-safe cleanup step — re-running the flow after a transient failure won't error on the second pass.</li>
+  <li>You're enforcing a retention window — combine <strong>S3 List</strong> + <strong>Filter</strong> on <code>lastModified</code> + <strong>Loop</strong> + S3 Delete.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to delete <em>many</em> objects in a single API call — there is no batch-delete (<code>DeleteObjects</code>) component in v1; use <strong>Loop</strong> over a list and accept the per-object cost, or call the batch endpoint via <strong>HTTP Request</strong>.</li>
+  <li>You want to remove a <em>specific version</em> from a versioned bucket — not exposed in v1; use <strong>HTTP Request</strong> with <code>?versionId=</code>.</li>
+  <li>You want to "soft-delete" by adding a tag — use <strong>HTTP Request</strong> against <code>PutObjectTagging</code>; this component issues a real delete.</li>
+  <li>You're deleting from <strong>Azure Blob</strong>, <strong>GCS</strong>, or <strong>Google Drive</strong> — those are separate connectors.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>S3 Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>S3 connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Bucket Override</td>
+      <td><code>bucket</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the bucket from the connector config.</td>
+    </tr>
+    <tr>
+      <td>Object Key</td>
+      <td><code>key</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>S3 object key to delete. Must not start with <code>/</code>, ≤ 1024 chars, no null bytes.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>deleted</code></td>
+      <td>boolean</td>
+      <td>Always <code>true</code> on success — including when the key was already absent (S3 delete is idempotent). On failure (network error, permission denied) the component throws and this handle is not emitted.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  S3 Delete uses an <strong>S3 connection</strong> stored in the
+  credential vault — the component never takes a raw access key inline.
+  Select an existing connection in the <code>connectorInstanceId</code>
+  field, or create a new one from the <em>Connection Required</em> pill
+  in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same fields as <strong>S3 Upload</strong> — <code>accessKeyId</code>, <code>secretAccessKey</code>, <code>region</code>, <code>bucket</code>, optional <code>endpoint</code>.</p>
+<p><strong>Required IAM permissions for this node:</strong> <code>s3:DeleteObject</code> on the target bucket. For versioned buckets, also grant <code>s3:DeleteObjectVersion</code> if you later need version-specific deletes via HTTP Request.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>bucket</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: bucket</td>
-        </tr>
-        
-        <tr>
-          <td><code>key</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: key</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -12859,45 +12917,45 @@ npm run dev
       
       
       <tr>
-        <td>Get / Put / Delete Object</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Delete object by key</td>
+        <td>✅ DeleteObjectCommand via official AWS SDK</td>
+        <td>❌ No delete component</td>
+        <td>✅ delete operation, returns {success:true}</td>
       </tr>
       
       <tr>
-        <td>List Objects with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Idempotent (no error on missing key)</td>
+        <td>✅ Always returns {deleted:true} per S3 spec</td>
+        <td>❌ N/A</td>
+        <td>✅ Same — S3 DELETE protocol</td>
       </tr>
       
       <tr>
-        <td>Pre-Signed URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Object-key validation (S3 rules)</td>
+        <td>✅ no leading /, ≤1024 chars, no null bytes</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
       </tr>
       
       <tr>
-        <td>Server-Side Encryption (SSE)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Delete specific version (versionId)</td>
+        <td>❌ Latest version only in v1; use HTTP Request for versioned</td>
+        <td>❌ N/A</td>
+        <td>✅ versionId field exposed</td>
       </tr>
       
       <tr>
-        <td>Multi-Region Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Batch delete (DeleteObjects)</td>
+        <td>❌ Loop + per-object delete; batch via HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Loop per object</td>
       </tr>
       
       <tr>
-        <td>Multipart Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom S3-compatible endpoint (Minio / R2)</td>
+        <td>✅ endpoint field + SSRF check</td>
+        <td>❌ N/A</td>
+        <td>❌ Hardcoded AWS hostname</td>
       </tr>
       
     </tbody>
@@ -12920,52 +12978,111 @@ npm run dev
   <div class="component-description">
     <p>Download a file from an S3 bucket.</p>
   </div>
+    <div class="component-prose"><p>
+  The S3 Download component reads an object from S3 and emits it as a
+  typed <strong>file handle</strong> (<code>{ handleType: 'file', bytes,
+  filename, mimeType, sizeBytes }</code>) that downstream nodes —
+  <strong>S3 Upload</strong> into another bucket, <strong>Slack Upload
+  File</strong>, parsers, mappers — consume directly. The filename is
+  derived from the trailing segment of the object key
+  (<code>basename(key)</code>) and the MIME type is taken from S3's
+  stored <code>Content-Type</code> unless overridden.
+</p>
+<p>
+  Every download begins with a <strong>HEAD request</strong> that
+  enforces the <strong>FILE_HANDLE_MAX_BYTES</strong> (50 MB) cap
+  <em>before</em> a single byte streams — this means a 1 GB object is
+  rejected with a typed <code>S3SizeLimitError</code> in one round-trip,
+  not after spilling 1 GB into the runner's memory. A second cumulative
+  byte-counter enforces the same cap while the body streams as defense
+  in depth (a misbehaving or compromised endpoint that lies about
+  Content-Length can't bypass it). Missing keys map to a typed
+  <code>S3NotFoundError</code>; any other AWS error bubbles out
+  unwrapped so callers can match on the SDK's error names.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You need an S3-stored asset inside a flow — a config file, an upload from another system, an export from a data pipeline — to feed into downstream nodes.</li>
+  <li>You're moving objects between buckets or between S3-compatible stores — pair Download → Upload with different connector instances.</li>
+  <li>You want bounded memory cost — the 50 MB cap fails fast rather than OOMing the worker on a surprise large object.</li>
+  <li>You're working with a custom S3-compatible store (Minio, R2, Wasabi) — set the <code>endpoint</code> on the connector and Download uses the same path.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need objects larger than 50 MB — there is no native streaming-to-disk option in v1; emit a <strong>S3 Signed URL</strong> with <code>operation: get</code> and have the downstream consumer fetch directly.</li>
+  <li>You only need metadata (size, ETag, last modified) — call <strong>S3 List</strong> with a tight prefix instead; HEAD-style metadata lookups aren't a separate component in v1.</li>
+  <li>You're downloading from <strong>Google Drive</strong>, <strong>Azure Blob</strong>, or <strong>SFTP</strong> — those are separate connectors.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>S3 Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>S3 connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Bucket Override</td>
+      <td><code>bucket</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the bucket from the connector config. Leave blank to use the connector default.</td>
+    </tr>
+    <tr>
+      <td>Object Key</td>
+      <td><code>key</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>S3 object key to download. Must not start with <code>/</code>, ≤ 1024 chars, no null bytes.</td>
+    </tr>
+    <tr>
+      <td>MIME Type Override</td>
+      <td><code>mimeTypeOverride</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the MIME type on the emitted file handle. Defaults to the <code>Content-Type</code> returned by S3.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>file</code></td>
+      <td>handle (file)</td>
+      <td>File handle <code>{ handleType: 'file', bytes, filename, mimeType, sizeBytes }</code>. The bytes are buffered in memory — the 50 MB hard cap is enforced at HEAD and again during stream read.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  S3 Download uses an <strong>S3 connection</strong> stored in the
+  credential vault — the component never takes a raw access key inline.
+  Select an existing connection in the <code>connectorInstanceId</code>
+  field, or create a new one from the <em>Connection Required</em> pill
+  in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same fields as <strong>S3 Upload</strong> — <code>accessKeyId</code>, <code>secretAccessKey</code>, <code>region</code>, <code>bucket</code>, optional <code>endpoint</code>. See the S3 Upload section for the full schema.</p>
+<p><strong>Required IAM permissions for this node:</strong> <code>s3:GetObject</code> on the target bucket. The HEAD pre-check uses the same permission — no separate <code>s3:HeadObject</code> grant required.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>bucket</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: bucket</td>
-        </tr>
-        
-        <tr>
-          <td><code>key</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: key</td>
-        </tr>
-        
-        <tr>
-          <td><code>mimeTypeOverride</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: mimeTypeOverride</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -13012,45 +13129,52 @@ npm run dev
       
       
       <tr>
-        <td>Get / Put / Delete Object</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Download object as file handle</td>
+        <td>✅ Emits { handleType:file, bytes, filename, mimeType, sizeBytes }</td>
+        <td>❌ No native download component</td>
+        <td>✅ Binary buffer property</td>
       </tr>
       
       <tr>
-        <td>List Objects with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>HEAD pre-check before streaming bytes</td>
+        <td>✅ HeadObject enforces size cap in one round-trip</td>
+        <td>❌ N/A</td>
+        <td>❌ Direct GET — discovers size mid-stream</td>
       </tr>
       
       <tr>
-        <td>Pre-Signed URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Size cap defense-in-depth (HEAD + stream)</td>
+        <td>✅ 50MB cap at HEAD AND during stream (defense in depth)</td>
+        <td>❌ N/A</td>
+        <td>❌ No size cap</td>
       </tr>
       
       <tr>
-        <td>Server-Side Encryption (SSE)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Typed S3NotFoundError on missing key</td>
+        <td>✅ NotFound / NoSuchKey → S3NotFoundError class</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw NodeApiError bubbled up</td>
       </tr>
       
       <tr>
-        <td>Multi-Region Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom S3-compatible endpoint (Minio / R2)</td>
+        <td>✅ endpoint field + SSRF check</td>
+        <td>❌ N/A</td>
+        <td>❌ Hardcoded AWS hostname</td>
       </tr>
       
       <tr>
-        <td>Multipart Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>MIME type override (3-level fallback)</td>
+        <td>✅ override → GET Content-Type → HEAD Content-Type → octet-stream</td>
+        <td>❌ N/A</td>
+        <td>❌ Uses S3 Content-Type as-is</td>
+      </tr>
+      
+      <tr>
+        <td>Object-key validation (S3 rules)</td>
+        <td>✅ no leading /, ≤1024 chars, no null bytes</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
       </tr>
       
     </tbody>
@@ -13073,59 +13197,127 @@ npm run dev
   <div class="component-description">
     <p>List objects in an S3 bucket with optional prefix filtering and pagination.</p>
   </div>
+    <div class="component-prose"><p>
+  The S3 List component enumerates objects in an S3 bucket via
+  <code>ListObjectsV2</code> and emits a normalized projection —
+  <code>{ key, sizeBytes, lastModified (ISO string), etag }</code> — for
+  each object found. The <code>prefix</code> filter narrows the listing
+  to a virtual "folder" (e.g. <code>exports/2026-05/</code>) and the
+  <code>maxKeys</code> input bounds the page size at the S3 ceiling of
+  1000 (default 100). Pagination uses Slack-style cursors:
+  <code>nextContinuationToken</code> is non-<code>null</code> while more
+  pages exist; <code>isTruncated</code> mirrors the same signal as a
+  boolean for callers that prefer it.
+</p>
+<p>
+  <code>lastModified</code> is normalized to an <strong>ISO 8601
+  string</strong> rather than the SDK's native <code>Date</code>, so the
+  output is safely JSON-serializable across vertex boundaries and
+  deterministic in test snapshots. The bucket name is validated against
+  S3's naming rules (<code>3-63</code> chars, lowercase + digits + dots
+  + hyphens) when overridden; the prefix is passed through unmodified so
+  trailing-slash semantics behave the same as the S3 console.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to drive a flow off "all files in <code>incoming/</code>" — list, then pipe through <strong>Loop</strong> with one S3 Download per object.</li>
+  <li>You're paginating a large bucket — pass the previous call's <code>nextContinuationToken</code> back in on the next iteration until <code>isTruncated</code> is <code>false</code>.</li>
+  <li>You need just metadata (size, last-modified, ETag) and not the bytes — listing is far cheaper than downloading.</li>
+  <li>You want to gate downstream work on bucket state — combine with <strong>Filter</strong> on <code>sizeBytes > 0</code> or <code>lastModified</code> within a window.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need the actual object bytes — chain <strong>S3 Download</strong> after the list (typically inside a <strong>Loop</strong>).</li>
+  <li>You want a single specific object's metadata (you already know the key) — call <strong>S3 Download</strong>; its HEAD pre-check already fetches the size and Content-Type.</li>
+  <li>You're listing files in <strong>Azure Blob</strong>, <strong>GCS</strong>, or <strong>Google Drive</strong> — those are separate connectors.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>S3 Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>S3 connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Bucket Override</td>
+      <td><code>bucket</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the bucket from the connector config.</td>
+    </tr>
+    <tr>
+      <td>Prefix</td>
+      <td><code>prefix</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Filter objects by key prefix (e.g. <code>exports/2026-05/</code>). Leave blank to list the entire bucket.</td>
+    </tr>
+    <tr>
+      <td>Max Keys</td>
+      <td><code>maxKeys</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum number of objects to return per page. Range <code>1-1000</code>, default <code>100</code>.</td>
+    </tr>
+    <tr>
+      <td>Continuation Token</td>
+      <td><code>continuationToken</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Pass <code>nextContinuationToken</code> from a previous call to fetch the next page. Leave blank for the first call.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>objects</code></td>
+      <td>array <code>{ key, sizeBytes, lastModified (ISO), etag }</code></td>
+      <td>Normalized object metadata. Empty array when the prefix matches nothing.</td>
+    </tr>
+    <tr>
+      <td><code>nextContinuationToken</code></td>
+      <td>string (nullable)</td>
+      <td>Cursor for the next page. <code>null</code> when there are no more pages.</td>
+    </tr>
+    <tr>
+      <td><code>isTruncated</code></td>
+      <td>boolean</td>
+      <td>Mirrors the page-state signal — <code>true</code> while more pages exist, <code>false</code> at end-of-listing.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  S3 List uses an <strong>S3 connection</strong> stored in the
+  credential vault — the component never takes a raw access key inline.
+  Select an existing connection in the <code>connectorInstanceId</code>
+  field, or create a new one from the <em>Connection Required</em> pill
+  in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same fields as <strong>S3 Upload</strong> — <code>accessKeyId</code>, <code>secretAccessKey</code>, <code>region</code>, <code>bucket</code>, optional <code>endpoint</code>.</p>
+<p><strong>Required IAM permissions for this node:</strong> <code>s3:ListBucket</code> on the target bucket. The permission is granted at the bucket level (resource ARN <code>arn:aws:s3:::&lt;bucket&gt;</code>), not the object level.</p></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>bucket</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: bucket</td>
-        </tr>
-        
-        <tr>
-          <td><code>prefix</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: prefix</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxKeys</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxKeys</td>
-        </tr>
-        
-        <tr>
-          <td><code>continuationToken</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: continuationToken</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -13184,45 +13376,52 @@ npm run dev
       
       
       <tr>
-        <td>Get / Put / Delete Object</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>List objects with prefix filter</td>
+        <td>✅ ListObjectsV2Command with Prefix</td>
+        <td>❌ No list component</td>
+        <td>✅ getAll with folderKey/prefix</td>
       </tr>
       
       <tr>
-        <td>List Objects with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>ContinuationToken pagination</td>
+        <td>✅ continuationToken input + nextContinuationToken output</td>
+        <td>❌ N/A</td>
+        <td>✅ Internal do-while loop, returns all pages</td>
       </tr>
       
       <tr>
-        <td>Pre-Signed URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Bounded page size (1-1000)</td>
+        <td>✅ Zod-enforced 1-1000 range, default 100</td>
+        <td>❌ N/A</td>
+        <td>❌ Returns all results by default</td>
       </tr>
       
       <tr>
-        <td>Server-Side Encryption (SSE)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Normalized output rows (ISO lastModified)</td>
+        <td>✅ {key, sizeBytes, lastModified (ISO), etag} per row</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw S3 XML-parsed Contents items</td>
       </tr>
       
       <tr>
-        <td>Multi-Region Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>isTruncated boolean alongside cursor</td>
+        <td>✅ isTruncated mirror for callers that prefer it</td>
+        <td>❌ N/A</td>
+        <td>❌ Embedded in raw response</td>
       </tr>
       
       <tr>
-        <td>Multipart Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Bucket-name validation on override</td>
+        <td>✅ 3-63 chars, S3 naming regex</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
+      </tr>
+      
+      <tr>
+        <td>Custom S3-compatible endpoint (Minio / R2)</td>
+        <td>✅ endpoint field + SSRF check</td>
+        <td>❌ N/A</td>
+        <td>❌ Hardcoded AWS hostname</td>
       </tr>
       
     </tbody>
@@ -13245,59 +13444,133 @@ npm run dev
   <div class="component-description">
     <p>Generate a pre-signed URL for time-limited GET or PUT access to an S3 object.</p>
   </div>
+    <div class="component-prose"><p>
+  The S3 Signed URL component generates a <strong>pre-signed URL</strong>
+  for time-limited <code>GET</code> (download) or <code>PUT</code>
+  (upload) access to an S3 object, via
+  <code>@aws-sdk/s3-request-presigner</code>. The URL embeds the
+  credentials in the query string — anyone holding it can perform the
+  signed operation until it expires, no further authentication required.
+  Treat the output as a <strong>secret</strong>: log it sparingly,
+  prefer short expiries, and never paste it into a public channel.
+</p>
+<p>
+  Expiry is bounded between <strong>60 seconds</strong> and
+  <strong>7 days (604,800 seconds)</strong> — Slack's hard limit; values
+  outside the range raise a typed <code>S3SignedUrlExpiryError</code>
+  before any AWS call. The output includes both the <code>signedUrl</code>
+  and an <code>expiresAt</code> ISO-8601 timestamp computed from
+  <code>Date.now() + expirySeconds</code>, which downstream nodes can
+  use to compute "renew at" deadlines or include in user-facing emails.
+  The operation field is a constrained dropdown
+  (<code>'get' | 'put'</code>) — no surprise operations possible from a
+  templated expression.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to hand a downstream actor (a browser, a third-party service, an email recipient) a short-lived URL they can fetch directly without your bot proxying the bytes.</li>
+  <li>You're building a browser upload flow — emit a <code>PUT</code> signed URL, embed it in a frontend form, and let the user upload directly to S3 instead of routing the file through your service.</li>
+  <li>You're sending a download link in an email or Slack message that should expire in N hours rather than persist forever.</li>
+  <li>You're sharing a private bucket object with a partner who shouldn't get your AWS credentials — the signed URL grants single-object access without any IAM grant.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want the bytes inside the flow — use <strong>S3 Download</strong> (the URL approach forces a second HTTP round-trip and isn't memory-bounded by the runner).</li>
+  <li>You want a permanent public URL — make the bucket policy public-read; signed URLs are inherently time-limited.</li>
+  <li>You're sharing across many recipients with different access patterns — give each one their own signed URL rather than passing a shared one around.</li>
+  <li>You want SSE-KMS signing parameters or version-pinned signed URLs — not exposed in v1; use the AWS SDK directly via <strong>HTTP Request</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>S3 Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>S3 connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Bucket Override</td>
+      <td><code>bucket</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the bucket from the connector config.</td>
+    </tr>
+    <tr>
+      <td>Object Key</td>
+      <td><code>key</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>S3 object key for the signed URL. Must not start with <code>/</code>, ≤ 1024 chars, no null bytes.</td>
+    </tr>
+    <tr>
+      <td>Operation</td>
+      <td><code>operation</code></td>
+      <td>dropdown (<code>get</code> | <code>put</code>)</td>
+      <td>Yes</td>
+      <td><code>get</code> = pre-signed download URL; <code>put</code> = pre-signed upload URL. Default <code>get</code>.</td>
+    </tr>
+    <tr>
+      <td>Expiry (seconds)</td>
+      <td><code>expirySeconds</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Seconds until the URL expires. Min <code>60</code>, max <code>604800</code> (7 days — S3 hard limit). Default <code>3600</code> (1 hour). Out-of-range values throw a typed error before any AWS call.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>signedUrl</code></td>
+      <td>string</td>
+      <td>The pre-signed URL. <strong>Credential-equivalent</strong> — anyone holding it can perform the signed operation until expiry. Treat as a secret.</td>
+    </tr>
+    <tr>
+      <td><code>expiresAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Absolute expiry timestamp (UTC) for the URL. Useful for downstream emails ("link expires at …") or renewal scheduling.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  S3 Signed URL uses an <strong>S3 connection</strong> stored in the
+  credential vault — the component never takes a raw access key inline.
+  Select an existing connection in the <code>connectorInstanceId</code>
+  field, or create a new one from the <em>Connection Required</em> pill
+  in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same fields as <strong>S3 Upload</strong> — <code>accessKeyId</code>, <code>secretAccessKey</code>, <code>region</code>, <code>bucket</code>, optional <code>endpoint</code>.</p>
+<p><strong>Required IAM permissions for this node:</strong> the IAM principal that signs the URL grants the operation to whoever holds the URL. For <code>operation: get</code> the signer needs <code>s3:GetObject</code>; for <code>operation: put</code> the signer needs <code>s3:PutObject</code>. The URL inherits the signer's permissions — it cannot grant access beyond what the signing key already has.</p>
+<div class="callout">
+  <strong>Treat signed URLs as secrets.</strong> The URL is a bearer
+  credential for the duration of <code>expirySeconds</code>. Prefer the
+  shortest expiry that works for your use case; never log the full URL
+  to a permanent audit channel; never share it in a Slack channel with
+  broader membership than the intended recipient. If a URL leaks, the
+  fix is to rotate the underlying AWS access key — the URL itself
+  cannot be revoked.
+</div></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>bucket</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: bucket</td>
-        </tr>
-        
-        <tr>
-          <td><code>key</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: key</td>
-        </tr>
-        
-        <tr>
-          <td><code>operation</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: operation</td>
-        </tr>
-        
-        <tr>
-          <td><code>expirySeconds</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: expirySeconds</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -13350,45 +13623,45 @@ npm run dev
       
       
       <tr>
-        <td>Get / Put / Delete Object</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Pre-signed URL generation</td>
+        <td>✅ @aws-sdk/s3-request-presigner</td>
+        <td>❌ No native S3 component</td>
+        <td>❌ Not implemented (no presigned URL operation)</td>
       </tr>
       
       <tr>
-        <td>List Objects with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>GET + PUT signing (download + upload URLs)</td>
+        <td>✅ operation dropdown: get | put</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Pre-Signed URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Expiry bounds enforced (60s-7d)</td>
+        <td>✅ S3SignedUrlExpiryError on out-of-range</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Server-Side Encryption (SSE)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Returns expiresAt ISO timestamp</td>
+        <td>✅ expiresAt computed from Date.now()+expirySeconds</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Multi-Region Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Object-key validation (S3 rules)</td>
+        <td>✅ no leading /, ≤1024 chars, no null bytes</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
       <tr>
-        <td>Multipart Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom S3-compatible endpoint (Minio / R2)</td>
+        <td>✅ endpoint field + SSRF check</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
       </tr>
       
     </tbody>
@@ -13411,59 +13684,149 @@ npm run dev
   <div class="component-description">
     <p>Upload a file to an S3 bucket.</p>
   </div>
+    <div class="component-prose"><p>
+  The S3 Upload component writes a <strong>file handle</strong> to an S3
+  object via the official <code>@aws-sdk/client-s3</code>. Below the
+  <strong>8 MB</strong> multipart threshold the component uses a single
+  <code>PutObjectCommand</code>; at or above the threshold it switches to
+  <code>@aws-sdk/lib-storage</code>'s streaming <code>Upload</code> with
+  8 MB parts and up to 4 concurrent in-flight parts. Aborting the run
+  cancels in-flight multipart uploads cleanly (<code>leavePartsOnError:
+  false</code>) — no orphaned parts left billing you in the bucket.
+</p>
+<p>
+  The component refuses oversized payloads <em>before</em> opening a
+  client so a spoofed <code>file.sizeBytes</code> can't smuggle a
+  multi-gigabyte buffer through the runner — the
+  <strong>FILE_HANDLE_MAX_BYTES</strong> (50 MB) cap is the same hard
+  limit used by S3 Download. Object keys are validated against S3 naming
+  rules (no leading <code>/</code>, ≤ 1024 chars, no null bytes) and
+  bucket overrides are validated against the S3 bucket-name regex.
+  Custom endpoints (Minio, Cloudflare R2, MinIO clones) flow through the
+  engine's <strong>SSRF guard</strong> — a credential that points at
+  <code>169.254.169.254</code> or a loopback host is rejected in
+  production before the SDK builds its transport.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You produced a file in an upstream node (a CSV from <strong>Data Mapper</strong>, a PDF from a render node, a generated image) and need to land it in S3.</li>
+  <li>You want a single, durable write path that auto-chunks at 8 MB so 10 MB and 40 MB files work without separate code paths.</li>
+  <li>You're routing to a custom S3-compatible store — Minio in tests, Cloudflare R2 in prod, Wasabi for cold archive. Set the <code>endpoint</code> on the connector.</li>
+  <li>You want to override the bucket per-run (e.g. write to <code>kf-staging</code> from a staging flow but reuse the same credential).</li>
+  <li>You need a deterministic Content-Type — pass <code>contentType</code> to override the file handle's MIME (useful when the upstream node detected the wrong type).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need to upload to <strong>Azure Blob</strong>, <strong>GCS</strong>, or <strong>SFTP</strong> — those are separate connectors.</li>
+  <li>You want a public-facing upload URL the browser can PUT to directly — use <strong>S3 Signed URL</strong> with <code>operation: put</code> instead of routing the bytes through the runner.</li>
+  <li>You only need the object as a Slack attachment — <strong>Slack Upload File</strong> uploads directly to Slack without round-tripping through S3.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>S3 Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>S3 connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Bucket Override</td>
+      <td><code>bucket</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the bucket from the connector config. Leave blank to use the connector default.</td>
+    </tr>
+    <tr>
+      <td>File</td>
+      <td><code>file</code></td>
+      <td>handle (file)</td>
+      <td>Yes</td>
+      <td>File handle to upload. Typically wired from an upstream node that emits a file.</td>
+    </tr>
+    <tr>
+      <td>Object Key</td>
+      <td><code>key</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>S3 object key (path). Must not start with <code>/</code>, ≤ 1024 chars, no null bytes. Example: <code>exports/2026-05-18/report.csv</code>.</td>
+    </tr>
+    <tr>
+      <td>Content-Type Override</td>
+      <td><code>contentType</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Override the MIME type sent in the <code>Content-Type</code> header. Defaults to the file handle's <code>mimeType</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>key</code></td>
+      <td>string</td>
+      <td>The object key that was written. Echoes the input for downstream nodes that need to reference it.</td>
+    </tr>
+    <tr>
+      <td><code>etag</code></td>
+      <td>string (nullable)</td>
+      <td>S3-returned ETag for the object — a hash of the content used for integrity checks and conditional reads.</td>
+    </tr>
+    <tr>
+      <td><code>versionId</code></td>
+      <td>string (nullable)</td>
+      <td>S3 version ID when the bucket has versioning enabled; <code>null</code> otherwise.</td>
+    </tr>
+    <tr>
+      <td><code>sizeBytes</code></td>
+      <td>number</td>
+      <td>Bytes uploaded — matches <code>file.sizeBytes</code> on success.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  S3 Upload uses an <strong>S3 connection</strong> stored in the
+  credential vault — the component never takes a raw access key inline.
+  Select an existing connection in the <code>connectorInstanceId</code>
+  field, or create a new one from the <em>Connection Required</em> pill
+  in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault</strong></p>
+<ul>
+  <li><code>accessKeyId</code> — AWS Access Key ID (e.g. <code>AKIA…</code>). Public identifier, stored in instance metadata.</li>
+  <li><code>secretAccessKey</code> — AWS Secret Access Key. Stored as a secret.</li>
+  <li><code>region</code> — AWS region code (e.g. <code>us-east-1</code>). Required even for custom endpoints.</li>
+  <li><code>bucket</code> — Default bucket name; can be overridden per-component via the <code>bucket</code> field.</li>
+  <li><code>endpoint</code> — Optional custom endpoint URL for Minio, Cloudflare R2, or other S3-compatible storage. SSRF-validated.</li>
+</ul>
+<p><strong>Required IAM permissions for this node:</strong> <code>s3:PutObject</code> on the target bucket. For versioned buckets, the response includes <code>versionId</code> at no extra IAM cost.</p>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Open the AWS Console → <em>IAM → Users → Add user</em> (or pick an existing programmatic-access user).</li>
+  <li>Attach a policy granting <code>s3:PutObject</code> (plus the other operations you'll use across the flow — <code>s3:GetObject</code>, <code>s3:ListBucket</code>, <code>s3:DeleteObject</code>) scoped to the target bucket ARN.</li>
+  <li>Under <em>Security credentials → Access keys → Create access key</em>, copy the Access Key ID and Secret Access Key.</li>
+  <li>In the KineticFlux canvas, click <em>Connection Required → New Connection</em> on the S3 Upload node. Paste the key, secret, region, and bucket. For Minio/R2, also set the <em>Custom Endpoint URL</em>.</li>
+</ol></div>
   
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>bucket</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: bucket</td>
-        </tr>
-        
-        <tr>
-          <td><code>file</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: file</td>
-        </tr>
-        
-        <tr>
-          <td><code>key</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: key</td>
-        </tr>
-        
-        <tr>
-          <td><code>contentType</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: contentType</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
   
 
   
@@ -13528,45 +13891,66 @@ npm run dev
       
       
       <tr>
-        <td>Get / Put / Delete Object</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Upload object (file/buffer/bytes)</td>
+        <td>✅ PutObject or lib-storage Upload via official AWS SDK</td>
+        <td>✅ S3BucketUploader put_object/upload_file (boto3)</td>
+        <td>✅ V2 upload operation</td>
       </tr>
       
       <tr>
-        <td>List Objects with Prefix</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
-        <td>✅</td>
+        <td>Multipart upload auto-switch</td>
+        <td>✅ 8MB threshold, 4 concurrent parts, lib-storage Upload</td>
+        <td>❌ No multipart — buffers in memory</td>
+        <td>✅ 5MB chunks, streaming multipart</td>
       </tr>
       
       <tr>
-        <td>Pre-Signed URLs</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Custom S3-compatible endpoint (Minio / R2)</td>
+        <td>✅ endpoint field + forcePathStyle default true</td>
+        <td>❌ No endpoint config</td>
+        <td>❌ Hardcoded AWS S3 hostname</td>
       </tr>
       
       <tr>
-        <td>Server-Side Encryption (SSE)</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>SSRF guard on custom endpoint</td>
+        <td>✅ engine SSRF guard rejects loopback/metadata in prod</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A (no custom endpoint)</td>
       </tr>
       
       <tr>
-        <td>Multi-Region Support</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Size cap enforced pre-upload (anti-OOM)</td>
+        <td>✅ 50MB cap rejected before SDK client opens</td>
+        <td>❌ No cap</td>
+        <td>❌ No explicit cap</td>
       </tr>
       
       <tr>
-        <td>Multipart Upload</td>
-        <td>❌ Not supported</td>
-        <td>❌ Not supported</td>
-        <td>✅</td>
+        <td>Object-key validation (S3 rules)</td>
+        <td>✅ no leading /, ≤1024 chars, no null bytes</td>
+        <td>❌ No validation</td>
+        <td>❌ Passes through user value</td>
+      </tr>
+      
+      <tr>
+        <td>Abort cancels in-flight multipart cleanly</td>
+        <td>✅ AbortSignal wired to lib-storage Upload</td>
+        <td>❌ No abort wiring</td>
+        <td>❌ No abort wiring</td>
+      </tr>
+      
+      <tr>
+        <td>Content-Type override (user-selectable)</td>
+        <td>✅ contentType input overrides handle mimeType</td>
+        <td>❌ Not exposed</td>
+        <td>❌ Auto-detected from binary, not user-selectable</td>
+      </tr>
+      
+      <tr>
+        <td>Returns ETag + VersionId</td>
+        <td>✅ etag + versionId outputs</td>
+        <td>❌ No structured response</td>
+        <td>✅ Embedded in raw response</td>
       </tr>
       
     </tbody>
