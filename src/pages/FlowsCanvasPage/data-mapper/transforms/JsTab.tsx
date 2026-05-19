@@ -26,24 +26,24 @@ export function JsTab({ steps, onChange }: Props) {
 
   return (
     <div className="p-3 space-y-3">
-      <div className="bg-amber-50 border border-amber-200 rounded p-2 text-[10px] text-amber-900">
+      <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-900 rounded p-2 text-[10px] text-amber-900 dark:text-amber-200">
         <strong>{t('dataMapper.transform.js.warning')}</strong>
       </div>
-      <div className="text-[10px] text-zinc-500 space-y-1">
+      <div className="text-[10px] text-muted-fg space-y-1">
         <div>{t('dataMapper.transform.js.bindingsLabel')}</div>
-        <div className="font-mono"><span className="text-blue-600">{t('dataMapper.transform.js.value')}</span> {t('dataMapper.transform.js.valueDesc')}</div>
-        <div className="font-mono"><span className="text-blue-600">{t('dataMapper.transform.js.source')}</span> {t('dataMapper.transform.js.sourceDesc')}</div>
+        <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.value')}</span> {t('dataMapper.transform.js.valueDesc')}</div>
+        <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.source')}</span> {t('dataMapper.transform.js.sourceDesc')}</div>
       </div>
       {jsSteps.map((step, idx) => (
-        <div key={idx} className="border border-zinc-200 rounded">
-          <div className="flex items-center justify-between px-2 py-1 bg-zinc-50 text-[10px]">
-            <span className="text-zinc-500">{t('dataMapper.transform.js.step', { index: idx + 1 })}</span>
-            <button onClick={() => removeStep(idx)} className="text-zinc-400 hover:text-red-500 text-[10px]">{t('dataMapper.transform.js.remove')}</button>
+        <div key={idx} className="border border-border rounded">
+          <div className="flex items-center justify-between px-2 py-1 bg-muted text-[10px]">
+            <span className="text-muted-fg">{t('dataMapper.transform.js.step', { index: idx + 1 })}</span>
+            <button onClick={() => removeStep(idx)} className="text-muted-fg hover:text-red-500 dark:hover:text-red-400 text-[10px]">{t('dataMapper.transform.js.remove')}</button>
           </div>
           <textarea
             value={step.source}
             onChange={e => setSource(idx, e.target.value)}
-            className="w-full h-32 font-mono text-[11px] p-2 outline-none"
+            className="w-full h-32 font-mono text-[11px] p-2 bg-card-bg text-fg outline-none"
             placeholder="return value.toUpperCase();"
             spellCheck={false}
             data-testid={`js-step-${idx}`}

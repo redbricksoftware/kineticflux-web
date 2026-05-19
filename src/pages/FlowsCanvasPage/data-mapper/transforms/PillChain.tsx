@@ -15,7 +15,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
       <button
         type="button"
         onClick={onAddClick}
-        className="w-5 h-5 rounded-full bg-white border border-zinc-300 grid place-items-center text-zinc-500 hover:border-indigo-500 hover:text-indigo-600 shadow-sm"
+        className="w-5 h-5 rounded-full bg-card-bg border border-input grid place-items-center text-muted-fg hover:border-indigo-500 hover:text-indigo-600 shadow-sm"
         aria-label={t('dataMapper.transform.addTransform')}
         data-testid="pillchain-empty"
       >
@@ -25,7 +25,7 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
   }
   return (
     <div
-      className="flex items-center gap-1 bg-white border border-indigo-500 rounded-full px-1 py-0.5 shadow-md text-[10px]"
+      className="flex items-center gap-1 bg-card-bg border border-indigo-500 rounded-full px-1 py-0.5 shadow-md text-[10px]"
       data-testid="pillchain-filled"
     >
       {steps.map((s, i) => (

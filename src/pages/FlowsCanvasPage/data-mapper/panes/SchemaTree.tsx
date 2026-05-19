@@ -37,10 +37,10 @@ export function SchemaTree({ schema, side, values }: Props) {
   return (
     <div className="flex flex-col text-xs" data-testid={`schema-tree-${side}`}>
       {fields.map((f) => (
-        <div key={f.path} className="flex items-center gap-2 px-2 py-1 hover:bg-zinc-50">
+        <div key={f.path} className="flex items-center gap-2 px-2 py-1 hover:bg-muted">
           {side === 'target' && <Pip side="left" path={f.path} />}
-          <span className="text-zinc-900">{f.name}</span>
-          <span className="text-zinc-400 italic text-[10px]">
+          <span className="text-fg">{f.name}</span>
+          <span className="text-muted-fg italic text-[10px]">
             {f.type}
             {f.optional ? '?' : ''}
           </span>

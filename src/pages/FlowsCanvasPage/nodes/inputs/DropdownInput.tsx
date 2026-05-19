@@ -54,7 +54,7 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="flex-1 rounded border border-zinc-300 bg-white px-1.5 py-1 text-[11px]"
+        className="flex-1 rounded border border-input bg-card-bg text-fg px-1.5 py-1 text-[11px]"
         disabled={loadOpts.isLoading}
       >
         {options.map((opt) => (
@@ -67,14 +67,14 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
           onClick={() => void loadOpts.refetch()}
           aria-label={t('input.refreshOptions')}
           title={t('input.refreshOptions')}
-          className="rounded p-1 text-zinc-500 hover:bg-zinc-100"
+          className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg"
           disabled={loadOpts.isFetching}
         >
           <RefreshCw size={12} className={loadOpts.isFetching ? 'animate-spin' : undefined} />
         </button>
       )}
       {loadOpts.isError && (
-        <span role="alert" className="text-[10px] text-red-600">{t('input.failedToLoad')}</span>
+        <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{t('input.failedToLoad')}</span>
       )}
     </div>
   );

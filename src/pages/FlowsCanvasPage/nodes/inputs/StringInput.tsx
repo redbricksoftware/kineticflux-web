@@ -32,8 +32,8 @@ export function StringInput({ value, onChange, readOnly, copyButton }: Props) {
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
         className={
-          'rounded border border-zinc-300 px-2 py-1 text-[11px] w-full ' +
-          (readOnly ? 'bg-zinc-50 cursor-text select-all ' : '') +
+          'rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] w-full ' +
+          (readOnly ? 'bg-muted cursor-text select-all ' : '') +
           (copyButton ? 'pr-7 ' : '')
         }
       />
@@ -42,7 +42,7 @@ export function StringInput({ value, onChange, readOnly, copyButton }: Props) {
           type="button"
           onClick={handleCopy}
           aria-label={copied ? t('input.copied') : t('input.copyToClipboard')}
-          className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+          className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
         >
           {copied ? <Check size={11} /> : <Copy size={11} />}
         </button>

@@ -39,16 +39,16 @@ export function VendorRow({
         onClick={onToggle}
         aria-label={aria}
         aria-expanded={!collapsed}
-        className="flex w-full items-center gap-2 rounded border border-zinc-200 bg-white px-2 py-1.5 text-xs hover:border-zinc-400 hover:shadow-sm"
+        className="flex w-full items-center gap-2 rounded border border-border bg-card-bg text-fg px-2 py-1.5 text-xs hover:border-ring hover:shadow-sm"
       >
-        <span className="shrink-0 text-zinc-500" aria-hidden="true">
+        <span className="shrink-0 text-muted-fg" aria-hidden="true">
           {createElement(iconCmp, { size: 16 })}
         </span>
         <span className="font-medium leading-tight text-left flex-1">{vendorDisplayName}</span>
-        <span className="text-[10px] text-zinc-400 font-normal">({items.length})</span>
+        <span className="text-[10px] text-muted-fg font-normal">({items.length})</span>
         {createElement(collapsed ? ChevronRight : ChevronDown, {
           size: 14,
-          className: 'text-zinc-400 shrink-0',
+          className: 'text-muted-fg shrink-0',
         })}
       </button>
       {!collapsed && (

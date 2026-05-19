@@ -13,7 +13,7 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
   const { t } = useTranslation('canvas');
   // Phase 1: target is always a flat object. Nested objects/arrays land in Phase 2.
   if (schema.kind !== 'object') {
-    return <div className="p-3 text-xs text-zinc-500">{t('dataMapper.schema.targetPhase1')}</div>;
+    return <div className="p-3 text-xs text-muted-fg">{t('dataMapper.schema.targetPhase1')}</div>;
   }
   const fields = schema.fields;
 
@@ -60,26 +60,26 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
   return (
     <div className="flex flex-col">
       {Object.entries(fields).map(([name, field]) => (
-        <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-zinc-50">
+        <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
           {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
           <Pip side="left" path={`$.${name}`} />
           <input
             defaultValue={name}
             onBlur={(e) => renameField(name, e.target.value, e.target)}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-            className="flex-1 px-1 py-0.5 border-b border-transparent hover:border-zinc-300 focus:border-indigo-400 outline-none"
+            className="flex-1 px-1 py-0.5 bg-transparent text-fg border-b border-transparent hover:border-input focus:border-indigo-400 outline-none"
             data-testid={`field-name-${name}`}
           />
           {field.kind === 'scalar' && (
             <select
               value={field.scalarType}
               onChange={(e) => setFieldType(name, e.target.value as SchemaScalarType)}
-              className="text-[10px] border rounded px-1 py-0.5 bg-white"
+              className="text-[10px] border border-input rounded px-1 py-0.5 bg-card-bg text-fg"
             >
               {SCALAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           )}
-          <label className="text-[10px] flex items-center gap-1 text-zinc-600">
+          <label className="text-[10px] flex items-center gap-1 text-muted-fg">
             <input
               type="checkbox"
               checked={field.optional}
@@ -91,7 +91,7 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
             type="button"
             onClick={() => removeField(name)}
             aria-label={t('dataMapper.schema.removeField', { name })}
-            className="text-zinc-400 hover:text-red-500"
+            className="text-muted-fg hover:text-red-500 dark:hover:text-red-400"
           >
             <Trash2 size={12} />
           </button>

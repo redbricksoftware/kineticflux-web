@@ -33,9 +33,9 @@ export function DataInput({ value, onChange }: Props) {
           }
         }}
         rows={4}
-        className="rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono"
+        className="rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"
       />
-      {error && <span role="alert" className="text-[10px] text-red-600">{error}</span>}
+      {error && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{error}</span>}
     </div>
   );
 }

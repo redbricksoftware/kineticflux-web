@@ -51,7 +51,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   const webhookSecret = useWebhookSecret(nodeId ?? '');
   const webhookPollingKey = useWebhookPollingKey(nodeId ?? '');
   return (
-    <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-zinc-100">
+    <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-border">
       {visible.map((input) => {
         const incoming = incomingByInput?.get(input.name);
         const isApiKey = isWebhookTrigger && input.name === 'apiKey';

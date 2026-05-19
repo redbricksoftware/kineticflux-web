@@ -16,7 +16,7 @@ export function IntegerInput({ value, onChange }: Props) {
         const parsed = Number.parseInt(raw, 10);
         onChange(Number.isInteger(parsed) ? parsed : undefined);
       }}
-      className="rounded border border-zinc-300 px-2 py-1 text-[11px]"
+      className="rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px]"
     />
   );
 }

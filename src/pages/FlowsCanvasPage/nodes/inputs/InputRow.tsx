@@ -14,7 +14,7 @@ interface Props {
 export function InputRow({ label, required, info, error, connected, children }: Props) {
   return (
     <label className="flex flex-col gap-1 text-[11px]">
-      <span className="font-medium text-zinc-900">
+      <span className="font-medium text-fg">
         {label}
         {required && <span aria-label="required" className="ml-0.5 text-red-500">*</span>}
       </span>
@@ -27,8 +27,8 @@ export function InputRow({ label, required, info, error, connected, children }: 
       ) : (
         children
       )}
-      {info && <span className="text-[10px] text-zinc-500">{info}</span>}
-      {error && <span role="alert" className="text-[10px] text-red-600">{error}</span>}
+      {info && <span className="text-[10px] text-muted-fg">{info}</span>}
+      {error && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{error}</span>}
     </label>
   );
 }

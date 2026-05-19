@@ -187,11 +187,11 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
     <Dialog.Root open={open} onOpenChange={handleAttemptClose}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed inset-6 bg-white rounded-md shadow-2xl z-50 flex flex-col overflow-hidden">
+        <Dialog.Content className="fixed inset-6 bg-card-bg rounded-md shadow-2xl z-50 flex flex-col overflow-hidden">
           <Dialog.Description className="sr-only">
             {t('dataMapper.description')}
           </Dialog.Description>
-          <header className="flex items-center justify-between px-4 py-2 bg-zinc-900 text-white">
+          <header className="flex items-center justify-between px-4 py-2 bg-fg text-bg">
             <Dialog.Title className="text-sm font-medium">{resolvedTitle}</Dialog.Title>
             <div className="flex items-center gap-2">
               <button
@@ -221,8 +221,8 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
             onTogglePreview={() => setPreviewOpen((o) => !o)}
           />
 
-          <div className="flex-1 grid grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-zinc-50">
-            <div ref={sourcePaneRef} className="border-r border-zinc-200 overflow-hidden flex flex-col">
+          <div className="flex-1 grid grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-muted">
+            <div ref={sourcePaneRef} className="border-r border-border overflow-hidden flex flex-col">
               <SourcePane
                 source={cfg.draft.source}
                 recordIndex={recordIndex}
@@ -233,7 +233,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
               />
             </div>
             {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}
-            <div className="relative bg-white">
+            <div className="relative bg-card-bg">
               <MappingCanvas
                 sourcePaneRef={sourcePaneRef}
                 targetPaneRef={targetPaneRef}
@@ -243,7 +243,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
                 onOpenTransformEditor={setEditingMappingId}
               />
             </div>
-            <div ref={targetPaneRef} className="border-l border-zinc-200 overflow-hidden flex flex-col">
+            <div ref={targetPaneRef} className="border-l border-border overflow-hidden flex flex-col">
               <TargetPane
                 target={cfg.draft.target}
                 computedOutput={computedOutput}

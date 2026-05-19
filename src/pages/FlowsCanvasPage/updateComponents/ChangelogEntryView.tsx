@@ -9,7 +9,7 @@ interface Props {
 export function ChangelogEntryView({ entry }: Props) {
   const { t } = useTranslation('canvas');
   return (
-    <div className="border-l-2 pl-3 py-2 ml-1 mb-3 border-zinc-300 dark:border-zinc-700">
+    <div className="border-l-2 pl-3 py-2 ml-1 mb-3 border-border">
       <header className="flex items-center gap-2 text-sm font-semibold">
         <span>v{entry.version}</span>
         {entry.breaking && (
@@ -18,11 +18,11 @@ export function ChangelogEntryView({ entry }: Props) {
             {t('updateComponents.breaking')}
           </span>
         )}
-        <span className="text-xs text-zinc-500">{entry.releasedAt}</span>
+        <span className="text-xs text-muted-fg">{entry.releasedAt}</span>
       </header>
       <p className="text-sm mt-1">{entry.summary}</p>
       {entry.details && (
-        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 whitespace-pre-wrap">
+        <p className="text-xs text-muted-fg mt-1 whitespace-pre-wrap">
           {entry.details}
         </p>
       )}

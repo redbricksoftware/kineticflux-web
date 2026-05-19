@@ -13,16 +13,16 @@ export function BottomSheet({ open, onClose, title, subtitle, height = 280, chil
   if (!open) return null;
   return (
     <div
-      className="absolute left-0 right-0 bottom-0 bg-white border-t border-zinc-200 shadow-[0_-8px_16px_rgba(0,0,0,0.08)] flex flex-col z-30"
+      className="absolute left-0 right-0 bottom-0 bg-card-bg border-t border-border shadow-[0_-8px_16px_rgba(0,0,0,0.08)] flex flex-col z-30"
       style={{ height }}
       data-testid="bottom-sheet"
     >
-      <header className="flex items-center justify-between px-3 py-2 border-b border-zinc-200">
+      <header className="flex items-center justify-between px-3 py-2 border-b border-border">
         <div>
-          <strong className="text-[13px]">{title}</strong>
-          {subtitle && <div className="text-[10px] text-zinc-500">{subtitle}</div>}
+          <strong className="text-[13px] text-fg">{title}</strong>
+          {subtitle && <div className="text-[10px] text-muted-fg">{subtitle}</div>}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-zinc-400 hover:text-zinc-700">
+        <button type="button" onClick={onClose} aria-label="Close" className="text-muted-fg hover:text-fg">
           <X size={14} />
         </button>
       </header>

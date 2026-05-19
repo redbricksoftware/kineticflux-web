@@ -61,17 +61,17 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
     <div className="p-3">
       <div className="flex flex-col gap-1.5">
         {steps.map((step, idx) => (
-          <div key={idx} className="flex items-center gap-2 text-[11px] border border-zinc-200 rounded px-2 py-1 bg-zinc-50">
-            <span className="text-zinc-400 tabular-nums w-4">{idx + 1}</span>
+          <div key={idx} className="flex items-center gap-2 text-[11px] border border-border rounded px-2 py-1 bg-muted">
+            <span className="text-muted-fg tabular-nums w-4">{idx + 1}</span>
             {step.kind === 'builtin' ? (
               <>
-                <span className="font-medium text-zinc-900">{step.op}</span>
+                <span className="font-medium text-fg">{step.op}</span>
                 <ArgsEditor op={step.op} args={step.args} onChange={(args) => updateStep(idx, { args })} />
               </>
             ) : (
-              <span className="font-mono text-zinc-700">JS</span>
+              <span className="font-mono text-fg">JS</span>
             )}
-            <div className="ml-auto flex items-center gap-1 text-zinc-400">
+            <div className="ml-auto flex items-center gap-1 text-muted-fg">
               <button onClick={() => moveStep(idx, -1)} aria-label={t('dataMapper.transform.builtin.moveUp')} disabled={idx === 0}><ChevronUp size={11} /></button>
               <button onClick={() => moveStep(idx, 1)} aria-label={t('dataMapper.transform.builtin.moveDown')} disabled={idx === steps.length - 1}><ChevronDown size={11} /></button>
               <button onClick={() => removeStep(idx)} aria-label={t('dataMapper.transform.builtin.removeStep', { index: idx + 1 })}><Trash2 size={11} /></button>
@@ -79,18 +79,18 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
           </div>
         ))}
         {picker ? (
-          <div className="border border-zinc-300 rounded p-1.5">
+          <div className="border border-border rounded p-1.5">
             <div className="grid grid-cols-3 gap-1">
               {Object.values(BuiltinOpENUM).map(op => (
                 <button
                   key={op}
                   onClick={() => addOp(op)}
-                  className="text-[10px] px-2 py-1 bg-white border border-zinc-200 rounded hover:bg-zinc-50"
+                  className="text-[10px] px-2 py-1 bg-card-bg border border-border rounded hover:bg-muted text-fg"
                 >{op}</button>
               ))}
             </div>
             <div className="text-right mt-1">
-              <button onClick={() => setPicker(false)} className="text-[10px] text-zinc-500">{t('dataMapper.transform.builtin.cancel')}</button>
+              <button onClick={() => setPicker(false)} className="text-[10px] text-muted-fg">{t('dataMapper.transform.builtin.cancel')}</button>
             </div>
           </div>
         ) : (
@@ -100,17 +100,17 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
         )}
       </div>
 
-      <div className="mt-3 bg-zinc-900 text-zinc-200 rounded p-2 font-mono text-[10px]">
-        <div><span className="text-zinc-500">{t('dataMapper.transform.preview.in')}</span> {JSON.stringify(initialValue)}</div>
+      <div className="mt-3 bg-fg text-bg rounded p-2 font-mono text-[10px]">
+        <div><span className="opacity-60">{t('dataMapper.transform.preview.in')}</span> {JSON.stringify(initialValue)}</div>
         {previews.map((p, i) => (
           <div key={i} className={p.ok ? '' : 'text-red-300'}>
-            <span className="text-zinc-500">{t('dataMapper.transform.preview.step', { n: i + 1 })}</span> {p.ok ? JSON.stringify(p.value) : t('dataMapper.transform.preview.error', { msg: p.error })}
+            <span className="opacity-60">{t('dataMapper.transform.preview.step', { n: i + 1 })}</span> {p.ok ? JSON.stringify(p.value) : t('dataMapper.transform.preview.error', { msg: p.error })}
           </div>
         ))}
       </div>
 
       {builtinSteps.length === 0 && (
-        <div className="mt-3 text-[10px] text-zinc-500">{t('dataMapper.transform.noTransforms')}</div>
+        <div className="mt-3 text-[10px] text-muted-fg">{t('dataMapper.transform.noTransforms')}</div>
       )}
     </div>
   );
@@ -150,11 +150,11 @@ function ArgsEditor({ op, args, onChange }: { op: BuiltinOpENUM; args: Record<st
 function ArgInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <span className="inline-flex items-center gap-1">
-      <span className="text-zinc-400 text-[10px]">{label}=</span>
+      <span className="text-muted-fg text-[10px]">{label}=</span>
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="text-[10px] font-mono px-1 py-0.5 border border-zinc-300 rounded w-24"
+        className="text-[10px] font-mono px-1 py-0.5 border border-input bg-card-bg text-fg rounded w-24"
       />
     </span>
   );

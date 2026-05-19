@@ -49,7 +49,7 @@ export function AssistToggleButton() {
         }
         if (isOpen) close(); else open('panel');
       }}
-      className={`rounded-md border border-border px-2 py-1.5 text-sm font-medium ${available ? 'hover:bg-accent' : 'opacity-50 cursor-not-allowed'} ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'bg-background text-foreground'}`}
+      className={`rounded-md border border-border px-2 py-1.5 text-sm font-medium ${available ? 'hover:bg-accent' : 'opacity-50 cursor-not-allowed'} ${isOpen ? 'bg-muted text-fg' : 'bg-background text-foreground'}`}
     >
       <Sparkles className="h-4 w-4" />
     </button>

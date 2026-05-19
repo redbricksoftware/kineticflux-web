@@ -17,10 +17,10 @@ export function DataMapperNodeBody({ config, onOpen }: Props) {
   const targetFields = config?.target.inferred.kind === 'object' ? Object.keys(config.target.inferred.fields).length : 0;
 
   return (
-    <div className="px-2.5 py-2 border-b border-zinc-100">
-      <div className="flex items-center justify-between text-[10px] text-zinc-400 uppercase tracking-wide mb-2">
+    <div className="px-2.5 py-2 border-b border-border">
+      <div className="flex items-center justify-between text-[10px] text-muted-fg uppercase tracking-wide mb-2">
         <span>{t('dataMapper.nodeBody.mapping')}</span>
-        <span className="normal-case tracking-normal text-zinc-500">{sourceFields} {t('dataMapper.nodeBody.src')} → {targetFields} {t('dataMapper.nodeBody.tgt')}</span>
+        <span className="normal-case tracking-normal text-muted-fg">{sourceFields} {t('dataMapper.nodeBody.src')} → {targetFields} {t('dataMapper.nodeBody.tgt')}</span>
       </div>
       <div className="grid grid-cols-3 gap-1.5 mb-2">
         <Stat label={t('dataMapper.nodeBody.stats.fields')} value={fields} />
@@ -41,9 +41,9 @@ export function DataMapperNodeBody({ config, onOpen }: Props) {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="text-center bg-zinc-100 rounded py-1.5">
+    <div className="text-center bg-muted rounded py-1.5">
       <div className="text-base font-bold leading-none">{value}</div>
-      <div className="text-[9px] text-zinc-500 uppercase tracking-wider mt-1">{label}</div>
+      <div className="text-[9px] text-muted-fg uppercase tracking-wider mt-1">{label}</div>
     </div>
   );
 }

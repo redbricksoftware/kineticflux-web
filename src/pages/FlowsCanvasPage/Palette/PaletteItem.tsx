@@ -27,10 +27,10 @@ export function PaletteItem({ manifest, stripVendorPrefix }: Props) {
       type="button"
       draggable
       onDragStart={onDragStart}
-      className="flex w-full items-start gap-2 rounded border border-zinc-200 bg-white px-2 py-1.5 text-xs hover:border-zinc-400 hover:shadow-sm"
+      className="flex w-full items-start gap-2 rounded border border-border bg-card-bg text-fg px-2 py-1.5 text-xs hover:border-ring hover:shadow-sm"
       data-component-id={manifest.componentId}
     >
-      <span className="mt-0.5 shrink-0 text-zinc-500" aria-hidden="true">
+      <span className="mt-0.5 shrink-0 text-muted-fg" aria-hidden="true">
         {iconCmp
           ? createElement(iconCmp, { size: 16 })
           : <span className="inline-block h-4 w-4" />}
@@ -38,7 +38,7 @@ export function PaletteItem({ manifest, stripVendorPrefix }: Props) {
       <span className="flex flex-col text-left">
         <span className="font-medium leading-tight">{visibleLabel}</span>
         {manifest.description && (
-          <span className="mt-0.5 text-[10px] text-zinc-400 line-clamp-2 leading-snug">
+          <span className="mt-0.5 text-[10px] text-muted-fg line-clamp-2 leading-snug">
             {manifest.description}
           </span>
         )}

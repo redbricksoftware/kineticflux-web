@@ -51,15 +51,15 @@ export function SourcePane({
 
   return (
     <Tabs.Root defaultValue="schema" className="flex flex-col h-full overflow-hidden">
-      <div className="flex items-center justify-between px-2 py-1.5 bg-white border-b border-zinc-200">
+      <div className="flex items-center justify-between px-2 py-1.5 bg-card-bg border-b border-border">
         <Tabs.List className="flex gap-1">
           <Tabs.Trigger
             value="schema"
-            className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-zinc-900 data-[state=active]:text-white text-zinc-500"
+            className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-fg data-[state=active]:text-bg text-muted-fg"
           >{t('dataMapper.source.schema')}</Tabs.Trigger>
           <Tabs.Trigger
             value="sample"
-            className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-zinc-900 data-[state=active]:text-white text-zinc-500"
+            className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-fg data-[state=active]:text-bg text-muted-fg"
           >{t('dataMapper.source.sample')}</Tabs.Trigger>
         </Tabs.List>
         <div className="flex gap-1">
@@ -77,7 +77,7 @@ export function SourcePane({
           <button
             type="button"
             onClick={onOpenPasteSample}
-            className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
+            className="text-[10px] px-2 py-1 border border-input rounded hover:bg-muted"
             data-testid="source-paste-sample"
           >
             {t('dataMapper.source.pasteSample')}
@@ -85,7 +85,7 @@ export function SourcePane({
           <button
             type="button"
             onClick={onOpenSwagger}
-            className="text-[10px] px-2 py-1 border border-zinc-300 rounded hover:bg-zinc-50"
+            className="text-[10px] px-2 py-1 border border-input rounded hover:bg-muted"
             data-testid="source-import-swagger"
           >
             {t('dataMapper.source.importOpenapi')}
@@ -99,7 +99,7 @@ export function SourcePane({
           onRefresh={onRefreshUpstream}
         />
       ) : (
-        <div className="text-[10px] text-zinc-500 px-2.5 py-1 bg-zinc-50 border-b border-zinc-100">
+        <div className="text-[10px] text-muted-fg px-2.5 py-1 bg-muted border-b border-border">
           {t('dataMapper.source.fieldCount', { count: fieldCount })} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
         </div>
       )}
@@ -124,7 +124,7 @@ function UpstreamBanner({ source, fieldCount, onRefresh }: UpstreamBannerProps) 
   const hasData = source.capturedAt !== null;
   const captured = hasData ? formatRelative(source.capturedAt!) : null;
   return (
-    <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-600 px-2.5 py-1 bg-indigo-50 border-b border-indigo-100">
+    <div className="flex items-center justify-between gap-2 text-[10px] text-muted-fg px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 border-b border-indigo-100 dark:border-indigo-900">
       <span>
         {hasData
           ? t('dataMapper.source.upstreamCaptured', {

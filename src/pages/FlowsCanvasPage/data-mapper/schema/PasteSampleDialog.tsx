@@ -40,9 +40,9 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 bg-black/40 z-40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-md w-[640px] max-w-[90vw] p-4 shadow-xl z-50">
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card-bg rounded-md w-[640px] max-w-[90vw] p-4 shadow-xl z-50">
           <Dialog.Title className="text-sm font-semibold mb-2">{t('dataMapper.pasteSample.title')}</Dialog.Title>
-          <Dialog.Description className="text-xs text-zinc-600 mb-3">
+          <Dialog.Description className="text-xs text-muted-fg mb-3">
             {t('dataMapper.pasteSample.description')}
           </Dialog.Description>
           <textarea
@@ -51,13 +51,13 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
               setText(e.target.value);
               if (error) setError(null);
             }}
-            className="w-full h-72 font-mono text-xs border rounded p-2 outline-none focus:ring-2 focus:ring-indigo-200"
+            className="w-full h-72 font-mono text-xs border border-input bg-card-bg text-fg placeholder:text-muted-fg rounded p-2 outline-none focus:ring-2 focus:ring-indigo-200"
             placeholder='{ "firstName": "John", "lastName": "Doe" }'
             data-testid="paste-sample-textarea"
           />
-          {error && <div className="mt-2 text-xs text-red-600">{error}</div>}
+          {error && <div className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</div>}
           <div className="mt-3 flex justify-end gap-2">
-            <Dialog.Close className="px-3 py-1.5 text-xs rounded border border-zinc-300">{t('dataMapper.pasteSample.cancel')}</Dialog.Close>
+            <Dialog.Close className="px-3 py-1.5 text-xs rounded border border-input text-fg">{t('dataMapper.pasteSample.cancel')}</Dialog.Close>
             <button
               type="button"
               onClick={handleAccept}

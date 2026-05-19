@@ -70,14 +70,14 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
           <button
             onClick={onClose}
             aria-label={t('updateComponents.close')}
-            className="p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded"
+            className="p-1 hover:bg-muted rounded"
           >
             <X size={16} />
           </button>
         </header>
 
         {remaining.length === 0 ? (
-          <div className="p-6 text-sm text-zinc-600 dark:text-zinc-400">
+          <div className="p-6 text-sm text-muted-fg">
             {t('updateComponents.allUpToDate')}
           </div>
         ) : (
@@ -93,14 +93,14 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
                     type="button"
                     onClick={() => setSelectedId(row.vertexId)}
                     aria-selected={selectedId === row.vertexId}
-                    className={`w-full text-left p-3 hover:bg-zinc-50 dark:hover:bg-zinc-900 ${
-                      selectedId === row.vertexId ? 'bg-zinc-100 dark:bg-zinc-800' : ''
+                    className={`w-full text-left p-3 hover:bg-muted ${
+                      selectedId === row.vertexId ? 'bg-muted' : ''
                     }`}
                   >
                     <div className="font-medium text-sm">
                       {manifestsById.get(row.componentId)?.displayName ?? row.componentId}
                     </div>
-                    <div className="text-xs text-zinc-500 flex items-center gap-1">
+                    <div className="text-xs text-muted-fg flex items-center gap-1">
                       v{row.stampedVersion} → v{row.liveVersion}
                       {row.hasBreaking && (
                         <AlertTriangle size={12} className="text-orange-500" />

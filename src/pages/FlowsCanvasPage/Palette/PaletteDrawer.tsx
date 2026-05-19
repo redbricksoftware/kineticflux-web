@@ -123,22 +123,22 @@ export function PaletteDrawer({
   const hasAnyResults = filtered.length > 0;
 
   return (
-    <div className="w-[280px] border-r border-zinc-200 bg-white flex flex-col overflow-hidden">
+    <div className="w-[280px] border-r border-border bg-card-bg text-fg flex flex-col overflow-hidden">
       {/* Header: search + close button */}
-      <div className="relative border-b border-zinc-200 bg-white sticky top-0 z-10">
+      <div className="relative border-b border-border bg-card-bg sticky top-0 z-10">
         <input
           ref={inputRef}
           type="search"
           placeholder={t('palette.search.placeholder.short')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-3 py-2 pr-8 text-xs bg-white outline-none placeholder:text-zinc-400"
+          className="w-full px-3 py-2 pr-8 text-xs bg-card-bg text-fg outline-none placeholder:text-muted-fg"
         />
         <button
           type="button"
           aria-label={t('palette.closePalette')}
           onClick={onClose}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-fg hover:text-fg"
         >
           <X size={14} />
         </button>
@@ -146,12 +146,12 @@ export function PaletteDrawer({
 
       {/* Compatibility banner */}
       {compatibleIds !== null && (
-        <div className="flex items-center justify-between bg-amber-50 border-b border-amber-100 px-3 py-1.5 text-xs">
-          <span className="text-zinc-600">{t('palette.compatible')}</span>
+        <div className="flex items-center justify-between bg-amber-50 border-b border-amber-100 px-3 py-1.5 text-xs dark:bg-amber-950 dark:border-amber-900">
+          <span className="text-muted-fg dark:text-amber-200">{t('palette.compatible')}</span>
           <button
             type="button"
             onClick={onShowAll}
-            className="font-medium text-blue-700 hover:underline"
+            className="font-medium text-blue-700 hover:underline dark:text-blue-400"
           >
             {t('palette.showAll')}
           </button>
@@ -161,7 +161,7 @@ export function PaletteDrawer({
       {/* Scrollable section list */}
       <div ref={scrollAreaRef} className="flex-1 overflow-y-auto">
         {!hasAnyResults && (
-          <p className="px-3 py-4 text-xs text-zinc-500">
+          <p className="px-3 py-4 text-xs text-muted-fg">
             {compatibleIds !== null
               ? t('palette.noCompatible')
               : t('palette.noMatch')}
@@ -180,15 +180,15 @@ export function PaletteDrawer({
               <button
                 type="button"
                 onClick={() => toggleSection(section.key)}
-                className="flex w-full items-center justify-between px-3 bg-zinc-50 border-b border-zinc-100 h-8"
+                className="flex w-full items-center justify-between px-3 bg-muted border-b border-border h-8"
               >
                 <span className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-zinc-800">{section.label}</span>
-                  <span className="text-[10px] text-zinc-400 font-normal">({items.length})</span>
+                  <span className="text-xs font-semibold text-fg">{section.label}</span>
+                  <span className="text-[10px] text-muted-fg font-normal">({items.length})</span>
                 </span>
                 {createElement(isCollapsed ? ChevronRight : ChevronDown, {
                   size: 14,
-                  className: 'text-zinc-400 shrink-0',
+                  className: 'text-muted-fg shrink-0',
                 })}
               </button>
 
@@ -244,15 +244,15 @@ function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<Compon
       <button
         type="button"
         onClick={() => setCollapsed((v) => !v)}
-        className="flex w-full items-center justify-between px-3 bg-zinc-50 border-b border-zinc-100 h-8"
+        className="flex w-full items-center justify-between px-3 bg-muted border-b border-border h-8"
       >
         <span className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-zinc-800">{t('palette.section.other')}</span>
-          <span className="text-[10px] text-zinc-400 font-normal">({others.length})</span>
+          <span className="text-xs font-semibold text-fg">{t('palette.section.other')}</span>
+          <span className="text-[10px] text-muted-fg font-normal">({others.length})</span>
         </span>
         {createElement(collapsed ? ChevronRight : ChevronDown, {
           size: 14,
-          className: 'text-zinc-400 shrink-0',
+          className: 'text-muted-fg shrink-0',
         })}
       </button>
       {!collapsed && (

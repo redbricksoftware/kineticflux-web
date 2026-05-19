@@ -20,7 +20,7 @@ export function ReusePromptPanel(props: ReusePromptPanelProps): React.JSX.Elemen
   const { t } = useTranslation('canvas');
   const total = props.reusable.length + props.mustReExecute.length;
   return (
-    <div className="rounded-md border border-slate-200 p-3 text-sm">
+    <div className="rounded-md border border-border p-3 text-sm">
       <p className="mb-2">
         {t('run.reusePrompt.reuse_count', {
           reusable: props.reusable.length,
@@ -39,7 +39,7 @@ export function ReusePromptPanel(props: ReusePromptPanelProps): React.JSX.Elemen
         <button
           type="button"
           onClick={() => props.onChoose('RERUN_ALL')}
-          className="inline-flex items-center rounded-md border border-slate-300 px-3 py-1.5"
+          className="inline-flex items-center rounded-md border border-input px-3 py-1.5"
         >
           {t('run.reusePrompt.rerunAll')}
         </button>

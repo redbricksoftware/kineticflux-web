@@ -43,8 +43,8 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
           className={
             'rounded px-2 py-0.5 text-[11px] font-medium transition-colors ' +
             (mode === 'visual'
-              ? 'bg-zinc-800 text-white'
-              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed')
+              ? 'bg-fg text-bg'
+              : 'bg-muted text-muted-fg hover:bg-muted/70 disabled:opacity-40 disabled:cursor-not-allowed')
           }
         >
           {t('llmExtract.schema.tabVisual')}
@@ -56,8 +56,8 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
           className={
             'rounded px-2 py-0.5 text-[11px] font-medium transition-colors ' +
             (mode === 'raw'
-              ? 'bg-zinc-800 text-white'
-              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200')
+              ? 'bg-fg text-bg'
+              : 'bg-muted text-muted-fg hover:bg-muted/70')
           }
         >
           {t('llmExtract.schema.tabRaw')}
@@ -66,7 +66,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
 
       {visualLocked && mode === 'visual' && (
         <div
-          className="rounded bg-amber-50 p-2 text-[11px] text-amber-700"
+          className="rounded bg-amber-50 p-2 text-[11px] text-amber-700 dark:bg-amber-950 dark:text-amber-200"
           role="status"
         >
           {t('llmExtract.schema.visualLocked')}
@@ -80,7 +80,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
         />
       ) : (
         <textarea
-          className="w-full rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono"
+          className="w-full rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"
           value={rawText}
           onChange={(e) => {
             setRawText(e.target.value);
@@ -106,7 +106,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
       )}
 
       {rawError && mode === 'raw' && (
-        <div className="mt-1 text-[11px] text-red-600" role="alert">
+        <div className="mt-1 text-[11px] text-red-600 dark:text-red-400" role="alert">
           {rawError}
         </div>
       )}
@@ -202,12 +202,12 @@ function VisualBuilder({
             placeholder={t('llmExtract.schema.fieldName') as string}
             value={row.name}
             onChange={(e) => update(idx, { name: e.target.value })}
-            className="w-24 rounded border border-zinc-300 px-1.5 py-0.5 text-[11px]"
+            className="w-24 rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-1.5 py-0.5 text-[11px]"
           />
           <select
             value={row.type}
             onChange={(e) => update(idx, { type: e.target.value as FieldRow['type'] })}
-            className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[11px]"
+            className="rounded border border-input bg-card-bg text-fg px-1.5 py-0.5 text-[11px]"
           >
             <option value="string">string</option>
             <option value="number">number</option>
@@ -222,7 +222,7 @@ function VisualBuilder({
               onChange={(e) =>
                 update(idx, { itemsType: e.target.value as FieldRow['itemsType'] })
               }
-              className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[11px]"
+              className="rounded border border-input bg-card-bg text-fg px-1.5 py-0.5 text-[11px]"
             >
               <option value="string">string</option>
               <option value="number">number</option>
@@ -230,12 +230,12 @@ function VisualBuilder({
               <option value="boolean">boolean</option>
             </select>
           )}
-          <label className="flex items-center gap-1 text-[11px] text-zinc-600">
+          <label className="flex items-center gap-1 text-[11px] text-muted-fg">
             <input
               type="checkbox"
               checked={row.required}
               onChange={(e) => update(idx, { required: e.target.checked })}
-              className="accent-zinc-700"
+              className="accent-primary"
             />
             {t('llmExtract.schema.required')}
           </label>
@@ -244,13 +244,13 @@ function VisualBuilder({
             placeholder={t('llmExtract.schema.fieldDescription') as string}
             value={row.description}
             onChange={(e) => update(idx, { description: e.target.value })}
-            className="min-w-0 flex-1 rounded border border-zinc-300 px-1.5 py-0.5 text-[11px]"
+            className="min-w-0 flex-1 rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-1.5 py-0.5 text-[11px]"
           />
           <button
             type="button"
             onClick={() => remove(idx)}
             aria-label={t('llmExtract.schema.removeField') as string}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
+            className="rounded p-1 text-muted-fg hover:bg-muted hover:text-red-600 dark:hover:text-red-400"
           >
             ×
           </button>
@@ -259,7 +259,7 @@ function VisualBuilder({
       <button
         type="button"
         onClick={add}
-        className="rounded border border-zinc-300 px-2 py-0.5 text-[11px] text-zinc-600 hover:bg-zinc-50"
+        className="rounded border border-input bg-card-bg text-muted-fg px-2 py-0.5 text-[11px] hover:bg-muted hover:text-fg"
       >
         {t('llmExtract.schema.addField')}
       </button>

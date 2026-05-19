@@ -37,7 +37,7 @@ html.dark {
   --color-bg: #151E2D;
   --color-fg: #E5E7EB;
   --color-muted: #1E2A3A;
-  --color-muted-fg: oklch(58% 0 0);
+  --color-muted-fg: oklch(75% 0 0);
   --color-border: #2A3A50;
   --color-input: #2A3A50;
   --color-primary: #0B4B2A;

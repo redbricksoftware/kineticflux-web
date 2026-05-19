@@ -153,8 +153,8 @@ export function VertexStatusDot({ status }: { status: VertexStatus | string }) {
     status === 'built' ? 'bg-emerald-500' :
     status === 'failed' || status === 'failed-handled' ? 'bg-red-500' :
     status === 'building' ? 'bg-blue-500' :
-    status === 'cancelled' ? 'bg-zinc-400' :
-    'bg-zinc-300';
+    status === 'cancelled' ? 'bg-muted-fg' :
+    'bg-muted';
   return (
     <span className="inline-flex items-center gap-1 text-[10px] text-muted-fg">
       <span className={`inline-block h-2 w-2 rounded-full ${color}`} />

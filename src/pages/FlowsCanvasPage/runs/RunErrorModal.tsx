@@ -35,7 +35,7 @@ export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Pro
         <DialogHeader>
           <DialogTitle className="text-sm">{t('run.errorModal.title')}</DialogTitle>
         </DialogHeader>
-        {isLoading && <div className="mt-3 text-sm text-zinc-500">{t('run.errorModal.loading')}</div>}
+        {isLoading && <div className="mt-3 text-sm text-muted-fg">{t('run.errorModal.loading')}</div>}
         {isError && (
           <div role="alert" className="mt-3 flex items-center justify-between rounded bg-amber-50 p-2 text-sm text-amber-900">
             <span>{t('run.errorModal.failedToLoad')}</span>

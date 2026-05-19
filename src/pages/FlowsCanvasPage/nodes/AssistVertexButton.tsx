@@ -89,7 +89,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
     <div className="relative inline-flex flex-col items-end">
       {confirmPending && (
         <div
-          className="absolute bottom-full mb-1 right-0 z-50 w-52 rounded border bg-white p-2 shadow-md text-xs"
+          className="absolute bottom-full mb-1 right-0 z-50 w-52 rounded border border-border bg-card-bg text-fg p-2 shadow-md text-xs"
           data-testid="assist-vertex-confirm"
         >
           <p className="mb-1.5 leading-snug">
@@ -99,14 +99,14 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
             <button
               type="button"
               onClick={onConfirmCancel}
-              className="rounded border px-2 py-0.5 hover:bg-gray-50"
+              className="rounded border border-border px-2 py-0.5 hover:bg-muted"
             >
               {t('node.assist.confirmCancel')}
             </button>
             <button
               type="button"
               onClick={onConfirmYes}
-              className="rounded border bg-zinc-900 px-2 py-0.5 text-white hover:bg-zinc-700"
+              className="rounded border border-border bg-fg px-2 py-0.5 text-bg hover:opacity-90"
               data-testid="assist-vertex-confirm-yes"
             >
               {t('node.assist.confirmYes')}
@@ -121,7 +121,7 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
         aria-label={t('node.assist.ariaLabel')}
         aria-pressed={isOpen}
         data-testid="assist-vertex-button"
-        className={`inline-flex h-5 w-5 items-center justify-center rounded hover:bg-zinc-100 hover:text-zinc-900 ${isOpen ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500'}`}
+        className={`inline-flex h-5 w-5 items-center justify-center rounded hover:bg-muted hover:text-fg ${isOpen ? 'bg-muted text-fg' : 'text-muted-fg'}`}
       >
         <Sparkles size={12} />
       </button>

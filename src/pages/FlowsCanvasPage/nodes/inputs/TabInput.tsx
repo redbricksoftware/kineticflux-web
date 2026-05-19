@@ -7,7 +7,7 @@ interface Props {
 export function TabInput({ options, value, onChange }: Props) {
   const v = typeof value === 'string' ? value : '';
   return (
-    <div className="flex gap-1 rounded border border-zinc-300 p-0.5">
+    <div className="flex gap-1 rounded border border-input p-0.5">
       {options.map((o) => {
         const active = o === v;
         return (
@@ -18,7 +18,7 @@ export function TabInput({ options, value, onChange }: Props) {
             onClick={() => onChange(o)}
             className={[
               'flex-1 rounded px-2 py-1 text-[11px]',
-              active ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-700',
+              active ? 'bg-fg text-bg' : 'bg-card-bg text-fg hover:bg-muted',
             ].join(' ')}
           >
             {o}

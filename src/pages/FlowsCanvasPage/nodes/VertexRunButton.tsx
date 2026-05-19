@@ -75,7 +75,7 @@ export function VertexRunButton({ vertexId }: Props) {
         title={title}
         aria-label={t('node.run.ariaLabel')}
         data-testid="vertex-run-button"
-        className="inline-flex h-5 w-5 items-center justify-center rounded text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
+        className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-fg hover:bg-muted hover:text-fg disabled:opacity-50"
       >
         <Play size={12} />
       </button>

@@ -39,8 +39,8 @@ export function MultilineStringInput({ value, onChange, readOnly, copyButton, pl
         placeholder={placeholder}
         rows={3}
         className={
-          'rounded border border-zinc-300 px-2 py-1 text-[11px] font-mono w-full ' +
-          (readOnly ? 'bg-zinc-50 cursor-text select-all ' : '') +
+          'rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono w-full ' +
+          (readOnly ? 'bg-muted cursor-text select-all ' : '') +
           (copyButton ? 'pr-8 ' : '')
         }
       />
@@ -49,7 +49,7 @@ export function MultilineStringInput({ value, onChange, readOnly, copyButton, pl
           type="button"
           onClick={handleCopy}
           aria-label={copied ? t('input.copied') : t('input.copyToClipboard')}
-          className="absolute right-1 top-1 rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+          className="absolute right-1 top-1 rounded p-1 text-muted-fg hover:bg-muted hover:text-fg"
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
         </button>
