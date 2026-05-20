@@ -48,6 +48,41 @@ export interface RotateVaultResponse {
   warning?: string;
 }
 
+/**
+ * Body for `POST /vault/rotate/preview` — first half of the two-phase Rotate
+ * (bug #34 + #36). Same fields as RotateVaultBody; the response separates
+ * "secrets to save" from "irreversible work".
+ */
+export interface RotatePreviewBody { currentToken: string; newToken?: string; }
+export interface RotatePreviewResponse {
+  orgVaultId: string;
+  organizationId: string;
+  pendingKekVersion: number;
+  /** The new token — caller MUST save this before calling /commit. */
+  newToken: string;
+  /** True when the server generated newToken; false when caller supplied it. */
+  generatedToken: boolean;
+  /** Freshly re-split recovery shares from K_derived_new. Empty when no recovery config. */
+  newShares: string[];
+  totalShares: number;
+  threshold: number;
+  holderHints: string[];
+  warning: string;
+}
+
+/**
+ * Body for `POST /vault/rotate/commit` — caller proves they hold BOTH tokens
+ * the wizard just displayed (the existing currentToken AND the newToken from
+ * preview) before the irreversible rewrap + share-metadata replacement runs.
+ */
+export interface RotateCommitBody { currentToken: string; newToken: string; }
+export interface RotateCommitResponse {
+  orgVaultId: string;
+  organizationId: string;
+  kekVersion: number;
+  rotatedAt: string;
+}
+
 export interface ResumeRotationBody { currentToken: string; newToken: string; }
 
 export interface RecoverVaultBody { shares: string[]; newToken?: string; }
@@ -121,6 +156,47 @@ export function useRotateVault(orgId: string) {
     mutationFn: async (body: RotateVaultBody) => {
       const res = await client.post<RotateVaultResponse>(
         `/organizations/${orgId}/vault/rotate`,
+        body,
+        { timeout: LONG_TIMEOUT_MS },
+      );
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
+}
+
+/**
+ * Phase 1 of the two-phase Rotate (bug #34 + #36). Returns the new token AND
+ * the freshly re-split recovery shares so the wizard can show all secrets
+ * before the irreversible rewrap runs at /commit.
+ */
+export function useRotateVaultPreview(orgId: string) {
+  // Preview is read-mostly (it does rotate Transit + persist pending state,
+  // but the rest of the vault is unchanged) — we do NOT invalidate vault
+  // queries here so the wizard's success modal can show against the prior
+  // status. Commit's onSuccess invalidates.
+  return useMutation({
+    mutationFn: async (body: RotatePreviewBody) => {
+      const res = await client.post<RotatePreviewResponse>(
+        `/organizations/${orgId}/vault/rotate/preview`,
+        body,
+        { timeout: LONG_TIMEOUT_MS },
+      );
+      return res.data;
+    },
+  });
+}
+
+/**
+ * Phase 2 of the two-phase Rotate (bug #34 + #36). Runs after the user has
+ * explicitly confirmed they saved the new token AND every new share.
+ */
+export function useRotateVaultCommit(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: RotateCommitBody) => {
+      const res = await client.post<RotateCommitResponse>(
+        `/organizations/${orgId}/vault/rotate/commit`,
         body,
         { timeout: LONG_TIMEOUT_MS },
       );
