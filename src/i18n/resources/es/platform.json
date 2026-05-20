@@ -28,7 +28,17 @@
   "flows": {
     "title": "All flows",
     "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
-    "row": { "lastRun": "Last run", "active": "Active", "inactive": "Inactive" },
+    "row": {
+      "lastRun": "Último ejecución",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "organizationHeader": "Organización",
+      "flowHeader": "Flujo",
+      "statusHeader": "Estado",
+      "actionsHeader": "Acciones",
+      "impersonate": "Suplantar",
+      "impersonateHint": "Iniciar una sesión de suplantación con la organización y el último editor de este flujo preseleccionados."
+    },
     "empty": "No flows match your filters.",
     "readOnly": {
       "banner": "Viendo {{flow}} de {{org}}{{ext}} — solo lectura",
@@ -139,7 +149,14 @@
       "openButton": "Iniciar suplantación",
       "alreadyActive": "Finaliza la sesión actual primero",
       "title": "Iniciar sesión de suplantación",
-      "intro": "Pega el UUID del usuario objetivo y el UUID de la organización en la que deseas actuar. Ambos deben ser UUIDs.",
+      "intro": "Busca el usuario y la organización en los que deseas actuar. La organización se rellena automáticamente cuando el usuario pertenece a una sola organización.",
+      "userPickerLabel": "Usuario objetivo",
+      "userPickerPlaceholder": "Buscar por nombre o correo",
+      "orgPickerLabel": "Organización objetivo",
+      "orgPickerPlaceholder": "Buscar por nombre o ID externo",
+      "userMembershipsHeader": "Este usuario pertenece a {{count}} organizaciones. Elige una:",
+      "advancedToggleOpen": "Avanzado — pegar UUIDs sin formato",
+      "advancedToggleClose": "Volver al selector",
       "targetUserIdLabel": "UUID del usuario objetivo",
       "targetOrgIdLabel": "UUID de la organización objetivo"
     },
@@ -176,5 +193,11 @@
       "targetIsPlatformAdmin": "No se puede suplantar a otro administrador de plataforma.",
       "targetNotInOrg": "El usuario objetivo no es miembro de esa organización."
     }
+  },
+  "lookupCombobox": {
+    "loading": "Buscando…",
+    "noResults": "Sin coincidencias",
+    "changeAction": "Cambiar",
+    "clearAriaLabel": "Limpiar {{label}}"
   }
 }

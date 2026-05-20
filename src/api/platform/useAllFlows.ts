@@ -13,6 +13,8 @@ export interface PlatformFlowRow {
   updatedAt: string;
   lastRunAt: string | null;
   lastRunStatus: string | null;
+  lastEditedByUserId: string | null;
+  lastEditedByEmail: string | null;
 }
 
 export interface AllFlowsFilters {

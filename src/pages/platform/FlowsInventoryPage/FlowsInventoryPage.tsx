@@ -2,11 +2,21 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAllFlows, type AllFlowsFilters, type PlatformFlowRow } from '@/api/platform/useAllFlows';
+import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import {
+  StartImpersonationForm,
+  type ImpersonationTargetOrg,
+  type ImpersonationTargetUser,
+} from '../ImpersonationHistoryPage/StartImpersonationForm';
 
 export function FlowsInventoryPage() {
   const { t } = useTranslation('platform');
   const navigate = useNavigate();
   const [filters, setFilters] = useState<AllFlowsFilters>({});
+  const [impersonateUser, setImpersonateUser] = useState<ImpersonationTargetUser | null>(null);
+  const [impersonateOrg, setImpersonateOrg] = useState<ImpersonationTargetOrg | null>(null);
+  const [impersonateOpen, setImpersonateOpen] = useState(false);
+  const { data: currentSession } = useImpersonationCurrent();
 
   const {
     data,
@@ -44,6 +54,27 @@ export function FlowsInventoryPage() {
 
   function handleRowClick(row: PlatformFlowRow) {
     void navigate(`/platform/flows/${row.organizationId}/${row.flowId}`);
+  }
+
+  function handleImpersonate(row: PlatformFlowRow) {
+    setImpersonateOrg({
+      organizationId: row.organizationId,
+      name: row.organizationName,
+      externalOrgId: row.externalOrgId,
+    });
+    setImpersonateUser(
+      row.lastEditedByUserId && row.lastEditedByEmail
+        ? {
+            userId: row.lastEditedByUserId,
+            emailOrUserName: row.lastEditedByEmail,
+            name: row.lastEditedByEmail,
+            primaryOrgId: row.organizationId,
+            primaryOrgName: row.organizationName,
+            orgMembershipCount: 1,
+          }
+        : null,
+    );
+    setImpersonateOpen(true);
   }
 
   function formatDate(iso: string | null): string {
@@ -98,10 +129,11 @@ export function FlowsInventoryPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs font-medium uppercase text-muted-fg">
-                <th className="py-2 pr-4">Organization</th>
-                <th className="py-2 pr-4">Flow</th>
-                <th className="py-2 pr-4">Status</th>
+                <th className="py-2 pr-4">{t('flows.row.organizationHeader')}</th>
+                <th className="py-2 pr-4">{t('flows.row.flowHeader')}</th>
+                <th className="py-2 pr-4">{t('flows.row.statusHeader')}</th>
                 <th className="py-2 pr-4">{t('flows.row.lastRun')}</th>
+                <th className="py-2 pr-4 text-right">{t('flows.row.actionsHeader')}</th>
               </tr>
             </thead>
             <tbody>
@@ -144,6 +176,20 @@ export function FlowsInventoryPage() {
                       <span className="ml-1 text-xs">({row.lastRunStatus})</span>
                     )}
                   </td>
+                  <td className="py-2 pr-4 text-right">
+                    <button
+                      type="button"
+                      className="rounded border px-2 py-0.5 text-xs hover:bg-amber-50 disabled:opacity-50"
+                      disabled={!!currentSession}
+                      title={currentSession ? t('impersonation.startForm.alreadyActive') : t('flows.row.impersonateHint')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleImpersonate(row);
+                      }}
+                    >
+                      {t('flows.row.impersonate')}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -160,6 +206,13 @@ export function FlowsInventoryPage() {
           {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
         </button>
       )}
+
+      <StartImpersonationForm
+        open={impersonateOpen}
+        onClose={() => setImpersonateOpen(false)}
+        prefilledUser={impersonateUser}
+        prefilledOrg={impersonateOrg}
+      />
     </div>
   );
 }

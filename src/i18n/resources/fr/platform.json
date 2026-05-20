@@ -28,7 +28,17 @@
   "flows": {
     "title": "All flows",
     "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
-    "row": { "lastRun": "Last run", "active": "Active", "inactive": "Inactive" },
+    "row": {
+      "lastRun": "Dernière exécution",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "organizationHeader": "Organisation",
+      "flowHeader": "Flux",
+      "statusHeader": "État",
+      "actionsHeader": "Actions",
+      "impersonate": "Usurper",
+      "impersonateHint": "Démarrer une session d'usurpation préremplie avec l'organisation et le dernier éditeur de ce flux."
+    },
     "empty": "No flows match your filters.",
     "readOnly": {
       "banner": "Consultation de {{flow}} de {{org}}{{ext}} — lecture seule",
@@ -139,7 +149,14 @@
       "openButton": "Démarrer une usurpation",
       "alreadyActive": "Terminez d'abord la session en cours",
       "title": "Démarrer une session d'usurpation",
-      "intro": "Collez l'UUID de l'utilisateur cible et l'UUID de l'organisation dans laquelle vous souhaitez agir. Les deux doivent être des UUIDs.",
+      "intro": "Recherchez l'utilisateur et l'organisation dans laquelle vous souhaitez agir. L'organisation est préremplie automatiquement lorsque l'utilisateur appartient à une seule organisation.",
+      "userPickerLabel": "Utilisateur cible",
+      "userPickerPlaceholder": "Rechercher par nom ou e-mail",
+      "orgPickerLabel": "Organisation cible",
+      "orgPickerPlaceholder": "Rechercher par nom ou identifiant externe",
+      "userMembershipsHeader": "Cet utilisateur appartient à {{count}} organisations. Choisissez-en une :",
+      "advancedToggleOpen": "Avancé — coller les UUIDs bruts",
+      "advancedToggleClose": "Retour au sélecteur",
       "targetUserIdLabel": "UUID de l'utilisateur cible",
       "targetOrgIdLabel": "UUID de l'organisation cible"
     },
@@ -176,5 +193,11 @@
       "targetIsPlatformAdmin": "Impossible d'usurper un autre administrateur de plateforme.",
       "targetNotInOrg": "L'utilisateur cible n'est pas membre de cette organisation."
     }
+  },
+  "lookupCombobox": {
+    "loading": "Recherche…",
+    "noResults": "Aucun résultat",
+    "changeAction": "Changer",
+    "clearAriaLabel": "Effacer {{label}}"
   }
 }

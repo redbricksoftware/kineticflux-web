@@ -28,7 +28,17 @@
   "flows": {
     "title": "All flows",
     "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
-    "row": { "lastRun": "Last run", "active": "Active", "inactive": "Inactive" },
+    "row": {
+      "lastRun": "Last run",
+      "active": "Active",
+      "inactive": "Inactive",
+      "organizationHeader": "Organization",
+      "flowHeader": "Flow",
+      "statusHeader": "Status",
+      "actionsHeader": "Actions",
+      "impersonate": "Impersonate",
+      "impersonateHint": "Start an impersonation session prefilled with this flow's organization and last editor."
+    },
     "empty": "No flows match your filters.",
     "readOnly": {
       "banner": "Viewing {{flow}} from {{org}}{{ext}} — read-only",
@@ -139,7 +149,14 @@
       "openButton": "Start impersonation",
       "alreadyActive": "End the current session first",
       "title": "Start impersonation session",
-      "intro": "Paste the target user's UUID and the org UUID you want to act in. Both must be UUIDs.",
+      "intro": "Search for the user and organization you want to act as. The organization auto-fills when the user belongs to exactly one org.",
+      "userPickerLabel": "Target user",
+      "userPickerPlaceholder": "Search by name or email",
+      "orgPickerLabel": "Target organization",
+      "orgPickerPlaceholder": "Search by name or external ID",
+      "userMembershipsHeader": "This user belongs to {{count}} organizations. Pick one:",
+      "advancedToggleOpen": "Advanced — paste raw UUIDs",
+      "advancedToggleClose": "Back to picker",
       "targetUserIdLabel": "Target user UUID",
       "targetOrgIdLabel": "Target organization UUID"
     },
@@ -176,5 +193,11 @@
       "targetIsPlatformAdmin": "Cannot impersonate another platform admin.",
       "targetNotInOrg": "Target user is not a member of that organization."
     }
+  },
+  "lookupCombobox": {
+    "loading": "Searching…",
+    "noResults": "No matches",
+    "changeAction": "Change",
+    "clearAriaLabel": "Clear {{label}}"
   }
 }

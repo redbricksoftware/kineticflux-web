@@ -1,24 +1,158 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LookupCombobox } from '@/components/common/LookupCombobox';
 import { useStartImpersonation } from '@/api/platform/useStartImpersonation';
+import {
+  useLookupOrgs,
+  useLookupUserMemberships,
+  useLookupUsers,
+} from '@/api/platform/usePlatformLookup';
+
+export interface ImpersonationTargetUser {
+  userId: string;
+  emailOrUserName: string;
+  name: string;
+  primaryOrgId: string | null;
+  primaryOrgName: string | null;
+  orgMembershipCount: number;
+}
+
+export interface ImpersonationTargetOrg {
+  organizationId: string;
+  name: string;
+  externalOrgId: string | null;
+}
 
 export interface StartImpersonationFormProps {
   open: boolean;
   onClose: () => void;
+  /** Pre-selected user (e.g., from /platform/flows row Impersonate action). */
+  prefilledUser?: ImpersonationTargetUser | null;
+  /** Pre-selected org (e.g., from /platform/flows row Impersonate action). */
+  prefilledOrg?: ImpersonationTargetOrg | null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+interface UserComboItem {
+  id: string;
+  primary: string;
+  secondary?: string | null;
+  raw: ImpersonationTargetUser;
+}
+
+interface OrgComboItem {
+  id: string;
+  primary: string;
+  secondary?: string | null;
+  raw: ImpersonationTargetOrg;
+}
+
+function useUserComboQuery(q: string) {
+  const result = useLookupUsers(q);
+  return useMemo(
+    () => ({
+      data: result.data
+        ? {
+            items: result.data.items.map((u): UserComboItem => ({
+              id: u.userId,
+              primary: u.name && u.name !== u.emailOrUserName ? `${u.name} (${u.emailOrUserName})` : u.emailOrUserName,
+              secondary: u.primaryOrgName ? u.primaryOrgName : null,
+              raw: u,
+            })),
+          }
+        : undefined,
+      isFetching: result.isFetching,
+    }),
+    [result.data, result.isFetching],
+  );
+}
+
+function useOrgComboQuery(q: string) {
+  const result = useLookupOrgs(q);
+  return useMemo(
+    () => ({
+      data: result.data
+        ? {
+            items: result.data.items.map((o): OrgComboItem => ({
+              id: o.organizationId,
+              primary: o.name,
+              secondary: o.externalOrgId,
+              raw: o,
+            })),
+          }
+        : undefined,
+      isFetching: result.isFetching,
+    }),
+    [result.data, result.isFetching],
+  );
+}
+
 export function StartImpersonationForm(props: StartImpersonationFormProps) {
   const { t } = useTranslation('platform');
-  const [targetUserId, setTargetUserId] = useState('');
-  const [targetOrgId, setTargetOrgId] = useState('');
+  const [selectedUser, setSelectedUser] = useState<UserComboItem | null>(null);
+  const [selectedOrg, setSelectedOrg] = useState<OrgComboItem | null>(null);
   const [reason, setReason] = useState('');
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [rawUserId, setRawUserId] = useState('');
+  const [rawOrgId, setRawOrgId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const start = useStartImpersonation();
 
-  const userValid = UUID_RE.test(targetUserId.trim());
-  const orgValid = UUID_RE.test(targetOrgId.trim());
+  useEffect(() => {
+    if (!props.open) return;
+    setSelectedUser(
+      props.prefilledUser
+        ? {
+            id: props.prefilledUser.userId,
+            primary: props.prefilledUser.name && props.prefilledUser.name !== props.prefilledUser.emailOrUserName
+              ? `${props.prefilledUser.name} (${props.prefilledUser.emailOrUserName})`
+              : props.prefilledUser.emailOrUserName,
+            secondary: props.prefilledUser.primaryOrgName ?? null,
+            raw: props.prefilledUser,
+          }
+        : null,
+    );
+    setSelectedOrg(
+      props.prefilledOrg
+        ? {
+            id: props.prefilledOrg.organizationId,
+            primary: props.prefilledOrg.name,
+            secondary: props.prefilledOrg.externalOrgId,
+            raw: props.prefilledOrg,
+          }
+        : null,
+    );
+    setReason('');
+    setRawUserId('');
+    setRawOrgId('');
+    setError(null);
+    setAdvancedOpen(false);
+  }, [props.open, props.prefilledUser, props.prefilledOrg]);
+
+  // When a user is picked and no org has been chosen yet, auto-fill from their primary org.
+  useEffect(() => {
+    if (!selectedUser || selectedOrg) return;
+    const u = selectedUser.raw;
+    if (u.primaryOrgId && u.primaryOrgName) {
+      setSelectedOrg({
+        id: u.primaryOrgId,
+        primary: u.primaryOrgName,
+        secondary: null,
+        raw: { organizationId: u.primaryOrgId, name: u.primaryOrgName, externalOrgId: null },
+      });
+    }
+  }, [selectedUser, selectedOrg]);
+
+  // When a user with multiple memberships is selected, surface their membership list so the operator can confirm/switch.
+  const memberships = useLookupUserMemberships(
+    selectedUser && selectedUser.raw.orgMembershipCount > 1 ? selectedUser.raw.userId : null,
+  );
+
+  const targetUserId = (advancedOpen ? rawUserId.trim() : selectedUser?.raw.userId ?? '').trim();
+  const targetOrgId = (advancedOpen ? rawOrgId.trim() : selectedOrg?.raw.organizationId ?? '').trim();
+  const userValid = UUID_RE.test(targetUserId);
+  const orgValid = UUID_RE.test(targetOrgId);
   const reasonValid = reason.length >= 10 && reason.length <= 500;
   const canSubmit = userValid && orgValid && reasonValid && !start.isPending;
 
@@ -27,19 +161,13 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
   async function onSubmit() {
     setError(null);
     try {
-      await start.mutateAsync({
-        targetUserId: targetUserId.trim(),
-        targetOrgId: targetOrgId.trim(),
-        reason,
-      });
-      setTargetUserId('');
-      setTargetOrgId('');
+      await start.mutateAsync({ targetUserId, targetOrgId, reason });
+      setSelectedUser(null);
+      setSelectedOrg(null);
       setReason('');
+      setRawUserId('');
+      setRawOrgId('');
       props.onClose();
-      // After impersonation starts, drop the SPA at /home (org-scoped via
-      // useActiveOrgId, which now resolves to the target org) and force a
-      // reload so every cached query refetches against the impersonated
-      // identity. Bug #32.
       window.location.assign('/home');
     } catch (e) {
       const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
@@ -55,21 +183,99 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
         <h2 className="text-lg font-semibold mb-2">{t('impersonation.startForm.title')}</h2>
         <p className="text-sm text-gray-600 mb-4">{t('impersonation.startForm.intro')}</p>
 
-        <label className="block text-sm font-medium mb-1">{t('impersonation.startForm.targetUserIdLabel')}</label>
-        <input
-          className={`w-full border rounded px-2 py-1 text-sm font-mono mb-3 ${targetUserId && !userValid ? 'border-red-500' : ''}`}
-          placeholder="00000000-0000-0000-0000-000000000000"
-          value={targetUserId}
-          onChange={(e) => setTargetUserId(e.target.value)}
-        />
+        {!advancedOpen && (
+          <>
+            <div className="mb-3">
+              <LookupCombobox<UserComboItem>
+                label={t('impersonation.startForm.userPickerLabel')}
+                placeholder={t('impersonation.startForm.userPickerPlaceholder')}
+                value={selectedUser}
+                onSelect={(u) => {
+                  setSelectedUser(u);
+                  // Clearing the user also clears any auto-derived org so the form resets cleanly.
+                  if (!u) setSelectedOrg(null);
+                }}
+                useQuery={useUserComboQuery}
+                disabled={start.isPending}
+              />
+            </div>
 
-        <label className="block text-sm font-medium mb-1">{t('impersonation.startForm.targetOrgIdLabel')}</label>
-        <input
-          className={`w-full border rounded px-2 py-1 text-sm font-mono mb-3 ${targetOrgId && !orgValid ? 'border-red-500' : ''}`}
-          placeholder="00000000-0000-0000-0000-000000000000"
-          value={targetOrgId}
-          onChange={(e) => setTargetOrgId(e.target.value)}
-        />
+            <div className="mb-1">
+              <LookupCombobox<OrgComboItem>
+                label={t('impersonation.startForm.orgPickerLabel')}
+                placeholder={t('impersonation.startForm.orgPickerPlaceholder')}
+                value={selectedOrg}
+                onSelect={setSelectedOrg}
+                useQuery={useOrgComboQuery}
+                disabled={start.isPending}
+              />
+            </div>
+
+            {selectedUser && selectedUser.raw.orgMembershipCount > 1 && memberships.data && memberships.data.items.length > 0 && (
+              <div className="mb-3 text-xs text-gray-600">
+                <div className="font-medium text-gray-700 mb-1">
+                  {t('impersonation.startForm.userMembershipsHeader', { count: selectedUser.raw.orgMembershipCount })}
+                </div>
+                <ul className="flex flex-wrap gap-1">
+                  {memberships.data.items.map((m) => (
+                    <li key={m.organizationId}>
+                      <button
+                        type="button"
+                        className={`px-2 py-0.5 rounded border ${selectedOrg?.raw.organizationId === m.organizationId ? 'bg-amber-100 border-amber-400' : 'bg-white hover:bg-gray-50'}`}
+                        onClick={() =>
+                          setSelectedOrg({
+                            id: m.organizationId,
+                            primary: m.name,
+                            secondary: m.externalOrgId,
+                            raw: { organizationId: m.organizationId, name: m.name, externalOrgId: m.externalOrgId },
+                          })
+                        }
+                      >
+                        {m.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="text-xs text-blue-600 hover:underline mb-3"
+              onClick={() => setAdvancedOpen(true)}
+            >
+              {t('impersonation.startForm.advancedToggleOpen')}
+            </button>
+          </>
+        )}
+
+        {advancedOpen && (
+          <>
+            <label className="block text-sm font-medium mb-1">{t('impersonation.startForm.targetUserIdLabel')}</label>
+            <input
+              className={`w-full border rounded px-2 py-1 text-sm font-mono mb-3 ${rawUserId && !userValid ? 'border-red-500' : ''}`}
+              placeholder="00000000-0000-0000-0000-000000000000"
+              value={rawUserId}
+              onChange={(e) => setRawUserId(e.target.value)}
+            />
+
+            <label className="block text-sm font-medium mb-1">{t('impersonation.startForm.targetOrgIdLabel')}</label>
+            <input
+              className={`w-full border rounded px-2 py-1 text-sm font-mono mb-3 ${rawOrgId && !orgValid ? 'border-red-500' : ''}`}
+              placeholder="00000000-0000-0000-0000-000000000000"
+              value={rawOrgId}
+              onChange={(e) => setRawOrgId(e.target.value)}
+            />
+
+            <button
+              type="button"
+              className="text-xs text-blue-600 hover:underline mb-3"
+              onClick={() => setAdvancedOpen(false)}
+            >
+              {t('impersonation.startForm.advancedToggleClose')}
+            </button>
+          </>
+        )}
 
         <label className="block text-sm font-medium mb-1">{t('impersonation.start.reasonLabel')}</label>
         <textarea
