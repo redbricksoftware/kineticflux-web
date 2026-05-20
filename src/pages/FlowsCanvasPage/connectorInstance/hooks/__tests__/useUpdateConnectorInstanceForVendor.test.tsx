@@ -38,7 +38,7 @@ describe('useUpdateConnectorInstanceForVendor', () => {
     });
   });
 
-  it('invalidates the connector-instances query for org+vendor on success', async () => {
+  it('invalidates the connectors-instances list query (matching useConnectorInstances queryKey) on success', async () => {
     const response = { id: 'inst1', name: 'new' };
     (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(response);
 
@@ -52,9 +52,12 @@ describe('useUpdateConnectorInstanceForVendor', () => {
 
     await result.current.mutateAsync({ name: 'new' });
 
+    // The invalidation key must match connectorInstancesQueryKey(orgId) from
+    // useConnectorInstances — ['connectors', 'instances', orgId] — so the
+    // ConnectorsPage table refreshes after an edit Save (bug #22).
     await waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ['connector-instances', 'org1', 'adp'],
+        queryKey: ['connectors', 'instances', 'org1'],
       });
     });
   });

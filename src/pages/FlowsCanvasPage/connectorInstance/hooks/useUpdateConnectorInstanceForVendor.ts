@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UpdateConnectorInstanceDTO } from '@kineticflux/shared-dto/dist/connectors/connectorInstance.dto';
 import { updateConnectorInstanceForVendor } from '@/api/connectors';
+import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 
 export function useUpdateConnectorInstanceForVendor(
   orgId: string,
@@ -12,7 +13,7 @@ export function useUpdateConnectorInstanceForVendor(
     mutationFn: (patch: UpdateConnectorInstanceDTO) =>
       updateConnectorInstanceForVendor(orgId, vendor, instanceId, patch),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['connector-instances', orgId, vendor] });
+      void qc.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
     },
   });
 }
