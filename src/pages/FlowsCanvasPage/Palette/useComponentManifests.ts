@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { getComponents } from '@/api/components';
 
 export const componentsQueryKey = (orgId: string) => ['components', orgId] as const;
@@ -19,18 +19,14 @@ export function useComponentManifests(orgId: string) {
 }
 
 export function useManifest(componentId: string): ComponentManifestDTO | undefined {
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { data } = useComponentManifests(orgId);
   return useMemo(() => data?.find((m) => m.componentId === componentId), [data, componentId]);
 }
 
 /** Returns all manifests keyed by componentId. Stable reference when data hasn't changed. */
 export function useManifests(): Map<string, ComponentManifestDTO> {
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { data } = useComponentManifests(orgId);
   return useMemo(() => {
     const map = new Map<string, ComponentManifestDTO>();

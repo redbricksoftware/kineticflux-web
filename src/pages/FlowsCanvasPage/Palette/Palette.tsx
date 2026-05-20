@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useComponentManifests } from './useComponentManifests';
 import { PaletteRail } from './PaletteRail';
 import { PaletteDrawer } from './PaletteDrawer';
@@ -45,9 +45,7 @@ export function Palette({
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { data: manifests } = useComponentManifests(orgId);
 
   // Reset manual override whenever the underlying selection changes.

@@ -6,6 +6,7 @@ export interface AuditLogFilters {
   actorUserId?: string;
   targetOrgId?: string;
   action?: string;
+  impersonationSessionId?: string;
 }
 
 export function useAuditLog(filters: AuditLogFilters = {}) {
@@ -20,6 +21,7 @@ export function useAuditLog(filters: AuditLogFilters = {}) {
           actorUserId: filters.actorUserId,
           targetOrgId: filters.targetOrgId,
           action: filters.action,
+          impersonationSessionId: filters.impersonationSessionId,
         },
       });
       return r.data;

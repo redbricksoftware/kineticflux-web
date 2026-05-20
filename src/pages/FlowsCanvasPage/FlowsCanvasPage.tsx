@@ -22,6 +22,7 @@ import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServ
 import { AssistantPanel } from '@/modals/AssistantPanel';
 import { ComponentAssistPopover } from '@/modals/ComponentAssistPopover';
 import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -87,9 +88,7 @@ function resolveFlowGraph(flow: { draftVersion?: unknown; publishedVersion?: unk
 function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'edit' | 'readOnly' }) {
   const { t } = useTranslation('canvas');
   const navigate = useNavigate();
-  const organizationId = useAuthStore(
-    (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
-  );
+  const organizationId = useActiveOrgId() ?? '';
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const currentUserId = useAuthStore((s) => s.user?.userId ?? '');
   const canEdit = hasPermission(organizationId, PermissionENUM.FLOW_EDIT);

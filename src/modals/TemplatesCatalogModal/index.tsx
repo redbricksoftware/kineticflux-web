@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { client } from '@/api/client';
 import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
@@ -28,11 +28,9 @@ export interface TemplatesCatalogModalProps {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Derive orgId the same way FlowsCanvasPage does — first org-scoped permission entry. */
+/** Derive orgId the same way FlowsCanvasPage does — impersonation-aware via useActiveOrgId. */
 function useOrgId(): string {
-  return useAuthStore(
-    (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? '',
-  );
+  return useActiveOrgId() ?? '';
 }
 
 function extractTemplateId(selectedKey: string): string | undefined {

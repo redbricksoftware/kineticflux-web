@@ -61,7 +61,12 @@
   "auditLog": {
     "title": "Audit log",
     "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
-    "empty": "No audit entries yet."
+    "empty": "No audit entries yet.",
+    "clear": "Clear",
+    "filterPill": {
+      "session": "Filtered to impersonation session {{sessionId}}",
+      "clearAriaLabel": "Clear impersonation session filter"
+    }
   },
   "eventLog": {
     "navTitle": "Event log",
@@ -114,6 +119,11 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view."
+  },
+  "impersonationBlock": {
+    "title": "Platform tools are disabled during impersonation",
+    "body": "You're currently impersonating a user. Cross-org platform tools are unavailable until you end the session.",
+    "endButton": "End impersonation session"
   },
   "impersonation": {
     "banner": {

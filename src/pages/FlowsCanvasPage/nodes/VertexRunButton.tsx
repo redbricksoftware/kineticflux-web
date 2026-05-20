@@ -10,7 +10,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useRunPartial } from '../runs/useRunPartial';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
@@ -20,9 +20,7 @@ interface Props {
 }
 
 export function VertexRunButton({ vertexId }: Props) {
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { flowId, canExecute, dirty, ensureSaved, onRunStarted } = useCanvasRunControls();
   const { runStatus } = useRunEventsContext();
   const { t } = useTranslation('canvas');

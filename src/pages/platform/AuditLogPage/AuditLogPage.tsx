@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { useAuditLog, type AuditLogFilters } from '@/api/platform/useAuditLog';
 
 export function AuditLogPage() {
   const { t } = useTranslation('platform');
-  const [filters, setFilters] = useState<AuditLogFilters>({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const impersonationSessionId = searchParams.get('impersonationSessionId') ?? undefined;
+  const [filters, setFilters] = useState<AuditLogFilters>({ impersonationSessionId });
   const [actorInput, setActorInput] = useState('');
   const [orgInput, setOrgInput] = useState('');
   const [actionInput, setActionInput] = useState('');
@@ -19,6 +22,7 @@ export function AuditLogPage() {
       actorUserId: actorInput.trim() || undefined,
       targetOrgId: orgInput.trim() || undefined,
       action: actionInput.trim() || undefined,
+      impersonationSessionId: filters.impersonationSessionId,
     });
   }
 
@@ -26,12 +30,40 @@ export function AuditLogPage() {
     setActorInput('');
     setOrgInput('');
     setActionInput('');
-    setFilters({});
+    setFilters({ impersonationSessionId: filters.impersonationSessionId });
+  }
+
+  function clearImpersonationFilter() {
+    setFilters((prev) => ({ ...prev, impersonationSessionId: undefined }));
+    const next = new URLSearchParams(searchParams);
+    next.delete('impersonationSessionId');
+    setSearchParams(next, { replace: true });
   }
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">{t('auditLog.title')}</h1>
+
+      {filters.impersonationSessionId && (
+        <div
+          data-testid="audit-log-impersonation-pill"
+          className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100"
+        >
+          <span>
+            {t('auditLog.filterPill.session', {
+              sessionId: filters.impersonationSessionId.slice(0, 8),
+            })}
+          </span>
+          <button
+            type="button"
+            aria-label={t('auditLog.filterPill.clearAriaLabel')}
+            onClick={clearImpersonationFilter}
+            className="rounded-full px-1.5 py-0.5 font-medium hover:bg-amber-100 dark:hover:bg-amber-800/50"
+          >
+            {t('auditLog.clear')}
+          </button>
+        </div>
+      )}
 
       {/* Filter inputs */}
       <div className="flex flex-wrap gap-3 rounded border p-3">

@@ -61,7 +61,12 @@
   "auditLog": {
     "title": "Audit log",
     "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
-    "empty": "No audit entries yet."
+    "empty": "No audit entries yet.",
+    "clear": "Clear",
+    "filterPill": {
+      "session": "Filtered to impersonation session {{sessionId}}",
+      "clearAriaLabel": "Clear impersonation session filter"
+    }
   },
   "eventLog": {
     "navTitle": "Registro de eventos",
@@ -114,6 +119,11 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view."
+  },
+  "impersonationBlock": {
+    "title": "Las herramientas de plataforma están deshabilitadas durante la suplantación",
+    "body": "Actualmente estás suplantando a un usuario. Las herramientas de plataforma entre organizaciones no están disponibles hasta que finalices la sesión.",
+    "endButton": "Finalizar sesión de suplantación"
   },
   "impersonation": {
     "banner": {

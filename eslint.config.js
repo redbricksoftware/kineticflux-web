@@ -35,6 +35,23 @@ export default defineConfig([
           ],
         },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.type='MemberExpression'][callee.property.name='find'][callee.object.property.name='userPermissions']",
+          message:
+            'Do not read primary orgId from JWT userPermissions directly — it ignores active impersonation sessions and produces cross-org 403s. Use `useActiveOrgId()` from `@/auth/useActiveOrgId` instead. See bug #40 + spec docs/superpowers/specs/2026-05-18-platform-admin-v2a-impersonation-and-audit-deep-reads-design.md.',
+        },
+      ],
+    },
+  },
+  {
+    // useActiveOrgId is the one place allowed to read userPermissions for orgId
+    // — it consults the impersonation session first and falls back to the JWT.
+    files: ['src/auth/useActiveOrgId.ts'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
   {

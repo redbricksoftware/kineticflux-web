@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useParams } from 'react-router';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
 import { getLatestVertexOutput } from '@/api/flows';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import { inferSchemaFromSample } from './schema/inferSchemaFromSample';
 
@@ -26,9 +26,7 @@ interface Args {
  */
 export function useUpstreamSourceSync({ open, source, onResolved }: Args): { refresh: () => Promise<void> } {
   const { id: flowId = '' } = useParams<{ id: string }>();
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const runEvents = useRunEventsContext();
 
   // Stable callback into the latest props so the effect doesn't refire on

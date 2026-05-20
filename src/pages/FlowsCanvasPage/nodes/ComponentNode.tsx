@@ -8,7 +8,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useManifest, useManifests } from '../Palette/useComponentManifests';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useNodePlaceholders } from '../useNodePlaceholders';
 import { handleColor } from './handleColors';
@@ -49,9 +49,7 @@ function ComponentIcon({ name }: { name: string }) {
 
 function useIsOutdated(vertexId: string): boolean {
   const { id: flowId = '' } = useParams<{ id: string }>();
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { data } = useFlowComponentDrift(orgId, flowId, Boolean(orgId && flowId));
   return data?.drift.some((d) => d.vertexId === vertexId) ?? false;
 }
@@ -65,9 +63,7 @@ export function ComponentNode({
   const componentId = (data as ComponentNodeData).componentId;
   const manifest = useManifest(componentId);
   const { setNodes } = useReactFlow();
-  const organizationId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const organizationId = useActiveOrgId() ?? '';
   const { vertexStatus, vertexOutputSummaries } = useRunEventsContext();
   const { activeFlowRunId } = useCanvasRunControls();
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';

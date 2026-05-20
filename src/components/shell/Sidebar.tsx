@@ -32,6 +32,8 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { cn } from '@/lib/utils';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
@@ -74,9 +76,8 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
 export function Sidebar() {
   const { t } = useTranslation(['common', 'admin', 'settings', 'flows', 'platform']);
   const has = useAuthStore((s) => s.hasPermission);
-  const primaryOrgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const primaryOrgId = useActiveOrgId() ?? '';
+  const isImpersonating = Boolean(useImpersonationCurrent().data?.session);
   const isAdmin = has(null, PermissionENUM.PLATFORM_ADMIN);
   const canEdit = has(primaryOrgId, PermissionENUM.FLOW_EDIT);
 
@@ -198,25 +199,33 @@ export function Sidebar() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setPlatformOpen((o) => !o)}
-            className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
-          >
-            <Globe size={15} strokeWidth={1.75} />
-            <span className="flex-1 text-left">{t('platform:section.sidebar')}</span>
-            {platformOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          </button>
+          {/* Platform tools rely on cross-org admin reads that the backend
+              suppresses mid-impersonation — hide the section so users don't
+              navigate into a route that would only render the "End
+              impersonation" empty state (see PlatformLayout). */}
+          {!isImpersonating && (
+            <>
+              <button
+                type="button"
+                onClick={() => setPlatformOpen((o) => !o)}
+                className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+              >
+                <Globe size={15} strokeWidth={1.75} />
+                <span className="flex-1 text-left">{t('platform:section.sidebar')}</span>
+                {platformOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              </button>
 
-          {platformOpen && (
-            <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
-              <NavItem to="/platform" end icon={Gauge} label={t('platform:nav.dashboard')} />
-              <NavItem to="/platform/flows" icon={GitBranch} label={t('platform:nav.flows')} />
-              <NavItem to="/platform/drift" icon={Boxes} label={t('platform:nav.drift')} />
-              <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
-              <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
-              <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
-            </div>
+              {platformOpen && (
+                <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
+                  <NavItem to="/platform" end icon={Gauge} label={t('platform:nav.dashboard')} />
+                  <NavItem to="/platform/flows" icon={GitBranch} label={t('platform:nav.flows')} />
+                  <NavItem to="/platform/drift" icon={Boxes} label={t('platform:nav.drift')} />
+                  <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
+                  <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
+                  <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
+                </div>
+              )}
+            </>
           )}
         </>
       )}

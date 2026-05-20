@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useSecretRefs, useCreateSecretRef, useDeleteSecretRef } from '@/api/secret-refs/useSecretRefs';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -130,9 +130,7 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
 
 export function SecretsPage() {
   const { t } = useTranslation(['settings', 'common']);
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { data: secrets, isLoading } = useSecretRefs(orgId);
   const deleteRef = useDeleteSecretRef(orgId);
 

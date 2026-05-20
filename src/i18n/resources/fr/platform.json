@@ -61,7 +61,12 @@
   "auditLog": {
     "title": "Audit log",
     "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
-    "empty": "No audit entries yet."
+    "empty": "No audit entries yet.",
+    "clear": "Clear",
+    "filterPill": {
+      "session": "Filtered to impersonation session {{sessionId}}",
+      "clearAriaLabel": "Clear impersonation session filter"
+    }
   },
   "eventLog": {
     "navTitle": "Journal d'événements",
@@ -114,6 +119,11 @@
     "loadMore": "Load more",
     "loading": "Loading…",
     "error": "Something went wrong loading this view."
+  },
+  "impersonationBlock": {
+    "title": "Les outils de plateforme sont désactivés pendant l'usurpation",
+    "body": "Vous êtes actuellement en train d'usurper un utilisateur. Les outils de plateforme inter-organisations ne sont pas disponibles tant que vous n'avez pas mis fin à la session.",
+    "endButton": "Mettre fin à la session d'usurpation"
   },
   "impersonation": {
     "banner": {

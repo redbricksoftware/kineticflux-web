@@ -10,7 +10,7 @@ import { useEnableFlow } from '@/api/flows/useEnableFlow';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
 import { useComponentManifests } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
-import { useAuthStore } from '@/auth/authStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -30,9 +30,7 @@ export function FlowRow({ row, canEdit }: Props) {
   const disableFlow = useDisableFlow(row.organizationId);
   const enableFlow = useEnableFlow(row.organizationId);
 
-  const orgId = useAuthStore(
-    (s) => s.userPermissions.find((p) => p.organizationId !== null)?.organizationId ?? '',
-  );
+  const orgId = useActiveOrgId() ?? '';
   const { data: manifests } = useComponentManifests(orgId);
   const manifestsById = new Map((manifests ?? []).map((m) => [m.componentId, m]));
 
