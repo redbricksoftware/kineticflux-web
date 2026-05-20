@@ -566,7 +566,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   isValidConnection={!isReadOnly ? isValidConnection : undefined}
                   nodesDraggable={!isReadOnly}
                   nodesConnectable={!isReadOnly}
-                  edgesUpdatable={!isReadOnly}
+                  edgesReconnectable={!isReadOnly}
                   onInit={setRfInstance}
                   fitView
                 >
