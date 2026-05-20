@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ChevronRight, Wrench, Check } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
-import { useAssistConversation } from './hooks/useAssistConversation';
 import { TextBlock } from './blocks/TextBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
@@ -74,7 +73,6 @@ export function ConversationThread({ orgId, flowId }: Props) {
   const { t } = useTranslation('assist');
   const messages = useAssistantStore((s) => s.messages);
   const streaming = useAssistantStore((s) => s.streaming);
-  useAssistConversation(orgId, flowId);
   const navigate = useNavigate();
 
   const containerRef = useRef<HTMLDivElement>(null);

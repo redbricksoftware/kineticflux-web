@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AssistantPanel } from '../index';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { AssistMessageRoleENUM, type AssistMessageDTO } from '@/api/assist/types';
 
 // Mock the assist API to avoid real HTTP. fetchConversation is hit by
-// useAssistConversation (via PanelShell/FullscreenShell) on mount.
+// useAssistConversation on mount.
 vi.mock('@/api/assist', () => ({
   fetchConversation: vi.fn().mockResolvedValue({
     id: 'c-1',
@@ -96,5 +97,73 @@ describe('AssistantPanel', () => {
     useAssistantStore.setState({ layoutMode: 'fullscreen' });
     renderPanel();
     expect(await screen.findByTestId('pipeline-pane-mock')).toBeInTheDocument();
+  });
+
+  it('preserves messages and conversationId across panel ↔ fullscreen toggle (bug #23 regression)', async () => {
+    // Pre-fix: toggling layoutMode swapped between PanelShell and
+    // FullscreenShell — full unmount/remount of ConversationThread. On
+    // remount, useAssistConversation's effect re-fired with the stale
+    // initial-GET payload from React Query (staleTime: Infinity) and called
+    // setConversation(id, []) — clobbering any SSE-built messages in the
+    // store. The user-visible symptom was a blank panel after toggling.
+    //
+    // Post-fix: a single mount-stable AssistantPanelInner stays mounted
+    // across mode changes; only the outer container classes change. The
+    // conversation loader runs once at mount and never re-fires on toggle.
+    const liveMessages: AssistMessageDTO[] = [
+      {
+        id: 'm-user-1',
+        conversationId: 'c-1',
+        organizationId: 'org-1',
+        role: AssistMessageRoleENUM.USER,
+        blocks: [{ kind: 'text', text: 'hello from the SSE stream' }],
+        inputTokens: null,
+        outputTokens: null,
+        cacheCreationTokens: null,
+        cacheReadTokens: null,
+        costUsd: null,
+        modelId: null,
+        createdAt: '2026-05-19T00:00:00.000Z',
+      },
+    ];
+
+    useAssistantStore.setState({ layoutMode: 'panel' });
+    renderPanel();
+
+    // Wait for the initial GET /assist/conversation to resolve — its
+    // useEffect calls setConversation('c-1', []) when q.data lands. We need
+    // to be PAST that point before we simulate the SSE-built messages,
+    // otherwise the loader will clobber them mid-test.
+    await waitFor(() =>
+      expect(useAssistantStore.getState().conversationId).toBe('c-1'),
+    );
+
+    // Simulate the post-greet SSE turn that landed in the store after the
+    // initial GET /assist/conversation returned empty.
+    await act(async () => {
+      useAssistantStore.setState({ messages: liveMessages });
+    });
+
+    expect(await screen.findByText('hello from the SSE stream')).toBeInTheDocument();
+
+    // User clicks the Fullscreen toggle — pre-fix this unmounted
+    // ConversationThread.
+    await act(async () => {
+      useAssistantStore.setState({ layoutMode: 'fullscreen' });
+    });
+
+    // Store state must still hold the SSE-built messages.
+    expect(useAssistantStore.getState().messages).toEqual(liveMessages);
+    expect(useAssistantStore.getState().conversationId).toBe('c-1');
+    // And the thread must still render them — proves the inner subtree was
+    // preserved across the toggle (not remounted).
+    expect(screen.getByText('hello from the SSE stream')).toBeInTheDocument();
+
+    // Toggle back to panel — same invariant.
+    await act(async () => {
+      useAssistantStore.setState({ layoutMode: 'panel' });
+    });
+    expect(useAssistantStore.getState().messages).toEqual(liveMessages);
+    expect(screen.getByText('hello from the SSE stream')).toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ interface Props {
 }
 
 /**
- * Header bar for both PanelShell and FullscreenShell. Owns:
+ * Header bar shared across panel and fullscreen modes. Owns:
  *   - Total cost label (sum of per-message `costUsd` in the active conversation)
  *   - Layout toggle (panel <-> fullscreen)
  *   - Reset (POST /assist/reset, replaces current conversation)
