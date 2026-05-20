@@ -1,12 +1,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from './useActiveOrgId';
 import { useAuthStore } from './authStore';
+import { IMPERSONATION_CURRENT_KEY } from '@/api/platform/useImpersonationCurrent';
+import type { ImpersonationCurrentDTO } from '@kineticflux/shared-dto/dist/platform/impersonationSession.dto';
 
 const PRIMARY_ORG = 'org-primary';
 const URL_ORG = 'org-from-url';
+const IMPERSONATION_TARGET_ORG = 'org-impersonated';
 
 function setUserWithPrimaryOrg() {
   useAuthStore.setState({
@@ -27,19 +31,44 @@ function setUserWithNoOrgMembership() {
   });
 }
 
+let qc: QueryClient;
+
+function seedImpersonation(targetOrgId: string) {
+  const value: ImpersonationCurrentDTO = {
+    session: {
+      id: 's1',
+      adminUserId: 'admin',
+      targetUserId: 'target',
+      targetOrgId,
+      reason: 'smoke',
+      startedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      lastActivityAt: new Date().toISOString(),
+      endedAt: null,
+      endReason: null,
+    },
+    targetUser: { emailOrUserName: 't@x', name: 'Target' },
+    targetOrg: { name: 'Target Org', externalOrgId: null },
+  };
+  qc.setQueryData(IMPERSONATION_CURRENT_KEY, value);
+}
+
 function wrapAt(path: string, routePattern: string = '*') {
   return ({ children }: { children: React.ReactNode }) => (
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path={routePattern} element={children} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path={routePattern} element={children} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
 describe('useActiveOrgId', () => {
   beforeEach(() => {
     useAuthStore.getState().reset();
+    qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
 
   it('returns the :orgId param when the route declares one', () => {
@@ -107,5 +136,24 @@ describe('useActiveOrgId', () => {
       wrapper: wrapAt('/flows'),
     });
     expect(result.current).toBeNull();
+  });
+
+  // Bug #32 — impersonation should redirect org-scoped routing to the target org.
+  it('prefers the impersonation target org over the admin primary org on org-scoped routes', () => {
+    setUserWithPrimaryOrg();
+    seedImpersonation(IMPERSONATION_TARGET_ORG);
+    const { result } = renderHook(() => useActiveOrgId(), {
+      wrapper: wrapAt('/home'),
+    });
+    expect(result.current).toBe(IMPERSONATION_TARGET_ORG);
+  });
+
+  it('lets URL :orgId still win when impersonation is active (deep links unchanged)', () => {
+    setUserWithPrimaryOrg();
+    seedImpersonation(IMPERSONATION_TARGET_ORG);
+    const { result } = renderHook(() => useActiveOrgId(), {
+      wrapper: wrapAt(`/admin/organizations/${URL_ORG}`, '/admin/organizations/:orgId'),
+    });
+    expect(result.current).toBe(URL_ORG);
   });
 });

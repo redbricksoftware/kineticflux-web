@@ -29,7 +29,10 @@ export function ImpersonationBanner() {
   async function onEnd() {
     await end.mutateAsync();
     clearCachedElevationReason();
-    window.location.reload();
+    // After ending, force a hard nav to /home so the SPA drops out of the
+    // target-org URL space (if any) and useActiveOrgId resolves back to the
+    // admin's own primary org. Bug #32.
+    window.location.assign('/home');
   }
 
   return (

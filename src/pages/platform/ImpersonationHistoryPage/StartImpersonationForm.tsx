@@ -36,7 +36,11 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
       setTargetOrgId('');
       setReason('');
       props.onClose();
-      window.location.reload();
+      // After impersonation starts, drop the SPA at /home (org-scoped via
+      // useActiveOrgId, which now resolves to the target org) and force a
+      // reload so every cached query refetches against the impersonated
+      // identity. Bug #32.
+      window.location.assign('/home');
     } catch (e) {
       const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (code === 'TARGET_IS_PLATFORM_ADMIN') setError(t('impersonation.errors.targetIsPlatformAdmin'));
