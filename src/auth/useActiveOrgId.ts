@@ -27,7 +27,7 @@ function pathIsOrgScoped(pathname: string): boolean {
 export function useActiveOrgId(): string | null {
   const params = useParams();
   const { pathname } = useLocation();
-  const impersonationTargetOrgId = useImpersonationCurrent().data?.session.targetOrgId ?? null;
+  const impersonationTargetOrgId = useImpersonationCurrent().data?.session?.targetOrgId ?? null;
   const primaryOrgId = useAuthStore(
     (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? null,
   );

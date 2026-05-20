@@ -156,4 +156,18 @@ describe('useActiveOrgId', () => {
     });
     expect(result.current).toBe(URL_ORG);
   });
+
+  // Regression: the impersonation /current endpoint can return a 200 with a
+  // body that's not null but also doesn't carry `.session` (e.g. legacy clients,
+  // intermediate envelopes). Accessing `.targetOrgId` through a single `?.`
+  // crashes when `data.session` is undefined. Both optional chains required.
+  it('does not crash when impersonation /current returns a body with no session field', () => {
+    setUserWithPrimaryOrg();
+    // Seed the query cache with a malformed response — object present, session absent.
+    qc.setQueryData(IMPERSONATION_CURRENT_KEY, {} as unknown as ImpersonationCurrentDTO);
+    const { result } = renderHook(() => useActiveOrgId(), {
+      wrapper: wrapAt('/home'),
+    });
+    expect(result.current).toBe(PRIMARY_ORG);
+  });
 });
