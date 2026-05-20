@@ -191,7 +191,6 @@
   "run.preview.loading": "Chargement…",
   "run.preview.failed": "Échec du chargement de la sortie.",
   "run.preview.noData": "Aucune donnée de sortie.",
-  "run.preview.inputComingSoon": "Instantané d'entrée à venir.",
   "run.preview.close": "Fermer",
   "run.preview.tab.output": "sortie",
   "run.preview.tab.input": "entrée",

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { VertexStatus } from '../runs/runStatus';
+import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { JsonTree } from '../runs/JsonTree';
 
@@ -40,6 +41,17 @@ export function OutputPreviewModal({
     vertexId,
     status,
     enabled: true,
+  });
+
+  // Lazy-fetch input only when the user opens the Input tab. The server-side
+  // reconstruction is cheap (one FlowRun row read) but there's no need to
+  // pay it for the common path where the user only inspects output. Bug #6.
+  const inputQ = useVertexInput({
+    orgId,
+    flowRunId,
+    vertexId,
+    status,
+    enabled: tab === 'input',
   });
 
   const fullOutput = outputQ.data?.output;
@@ -106,7 +118,15 @@ export function OutputPreviewModal({
             </>
           )}
           {tab === 'input' && (
-            <p className="text-xs italic text-muted-fg">{t('run.preview.inputComingSoon')}</p>
+            <>
+              {inputQ.isLoading && <p className="text-xs text-muted-fg">{t('run.preview.loading')}</p>}
+              {inputQ.isError && <p className="text-xs text-red-500">{t('run.preview.failed')}</p>}
+              {inputQ.data && (
+                inputQ.data.input === null || (typeof inputQ.data.input === 'object' && Object.keys(inputQ.data.input).length === 0)
+                  ? <p className="text-xs italic text-muted-fg">{t('run.preview.noData')}</p>
+                  : <JsonTree value={inputQ.data.input} rootLabel="input" />
+              )}
+            </>
           )}
         </div>
       </div>

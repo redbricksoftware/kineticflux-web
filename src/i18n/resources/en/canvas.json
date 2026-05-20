@@ -191,7 +191,6 @@
   "run.preview.loading": "Loading…",
   "run.preview.failed": "Failed to load output.",
   "run.preview.noData": "No output data.",
-  "run.preview.inputComingSoon": "Input snapshot coming soon.",
   "run.preview.close": "Close",
   "run.preview.tab.output": "output",
   "run.preview.tab.input": "input",

@@ -191,7 +191,6 @@
   "run.preview.loading": "Cargando…",
   "run.preview.failed": "Error al cargar la salida.",
   "run.preview.noData": "Sin datos de salida.",
-  "run.preview.inputComingSoon": "Instantánea de entrada próximamente.",
   "run.preview.close": "Cerrar",
   "run.preview.tab.output": "salida",
   "run.preview.tab.input": "entrada",

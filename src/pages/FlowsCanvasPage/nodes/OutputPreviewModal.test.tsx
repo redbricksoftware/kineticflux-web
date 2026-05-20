@@ -117,6 +117,53 @@ describe('OutputPreviewModal', () => {
     expect(await screen.findByText('output')).toBeInTheDocument();
   });
 
+  it('Input tab fetches /input and renders the reconstructed input (bug #6)', async () => {
+    // First call: GET /output. Second: GET /input (only fires when Input tab opens).
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: { output: { body: 'hi' } } } as never)
+      .mockResolvedValueOnce({ data: { input: { url: 'https://api.example.com', body: 'hi' } } } as never);
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="v-1"
+        displayName="HTTP Request"
+        status="built"
+        onClose={() => {}}
+      />,
+    );
+    // Open the Input tab.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /input/i }));
+    });
+    expect(await screen.findByText('input')).toBeInTheDocument();
+    expect(screen.getByText('"https://api.example.com"')).toBeInTheDocument();
+    // Confirm the URL was the second call (Input tab triggered the fetch).
+    expect(vi.mocked(client.get)).toHaveBeenLastCalledWith(
+      '/organizations/org-1/runs/fr-1/vertices/v-1/input',
+    );
+  });
+
+  it('Input tab shows the noData message when reconstruction yields an empty object', async () => {
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: { output: null } } as never)
+      .mockResolvedValueOnce({ data: { input: {} } } as never);
+    renderWith(
+      <OutputPreviewModal
+        orgId="org-1"
+        flowRunId="fr-1"
+        vertexId="v-1"
+        displayName="HTTP Request"
+        status="built"
+        onClose={() => {}}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /input/i }));
+    });
+    expect(await screen.findByText('No output data.')).toBeInTheDocument();
+  });
+
   it('calls onClose when the overlay backdrop is clicked', () => {
     const onClose = vi.fn();
     renderWith(
