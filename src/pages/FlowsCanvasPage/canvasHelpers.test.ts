@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import type React from 'react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { buildIsValidConnection, buildOnDrop } from './canvasHelpers';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { buildIsValidConnection, buildOnDrop, isInputActive } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -128,5 +128,45 @@ describe('buildOnDrop', () => {
     } as unknown as React.DragEvent<HTMLDivElement>;
     onDrop(event);
     expect(setNodes).not.toHaveBeenCalled();
+  });
+});
+
+describe('isInputActive', () => {
+  const gated = (activeWhen: Record<string, string | number | boolean> | undefined): InputDefinitionDTO =>
+    ({
+      type: InputTypeENUM.CONNECTOR_INSTANCE,
+      name: 'cred',
+      displayName: 'Cred',
+      vendor: 'openai',
+      activeWhen,
+    }) as unknown as InputDefinitionDTO;
+
+  it('returns true when activeWhen is undefined', () => {
+    expect(isInputActive(gated(undefined), { provider: 'anthropic' })).toBe(true);
+  });
+
+  it('returns true when every (k,v) in activeWhen matches data', () => {
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'openai' })).toBe(true);
+  });
+
+  it('returns false when any key in activeWhen mismatches', () => {
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'anthropic' })).toBe(false);
+  });
+
+  it('returns false when the gating key is missing from data', () => {
+    expect(isInputActive(gated({ provider: 'openai' }), {})).toBe(false);
+  });
+
+  it('uses strict equality — number and boolean comparisons are not coerced', () => {
+    expect(isInputActive(gated({ retries: 3 }), { retries: 3 })).toBe(true);
+    expect(isInputActive(gated({ retries: 3 }), { retries: '3' })).toBe(false);
+    expect(isInputActive(gated({ enabled: true }), { enabled: true })).toBe(true);
+    expect(isInputActive(gated({ enabled: true }), { enabled: 'true' })).toBe(false);
+  });
+
+  it('requires ALL keys to match (multi-key activeWhen)', () => {
+    const input = gated({ provider: 'openai', tier: 'pro' });
+    expect(isInputActive(input, { provider: 'openai', tier: 'pro' })).toBe(true);
+    expect(isInputActive(input, { provider: 'openai', tier: 'free' })).toBe(false);
   });
 });

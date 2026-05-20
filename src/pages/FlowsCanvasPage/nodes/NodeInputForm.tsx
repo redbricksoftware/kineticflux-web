@@ -5,6 +5,7 @@ import { renderInput } from './inputs/inputRenderer';
 import { useWebhookSecret, useWebhookPollingKey } from '../WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
+import { isInputActive } from '../canvasHelpers';
 
 interface IncomingEdgeInfo {
   upstreamLabel: string;
@@ -43,7 +44,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   const { t } = useTranslation('canvas');
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
-      !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i),
+      !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i) && isInputActive(i, data),
   );
   // Webhook trigger gets two reveal blocks: signing secret (existing apiKey input)
   // and polling API key (new block rendered after the main input list).

@@ -1,8 +1,15 @@
+import type { ReactElement } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { NodeInputForm } from './NodeInputForm';
+
+function withQueryClient(ui: ReactElement) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
+}
 
 vi.mock('@/components/SecretPicker/SecretPicker', () => ({
   SecretPicker: () => <div data-testid="secret-picker" />,
@@ -79,5 +86,62 @@ describe('NodeInputForm', () => {
     expect(screen.queryByText('Authentication')).not.toBeInTheDocument();
     expect(screen.getByText('Channel')).toBeInTheDocument();
     expect(screen.queryByTestId('secret-picker')).not.toBeInTheDocument();
+  });
+
+  describe('input-level activeWhen — hides inactive rows', () => {
+    const gatedManifest: ComponentManifestDTO = {
+      ...manifest,
+      inputs: [
+        { type: InputTypeENUM.DROPDOWN, name: 'provider', displayName: 'Provider', options: ['anthropic', 'openai'], required: true },
+        {
+          type: InputTypeENUM.CONNECTOR_INSTANCE,
+          name: 'anthropicCredential',
+          displayName: 'Anthropic Credential',
+          vendor: 'anthropic',
+          required: true,
+          dependsOn: ['provider'],
+          activeWhen: { provider: 'anthropic' },
+        } as any,
+        {
+          type: InputTypeENUM.CONNECTOR_INSTANCE,
+          name: 'openaiCredential',
+          displayName: 'OpenAI Credential',
+          vendor: 'openai',
+          required: true,
+          dependsOn: ['provider'],
+          activeWhen: { provider: 'openai' },
+        } as any,
+      ],
+    };
+
+    it('shows the matching-provider credential row and hides the others', () => {
+      render(
+        withQueryClient(<NodeInputForm manifest={gatedManifest} data={{ provider: 'anthropic' }} organizationId="o" onChange={vi.fn()} />),
+      );
+      expect(screen.getByText('Anthropic Credential')).toBeInTheDocument();
+      expect(screen.queryByText('OpenAI Credential')).not.toBeInTheDocument();
+    });
+
+    it('flips visibility when the gating value changes', () => {
+      const { rerender } = render(
+        withQueryClient(<NodeInputForm manifest={gatedManifest} data={{ provider: 'anthropic' }} organizationId="o" onChange={vi.fn()} />),
+      );
+      expect(screen.getByText('Anthropic Credential')).toBeInTheDocument();
+      expect(screen.queryByText('OpenAI Credential')).not.toBeInTheDocument();
+      rerender(
+        withQueryClient(<NodeInputForm manifest={gatedManifest} data={{ provider: 'openai' }} organizationId="o" onChange={vi.fn()} />),
+      );
+      expect(screen.queryByText('Anthropic Credential')).not.toBeInTheDocument();
+      expect(screen.getByText('OpenAI Credential')).toBeInTheDocument();
+    });
+
+    it('hides all gated rows when the gating value is missing', () => {
+      render(
+        withQueryClient(<NodeInputForm manifest={gatedManifest} data={{}} organizationId="o" onChange={vi.fn()} />),
+      );
+      expect(screen.getByText('Provider')).toBeInTheDocument();
+      expect(screen.queryByText('Anthropic Credential')).not.toBeInTheDocument();
+      expect(screen.queryByText('OpenAI Credential')).not.toBeInTheDocument();
+    });
   });
 });

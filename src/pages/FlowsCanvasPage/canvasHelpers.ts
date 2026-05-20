@@ -1,10 +1,24 @@
 import type { DragEvent } from 'react';
 import type { Connection, Edge, Node, ReactFlowInstance } from '@xyflow/react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput } from './handle-compat';
+
+/**
+ * Evaluates an input-level `activeWhen` predicate against the node's data
+ * snapshot. Returns true when no gate is declared OR when every (k,v) pair
+ * matches `data[k] === v`. The canvas hides inactive input rows (both the
+ * config tab via NodeInputForm and the Advanced panel) — keep this in sync
+ * with svc/src/flows/services/flowGraph.validator.ts:activeWhenMatches so
+ * canvas visibility and svc validation agree on the active set.
+ */
+export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>): boolean {
+  const activeWhen = (input as { activeWhen?: Record<string, string | number | boolean> }).activeWhen;
+  if (!activeWhen) return true;
+  return Object.entries(activeWhen).every(([k, v]) => data[k] === v);
+}
 
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
