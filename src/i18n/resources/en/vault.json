@@ -7,6 +7,7 @@
   "status.active": "ACTIVE",
   "status.locked": "LOCKED",
   "status.rotationInterrupted": "ROTATION INTERRUPTED",
+  "status.stranded": "STRANDED",
 
   "metadata.kekVersion": "KEK version",
   "metadata.kekVersion.none": "—",
@@ -18,6 +19,7 @@
   "card.banner.locked": "Vault is locked. Verify your organization's token to resume runs.",
   "card.banner.migrationPending": "{{count}} secrets use the legacy encryption path. Migrate them to use your org vault token.",
   "card.banner.rotationInterrupted": "A previous rotation didn't complete. Resume with the original current and new tokens.",
+  "card.banner.stranded": "Vault state inconsistent — this org's Transit key was removed from Vault (typically after a dev re-init). Rotate/Verify/Recover will fail until your platform admin runs the operator re-init cascade. Encrypted secrets stored under the removed key are not recoverable.",
 
   "card.cta.initialize": "Initialize",
   "card.cta.verify": "Verify token",
@@ -44,6 +46,7 @@
   "wizard.common.errors.newTokenMismatch": "This new token doesn't match the original rotation. The original new token is required to resume.",
   "wizard.common.errors.rotationInProgress": "A rotation is currently in progress. Try again when it completes, or use Resume rotation.",
   "wizard.common.errors.alreadyInitialized": "Vault is already initialized for this organization. Use Rotate instead.",
+  "wizard.common.errors.stranded": "Vault is STRANDED — its Transit key was removed (typically a dev re-init). Operator must run the re-init cascade before further operations.",
 
   "wizard.init.title": "Initialize per-org vault",
   "wizard.init.step1.title": "What this enables",

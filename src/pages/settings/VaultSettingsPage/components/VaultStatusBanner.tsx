@@ -16,6 +16,16 @@ export function VaultStatusBanner({ view }: Props) {
       </div>
     );
   }
+  // Priority: stranded > locked > rotation-interrupted > migration-pending.
+  // STRANDED wins because the Transit key is gone — every Rotate/Verify/Recover
+  // is doomed to fail; nothing the user can do from this card helps.
+  if (view.status === OrgVaultStatusENUM.STRANDED) {
+    return (
+      <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900" role="alert">
+        {t('card.banner.stranded')}
+      </div>
+    );
+  }
   // Priority: locked > rotation-interrupted > migration-pending
   if (view.cacheState === 'locked') {
     return (

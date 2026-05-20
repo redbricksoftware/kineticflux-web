@@ -48,6 +48,23 @@ describe('VaultSettingsCard', () => {
     expect(await screen.findByRole('button', { name: /card\.cta\.resume|resume rotation/i })).toBeInTheDocument();
   });
 
+  it('shows STRANDED banner and hides every mutating CTA when status is STRANDED (bug #38)', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.STRANDED, kekVersion: 3, cacheState: 'locked' });
+    renderCard('org-A');
+    expect(await screen.findByText(/card\.banner\.stranded|vault state inconsistent/i)).toBeInTheDocument();
+    // The status pill rendered STRANDED — guards against silent fallback to ACTIVE.
+    expect(screen.getAllByText(/status\.stranded|^stranded$/i).length).toBeGreaterThan(0);
+    // No mutating CTAs render on a stranded vault — operator runbook is the only path forward.
+    expect(screen.queryByRole('button', { name: /card\.cta\.initialize|^initialize$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /card\.cta\.verify|verify token/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /card\.cta\.rotate|^rotate$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /card\.cta\.lock|lock now/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /card\.cta\.migrate|^migrate$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /card\.cta\.resume|resume rotation/i })).not.toBeInTheDocument();
+    // Lost-token disclosure is also gone (recover would 404 against a missing Transit key).
+    expect(screen.queryByText(/card\.disclosure\.lostToken/i)).not.toBeInTheDocument();
+  });
+
   it('hides CTAs for VIEW_ORG_VAULT_STATUS only', async () => {
     useAuthStore.setState({
       isAuthenticated: true,

@@ -39,6 +39,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   const isActive = v.status === OrgVaultStatusENUM.ACTIVE;
   const isLocked = isActive && v.cacheState === 'locked';
   const isInterrupted = v.pendingKekVersion !== null;
+  const isStranded = v.status === OrgVaultStatusENUM.STRANDED;
 
   async function onLock() {
     try {
@@ -51,7 +52,10 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
 
   let statusLabel: string;
   let statusClass: string;
-  if (isInterrupted) {
+  if (isStranded) {
+    statusLabel = t('status.stranded');
+    statusClass = 'bg-red-100 text-red-800';
+  } else if (isInterrupted) {
     statusLabel = t('status.rotationInterrupted');
     statusClass = 'bg-red-100 text-red-800';
   } else if (isLocked) {
@@ -90,7 +94,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
         </dd>
       </dl>
 
-      {canManage && (
+      {canManage && !isStranded && (
         <div className="flex flex-wrap gap-2">
           {v.status === OrgVaultStatusENUM.UNINITIALIZED && (
             <button
@@ -151,7 +155,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
         </div>
       )}
 
-      {canManage && isActive && (
+      {canManage && isActive && !isStranded && (
         <details className="text-xs text-zinc-600">
           <summary className="cursor-pointer">{t('card.disclosure.lostToken')}</summary>
           <div className="mt-2 space-y-2">

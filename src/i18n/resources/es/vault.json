@@ -7,6 +7,7 @@
   "status.active": "ACTIVA",
   "status.locked": "BLOQUEADA",
   "status.rotationInterrupted": "ROTACIÓN INTERRUMPIDA",
+  "status.stranded": "VARADA",
 
   "metadata.kekVersion": "Versión de KEK",
   "metadata.kekVersion.none": "—",
@@ -18,6 +19,7 @@
   "card.banner.locked": "La bóveda está bloqueada. Verifica el token de tu organización para reanudar las ejecuciones.",
   "card.banner.migrationPending": "{{count}} secretos usan la ruta de cifrado heredada. Migrarlos para que usen el token de la bóveda de tu organización.",
   "card.banner.rotationInterrupted": "Una rotación anterior no se completó. Reanuda con los tokens actual y nuevo originales.",
+  "card.banner.stranded": "El estado de la bóveda es inconsistente: la clave de Transit de esta organización fue eliminada de Vault (normalmente después de una reinicialización en desarrollo). Rotar/Verificar/Recuperar fallarán hasta que tu administrador de plataforma ejecute el procedimiento operativo de reinicialización. Los secretos cifrados con la clave eliminada no son recuperables.",
 
   "card.cta.initialize": "Inicializar",
   "card.cta.verify": "Verificar token",
@@ -44,6 +46,7 @@
   "wizard.common.errors.newTokenMismatch": "Este nuevo token no coincide con la rotación original. Se requiere el token nuevo original para reanudar.",
   "wizard.common.errors.rotationInProgress": "Hay una rotación en curso. Inténtalo cuando termine o usa Reanudar rotación.",
   "wizard.common.errors.alreadyInitialized": "La bóveda ya está inicializada para esta organización. Usa Rotar en su lugar.",
+  "wizard.common.errors.stranded": "La bóveda está VARADA — su clave de Transit fue eliminada (normalmente una reinicialización en desarrollo). El operador debe ejecutar el procedimiento de reinicialización antes de continuar.",
 
   "wizard.init.title": "Inicializar bóveda por organización",
   "wizard.init.step1.title": "Lo que esto habilita",

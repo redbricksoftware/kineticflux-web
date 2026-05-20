@@ -7,6 +7,7 @@
   "status.active": "ACTIF",
   "status.locked": "VERROUILLÉ",
   "status.rotationInterrupted": "ROTATION INTERROMPUE",
+  "status.stranded": "ORPHELIN",
 
   "metadata.kekVersion": "Version KEK",
   "metadata.kekVersion.none": "—",
@@ -18,6 +19,7 @@
   "card.banner.locked": "Le coffre-fort est verrouillé. Vérifiez le jeton de votre organisation pour reprendre les exécutions.",
   "card.banner.migrationPending": "{{count}} secrets utilisent le chemin de chiffrement hérité. Migrez-les pour utiliser le jeton du coffre-fort de votre organisation.",
   "card.banner.rotationInterrupted": "Une rotation précédente ne s'est pas terminée. Reprenez avec les jetons actuel et nouveau d'origine.",
+  "card.banner.stranded": "État du coffre-fort incohérent — la clé Transit de cette organisation a été retirée de Vault (généralement après une réinitialisation de développement). Rotation/Vérification/Récupération échoueront jusqu'à ce que votre administrateur de plateforme exécute la procédure de réinitialisation. Les secrets chiffrés avec la clé supprimée ne sont pas récupérables.",
 
   "card.cta.initialize": "Initialiser",
   "card.cta.verify": "Vérifier le jeton",
@@ -44,6 +46,7 @@
   "wizard.common.errors.newTokenMismatch": "Ce nouveau jeton ne correspond pas à la rotation d'origine. Le nouveau jeton d'origine est requis pour reprendre.",
   "wizard.common.errors.rotationInProgress": "Une rotation est en cours. Réessayez lorsqu'elle sera terminée, ou utilisez Reprendre la rotation.",
   "wizard.common.errors.alreadyInitialized": "Le coffre-fort est déjà initialisé pour cette organisation. Utilisez Rotation à la place.",
+  "wizard.common.errors.stranded": "Le coffre-fort est ORPHELIN — sa clé Transit a été retirée (généralement une réinitialisation de développement). L'opérateur doit exécuter la procédure de réinitialisation avant toute opération.",
 
   "wizard.init.title": "Initialiser le coffre-fort par organisation",
   "wizard.init.step1.title": "Ce que cela active",
