@@ -15,11 +15,17 @@ const CATEGORY_KEYS: Record<ConnectorCategoryENUM, string> = {
   [ConnectorCategoryENUM.STORAGE]: 'connectors.category.storage',
   [ConnectorCategoryENUM.DEVTOOLS]: 'connectors.category.devtools',
   [ConnectorCategoryENUM.OTHER]: 'connectors.category.other',
+  [ConnectorCategoryENUM.AMAZON]: 'connectors.category.amazon',
+  [ConnectorCategoryENUM.MICROSOFT]: 'connectors.category.microsoft',
+  [ConnectorCategoryENUM.GOOGLE]: 'connectors.category.google',
 };
 
 const CATEGORY_ORDER: ReadonlyArray<ConnectorCategoryENUM> = [
   ConnectorCategoryENUM.COMMUNICATIONS,
   ConnectorCategoryENUM.STORAGE,
+  ConnectorCategoryENUM.AMAZON,
+  ConnectorCategoryENUM.MICROSOFT,
+  ConnectorCategoryENUM.GOOGLE,
   ConnectorCategoryENUM.HR_PAYROLL,
   ConnectorCategoryENUM.FINANCE,
   ConnectorCategoryENUM.DATA,

@@ -71,6 +71,26 @@ const betaBar = makeConnector({
   category: ConnectorCategoryENUM.OTHER,
   status: ConnectorStatusENUM.BETA,
 });
+const s3Amazon = makeConnector({
+  connectorId: 'conn-s3-amazon',
+  vendor: 's3',
+  displayName: 'Amazon S3',
+  category: ConnectorCategoryENUM.AMAZON,
+  authType: ConnectorAuthTypeENUM.S3_ACCESS_KEY,
+});
+const azureBlob = makeConnector({
+  connectorId: 'conn-azure-blob',
+  vendor: 'azure-blob',
+  displayName: 'Azure Blob Storage',
+  category: ConnectorCategoryENUM.MICROSOFT,
+});
+const googleConn = makeConnector({
+  connectorId: 'conn-google',
+  vendor: 'google',
+  displayName: 'Google',
+  category: ConnectorCategoryENUM.GOOGLE,
+  authType: ConnectorAuthTypeENUM.OAUTH2,
+});
 
 const fullCatalog = [slack, twilio, s3, sftp, adp, betaBar, deprecatedFoo];
 
@@ -157,5 +177,16 @@ describe('ConnectorPickerStep', () => {
     const search = screen.getByRole('searchbox');
     fireEvent.change(search, { target: { value: 'zzzz-nothing-matches' } });
     expect(screen.getByText(/no connectors match/i)).toBeInTheDocument();
+  });
+
+  it('renders AMAZON, MICROSOFT, and GOOGLE connectors under their correct category headers', () => {
+    const catalog = [s3Amazon, azureBlob, googleConn];
+    render(<ConnectorPickerStep catalog={catalog} value="" onChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /^amazon s3$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^azure blob storage$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^google$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^amazon$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^microsoft$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^google$/i })).toBeInTheDocument();
   });
 });

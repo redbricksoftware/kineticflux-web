@@ -183,5 +183,8 @@
   "connectors.category.data": "Datos",
   "connectors.category.storage": "Almacenamiento",
   "connectors.category.devtools": "Herramientas dev",
-  "connectors.category.other": "Otro"
+  "connectors.category.other": "Otro",
+  "connectors.category.amazon": "Amazon",
+  "connectors.category.microsoft": "Microsoft",
+  "connectors.category.google": "Google"
 }
