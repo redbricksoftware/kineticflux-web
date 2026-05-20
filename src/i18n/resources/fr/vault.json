@@ -104,7 +104,7 @@
   "wizard.recover.step2.minShares": "Fournissez au moins le nombre de parts du seuil.",
   "wizard.recover.step3.title": "Nouveau jeton",
   "wizard.recover.step4.title": "Confirmer",
-  "wizard.recover.step4.warning": "La soumission invalidera les parts de récupération que vous avez fournies et émettra un nouveau jeton de coffre-fort. Après la récupération, votre organisation N'AURA AUCUNE part de récupération — vous devrez réinitialiser le coffre-fort (ou utiliser le futur flux d'ajout de parts) pour en configurer de nouvelles. Assurez-vous de bien stocker le nouveau jeton avant de fermer l'écran suivant.",
+  "wizard.recover.step4.warning": "La soumission émettra un nouveau jeton de coffre-fort ET un nouvel ensemble de parts de récupération (mêmes seuil et total qu'avant). Les parts précédentes que vous avez fournies ne seront plus valides. L'écran suivant affichera le nouveau jeton et chaque nouvelle part — sauvegardez-les alors ; ils ne pourront pas être récupérés à nouveau.",
   "wizard.recover.cta": "Récupérer",
   "wizard.recover.toast.success": "Récupération réussie",
   "wizard.recover.warning.noShares": "Après la récupération, votre organisation n'a aucune part de récupération. Réinitialisez ou utilisez l'ajout de parts (différé) pour en configurer de nouvelles.",

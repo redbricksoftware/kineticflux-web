@@ -105,7 +105,7 @@
   "wizard.recover.step2.minShares": "Proporciona al menos el número de partes del umbral.",
   "wizard.recover.step3.title": "Nuevo token",
   "wizard.recover.step4.title": "Confirmar",
-  "wizard.recover.step4.warning": "Al enviar se invalidarán las partes de recuperación que proporcionaste y se emitirá un nuevo token de bóveda. Tras la recuperación, tu organización NO tendrá partes de recuperación — deberás reinicializar la bóveda (o usar el futuro flujo de agregar partes) para configurar nuevas. Asegúrate de almacenar el nuevo token con seguridad antes de cerrar la siguiente pantalla.",
+  "wizard.recover.step4.warning": "Al enviar se emitirá un nuevo token de bóveda Y un nuevo conjunto de partes de recuperación (con el mismo umbral y total que antes). Las partes anteriores que proporcionaste dejarán de ser válidas. En la siguiente pantalla se mostrarán el nuevo token y cada nueva parte — guárdalos entonces; no se podrán recuperar de nuevo.",
   "wizard.recover.cta": "Recuperar",
   "wizard.recover.toast.success": "Recuperación exitosa",
   "wizard.recover.warning.noShares": "Tras la recuperación, tu organización no tiene partes de recuperación. Reinicializa o usa el agregado de partes (diferido) para configurar nuevas.",
