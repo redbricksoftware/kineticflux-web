@@ -142,6 +142,29 @@ export async function testCredentials(
   return res.data;
 }
 
+/**
+ * Instance-scoped credential test (edit-mode / vault-merge path — bug #21).
+ *
+ * Loads the stored vault for the instance, merges the caller-supplied `fields`
+ * patch on top (empty patch = test exactly what is stored), validates the merged
+ * shape, then calls the runner test adapter. This is the path the canvas auth
+ * modal uses in edit mode so users don't have to re-type every secret field.
+ *
+ * Response shape is identical to `testCredentials`.
+ */
+export async function testCredentialsForInstance(
+  orgId: string,
+  vendor: string,
+  instanceId: string,
+  fields: Record<string, string | number>,
+): Promise<CredentialTestResponseDTO> {
+  const res = await client.post<CredentialTestResponseDTO>(
+    `/organizations/${orgId}/connectors/${vendor}/instances/${instanceId}/credential-test`,
+    { fields },
+  );
+  return res.data;
+}
+
 export async function updateConnectorInstanceForVendor(
   orgId: string,
   vendor: string,

@@ -18,6 +18,7 @@ vi.mock('@/api/connectors', async (orig) => {
     ...actual,
     fetchCredentialSchema: vi.fn(),
     testCredentials: vi.fn(),
+    testCredentialsForInstance: vi.fn(),
     createConnectorInstance: vi.fn(),
     updateConnectorInstanceForVendor: vi.fn(),
     listCatalog: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('@/api/connectors', async (orig) => {
 import {
   fetchCredentialSchema,
   testCredentials,
+  testCredentialsForInstance,
   createConnectorInstance,
   updateConnectorInstanceForVendor,
   listCatalog,
@@ -1275,5 +1277,132 @@ describe('CredentialModal', () => {
     const link = screen.getByRole('link', { name: /Help with s3 credentials/i });
     expect(heading.contains(link)).toBe(true);
     expect(link).toHaveAttribute('href', '/manual.html#credentials-s3');
+  });
+
+  // ── bug #21: Test connection in edit mode uses vault-merge path ───────────
+  //
+  // Previously handleTest in edit mode posted the raw visible-form fields —
+  // secret fields were blank (sentinel state), so svc returned 400 "required".
+  // Fix: in edit mode, route to the instance-scoped test endpoint which loads
+  // the vault and merges the caller patch on top. Users no longer need to
+  // re-type every secret just to click Test.
+
+  describe('bug #21: Test connection in edit mode', () => {
+    it('EDIT mode with untouched form: Test posts empty patch to the instance-scoped endpoint', async () => {
+      // Secret-only schema: the only required field is a password (never prefilled).
+      // In edit mode the Test button should be enabled even with no user input.
+      const secretOnlySchema = makeSchema({
+        fields: [
+          { key: 'apiKey', displayName: 'API Key', type: 'password' as const, required: true },
+        ],
+      });
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(secretOnlySchema);
+      (testCredentialsForInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.VERIFIED,
+        durationMs: 20,
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/API Key/);
+      // Test button should be enabled even with blank secret (vault covers it)
+      const testBtn = screen.getByRole('button', { name: /Test connection/i });
+      expect(testBtn).not.toBeDisabled();
+
+      fireEvent.click(testBtn);
+
+      await waitFor(() => {
+        expect(testCredentialsForInstance).toHaveBeenCalledTimes(1);
+      });
+      const [orgArg, vendorArg, instanceIdArg, fieldsArg] =
+        (testCredentialsForInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(orgArg).toBe('org-1');
+      expect(vendorArg).toBe('adp');
+      expect(instanceIdArg).toBe('inst-1');
+      // No fields typed → empty patch
+      expect(fieldsArg).toEqual({});
+      // The existing create-mode endpoint must NOT have been called
+      expect(testCredentials).not.toHaveBeenCalled();
+
+      await screen.findByText(/Authenticated/);
+    });
+
+    it('EDIT mode with a new secret typed: Test posts the typed value in the patch', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (testCredentialsForInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.VERIFIED,
+        durationMs: 15,
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({ metadata: { clientId: 'existing-cid' } as Record<string, unknown> })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      // Type a new secret
+      fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'new-secret' } });
+
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+
+      await waitFor(() => expect(testCredentialsForInstance).toHaveBeenCalledTimes(1));
+      const [, , , fieldsArg] =
+        (testCredentialsForInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+      // Typed secret is in the patch; stored clientId comes from vault (not in patch)
+      expect(fieldsArg).toHaveProperty('clientSecret', 'new-secret');
+      // clientId is prefilled from metadata → it shows in the form but if unchanged
+      // it is still sent (coerceFieldValuesForApi includes any non-empty field)
+      expect(testCredentials).not.toHaveBeenCalled();
+    });
+
+    it('CREATE mode: Test still uses the existing full-credsJson endpoint (not instance-scoped)', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (testCredentials as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.VERIFIED,
+        durationMs: 8,
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      const clientId = await screen.findByLabelText(/Client ID/);
+      fireEvent.change(clientId, { target: { value: 'cid' } });
+      fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'csec' } });
+
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+
+      await waitFor(() => expect(testCredentials).toHaveBeenCalledTimes(1));
+      expect(testCredentials).toHaveBeenCalledWith('org-1', 'adp', {
+        clientId: 'cid',
+        clientSecret: 'csec',
+      });
+      // Instance-scoped endpoint must NOT be called in create mode
+      expect(testCredentialsForInstance).not.toHaveBeenCalled();
+    });
   });
 });

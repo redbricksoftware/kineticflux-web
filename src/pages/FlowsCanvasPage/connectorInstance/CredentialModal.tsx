@@ -277,7 +277,10 @@ export function CredentialModal({
 
   const schemaQuery = useCredentialSchema(vendor);
   const catalogQuery = useCatalog();
-  const testMut = useTestCredentials(orgId, vendor);
+  // In edit mode pass the instanceId so the hook routes to the vault-merge
+  // endpoint (bug #21). Create mode leaves instanceId undefined → falls back
+  // to the full-shape validate-then-test path (unchanged behaviour).
+  const testMut = useTestCredentials(orgId, vendor, isEdit ? existingInstance?.connectorInstanceId : undefined);
   const createMut = useCreateConnectorInstance(orgId);
   const updateMut = useUpdateConnectorInstanceForVendor(
     orgId,
@@ -395,10 +398,15 @@ export function CredentialModal({
     createMut.isPending ||
     updateMut.isPending;
 
-  // Test is enabled the moment ANY field has been typed/uploaded; backend will reject if insufficient.
+  // Test enablement:
+  //   Create mode — require at least one typed field (backend rejects if the
+  //     shape is insufficient, but we avoid a no-op button with nothing typed).
+  //   Edit mode   — always allow Test when the schema is testable, because the
+  //     vault-merge endpoint uses the stored secrets when fields are blank.
+  //     (bug #21: user should be able to Test without re-typing any secret.)
   const testDisabled =
     !schema?.testable ||
-    Object.values(fieldValues).every((v) => !v) ||
+    (!isEdit && Object.values(fieldValues).every((v) => !v)) ||
     testMut.isPending;
 
   const handleTest = async () => {
