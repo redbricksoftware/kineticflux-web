@@ -295,6 +295,15 @@ export function CredentialModal({
   // In edit mode secret fields START empty (the user can leave them blank to keep existing).
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
 
+  // Snapshot of non-secret field values as they were when the modal was opened in
+  // edit mode (i.e. after prefill from existingInstance.metadata). Used by handleSave
+  // to detect which non-secret fields the user actually changed, so we only send
+  // the diff in credsJsonPatch — not every visible field regardless of whether the
+  // user touched it. Without this, a Name-only edit would send the full non-secret
+  // cred payload (e.g. authMode for SFTP), which svc correctly treats as a
+  // discriminator touch and forces full SecretRef rotation (bug #23).
+  const initialNonSecretCoercedRef = useRef<Record<string, string | number> | null>(null);
+
   // Last test result persisted across renders so it rides along on Save.
   const [lastTestStatus, setLastTestStatus] = useState<CredentialTestStatusENUM | null>(null);
   const [lastTestReason, setLastTestReason] = useState<string | null>(null);
@@ -307,6 +316,9 @@ export function CredentialModal({
   // schema has loaded. Secret fields start blank ("leave blank to keep existing").
   // Guard: only run when fieldValues is still empty (first render) to avoid
   // overwriting user input on re-renders.
+  //
+  // After setting the prefilled values, we also capture their coerced form in
+  // initialNonSecretCoercedRef so handleSave can diff against them (bug #23 fix).
   //
   // NOTE — authMode prefill limitation (select-type discriminator fields):
   // For vendors like SFTP, authMode is stored in vaultJson (not metadata) because
@@ -326,10 +338,23 @@ export function CredentialModal({
       const v = metadata[f.key];
       if (typeof v === 'string' && v.length > 0) {
         prefill[f.key] = v;
+      } else if (typeof v === 'number') {
+        // Numeric metadata values (e.g. port) are stored as numbers; round-trip them
+        // through string form so fieldValues stays Record<string, string>.
+        prefill[f.key] = String(v);
       }
     }
     if (Object.keys(prefill).length > 0) {
       setFieldValues(prefill);
+      // Snapshot the coerced form of the prefilled values so handleSave can diff
+      // against them. Run through coerceFieldValuesForApi so the comparison is
+      // type-stable (e.g. port "22" string → 22 number matches the coerced patch).
+      const nonSecretFields = schema.fields.filter((f) => !isSecretField(f));
+      initialNonSecretCoercedRef.current = coerceFieldValuesForApi(nonSecretFields, prefill);
+    } else {
+      // No prefill data — treat initial state as empty so every user-typed value
+      // is treated as a change.
+      initialNonSecretCoercedRef.current = {};
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- fieldValues intentionally excluded — adding it would re-run on every keystroke, defeating the "first render only" guard.
   }, [schema, isEdit, existingInstance]);
@@ -422,16 +447,35 @@ export function CredentialModal({
         // so svc re-encrypts the Vault envelope with the new values.
         patch.credsJson = credsJson;
       } else {
-        // No secret field was filled → svc will load+merge+rotate via credsJsonPatch.
-        // If the user typed any non-secret field, send those as a partial patch.
+        // No secret field was filled → only send non-secret fields the user actually
+        // changed relative to the modal's initial state (bug #23 fix). Without this
+        // diff, pre-filled fields like SFTP's authMode would appear in credsJsonPatch
+        // on every edit, causing svc to classify the patch as a discriminator touch
+        // and force full SecretRef rotation even when the user only changed the Name.
+        //
+        // Strategy: run the current non-secret values through coerceFieldValuesForApi,
+        // then filter out any key whose coerced value matches the initial snapshot
+        // captured when the modal first prefilled from existingInstance.metadata.
+        // Fields not present in the snapshot (e.g. because no metadata existed) are
+        // always treated as dirty — this keeps the path safe for the no-metadata case.
+        //
         // Hidden fields (requiredWhen condition not met) are excluded.
-        // Number coercion (Task 8) flows through coerceFieldValuesForApi.
+        // Number coercion flows through coerceFieldValuesForApi (same as before).
         const nonSecretVisibleFields = visibleFields.filter((f) => !isSecretField(f));
         const nonSecretInputs = coerceFieldValuesForApi(nonSecretVisibleFields, fieldValues);
-        if (Object.keys(nonSecretInputs).length > 0) {
-          patch.credsJsonPatch = nonSecretInputs;
+        const initialSnapshot = initialNonSecretCoercedRef.current;
+        const dirtyInputs = initialSnapshot === null
+          ? nonSecretInputs // no snapshot means we never prefilled — send everything
+          : Object.fromEntries(
+              Object.entries(nonSecretInputs).filter(
+                ([k, v]) => v !== initialSnapshot[k],
+              ),
+            );
+        if (Object.keys(dirtyInputs).length > 0) {
+          patch.credsJsonPatch = dirtyInputs;
         }
-        // If nothing was typed in any field, send neither — only name/environment update.
+        // If nothing was typed in any field (or all typed values match initial),
+        // send neither — only name/environment update.
       }
 
       if (lastTestStatus) {

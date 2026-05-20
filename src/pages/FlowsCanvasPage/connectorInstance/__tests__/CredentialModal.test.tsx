@@ -429,6 +429,141 @@ describe('CredentialModal', () => {
     expect(patchArg).toMatchObject({ name: 'Existing ADP (renamed)' });
   });
 
+  // ── bug #23: dirty-field detection avoids spurious SecretRef rotation ────
+  //
+  // When opening Edit mode, non-secret fields are pre-filled from
+  // existingInstance.metadata. Previously, handleSave would send ALL visible
+  // non-secret fields in credsJsonPatch on every edit — even when the user
+  // only changed the Name and left every credential field at its prefilled
+  // value. For connectors with a `requiredWhen`-based discriminator (e.g.
+  // SFTP's authMode), svc detects the discriminator key in the patch and
+  // forces a full SecretRef rotation regardless of whether the value changed.
+  //
+  // Fix: compare coerced current values against the initial coerced snapshot
+  // and only include fields that actually changed.
+
+  it('EDIT mode: Name-only change sends NO credsJsonPatch when cred fields are prefilled but untouched', async () => {
+    // Use SFTP schema (has authMode discriminator) to exercise the bug path.
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+    (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        connectorId: 'conn-sftp',
+        vendor: 'sftp',
+        displayName: 'SFTP',
+        icon: null,
+        category: 'Storage',
+        authType: 'API_KEY',
+        allowedAuthTypes: ['API_KEY'],
+        status: ConnectorStatusENUM.GA,
+      },
+    ]);
+    const updated = makeInstance({ connectorInstanceId: 'inst-sftp', connectorVendor: 'sftp', name: 'SFTP Renamed' });
+    (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(updated);
+
+    const sftpInstance = makeInstance({
+      connectorInstanceId: 'inst-sftp',
+      connectorId: 'conn-sftp',
+      connectorVendor: 'sftp',
+      name: 'SFTP Original',
+      // host, username, authMode are in metadata (non-secret, mirrored by svc)
+      metadata: {
+        host: 'sftp.example.com',
+        username: 'sftpuser',
+        authMode: 'password',
+      } as Record<string, unknown>,
+    });
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="edit"
+        existingInstance={sftpInstance}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // Wait for schema + prefill to settle.
+    await screen.findByDisplayValue('sftpuser');
+
+    // Change ONLY the Name — leave every credential field at its prefilled value.
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'SFTP Renamed' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    // No credential fields changed → neither credsJson nor credsJsonPatch should be present.
+    expect(patchArg).not.toHaveProperty('credsJson');
+    expect(patchArg).not.toHaveProperty('credsJsonPatch');
+    expect(patchArg).toMatchObject({ name: 'SFTP Renamed' });
+  });
+
+  it('EDIT mode: typing a new secret still sends credsJson (full-rotation path unaffected)', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+    (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        connectorId: 'conn-sftp',
+        vendor: 'sftp',
+        displayName: 'SFTP',
+        icon: null,
+        category: 'Storage',
+        authType: 'API_KEY',
+        allowedAuthTypes: ['API_KEY'],
+        status: ConnectorStatusENUM.GA,
+      },
+    ]);
+    const updated = makeInstance({ connectorInstanceId: 'inst-sftp', connectorVendor: 'sftp' });
+    (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(updated);
+
+    const sftpInstance = makeInstance({
+      connectorInstanceId: 'inst-sftp',
+      connectorId: 'conn-sftp',
+      connectorVendor: 'sftp',
+      name: 'SFTP Original',
+      metadata: {
+        host: 'sftp.example.com',
+        username: 'sftpuser',
+        authMode: 'password',
+      } as Record<string, unknown>,
+    });
+
+    render(
+      <CredentialModal
+        vendor="sftp"
+        orgId="org-1"
+        mode="edit"
+        existingInstance={sftpInstance}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    // Wait for schema + prefill — authMode='password' makes the Password field appear.
+    await screen.findByDisplayValue('sftpuser');
+    await waitFor(() => expect(screen.getByLabelText(/^Password/)).toBeInTheDocument());
+
+    // Type a new password (secret field) → should trigger the full-rotation path.
+    fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'newpassword' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    // Secret was typed → full rotation: credsJson present (not credsJsonPatch).
+    expect(patchArg).toHaveProperty('credsJson');
+    expect(patchArg.credsJson).toMatchObject({
+      host: 'sftp.example.com',
+      username: 'sftpuser',
+      authMode: 'password',
+      password: 'newpassword',
+    });
+    expect(patchArg).not.toHaveProperty('credsJsonPatch');
+  });
+
   it('EDIT mode — non-secret field pre-populated from existingInstance.metadata when schema loads', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
 
