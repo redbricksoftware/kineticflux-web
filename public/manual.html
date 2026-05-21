@@ -19876,21 +19876,28 @@ npm run dev
           <td><code>language</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Input parameter: language</td>
+          <td>ISO-639-1 language code (e.g. en, es). Leave empty for auto-detection. Advanced.</td>
         </tr>
-        
+
         <tr>
-          <td><code>apiKey</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: apiKey</td>
+          <td><code>openaiCredential</code></td>
+          <td><code>connectorInstance</code></td>
+          <td>Yes (when provider=openai)</td>
+          <td>Per-org OpenAI API key. Active only when provider is <code>openai</code>. Create in Settings → Connectors.</td>
         </tr>
-        
+
+        <tr>
+          <td><code>deepgramCredential</code></td>
+          <td><code>connectorInstance</code></td>
+          <td>Yes (when provider=deepgram)</td>
+          <td>Per-org Deepgram API key. Active only when provider is <code>deepgram</code>. Create in Settings → Connectors.</td>
+        </tr>
+
         <tr>
           <td><code>prompt</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Input parameter: prompt</td>
+          <td>Context hint for OpenAI Whisper. Ignored by Deepgram. Advanced.</td>
         </tr>
         
       </tbody>
