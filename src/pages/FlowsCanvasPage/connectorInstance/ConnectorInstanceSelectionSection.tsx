@@ -79,6 +79,7 @@ export function ConnectorInstanceSelectionSection({
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
     'openai', 'ollama', 'cohere', 'deepgram', 'elevenlabs',
+    'twilio', 'aws-sns', 'discord',
     'slack',
   ].includes(vendor);
 
