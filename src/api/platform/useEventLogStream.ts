@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { PlatformEventLogDTO } from '@kineticflux/shared-dto/dist/platform/platformEventLog.dto';
+import { useAuthenticatedSSE, type SSEStatus } from '../sse/useAuthenticatedSSE';
 
 export interface UseEventLogStreamFilters {
   eventName?: string;
@@ -19,75 +20,40 @@ export type StreamStatus = 'connecting' | 'streaming' | 'reconnecting' | 'error'
 // the /platform/* path. In prod it will be the full API origin.
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
+function ssToTail(s: SSEStatus): StreamStatus {
+  return s === 'connected' ? 'streaming' : s;
+}
+
 export function useEventLogStream(filters: UseEventLogStreamFilters) {
   const [entries, setEntries] = useState<TailEntry[]>([]);
-  const [status, setStatus] = useState<StreamStatus>('connecting');
-  const esRef = useRef<EventSource | null>(null);
-  const retryRef = useRef(1000);
-  // Stable serialised key — avoids re-running the effect on every render
-  // while still reacting to filter value changes.
   const filterKey = JSON.stringify(filters);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    function connect() {
-      if (cancelled) return;
-
-      const base = API_BASE
-        ? API_BASE.replace(/\/$/, '') // strip trailing slash if present
-        : window.location.origin;
-      const url = new URL('/platform/event-log/stream', base);
-
-      for (const [k, v] of Object.entries(filters)) {
-        if (v !== undefined && v !== '') {
-          url.searchParams.set(k, v as string);
-        }
-      }
-
-      const es = new EventSource(url.toString(), { withCredentials: true });
-      esRef.current = es;
-
-      es.addEventListener('open', () => {
-        if (cancelled) { es.close(); return; }
-        setStatus('streaming');
-        retryRef.current = 1000;
-      });
-
-      es.addEventListener('log', (ev: MessageEvent) => {
-        if (cancelled) return;
-        const row = JSON.parse(ev.data) as PlatformEventLogDTO;
-        setEntries((prev) => [...prev.slice(-999), { kind: 'log', row, at: Date.now() }]);
-      });
-
-      es.addEventListener('gap', (ev: MessageEvent) => {
-        if (cancelled) return;
-        const data = JSON.parse(ev.data) as { droppedCount: number };
-        setEntries((prev) => [
-          ...prev.slice(-999),
-          { kind: 'gap', droppedCount: data.droppedCount, at: Date.now() },
-        ]);
-      });
-
-      es.addEventListener('error', () => {
-        es.close();
-        if (cancelled) return;
-        setStatus('reconnecting');
-        const delay = retryRef.current;
-        retryRef.current = Math.min(retryRef.current * 2, 30_000);
-        setTimeout(connect, delay);
-      });
+  const base = API_BASE ? API_BASE.replace(/\/$/, '') : window.location.origin;
+  const url = new URL('/platform/event-log/stream', base);
+  for (const [k, v] of Object.entries(filters)) {
+    if (v !== undefined && v !== '') {
+      url.searchParams.set(k, v as string);
     }
+  }
 
-    connect();
+  const onEvent = useCallback((name: string, data: string) => {
+    if (name === 'log') {
+      const row = JSON.parse(data) as PlatformEventLogDTO;
+      setEntries((prev) => [...prev.slice(-999), { kind: 'log', row, at: Date.now() }]);
+    } else if (name === 'gap') {
+      const g = JSON.parse(data) as { droppedCount: number };
+      setEntries((prev) => [
+        ...prev.slice(-999),
+        { kind: 'gap', droppedCount: g.droppedCount, at: Date.now() },
+      ]);
+    }
+  }, []);
 
-    return () => {
-      cancelled = true;
-      esRef.current?.close();
-      esRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterKey]);
+  const { status } = useAuthenticatedSSE({
+    url: url.toString(),
+    onEvent,
+    dependencyKey: filterKey,
+  });
 
-  return { entries, status };
+  return { entries, status: ssToTail(status) };
 }
