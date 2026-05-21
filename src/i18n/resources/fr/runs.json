@@ -144,5 +144,11 @@
   "inspect.inProgress.status": "Status: {{status}}",
   "inspect.inProgress.refreshNow": "Refresh now",
 
-  "inspect.flowDeleted": "Flow deleted"
+  "inspect.flowDeleted": "Flow deleted",
+
+  "snapshotInspector.column.actualCost.label": "Actual cost",
+  "snapshotInspector.column.actualCost.empty": "—",
+  "snapshotInspector.column.actualCost.tooltip": "Input: {{input}} tok • Output: {{output}} tok • Cache write: {{cacheWrite}} tok • Cache read: {{cacheRead}} tok",
+  "snapshotInspector.column.actualCost.localFallback": "Estimated locally; not in usage ledger.",
+  "snapshotInspector.header.totalCost": "Total cost"
 }
