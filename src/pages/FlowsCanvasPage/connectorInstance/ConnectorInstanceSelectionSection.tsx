@@ -31,6 +31,7 @@ interface ConnectorInstanceSelectionSectionProps {
 // fallback genuinely misnames the vendor.
 const VENDOR_LABEL_OVERRIDES: Record<string, string> = {
   openai: 'OpenAI',
+  elevenlabs: 'ElevenLabs',
 };
 
 function getConnectorLabel(vendor: string): string {
@@ -77,7 +78,7 @@ export function ConnectorInstanceSelectionSection({
   const supportsInCanvasCreate = [
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
-    'openai', 'ollama',
+    'openai', 'ollama', 'cohere', 'deepgram', 'elevenlabs',
     'slack',
   ].includes(vendor);
 
