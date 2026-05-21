@@ -109,11 +109,14 @@ export function ReadOnlyComponentNode({
     ? SNAPSHOT_STATUS_BORDER[statusOverlay]
     : 'border-zinc-200 dark:border-zinc-700';
 
+  const errorBadgeVisible = Boolean(data.hasError);
+  // When the error badge is visible it doubles as the inspect affordance,
+  // so we suppress the eye icon to avoid the two overlapping at top-right.
   const isInspectable =
     statusOverlay !== undefined &&
     INSPECTABLE_STATUSES.has(statusOverlay) &&
-    Boolean(data.onInspect);
-  const errorBadgeVisible = Boolean(data.hasError);
+    Boolean(data.onInspect) &&
+    !errorBadgeVisible;
   const handleInspect = () => data.onInspect?.(id);
 
   return (
@@ -156,14 +159,16 @@ export function ReadOnlyComponentNode({
         />
       )}
 
-      {/* Error badge — absolute top-right; clicking opens the inspector */}
+      {/* Error badge — absolute top-right; clicking opens the inspector.
+          pointer-events-auto re-enables clicks: ReactFlow sets pointer-events:
+          none on non-selectable nodes, which would otherwise inherit down. */}
       {errorBadgeVisible && (
         <button
           type="button"
           aria-label={t('canvas.flowPreview.errorBadge')}
           title={data.errorMessage ?? t('canvas.flowPreview.errorBadgeFallback')}
           onClick={(e) => { e.stopPropagation(); handleInspect(); }}
-          className="absolute right-1.5 top-1.5 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
+          className="pointer-events-auto absolute right-1.5 top-1.5 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
         >
           <AlertTriangle size={10} />
         </button>
@@ -182,13 +187,14 @@ export function ReadOnlyComponentNode({
           </div>
         </div>
 
-        {/* Eye icon — opens the inspector panel for inspectable statuses */}
+        {/* Eye icon — opens the inspector panel for inspectable statuses.
+            pointer-events-auto: see error-badge note above. */}
         {isInspectable && (
           <button
             type="button"
             aria-label={t('canvas.flowPreview.inspect')}
             onClick={(e) => { e.stopPropagation(); handleInspect(); }}
-            className="shrink-0 rounded p-1 text-muted-fg hover:bg-muted hover:text-fg"
+            className="pointer-events-auto shrink-0 rounded p-1 text-muted-fg hover:bg-muted hover:text-fg"
           >
             <Eye size={12} />
           </button>

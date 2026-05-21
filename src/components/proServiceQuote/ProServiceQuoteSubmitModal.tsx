@@ -70,7 +70,7 @@ export function ProServiceQuoteSubmitModal({
       role="dialog"
       aria-label="Request pro services"
       aria-modal="true"
-      className="fixed inset-0 flex items-center justify-center bg-black/40"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
     >
       <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
         <h2 className="text-xl font-semibold mb-4">Request pro services</h2>
