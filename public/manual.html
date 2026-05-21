@@ -8554,10 +8554,10 @@ npm run dev
       <tbody>
         
         <tr>
-          <td><code>webhookUrl</code></td>
+          <td><code>discordConnection</code></td>
           <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: webhookUrl</td>
+          <td>Input parameter: discordConnection</td>
         </tr>
         
         <tr>
@@ -12411,7 +12411,7 @@ npm run dev
   </div>
 
   <div class="component-description">
-    <p>Send an SMS via Twilio Programmable Messaging. Provide a Twilio Account SID, Auth Token, sender number, and recipient.</p>
+    <p>Send an SMS via Twilio or AWS SNS. Choose a provider and supply per-org connector credentials.</p>
   </div>
   
   
@@ -12429,17 +12429,24 @@ npm run dev
       <tbody>
         
         <tr>
-          <td><code>accountSid</code></td>
+          <td><code>provider</code></td>
           <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: accountSid</td>
+          <td>Input parameter: provider</td>
         </tr>
         
         <tr>
-          <td><code>authToken</code></td>
+          <td><code>twilioCredential</code></td>
           <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: authToken</td>
+          <td>No</td>
+          <td>Input parameter: twilioCredential</td>
+        </tr>
+        
+        <tr>
+          <td><code>awsSnsCredential</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: awsSnsCredential</td>
         </tr>
         
         <tr>
