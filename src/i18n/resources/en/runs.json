@@ -125,5 +125,8 @@
   "snapshotInspector.section.input": "Input",
   "snapshotInspector.section.output": "Output",
   "snapshotInspector.section.error": "Error",
-  "snapshotInspector.section.skipReason": "Skip reason"
+  "snapshotInspector.section.skipReason": "Skip reason",
+
+  "snapshotToolbar.requestProServices": "Request pro services",
+  "snapshotToolbar.settings": "Settings"
 }
