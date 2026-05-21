@@ -284,6 +284,42 @@ describe('ConnectorInstanceSelectionSection', () => {
       ).toBeInTheDocument();
     });
 
+    it('empty state for Postgres shows the in-canvas Create button (allowlist + brand-correct label)', () => {
+      renderSection({
+        vendor: 'postgres',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Query', currentInstanceId: '' }],
+      });
+      // VENDOR_LABEL_OVERRIDES maps 'postgres' → 'PostgreSQL'.
+      expect(
+        screen.getByRole('button', { name: /create new postgresql/i }),
+      ).toBeInTheDocument();
+    });
+
+    it('empty state for MySQL shows the in-canvas Create button (allowlist + brand-correct label)', () => {
+      renderSection({
+        vendor: 'mysql',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Query', currentInstanceId: '' }],
+      });
+      // VENDOR_LABEL_OVERRIDES maps 'mysql' → 'MySQL' (not 'Mysql' from the fallback).
+      expect(
+        screen.getByRole('button', { name: /create new mysql/i }),
+      ).toBeInTheDocument();
+    });
+
+    it('empty state for MSSQL shows the in-canvas Create button (allowlist + brand-correct label)', () => {
+      renderSection({
+        vendor: 'mssql',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Query', currentInstanceId: '' }],
+      });
+      // VENDOR_LABEL_OVERRIDES maps 'mssql' → 'Microsoft SQL Server'.
+      expect(
+        screen.getByRole('button', { name: /create new microsoft sql server/i }),
+      ).toBeInTheDocument();
+    });
+
     it('clicking Create on empty ADP opens the CredentialModal in create mode', () => {
       renderSection({
         vendor: 'adp',

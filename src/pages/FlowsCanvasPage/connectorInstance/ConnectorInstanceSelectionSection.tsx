@@ -34,6 +34,14 @@ const VENDOR_LABEL_OVERRIDES: Record<string, string> = {
   elevenlabs: 'ElevenLabs',
   sendgrid: 'SendGrid',
   smtp: 'SMTP',
+  // Phase 5 (standalone-component credential migration): database vendors —
+  // brand names that the title-case fallback would mangle ('Postgres' is OK
+  // but 'Mysql' / 'Mssql' are not). These are brand identifiers, not
+  // translatable strings — credential modal + settings page draw their
+  // titles from connector.displayName which is set in svc's seed.
+  postgres: 'PostgreSQL',
+  mysql: 'MySQL',
+  mssql: 'Microsoft SQL Server',
 };
 
 function getConnectorLabel(vendor: string): string {
@@ -83,6 +91,7 @@ export function ConnectorInstanceSelectionSection({
     'openai', 'ollama', 'cohere', 'deepgram', 'elevenlabs',
     'twilio', 'aws-sns', 'discord',
     'sendgrid', 'smtp',
+    'postgres', 'mysql', 'mssql',
     'slack',
   ].includes(vendor);
 
