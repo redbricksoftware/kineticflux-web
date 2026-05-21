@@ -122,5 +122,18 @@
 
   "flowFilter.deletedSuffix": "{{name}} (deleted)",
   "flowFilter.activeSectionLabel": "Active",
-  "flowFilter.deletedSectionLabel": "Deleted"
+  "flowFilter.deletedSectionLabel": "Deleted",
+
+  "snapshotInspector.title": "Inspect {{name}}",
+  "snapshotInspector.close": "Close inspector",
+  "snapshotInspector.loading": "Loading…",
+  "snapshotInspector.loadFailed": "Failed to load",
+  "snapshotInspector.noInput": "No input recorded",
+  "snapshotInspector.noOutput": "No output recorded",
+  "snapshotInspector.didNotRun": "This vertex did not run.",
+  "snapshotInspector.viewStack": "View stack trace",
+  "snapshotInspector.section.input": "Input",
+  "snapshotInspector.section.output": "Output",
+  "snapshotInspector.section.error": "Error",
+  "snapshotInspector.section.skipReason": "Skip reason"
 }

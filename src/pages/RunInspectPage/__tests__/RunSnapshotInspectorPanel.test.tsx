@@ -1,0 +1,125 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
+import { RunSnapshotInspectorPanel } from '../RunSnapshotInspectorPanel';
+import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/dist/runs/flowRunVertexResult.dto';
+
+vi.mock('@/api/runs/useVertexInput', () => ({
+  useVertexInput: () => ({ data: { input: { hello: 'in' } }, isLoading: false, isError: false }),
+}));
+vi.mock('@/api/runs/useVertexOutput', () => ({
+  useVertexOutput: () => ({ data: { output: { hello: 'out' } }, isLoading: false, isError: false }),
+}));
+
+const makeResult = (overrides: Partial<FlowRunVertexResultDTO> = {}): FlowRunVertexResultDTO => ({
+  flowRunVertexResultId: 'vr1',
+  organizationId: 'org1',
+  flowRunId: 'r',
+  vertexId: 'v1',
+  componentId: 'logger',
+  vendor: null,
+  status: VertexResultStatusENUM.BUILT,
+  startedAt: new Date().toISOString(),
+  finishedAt: new Date().toISOString(),
+  durationMs: 124,
+  eventSeq: '1',
+  createdAt: new Date().toISOString(),
+  inputSummary: null,
+  outputSummary: null,
+  error: null,
+  skipReason: null,
+  reusedFromRunId: null,
+  ...overrides,
+} as FlowRunVertexResultDTO);
+
+function renderWithClient(node: React.ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}>{node}</QueryClientProvider>);
+}
+
+describe('RunSnapshotInspectorPanel', () => {
+  it('renders Input + Output sections for BUILT vertex', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    // Section headings rendered inside buttons
+    expect(screen.getByText(/input/i)).toBeInTheDocument();
+    expect(screen.getByText(/output/i)).toBeInTheDocument();
+    // No error section for BUILT
+    expect(screen.queryByRole('region', { name: /^error$/i })).toBeNull();
+  });
+
+  it('renders Error section + Input + Output for FAILED vertex', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          status: VertexResultStatusENUM.FAILED,
+          error: {
+            errorType: 'ComponentExecError',
+            message: 'boom',
+            retryable: false,
+          },
+        })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByRole('region', { name: /^error$/i })).toBeInTheDocument();
+    expect(screen.getByText('boom')).toBeInTheDocument();
+  });
+
+  it('renders skipReason for SKIPPED vertex without Input/Output sections', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          status: VertexResultStatusENUM.SKIPPED,
+          skipReason: 'upstream-failed',
+        })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText('upstream-failed')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^input$/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: /^output$/i })).toBeNull();
+  });
+
+  it('close button calls onClose', () => {
+    const onClose = vi.fn();
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={onClose}
+      />,
+    );
+    screen.getByLabelText(/close/i).click();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('renders "did not run" message for CANCELLED vertex with no error or skipReason', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.CANCELLED })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/did not run/i)).toBeInTheDocument();
+  });
+});
