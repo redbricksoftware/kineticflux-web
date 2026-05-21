@@ -63,11 +63,16 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('CostEstimateView', () => {
-  it('renders total range', () => {
+  it('renders total range and form disclosure (collapsed)', () => {
     render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     // total.highUsd '2.300000' → formatCostCeil2 → '$2.30'
     // appears in both the total range and the per-vertex row
     expect(screen.getAllByText(/\$2\.30/).length).toBeGreaterThan(0);
+
+    // The "Adjust inputs" form disclosure should be present and collapsed
+    const details = document.querySelector('details');
+    expect(details).not.toBeNull();
+    expect(details!.open).toBe(false);
   });
 
   it('renders per-vertex rows in descending highUsd order', () => {
