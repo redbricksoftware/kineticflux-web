@@ -39,6 +39,70 @@ function renderWithClient(node: React.ReactNode) {
 }
 
 describe('RunSnapshotInspectorPanel', () => {
+  it('renders Actual cost section for rows with costMicros > 0', () => {
+    const result = makeResult({
+      costMicros: '423100',
+      inputTokens: '100',
+      outputTokens: '200',
+      cacheCreationTokens: '0',
+      cacheReadTokens: '0',
+      usageEventId: 'evt-1',
+    } as Partial<FlowRunVertexResultDTO>);
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={result}
+        displayName="Logger"
+        onClose={() => {}}
+        totalCostMicros="423100"
+      />,
+    );
+    expect(screen.getByTestId('vertex-cost-v1').textContent).toContain('$0.4231');
+    expect(screen.getByTestId('run-total-cost').textContent).toContain('$0.4231');
+  });
+
+  it('renders — for rows without LLM activity (costMicros 0)', () => {
+    const result = makeResult({
+      costMicros: '0',
+      inputTokens: '0',
+      outputTokens: '0',
+    } as Partial<FlowRunVertexResultDTO>);
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={result}
+        displayName="Logger"
+        onClose={() => {}}
+        totalCostMicros="0"
+      />,
+    );
+    expect(screen.getByTestId('vertex-cost-v1').textContent).toBe('—');
+  });
+
+  it('shows a warning icon when usageEventId is null but cost is non-zero', () => {
+    const result = makeResult({
+      costMicros: '300',
+      inputTokens: '100',
+      outputTokens: '0',
+      cacheCreationTokens: '0',
+      cacheReadTokens: '0',
+      usageEventId: null,
+    } as Partial<FlowRunVertexResultDTO>);
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={result}
+        displayName="Logger"
+        onClose={() => {}}
+        totalCostMicros="300"
+      />,
+    );
+    expect(screen.getByTestId('vertex-cost-fallback-v1')).toBeInTheDocument();
+  });
+
   it('renders Input + Output sections for BUILT vertex', () => {
     renderWithClient(
       <RunSnapshotInspectorPanel

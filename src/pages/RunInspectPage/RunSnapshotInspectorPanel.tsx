@@ -7,6 +7,7 @@ import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { cn } from '@/lib/utils';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import { formatUsdMicros } from '@/lib/formatUsdMicros';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -15,12 +16,28 @@ const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.FAILED_HANDLED,
 ]);
 
+/**
+ * Extended vertex result shape that includes cost fields added in Task 1
+ * (shared-dto v0.0.2+). Fields are optional so the panel gracefully degrades
+ * when running against an older DTO that doesn't carry them yet.
+ */
+export type VertexResultWithCost = FlowRunVertexResultDTO & {
+  costMicros?: string | null;
+  inputTokens?: string | null;
+  outputTokens?: string | null;
+  cacheCreationTokens?: string | null;
+  cacheReadTokens?: string | null;
+  usageEventId?: string | null;
+};
+
 interface Props {
   orgId: string;
   flowRunId: string;
-  vertexResult: FlowRunVertexResultDTO;
+  vertexResult: VertexResultWithCost;
   displayName: string;
   onClose: () => void;
+  /** Total cost for the whole run sourced from FlowRun.totalCostMicros (string-serialized bigint). */
+  totalCostMicros?: string | null;
 }
 
 function JsonView({ value }: { value: unknown }) {
@@ -73,6 +90,7 @@ export function RunSnapshotInspectorPanel({
   vertexResult,
   displayName,
   onClose,
+  totalCostMicros,
 }: Props) {
   const { t } = useTranslation('runs');
   const showIO = SHOW_IO.has(vertexResult.status);
@@ -108,7 +126,7 @@ export function RunSnapshotInspectorPanel({
       className="absolute right-0 top-0 z-20 flex h-full w-[480px] flex-col border-l border-border bg-card-bg shadow-xl"
     >
       <header className="flex items-start justify-between border-b border-border px-3 py-2">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold text-fg">{displayName}</h2>
           <p className="font-mono text-[10px] text-muted-fg">
             {vertexResult.vertexId} · {vertexResult.status}
@@ -116,18 +134,64 @@ export function RunSnapshotInspectorPanel({
               ? ` · ${vertexResult.durationMs}ms`
               : ''}
           </p>
+          {totalCostMicros !== null && totalCostMicros !== undefined && (
+            <p data-testid="run-total-cost" className="mt-0.5 text-[10px] text-muted-fg">
+              <strong className="font-medium text-fg">
+                {t('snapshotInspector.header.totalCost')}:
+              </strong>{' '}
+              {formatUsdMicros(totalCostMicros)}
+            </p>
+          )}
         </div>
         <button
           type="button"
           aria-label={t('snapshotInspector.close')}
           onClick={onClose}
-          className="text-muted-fg hover:text-fg"
+          className="ml-2 shrink-0 text-muted-fg hover:text-fg"
         >
           <X size={14} />
         </button>
       </header>
 
       <div className="flex-1 overflow-y-auto">
+        {/* Actual cost row — only rendered when cost data is present on the result */}
+        <div className="border-b border-border px-3 py-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-fg">
+            {t('snapshotInspector.column.actualCost.label')}
+          </span>
+          <span
+            data-testid={`vertex-cost-${vertexResult.vertexId}`}
+            className="ml-2 text-xs text-fg"
+          >
+            {vertexResult.costMicros !== undefined &&
+            vertexResult.costMicros !== null &&
+            BigInt(vertexResult.costMicros) > 0n ? (
+              <span
+                title={t('snapshotInspector.column.actualCost.tooltip', {
+                  input: vertexResult.inputTokens ?? '0',
+                  output: vertexResult.outputTokens ?? '0',
+                  cacheWrite: vertexResult.cacheCreationTokens ?? '0',
+                  cacheRead: vertexResult.cacheReadTokens ?? '0',
+                })}
+              >
+                {formatUsdMicros(vertexResult.costMicros)}
+                {vertexResult.usageEventId === null && (
+                  <span
+                    data-testid={`vertex-cost-fallback-${vertexResult.vertexId}`}
+                    title={t('snapshotInspector.column.actualCost.localFallback')}
+                    className="ml-1 text-amber-500"
+                    aria-label={t('snapshotInspector.column.actualCost.localFallback')}
+                  >
+                    ⚠
+                  </span>
+                )}
+              </span>
+            ) : (
+              <>{t('snapshotInspector.column.actualCost.empty')}</>
+            )}
+          </span>
+        </div>
+
         {showIO && (
           <>
             <Section title={t('snapshotInspector.section.input')}>
