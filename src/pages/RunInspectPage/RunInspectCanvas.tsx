@@ -16,8 +16,8 @@ import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/dist/runs/f
 import {
   READ_ONLY_COMPONENT_NODE_TYPE,
   type ReadOnlyComponentNodeData,
-} from '@/modals/AssistantPanel/FlowPreview/ReadOnlyComponentNode';
-import { ReadOnlyComponentNode } from '@/modals/AssistantPanel/FlowPreview/ReadOnlyComponentNode';
+  ReadOnlyComponentNode,
+} from '@/components/runSnapshot/ReadOnlyComponentNode';
 import { cn } from '@/lib/utils';
 
 // Module-scope: prevents xyflow remount on every render
