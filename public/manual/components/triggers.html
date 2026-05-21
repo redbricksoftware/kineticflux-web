@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triggers · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-triggers">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers" open>
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Triggers</h1><section id="component-webhook" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Webhook</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> Triggers
+  </div>
+
+  <div class="component-description">
+    <p>Fires a flow run when a third party POSTs to /webhooks/:flowId/:triggerId. Defaults to API-key auth (header `X-Api-Key`); HMAC-SHA256 signed-body mode is opt-in via the Advanced toggle.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Webhook trigger fires a flow run when a third party makes an HTTP POST to
+  <code>/webhooks/:flowId/:triggerId</code>. It normalises and re-validates the request
+  body, headers, and query parameters, then exposes them as typed output handles for
+  downstream components.
+</p>
+<p>
+  Authentication is handled by the <strong>svc ingress</strong> before the run is
+  enqueued — the trigger's <code>build()</code> body is purely a normalisation pass.
+  Two auth modes are supported: API Key (default) and HMAC-SHA256 (opt-in).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>An external system (Stripe, GitHub, ADP, any SaaS) needs to <strong>push</strong> data into a flow via HTTP POST.</li>
+  <li>You need both the request <strong>body and headers</strong> (e.g., to re-verify a vendor signature downstream).</li>
+  <li>You want a <strong>polling endpoint</strong> to check run completion status asynchronously.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You are the <em>caller</em> — use the <strong>HTTP Request</strong> component instead.</li>
+  <li>You need vendor-specific event filtering (e.g., only ADP <code>worker.hire</code> events) — use the vendor connector trigger (e.g., <code>ADPWebhookTrigger</code>).</li>
+  <li>You need to trigger on a schedule — use the <strong>Schedule</strong> trigger.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<p>
+  These fields appear in the side panel when the Webhook vertex is selected. Fields marked
+  <em>Read-only</em> are generated by the system and cannot be edited.
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Endpoint</td>
+      <td><code>endpoint</code></td>
+      <td>string</td>
+      <td>Read-only</td>
+      <td>The full URL your upstream caller should POST to. Copy button on canvas. Format: <code>/webhooks/:flowId/:triggerId</code>.</td>
+    </tr>
+    <tr>
+      <td>API Key</td>
+      <td><code>apiKey</code></td>
+      <td>string</td>
+      <td>Read-only</td>
+      <td>Auto-generated per-trigger secret. In API Key mode, send verbatim in <code>X-Api-Key</code>. In HMAC mode, use as the signing key. Copy button on canvas.</td>
+    </tr>
+    <tr>
+      <td>Sample Payload (JSON)</td>
+      <td><code>samplePayload</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Representative JSON payload used by <em>canvas Test Run only</em>. Never sent at production runtime. Defaults to <code>{}</code>.</td>
+    </tr>
+    <tr>
+      <td>Require signed body (HMAC-SHA256)</td>
+      <td><code>requireSignature</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>
+        <strong>Off (default):</strong> caller sends API Key verbatim in <code>X-Api-Key</code>.<br>
+        <strong>On:</strong> caller must HMAC-SHA256-sign the raw body with the API Key and send <code>X-Kf-Signature: sha256=&lt;hex&gt;</code>.
+      </td>
+    </tr>
+    <tr>
+      <td>cURL</td>
+      <td><code>curlExample</code></td>
+      <td>multiline string</td>
+      <td>Read-only</td>
+      <td>Copy-paste cURL example for the active auth mode. Updates automatically when the HMAC toggle changes. Substitute <code>YOUR_PAYLOAD</code> and <code>$API_KEY</code>.</td>
+    </tr>
+    <tr>
+      <td>Polling cURL</td>
+      <td><code>pollingCurlExample</code></td>
+      <td>multiline string</td>
+      <td>Read-only</td>
+      <td>Copy-paste cURL to poll run status. After POSTing, take <code>flowRunId</code> from the 202 response and substitute it. Uses a separate polling API key, not the signing secret.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p><strong>API Key mode (default)</strong></p>
+<p>
+  The caller sends the API Key verbatim in the <code>X-Api-Key</code> HTTP header. The svc
+  ingress performs a constant-time string comparison against the stored secret to prevent
+  timing attacks. Easiest to set up. The key is visible in transit, but mitigated by HTTPS.
+</p>
+<pre><code>curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
+  --header 'Content-Type: application/json' \
+  --header 'X-Api-Key: $API_KEY' \
+  --data '{"event":"payment.completed","amount":9900}'</code></pre>
+
+<p><strong>HMAC-SHA256 mode (opt-in — enable "Require signed body")</strong></p>
+<p>
+  The caller HMAC-SHA256-signs the <em>raw request body</em> using the API Key as the signing
+  key, then sends the hex-encoded signature in <code>X-Kf-Signature: sha256=&lt;hex&gt;</code>.
+  The secret <strong>never travels on the wire</strong>. Use this mode when the upstream
+  system supports HMAC signing (most modern SaaS webhooks do).
+</p>
+<pre><code>SIG=$(printf '%s' 'YOUR_PAYLOAD' | openssl dgst -sha256 -hmac "$API_KEY" -hex | awk '{print $NF}')
+curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \
+  --header 'Content-Type: application/json' \
+  --header "X-Kf-Signature: sha256=$SIG" \
+  --data-binary 'YOUR_PAYLOAD'</code></pre>
+
+<p><strong>Polling run status</strong></p>
+<p>
+  The 202 response from a webhook POST includes a <code>flowRunId</code>. Poll the run's
+  terminal status using a separate polling API key:
+</p>
+<pre><code>curl --location 'https://your-svc/webhooks/{flowId}/{triggerId}/runs/{flowRunId}' \
+  --header 'X-Api-Key: $POLLING_KEY'</code></pre>
+
+<div class="callout">
+  The polling key and the signing key are <strong>different values</strong> — the 202 response
+  body contains both. Do not use the signing secret as the polling key.
+</div>
+
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>Drag the Webhook trigger onto the canvas.</li>
+  <li>Copy the auto-generated <code>endpoint</code> URL and <code>apiKey</code> from the side panel.</li>
+  <li>(Optional) Toggle <strong>Require signed body</strong> to switch from API Key mode to HMAC-SHA256.</li>
+  <li>Configure the upstream system to POST to the endpoint with the correct header (<code>X-Api-Key</code> or <code>X-Kf-Signature</code>).</li>
+  <li>Test with the bundled cURL examples in the side panel before connecting downstream components.</li>
+</ol></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>object</code></td>
+          <td>Output: body</td>
+        </tr>
+        
+        <tr>
+          <td><code>headers</code></td>
+          <td><code>object</code></td>
+          <td>Output: headers</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>object</code></td>
+          <td>Output: query</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Webhook</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>HTTP methods</td>
+        <td>✅ POST only</td>
+        <td>✅ POST only</td>
+        <td>✅ GET, POST, PUT, PATCH, DELETE, HEAD (multi-select)</td>
+      </tr>
+      
+      <tr>
+        <td>Authentication</td>
+        <td>✅ API Key (X-Api-Key) or HMAC-SHA256</td>
+        <td>✅ API Key (x-api-key header)</td>
+        <td>✅ None, Basic Auth, Header Auth, JWT, IP allowlist</td>
+      </tr>
+      
+      <tr>
+        <td>Output shape</td>
+        <td>✅ body + headers + query (separate handles)</td>
+        <td>✅ Single JSON output (body only)</td>
+        <td>✅ body, headers, query (separate handles)</td>
+      </tr>
+      
+      <tr>
+        <td>HMAC-signed body</td>
+        <td>✅ X-Kf-Signature: sha256=&lt;hex&gt;</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Test / sample payload</td>
+        <td>✅ samplePayload field on canvas</td>
+        <td>✅ Manual trigger from canvas UI</td>
+        <td>✅ Test URL with listen mode in editor</td>
+      </tr>
+      
+      <tr>
+        <td>Response mode</td>
+        <td>✅ Fixed 202 on receipt; async polling via GET .../runs/:id</td>
+        <td>✅ Fixed 200 on receipt</td>
+        <td>✅ Immediate / Last node / Response node / Streaming</td>
+      </tr>
+      
+      <tr>
+        <td>Custom URL path</td>
+        <td>❌ Fixed: /webhooks/:flowId/:triggerId</td>
+        <td>❌ Fixed: /api/v1/webhook/:id</td>
+        <td>✅ Arbitrary path with dynamic segments</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / file upload</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ Multipart form data, streamed to disk</td>
+      </tr>
+      
+      <tr>
+        <td>Bot detection</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ isbot User-Agent check</td>
+      </tr>
+      
+      <tr>
+        <td>IP allowlist</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ Per-node IP restriction</td>
+      </tr>
+      
+      <tr>
+        <td>CORS</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ supportsCORS: true</td>
+      </tr>
+      
+      <tr>
+        <td>Run status polling</td>
+        <td>✅ Dedicated polling key + GET .../runs/:runId</td>
+        <td>❌ Not supported</td>
+        <td>❌ Via n8n execution API only</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

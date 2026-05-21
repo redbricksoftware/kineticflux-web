@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-agent">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent" open>
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Agent</h1><section id="component-agent" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Agent</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> agent
+  </div>
+
+  <div class="component-description">
+    <p>An LLM agent that uses tools to accomplish tasks through a multi-step reasoning loop.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Agent component runs a multi-step tool-using reasoning loop driven
+  by an upstream <strong>Language Model</strong> node. It accepts a
+  natural-language <em>input</em> string, an optional pipeline of
+  <strong>Tool</strong> handles from upstream tool-emitting components,
+  and a configurable system prompt. On each turn it asks the model for
+  the next action; if the model emits one or more <code>tool_use</code>
+  calls, the component dispatches them in parallel, returns the results
+  as tool messages, and loops. The loop terminates the first time the
+  model returns <code>end_turn</code>, <code>stop</code>, or
+  <code>max_tokens</code> — at which point the final assistant text is
+  emitted on the single <code>response</code> handle.
+</p>
+<p>
+  Three reliability rails are built in. <strong>Schema-guarded tool
+  args</strong>: every tool's Zod schema parses the model's arguments
+  before <code>invoke()</code> is called — a bad-argument failure is
+  returned to the model as an <code>isError</code> tool message so the
+  next turn can correct itself rather than crashing the run.
+  <strong>Per-tool error containment</strong>: thrown errors inside a
+  tool become <code>isError</code> messages too, with one exception —
+  <code>AbortError</code> propagates so flow-level cancellation still
+  works. <strong>Hard iteration cap</strong>: when the loop hits
+  <code>maxIterations</code> (default 15) without a terminal stop
+  reason, the component throws <code>AgentMaxIterationsError</code>
+  rather than running forever. The optional built-in
+  <code>current_date</code> tool (on by default) gives the model a
+  reliable answer to "what is today's date?" without a tool wiring; it
+  can be disabled when the flow is feeding the model a different clock
+  source.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want the model to choose <em>which</em> tools to call and <em>in what order</em>, based on the input — instead of pre-wiring a fixed sequence of HTTP requests or DB queries on the canvas.</li>
+  <li>You want the model to call several tools in parallel each turn (e.g., "look up the customer in CRM and the order in the warehouse system simultaneously") rather than waiting for one before deciding the next — the executor dispatches the whole turn's tool calls via <code>Promise.all</code>.</li>
+  <li>You want a single agent node that works against Anthropic, OpenAI, or a local Ollama install — swap the upstream <strong>Language Model</strong> node and the same agent runs without changes.</li>
+  <li>You want bad tool arguments (the model hallucinates a wrong field name or type) to <em>self-correct</em> via a retry rather than fail the run — the Zod parse error is fed back as a tool message and the next turn fixes it.</li>
+  <li>You want a deterministic ceiling on agent cost — <code>maxIterations</code> caps the number of LLM round-trips per invocation, so a misbehaving agent can't burn the budget unbounded.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need a typed structured extraction from unstructured input and the answer is a single LLM call — use <strong>LLM Extract</strong>. The Agent's reasoning loop is overkill (and more expensive) when no tool calls are needed.</li>
+  <li>You want free-form text generation with no tool use — use the <strong>LLM</strong> component directly. Agent always offers tools to the model, which biases responses and adds latency.</li>
+  <li>You need persistent chat memory across separate runs (a multi-turn conversation that survives flow invocations) — Agent is <em>stateless per run</em>; each invocation starts fresh with <code>[system, user]</code> only. Wait for the planned Chat Memory component, or persist the transcript yourself via an upstream lookup.</li>
+  <li>You need a streaming text output the canvas renders token-by-token — Agent returns one final string. Streaming output is a planned enhancement, not v1 behavior.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Language Model</td>
+      <td><code>llm</code></td>
+      <td>handle (LlmClient)</td>
+      <td>Yes</td>
+      <td>Wired from an upstream <strong>Language Model</strong> node. Determines the provider (Anthropic / OpenAI / Ollama) and model. The same Agent component works across providers without code changes.</td>
+    </tr>
+    <tr>
+      <td>Input</td>
+      <td><code>input</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>The user task or prompt the agent should work on. Required, non-empty. Typically wired from upstream so each run's input drives a fresh reasoning loop.</td>
+    </tr>
+    <tr>
+      <td>Agent Instructions</td>
+      <td><code>systemPrompt</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>System-level instructions for how the agent should behave. Defaults to a generic "helpful assistant with tools" prompt. Override to scope the agent's role, list available tools, or constrain output format.</td>
+    </tr>
+    <tr>
+      <td>Tools</td>
+      <td><code>tools</code></td>
+      <td>handle (Tool[])</td>
+      <td>Yes</td>
+      <td>Wired from one or more upstream tool-emitting components. Multiple incoming edges are flattened — if three tool sources are connected, all their tools are presented to the model on every turn.</td>
+    </tr>
+    <tr>
+      <td>Max Iterations</td>
+      <td><code>maxIterations</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Maximum number of LLM turns before the agent throws <code>AgentMaxIterationsError</code>. Default 15. Range 1–100. <em>(advanced)</em></td>
+    </tr>
+    <tr>
+      <td>Add Current Date Tool</td>
+      <td><code>addCurrentDateTool</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>When on, the executor auto-injects a <code>current_date</code> tool that returns the current UTC time in ISO 8601 format. Default <code>true</code>. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>response</code></td>
+      <td>string</td>
+      <td>The final assistant text from the turn that emitted a terminal <code>stopReason</code> (<code>end_turn</code>, <code>stop</code>, or <code>max_tokens</code>). Empty string if the model produced no text on the terminating turn.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  The Agent component takes <strong>no credentials of its own</strong>.
+  Provider auth lives on the upstream <strong>Language Model</strong>
+  node that feeds the <code>llm</code> handle: that node owns the
+  provider (Anthropic / OpenAI / Ollama), the model name, the
+  <code>apiKey</code>, and any <code>baseUrl</code> override. Each tool
+  wired into the <code>tools</code> handle owns its own auth too — a
+  Slack tool resolves a Slack connector instance, an HTTP tool resolves
+  its target's credentials, and so on. The agent itself only orchestrates;
+  it never sees a raw API key.
+</p>
+<p><strong>Setup steps</strong></p>
+<ol>
+  <li>On the canvas, drag a <strong>Language Model</strong> node onto the flow. In its side panel pick a <code>provider</code>, a <code>model</code>, and paste the provider API key.</li>
+  <li>Drag the tool-emitting components the agent should be able to call (e.g., HTTP Request, Slack, a database query). Each one configures its own auth in its side panel.</li>
+  <li>Drag an <strong>Agent</strong> node onto the flow.</li>
+  <li>Connect the Language Model node's <code>llm</code> output to the Agent's <code>llm</code> input.</li>
+  <li>Connect each tool component's tool-output handle to the Agent's <code>tools</code> input. Multiple edges into <code>tools</code> are flattened — every connected tool is presented to the model each turn.</li>
+  <li>Fill in <code>input</code> (typically wired from upstream) and optionally tighten <code>systemPrompt</code> for the agent's role. Save the flow.</li>
+</ol>
+<div class="callout">
+  <strong>Per-org budgeting:</strong> the Agent declares a
+  <code>costContract</code> on its manifest (used by token-svc for
+  pre-flight cost estimates), but the runner does <em>not</em> currently
+  emit per-run token usage from the executor — there is no
+  <code>usage</code> output handle on this component in v1. A
+  per-org spend cap therefore has to be enforced at the upstream
+  Language Model node's level (or via a hard
+  <code>maxIterations</code> ceiling, which bounds turn count rather
+  than tokens). Auto-pushing usage to token-svc is on the roadmap.
+</div></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>response</code></td>
+          <td><code>string</code></td>
+          <td>Output: response</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Agent</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Multi-step tool-call reasoning loop</td>
+        <td>✅ AgentExecutor loops on stopReason==tool_use</td>
+        <td>✅ LangChain AgentExecutor</td>
+        <td>✅ ToolsAgent V3 iterative executor</td>
+      </tr>
+      
+      <tr>
+        <td>Provider-agnostic LLM handle</td>
+        <td>✅ Single llm handle from upstream LM node</td>
+        <td>✅ ModelInput + unified_models resolver</td>
+        <td>✅ ai_languageModel input — any LangChain chat model</td>
+      </tr>
+      
+      <tr>
+        <td>Upstream tool wiring (Tool handle)</td>
+        <td>✅ tools handle accepts Tool[] or Tool[][], flattened</td>
+        <td>✅ HandleInput(is_list=True) over Tool inputs</td>
+        <td>✅ ai_tool sub-nodes wired to dedicated slot</td>
+      </tr>
+      
+      <tr>
+        <td>Built-in current-date tool</td>
+        <td>✅ addCurrentDateTool default true</td>
+        <td>✅ add_current_date_tool default true</td>
+        <td>❌ Not present in v3 ToolsAgent</td>
+      </tr>
+      
+      <tr>
+        <td>Parallel tool-call dispatch per turn</td>
+        <td>✅ Promise.all over turn toolCalls</td>
+        <td>❌ LangChain AgentExecutor awaits each tool serially</td>
+        <td>✅ executeBatch Promise.allSettled</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable max-iterations cap</td>
+        <td>✅ maxIterations default 15, throws on exceed</td>
+        <td>✅ max_iterations default 15</td>
+        <td>✅ Max Iterations default 10</td>
+      </tr>
+      
+      <tr>
+        <td>Schema-validated tool args with retry-on-error</td>
+        <td>✅ Zod parse; bad args return isError to LLM</td>
+        <td>✅ StructuredTool args_schema via LangChain</td>
+        <td>✅ LangChain Zod schemas on DynamicStructuredTool</td>
+      </tr>
+      
+      <tr>
+        <td>Persistent chat memory across runs</td>
+        <td>❌ Stateless per run; no memory input</td>
+        <td>✅ External MemoryComponent (Langflow DB / Mem0)</td>
+        <td>✅ ai_memory input — Buffer/Postgres/Redis/Zep</td>
+      </tr>
+      
+      <tr>
+        <td>Streaming text output</td>
+        <td>❌ Single response string after final turn</td>
+        <td>❌ Single Message; no astream output</td>
+        <td>✅ streamEvents in v2.1+ (default on)</td>
+      </tr>
+      
+      <tr>
+        <td>Human approval gate between tool calls</td>
+        <td>❌ No HITL hook in executor</td>
+        <td>❌ No human-in-the-loop primitive</td>
+        <td>✅ HITL-gated tool subnodes pause runs</td>
+      </tr>
+      
+      <tr>
+        <td>Per-org token usage pushed to budgeting service</td>
+        <td>❌ costContract on manifest; no usage handle in v1</td>
+        <td>❌ TokenUsageCallback local; no auto-push</td>
+        <td>❌ Tracing metadata only; no cost service</td>
+      </tr>
+      
+      <tr>
+        <td>Cooperative cancellation (AbortSignal propagates)</td>
+        <td>✅ AbortError rethrown; signal threaded to tools</td>
+        <td>✅ asyncio cancellation through AgentExecutor</td>
+        <td>✅ Cancellation via execution context</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-current-date" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Current Date</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> agent
+  </div>
+
+  <div class="component-description">
+    <p>Emits a tool that returns the current date and time in the configured timezone.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>timezone</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: timezone</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>tools</code></td>
+          <td><code>array</code></td>
+          <td>Output: tools</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Current Date</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Timezone Override</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Format String</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>ISO 8601 Output</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Epoch / Unix Timestamp</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-http-request-tool" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HTTP Request Tool</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> agent
+  </div>
+
+  <div class="component-description">
+    <p>Makes an HTTP request when called by an agent. Wire to AgentComponent tools input.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>toolName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: toolName</td>
+        </tr>
+        
+        <tr>
+          <td><code>toolDescription</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: toolDescription</td>
+        </tr>
+        
+        <tr>
+          <td><code>method</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: method</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: url</td>
+        </tr>
+        
+        <tr>
+          <td><code>headers</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: headers</td>
+        </tr>
+        
+        <tr>
+          <td><code>bodyDescription</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: bodyDescription</td>
+        </tr>
+        
+        <tr>
+          <td><code>timeout</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: timeout</td>
+        </tr>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>tools</code></td>
+          <td><code>array</code></td>
+          <td>Output: tools</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HTTP Request Tool</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Authentication modes</td>
+        <td>✅ None / Bearer / Basic / API Key / OAuth2 Client Credentials (via Connection)</td>
+        <td>✅ Bearer token only</td>
+        <td>✅ None / Predefined (200+ services) / Generic (Basic / Header / OAuth1 / OAuth2 / Digest / Query)</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 token cache + 401 auto-refresh</td>
+        <td>✅ Per-org cache; invalidate + re-mint + retry once on 401</td>
+        <td>❌ No OAuth2 support at all</td>
+        <td>❌ Credentials manager handles token, no auto-refresh in HTTP node</td>
+      </tr>
+      
+      <tr>
+        <td>mTLS / client certificates</td>
+        <td>❌ Not on generic_http; use ADP / vendor connector</td>
+        <td>✅ enable_mtls + cert/key/password fields</td>
+        <td>✅ SSL Certificates credential type</td>
+      </tr>
+      
+      <tr>
+        <td>SSRF protection (block private IPs)</td>
+        <td>✅ assertPublicUrl rejects private/loopback/link-local/metadata</td>
+        <td>❌ Warns about SSRF in field info but does not enforce</td>
+        <td>❌ No built-in block; relies on network segmentation</td>
+      </tr>
+      
+      <tr>
+        <td>Response size cap</td>
+        <td>✅ Hard 10 MB cap; oversize requests rejected</td>
+        <td>❌ No cap</td>
+        <td>❌ No explicit cap (bounded by Node memory)</td>
+      </tr>
+      
+      <tr>
+        <td>Transient retry (5xx / 429)</td>
+        <td>✅ Built-in: configurable maxAttempts + retry-on-statuses, exp backoff + jitter</td>
+        <td>❌ No retry; surfaces failures via Error output port</td>
+        <td>✅ Generic Retry-On-Fail node setting (not HTTP-specific)</td>
+      </tr>
+      
+      <tr>
+        <td>Built-in pagination</td>
+        <td>❌ Wrap in a Loop component instead</td>
+        <td>❌ No pagination support</td>
+        <td>✅ updateAParameter / responseContainsNextURL with completion conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Batching (rate-controlled multi-item)</td>
+        <td>❌ Use Loop with explicit concurrency / delay</td>
+        <td>❌ No batching</td>
+        <td>✅ batchSize + batchInterval options</td>
+      </tr>
+      
+      <tr>
+        <td>Proxy support</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ Per-node proxy URL</td>
+      </tr>
+      
+      <tr>
+        <td>cURL import / paste</td>
+        <td>❌ Not supported</td>
+        <td>✅ Paste curl into multiline field, fields auto-populate</td>
+        <td>✅ Paste a curl command, fields auto-populate</td>
+      </tr>
+      
+      <tr>
+        <td>Follow redirects (default)</td>
+        <td>✅ OFF by default (SSRF defense); max 5 hops when enabled</td>
+        <td>✅ ON by default; warns about SSRF in field info</td>
+        <td>✅ ON by default with configurable maxRedirects</td>
+      </tr>
+      
+      <tr>
+        <td>Binary file download / upload</td>
+        <td>❌ Not supported; use artifact storage components</td>
+        <td>✅ save_to_file flag writes response to disk</td>
+        <td>✅ responseFormat: file + n8n Binary File body type</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-llm" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Language Model</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> agent
+  </div>
+
+  <div class="component-description">
+    <p>Connects to an LLM provider (Anthropic, OpenAI, or Ollama) and emits a client handle for use by the Agent component.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>provider</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: provider</td>
+        </tr>
+        
+        <tr>
+          <td><code>model</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: model</td>
+        </tr>
+        
+        <tr>
+          <td><code>anthropicCredential</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: anthropicCredential</td>
+        </tr>
+        
+        <tr>
+          <td><code>openaiCredential</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: openaiCredential</td>
+        </tr>
+        
+        <tr>
+          <td><code>ollamaConnection</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: ollamaConnection</td>
+        </tr>
+        
+        <tr>
+          <td><code>temperature</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: temperature</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxTokens</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxTokens</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>llm</code></td>
+          <td><code>object</code></td>
+          <td>Output: llm</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Language Model</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Multi-Provider Support</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Model Selection</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Temperature Control</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>API Key via Secret Ref</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Local Inference (Ollama)</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

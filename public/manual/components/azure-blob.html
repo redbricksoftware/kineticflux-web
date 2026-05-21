@@ -1,0 +1,1503 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Azure Blob · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-azure-blob">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob" open>
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Azure Blob</h1><section id="component-azure-blob-delete.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Blob Delete</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>Delete a blob from an Azure Blob Storage container.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Azure Blob Delete component removes a blob from a container via
+  <code>BlobClient.deleteIfExists()</code>. The "if exists" semantics
+  are important: deleting a blob that's already gone returns
+  <code>{ deleted: false }</code> rather than throwing — useful for
+  idempotent cleanup steps where you don't want a missing target to
+  fail a flow. Returns <code>{ blobName, deleted }</code>.
+</p>
+<p>
+  n8n's Azure Storage Blob Delete operation
+  (<code>BlobDescription.ts:67-98</code>) uses
+  <code>ignoreHttpStatusErrors: true</code> to swallow 404s but doesn't
+  surface the explicit "did the delete actually remove something?"
+  signal — kf's <code>deleted</code> boolean tells you whether the
+  blob existed at the time of the call. This matters for "is this
+  thing actually gone now?" assertions in cleanup flows.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're cleaning up staging blobs after a successful downstream consumer pickup.</li>
+  <li>You're rotating temporary artifacts (per-run debug dumps) — pair with a date-prefix List.</li>
+  <li>You're enforcing retention — pair with <strong>Azure Blob List</strong> filtered by prefix and lastModified.</li>
+  <li>You want an idempotent cleanup step — the deleteIfExists semantics mean re-running won't fail on already-gone blobs.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to delete an entire container — kf v1 only deletes blobs; drop to <strong>HTTP Request</strong> against the Container Delete API.</li>
+  <li>You want to soft-delete (move to a backup container) — Azure supports soft-delete at the account level; turn it on in the portal rather than relying on a "move" component.</li>
+  <li>You're deleting many blobs in one batch — Azure supports Batch Delete; kf v1 doesn't expose it; loop this component.</li>
+  <li>You want to fail if the blob doesn't exist — kf treats missing as success; add an explicit existence check via <strong>Azure Blob List</strong> with a prefix first.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>blobName</code></td><td>string</td><td>Echo of the blob name.</td></tr>
+    <tr><td><code>deleted</code></td><td>boolean</td><td><code>true</code> if a blob was removed; <code>false</code> if it wasn't present at the time of the call.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Delete uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>blobName</code></td>
+          <td><code>string</code></td>
+          <td>Output: blobName</td>
+        </tr>
+        
+        <tr>
+          <td><code>deleted</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: deleted</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Blob Delete</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Delete blob</td>
+        <td>✅ deleteIfExists</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ DELETE with ignoreHttpStatusErrors</td>
+      </tr>
+      
+      <tr>
+        <td>Idempotent — missing blob → deleted:false (no error)</td>
+        <td>✅ Explicit deleted flag in result</td>
+        <td>❌ N/A</td>
+        <td>❌ Swallows 404 but no explicit flag</td>
+      </tr>
+      
+      <tr>
+        <td>Batch delete</td>
+        <td>❌ Single-blob; loop</td>
+        <td>❌ N/A</td>
+        <td>❌ Single-blob; loop</td>
+      </tr>
+      
+      <tr>
+        <td>Delete entire container</td>
+        <td>❌ Not in v1 — HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ Container resource: Delete</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth/RateLimit/base)</td>
+        <td>✅ AzureBlobError/Auth/RateLimit</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-blob-download.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Blob Download</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>Download a blob from an Azure Blob Storage container.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Azure Blob Download component fetches a blob from an Azure Blob
+  Storage container and emits its bytes (as a <code>Buffer</code>) plus
+  the server-reported <code>mimeType</code> (from the blob's stored
+  Content-Type), the echoed <code>blobName</code>, and
+  <code>sizeBytes</code>. Uses the SDK's
+  <code>BlobClient.downloadToBuffer()</code> — kf v1 buffers the full
+  blob in memory rather than streaming to disk.
+</p>
+<p>
+  Worth flagging: n8n's Azure Storage Blob Get operation
+  (<code>BlobDescription.ts:100-178</code>) auto-extracts the filename
+  from the response's <code>Content-Disposition</code> header, while
+  kf returns the blobName you passed in. n8n also offers a
+  <code>simplify</code> flag to drop low-value headers (server,
+  requestId, version); kf doesn't return the headers at all — only
+  the four typed fields above. If you need raw header inspection,
+  drop to <strong>HTTP Request</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're pulling a known-name file from Azure storage (configs, datasets, partner drops).</li>
+  <li>You're moving files between systems — Download → Upload (to S3, SFTP, another Azure account).</li>
+  <li>You're feeding blob bytes into an LLM or parser — pass <code>data</code> downstream.</li>
+  <li>You want the blob's stored Content-Type to drive downstream MIME handling.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't know the blob name in advance — use <strong>Azure Blob List</strong> first to find it.</li>
+  <li>The blob is larger than the runner's memory budget — kf v1 buffers in-memory; consider <strong>Azure Blob Signed URL</strong> and stream client-side, or split the file at the source.</li>
+  <li>You need byte-range downloads (resume, partial fetches) — Azure supports it; kf doesn't expose it.</li>
+  <li>You want a download URL to hand to a browser or external system — use <strong>Azure Blob Signed URL</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required. Container that holds the blob.</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required. Blob name to download.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>data</code></td><td>Buffer</td><td>Raw bytes.</td></tr>
+    <tr><td><code>blobName</code></td><td>string</td><td>Echo of the requested blob name.</td></tr>
+    <tr><td><code>mimeType</code></td><td>string</td><td>The blob's stored Content-Type, or <code>application/octet-stream</code> if unset.</td></tr>
+    <tr><td><code>sizeBytes</code></td><td>number</td><td>Bytes downloaded.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Download uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>. Account keys are redacted from any logs and error messages.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Output: data</td>
+        </tr>
+        
+        <tr>
+          <td><code>blobName</code></td>
+          <td><code>string</code></td>
+          <td>Output: blobName</td>
+        </tr>
+        
+        <tr>
+          <td><code>mimeType</code></td>
+          <td><code>string</code></td>
+          <td>Output: mimeType</td>
+        </tr>
+        
+        <tr>
+          <td><code>sizeBytes</code></td>
+          <td><code>number</code></td>
+          <td>Output: sizeBytes</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Blob Download</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Download blob → Buffer + metadata</td>
+        <td>✅ downloadToBuffer + getProperties</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ GET arraybuffer + prepareBinaryData</td>
+      </tr>
+      
+      <tr>
+        <td>Filename from Content-Disposition header</td>
+        <td>❌ Returns supplied blobName only</td>
+        <td>❌ N/A</td>
+        <td>✅ Extracts from response headers</td>
+      </tr>
+      
+      <tr>
+        <td>Byte-range download (resume / partial)</td>
+        <td>❌ Full blob only</td>
+        <td>❌ N/A</td>
+        <td>❌ Full blob only</td>
+      </tr>
+      
+      <tr>
+        <td>Typed output shape ({data,blobName,mimeType,sizeBytes})</td>
+        <td>✅ 4 typed fields</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw headers + binary blob</td>
+      </tr>
+      
+      <tr>
+        <td>In-memory buffering (no streaming to disk)</td>
+        <td>✅ Buffer-only</td>
+        <td>❌ N/A</td>
+        <td>❌ Stream via arraybuffer encoding</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-blob-list.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Blob List</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>List blobs in an Azure Blob Storage container, optionally filtered by prefix.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Azure Blob List component enumerates blobs in a container via the
+  SDK's <code>ContainerClient.listBlobsFlat()</code> async iterator
+  — flat listing (no virtual-directory grouping). Optional
+  <code>prefix</code> server-side-filters to blobs whose name starts
+  with the supplied string. <code>maxResults</code> caps the iterator
+  (default 1000, ceiling 5000). Returns <code>items</code> (each:
+  <code>{ name, size, lastModified ISO string, contentType }</code>)
+  and a <code>count</code>.
+</p>
+<p>
+  Two notes worth flagging: (1) n8n's Get Many operation
+  (<code>BlobDescription.ts:180-229</code>) returns whatever fits in
+  the first page (no <code>maxResults</code> exposed in its UI, no
+  continuation-token surface) — kf v1 also doesn't expose the
+  continuation token, but the explicit <code>maxResults</code> ceiling
+  makes the behavior auditable. For containers with >5000 blobs you'd
+  iterate by tightening the prefix (e.g.
+  <code>logs/2026-05-19/</code>) or drop to <strong>HTTP Request</strong>
+  to walk continuation tokens. (2) The <code>lastModified</code> is
+  emitted as an ISO 8601 string, not an epoch — matches Azure's wire
+  format and is friendlier for downstream display.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to know what's in a container — list with no prefix.</li>
+  <li>You're processing a date-partitioned drop folder — use prefix <code>2026/05/19/</code> to scope to today.</li>
+  <li>You're enforcing retention — list by prefix, filter by <code>lastModified</code>, delete the aged blobs.</li>
+  <li>You're feeding a downstream "process each file" loop — list then loop on <code>items</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You expect more than 5000 results in one call — tighten the prefix or paginate via <strong>HTTP Request</strong>.</li>
+  <li>You want hierarchical listing (virtual directories grouped) — kf v1 only does flat; drop to <strong>HTTP Request</strong> for <code>delimiter=/</code> walks.</li>
+  <li>You know the exact blob name — use <strong>Azure Blob Download</strong> directly.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Prefix</td><td><code>prefix</code></td><td>string</td><td>Yes</td><td>Optional. Server-side filter: only blobs whose name starts with this string.</td></tr>
+    <tr><td>Max Results</td><td><code>maxResults</code></td><td>integer</td><td>Yes</td><td>Default <code>1000</code>; ceiling <code>5000</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>items</code></td><td>array</td><td><code>{ name, size, lastModified (ISO), contentType }</code> per blob.</td></tr>
+    <tr><td><code>count</code></td><td>number</td><td>Length of <code>items</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob List uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Blob List</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List blobs in container (flat)</td>
+        <td>✅ listBlobsFlat async iterator</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ restype=container&amp;comp=list</td>
+      </tr>
+      
+      <tr>
+        <td>Server-side prefix filter</td>
+        <td>✅ prefix input</td>
+        <td>❌ N/A</td>
+        <td>✅ prefix query param</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit maxResults ceiling</td>
+        <td>✅ Default 1000, ceiling 5000</td>
+        <td>❌ N/A</td>
+        <td>❌ First page only; no UI cap</td>
+      </tr>
+      
+      <tr>
+        <td>Continuation token pagination</td>
+        <td>❌ Not in v1 — tighten prefix or HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Hierarchical listing (delimiter)</td>
+        <td>❌ Flat only</td>
+        <td>❌ N/A</td>
+        <td>❌ Flat only</td>
+      </tr>
+      
+      <tr>
+        <td>ISO 8601 lastModified</td>
+        <td>✅ lastModified ISO string</td>
+        <td>❌ N/A</td>
+        <td>✅ Pass-through from XML</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-blob-signed-url.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Blob Signed URL</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>Generate a time-limited SAS URL for an Azure blob.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Azure Blob Signed URL component generates a time-limited
+  <strong>SAS (Shared Access Signature)</strong> URL for a single blob,
+  signed with the connector's account key via
+  <code>generateBlobSASQueryParameters</code>. SAS URLs let you hand
+  off a temporary, narrow-permission link — to a browser, an external
+  system, a recipient who doesn't have direct Azure access — without
+  exposing the account key. Returns the full HTTPS URL (account host +
+  encoded container + encoded blob + <code>?sig=…</code>) and the
+  ISO expiry timestamp.
+</p>
+<p>
+  <strong>This is a kf-only operation</strong> — n8n's Azure Storage
+  Blob node has no SAS-generation operation, so users have to either
+  drop to <strong>HTTP Request</strong> with their own canonical-
+  signing implementation or pre-mint SAS URLs out of band. kf bakes
+  it into a one-step component using the SDK's signer.
+</p>
+<p>
+  Permissions string is the canonical Azure SAS character set:
+  <strong>r</strong> read · <strong>w</strong> write ·
+  <strong>d</strong> delete · <strong>l</strong> list ·
+  <strong>a</strong> add · <strong>c</strong> create. Default is
+  <code>r</code> (read-only). Expiry default is 3600 seconds (1 hour);
+  the SDK accepts 60 seconds to 7 days. Once issued, the URL
+  <strong>cannot be revoked</strong> short of rotating the account key
+  (which voids every URL signed by that key) — keep expiries short.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're sending a download link to an end-user via email — generate a 1-hour read-only URL.</li>
+  <li>You're letting a third-party service pull a one-off file — generate, send, expire.</li>
+  <li>You're embedding a download link in an admin UI — generate per click rather than persisting.</li>
+  <li>You're handing off a write-target to an external uploader — use <code>w</code> permission so they can <code>PUT</code> without holding the account key.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need the bytes inside the flow — use <strong>Azure Blob Download</strong> directly.</li>
+  <li>You need account-level SAS or container-level SAS — kf v1 only signs blob-level URLs; drop to <strong>HTTP Request</strong>.</li>
+  <li>You need user-delegation SAS (signed by an Entra identity rather than the account key) — kf v1 uses shared-key signing only.</li>
+  <li>You need IP-range or protocol restrictions on the SAS — kf v1 doesn't expose them; drop to <strong>HTTP Request</strong> with the SDK options.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required.</td></tr>
+    <tr><td>Permissions</td><td><code>permissions</code></td><td>string</td><td>Yes</td><td>Default <code>r</code>. Combine letters: <code>r</code>ead, <code>w</code>rite, <code>d</code>elete, <code>l</code>ist, <code>a</code>dd, <code>c</code>reate.</td></tr>
+    <tr><td>Expires In (seconds)</td><td><code>expiresInSeconds</code></td><td>integer</td><td>Yes</td><td>Default <code>3600</code> (1h). Min 60s, max 7 days.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>url</code></td><td>string</td><td>Signed HTTPS URL (includes <code>?sig=…</code>). <strong>Treat as a credential</strong> until it expires.</td></tr>
+    <tr><td><code>expiresAt</code></td><td>string</td><td>ISO 8601 expiry.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Signed URL uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>accountName</code>, <code>accountKey</code>. The SAS is signed with the account key locally inside the runner; the key never leaves the runner. <code>sig=…</code> patterns are redacted from any logs (see <code>_shared.ts:23-26</code>).</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+        <tr>
+          <td><code>expiresAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: expiresAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Blob Signed URL</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Generate blob-level SAS URL</td>
+        <td>✅ SDK generateBlobSASQueryParameters</td>
+        <td>❌ No blob-storage component</td>
+        <td>❌ Not exposed — HTTP Request only</td>
+      </tr>
+      
+      <tr>
+        <td>Custom permissions string (r/w/d/l/a/c)</td>
+        <td>✅ Default &#34;r&#34;; combine letters</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — no SAS op</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable expiry (60s-7d)</td>
+        <td>✅ expiresInSeconds, default 3600</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>User-delegation SAS (Entra-signed)</td>
+        <td>❌ SharedKey signing only in v1</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>IP-range / protocol restrictions on SAS</td>
+        <td>❌ Not in v1 — HTTP Request with SDK opts</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>sig= redaction in logs/errors</td>
+        <td>✅ redactAzureBlobSecret</td>
+        <td>❌ N/A</td>
+        <td>❌ No explicit redaction</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-blob-upload.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Blob Upload</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>Upload bytes to an Azure Blob Storage container.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Azure Blob Upload component writes a <code>Buffer</code>,
+  <code>Uint8Array</code>, or UTF-8 string to an Azure Blob Storage
+  container under the supplied blob name, via the official
+  <code>@azure/storage-blob</code> SDK's
+  <code>BlockBlobClient.uploadData()</code>. Blob name is validated
+  client-side — non-empty, ≤1024 chars, no leading <code>/</code>, no
+  null bytes — before any network call. Returns the blob's
+  <code>url</code>, the server-assigned <code>etag</code>, the echoed
+  <code>blobName</code>, and <code>sizeBytes</code>.
+</p>
+<p>
+  Two practical notes: (1) kf v1 always uploads as a Block Blob —
+  Azure's standard whole-file blob type. Append Blobs (for log-style
+  appends) and Page Blobs (for VHD-style random writes) aren't
+  exposed; drop to <strong>HTTP Request</strong> if you need them.
+  (2) Content-Type is set from your explicit <code>contentType</code>
+  input if provided; otherwise Azure defaults the blob to
+  <code>application/octet-stream</code>. n8n's Azure Storage Blob
+  Create operation (<code>BlobDescription.ts:34-65</code>) auto-detects
+  Content-Type from the upstream binary's mimeType (line 337-338),
+  which kf doesn't yet do — but kf also accepts plain strings and
+  Buffers directly, while n8n requires a binary property reference.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're staging files produced by a flow (PDFs, CSVs, JSON exports) for download by humans or other systems.</li>
+  <li>You're delivering output to a Microsoft-shop customer that uses Azure as their primary cloud.</li>
+  <li>You're capturing run artifacts (screenshots, logs, payloads) keyed by run ID.</li>
+  <li>You're building a backup pipeline — upload nightly snapshots into a versioned container.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>Your stack is AWS — use <strong>S3 Upload</strong> (cheaper egress to the rest of your AWS infra).</li>
+  <li>You need Append Blobs or Page Blobs — drop to <strong>HTTP Request</strong> against the Azure REST API with the SDK-generated SAS for auth.</li>
+  <li>You need to upload from a URL (Azure supports remote-source copy) — kf v1 takes bytes only; download via <strong>HTTP Request</strong> first, then upload.</li>
+  <li>You need server-side encryption with a customer-managed key — kf v1 uses Azure's default SSE; supply your own only via <strong>HTTP Request</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Blob Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Azure Blob Storage connection used to authenticate this node.</td></tr>
+    <tr><td>Container</td><td><code>container</code></td><td>string</td><td>Yes</td><td>Required. Target container name (must already exist).</td></tr>
+    <tr><td>Blob Name</td><td><code>blobName</code></td><td>string</td><td>Yes</td><td>Required. Path-style blob name (e.g. <code>exports/report.csv</code>). Must not start with <code>/</code>, max 1024 chars, no null bytes.</td></tr>
+    <tr><td>Data</td><td><code>data</code></td><td>Buffer / Uint8Array / string</td><td>Yes</td><td>Required. Bytes to upload. Plain strings are encoded as UTF-8.</td></tr>
+    <tr><td>Content-Type</td><td><code>contentType</code></td><td>string</td><td>Yes</td><td>Optional. Defaults to <code>application/octet-stream</code>.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>blobName</code></td><td>string</td><td>Echo of the uploaded blob name.</td></tr>
+    <tr><td><code>url</code></td><td>string</td><td>The blob's HTTPS URL (private; requires auth or a SAS to fetch).</td></tr>
+    <tr><td><code>etag</code></td><td>string</td><td>Server-assigned ETag.</td></tr>
+    <tr><td><code>sizeBytes</code></td><td>number</td><td>Bytes uploaded.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Azure Blob Upload uses an <strong>Azure Blob Storage connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>accountName</code> — Storage Account name (3-24 lowercase alphanumeric).</li>
+  <li><code>accountKey</code> — Storage Account shared key, found under <em>Storage Account → Access Keys → key1 or key2</em>. Built into a <code>StorageSharedKeyCredential</code> server-side; <code>AccountKey=…</code> patterns are redacted from any error messages or logs (see <code>_shared.ts:23-26</code>).</li>
+</ul>
+<p>OAuth (Microsoft Entra) authentication is on the roadmap but not exposed in v1; use the shared-key model for now.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>blobName</code></td>
+          <td><code>string</code></td>
+          <td>Output: blobName</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+        <tr>
+          <td><code>etag</code></td>
+          <td><code>string</code></td>
+          <td>Output: etag</td>
+        </tr>
+        
+        <tr>
+          <td><code>sizeBytes</code></td>
+          <td><code>number</code></td>
+          <td>Output: sizeBytes</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Blob Upload</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upload Buffer/Uint8Array/string → Block Blob</td>
+        <td>✅ @azure/storage-blob uploadData()</td>
+        <td>❌ No blob-storage component</td>
+        <td>✅ PUT with x-ms-blob-type: BlockBlob</td>
+      </tr>
+      
+      <tr>
+        <td>Blob-name validation (no leading /, no null, ≤1024 chars)</td>
+        <td>✅ Pre-network assertBlobName</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-detect Content-Type from upstream binary</td>
+        <td>❌ Explicit contentType input</td>
+        <td>❌ N/A</td>
+        <td>✅ mimeType from binary metadata</td>
+      </tr>
+      
+      <tr>
+        <td>Append Blobs / Page Blobs</td>
+        <td>❌ Block Blob only — HTTP Request for others</td>
+        <td>❌ N/A</td>
+        <td>❌ Block Blob only</td>
+      </tr>
+      
+      <tr>
+        <td>AccountKey/sig redaction in errors + logs</td>
+        <td>✅ redactAzureBlobSecret applied to all errors</td>
+        <td>❌ N/A</td>
+        <td>❌ No explicit redaction</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 (Microsoft Entra) auth</td>
+        <td>❌ SharedKey only in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ OAuth2 (Entra) + SharedKey</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

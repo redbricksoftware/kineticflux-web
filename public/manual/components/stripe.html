@@ -1,0 +1,2106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stripe · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-stripe">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe" open>
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Stripe</h1><section id="component-stripe-create-charge.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stripe Create Charge</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a PaymentIntent (the modern Stripe charge primitive) for a given amount and currency.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Stripe Create Charge component creates a
+  <strong>PaymentIntent</strong> — Stripe's modern charge primitive — for
+  a given <code>amount</code> + <code>currency</code>, optionally attached
+  to a customer and/or a saved payment method. By default
+  <code>confirm</code> is <code>true</code>, which attempts the charge
+  immediately; set it to <code>false</code> to create an unconfirmed
+  intent (for 3DS / SCA flows where confirmation happens client-side).
+  The output includes the <code>clientSecret</code> downstream nodes need
+  to finish confirmation in a browser.
+</p>
+<p>
+  Every Create Charge call is sent with an
+  <strong>auto-derived Idempotency-Key</strong> of
+  <code>${flowRunId}:${vertexId}</code>. BullMQ retries on transient
+  failures (network blip, 5xx) reuse the same key, so Stripe replays the
+  original response instead of double-charging the customer. A manual
+  rerun gets a new <code>flowRunId</code>, so it creates a real second
+  charge — which is what the user asked for. Errors come back as typed
+  classes (<code>StripeAuthError</code>, <code>StripeRateLimitError</code>
+  with <code>retryAfterSec</code>, etc.), and every error message is
+  <strong>key-redacted</strong> before logging so an exception trace can
+  never leak <code>sk_live_…</code> into the audit channel.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to charge a saved card on file — pass the customer ID and a payment method ID, leave <code>confirm</code> on.</li>
+  <li>You're building a checkout flow that finishes in the browser — create the intent with <code>confirm: false</code>, pass the <code>clientSecret</code> back to the frontend, and let Stripe.js handle 3DS.</li>
+  <li>You're charging in a non-USD currency — pass the ISO-4217 code (<code>eur</code>, <code>gbp</code>, <code>jpy</code>) and the amount in that currency's smallest unit.</li>
+  <li>You want retry-safe charging — the idempotency key prevents duplicate charges if the flow is retried.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're refunding a previous charge — use <strong>Stripe Refund</strong>.</li>
+  <li>You're setting up a recurring billing relationship — use <strong>Stripe Create Subscription</strong>; a one-off PaymentIntent doesn't recur.</li>
+  <li>You need an invoice (PDF, line items, tax) before charging — call <code>POST /v1/invoices</code> via <strong>HTTP Request</strong>; v1 doesn't expose invoice operations.</li>
+  <li>You're using a non-Stripe processor (Adyen, Braintree, Square) — those are separate connectors.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Stripe Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Stripe connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Amount (smallest currency unit)</td>
+      <td><code>amount</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Amount in the currency's smallest unit (e.g. cents for USD — <code>1000</code> = $10.00). Min <code>1</code>.</td>
+    </tr>
+    <tr>
+      <td>Currency</td>
+      <td><code>currency</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>ISO-4217 3-letter code (e.g. <code>usd</code>, <code>eur</code>, <code>gbp</code>). Lowercase per Stripe convention.</td>
+    </tr>
+    <tr>
+      <td>Customer ID</td>
+      <td><code>customerId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Stripe customer to attach the charge to (<code>cus_…</code>).</td>
+    </tr>
+    <tr>
+      <td>Payment Method ID</td>
+      <td><code>paymentMethodId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Payment method to charge (<code>pm_…</code>). Required if <code>confirm</code> is true and no default payment method exists on the customer.</td>
+    </tr>
+    <tr>
+      <td>Description</td>
+      <td><code>description</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Free-text description, shown on the Stripe dashboard and in receipts.</td>
+    </tr>
+    <tr>
+      <td>Confirm Immediately</td>
+      <td><code>confirm</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>Default <code>true</code>. Attempt the charge as part of creation. Set <code>false</code> for SCA/3DS flows where confirmation happens client-side.</td>
+    </tr>
+    <tr>
+      <td>Metadata</td>
+      <td><code>metadata</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Arbitrary string-to-string key/value pairs stored on the PaymentIntent (e.g. <code>{ orderId: '…' }</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>paymentIntentId</code></td>
+      <td>string</td>
+      <td>The created PaymentIntent ID (<code>pi_…</code>). Use it as the input to <strong>Stripe Refund</strong>.</td>
+    </tr>
+    <tr>
+      <td><code>status</code></td>
+      <td>string</td>
+      <td>One of Stripe's PaymentIntent statuses: <code>succeeded</code>, <code>requires_action</code>, <code>requires_payment_method</code>, <code>processing</code>, etc.</td>
+    </tr>
+    <tr>
+      <td><code>amount</code></td>
+      <td>integer</td>
+      <td>The amount that was charged, in smallest currency unit. Echoes the input on success.</td>
+    </tr>
+    <tr>
+      <td><code>currency</code></td>
+      <td>string</td>
+      <td>The currency of the charge (echoes the input).</td>
+    </tr>
+    <tr>
+      <td><code>clientSecret</code></td>
+      <td>string (nullable)</td>
+      <td>The PaymentIntent's client secret — needed for browser-side confirmation in 3DS/SCA flows. Treat as a secret; do not log or share broadly.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Stripe Create Charge uses a <strong>Stripe connection</strong> stored
+  in the credential vault — the component never takes a raw API key
+  inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<table>
+  <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>apiKey</code></td>
+      <td>password</td>
+      <td>Stripe secret or restricted key — must start with <code>sk_test_</code>, <code>sk_live_</code>, <code>rk_test_</code>, or <code>rk_live_</code>. Stored as a secret; redacted from every error message and log line.</td>
+    </tr>
+  </tbody>
+</table>
+<p><strong>Required Stripe permissions:</strong> for restricted keys (<code>rk_*</code>), grant <strong>PaymentIntents: Write</strong>. Secret keys (<code>sk_*</code>) have full account access by default. Use a restricted key in production whenever possible — it limits blast radius if the key leaks.</p>
+<div class="callout">
+  <strong>Test mode vs live mode.</strong> The <code>sk_test_</code> /
+  <code>sk_live_</code> prefix on the key determines which Stripe
+  environment the call lands in. Build flows against test mode first; a
+  flipped-key incident is the most common cause of unintended
+  production charges. <code>STRIPE_API_KEY_PREFIX_PATTERN</code>
+  rejects any key without one of the four valid prefixes before the
+  SDK is even constructed.
+</div></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>paymentIntentId</code></td>
+          <td><code>string</code></td>
+          <td>Output: paymentIntentId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>amount</code></td>
+          <td><code>number</code></td>
+          <td>Output: amount</td>
+        </tr>
+        
+        <tr>
+          <td><code>currency</code></td>
+          <td><code>string</code></td>
+          <td>Output: currency</td>
+        </tr>
+        
+        <tr>
+          <td><code>clientSecret</code></td>
+          <td><code>string</code></td>
+          <td>Output: clientSecret</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Stripe Create Charge</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived from flowRunId:vertexId)</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId} on every call</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Modern PaymentIntent API (vs. legacy Charge API)</td>
+        <td>✅ createPaymentIntent (SCA/3DS-ready)</td>
+        <td>❌ N/A</td>
+        <td>❌ Legacy /v1/charges with source token</td>
+      </tr>
+      
+      <tr>
+        <td>clientSecret output for browser confirmation</td>
+        <td>✅ Returned for SCA/3DS flows</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A (legacy charge API)</td>
+      </tr>
+      
+      <tr>
+        <td>confirm-immediately toggle</td>
+        <td>✅ Default true; false for deferred SCA</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A (legacy API has no equivalent)</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ StripeAuthError, RateLimitError with retryAfterSec</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>API-key redaction in errors &amp; logs</td>
+        <td>✅ sk_*_… replaced with [redacted-stripe-key]</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+      <tr>
+        <td>Key-prefix format validation pre-SDK</td>
+        <td>✅ sk_/rk_+test_/live_ enforced before construction</td>
+        <td>❌ N/A</td>
+        <td>❌ No prefix check</td>
+      </tr>
+      
+      <tr>
+        <td>Shipping object + receipt_email</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ First-class shipping fields</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-stripe-create-customer.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stripe Create Customer</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a customer in Stripe.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Stripe Create Customer component creates a
+  <strong>Customer</strong> record in Stripe with the given fields —
+  <code>email</code>, <code>name</code>, <code>phone</code>,
+  <code>description</code>, and a free-form string-to-string
+  <code>metadata</code> map. All fields are optional; Stripe will create
+  a customer with no identifying information if you pass nothing, which
+  is mostly useful when you're attaching a payment method first and
+  filling in the profile asynchronously.
+</p>
+<p>
+  Every call is sent with an
+  <strong>auto-derived Idempotency-Key</strong> of
+  <code>${flowRunId}:${vertexId}</code>. A flow retry triggered by
+  BullMQ (network blip, 5xx, worker restart) reuses the same key, so
+  Stripe replays the original response instead of creating duplicate
+  customers. A manual rerun gets a new <code>flowRunId</code>, which
+  produces a real second customer — that's the difference between
+  "retry" and "do it again". Email validation is enforced at the Zod
+  input boundary, so a malformed address is rejected before the API
+  call.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're onboarding a new user and need to create the matching Stripe customer record before any billing actions.</li>
+  <li>You're migrating users from another billing system — Create Customer per row, then store the returned <code>customerId</code> alongside your user record.</li>
+  <li>You want retry-safe creation — the idempotency key prevents duplicate customers if the flow retries.</li>
+  <li>You're attaching metadata (internal user ID, tier, signup source) to the Stripe customer for later reporting.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only need to look up an existing customer — use <strong>Stripe Get Customer</strong> (by ID) or <strong>Stripe List Customers</strong> (by email).</li>
+  <li>You want to update an existing customer — not exposed in v1; use <code>POST /v1/customers/:id</code> via <strong>HTTP Request</strong>.</li>
+  <li>You're creating a customer in <strong>HubSpot</strong>, <strong>Pipedrive</strong>, or <strong>Salesforce</strong> — those are separate connectors.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Stripe Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Stripe connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Email</td>
+      <td><code>email</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Customer's email address. Validated for shape (<code>@</code>, TLD) before the API call.</td>
+    </tr>
+    <tr>
+      <td>Name</td>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Customer's full name.</td>
+    </tr>
+    <tr>
+      <td>Phone</td>
+      <td><code>phone</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. E.164-formatted phone number recommended (<code>+15551234567</code>).</td>
+    </tr>
+    <tr>
+      <td>Description</td>
+      <td><code>description</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Internal description, visible on the Stripe dashboard.</td>
+    </tr>
+    <tr>
+      <td>Metadata</td>
+      <td><code>metadata</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Arbitrary string-to-string key/value pairs stored on the customer (e.g. <code>{ userId: '…', tier: 'pro' }</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>customerId</code></td>
+      <td>string</td>
+      <td>The created customer ID (<code>cus_…</code>). Store this alongside your user record — it's the foreign key for every other Stripe operation.</td>
+    </tr>
+    <tr>
+      <td><code>email</code></td>
+      <td>string (nullable)</td>
+      <td>Email stored on the customer record. <code>null</code> if you didn't pass one.</td>
+    </tr>
+    <tr>
+      <td><code>created</code></td>
+      <td>integer</td>
+      <td>Unix timestamp (seconds) when the customer was created.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Stripe Create Customer uses a <strong>Stripe connection</strong>
+  stored in the credential vault — the component never takes a raw API
+  key inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same field as <strong>Stripe Create Charge</strong> — a single <code>apiKey</code> (secret or restricted key, <code>sk_*</code> / <code>rk_*</code>).</p>
+<p><strong>Required Stripe permissions:</strong> for restricted keys, grant <strong>Customers: Write</strong>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>customerId</code></td>
+          <td><code>string</code></td>
+          <td>Output: customerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>Output: email</td>
+        </tr>
+        
+        <tr>
+          <td><code>created</code></td>
+          <td><code>number</code></td>
+          <td>Output: created</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Stripe Create Customer</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived)</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId}</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Email format validation pre-API</td>
+        <td>✅ Zod-enforced at input boundary</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
+      </tr>
+      
+      <tr>
+        <td>Nested address &amp; shipping objects</td>
+        <td>❌ Stuff into metadata, or use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ First-class line1/city/etc fields</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata (string-to-string)</td>
+        <td>✅ Free-form Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ adjustMetadata helper</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes</td>
+        <td>✅ StripeAuthError, RateLimitError, InvalidRequestError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>API-key redaction in errors</td>
+        <td>✅ sk_*_… stripped from all error strings</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+      <tr>
+        <td>Update existing customer</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ customer:update operation</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-stripe-create-subscription.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stripe Create Subscription</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a recurring subscription for a customer against a Stripe price.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Stripe Create Subscription component subscribes a customer to a
+  recurring <strong>Price</strong> (Stripe's modern billing primitive,
+  replacing legacy Plans) with an optional <code>quantity</code> and
+  <code>trialPeriodDays</code>. Internally it builds the
+  <code>items: [{ price: priceId, quantity }]</code> array expected by
+  the Stripe API — you pass a single Price ID, the component shapes the
+  payload. Customer + Price IDs must exist before this call; create them
+  with <strong>Stripe Create Customer</strong> and the Stripe dashboard
+  (or via <strong>HTTP Request</strong> for ad-hoc Price creation).
+</p>
+<p>
+  Every call is sent with an
+  <strong>auto-derived Idempotency-Key</strong> of
+  <code>${flowRunId}:${vertexId}</code>, so BullMQ retries replay the
+  original response instead of creating duplicate subscriptions for the
+  same billing period — a class of bug that's expensive to clean up
+  once it ships. Output includes <code>currentPeriodEnd</code> as a
+  Unix timestamp, useful for scheduling renewal-reminder emails or
+  downstream gating logic. The <strong>n8n Stripe node has no
+  subscription resource at all</strong>; this component is one of the
+  reasons we use the official <code>stripe</code> SDK instead of raw
+  HTTP.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're activating a paid plan for a user immediately after they finish onboarding — pass <code>customerId</code> + <code>priceId</code>, no trial.</li>
+  <li>You're starting a free-trial onboarding — set <code>trialPeriodDays</code> to <code>14</code> (or whatever your trial length is), Stripe collects payment method but defers the charge.</li>
+  <li>You're subscribing a customer to a seat-based plan — set <code>quantity</code> to the number of seats, default <code>1</code>.</li>
+  <li>You want retry-safe activation — idempotency key prevents double-subscribing if the flow retries.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to subscribe to <em>multiple</em> prices in one subscription (e.g., a base plan + a metered add-on) — v1 only accepts one price; use <code>POST /v1/subscriptions</code> via <strong>HTTP Request</strong> with the full <code>items[]</code> array.</li>
+  <li>You want to update an existing subscription (change plan, change quantity, apply a coupon) — not exposed in v1; use <code>POST /v1/subscriptions/:id</code> via <strong>HTTP Request</strong>.</li>
+  <li>You want to cancel a subscription — not exposed in v1; use <code>DELETE /v1/subscriptions/:id</code> via <strong>HTTP Request</strong>.</li>
+  <li>You're just charging a one-time fee — use <strong>Stripe Create Charge</strong>; subscriptions are for recurring billing.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Stripe Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Stripe connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Customer ID</td>
+      <td><code>customerId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Stripe customer to subscribe (<code>cus_…</code>). Must exist before this call.</td>
+    </tr>
+    <tr>
+      <td>Price ID</td>
+      <td><code>priceId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Stripe price to subscribe to (<code>price_…</code>). Define prices in the Stripe dashboard.</td>
+    </tr>
+    <tr>
+      <td>Quantity</td>
+      <td><code>quantity</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Number of units (e.g., seats). Min <code>1</code>, default <code>1</code>.</td>
+    </tr>
+    <tr>
+      <td>Trial Period (days)</td>
+      <td><code>trialPeriodDays</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Free-trial length in days before billing starts. Min <code>0</code>.</td>
+    </tr>
+    <tr>
+      <td>Metadata</td>
+      <td><code>metadata</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Arbitrary string-to-string key/value pairs stored on the subscription.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>subscriptionId</code></td>
+      <td>string</td>
+      <td>The created subscription ID (<code>sub_…</code>).</td>
+    </tr>
+    <tr>
+      <td><code>status</code></td>
+      <td>string</td>
+      <td>One of Stripe's subscription statuses: <code>active</code>, <code>trialing</code>, <code>incomplete</code>, <code>incomplete_expired</code>, <code>past_due</code>, <code>canceled</code>, <code>unpaid</code>.</td>
+    </tr>
+    <tr>
+      <td><code>currentPeriodEnd</code></td>
+      <td>integer</td>
+      <td>Unix timestamp (seconds) when the current billing period ends. Useful for scheduling renewal-reminder emails.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Stripe Create Subscription uses a <strong>Stripe connection</strong>
+  stored in the credential vault — the component never takes a raw API
+  key inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same field as <strong>Stripe Create Charge</strong> — a single <code>apiKey</code> (secret or restricted key, <code>sk_*</code> / <code>rk_*</code>).</p>
+<p><strong>Required Stripe permissions:</strong> for restricted keys, grant <strong>Subscriptions: Write</strong> and <strong>Customers: Read</strong>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>subscriptionId</code></td>
+          <td><code>string</code></td>
+          <td>Output: subscriptionId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>currentPeriodEnd</code></td>
+          <td><code>number</code></td>
+          <td>Output: currentPeriodEnd</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Stripe Create Subscription</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Subscription resource (any operation)</td>
+        <td>✅ createSubscription + Price model</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ Subscription resource not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived)</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId}</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Modern Price ID model (vs. legacy Plan)</td>
+        <td>✅ price_… via items[]</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Trial period (days)</td>
+        <td>✅ trialPeriodDays input</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>currentPeriodEnd output for renewal scheduling</td>
+        <td>✅ Unix timestamp returned</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Per-seat quantity</td>
+        <td>✅ quantity input, default 1</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-item subscription (base + metered)</td>
+        <td>❌ v1 single-item only; HTTP Request for multi</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-stripe-get-customer.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stripe Get Customer</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Fetch a Stripe customer by ID. Returns the raw customer object.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Stripe Get Customer component fetches a single Stripe
+  <strong>Customer</strong> by ID and emits the raw customer object
+  exactly as Stripe returns it (with all expandable fields and the
+  default fields you'd see in the dashboard). It also returns a
+  <code>deleted</code> boolean — Stripe's API returns deleted customers
+  as a stub object with <code>deleted: true</code> rather than 404, so
+  downstream nodes need that flag to decide whether to keep going or
+  short-circuit.
+</p>
+<p>
+  This is a <strong>read-only</strong> operation, so no idempotency key
+  is needed — Stripe GETs are inherently safe to retry. The raw
+  customer payload is wide and includes any metadata, payment-method
+  defaults, address, and subscription summaries; pair this with
+  <strong>Data Mapper</strong> if you want to project a narrower shape
+  before passing it downstream. Missing customers raise a typed
+  <code>StripeError</code> with <code>code: 'invalid_request_error'</code>
+  rather than crashing the flow.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You have a customer ID (from your DB, from a webhook, from a prior <strong>Stripe Create Customer</strong>) and need the full customer object.</li>
+  <li>You're checking whether a customer still exists (and isn't a deleted stub) before issuing a charge or subscription.</li>
+  <li>You need a customer's default payment method or address for a downstream business decision.</li>
+  <li>You want to read metadata you stored at creation time (internal user ID, tier, signup source).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You only have an email — use <strong>Stripe List Customers</strong> with the <code>email</code> filter.</li>
+  <li>You need a list of customers matching some criteria — use <strong>Stripe List Customers</strong>.</li>
+  <li>You want to update the customer — not exposed in v1; use <strong>HTTP Request</strong> against <code>POST /v1/customers/:id</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Stripe Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Stripe connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Customer ID</td>
+      <td><code>customerId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Stripe customer ID to fetch (<code>cus_…</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>customer</code></td>
+      <td>object</td>
+      <td>The full Stripe customer object as returned by the API. Includes <code>id</code>, <code>email</code>, <code>name</code>, <code>phone</code>, <code>address</code>, <code>metadata</code>, <code>default_source</code>, <code>invoice_settings</code>, etc.</td>
+    </tr>
+    <tr>
+      <td><code>deleted</code></td>
+      <td>boolean</td>
+      <td><code>true</code> if Stripe returned a deleted-customer stub; <code>false</code> for a live customer. Stripe does not 404 on deleted customers — they return a minimal stub with <code>deleted: true</code>, which this flag surfaces clearly.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Stripe Get Customer uses a <strong>Stripe connection</strong> stored
+  in the credential vault — the component never takes a raw API key
+  inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same field as <strong>Stripe Create Charge</strong> — a single <code>apiKey</code> (secret or restricted key, <code>sk_*</code> / <code>rk_*</code>).</p>
+<p><strong>Required Stripe permissions:</strong> for restricted keys, grant <strong>Customers: Read</strong>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>customer</code></td>
+          <td><code>object</code></td>
+          <td>Output: customer</td>
+        </tr>
+        
+        <tr>
+          <td><code>deleted</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: deleted</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Stripe Get Customer</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Fetch customer by ID</td>
+        <td>✅ getCustomer via SDK</td>
+        <td>❌ No native Stripe component</td>
+        <td>✅ customer:get operation</td>
+      </tr>
+      
+      <tr>
+        <td>Deleted-customer stub flag</td>
+        <td>✅ deleted boolean output (Stripe returns stub, not 404)</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw response only</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes</td>
+        <td>✅ InvalidRequestError on missing ID</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>API-key redaction</td>
+        <td>✅ redactStripeKey on errors</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+      <tr>
+        <td>Read-only (no idempotency key needed)</td>
+        <td>✅ Safe to retry by Stripe contract</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Expand fields (related objects in one call)</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-stripe-list-customers.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stripe List Customers</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>List Stripe customers, optionally filtered by email. Returns a single page (cursor-paginated).</p>
+  </div>
+    <div class="component-prose"><p>
+  The Stripe List Customers component returns a single page of
+  customers using Stripe's <strong>cursor-based pagination</strong>
+  (<code>starting_after</code> + <code>has_more</code>). You can
+  optionally filter by exact-match <code>email</code> — Stripe doesn't
+  support fuzzy email search, so this is "is there a customer with
+  exactly this address" rather than "search for customers like".
+  <code>limit</code> bounds the page size (1-100, default 10); Stripe's
+  hard ceiling is 100 per page even though some other Stripe
+  list-endpoints allow up to 1000.
+</p>
+<p>
+  To page through all results, pass back the last item's <code>id</code>
+  as <code>startingAfter</code> on the next call and loop until
+  <code>hasMore</code> is <code>false</code>. The output includes
+  <code>count</code> (this page's row count) alongside
+  <code>hasMore</code> so downstream logic doesn't have to derive it from
+  <code>items.length</code>. Items are returned as the raw Stripe
+  customer payloads — pair with <strong>Data Mapper</strong> if you
+  want a narrower projection.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to look up a customer by email — set <code>email</code>, leave the cursor blank, take <code>items[0]</code> if present.</li>
+  <li>You're reconciling Stripe customers with your DB — page through with <code>startingAfter</code> until <code>hasMore</code> is <code>false</code>.</li>
+  <li>You're auditing — exporting all Stripe customers into a sheet or BI tool via <strong>Loop</strong> + a writer.</li>
+  <li>You want the first N customers for a quick spot-check — set <code>limit</code> to 10-50 without a cursor.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You already have the customer ID — use <strong>Stripe Get Customer</strong>; it's one round-trip vs. a paginated search.</li>
+  <li>You need fuzzy search (partial name, similar email) — Stripe doesn't support it; export and grep client-side, or use Stripe's Sigma SQL.</li>
+  <li>You need filtering by <code>created</code> date or other fields — not exposed in v1 (Stripe supports it via the <code>created</code> filter); use <code>GET /v1/customers</code> via <strong>HTTP Request</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Stripe Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Stripe connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>Email Filter</td>
+      <td><code>email</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. <strong>Exact-match</strong> email filter. Stripe does not support partial/fuzzy email search.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Range <code>1-100</code>, default <code>10</code>.</td>
+    </tr>
+    <tr>
+      <td>Starting After (cursor)</td>
+      <td><code>startingAfter</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Cursor for the next page — pass back the last item's <code>id</code> from a previous call. Leave blank for the first page. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array of customer objects</td>
+      <td>One page of Stripe customer payloads. Empty array when the filter matches nothing.</td>
+    </tr>
+    <tr>
+      <td><code>hasMore</code></td>
+      <td>boolean</td>
+      <td><code>true</code> while more pages exist; <code>false</code> at end of results. Mirrors Stripe's native <code>has_more</code> flag.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>integer</td>
+      <td>Number of items on this page. Equivalent to <code>items.length</code> but useful for branching without a length expression.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Stripe List Customers uses a <strong>Stripe connection</strong>
+  stored in the credential vault — the component never takes a raw API
+  key inline. Select an existing connection in the
+  <code>connectorInstanceId</code> field, or create a new one from the
+  <em>Connection Required</em> pill in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same field as <strong>Stripe Create Charge</strong> — a single <code>apiKey</code> (secret or restricted key, <code>sk_*</code> / <code>rk_*</code>).</p>
+<p><strong>Required Stripe permissions:</strong> for restricted keys, grant <strong>Customers: Read</strong>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>hasMore</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: hasMore</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Stripe List Customers</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Cursor-based pagination (starting_after)</td>
+        <td>✅ startingAfter input + hasMore output</td>
+        <td>❌ No native Stripe component</td>
+        <td>✅ Internal helper, returns all pages</td>
+      </tr>
+      
+      <tr>
+        <td>Per-page limit</td>
+        <td>✅ 1-100, default 10</td>
+        <td>❌ N/A</td>
+        <td>✅ 1-1000, default 50</td>
+      </tr>
+      
+      <tr>
+        <td>Exact-match email filter</td>
+        <td>✅ email input → starting_after-respecting query</td>
+        <td>❌ N/A</td>
+        <td>✅ filters.email field</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit count output</td>
+        <td>✅ count + hasMore + items</td>
+        <td>❌ N/A</td>
+        <td>❌ items only</td>
+      </tr>
+      
+      <tr>
+        <td>Single-page semantics (user controls pagination)</td>
+        <td>✅ One page per call; Loop for multi</td>
+        <td>❌ N/A</td>
+        <td>❌ Auto-pages all results internally</td>
+      </tr>
+      
+      <tr>
+        <td>created date-range filter</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-stripe-refund.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stripe Refund</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Refund a Stripe charge or PaymentIntent, full or partial.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Stripe Refund component issues a full or partial refund against
+  an existing PaymentIntent or legacy Charge. Pass either
+  <code>paymentIntentId</code> (the modern primitive, returned by
+  <strong>Stripe Create Charge</strong>) or <code>chargeId</code> (the
+  legacy <code>ch_…</code> ID, still valid for older charges) — at
+  least one is required and the component throws
+  <em>"Provide either paymentIntentId or chargeId"</em> if both are
+  blank. Omit <code>amount</code> for a full refund; pass it (in the
+  smallest currency unit) for a partial refund.
+</p>
+<p>
+  Every refund is sent with an
+  <strong>auto-derived Idempotency-Key</strong> of
+  <code>${flowRunId}:${vertexId}</code>, so BullMQ retries replay the
+  original response instead of issuing duplicate refunds — a bug class
+  that's particularly painful because the customer keeps their money
+  but you can't undo it. The <code>reason</code> field is a constrained
+  dropdown (<code>duplicate</code> | <code>fraudulent</code> |
+  <code>requested_by_customer</code>) matching Stripe's required enum;
+  the component refuses any other value at the input boundary.
+  <strong>The n8n Stripe node has no refund action at all</strong> —
+  refunds in n8n require raw HTTP. This is a connector-quality
+  differentiator, not a feature gap.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're issuing a refund as part of a customer-support flow — pass the PaymentIntent ID from the original charge, omit amount for a full refund.</li>
+  <li>You're auto-refunding a stale failed-shipment hold — wire it after a check on shipment status, mark <code>reason: requested_by_customer</code>.</li>
+  <li>You're issuing a partial refund (refund $5 of a $20 charge) — pass <code>amount: 500</code> for $5.</li>
+  <li>You want retry-safe refunding — the idempotency key prevents double-refunds if the flow retries.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to <em>cancel</em> an uncaptured PaymentIntent before it charges — use <code>POST /v1/payment_intents/:id/cancel</code> via <strong>HTTP Request</strong>; cancel is cheaper than refund (no fee).</li>
+  <li>You want to issue a refund and credit it to a different payment method — Stripe doesn't support that; refunds always go back to the original source.</li>
+  <li>You want to refund a subscription invoice — issue refunds against the invoice's individual charges; v1 doesn't expose invoice-level refunds.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Stripe Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Stripe connection to use. Pick an existing one or create a new one from the <em>Connection Required</em> pill.</td>
+    </tr>
+    <tr>
+      <td>PaymentIntent ID</td>
+      <td><code>paymentIntentId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>PaymentIntent to refund (<code>pi_…</code>). Either this OR <code>chargeId</code> is required.</td>
+    </tr>
+    <tr>
+      <td>Charge ID</td>
+      <td><code>chargeId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Legacy charge to refund (<code>ch_…</code>). Either this OR <code>paymentIntentId</code> is required.</td>
+    </tr>
+    <tr>
+      <td>Amount (smallest unit)</td>
+      <td><code>amount</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Refund amount in smallest currency unit (cents for USD). Omit for full refund. Min <code>1</code>.</td>
+    </tr>
+    <tr>
+      <td>Reason</td>
+      <td><code>reason</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Optional. One of <code>duplicate</code>, <code>fraudulent</code>, <code>requested_by_customer</code>. Stripe's required enum — other values are rejected at input.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>refundId</code></td>
+      <td>string</td>
+      <td>The created refund ID (<code>re_…</code>).</td>
+    </tr>
+    <tr>
+      <td><code>status</code></td>
+      <td>string</td>
+      <td>One of Stripe's refund statuses: <code>succeeded</code>, <code>pending</code>, <code>failed</code>, <code>canceled</code>, <code>requires_action</code>, or <code>unknown</code> if the SDK returns no status.</td>
+    </tr>
+    <tr>
+      <td><code>amount</code></td>
+      <td>integer</td>
+      <td>The refunded amount, in smallest currency unit.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Stripe Refund uses a <strong>Stripe connection</strong> stored in the
+  credential vault — the component never takes a raw API key inline.
+  Select an existing connection in the <code>connectorInstanceId</code>
+  field, or create a new one from the <em>Connection Required</em> pill
+  in the canvas side panel.
+</p>
+<p><strong>Credentials stored in the vault:</strong> same field as <strong>Stripe Create Charge</strong> — a single <code>apiKey</code> (secret or restricted key, <code>sk_*</code> / <code>rk_*</code>).</p>
+<p><strong>Required Stripe permissions:</strong> for restricted keys, grant <strong>Refunds: Write</strong> and <strong>Charges: Read</strong> (the refund call reads the underlying charge).</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>refundId</code></td>
+          <td><code>string</code></td>
+          <td>Output: refundId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>amount</code></td>
+          <td><code>number</code></td>
+          <td>Output: amount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Stripe Refund</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Refund operation (any form)</td>
+        <td>✅ createRefund via SDK</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ No refund action; trigger only via webhook</td>
+      </tr>
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived) — prevents double-refunds</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId}</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Constrained reason dropdown</td>
+        <td>✅ duplicate | fraudulent | requested_by_customer</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>PaymentIntent OR legacy Charge support</td>
+        <td>✅ paymentIntentId or chargeId, one required</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Partial refund (amount omitted = full)</td>
+        <td>✅ Omit amount = full; pass for partial</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ StripeRateLimitError carries retryAfterSec</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

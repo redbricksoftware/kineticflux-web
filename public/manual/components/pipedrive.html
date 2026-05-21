@@ -1,0 +1,1986 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pipedrive · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-pipedrive">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive" open>
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Pipedrive</h1><section id="component-pipedrive-add-activity.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Pipedrive Add Activity</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Add an activity (task, call, meeting, etc.) to Pipedrive.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Pipedrive Add Activity component creates an activity (task / call /
+  meeting / email / etc.) via <code>POST /v1/activities</code> on the
+  Pipedrive REST API. Required field is <code>subject</code>. Optional
+  fields cover the standard Pipedrive activity shape: <code>type</code>
+  (the activity-type key, default <code>"task"</code>), <code>dueDate</code>
+  (YYYY-MM-DD), <code>dueTime</code> (HH:MM), <code>note</code>, plus
+  association IDs to a person, deal, or organization. Returns the
+  Pipedrive-assigned <code>activityId</code> plus the full activity
+  record under <code>data</code>.
+</p>
+<p>
+  Worth noting: the <code>type</code> input takes a Pipedrive activity
+  <strong>type key</strong> (e.g. <code>"task"</code>, <code>"call"</code>,
+  <code>"meeting"</code>, <code>"email"</code>, <code>"lunch"</code>),
+  not a display name. Default activity types ship with every Pipedrive
+  account; admins can add custom types under <em>Settings →
+  Customisation → Activity types</em>. Discover the keys via the
+  Pipedrive <code>/activityTypes</code> endpoint (not exposed in v1; use
+  <strong>HTTP Request</strong>). n8n's Pipedrive Activity: Create
+  exposes more structured fields via a loadOptions dropdown that fetches
+  available types — kf v1 takes the raw key string so the input is
+  serialisable and AI-friendly. Auth detail: the kf connector sends the
+  api token as <code>Authorization: Bearer &lt;token&gt;</code>, NOT as
+  Pipedrive's legacy <code>?api_token=</code> query parameter; n8n uses
+  the query-param form. The Bearer form keeps the token out of
+  URLs / logs.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're creating a follow-up task on a deal — pass <code>dealId</code> and <code>type: "task"</code> with a meaningful subject like <code>"Follow up on Q3 proposal"</code>.</li>
+  <li>You're auto-scheduling a call from an inbound lead — wire <strong>Webhook</strong> → <strong>Create Person</strong> → Add Activity with <code>type: "call"</code>.</li>
+  <li>You want to log a completed action (an email sent, a meeting that happened) — Pipedrive activities can represent both future tasks and past events.</li>
+  <li>You're linking the activity to multiple records — supply <code>personId</code> + <code>dealId</code> + <code>orgId</code> together.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're creating a deal, not activity — use <strong>Pipedrive Create Deal</strong>.</li>
+  <li>You want to mark an existing activity as done — v1 doesn't expose update; use <strong>HTTP Request</strong> against <code>PUT /v1/activities/{id}</code> with <code>{ done: 1 }</code>.</li>
+  <li>You need a recurring activity — Pipedrive supports it via the UI but not via the public v1 API directly; closest path is creating multiple activities in a loop.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive company subdomain (e.g. <code>"yourco"</code>). Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+    <tr>
+      <td>Subject</td>
+      <td><code>subject</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The activity's subject / title.</td>
+    </tr>
+    <tr>
+      <td>Type</td>
+      <td><code>type</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Activity type key. Default <code>"task"</code>. Common values: <code>task</code>, <code>call</code>, <code>meeting</code>, <code>email</code>, <code>lunch</code>.</td>
+    </tr>
+    <tr>
+      <td>Due Date (YYYY-MM-DD)</td>
+      <td><code>dueDate</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Date of the activity.</td>
+    </tr>
+    <tr>
+      <td>Due Time (HH:MM)</td>
+      <td><code>dueTime</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Time of the activity in the user's timezone.</td>
+    </tr>
+    <tr>
+      <td>Note</td>
+      <td><code>note</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Optional. Free-text note attached to the activity.</td>
+    </tr>
+    <tr>
+      <td>Person ID</td>
+      <td><code>personId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive person ID to link.</td>
+    </tr>
+    <tr>
+      <td>Deal ID</td>
+      <td><code>dealId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive deal ID to link.</td>
+    </tr>
+    <tr>
+      <td>Organization ID</td>
+      <td><code>orgId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive organization ID to link.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>activityId</code></td>
+      <td>number</td>
+      <td>Pipedrive-assigned activity ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full activity record returned by Pipedrive.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Add Activity uses a <strong>Pipedrive connection</strong>
+  stored in the credential vault. In the canvas, click the
+  <strong>Connection Required</strong> pill →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token (40-character hex). Found in Pipedrive under <em>Settings → Personal preferences → API</em>. Sent as <code>Authorization: Bearer &lt;token&gt;</code> on every call (kf does NOT use Pipedrive's legacy <code>?api_token=</code> query parameter, which leaks the token into URLs and access logs).</p>
+<p><strong>Safety:</strong> any string containing <code>api_token=…</code> or <code>Bearer …</code> is redacted from logs and error messages. The <code>PipedriveClient</code> instance's <code>_apiToken</code> field is non-enumerable and <code>toJSON()</code> returns only <code>{kind: 'PipedriveClient'}</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>activityId</code></td>
+          <td><code>number</code></td>
+          <td>Output: activityId</td>
+        </tr>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Output: data</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Pipedrive Add Activity</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create activity</td>
+        <td>✅ POST /v1/activities</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Activity: Create</td>
+      </tr>
+      
+      <tr>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
+      </tr>
+      
+      <tr>
+        <td>Link to person/deal/organization in one call</td>
+        <td>✅ All three IDs supported</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Custom activity type (raw key)</td>
+        <td>✅ String key — task/call/meeting/email/...</td>
+        <td>❌ N/A</td>
+        <td>✅ loadOptions dropdown</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; api_token=*** redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>Retry-After honoured on 429</td>
+        <td>✅ retryAfterSeconds on RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ No backoff</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-pipedrive-create-deal.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Pipedrive Create Deal</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a deal in Pipedrive.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Pipedrive Create Deal component creates a deal via
+  <code>POST /v1/deals</code>. Required field is <code>title</code>.
+  Optional fields cover value (<code>value</code> + <code>currency</code>
+  3-letter ISO code), the deal's pipeline stage (<code>stageId</code> — a
+  Pipedrive stage ID from <strong>List Pipelines</strong>), and
+  associations to a person (<code>personId</code>) or organization
+  (<code>orgId</code>). Returns the new <code>dealId</code> plus the
+  full deal record.
+</p>
+<p>
+  Pipedrive's v2 API requires that a new deal be associated with at
+  least one of person / organization (<code>associateWith</code> field).
+  Our v1 component does <em>not</em> enforce this client-side — if both
+  are omitted, Pipedrive may either accept the deal (older v1
+  behaviour) or 400. Always supply at least <code>personId</code> or
+  <code>orgId</code> for forward compatibility. <code>stageId</code> is
+  optional: if omitted, Pipedrive assigns the deal to the first stage of
+  the default pipeline. Discover stage IDs via
+  <strong>List Pipelines</strong> (each pipeline's response includes
+  its stages). n8n's Pipedrive Deal: Create exposes more structured
+  fields (currency dropdown, owner_id loadOption, visible_to enum) — kf
+  v1 holds those back in favour of the leaner input surface.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're auto-creating a deal from a high-value lead — wire <strong>Webhook</strong> → <strong>Create Person</strong> → Create Deal with the person's ID.</li>
+  <li>You want to track the value of an inbound opportunity — supply <code>value</code> + <code>currency</code> (e.g. <code>"USD"</code>).</li>
+  <li>You're syncing deals from another CRM — pass <code>stageId</code> mapped to the matching Pipedrive stage.</li>
+  <li>You want the deal in a non-default pipeline — pass the desired <code>stageId</code> (each stage belongs to exactly one pipeline).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're updating an existing deal — use <strong>Pipedrive Update Deal</strong>.</li>
+  <li>You also need to set custom fields with hash-suffixed keys (Pipedrive's custom-field convention) — v1 doesn't expose a properties bag; drop to <strong>HTTP Request</strong>.</li>
+  <li>You want to set the deal's owner — v1 doesn't expose <code>user_id</code>; use HTTP Request.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain (e.g. <code>"yourco"</code>). Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+    <tr>
+      <td>Title</td>
+      <td><code>title</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Deal title.</td>
+    </tr>
+    <tr>
+      <td>Value</td>
+      <td><code>value</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Deal value.</td>
+    </tr>
+    <tr>
+      <td>Currency</td>
+      <td><code>currency</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. 3-letter ISO currency code (e.g. <code>"USD"</code>).</td>
+    </tr>
+    <tr>
+      <td>Person ID</td>
+      <td><code>personId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional but recommended. Pipedrive person ID to associate.</td>
+    </tr>
+    <tr>
+      <td>Organization ID</td>
+      <td><code>orgId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional but recommended. Pipedrive organization ID to associate.</td>
+    </tr>
+    <tr>
+      <td>Stage ID</td>
+      <td><code>stageId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Pipedrive stage ID. Omit to use the first stage of the default pipeline.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dealId</code></td>
+      <td>number</td>
+      <td>Pipedrive-assigned deal ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full deal record returned by Pipedrive.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Create Deal uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token. Sent as Bearer header.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>dealId</code></td>
+          <td><code>number</code></td>
+          <td>Output: dealId</td>
+        </tr>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Output: data</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Pipedrive Create Deal</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create deal</td>
+        <td>✅ POST /v1/deals</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Deal: Create</td>
+      </tr>
+      
+      <tr>
+        <td>Value + currency on create</td>
+        <td>✅ Both typed inputs</td>
+        <td>❌ N/A</td>
+        <td>✅ value + currency dropdown</td>
+      </tr>
+      
+      <tr>
+        <td>Associate to person/organization + set stage</td>
+        <td>✅ personId/orgId/stageId optional</td>
+        <td>❌ N/A</td>
+        <td>✅ associateWith required</td>
+      </tr>
+      
+      <tr>
+        <td>Set deal owner / visibility</td>
+        <td>❌ Not in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ user_id + visible_to</td>
+      </tr>
+      
+      <tr>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-pipedrive-create-person.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Pipedrive Create Person</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a person in Pipedrive.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Pipedrive Create Person component creates a person record via
+  <code>POST /v1/persons</code>. Required field is <code>name</code>.
+  Optional convenience fields: <code>email</code> (single string —
+  marshalled internally into Pipedrive's array shape
+  <code>[{ value: email, primary: true }]</code>), <code>phone</code>
+  (same shape), and <code>orgId</code> to link the person to a Pipedrive
+  organization. Returns the new <code>personId</code> plus the full
+  person record under <code>data</code>.
+</p>
+<p>
+  Worth flagging the email/phone shape simplification: Pipedrive's
+  native API accepts an array of <code>{ value, label, primary }</code>
+  objects for both email and phone — letting you record "work email",
+  "personal email", multiple phones with labels (work/home/mobile), etc.
+  n8n exposes this as a fixedCollection where the user adds each
+  contact-method row with a label dropdown. kf v1 simplifies to a
+  single string each; we wrap them as <code>primary: true</code> with
+  no label. For multi-contact-method cases (rep needs both work email
+  and personal email on the same person) drop to <strong>HTTP Request</strong>
+  against <code>/v1/persons</code> with the full array shape.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're capturing a new inbound lead and storing them as a Pipedrive person — wire <strong>Webhook</strong> → Create Person with form fields.</li>
+  <li>You're enriching a lead and want to attach them to an existing Pipedrive organization — supply <code>orgId</code>.</li>
+  <li>You're piping contacts from another CRM during a migration — fan out via <strong>Loop</strong>.</li>
+  <li>You're auto-creating the person, then immediately creating a deal — chain Create Person → <strong>Create Deal</strong> with the new ID.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need multi-contact-method (multiple emails with labels) — v1 takes one of each; use <strong>HTTP Request</strong> with the array shape.</li>
+  <li>You want upsert by email (don't duplicate if person exists) — use <strong>Pipedrive Search Persons</strong> first, branch on result.</li>
+  <li>You're updating an existing person — v1 doesn't expose update; use HTTP Request against <code>PUT /v1/persons/{id}</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain. Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+    <tr>
+      <td>Name</td>
+      <td><code>name</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Person's display name.</td>
+    </tr>
+    <tr>
+      <td>Email</td>
+      <td><code>email</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Single email; wrapped as <code>primary: true</code> internally.</td>
+    </tr>
+    <tr>
+      <td>Phone</td>
+      <td><code>phone</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Single phone; wrapped as <code>primary: true</code> internally.</td>
+    </tr>
+    <tr>
+      <td>Organization ID</td>
+      <td><code>orgId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Link the person to a Pipedrive organization.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>personId</code></td>
+      <td>number</td>
+      <td>Pipedrive-assigned person ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full person record returned by Pipedrive.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Create Person uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token. Sent as Bearer header.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>personId</code></td>
+          <td><code>number</code></td>
+          <td>Output: personId</td>
+        </tr>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Output: data</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Pipedrive Create Person</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create person</td>
+        <td>✅ POST /v1/persons</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Person: Create</td>
+      </tr>
+      
+      <tr>
+        <td>Single email/phone (primary-only)</td>
+        <td>✅ Auto-wrapped as primary:true</td>
+        <td>❌ N/A</td>
+        <td>❌ Full fixedCollection w/ labels</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-contact-method with labels</td>
+        <td>❌ Not in v1 — drop to HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ work/home/mobile + primary flag</td>
+      </tr>
+      
+      <tr>
+        <td>Zod email validation</td>
+        <td>✅ z.string().email() before send</td>
+        <td>❌ N/A</td>
+        <td>❌ No client-side validation</td>
+      </tr>
+      
+      <tr>
+        <td>Link to organization on create</td>
+        <td>✅ orgId optional</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Typed errors + non-enumerable token field</td>
+        <td>✅ _apiToken non-enum; toJSON → {kind}</td>
+        <td>❌ N/A</td>
+        <td>❌ No client wrapper</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-pipedrive-list-pipelines.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Pipedrive List Pipelines</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>List all Pipedrive pipelines available to the API token.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Pipedrive List Pipelines component returns every pipeline the API
+  token can see via <code>GET /v1/pipelines</code>. Pipelines are the
+  named deal-flow templates a Pipedrive account has set up (e.g.
+  "Outbound Sales", "Customer Renewals"). The component takes no
+  filter inputs in v1 — it returns the full list. Returns
+  <code>items</code> (the raw pipeline objects, each with its stages
+  embedded as a sub-array) and a <code>count</code>.
+</p>
+<p>
+  Worth flagging: <strong>n8n does NOT expose pipelines as a separate
+  resource</strong>. n8n's Pipedrive node only surfaces pipelines
+  indirectly via a loadOption dropdown when picking a stage on the Deal
+  resource. kf v1 surfaces them as a first-class read operation, which
+  is useful for "discover pipeline/stage IDs at flow build time" or
+  "auto-route a deal to a pipeline based on lead properties". List
+  Pipelines is the canonical way to find the <code>stageId</code> values
+  you need to pass into <strong>Create Deal</strong> and
+  <strong>Update Deal</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're letting a user pick a Pipedrive pipeline in the flow UI — feed <code>items</code> into a dropdown.</li>
+  <li>You're auto-discovering stage IDs at runtime instead of hard-coding them — list pipelines, traverse to the right stage by name, feed the ID into Create Deal.</li>
+  <li>You're building a one-time mapping table during a CRM migration — dump <code>items</code> as the source of truth.</li>
+  <li>You want a quick sanity check that the API token has access to expected pipelines.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want one specific pipeline by ID — use <strong>HTTP Request</strong> against <code>GET /v1/pipelines/{id}</code>.</li>
+  <li>You want deals within a pipeline — use HTTP Request against <code>GET /v1/pipelines/{id}/deals</code>.</li>
+  <li>You want stages alone — pipelines already include their stages; just traverse <code>items[].stages</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain. Falls back to <code>api.pipedrive.com</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Every pipeline the API token can see. Each pipeline includes its stages embedded as a sub-array.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive List Pipelines uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token. Sent as Bearer header.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Pipedrive List Pipelines</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List pipelines (first-class read op)</td>
+        <td>✅ GET /v1/pipelines</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>❌ Indirect — loadOption dropdown only</td>
+      </tr>
+      
+      <tr>
+        <td>Stages embedded in each pipeline</td>
+        <td>✅ items[].stages sub-array</td>
+        <td>❌ N/A</td>
+        <td>❌ Stages via separate getStageIds loader</td>
+      </tr>
+      
+      <tr>
+        <td>Zero filter inputs (return-all)</td>
+        <td>✅ No filters — full list</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; redaction</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>AbortSignal threading</td>
+        <td>✅ ctx.signal propagates to fetch</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-pipedrive-search-persons.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Pipedrive Search Persons</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Search Pipedrive persons by free-text term (matches name, email, phone).</p>
+  </div>
+    <div class="component-prose"><p>
+  The Pipedrive Search Persons component runs a free-text search via
+  <code>GET /v1/persons/search</code>. Required <code>term</code> is
+  matched across the fields listed in <code>fields</code> (default
+  <code>"name,email,phone"</code>); <code>limit</code> caps results
+  (default 10, ceiling 500). Returns <code>items</code> — the raw
+  Pipedrive person results wrapped in a search-result envelope
+  (each item contains <code>item</code> + <code>result_score</code>) —
+  plus a <code>count</code> of items in this response.
+</p>
+<p>
+  Use this as the typical dedupe / lookup step before
+  <strong>Create Person</strong>: search for the term (say, an email
+  address), branch on <code>count &gt; 0</code>, route to Update Person
+  via HTTP Request (v1 doesn't expose Pipedrive person-update as a
+  component) instead of duplicating. n8n exposes the same endpoint with
+  an additional <code>exactMatch</code> boolean and an
+  <code>organizationId</code> filter; kf v1 omits both — for exact-match
+  semantics, post-filter the results client-side, or use HTTP Request
+  with the full query string.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're deduplicating before <strong>Create Person</strong> — search by email, branch on match.</li>
+  <li>You're surfacing matches to a human reviewer — show the top 10 with names + emails.</li>
+  <li>You're looking up a person to attach an activity — search, take <code>items[0].item.id</code>, feed into <strong>Add Activity</strong>.</li>
+  <li>You want loose matches across all common contact fields — leave <code>fields</code> at the default <code>"name,email,phone"</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need exact-match semantics — Pipedrive's <code>exact_match=true</code> is not in v1; use <strong>HTTP Request</strong> with that query param.</li>
+  <li>You're listing all persons (not searching) — v1 doesn't expose list; use HTTP Request against <code>GET /v1/persons</code>.</li>
+  <li>You have a person ID already — use HTTP Request against <code>GET /v1/persons/{id}</code> for one round-trip.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain.</td>
+    </tr>
+    <tr>
+      <td>Search Term</td>
+      <td><code>term</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Free-text query.</td>
+    </tr>
+    <tr>
+      <td>Fields</td>
+      <td><code>fields</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Comma-separated field names to search across. Default <code>"name,email,phone"</code>.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Result cap. Default <code>10</code>; ceiling <code>500</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Pipedrive search-result envelopes. Each contains <code>item</code> (the person record) and <code>result_score</code>.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> in this response.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Search Persons uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Pipedrive Search Persons</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Free-text person search</td>
+        <td>✅ GET /v1/persons/search</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Person: Search same endpoint</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable search fields</td>
+        <td>✅ fields default name,email,phone</td>
+        <td>❌ N/A</td>
+        <td>❌ Fixed</td>
+      </tr>
+      
+      <tr>
+        <td>Exact-match filter</td>
+        <td>❌ Not in v1 — post-filter client-side</td>
+        <td>❌ N/A</td>
+        <td>✅ exactMatch boolean</td>
+      </tr>
+      
+      <tr>
+        <td>Filter by organization ID</td>
+        <td>❌ Not in v1</td>
+        <td>❌ N/A</td>
+        <td>✅ organizationId param</td>
+      </tr>
+      
+      <tr>
+        <td>Limit (max 500)</td>
+        <td>✅ Default 10, ceiling 500</td>
+        <td>❌ N/A</td>
+        <td>✅ returnAll + limit</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; api_token=*** redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-pipedrive-update-deal.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Pipedrive Update Deal</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Update fields on an existing Pipedrive deal.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Pipedrive Update Deal component issues a <strong>PUT</strong> to
+  <code>/v1/deals/{dealId}</code> with the supplied <code>updates</code>
+  map. Only the fields you provide are touched — Pipedrive's PUT does a
+  partial update, not a full replace. Common updatable fields:
+  <code>title</code>, <code>value</code>, <code>currency</code>,
+  <code>status</code> (<code>open</code> | <code>won</code> | <code>lost</code> |
+  <code>deleted</code>), <code>stage_id</code>, <code>person_id</code>,
+  <code>org_id</code>, plus any custom hash-keyed Pipedrive field.
+  Returns the updated <code>dealId</code> plus the full updated deal
+  record under <code>data</code>.
+</p>
+<p>
+  The <code>updates</code> field is a passthrough <code>Record&lt;string,
+  unknown&gt;</code> — kf v1 doesn't enumerate every Pipedrive deal
+  field as a typed input. This keeps the component flexible (you can
+  set custom-field hashes like
+  <code>"abcdef123456": "custom value"</code> alongside standard
+  fields) at the cost of UI-discoverability. n8n's Update Deal exposes
+  a fixed list of common fields with typed inputs; kf v1 trades that
+  ergonomics for a fully-generic surface. The most common
+  status-transition pattern (mark won/lost) is:
+  <code>{ status: "won" }</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're marking a deal as won/lost based on a downstream event — pass <code>{ status: "won" }</code> or <code>{ status: "lost" }</code>.</li>
+  <li>You're updating a deal's stage as it moves through your pipeline — pass <code>{ stage_id: 42 }</code>.</li>
+  <li>You're updating a custom field (Pipedrive uses hash-keyed names) — drop the hash directly into <code>updates</code>.</li>
+  <li>You're correcting the deal value after an upstream calculation — pass <code>{ value: 5000, currency: "USD" }</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're creating a brand-new deal — use <strong>Pipedrive Create Deal</strong>.</li>
+  <li>You're adding an activity instead of mutating the deal — use <strong>Pipedrive Add Activity</strong>.</li>
+  <li>You're deleting the deal — set <code>status: "deleted"</code> (soft delete) or use HTTP Request against <code>DELETE /v1/deals/{id}</code> for a hard delete (not in v1).</li>
+  <li>You want to update many deals at once — Pipedrive doesn't expose batch deal updates; loop this component.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Pipedrive Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Pipedrive connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Company Subdomain</td>
+      <td><code>domain</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional Pipedrive subdomain.</td>
+    </tr>
+    <tr>
+      <td>Deal ID</td>
+      <td><code>dealId</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Required. Pipedrive deal ID to update.</td>
+    </tr>
+    <tr>
+      <td>Updates</td>
+      <td><code>updates</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Required. Map of fields to update. Common keys: <code>title</code>, <code>value</code>, <code>currency</code>, <code>status</code>, <code>stage_id</code>, <code>person_id</code>, <code>org_id</code>, plus custom-field hashes.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dealId</code></td>
+      <td>number</td>
+      <td>Echo of the updated deal's ID.</td>
+    </tr>
+    <tr>
+      <td><code>data</code></td>
+      <td>object</td>
+      <td>Full deal record after the update.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Pipedrive Update Deal uses a <strong>Pipedrive connection</strong>.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Pipedrive API token.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>dealId</code></td>
+          <td><code>number</code></td>
+          <td>Output: dealId</td>
+        </tr>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Output: data</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Pipedrive Update Deal</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Update deal (PUT)</td>
+        <td>✅ PUT /v1/deals/{id}</td>
+        <td>❌ No native Pipedrive component</td>
+        <td>✅ Deal: Update (PATCH)</td>
+      </tr>
+      
+      <tr>
+        <td>Free-form updates passthrough</td>
+        <td>✅ Record&lt;string,unknown&gt; — supports custom hash fields</td>
+        <td>❌ N/A</td>
+        <td>❌ Fixed typed field list</td>
+      </tr>
+      
+      <tr>
+        <td>Partial update (untouched keys preserved)</td>
+        <td>✅ Only supplied keys mutate</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Custom hash-keyed Pipedrive fields</td>
+        <td>✅ Drop hash key directly in updates</td>
+        <td>❌ N/A</td>
+        <td>✅ customProperties collection</td>
+      </tr>
+      
+      <tr>
+        <td>Token in Authorization header (not URL)</td>
+        <td>✅ Bearer header — no URL leak</td>
+        <td>❌ N/A</td>
+        <td>❌ ?api_token= in URL</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; redaction</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

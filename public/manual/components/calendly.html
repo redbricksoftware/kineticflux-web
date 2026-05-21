@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendly · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-calendly">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly" open>
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Calendly</h1><section id="component-calendly-cancel-event.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Calendly Cancel Event</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Cancel a Calendly scheduled event by UUID.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Calendly Cancel Event component cancels a scheduled event via
+  <code>POST /scheduled_events/{eventUuid}/cancellation</code> on the
+  Calendly REST API. You supply the event UUID (the trailing identifier
+  from a Calendly scheduled-event URI like
+  <code>https://api.calendly.com/scheduled_events/{uuid}</code>) and an
+  optional cancellation reason that gets surfaced to both the invitee and
+  in Calendly's audit trail. Returns the canceled event's URI plus the
+  ISO timestamp Calendly recorded the cancellation.
+</p>
+<p>
+  Worth calling out: <strong>n8n doesn't have this</strong>. n8n's
+  Calendly node is a webhook trigger only — there are no action
+  operations at all. To cancel an event in n8n you have to drop to HTTP
+  Request and hand-roll the call. All four of kf's Calendly action
+  components (Cancel Event, Create Single-Use Link, List Event Types,
+  List Scheduled Events) are kf-unique vs. n8n. Langflow has a Composio
+  bridge for Calendly which resolves tools dynamically through
+  Composio's auth-app system, but no native Calendly component exists in
+  langflow either.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You want to auto-cancel meetings when an invitee no-shows according to your CRM — wire <strong>List Scheduled Events</strong> + a check against your no-show ledger + Cancel Event with <code>reason: "Auto-canceled: no-show"</code>.</li>
+  <li>You're cleaning up test bookings after a CI run.</li>
+  <li>You want to cancel meetings in bulk after a sales rep leaves — fan out <strong>List Scheduled Events</strong> by their <code>userUri</code>, then loop into Cancel Event.</li>
+  <li>You're integrating with a downstream system that triggers a cancellation (e.g., a customer's CRM marks a deal lost — auto-cancel the demo).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want to <em>reschedule</em>, not cancel — Calendly doesn't expose reschedule on the v2 API; the invitee must use the reschedule link in their email.</li>
+  <li>You're canceling because the event type changed — change the event type via Calendly UI; canceling here only voids the booking.</li>
+  <li>You want to delete the event record entirely — Calendly keeps canceled events with <code>status: "canceled"</code>; there's no hard-delete on v2.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Event UUID</td>
+      <td><code>eventUuid</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The UUID portion of the scheduled event URI (the path segment after <code>/scheduled_events/</code>).</td>
+    </tr>
+    <tr>
+      <td>Cancellation Reason</td>
+      <td><code>reason</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Sent to the invitee and stored in Calendly's cancellation record.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>uri</code></td>
+      <td>string</td>
+      <td>The canceled event's URI (Calendly resource identifier).</td>
+    </tr>
+    <tr>
+      <td><code>canceledAt</code></td>
+      <td>string | null</td>
+      <td>ISO timestamp Calendly recorded the cancellation, or <code>null</code> if Calendly's response did not include one.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly Cancel Event uses a <strong>Calendly connection</strong>
+  stored in the credential vault. In the canvas, click the
+  <strong>Connection Required</strong> pill →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — a Calendly <strong>Personal Access Token</strong>. Found in Calendly under <em>Account → Integrations &amp; apps → API &amp; webhooks</em>. Sent on every call as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<p><strong>Safety:</strong> Bearer-header substrings and JWT-shaped tokens (anything starting with <code>eyJ</code>) are redacted from error messages and logs. The <code>CalendlyClient</code> instance's <code>toJSON()</code> returns only <code>{kind: 'CalendlyClient'}</code> so <code>JSON.stringify(client)</code> cannot leak the token.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>uri</code></td>
+          <td><code>string</code></td>
+          <td>Output: uri</td>
+        </tr>
+        
+        <tr>
+          <td><code>canceledAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: canceledAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Calendly Cancel Event</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Cancel scheduled event</td>
+        <td>✅ POST /scheduled_events/{uuid}/cancellation</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
+      </tr>
+      
+      <tr>
+        <td>Cancellation reason field</td>
+        <td>✅ Sent to invitee + stored</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / base)</td>
+        <td>✅ 401→Auth, 429→RateLimit</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — no action ops</td>
+      </tr>
+      
+      <tr>
+        <td>Bearer + JWT redaction in logs</td>
+        <td>✅ eyJ* + Bearer * stripped</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind: CalendlyClient}</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>AbortSignal threading</td>
+        <td>✅ ctx.signal propagates to fetch</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-calendly-create-single-use-link.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Calendly Create Single-Use Link</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a single-use scheduling link for a Calendly event type.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Calendly Create Single-Use Link component creates a
+  <strong>one-time-use scheduling link</strong> for a Calendly event
+  type via <code>POST /scheduling_links</code>. You pass the event-type
+  URI (a Calendly resource identifier — find it under
+  <em>Event Types → Share → API</em>) and optionally a
+  <code>maxEventCount</code> (Calendly currently supports <code>1</code>;
+  the field exists for future flexibility). Returns a
+  <code>bookingUrl</code> — a unique URL you can hand to a specific
+  invitee that becomes invalid after one booking.
+</p>
+<p>
+  Use this when you want to send a personalised "book a call" link to
+  one person without making your full booking page public to them.
+  Common in sales outreach: rep generates a single-use link, drops it in
+  a personalised email, the prospect books once and the link expires.
+  Again worth flagging: <strong>n8n doesn't expose this</strong> —
+  Calendly support in n8n is webhook-trigger-only, so single-use link
+  creation requires a hand-rolled HTTP Request in n8n. This is one of
+  the kf-unique Calendly capabilities. The <code>owner_type</code> is
+  always <code>"EventType"</code> in v1 — Calendly also accepts
+  <code>"User"</code> and <code>"Group"</code> as owner types, but those
+  are not exposed in v1.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're auto-generating a unique booking link as part of an outbound sales sequence — wire the link into a personalised email template.</li>
+  <li>You're embedding a one-time scheduling link into a follow-up CRM activity — chain Create Single-Use Link → <strong>HubSpot Add Note</strong> with the URL.</li>
+  <li>You want a link that can't be re-shared — single-use means once it's booked, it's done.</li>
+  <li>You're letting an LLM agent schedule meetings on behalf of a rep — the agent generates a link per prospect, attaches it to the outgoing message.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want a permanent link — Calendly event types already expose a permanent share URL; you don't need this component.</li>
+  <li>You want a group event link (multiple bookings allowed) — Calendly's <code>owner_type: "Group"</code> path is not in v1; use <strong>HTTP Request</strong>.</li>
+  <li>You want to send the invitee the actual booking — Calendly does not let you book on behalf of the invitee via the public API; only the invitee can complete a booking.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Event Type URI</td>
+      <td><code>eventTypeUri</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Calendly event-type URI to scope this link to. Find under <em>Event Types → Share → API</em>.</td>
+    </tr>
+    <tr>
+      <td>Max Event Count</td>
+      <td><code>maxEventCount</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>How many times the link can be used. Default <code>1</code>; Calendly currently only supports <code>1</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>bookingUrl</code></td>
+      <td>string</td>
+      <td>The single-use scheduling URL. Share it with one invitee.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly Create Single-Use Link uses a <strong>Calendly connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Personal Access Token. <em>Account → Integrations &amp; apps → API &amp; webhooks</em> in Calendly.</p>
+<p><strong>Required permissions:</strong> the token's owner must have write access on the event type's owner.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>bookingUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: bookingUrl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Calendly Create Single-Use Link</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create single-use scheduling link</td>
+        <td>✅ POST /scheduling_links</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
+      </tr>
+      
+      <tr>
+        <td>EventType owner type</td>
+        <td>✅ owner_type: EventType only in v1</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>User/Group owner type</td>
+        <td>❌ Not in v1 — drop to HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Max event count config</td>
+        <td>✅ Default 1 (Calendly limit)</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + JWT/Bearer redaction</td>
+        <td>✅ Auth/RateLimit/base; eyJ* redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind: CalendlyClient}</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-calendly-list-event-types.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Calendly List Event Types</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>List event types owned by a Calendly user.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Calendly List Event Types component returns one page of event
+  types owned by a Calendly user via <code>GET /event_types?user=&lt;uri&gt;</code>.
+  Event types are the bookable meeting templates a user has set up (e.g.
+  "15-min intro", "30-min demo"). The component supports an
+  <code>active</code> filter (true → only active event types) and a
+  <code>count</code> page size (default 20, ceiling 100). Returns
+  <code>items</code> (raw Calendly event-type objects with all their
+  metadata), a <code>count</code> (page length), and a
+  <code>nextPageToken</code> cursor.
+</p>
+<p>
+  You need the <code>userUri</code> input — that's the URI you get from
+  <code>GET /users/me</code> against the same token. v1 does not have a
+  dedicated "Get Current User" component, so the typical first step is
+  <strong>HTTP Request</strong> against <code>/users/me</code> on the
+  Calendly API to obtain the URI, then pipe that into this component.
+  This is another kf-unique component vs. n8n (which only exposes the
+  webhook trigger for Calendly).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're building a UI that lets a user pick which Calendly event type to generate a single-use link for — feed <code>items</code> into a dropdown, then pass the chosen URI to <strong>Create Single-Use Link</strong>.</li>
+  <li>You're enumerating a user's event types as part of an onboarding flow.</li>
+  <li>You want to filter active-only event types — pass <code>active: true</code>.</li>
+  <li>You're building a dashboard of "all the meeting types a rep can host" before constructing personalised outreach.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want event types across an organization — pass an organization URI as <code>userUri</code> via HTTP Request; this component's input is named for the common case but Calendly's <code>user</code> query param also accepts org URIs.</li>
+  <li>You want one specific event type by URI — use <strong>HTTP Request</strong> against <code>GET /event_types/{uuid}</code> for one round-trip.</li>
+  <li>You want availability for an event type (open slots) — Calendly's availability API is not exposed in v1.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>User URI</td>
+      <td><code>userUri</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. The Calendly user URI to list event types for. Look up via <code>GET /users/me</code>.</td>
+    </tr>
+    <tr>
+      <td>Active Only</td>
+      <td><code>active</code></td>
+      <td>boolean</td>
+      <td>Yes</td>
+      <td>Optional. <code>true</code> returns only active event types; omit for all.</td>
+    </tr>
+    <tr>
+      <td>Count</td>
+      <td><code>count</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>20</code>; Calendly ceiling <code>100</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Page of Calendly event-type objects.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> for this page.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string | null</td>
+      <td>Cursor for the next page, or <code>null</code> when there are no more pages.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly List Event Types uses a <strong>Calendly connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Personal Access Token.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Calendly List Event Types</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List event types</td>
+        <td>✅ GET /event_types?user=...</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
+      </tr>
+      
+      <tr>
+        <td>Active-only filter</td>
+        <td>✅ active=true/false</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Cursor pagination</td>
+        <td>✅ next_page_token cursor</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable page size</td>
+        <td>✅ Default 20, ceiling 100</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>AbortSignal threading</td>
+        <td>✅ ctx.signal propagates to fetch</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-calendly-list-scheduled-events.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Calendly List Scheduled Events</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>List a user\</p>
+  </div>
+    <div class="component-prose"><p>
+  The Calendly List Scheduled Events component returns one page of
+  scheduled events (bookings) for a Calendly user via
+  <code>GET /scheduled_events?user=&lt;uri&gt;</code>. Filters: status
+  (<code>active</code> | <code>canceled</code>), <code>minStartTime</code>
+  / <code>maxStartTime</code> (ISO date-time range). Default page size
+  is 20; Calendly ceiling is 100. Returns <code>items</code> (the
+  scheduled event objects — invitee details, start/end time, location,
+  status), <code>count</code> (page length), and
+  <code>nextPageToken</code> for cursor pagination.
+</p>
+<p>
+  This is the read counterpart to <strong>Cancel Event</strong> and the
+  go-to component for "did this user have any bookings last week?",
+  "what's on their calendar tomorrow?", "who showed up?" workflows.
+  Calendly's API ranges are inclusive on <code>minStartTime</code> and
+  exclusive on <code>maxStartTime</code> — same as their UI's "Show
+  events from X to Y" filter. Output items include invitee URIs but
+  <em>not</em> invitee details — to get invitee names / emails, follow
+  this with <strong>HTTP Request</strong> against
+  <code>GET /scheduled_events/{uuid}/invitees</code>. Again kf-unique
+  vs. n8n (which only ships the webhook trigger).
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're surfacing "today's bookings" in a Slack digest — set <code>minStartTime</code> to today's 00:00, <code>maxStartTime</code> to tomorrow's 00:00, status <code>active</code>.</li>
+  <li>You're polling for new bookings on a fixed cadence as an alternative to webhooks — page through with <code>nextPageToken</code> on a schedule.</li>
+  <li>You're auditing canceled meetings for a sales rep — filter status to <code>canceled</code>, date range to "last 30 days".</li>
+  <li>You're building a "meetings I'm hosting next week" dashboard for a rep.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want real-time push notifications instead of polling — use a Calendly webhook subscription (not exposed in v1; needs <strong>HTTP Request</strong> + Webhook trigger plumbing).</li>
+  <li>You need invitee details on each event — list returns event metadata only; fan out to HTTP Request against <code>/scheduled_events/{uuid}/invitees</code>.</li>
+  <li>You're canceling them — use <strong>Calendly Cancel Event</strong> after listing.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calendly Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Calendly connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>User URI</td>
+      <td><code>userUri</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Calendly user URI to list events for.</td>
+    </tr>
+    <tr>
+      <td>Status</td>
+      <td><code>status</code></td>
+      <td>dropdown</td>
+      <td>Yes</td>
+      <td>Optional. <code>active</code> | <code>canceled</code>.</td>
+    </tr>
+    <tr>
+      <td>Min Start Time (ISO)</td>
+      <td><code>minStartTime</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Inclusive lower bound on event start time. ISO 8601 format.</td>
+    </tr>
+    <tr>
+      <td>Max Start Time (ISO)</td>
+      <td><code>maxStartTime</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Exclusive upper bound on event start time. ISO 8601 format.</td>
+    </tr>
+    <tr>
+      <td>Count</td>
+      <td><code>count</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>20</code>; Calendly ceiling <code>100</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Page of Calendly scheduled-event objects.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> for this page.</td>
+    </tr>
+    <tr>
+      <td><code>nextPageToken</code></td>
+      <td>string | null</td>
+      <td>Cursor for the next page, or <code>null</code> at the end.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Calendly List Scheduled Events uses a <strong>Calendly connection</strong>
+  stored in the credential vault.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Personal Access Token.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Calendly List Scheduled Events</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List scheduled events</td>
+        <td>✅ GET /scheduled_events?user=...</td>
+        <td>❌ Composio bridge only (dynamic)</td>
+        <td>❌ Trigger-only — no action ops</td>
+      </tr>
+      
+      <tr>
+        <td>Status filter (active / canceled)</td>
+        <td>✅ Dropdown with 2 options</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Min/max start-time date-range filter</td>
+        <td>✅ ISO 8601, inclusive min / exclusive max</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Cursor pagination</td>
+        <td>✅ next_page_token cursor</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Returns invitee details on each event</td>
+        <td>❌ Metadata only — fan out to invitees endpoint</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

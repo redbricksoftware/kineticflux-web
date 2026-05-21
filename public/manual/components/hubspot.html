@@ -1,0 +1,1961 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HubSpot · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-hubspot">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot" open>
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce">
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>HubSpot</h1><section id="component-hubspot-add-note.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HubSpot Add Note</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Add a note engagement to a contact or deal in HubSpot.</p>
+  </div>
+    <div class="component-prose"><p>
+  The HubSpot Add Note component creates a <strong>note engagement</strong> on
+  a contact or deal via the HubSpot CRM v3 <code>/crm/v3/objects/notes</code>
+  endpoint. You supply the note body (markdown / plain text — HubSpot
+  renders both in the timeline) and one or both association IDs
+  (<code>associatedContactId</code>, <code>associatedDealId</code>). The
+  component sets <code>hs_timestamp</code> to <code>Date.now()</code> so
+  the note appears in real time on the record's activity feed.
+</p>
+<p>
+  Worth calling out: n8n's HubSpot node exposes an "Engagement: Create"
+  operation, but its types are <code>call</code>, <code>email</code>,
+  <code>meeting</code>, and <code>task</code> — <strong>not</strong>
+  <code>note</code>. To create a note in n8n you have to drop to HTTP
+  Request against the CRM v3 notes endpoint by hand. Add Note is a kf-only
+  first-class operation. Associations use HubSpot's typed association IDs
+  (<code>202</code> for note→contact, <code>214</code> for note→deal,
+  both with <code>HUBSPOT_DEFINED</code> category) — those magic numbers
+  are baked into the component so you never have to look them up. If you
+  supply both IDs, the note is associated to both records in a single
+  call.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're logging an AI-summarized email reply against a contact's HubSpot record — wire <strong>LLM Summarize</strong> → Add Note with <code>associatedContactId</code>.</li>
+  <li>You want a deal's timeline to show what an automation just did — Add Note with <code>associatedDealId</code> and a structured body ("Auto-routed to AE because lead-score &gt; 80").</li>
+  <li>You're annotating a HubSpot record with an internal reference URL from another system (Jira ticket, Notion page) so the rep sees it next time they open the contact.</li>
+  <li>You want a permanent audit trail of an automated action on a CRM object — notes are searchable in HubSpot UI and persist across exports.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're logging a phone call, meeting, or task — those are different engagement types; v1 doesn't expose them, use <strong>HTTP Request</strong> against <code>/crm/v3/objects/calls</code> / <code>meetings</code> / <code>tasks</code>.</li>
+  <li>You're updating a property on the contact rather than adding a timeline entry — use <strong>HubSpot Update Contact</strong>.</li>
+  <li>You want to associate to a company or ticket — only contact + deal are exposed in v1; use <strong>HTTP Request</strong> with the appropriate <code>associationTypeId</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Note Body</td>
+      <td><code>body</code></td>
+      <td>multiline string</td>
+      <td>Yes</td>
+      <td>Required. Note text shown on the record's activity feed. Supports plain text and HubSpot's limited markdown.</td>
+    </tr>
+    <tr>
+      <td>Contact ID</td>
+      <td><code>associatedContactId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. HubSpot contact ID to associate the note with. At least one of contact ID / deal ID is typically supplied.</td>
+    </tr>
+    <tr>
+      <td>Deal ID</td>
+      <td><code>associatedDealId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. HubSpot deal ID to associate the note with.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>noteId</code></td>
+      <td>string</td>
+      <td>HubSpot-assigned note engagement ID.</td>
+    </tr>
+    <tr>
+      <td><code>createdAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp the note was created in HubSpot.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Add Note uses a <strong>HubSpot connection</strong> stored in
+  the credential vault. In the canvas, click the
+  <strong>Connection Required</strong> pill → <strong>New Connection</strong>
+  to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — a HubSpot <strong>Private App Token</strong> (formatted <code>pat-na1-…</code>, <code>pat-eu1-…</code>, or <code>pat-au1-…</code>). Found in HubSpot under <em>Settings → Integrations → Private Apps</em>.</p>
+<p><strong>Required scopes on the Private App:</strong> <code>crm.objects.notes.write</code>, plus <code>crm.objects.contacts.read</code> and/or <code>crm.objects.deals.read</code> for whichever association you supply.</p>
+<p><strong>Safety:</strong> token values are redacted from logs and error messages (substrings matching the <code>pat-(na1|eu1|au1)-…</code> pattern and any <code>Bearer …</code> header become <code>[redacted-hubspot-pat]</code>). The <code>HubspotClient</code> instance's <code>toJSON()</code> returns only <code>{kind: 'HubspotClient'}</code> so <code>JSON.stringify(client)</code> cannot leak the inner SDK or token.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>noteId</code></td>
+          <td><code>string</code></td>
+          <td>Output: noteId</td>
+        </tr>
+        
+        <tr>
+          <td><code>createdAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: createdAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HubSpot Add Note</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create note engagement (v3)</td>
+        <td>✅ POST /crm/v3/objects/notes</td>
+        <td>❌ No native HubSpot component</td>
+        <td>❌ Engagement: call/email/meeting/task only — no note</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-typed association IDs</td>
+        <td>✅ 202 contact, 214 deal baked in</td>
+        <td>❌ N/A</td>
+        <td>❌ User must look up assocTypeId</td>
+      </tr>
+      
+      <tr>
+        <td>Associate to contact AND deal in one call</td>
+        <td>✅ Both IDs supported together</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A — no note op</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-stamps hs_timestamp</td>
+        <td>✅ Date.now() at send</td>
+        <td>❌ N/A</td>
+        <td>❌ N/A</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + PAT redaction</td>
+        <td>✅ Auth/RateLimit/base; pat-*** redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind}; sdkClient non-enum</td>
+        <td>❌ N/A</td>
+        <td>❌ No client wrapper</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-hubspot-create-contact.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HubSpot Create Contact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a contact in HubSpot.</p>
+  </div>
+    <div class="component-prose"><p>
+  The HubSpot Create Contact component creates a new contact record via
+  the HubSpot CRM v3 <code>/crm/v3/objects/contacts</code> endpoint. The
+  required field is <code>email</code> (validated as an email address by
+  the input Zod schema before the API call). All other identity fields
+  (<code>firstName</code>, <code>lastName</code>, <code>phone</code>,
+  <code>company</code>) are optional convenience inputs; under the hood
+  they map to HubSpot's lowercase internal property names
+  (<code>firstname</code>, <code>lastname</code>, etc.) plus anything you
+  spread in via the <code>properties</code> map.
+</p>
+<p>
+  This is a <strong>create-only</strong> operation: if a contact with the
+  same email already exists, HubSpot returns 409 Conflict and the
+  component throws <code>HubspotError</code>. Worth contrasting with
+  n8n's HubSpot node, which exposes <strong>Create or Update</strong>
+  (an upsert keyed on email) and 60+ standardised fields plus the ability
+  to associate the contact to a company on create. v1 of this component
+  is deliberately narrower: pure create, no upsert, no association. If
+  you need upsert semantics, run <strong>Search Contacts</strong> first,
+  branch on the result, and call <strong>Update Contact</strong> on
+  match. If you need to associate the new contact to a company, follow
+  this component with <strong>HTTP Request</strong> against
+  <code>/crm/v3/objects/contacts/{id}/associations/companies/{companyId}/contact_to_company</code>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're piping form submissions into HubSpot — wire <strong>Webhook</strong> → Create Contact with <code>email</code>, <code>firstName</code>, <code>lastName</code>, <code>phone</code> from the form payload.</li>
+  <li>You're enriching a lead from a third-party source (Clearbit, ZoomInfo) before handoff to sales — gather the fields, create the contact, then chain <strong>Add Note</strong> with the enrichment context.</li>
+  <li>You're migrating contacts from another system on a one-time backfill — fan out via <strong>Loop</strong> with email-deduped input.</li>
+  <li>You need to set custom HubSpot properties on create — pass them as a key/value map in <code>properties</code>; values must be strings (HubSpot requires this).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want upsert semantics ("create if not exists, update if exists") — use <strong>Search Contacts</strong> + <strong>Update Contact</strong>, or drop to <strong>HTTP Request</strong> against HubSpot's legacy <code>/contacts/v1/contact/createOrUpdate/email/{email}</code> endpoint.</li>
+  <li>You're updating an existing contact — use <strong>HubSpot Update Contact</strong>.</li>
+  <li>You're creating a company, deal, or ticket — use the matching <strong>HubSpot</strong> component (deal, company list via <strong>List Companies</strong>) or HTTP Request for tickets.</li>
+  <li>You need bulk batch-create — v1 does one record per call; n8n batches via <code>/crm/v3/objects/contacts/batch/create</code>, which kf v1 does not expose.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Email</td>
+      <td><code>email</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Contact email — validated by Zod before the API call. HubSpot rejects duplicates with 409.</td>
+    </tr>
+    <tr>
+      <td>First Name</td>
+      <td><code>firstName</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Maps to HubSpot's <code>firstname</code> property.</td>
+    </tr>
+    <tr>
+      <td>Last Name</td>
+      <td><code>lastName</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Maps to <code>lastname</code>.</td>
+    </tr>
+    <tr>
+      <td>Phone</td>
+      <td><code>phone</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Free-format; HubSpot normalises.</td>
+    </tr>
+    <tr>
+      <td>Company</td>
+      <td><code>company</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Sets the <code>company</code> property (a string field). Does NOT associate to a Company record — for that, use the associations API.</td>
+    </tr>
+    <tr>
+      <td>Extra Properties</td>
+      <td><code>properties</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Additional HubSpot contact properties as a key/value map. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>contactId</code></td>
+      <td>string</td>
+      <td>HubSpot-assigned contact ID.</td>
+    </tr>
+    <tr>
+      <td><code>createdAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp the contact was created.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Create Contact uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token (<code>pat-na1-…</code> / <code>pat-eu1-…</code> / <code>pat-au1-…</code>). <em>Settings → Integrations → Private Apps</em> in HubSpot.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.contacts.write</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contactId</code></td>
+          <td><code>string</code></td>
+          <td>Output: contactId</td>
+        </tr>
+        
+        <tr>
+          <td><code>createdAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: createdAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HubSpot Create Contact</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create contact (v3 basic create)</td>
+        <td>✅ POST /crm/v3/objects/contacts</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Create or Update upsert path</td>
+      </tr>
+      
+      <tr>
+        <td>Upsert (create-or-update) semantics</td>
+        <td>❌ Pair Search + Update (explicit)</td>
+        <td>❌ N/A</td>
+        <td>✅ createOrUpdate/email endpoint</td>
+      </tr>
+      
+      <tr>
+        <td>Zod email validation</td>
+        <td>✅ z.string().email() before API call</td>
+        <td>❌ N/A</td>
+        <td>❌ No client-side validation</td>
+      </tr>
+      
+      <tr>
+        <td>Free-form custom properties map</td>
+        <td>✅ properties: Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ 60+ typed fields + customFields</td>
+      </tr>
+      
+      <tr>
+        <td>Associate to company on create</td>
+        <td>❌ Not in v1 — follow-up associations call</td>
+        <td>❌ N/A</td>
+        <td>✅ associatedCompanyId batch</td>
+      </tr>
+      
+      <tr>
+        <td>Credential redaction in errors</td>
+        <td>✅ pat-*** redacted; no cause chain</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw response in error</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-hubspot-create-deal.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HubSpot Create Deal</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a deal in HubSpot CRM.</p>
+  </div>
+    <div class="component-prose"><p>
+  The HubSpot Create Deal component creates a deal record via the
+  HubSpot CRM v3 <code>/crm/v3/objects/deals</code> endpoint. The single
+  required field is <code>dealName</code> (mapped to HubSpot's
+  <code>dealname</code> property). Optional fields cover the standard
+  deal shape: <code>amount</code> (numeric, serialised to a string
+  because HubSpot wants strings for all properties), <code>pipeline</code>,
+  <code>dealStage</code>, and <code>closeDate</code> (ISO 8601). The
+  <code>properties</code> bag lets you set any custom HubSpot property.
+</p>
+<p>
+  No associations on create in v1: n8n's HubSpot Deal: Create supports
+  <code>associatedVids</code> (contacts) and <code>associatedCompanyIds</code>
+  on the same call. kf v1 sends <code>associations: []</code> always,
+  which means contact/company linkage is a follow-up step
+  (<strong>HTTP Request</strong> against the deal associations API).
+  We left this out of v1 because the n8n-style flat
+  associatedCompanyIds field requires knowing the
+  <code>associationTypeId</code> per direction (deal-to-contact is 3,
+  deal-to-company is 5), and we'd rather hold that until we can show it
+  as a typed picker in the UI rather than a magic number.
+  <code>pipeline</code> and <code>dealStage</code> are also opaque IDs in
+  HubSpot — discover them via the pipelines API
+  (<code>/crm/v3/pipelines/deals</code>) or copy them from a HubSpot UI
+  URL while looking at the stage.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're auto-creating an opportunity when a high-value lead form is submitted — wire <strong>Webhook</strong> → <strong>Create Contact</strong> → Create Deal with the contact ID stashed for a follow-up association call.</li>
+  <li>You're syncing deals from an external CRM during a migration — pass <code>pipeline</code> and <code>dealStage</code> mapped to the target pipeline.</li>
+  <li>You're setting a custom HubSpot deal property at creation time — use <code>properties</code> (advanced) with the internal property name as the key.</li>
+  <li>You want the close date to be calculated by the flow — feed an upstream date computation into <code>closeDate</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You also need to associate the deal to a contact / company on the same call — v1 doesn't expose associations; follow this component with <strong>HTTP Request</strong> to <code>/crm/v3/objects/deals/{dealId}/associations/contacts/{contactId}/deal_to_contact</code>.</li>
+  <li>You're updating an existing deal — v1 does not expose update; drop to <strong>HTTP Request</strong> against <code>PATCH /crm/v3/objects/deals/{dealId}</code>.</li>
+  <li>You want to log a note against the deal — use <strong>HubSpot Add Note</strong> with <code>associatedDealId</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Deal Name</td>
+      <td><code>dealName</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Maps to HubSpot's <code>dealname</code> property.</td>
+    </tr>
+    <tr>
+      <td>Amount</td>
+      <td><code>amount</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Optional. Deal value. Serialised to string at the API boundary (HubSpot stores all properties as strings).</td>
+    </tr>
+    <tr>
+      <td>Pipeline ID</td>
+      <td><code>pipeline</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. HubSpot pipeline ID. Discover via <code>/crm/v3/pipelines/deals</code>.</td>
+    </tr>
+    <tr>
+      <td>Deal Stage</td>
+      <td><code>dealStage</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. Stage ID within the pipeline.</td>
+    </tr>
+    <tr>
+      <td>Close Date (ISO)</td>
+      <td><code>closeDate</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Optional. ISO 8601 close date.</td>
+    </tr>
+    <tr>
+      <td>Extra Properties</td>
+      <td><code>properties</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Optional. Map of additional HubSpot deal properties. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>dealId</code></td>
+      <td>string</td>
+      <td>HubSpot-assigned deal ID.</td>
+    </tr>
+    <tr>
+      <td><code>createdAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp the deal was created.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Create Deal uses a <strong>HubSpot connection</strong>. In the
+  canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.deals.write</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>dealId</code></td>
+          <td><code>string</code></td>
+          <td>Output: dealId</td>
+        </tr>
+        
+        <tr>
+          <td><code>createdAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: createdAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HubSpot Create Deal</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create deal (v3 basic create)</td>
+        <td>✅ POST /crm/v3/objects/deals</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Deal: Create operation</td>
+      </tr>
+      
+      <tr>
+        <td>Associate to contacts/companies on create</td>
+        <td>❌ Not in v1 — assocTypeId magic numbers held back</td>
+        <td>❌ N/A</td>
+        <td>✅ associatedVids + associatedCompanyIds</td>
+      </tr>
+      
+      <tr>
+        <td>Set pipeline + stage on create</td>
+        <td>✅ pipeline + dealStage opaque IDs</td>
+        <td>❌ N/A</td>
+        <td>✅ stage required, pipeline optional</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-stringifies numeric fields</td>
+        <td>✅ amount→string (HubSpot req)</td>
+        <td>❌ N/A</td>
+        <td>❌ User responsibility</td>
+      </tr>
+      
+      <tr>
+        <td>Free-form custom properties map</td>
+        <td>✅ properties: Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ additionalFields collection</td>
+      </tr>
+      
+      <tr>
+        <td>Retry-After honoured on 429</td>
+        <td>✅ retryAfterSec on RateLimitError</td>
+        <td>❌ N/A</td>
+        <td>❌ No backoff</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-hubspot-list-companies.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HubSpot List Companies</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>List companies in HubSpot. Cursor-paginated.</p>
+  </div>
+    <div class="component-prose"><p>
+  The HubSpot List Companies component returns one page of companies via
+  the HubSpot CRM v3 <code>/crm/v3/objects/companies</code> endpoint
+  using <strong>cursor pagination</strong> — pass the previous response's
+  <code>nextCursor</code> back as the <code>after</code> input to fetch
+  the next page. Default page size is 10; HubSpot's hard ceiling is 100
+  per page. Returns the raw HubSpot company objects (id + properties +
+  associations + timestamps) in <code>items</code>, plus a
+  <code>count</code> (just the page length) and <code>nextCursor</code>
+  (<code>null</code> when no more pages exist).
+</p>
+<p>
+  Worth flagging: n8n's HubSpot Company: GetMany uses the older v2
+  <code>/companies/v2/companies/paged</code> endpoint with offset-based
+  pagination, while kf uses v3 with cursor pagination — v3 is the
+  HubSpot-recommended modern API and gives consistent results when records
+  are being created concurrently. The trade-off is that v3 returns fewer
+  default properties (no all-properties dump); if you need a specific
+  custom property, supply it via HubSpot's properties query parameter…
+  except v1 doesn't expose that input. For deep property fetches drop
+  to <strong>HTTP Request</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're enumerating every company in HubSpot for a one-time export — page through with <code>after</code> until <code>nextCursor</code> is <code>null</code>.</li>
+  <li>You want a periodic sample for analytics — set <code>limit: 10</code> and don't paginate; useful for "snapshot of newest companies".</li>
+  <li>You're building a per-org dashboard — feed <code>items</code> into <strong>Loop</strong> to fan out follow-up reads.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You're searching companies by property value — v1 doesn't expose company search; drop to <strong>HTTP Request</strong> against <code>POST /crm/v3/objects/companies/search</code>.</li>
+  <li>You need a specific company by ID — use <strong>HTTP Request</strong> with <code>GET /crm/v3/objects/companies/{id}</code>.</li>
+  <li>You want associated contacts / deals — use the associations API; not exposed in v1.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>10</code>; HubSpot ceiling <code>100</code>.</td>
+    </tr>
+    <tr>
+      <td>Cursor</td>
+      <td><code>after</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Pagination cursor from the previous response's <code>nextCursor</code>. Leave blank on the first page. <em>(advanced)</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Page of HubSpot company objects.</td>
+    </tr>
+    <tr>
+      <td><code>count</code></td>
+      <td>number</td>
+      <td>Length of <code>items</code> for this page (not the total across all pages).</td>
+    </tr>
+    <tr>
+      <td><code>nextCursor</code></td>
+      <td>string | null</td>
+      <td>Cursor for the next page, or <code>null</code> if you've reached the end.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot List Companies uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.companies.read</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextCursor</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HubSpot List Companies</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List companies (v3 cursor-paginated)</td>
+        <td>✅ GET /crm/v3/objects/companies</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ v2 /companies/v2 — offset-paginated (legacy)</td>
+      </tr>
+      
+      <tr>
+        <td>Cursor pagination (after token)</td>
+        <td>✅ Consistent under concurrent writes</td>
+        <td>❌ N/A</td>
+        <td>❌ Offset-based (v2)</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable page size (max 100)</td>
+        <td>✅ Default 10, ceiling 100</td>
+        <td>❌ N/A</td>
+        <td>✅ returnAll auto-pages</td>
+      </tr>
+      
+      <tr>
+        <td>Returns raw HubSpot objects</td>
+        <td>✅ items: HubSpot company shape</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Custom property selection (properties query)</td>
+        <td>❌ Not in v1 — drop to HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ propertiesCollection field</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-hubspot-search-contacts.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HubSpot Search Contacts</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Search HubSpot contacts by free-text query (matches email, name, company, etc.).</p>
+  </div>
+    <div class="component-prose"><p>
+  The HubSpot Search Contacts component runs a <strong>free-text search</strong>
+  via HubSpot's CRM v3 <code>/crm/v3/objects/contacts/search</code>
+  endpoint. The <code>query</code> string matches across email,
+  firstname, lastname, company, and a handful of other indexed fields —
+  same behavior as typing in HubSpot's UI search bar. Default limit is 10
+  results; HubSpot ceiling is 100 per page. Returns <code>items</code>
+  (the matching contact objects, each carrying email / firstname /
+  lastname / phone / company) plus the <strong>total match count</strong>
+  across all pages.
+</p>
+<p>
+  Important contrast with n8n: n8n's HubSpot Contact: Search exposes the
+  full CRM v3 search syntax — <code>filterGroups</code> with up to three
+  AND'd groups, each containing OR'd filters with operators
+  (<code>EQ</code>, <code>NEQ</code>, <code>CONTAINS_TOKEN</code>,
+  <code>GTE</code>, <code>LTE</code>, etc.) and a <code>sorts</code>
+  array. Our v1 sets <code>filterGroups: []</code> and <code>sorts: []</code>
+  always — you get free-text query only. For complex
+  property-equals / range filters drop to
+  <strong>HTTP Request</strong> against the same endpoint with a
+  hand-built body. The free-text path is far simpler to reason about and
+  covers ~80% of real "find a contact" use cases.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're branching on "does this email exist in HubSpot?" — search with the email, branch on <code>total &gt; 0</code>.</li>
+  <li>You're looking up a contact by name to attach a note — search by display name, take <code>items[0]</code>, feed its ID into <strong>Add Note</strong>.</li>
+  <li>You want a quick dedupe check before <strong>Create Contact</strong> — search first; if a match exists, route to <strong>Update Contact</strong> instead.</li>
+  <li>You're surfacing matches to a human reviewer in a flow — show the top 10 results in a UI.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need property-equals filters (e.g. <code>jobtitle = "VP Sales"</code>, <code>lifecyclestage = "customer"</code>) — use <strong>HTTP Request</strong> with the full v3 search body (<code>filterGroups</code>).</li>
+  <li>You want range filters (created in last 7 days, lastmodified &gt; X) — same: drop to HTTP Request.</li>
+  <li>You're listing all contacts (not searching) — v1 doesn't expose List Contacts; use HTTP Request against <code>GET /crm/v3/objects/contacts</code>.</li>
+  <li>You only have a contact ID — use <strong>HTTP Request</strong> against <code>GET /crm/v3/objects/contacts/{id}</code> for one round-trip instead of search.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Search Query</td>
+      <td><code>query</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Free-text query — matches email, firstname, lastname, company.</td>
+    </tr>
+    <tr>
+      <td>Limit</td>
+      <td><code>limit</code></td>
+      <td>integer</td>
+      <td>Yes</td>
+      <td>Page size. Default <code>10</code>; HubSpot ceiling <code>100</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>items</code></td>
+      <td>array</td>
+      <td>Matching HubSpot contact objects.</td>
+    </tr>
+    <tr>
+      <td><code>total</code></td>
+      <td>number</td>
+      <td>Total matches across all pages (NOT just <code>items.length</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Search Contacts uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.contacts.read</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>total</code></td>
+          <td><code>number</code></td>
+          <td>Output: total</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HubSpot Search Contacts</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Free-text contact search (v3)</td>
+        <td>✅ POST /crm/v3/objects/contacts/search</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Same endpoint</td>
+      </tr>
+      
+      <tr>
+        <td>filterGroups + filters + operators</td>
+        <td>❌ Free-text only — filterGroups: []</td>
+        <td>❌ N/A</td>
+        <td>✅ Up to 3 filterGroups + EQ/NEQ/GT/...</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable sort order</td>
+        <td>❌ sorts: [] — server default order</td>
+        <td>❌ N/A</td>
+        <td>✅ sortBy + direction</td>
+      </tr>
+      
+      <tr>
+        <td>Default property projection</td>
+        <td>✅ email/firstname/lastname/phone/company</td>
+        <td>❌ N/A</td>
+        <td>❌ User-supplied list</td>
+      </tr>
+      
+      <tr>
+        <td>Total match count returned</td>
+        <td>✅ total across all pages</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-hubspot-update-contact.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>HubSpot Update Contact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Update properties on an existing HubSpot contact.</p>
+  </div>
+    <div class="component-prose"><p>
+  The HubSpot Update Contact component issues a <strong>PATCH</strong>
+  to <code>/crm/v3/objects/contacts/{contactId}</code> with the supplied
+  <code>properties</code> map. Partial update — only the keys you
+  provide are touched; everything else on the contact is left alone.
+  Property names must be HubSpot's internal lowercase form
+  (<code>firstname</code>, <code>lastname</code>, <code>email</code>,
+  <code>jobtitle</code>, etc.). Values are strings (HubSpot stores
+  everything as strings internally).
+</p>
+<p>
+  Worth pointing out: n8n's HubSpot doesn't have a separate "Update
+  Contact" operation at all — it folds update into the upsert endpoint
+  <code>/contacts/v1/contact/createOrUpdate/email/{email}</code> (the
+  same one Create Contact uses). That conflates create and update, which
+  is convenient but obscures intent. kf keeps them as separate
+  operations: Update Contact requires the <code>contactId</code> (an
+  opaque HubSpot ID, not the email), which forces an explicit lookup or
+  upstream wiring. If you want upsert semantics, pair
+  <strong>Search Contacts</strong> with this component — search first,
+  branch on <code>total &gt; 0</code>, update if match else
+  <strong>Create Contact</strong>.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You know the contact ID (from a webhook, from <strong>Search Contacts</strong>, from prior state) and need to update fields — supply <code>properties: { jobtitle: "Director", lifecyclestage: "customer" }</code>.</li>
+  <li>You're enriching a contact post-creation with data from another system — chain <strong>Create Contact</strong> → enrichment lookup → Update Contact.</li>
+  <li>You're moving a contact through a lifecycle — update <code>lifecyclestage</code> from <code>"marketingqualifiedlead"</code> to <code>"salesqualifiedlead"</code>.</li>
+  <li>You're recording a flow's outcome on the contact (custom property like <code>last_automation_status</code>).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't have a contact ID — use <strong>Search Contacts</strong> first to find it.</li>
+  <li>You want upsert by email — search, branch, then Create or Update; or drop to HTTP Request against the legacy <code>createOrUpdate/email</code> endpoint.</li>
+  <li>You're appending a timeline entry rather than mutating a property — use <strong>HubSpot Add Note</strong>.</li>
+  <li>You want to delete a property's value — set the property to empty string <code>""</code> (HubSpot's convention); v1 doesn't expose property deletion.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>HubSpot Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>HubSpot connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>Contact ID</td>
+      <td><code>contactId</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. Opaque HubSpot contact ID. Get from <strong>Search Contacts</strong> or a HubSpot webhook payload.</td>
+    </tr>
+    <tr>
+      <td>Properties</td>
+      <td><code>properties</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Required. Map of property name → value. Property names use HubSpot's lowercase internal form (<code>firstname</code>, <code>lifecyclestage</code>, …).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>contactId</code></td>
+      <td>string</td>
+      <td>Echo of the updated contact's ID.</td>
+    </tr>
+    <tr>
+      <td><code>updatedAt</code></td>
+      <td>string (ISO 8601)</td>
+      <td>Timestamp HubSpot recorded the update.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  HubSpot Update Contact uses a <strong>HubSpot connection</strong>. In
+  the canvas, click <strong>Connection Required</strong> →
+  <strong>New Connection</strong> to launch the vault wizard.
+</p>
+<p><strong>Credential stored in the vault:</strong> <code>apiKey</code> — Private App Token.</p>
+<p><strong>Required scopes:</strong> <code>crm.objects.contacts.write</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contactId</code></td>
+          <td><code>string</code></td>
+          <td>Output: contactId</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: updatedAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>HubSpot Update Contact</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>PATCH update by contact ID</td>
+        <td>✅ PATCH /crm/v3/objects/contacts/{id}</td>
+        <td>❌ No native HubSpot component</td>
+        <td>❌ No standalone Update op — folds into upsert</td>
+      </tr>
+      
+      <tr>
+        <td>Partial update (only supplied keys)</td>
+        <td>✅ PATCH semantics — untouched keys preserved</td>
+        <td>❌ N/A</td>
+        <td>✅ Same via upsert</td>
+      </tr>
+      
+      <tr>
+        <td>Free-form properties map</td>
+        <td>✅ Required Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ Typed fields + customFields collection</td>
+      </tr>
+      
+      <tr>
+        <td>Lookup by email (no separate find step)</td>
+        <td>❌ Requires contactId — pair Search + Update</td>
+        <td>❌ N/A</td>
+        <td>✅ createOrUpdate/email/{email}</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>No token leak via JSON.stringify</td>
+        <td>✅ toJSON → {kind}; sdkClient non-enum</td>
+        <td>❌ N/A</td>
+        <td>❌ No client wrapper</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>

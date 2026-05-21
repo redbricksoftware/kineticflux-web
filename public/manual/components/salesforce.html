@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Salesforce · kineticflux manual</title>
+  <link rel="stylesheet" href="/manual/assets/manual.css">
+</head>
+<body data-chapter="components-salesforce">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="nav-controls">
+  <button id="nav-expand-all" type="button">Expand all</button>
+  <button id="nav-collapse-all" type="button">Collapse all</button>
+</div>
+<input type="search" id="nav-search" placeholder="Search the manual…" autocomplete="off">
+
+
+  <details class="nav-section" data-chapter="architecture">
+    <summary class="nav-chapter"><a href="/manual/architecture.html">Architecture</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="credentials">
+    <summary class="nav-chapter"><a href="/manual/credentials.html">Connector Credentials</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="assistants">
+    <summary class="nav-chapter"><a href="/manual/assistants.html">Assistants</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="pro-service-quotes">
+    <summary class="nav-chapter"><a href="/manual/pro-service-quotes.html">Pro-Service Quotes</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="template-library">
+    <summary class="nav-chapter"><a href="/manual/template-library.html">Template Library</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="platform-admin">
+    <summary class="nav-chapter"><a href="/manual/platform-admin.html">Platform Admin</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="deployment">
+    <summary class="nav-chapter"><a href="/manual/deployment.html">Deployment</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="troubleshooting">
+    <summary class="nav-chapter"><a href="/manual/troubleshooting.html">Troubleshooting</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="api">
+    <summary class="nav-chapter"><a href="/manual/api.html">API &amp; Integration</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="configuration-matrix">
+    <summary class="nav-chapter"><a href="/manual/configuration-matrix.html">Configuration Matrix</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="security">
+    <summary class="nav-chapter"><a href="/manual/security.html">Security &amp; Secrets</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="operations">
+    <summary class="nav-chapter"><a href="/manual/operations.html">Operations &amp; Observability</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="permissions">
+    <summary class="nav-chapter"><a href="/manual/permissions.html">Permissions &amp; RBAC</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="run-states">
+    <summary class="nav-chapter"><a href="/manual/run-states.html">Run States &amp; Errors</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="release">
+    <summary class="nav-chapter"><a href="/manual/release.html">Release &amp; Compatibility</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="glossary">
+    <summary class="nav-chapter"><a href="/manual/glossary.html">Glossary</a></summary>
+  </details>
+
+  <details class="nav-section" data-chapter="how-tos">
+    <summary class="nav-chapter"><a href="/manual/how-tos.html">How-Tos</a></summary>
+  </details>
+
+
+<details class="nav-section" data-chapter="components" open>
+  <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
+  
+    <details class="nav-vendor-group" data-vendor="components-triggers">
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
+          Webhook
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-adp">
+      <summary class="nav-vendor-label">ADP <span class="nav-vendor-count">(3)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-api-request.component">
+          API Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-tools.component">
+          Tools
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/adp.html#component-adp-trigger.trigger">
+          Trigger
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-aws-s3">
+      <summary class="nav-vendor-label">AWS S3 <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-delete.component">
+          S3 Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-download.component">
+          S3 Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-list.component">
+          S3 List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-signed-url.component">
+          S3 Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/aws-s3.html#component-s3-upload.component">
+          S3 Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-azure-blob">
+      <summary class="nav-vendor-label">Azure Blob <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-delete.component">
+          Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-download.component">
+          Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-list.component">
+          List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-signed-url.component">
+          Signed URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/azure-blob.html#component-azure-blob-upload.component">
+          Upload
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-calendly">
+      <summary class="nav-vendor-label">Calendly <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-cancel-event.component">
+          Cancel Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-create-single-use-link.component">
+          Create Single-Use Link
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-event-types.component">
+          List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/calendly.html#component-calendly-list-scheduled-events.component">
+          List Scheduled Events
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-google">
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
+          Gmail Add Label
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-get-message.component">
+          Gmail Get Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-list-messages.component">
+          Gmail List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-search-messages.component">
+          Gmail Search Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
+          Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
+          Drive Create Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-download-file.component">
+          Drive Download File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-list-files.component">
+          Drive List Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-share-file.component">
+          Drive Share File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
+          Drive Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-hubspot">
+      <summary class="nav-vendor-label">HubSpot <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-add-note.component">
+          Add Note
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-contact.component">
+          Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-list-companies.component">
+          List Companies
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/hubspot.html#component-hubspot-update-contact.component">
+          Update Contact
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-pipedrive">
+      <summary class="nav-vendor-label">Pipedrive <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-add-activity.component">
+          Add Activity
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-deal.component">
+          Create Deal
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-create-person.component">
+          Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-list-pipelines.component">
+          List Pipelines
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-search-persons.component">
+          Search Persons
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/pipedrive.html#component-pipedrive-update-deal.component">
+          Update Deal
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-salesforce" open>
+      <summary class="nav-vendor-label">Salesforce <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-query.component">
+          Query (SOQL)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-update-record.component">
+          Update Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/salesforce.html#component-salesforce-upsert-record.component">
+          Upsert Record
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-stripe">
+      <summary class="nav-vendor-label">Stripe <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-charge.component">
+          Create Charge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-customer.component">
+          Create Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-create-subscription.component">
+          Create Subscription
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/stripe.html#component-stripe-refund.component">
+          Refund
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-slack">
+      <summary class="nav-vendor-label">Slack <span class="nav-vendor-count">(6)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-add-reaction.component">
+          Add Reaction
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-events.trigger">
+          Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-get-user-info.component">
+          Get User Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-list-channels.component">
+          List Channels
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-post-message.component">
+          Post Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/slack.html#component-slack-upload-file.component">
+          Upload File
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-ai-llm">
+      <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/ai-llm.html#component-llm-chat">
+          LLM Chat
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-movement">
+      <summary class="nav-vendor-label">Data Movement &amp; Integration <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-movement.html#component-grpc-call">
+          gRPC Call
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-data-transformation">
+      <summary class="nav-vendor-label">Data Transformation <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/data-transformation.html#component-code-execution">
+          Code Execution
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-file-media">
+      <summary class="nav-vendor-label">File &amp; Media <span class="nav-vendor-count">(1)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/file-media.html#component-pdf-generate">
+          PDF Generate
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-agent">
+      <summary class="nav-vendor-label">Agent <span class="nav-vendor-count">(4)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-agent">
+          Agent
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-current-date">
+          Current Date
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-http-request-tool">
+          HTTP Request Tool
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/agent.html#component-llm">
+          Language Model
+        </a>
+      
+    </details>
+  
+    <details class="nav-vendor-group" data-vendor="components-other">
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
+          API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
+          Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
+          CSV Parser
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-data-mapper">
+          Data Mapper
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-database-query">
+          Database Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
+          Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
+          Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
+          Embedding
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-error-handler">
+          Error Handler
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-download">
+          File Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-file-upload">
+          File Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-filter">
+          Filter
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
+          Halt
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-http-request">
+          HTTP Request
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-if-then-split">
+          If / Then Split
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-image-resize">
+          Image Resize
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
+          JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
+          LLM Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-router">
+          LLM Router
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-logger">
+          Logger
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-loop">
+          Loop
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
+          Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
+          RAG
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
+          Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
+          Send Email (SendGrid)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
+          Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
+          SFTP Delete
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-download.component">
+          SFTP Download
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-list.component">
+          SFTP List
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-upload.component">
+          SFTP Upload
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sms-send">
+          SMS Send
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-speech-to-text">
+          Speech-to-Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
+          Template Render
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-extract">
+          Text Extract
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
+          Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
+          Vector Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xml-parse">
+          XML Parse
+        </a>
+      
+    </details>
+  
+</details>
+
+  <main id="main">
+    <section id="components"><h1>Salesforce</h1><section id="component-salesforce-create-record.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Salesforce Create Record</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Create a record on any Salesforce sObject (Account, Contact, Lead, custom, etc.).</p>
+  </div>
+    <div class="component-prose"><p>
+  The Salesforce Create Record component creates a row on any Salesforce
+  sObject — Account, Contact, Lead, Opportunity, Case, or any custom
+  <code>*__c</code> object — via the jsforce
+  <code>conn.sobject(sobject).create(fields)</code> call. You pass the
+  sObject API name as a string and a generic field-name → value map.
+  Returns the new record's <code>id</code> plus a <code>success</code>
+  boolean.
+</p>
+<p>
+  Worth flagging the field-handling tradeoff: n8n's Salesforce node has
+  <strong>typed inputs per sObject</strong> — Lead Create gives you
+  "First Name", "Last Name", "Company" as named fields with their own
+  validation; Account Create gives you "Name", "Type", etc. (see
+  <code>AccountDescription.ts:24</code>, <code>CustomObjectDescription.ts:60-156</code>).
+  kf v1 trades that ergonomics for a single generic <code>fields</code>
+  map that works for every sObject including custom ones — you supply
+  the field names directly and jsforce validates them against the org's
+  schema at API-call time. For custom objects this is actually a wash;
+  for standard objects, you lose the discoverability n8n offers.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're creating a new Salesforce record from any source — webhook, CSV row, upstream component — and you know the sObject + field map.</li>
+  <li>You're working with a custom object (<code>MyCustomEntity__c</code>) — kf treats it the same as any standard object.</li>
+  <li>You're building a generic "create a Salesforce row" step that doesn't need typed field hints — flow author already knows the schema.</li>
+  <li>You need to set custom fields alongside standard ones — drop hash-keyed custom field names directly into <code>fields</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want upsert-by-external-ID semantics (don't duplicate if a matching record exists) — use <strong>Salesforce Upsert Record</strong>.</li>
+  <li>You're updating an existing record — use <strong>Salesforce Update Record</strong>.</li>
+  <li>You need to query before creating to dedupe — use <strong>Salesforce Query (SOQL)</strong> first, then branch.</li>
+  <li>You need typed per-sObject UI hints — drop to <strong>HTTP Request</strong> against <code>POST /services/data/vXX.X/sobjects/{sobject}</code> or use n8n; kf v1 keeps the surface generic.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr>
+      <th>Display Name</th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Editable</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Salesforce Connection</td>
+      <td><code>connectorInstanceId</code></td>
+      <td>connector instance</td>
+      <td>Yes</td>
+      <td>Salesforce connection used to authenticate this node.</td>
+    </tr>
+    <tr>
+      <td>sObject</td>
+      <td><code>sobject</code></td>
+      <td>string</td>
+      <td>Yes</td>
+      <td>Required. API name of the object (e.g. <code>Account</code>, <code>Contact</code>, <code>MyCustom__c</code>).</td>
+    </tr>
+    <tr>
+      <td>Fields</td>
+      <td><code>fields</code></td>
+      <td>object</td>
+      <td>Yes</td>
+      <td>Required. Field name → value map. Field names use Salesforce API names (e.g. <code>FirstName</code>, <code>LastName</code>, <code>Custom_Field__c</code>).</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead>
+    <tr><th>Handle</th><th>Type</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Salesforce-assigned record ID (18-char).</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the create.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Create Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>loginUrl</code> — <code>https://login.salesforce.com</code> (prod), <code>https://test.salesforce.com</code> (sandbox), or your my-domain URL. kf validates this against an HTTPS-only <code>*.salesforce.com</code> allowlist to block SSRF.</li>
+  <li><code>username</code> — Salesforce username (typically an email).</li>
+  <li><code>password</code> — Salesforce account password.</li>
+  <li><code>securityToken</code> — per-user security token (Personal Settings → Reset My Security Token). Concatenated server-side to <code>password</code> on SOAP login.</li>
+</ul></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Salesforce Create Record</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create record on any sObject</td>
+        <td>✅ Generic sobject + fields map</td>
+        <td>❌ No native Salesforce component</td>
+        <td>✅ Per-resource typed Create (Account/Lead/Contact/Case/CustomObject)</td>
+      </tr>
+      
+      <tr>
+        <td>Typed per-sObject field UI</td>
+        <td>❌ Free-form fields object</td>
+        <td>❌ N/A</td>
+        <td>✅ Dropdowns from describe()</td>
+      </tr>
+      
+      <tr>
+        <td>Works for custom *__c sObjects without preconfiguration</td>
+        <td>✅ Any sobject string</td>
+        <td>❌ N/A</td>
+        <td>✅ CustomObject resource</td>
+      </tr>
+      
+      <tr>
+        <td>loginUrl SSRF allowlist (salesforce.com only)</td>
+        <td>✅ HTTPS *.salesforce.com only</td>
+        <td>❌ N/A</td>
+        <td>❌ No host validation</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 / JWT auth</td>
+        <td>❌ SOAP userpass + security token only</td>
+        <td>❌ N/A</td>
+        <td>✅ OAuth2 (default) or salesforceJwtApi</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + session-token redaction</td>
+        <td>✅ SalesforceError/AuthError; redactSalesforceToken</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-salesforce-delete-record.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Salesforce Delete Record</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Delete a Salesforce record by ID.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Salesforce Delete Record component issues a hard delete via the
+  jsforce <code>conn.sobject(sobject).destroy(recordId)</code> call —
+  Salesforce moves the row to the Recycle Bin (where it's recoverable
+  for 15 days by an admin) and the row stops appearing in SOQL results,
+  reports, and views. You pass the sObject API name and the 15- or
+  18-char record ID. Returns the deleted record's <code>id</code> plus
+  a <code>success</code> boolean.
+</p>
+<p>
+  No nuance beyond what Salesforce's DELETE endpoint offers — the
+  semantics are intentionally minimal. n8n exposes the same operation
+  per-sObject (see <code>CustomObjectDescription.ts:276-308</code>),
+  with the same recordId-based shape. The most common surprise is
+  failing-silently on a recently-deleted record: Salesforce's DELETE
+  on a row already in the Recycle Bin returns an
+  <code>ENTITY_IS_DELETED</code> error, not a no-op.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're cleaning up a record that was created in error — flow knows the ID, just delete it.</li>
+  <li>You're processing a downstream "deactivation" event (CRM cleanup, GDPR erasure) — wire <strong>Webhook</strong> → Delete Record.</li>
+  <li>You're removing test rows after an automated test run — loop the IDs and call Delete.</li>
+  <li>You're enforcing a retention policy — pair with <strong>Salesforce Query (SOQL)</strong> to find aged rows, then delete the IDs.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You want a soft "mark inactive" (set <code>Inactive__c = true</code>) — use <strong>Salesforce Update Record</strong>.</li>
+  <li>You want to restore a recently-deleted record — Salesforce supports undelete via SOAP/REST, but kf v1 doesn't expose it; use <strong>HTTP Request</strong> against the Tooling API.</li>
+  <li>You don't have the record ID yet — use <strong>Salesforce Query (SOQL)</strong> first to find it.</li>
+  <li>You're deleting many records at once — Salesforce has a batch DELETE endpoint, but kf v1 only exposes single-record delete; loop this component or drop to HTTP Request for <code>DELETE /composite/sobjects</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>sObject</td><td><code>sobject</code></td><td>string</td><td>Yes</td><td>Required. API name of the object.</td></tr>
+    <tr><td>Record ID</td><td><code>recordId</code></td><td>string</td><td>Yes</td><td>Required. 15- or 18-char Salesforce ID of the record to delete.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Echo of the deleted record's ID.</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the delete.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Delete Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>loginUrl</code>, <code>username</code>, <code>password</code>, <code>securityToken</code> (per the SOAP login flow).</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Salesforce Delete Record</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Delete record by ID</td>
+        <td>✅ jsforce sobject.destroy</td>
+        <td>❌ No native</td>
+        <td>✅ Per-resource Delete</td>
+      </tr>
+      
+      <tr>
+        <td>Moves to Recycle Bin (15-day recovery)</td>
+        <td>✅ Salesforce native — admin can restore</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Batch delete (composite/sobjects)</td>
+        <td>❌ Single-record; loop or use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>❌ Single-record; loop</td>
+      </tr>
+      
+      <tr>
+        <td>Undelete from Recycle Bin</td>
+        <td>❌ Not in v1 — HTTP Request to Tooling API</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ SalesforceError + redactSalesforceToken</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-salesforce-query.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Salesforce Query (SOQL)</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Run a SOQL query against Salesforce and return matching records.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Salesforce Query component runs a <strong>SOQL</strong> (Salesforce
+  Object Query Language) query against the connected org. SOQL is
+  Salesforce's read-only query language — it looks like SQL but is
+  scoped to objects and their relationships rather than arbitrary
+  joins. Returns the raw <code>records</code> array (an array of objects
+  whose fields match the SELECT clause), the <code>totalSize</code>
+  reported by Salesforce, and a <code>done</code> boolean indicating
+  whether all results fit in this page.
+</p>
+<p>
+  The critical feature here is <strong>parameterized bindings</strong>.
+  The Bindings input is a <code>:name → value</code> map; references in
+  the SOQL like <code>WHERE Email = :email</code> are substituted with
+  type-aware escaping — strings are SOQL-quoted and backslash/quote/
+  newline escaped, numbers and booleans are emitted as literals, Date
+  values become ISO datetimes, and arrays/objects are explicitly
+  rejected (expand <code>IN</code> clauses in the caller). n8n's
+  Salesforce node exposes the same <code>/query</code> endpoint
+  (<code>SearchDescription.ts:26-45</code>) but takes the SOQL as a raw
+  string with <strong>no binding support</strong> — flow authors have
+  to escape user-controlled values themselves, and any mistake is a
+  SOQL-injection risk. kf's bindings are the safe default; only use
+  raw concatenation in the SOQL string if you're certain the values
+  came from a trusted source.
+</p>
+<p>
+  Pagination note: Salesforce caps each page at 200 (default) or 2000
+  (max) records. If <code>done</code> is <code>false</code>, more
+  records exist — kf v1 doesn't auto-paginate (n8n's
+  <code>salesforceApiRequestAllItems</code> at
+  <code>GenericFunctions.ts:143-164</code> does loop on
+  <code>nextRecordsUrl</code>); the caller must re-query with a higher
+  LIMIT or use <code>OFFSET</code> / a keyset pattern.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're looking up records by ANY criterion — Salesforce ID, email, custom field, date range, related-record traversal.</li>
+  <li>You're deduplicating before a write — query by external-id-equivalent, branch on result.</li>
+  <li>You're feeding Salesforce data to an LLM or report — pull the rows you need.</li>
+  <li>You want to traverse relationships in one round-trip — SOQL supports child relationships (<code>SELECT Id, (SELECT Id FROM Contacts) FROM Account</code>).</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You need full-text search (SOSL) — kf v1 doesn't expose it; use <strong>HTTP Request</strong> against <code>/search</code>.</li>
+  <li>You're walking thousands of results — paginate manually or use <strong>HTTP Request</strong> against <code>/queryMore</code>.</li>
+  <li>You only need to confirm a record exists — use <code>SELECT COUNT() FROM ...</code> and check <code>totalSize</code>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>SOQL Query</td><td><code>soql</code></td><td>multiline string</td><td>Yes</td><td>Required. Use <code>:name</code> placeholders for any user-controlled value — string interpolation is vulnerable to SOQL injection.</td></tr>
+    <tr><td>Query Bindings</td><td><code>bindings</code></td><td>object</td><td>Yes</td><td>Optional. <code>:name → value</code> map. Strings are SOQL-quoted; numbers/booleans/null/Date are emitted as literals. Arrays and nested objects are rejected — expand <code>IN</code> clauses in the caller.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>records</code></td><td>array</td><td>The matching records, each shaped like <code>{ Id, FieldA, FieldB, ... }</code> per the SELECT clause.</td></tr>
+    <tr><td><code>totalSize</code></td><td>number</td><td>Total count of matching records (across all pages).</td></tr>
+    <tr><td><code>done</code></td><td>boolean</td><td><code>false</code> if more pages exist (re-query manually).</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Query uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>loginUrl</code>, <code>username</code>, <code>password</code>, <code>securityToken</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>records</code></td>
+          <td><code>array</code></td>
+          <td>Output: records</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalSize</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalSize</td>
+        </tr>
+        
+        <tr>
+          <td><code>done</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: done</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Salesforce Query (SOQL)</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Run SOQL query</td>
+        <td>✅ GET /query via jsforce</td>
+        <td>❌ No native</td>
+        <td>✅ Search resource: Query operation</td>
+      </tr>
+      
+      <tr>
+        <td>Parameterized :name bindings with type-aware escaping</td>
+        <td>✅ substituteSoqlBindings — strings quoted, Date→ISO, arrays rejected</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw string only; escapeSoqlString exists internally but not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Automatic pagination (nextRecordsUrl)</td>
+        <td>❌ Returns done flag; caller paginates</td>
+        <td>❌ N/A</td>
+        <td>✅ salesforceApiRequestAllItems loops</td>
+      </tr>
+      
+      <tr>
+        <td>Rejects array/object bindings (forces explicit IN expansion)</td>
+        <td>✅ Throws INVALID_BINDING</td>
+        <td>❌ N/A</td>
+        <td>❌ No binding system</td>
+      </tr>
+      
+      <tr>
+        <td>SOSL full-text search</td>
+        <td>❌ Not in v1 — HTTP Request /search</td>
+        <td>❌ N/A</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Child-relationship traversal in one query</td>
+        <td>✅ Native SOQL feature</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-salesforce-update-record.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Salesforce Update Record</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Update fields on an existing Salesforce record.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Salesforce Update Record component patches fields on an existing
+  Salesforce record via the jsforce
+  <code>conn.sobject(sobject).update({ Id, ...fields })</code> call.
+  You pass the sObject API name, the 15- or 18-char record ID, and a
+  field-name → value map of just the fields you want to change. Returns
+  the record's <code>id</code> plus a <code>success</code> boolean.
+</p>
+<p>
+  Salesforce's update is a <strong>partial update</strong> — fields you
+  don't include are untouched, not nulled. To explicitly null a field
+  pass <code>null</code> as its value. n8n's equivalent ("Update" on
+  Lead, Account, Contact, etc.) takes the same shape but enumerates
+  common per-sObject fields in the UI for discoverability
+  (<code>Salesforce.node.ts:1170-1244</code>); kf v1 trades that for a
+  generic <code>fields</code> map that works against any sObject
+  including custom <code>*__c</code> ones.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You already have the Salesforce record ID (from a query, a webhook, or an upstream Create) and want to patch a subset of fields.</li>
+  <li>You're enriching a Lead with data from another system — pass <code>{ Phone: "..." }</code> without disturbing other fields.</li>
+  <li>You're changing a status field (<code>Opportunity.StageName</code>, <code>Case.Status</code>) — pass just the one field.</li>
+  <li>You're nulling a field — pass <code>{ FieldName__c: null }</code>.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You don't have the Salesforce ID and need to find-or-create — use <strong>Salesforce Upsert Record</strong> against an external ID field.</li>
+  <li>You don't know the record exists yet — use <strong>Salesforce Query (SOQL)</strong> first, branch, then update.</li>
+  <li>You're creating a new record — use <strong>Salesforce Create Record</strong>.</li>
+  <li>You're deleting the record — use <strong>Salesforce Delete Record</strong>.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead>
+    <tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>sObject</td><td><code>sobject</code></td><td>string</td><td>Yes</td><td>Required. API name of the object.</td></tr>
+    <tr><td>Record ID</td><td><code>recordId</code></td><td>string</td><td>Yes</td><td>Required. 15- or 18-char Salesforce ID of the record to update.</td></tr>
+    <tr><td>Fields</td><td><code>fields</code></td><td>object</td><td>Yes</td><td>Required. Field name → value map of fields to change. Omitted fields are untouched; explicit <code>null</code> clears the field.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Echo of the updated record's ID.</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the update.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Update Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong></p>
+<ul>
+  <li><code>loginUrl</code> — HTTPS Salesforce host (allowlist-validated to block SSRF).</li>
+  <li><code>username</code>, <code>password</code>, <code>securityToken</code> — SOAP login fields; the password and security token are concatenated server-side.</li>
+</ul></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Salesforce Update Record</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Update record by ID on any sObject</td>
+        <td>✅ PATCH via jsforce sobject.update</td>
+        <td>❌ No native</td>
+        <td>✅ Per-resource Update + updateFields collection</td>
+      </tr>
+      
+      <tr>
+        <td>Partial update (omitted fields preserved)</td>
+        <td>✅ Only supplied keys mutate</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Typed per-sObject field hints</td>
+        <td>❌ Free-form fields object</td>
+        <td>❌ N/A</td>
+        <td>✅ Typed per-resource forms (Lead/Account/Contact/...)</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit null clears field</td>
+        <td>✅ Pass null in fields map</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>loginUrl SSRF allowlist</td>
+        <td>✅ HTTPS *.salesforce.com only</td>
+        <td>❌ N/A</td>
+        <td>❌ No host validation</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-salesforce-upsert-record.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Salesforce Upsert Record</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Upsert a record by external ID — create if missing, update if matching.</p>
+  </div>
+    <div class="component-prose"><p>
+  The Salesforce Upsert Record component creates a record if no match
+  exists, or updates it if one does — keyed by an
+  <strong>external ID field</strong> rather than the Salesforce-assigned
+  record ID. You pass the sObject API name, the external-ID field name
+  (any field marked "External ID" in Salesforce, plus optional "Unique"),
+  and a <code>fields</code> map that <strong>must include</strong> the
+  external-ID field's value. jsforce routes to
+  <code>PATCH /sobjects/{sobject}/{externalIdField}/{externalIdValue}</code>.
+  Returns the record's <code>id</code>, a <code>created</code> boolean
+  (<code>true</code> if a new row was inserted), and a
+  <code>success</code> boolean.
+</p>
+<p>
+  This is the canonical "import from another system without duplicating"
+  pattern: your source system stores its row's primary key in a
+  Salesforce external-ID field (e.g. <code>Stripe_Customer_Id__c</code>),
+  and you upsert by that key. n8n exposes the same operation
+  (see <code>Salesforce.node.ts:1158-1166</code>,
+  <code>CustomObjectDescription.ts:80-97</code>) with a notable UX
+  improvement: n8n's externalId picker is a <strong>dropdown loaded
+  dynamically</strong> from the sObject's <code>describe</code> metadata,
+  while kf v1 takes the field name as a free-form string — flow author
+  must know the API name. The trade is fewer round-trips on flow load;
+  in exchange the author needs to type the field name correctly. n8n
+  also strips the external-ID field from the request body to avoid a
+  redundant transmission; kf passes the full <code>fields</code> object
+  through, which jsforce handles transparently.
+</p>
+
+<h4>When to Use</h4>
+<ul>
+  <li>You're importing records from another system that has its own primary key — store that key in a Salesforce External ID field and upsert by it.</li>
+  <li>You're processing webhook events from a SaaS — same event might fire twice; upsert is idempotent.</li>
+  <li>You're doing a one-time migration — pair with <strong>Loop</strong> over a CSV.</li>
+  <li>You want the same flow to handle both "new" and "existing" records without branching — Upsert is the simpler shape.</li>
+</ul>
+<p><strong>Use something else when:</strong></p>
+<ul>
+  <li>You already have the Salesforce record ID — <strong>Salesforce Update Record</strong> is one round-trip.</li>
+  <li>You always want to create (and accept duplicates) — <strong>Salesforce Create Record</strong>.</li>
+  <li>You need to look up the existing record's other fields before deciding what to write — <strong>Salesforce Query (SOQL)</strong> first.</li>
+  <li>The field isn't marked as External ID in Salesforce — upsert will fail; use Query + branch + Create/Update instead.</li>
+</ul>
+
+<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
+<table>
+  <thead><tr><th>Display Name</th><th>Field</th><th>Type</th><th>Editable</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td>Salesforce Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>Salesforce connection used to authenticate this node.</td></tr>
+    <tr><td>sObject</td><td><code>sobject</code></td><td>string</td><td>Yes</td><td>Required. API name of the object.</td></tr>
+    <tr><td>External ID Field</td><td><code>externalIdField</code></td><td>string</td><td>Yes</td><td>Required. API name of the external-id field (must be marked External ID in Salesforce). Example: <code>Stripe_Customer_Id__c</code>.</td></tr>
+    <tr><td>Fields</td><td><code>fields</code></td><td>object</td><td>Yes</td><td>Required. Field name → value map. <strong>Must include</strong> the external-id field's value so Salesforce knows what to match on.</td></tr>
+  </tbody>
+</table>
+
+<h4>Outputs</h4>
+<table>
+  <thead><tr><th>Handle</th><th>Type</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>string</td><td>Salesforce-assigned record ID.</td></tr>
+    <tr><td><code>created</code></td><td>boolean</td><td><code>true</code> if a new row was inserted; <code>false</code> if an existing row was updated.</td></tr>
+    <tr><td><code>success</code></td><td>boolean</td><td><code>true</code> if Salesforce accepted the upsert.</td></tr>
+  </tbody>
+</table>
+
+<h4>Authentication</h4>
+<p>
+  Salesforce Upsert Record uses a <strong>Salesforce connection</strong>.
+  In the canvas, click the Connection Required pill → <strong>New Connection</strong>
+  to open the connector instance wizard, paste credentials, click Test, then
+  click Save.
+</p>
+<p><strong>Credentials stored in the vault:</strong> <code>loginUrl</code>, <code>username</code>, <code>password</code>, <code>securityToken</code>.</p></div>
+  
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>created</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: created</td>
+        </tr>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Salesforce Upsert Record</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upsert by external ID</td>
+        <td>✅ PATCH /sobjects/{type}/{extId}/{value}</td>
+        <td>❌ No native</td>
+        <td>✅ Per-resource &#34;Create or Update&#34;</td>
+      </tr>
+      
+      <tr>
+        <td>External-ID field dropdown from describe()</td>
+        <td>❌ Free-form externalIdField string</td>
+        <td>❌ N/A</td>
+        <td>✅ Dynamic loadOptions dropdown</td>
+      </tr>
+      
+      <tr>
+        <td>Strips external-ID from request body</td>
+        <td>❌ jsforce handles; full fields object passed</td>
+        <td>❌ N/A</td>
+        <td>✅ Explicitly removed (line 1163-1165)</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit &#34;created&#34; boolean in result</td>
+        <td>✅ Returns {id,created,success}</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw Salesforce response</td>
+      </tr>
+      
+      <tr>
+        <td>Requires External ID field marker in Salesforce</td>
+        <td>✅ Salesforce native constraint</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+</section>
+  </main>
+  <script src="/manual/assets/manual.js"></script>
+</body>
+</html>
