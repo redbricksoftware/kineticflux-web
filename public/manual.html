@@ -738,6 +738,16 @@
   </div>
   
   
+  <a href="#component-sendgrid-send-email" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Send Email (SendGrid)
+  </a>
+  
+  <a href="#component-smtp-send-email" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    Send Email (SMTP)
+  </a>
+  
 
 
 <div class="nav-chapter">AI &amp; LLM</div>
@@ -841,16 +851,6 @@
   <a href="#component-discord-message" class="nav-link nav-sub">
     <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
     Discord Message
-  </a>
-  
-  <a href="#component-sendgrid-send-email" class="nav-link nav-sub">
-    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-    Send Email (SendGrid)
-  </a>
-
-  <a href="#component-smtp-send-email" class="nav-link nav-sub">
-    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
-    Send Email (SMTP)
   </a>
   
   <a href="#component-embedding" class="nav-link nav-sub">
@@ -12403,6 +12403,420 @@ npm run dev
   
 </section>
 
+<section id="component-sendgrid-send-email" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Send Email (SendGrid)</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Send an email via SendGrid.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>sendgridConnection</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: sendgridConnection</td>
+        </tr>
+        
+        <tr>
+          <td><code>from</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: from</td>
+        </tr>
+        
+        <tr>
+          <td><code>to</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: to</td>
+        </tr>
+        
+        <tr>
+          <td><code>subject</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: subject</td>
+        </tr>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: body</td>
+        </tr>
+        
+        <tr>
+          <td><code>cc</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: cc</td>
+        </tr>
+        
+        <tr>
+          <td><code>bcc</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: bcc</td>
+        </tr>
+        
+        <tr>
+          <td><code>replyTo</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: replyTo</td>
+        </tr>
+        
+        <tr>
+          <td><code>htmlBody</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: htmlBody</td>
+        </tr>
+        
+        <tr>
+          <td><code>attachments</code></td>
+          <td><code>array</code></td>
+          <td>No</td>
+          <td>Input parameter: attachments</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: messageId</td>
+        </tr>
+        
+        <tr>
+          <td><code>accepted</code></td>
+          <td><code>array</code></td>
+          <td>Output: accepted</td>
+        </tr>
+        
+        <tr>
+          <td><code>rejected</code></td>
+          <td><code>array</code></td>
+          <td>Output: rejected</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Send Email (SendGrid)</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>SMTP Authentication</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>HTML / Plain-Text Body</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Attachments</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>CC / BCC Recipients</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Template / Variable Interpolation</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-Provider (SMTP / SendGrid / SES)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-smtp-send-email" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Send Email (SMTP)</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> CONNECTOR
+  </div>
+
+  <div class="component-description">
+    <p>Send an email via any SMTP server.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>smtpConnection</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: smtpConnection</td>
+        </tr>
+        
+        <tr>
+          <td><code>from</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: from</td>
+        </tr>
+        
+        <tr>
+          <td><code>to</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: to</td>
+        </tr>
+        
+        <tr>
+          <td><code>subject</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: subject</td>
+        </tr>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: body</td>
+        </tr>
+        
+        <tr>
+          <td><code>cc</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: cc</td>
+        </tr>
+        
+        <tr>
+          <td><code>bcc</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: bcc</td>
+        </tr>
+        
+        <tr>
+          <td><code>replyTo</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: replyTo</td>
+        </tr>
+        
+        <tr>
+          <td><code>htmlBody</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: htmlBody</td>
+        </tr>
+        
+        <tr>
+          <td><code>attachments</code></td>
+          <td><code>array</code></td>
+          <td>No</td>
+          <td>Input parameter: attachments</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: messageId</td>
+        </tr>
+        
+        <tr>
+          <td><code>accepted</code></td>
+          <td><code>array</code></td>
+          <td>Output: accepted</td>
+        </tr>
+        
+        <tr>
+          <td><code>rejected</code></td>
+          <td><code>array</code></td>
+          <td>Output: rejected</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Send Email (SMTP)</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>SMTP Authentication</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>HTML / Plain-Text Body</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Attachments</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>CC / BCC Recipients</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Template / Variable Interpolation</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-Provider (SMTP / SendGrid / SES)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-sms-send" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>SMS Send</h3>
@@ -18073,252 +18487,6 @@ npm run dev
     </tbody>
   </table>
   
-</section>
-
-<section id="component-sendgrid-send-email" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Send Email (SendGrid)</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> CONNECTOR &mdash; <strong>Vendor:</strong> SendGrid
-  </div>
-
-  <div class="component-description">
-    <p>Send an email via the SendGrid REST API. Credentials come from a per-org SendGrid connector instance rather than raw on-node fields. Uses nodemailer + nodemailer-sendgrid transport to share a single mail-transport surface with <code>smtp-send-email</code>.</p>
-  </div>
-
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>sendgridConnection</code></td>
-          <td><code>CONNECTOR_INSTANCE</code></td>
-          <td>Yes</td>
-          <td>Per-org SendGrid API-key credential. Create one in Settings → Connectors.</td>
-        </tr>
-        <tr>
-          <td><code>from</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Verified sender address. e.g. "Name &lt;addr@example.com&gt;" or just "addr@example.com".</td>
-        </tr>
-        <tr>
-          <td><code>to</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Recipient(s). Comma-separated for multiple addresses.</td>
-        </tr>
-        <tr>
-          <td><code>subject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Email subject line.</td>
-        </tr>
-        <tr>
-          <td><code>body</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Plain-text body.</td>
-        </tr>
-        <tr>
-          <td><code>cc</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Carbon-copy recipients. Comma-separated. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>bcc</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Blind carbon-copy recipients. Comma-separated. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>replyTo</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Reply-To address. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>htmlBody</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Optional HTML body. When provided, sends as multipart/alternative. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>attachments</code></td>
-          <td><code>array</code></td>
-          <td>No</td>
-          <td>Array of {filename, content: Buffer, contentType?}. Combined size must not exceed 25 MB. (Advanced)</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>messageId</code></td>
-          <td><code>string</code></td>
-          <td>SendGrid message ID returned by the API.</td>
-        </tr>
-        <tr>
-          <td><code>accepted</code></td>
-          <td><code>array</code></td>
-          <td>Always <code>[first-recipient]</code> — SendGrid REST does not enumerate accepted addresses per send.</td>
-        </tr>
-        <tr>
-          <td><code>rejected</code></td>
-          <td><code>array</code></td>
-          <td>Empty on success; all recipients on error (thrown before this is populated).</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section id="component-smtp-send-email" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Send Email (SMTP)</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> CONNECTOR &mdash; <strong>Vendor:</strong> SMTP
-  </div>
-
-  <div class="component-description">
-    <p>Send an email via any standard SMTP server (Postfix, Amazon SES SMTP endpoint, Mailgun, Office 365, etc.). Credentials come from a per-org SMTP connector instance. Includes SSRF guard: non-dev SMTP hosts must be publicly routable; RFC-1918 addresses, mDNS .local names, and .internal DNS suffixes are blocked.</p>
-  </div>
-
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>smtpConnection</code></td>
-          <td><code>CONNECTOR_INSTANCE</code></td>
-          <td>Yes</td>
-          <td>Per-org SMTP credential (host, port, TLS, username, password). Create one in Settings → Connectors.</td>
-        </tr>
-        <tr>
-          <td><code>from</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Sender address. e.g. "Name &lt;addr@example.com&gt;" or just "addr@example.com".</td>
-        </tr>
-        <tr>
-          <td><code>to</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Recipient(s). Comma-separated for multiple addresses.</td>
-        </tr>
-        <tr>
-          <td><code>subject</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Email subject line.</td>
-        </tr>
-        <tr>
-          <td><code>body</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Plain-text body.</td>
-        </tr>
-        <tr>
-          <td><code>cc</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Carbon-copy recipients. Comma-separated. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>bcc</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Blind carbon-copy recipients. Comma-separated. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>replyTo</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Reply-To address. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>htmlBody</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Optional HTML body. When provided, sends as multipart/alternative. (Advanced)</td>
-        </tr>
-        <tr>
-          <td><code>attachments</code></td>
-          <td><code>array</code></td>
-          <td>No</td>
-          <td>Array of {filename, content: Buffer, contentType?}. Combined size must not exceed 25 MB. (Advanced)</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>messageId</code></td>
-          <td><code>string</code></td>
-          <td>SMTP message ID returned by the server.</td>
-        </tr>
-        <tr>
-          <td><code>accepted</code></td>
-          <td><code>array</code></td>
-          <td>Recipient addresses accepted by the SMTP server.</td>
-        </tr>
-        <tr>
-          <td><code>rejected</code></td>
-          <td><code>array</code></td>
-          <td>Recipient addresses rejected by the SMTP server.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
 </section>
 
 <section id="component-json-transform" class="component-doc" data-status="implemented">

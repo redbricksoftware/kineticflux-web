@@ -32,6 +32,8 @@ interface ConnectorInstanceSelectionSectionProps {
 const VENDOR_LABEL_OVERRIDES: Record<string, string> = {
   openai: 'OpenAI',
   elevenlabs: 'ElevenLabs',
+  sendgrid: 'SendGrid',
+  smtp: 'SMTP',
 };
 
 function getConnectorLabel(vendor: string): string {
@@ -80,6 +82,7 @@ export function ConnectorInstanceSelectionSection({
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
     'openai', 'ollama', 'cohere', 'deepgram', 'elevenlabs',
     'twilio', 'aws-sns', 'discord',
+    'sendgrid', 'smtp',
     'slack',
   ].includes(vendor);
 
