@@ -24,7 +24,17 @@
       "p95Latency": "Latencia p95"
     },
     "topOrgs": "Organizaciones con más ejecuciones",
-    "viewAll": "Ver todo"
+    "viewAll": "Ver todo",
+    "runsOverTime": "Ejecuciones a lo largo del tiempo",
+    "runsOverTimeChartAriaLabel": "Gráfico de ejecuciones a lo largo del tiempo",
+    "topOrgsColumn": {
+      "name": "Nombre",
+      "externalId": "ID externo"
+    },
+    "bar": {
+      "success": "{{count}} éxito",
+      "failed": "{{count}} fallida"
+    }
   },
   "flows": {
     "title": "Todos los flujos",

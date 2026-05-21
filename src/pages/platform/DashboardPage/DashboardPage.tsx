@@ -71,8 +71,8 @@ export function DashboardPage() {
 
       {runsOverTime.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-medium">Runs over time</h2>
-          <ol className="space-y-1" aria-label="Runs over time chart">
+          <h2 className="mb-2 text-lg font-medium">{t('dashboard.runsOverTime')}</h2>
+          <ol className="space-y-1" aria-label={t('dashboard.runsOverTimeChartAriaLabel')}>
             {runsOverTime.map((row) => {
               const total = row.success + row.failure;
               const successPct = total > 0 ? (row.success / maxBarTotal) * 100 : 0;
@@ -91,12 +91,12 @@ export function DashboardPage() {
                     <span
                       className="bg-green-500"
                       style={{ width: `${successPct}%` }}
-                      title={`${row.success} success`}
+                      title={t('dashboard.bar.success', { count: row.success })}
                     />
                     <span
                       className="bg-red-500"
                       style={{ width: `${failPct}%` }}
-                      title={`${row.failure} failed`}
+                      title={t('dashboard.bar.failed', { count: row.failure })}
                     />
                   </span>
                   <span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">
@@ -120,8 +120,8 @@ export function DashboardPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="px-4 py-2 font-medium">Name</th>
-                <th className="px-4 py-2 font-medium">External ID</th>
+                <th className="px-4 py-2 font-medium">{t('dashboard.topOrgsColumn.name')}</th>
+                <th className="px-4 py-2 font-medium">{t('dashboard.topOrgsColumn.externalId')}</th>
                 <th className="px-4 py-2 text-right font-medium">
                   {t('dashboard.kpi.runs')}
                 </th>

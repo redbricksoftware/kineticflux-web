@@ -24,7 +24,17 @@
       "p95Latency": "p95 latency"
     },
     "topOrgs": "Top orgs by run volume",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "runsOverTime": "Runs over time",
+    "runsOverTimeChartAriaLabel": "Runs over time chart",
+    "topOrgsColumn": {
+      "name": "Name",
+      "externalId": "External ID"
+    },
+    "bar": {
+      "success": "{{count}} success",
+      "failed": "{{count}} failed"
+    }
   },
   "flows": {
     "title": "All flows",
