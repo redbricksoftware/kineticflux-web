@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Dialog,
@@ -20,6 +20,73 @@ export interface DeleteFlowDialogProps {
   pending: boolean;
 }
 
+interface DeleteFlowDialogFormProps {
+  flowName: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  pending: boolean;
+}
+
+// Body is split out and remounted on each open/close via `key={open}` in the
+// parent. That gives us a fresh `typed` state on every open without setting
+// state inside an effect.
+function DeleteFlowDialogForm({
+  flowName,
+  onConfirm,
+  onCancel,
+  pending,
+}: DeleteFlowDialogFormProps) {
+  const { t } = useTranslation('canvas');
+  const [typed, setTyped] = useState('');
+  const matches = typed.trim() === flowName;
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>
+          {t('settings.tab.settings.deleteModal.title', { name: flowName })}
+        </DialogTitle>
+        <DialogDescription>
+          {t('settings.tab.settings.deleteModal.body')}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="space-y-2">
+        <Label htmlFor="delete-flow-confirm">
+          {t('settings.tab.settings.deleteModal.confirmLabel')}
+        </Label>
+        <Input
+          id="delete-flow-confirm"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={pending}
+        />
+      </div>
+
+      <DialogFooter className="gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={pending}
+        >
+          {t('settings.tab.settings.deleteModal.cancel')}
+        </Button>
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={onConfirm}
+          disabled={!matches || pending}
+        >
+          {t('settings.tab.settings.deleteModal.confirm')}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
 export function DeleteFlowDialog({
   open,
   onOpenChange,
@@ -27,59 +94,16 @@ export function DeleteFlowDialog({
   onConfirm,
   pending,
 }: DeleteFlowDialogProps) {
-  const { t } = useTranslation('canvas');
-  const [typed, setTyped] = useState('');
-
-  useEffect(() => {
-    if (open) setTyped('');
-  }, [open]);
-
-  const matches = typed.trim() === flowName;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {t('settings.tab.settings.deleteModal.title', { name: flowName })}
-          </DialogTitle>
-          <DialogDescription>
-            {t('settings.tab.settings.deleteModal.body')}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-2">
-          <Label htmlFor="delete-flow-confirm">
-            {t('settings.tab.settings.deleteModal.confirmLabel')}
-          </Label>
-          <Input
-            id="delete-flow-confirm"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            disabled={pending}
-          />
-        </div>
-
-        <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={pending}
-          >
-            {t('settings.tab.settings.deleteModal.cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={!matches || pending}
-          >
-            {t('settings.tab.settings.deleteModal.confirm')}
-          </Button>
-        </DialogFooter>
+        <DeleteFlowDialogForm
+          key={open ? 'open' : 'closed'}
+          flowName={flowName}
+          onConfirm={onConfirm}
+          onCancel={() => onOpenChange(false)}
+          pending={pending}
+        />
       </DialogContent>
     </Dialog>
   );
