@@ -18,15 +18,16 @@ vi.mock('@/api/client', () => ({
 
 import { client } from '@/api/client';
 
-function wrapper({ children }: { children: ReactNode }) {
+function makeWrapper() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return QueryClientProvider({ client: qc, children });
+  return ({ children }: { children: ReactNode }) =>
+    QueryClientProvider({ client: qc, children });
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe('useRunSnapshot', () => {
@@ -35,7 +36,7 @@ describe('useRunSnapshot', () => {
 
     const { result } = renderHook(
       () => useRunSnapshot('org-1', 'run-1'),
-      { wrapper },
+      { wrapper: makeWrapper() },
     );
 
     expect(result.current.isLoading).toBe(true);
@@ -58,7 +59,7 @@ describe('useRunSnapshot', () => {
 
     const { result } = renderHook(
       () => useRunSnapshot('org-1', 'run-1'),
-      { wrapper },
+      { wrapper: makeWrapper() },
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -81,7 +82,7 @@ describe('useRunSnapshot', () => {
 
     const { result } = renderHook(
       () => useRunSnapshot('org-1', 'run-old'),
-      { wrapper },
+      { wrapper: makeWrapper() },
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -103,7 +104,7 @@ describe('useRunSnapshot', () => {
 
     const { result } = renderHook(
       () => useRunSnapshot('org-1', 'run-live'),
-      { wrapper },
+      { wrapper: makeWrapper() },
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -117,11 +118,9 @@ describe('useRunSnapshot', () => {
 
     const { result } = renderHook(
       () => useRunSnapshot('org-1', 'run-1'),
-      { wrapper },
+      { wrapper: makeWrapper() },
     );
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.error).toBeTruthy();
+    await waitFor(() => expect(result.current.error).toBeTruthy());
   });
 });

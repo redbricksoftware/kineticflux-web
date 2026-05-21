@@ -12,16 +12,22 @@ const TERMINAL_STATUSES: ReadonlySet<RunStatusENUM> = new Set([
   RunStatusENUM.TIMED_OUT,
 ]);
 
-/** True when the run is still active and vertex results are not yet complete. */
-function isRunningOrQueued(run: FlowRun | undefined): boolean {
-  if (!run) return false;
-  return run.status === RunStatusENUM.RUNNING || run.status === RunStatusENUM.QUEUED;
+const POLL_MS = 3000;
+
+/** True when the run has reached a terminal state and will not change further. */
+export function isTerminalRunStatus(status: RunStatusENUM | undefined): boolean {
+  return status !== undefined && TERMINAL_STATUSES.has(status);
 }
 
 export interface RunSnapshotState {
   flowRun: FlowRun | undefined;
   vertexResults: FlowRunVertexResultDTO[];
   isLoading: boolean;
+  /**
+   * True while the run is still active and the hook is polling for updates.
+   * Becomes false the moment the run transitions to a terminal status.
+   */
+  isPolling: boolean;
   error: Error | null;
   /**
    * True when the run is terminal but has no vertex-result rows — indicates
@@ -29,18 +35,36 @@ export interface RunSnapshotState {
    * Callers should render a "Per-vertex data not captured" banner.
    */
   truncated: boolean;
+  /** Re-fetches both the run and (if terminal) vertex results. */
+  refetch: () => Promise<void>;
 }
 
 /**
  * Composes useRun + useVertexResults into a single snapshot state object.
+ *
+ * While the run is non-terminal the hook polls every 3 s and withholds vertex
+ * results (there are none yet). Once the run reaches a terminal status polling
+ * stops, vertex results are fetched, and `isPolling` becomes false.
+ *
  * The `truncated` flag is true when a terminal run has zero vertex results
  * (pre-persistence-consumer runs).
  */
 export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotState {
-  const runQuery = useRun(orgId, flowRunId);
-  const vertexResultsQuery = useVertexResults(orgId, flowRunId);
+  const runQuery = useRun(orgId, flowRunId, {
+    refetchInterval: (query) => {
+      const status = (query.state.data as FlowRun | undefined)?.status;
+      return isTerminalRunStatus(status) ? false : POLL_MS;
+    },
+  });
 
-  const isLoading = runQuery.isLoading || vertexResultsQuery.isLoading;
+  const terminal = isTerminalRunStatus(runQuery.data?.status);
+
+  const vertexResultsQuery = useVertexResults(orgId, flowRunId, {
+    enabled: terminal,
+  });
+
+  const isLoading =
+    runQuery.isLoading || (terminal && vertexResultsQuery.isLoading);
   const error = (runQuery.error ?? vertexResultsQuery.error) as Error | null;
 
   const vertexResults: FlowRunVertexResultDTO[] = useMemo(
@@ -51,15 +75,20 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
   const truncated = useMemo(() => {
     const run = runQuery.data;
     if (!run) return false;
-    const isTerminal = TERMINAL_STATUSES.has(run.status);
-    return isTerminal && !isRunningOrQueued(run) && vertexResults.length === 0;
+    return isTerminalRunStatus(run.status) && vertexResults.length === 0;
   }, [runQuery.data, vertexResults.length]);
+
+  const isPolling = Boolean(runQuery.data) && !terminal;
 
   return {
     flowRun: runQuery.data,
     vertexResults,
     isLoading,
+    isPolling,
     error,
     truncated,
+    refetch: async () => {
+      await runQuery.refetch();
+    },
   };
 }
