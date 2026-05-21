@@ -1,25 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AssistantPanel } from '../index';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { AssistMessageRoleENUM, type AssistMessageDTO } from '@/api/assist/types';
 
+const fetchConversationMock = vi.fn();
+
 // Mock the assist API to avoid real HTTP. fetchConversation is hit by
 // useAssistConversation on mount.
 vi.mock('@/api/assist', () => ({
-  fetchConversation: vi.fn().mockResolvedValue({
-    id: 'c-1',
-    organizationId: 'org-1',
-    flowId: 'flow-1',
-    createdByUserId: 'u-1',
-    greeted: false,
-    archived: false,
-    createdAt: '',
-    updatedAt: '',
-    messages: [],
-  }),
+  fetchConversation: (...args: unknown[]) => fetchConversationMock(...args),
   postReset: vi.fn().mockResolvedValue({ id: 'c-1', messages: [] }),
   postGreet: vi.fn().mockResolvedValue({
     id: 'm-greet',
@@ -35,6 +28,20 @@ vi.mock('@/api/assist', () => ({
   }),
 }));
 
+function emptyConversation() {
+  return {
+    id: 'c-1',
+    organizationId: 'org-1',
+    flowId: 'flow-1',
+    createdByUserId: 'u-1',
+    greeted: false,
+    archived: false,
+    createdAt: '',
+    updatedAt: '',
+    messages: [],
+  };
+}
+
 // useActiveOrgId is hard to wire via auth-store state in jsdom (jwt decode +
 // pathname matching). The test cares about layout-mode-driven rendering, not
 // about org resolution — so stub the hook directly.
@@ -44,8 +51,9 @@ vi.mock('@/auth/useActiveOrgId', () => ({
 
 // Stub the SSE hook — its consume() calls fetchEventSource which would error
 // in tests. We don't exercise it from this file.
+const abortMock = vi.fn();
 vi.mock('../hooks/useAssistStream', () => ({
-  useAssistStream: () => ({ sendUserText: vi.fn(), submitForm: vi.fn() }),
+  useAssistStream: () => ({ sendUserText: vi.fn(), submitForm: vi.fn(), abort: abortMock }),
 }));
 
 // Stub the PipelinePane — it opens xyflow + SSE which is exercised by its
@@ -71,6 +79,9 @@ function renderPanel() {
 
 describe('AssistantPanel', () => {
   beforeEach(() => {
+    fetchConversationMock.mockReset();
+    fetchConversationMock.mockResolvedValue(emptyConversation());
+    abortMock.mockReset();
     useAssistantStore.setState({
       flowId: 'flow-1',
       layoutMode: 'closed',
@@ -165,5 +176,69 @@ describe('AssistantPanel', () => {
     });
     expect(useAssistantStore.getState().messages).toEqual(liveMessages);
     expect(screen.getByText('hello from the SSE stream')).toBeInTheDocument();
+  });
+
+  it('Stop surfaces server-persisted form-prompt without a hard refresh (bug #18)', async () => {
+    // Initial GET returns empty (no prior assistant messages).
+    fetchConversationMock.mockResolvedValueOnce(emptyConversation());
+    // Refetch (triggered by Stop) returns the same conversation with a
+    // form-prompt block — simulating the server having persisted the block
+    // via persistWorkingFlow before the SSE was aborted.
+    fetchConversationMock.mockResolvedValueOnce({
+      ...emptyConversation(),
+      messages: [
+        {
+          id: 'm-asst-1',
+          conversationId: 'c-1',
+          organizationId: 'org-1',
+          role: AssistMessageRoleENUM.ASSISTANT,
+          blocks: [
+            {
+              kind: 'form-prompt',
+              callId: 'cf-1',
+              form: {
+                title: 'Slack credentials',
+                description: 'Paste your bot token to continue.',
+                fields: [
+                  {
+                    name: 'botToken',
+                    label: 'Bot token',
+                    kind: 'secret',
+                    required: true,
+                  },
+                ],
+              },
+            },
+          ],
+          inputTokens: null,
+          outputTokens: null,
+          cacheCreationTokens: null,
+          cacheReadTokens: null,
+          costUsd: null,
+          modelId: null,
+          createdAt: '2026-05-20T00:00:00.000Z',
+        },
+      ],
+    });
+
+    useAssistantStore.setState({
+      layoutMode: 'panel',
+      streaming: { messageId: 'm-inflight', pendingFormCallId: null },
+    });
+    renderPanel();
+
+    // Stop button rendered because streaming is non-null with no pending form.
+    const stopBtn = await screen.findByRole('button', { name: /stop the assistant/i });
+
+    await userEvent.click(stopBtn);
+
+    // abort() on useAssistStream was called.
+    expect(abortMock).toHaveBeenCalledOnce();
+
+    // Refetch was triggered → fetchConversation called a second time.
+    await waitFor(() => expect(fetchConversationMock).toHaveBeenCalledTimes(2));
+
+    // The form title from the persisted block lands in the rendered output.
+    expect(await screen.findByText('Slack credentials')).toBeInTheDocument();
   });
 });

@@ -286,5 +286,13 @@ export function useAssistStream(orgId: string, flowId: string) {
     [consume],
   );
 
-  return { sendUserText, submitForm };
+  // Explicit abort path for the Stop button. The implicit abort at the top of
+  // consume() is preserved as defense-in-depth so a rapid follow-up send still
+  // cancels its predecessor cleanly.
+  const abort = useCallback(() => {
+    abortRef.current?.abort();
+    useAssistantStore.getState().setStreaming(null);
+  }, []);
+
+  return { sendUserText, submitForm, abort };
 }

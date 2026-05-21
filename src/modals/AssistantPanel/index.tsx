@@ -68,7 +68,7 @@ function AssistantPanelInner() {
         <div className="flex-1 overflow-y-auto">
           <ConversationThread orgId={orgId} flowId={flowId} />
         </div>
-        <Composer orgId={orgId} flowId={flowId} />
+        <Composer orgId={orgId} flowId={flowId} onRefetchConversation={q.refetch} />
       </div>
       {isFullscreen && (
         <div className="col-span-1 bg-sidebar-bg">

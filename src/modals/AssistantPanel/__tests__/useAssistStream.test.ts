@@ -36,12 +36,16 @@ vi.mock('@/auth/authStore', () => ({
 }));
 
 // assistantStore — provide minimal state so consume() doesn't throw.
+// Stable spies on setStreaming let tests assert that abort() clears the
+// streaming state. The previous mock recreated spies on every getState() call
+// which made that assertion impossible.
+const mockSetStreaming = vi.fn();
 vi.mock('../../../stores/assistantStore', () => ({
   useAssistantStore: {
     getState: () => ({
       appendMessage: vi.fn(),
       updateMessage: vi.fn(),
-      setStreaming: vi.fn(),
+      setStreaming: mockSetStreaming,
       addCost: vi.fn(),
       setLatestFlowSnapshot: vi.fn(),
       streaming: null,
@@ -59,6 +63,7 @@ import { useAssistStream } from '../hooks/useAssistStream';
 beforeEach(() => {
   captured.length = 0;
   mockRefreshAccessToken.mockClear();
+  mockSetStreaming.mockClear();
 });
 
 // ---------------------------------------------------------------------------
@@ -73,10 +78,11 @@ function fakeResponse(status: number, contentType = 'text/event-stream') {
 }
 
 describe('useAssistStream', () => {
-  it('exports sendUserText and submitForm', () => {
+  it('exports sendUserText, submitForm, and abort', () => {
     const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
     expect(typeof result.current.sendUserText).toBe('function');
     expect(typeof result.current.submitForm).toBe('function');
+    expect(typeof result.current.abort).toBe('function');
   });
 
   it('opens SSE against the correct URL', async () => {
@@ -163,5 +169,22 @@ describe('useAssistStream', () => {
     const { onerror } = captured[0]!.init;
     // A plain Error (network glitch) should not throw — returns undefined
     expect(() => onerror!(new Error('network failure'))).not.toThrow();
+  });
+
+  it('abort() aborts the in-flight SSE signal and clears streaming state', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const signal = captured[0]?.init.signal;
+    expect(signal).toBeDefined();
+    expect(signal!.aborted).toBe(false);
+
+    act(() => {
+      result.current.abort();
+    });
+
+    expect(signal!.aborted).toBe(true);
+    expect(mockSetStreaming).toHaveBeenLastCalledWith(null);
   });
 });
