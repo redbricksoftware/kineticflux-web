@@ -9,6 +9,7 @@
     "drift": "Component drift",
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
+    "systemHealth": "System health",
     "eventLog": "Registro de eventos",
     "impersonateHistory": "Historial de suplantaciones",
     "comingLater": "Coming later"
@@ -209,5 +210,16 @@
     "noResults": "Sin coincidencias",
     "changeAction": "Cambiar",
     "clearAriaLabel": "Limpiar {{label}}"
+  },
+  "health": {
+    "title": "System health",
+    "services": "Services",
+    "stores": "Stores",
+    "noTransitions": "No transitions in the last 24h — all clear.",
+    "recentTransitions": "Recent transitions (24h)",
+    "loadError": "Unable to load system health.",
+    "liveUpdatesPaused": "Live updates paused — retrying",
+    "lastChecked": "last check {{ago}} ago",
+    "status": { "up": "up", "down": "down", "unknown": "unknown" }
   }
 }

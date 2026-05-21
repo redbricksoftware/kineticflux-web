@@ -11,6 +11,7 @@ const ITEMS = [
   { to: '/platform/drift', key: 'drift' },
   { to: '/platform/runs/failed', key: 'failedRuns' },
   { to: '/platform/audit', key: 'auditLog' },
+  { to: '/platform/health', key: 'systemHealth' },
   { to: '/platform/impersonate/history', key: 'impersonateHistory' },
 ] as const;
 
