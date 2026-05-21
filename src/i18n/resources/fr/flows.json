@@ -201,6 +201,9 @@
   "canvas.flowPreview.outputAvailable": "Sortie disponible",
   "canvas.flowPreview.statusHandledError": "erreur gérée",
   "canvas.flowPreview.statusFailed": "échoué",
+  "canvas.flowPreview.inspect": "Inspect vertex",
+  "canvas.flowPreview.errorBadge": "Vertex failed — click to view error",
+  "canvas.flowPreview.errorBadgeFallback": "Vertex failed",
 
   "info.modal.nameLabel": "Nom",
   "info.modal.descriptionLabel": "Description",

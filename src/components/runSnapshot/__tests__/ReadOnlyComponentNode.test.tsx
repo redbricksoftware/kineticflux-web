@@ -1,0 +1,209 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { ReactFlowProvider } from '@xyflow/react';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
+import {
+  ReadOnlyComponentNode,
+  READ_ONLY_COMPONENT_NODE_TYPE,
+} from '../ReadOnlyComponentNode';
+
+vi.mock('@/pages/FlowsCanvasPage/Palette/useComponentManifests', () => ({
+  useManifest: () => ({
+    componentId: 'Logger',
+    displayName: 'Logger',
+    category: 'logic',
+    inputs: [{ name: 'data' }],
+    outputs: [{ name: 'result' }],
+  }),
+}));
+
+// useActiveOrgId is pulled in transitively by useManifest in the real module,
+// but since we vi.mock the entire useComponentManifests module it is never
+// called. No additional stub is required.
+
+interface RenderProps {
+  id?: string;
+  data: {
+    componentId: string;
+    statusOverlay?: VertexResultStatusENUM;
+    outputAvailable?: boolean;
+    hasError?: boolean;
+    errorMessage?: string;
+    onInspect?: (vertexId: string) => void;
+  };
+}
+
+function renderNode({ id = 'v1', data }: RenderProps) {
+  // NodeProps requires several xyflow internals. Provide the minimum shape
+  // that the component actually reads (id + data). The rest are cast away.
+  return render(
+    <ReactFlowProvider>
+      <ReadOnlyComponentNode
+        id={id}
+        type={READ_ONLY_COMPONENT_NODE_TYPE}
+        data={data as never}
+        // The following are required by NodeProps but not used by the renderer.
+        selected={false}
+        isConnectable={false}
+        zIndex={0}
+        xPos={0}
+        yPos={0}
+        dragging={false}
+        deletable={false}
+        selectable={false}
+      />
+    </ReactFlowProvider>,
+  );
+}
+
+describe('ReadOnlyComponentNode snapshot affordances', () => {
+  it('shows eye icon button for BUILT vertices when onInspect is provided', () => {
+    const onInspect = vi.fn();
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.BUILT,
+        onInspect,
+      },
+    });
+    const btn = screen.getByRole('button', { name: /inspect/i });
+    fireEvent.click(btn);
+    expect(onInspect).toHaveBeenCalledWith('v1');
+  });
+
+  it('shows eye icon button for CACHED vertices when onInspect is provided', () => {
+    const onInspect = vi.fn();
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.CACHED,
+        onInspect,
+      },
+    });
+    expect(screen.getByRole('button', { name: /inspect/i })).toBeInTheDocument();
+  });
+
+  it('shows eye icon button for FAILED vertices when onInspect is provided', () => {
+    const onInspect = vi.fn();
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.FAILED,
+        onInspect,
+      },
+    });
+    expect(screen.getByRole('button', { name: /inspect/i })).toBeInTheDocument();
+  });
+
+  it('hides eye icon for PENDING vertices', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.PENDING,
+        onInspect: vi.fn(),
+      },
+    });
+    expect(screen.queryByRole('button', { name: /inspect/i })).toBeNull();
+  });
+
+  it('hides eye icon for CANCELLED vertices', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.CANCELLED,
+        onInspect: vi.fn(),
+      },
+    });
+    expect(screen.queryByRole('button', { name: /inspect/i })).toBeNull();
+  });
+
+  it('omitting onInspect hides the eye icon even for BUILT', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.BUILT,
+      },
+    });
+    expect(screen.queryByRole('button', { name: /inspect/i })).toBeNull();
+  });
+
+  it('shows error badge when hasError is true', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.FAILED,
+        hasError: true,
+        errorMessage: 'connection refused',
+        onInspect: vi.fn(),
+      },
+    });
+    expect(screen.getByLabelText(/vertex failed.*click/i)).toBeInTheDocument();
+  });
+
+  it('clicking error badge calls onInspect with vertex id', () => {
+    const onInspect = vi.fn();
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.FAILED,
+        hasError: true,
+        onInspect,
+      },
+    });
+    fireEvent.click(screen.getByLabelText(/vertex failed.*click/i));
+    expect(onInspect).toHaveBeenCalledWith('v1');
+  });
+
+  it('error badge title shows errorMessage when provided', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.FAILED,
+        hasError: true,
+        errorMessage: 'timeout after 30s',
+        onInspect: vi.fn(),
+      },
+    });
+    const badge = screen.getByLabelText(/vertex failed.*click/i);
+    expect(badge).toHaveAttribute('title', 'timeout after 30s');
+  });
+
+  it('error badge title falls back to generic message when errorMessage is absent', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.FAILED,
+        hasError: true,
+        onInspect: vi.fn(),
+      },
+    });
+    const badge = screen.getByLabelText(/vertex failed.*click/i);
+    expect(badge).toHaveAttribute('title', 'Vertex failed');
+  });
+
+  it('does not show error badge when hasError is false', () => {
+    renderNode({
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.BUILT,
+        hasError: false,
+        onInspect: vi.fn(),
+      },
+    });
+    expect(screen.queryByLabelText(/vertex failed/i)).toBeNull();
+  });
+
+  it('passes correct vertex id when multiple ids are used', () => {
+    const onInspect = vi.fn();
+    renderNode({
+      id: 'vertex-abc-123',
+      data: {
+        componentId: 'Logger',
+        statusOverlay: VertexResultStatusENUM.BUILT,
+        onInspect,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /inspect/i }));
+    expect(onInspect).toHaveBeenCalledWith('vertex-abc-123');
+  });
+});
