@@ -113,11 +113,10 @@ export function CostEstimateForm({
     [],
   );
 
-  function sourceHint(source: CostEstimateVertexDTO['loopIterationsSource']): string {
-    if (source === 'override') return t('costEstimate.form.prefillHint', { value: '' }).trim();
+  function sourceHint(source: CostEstimateVertexDTO['loopIterationsSource']): string | null {
     if (source === 'sample') return t('costEstimate.form.sampledHint');
     if (source === 'default') return t('costEstimate.form.defaultHint');
-    return '';
+    return null;
   }
 
   return (
@@ -204,11 +203,12 @@ export function CostEstimateForm({
                         className="w-24 rounded border border-border bg-background px-2 py-1 text-right text-sm"
                         aria-label={t('costEstimate.form.loopIterations')}
                       />
-                      {v.loopIterationsSource != null && (
-                        <span className="text-[10px] text-muted-foreground">
-                          {sourceHint(v.loopIterationsSource)}
-                        </span>
-                      )}
+                      {v.loopIterationsSource != null &&
+                        sourceHint(v.loopIterationsSource) != null && (
+                          <span className="text-[10px] text-muted-foreground">
+                            {sourceHint(v.loopIterationsSource)}
+                          </span>
+                        )}
                     </div>
                   </div>
                 );
@@ -221,12 +221,7 @@ export function CostEstimateForm({
         {agentVertices.length > 0 && (
           <div>
             <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
-              {agentVertices.some((v) => v.agentMaxIterations != null)
-                ? t('costEstimate.form.agentIterationsMax', {
-                    max: agentVertices.find((v) => v.agentMaxIterations != null)
-                      ?.agentMaxIterations,
-                  })
-                : t('costEstimate.form.agentIterations')}
+              {t('costEstimate.form.agentIterations')}
             </div>
             <div className="space-y-1">
               {agentVertices.map((v) => {
