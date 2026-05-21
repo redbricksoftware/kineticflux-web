@@ -863,6 +863,11 @@
     Error Handler
   </a>
   
+  <a href="#component-file-download" class="nav-link nav-sub">
+    <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
+    File Download
+  </a>
+  
   <a href="#component-file-upload" class="nav-link nav-sub">
     <span class="status-dot" style="display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem; background-color: #10b981; vertical-align: middle;"></span>
     File Upload
@@ -7291,6 +7296,13 @@ npm run dev
       <tbody>
         
         <tr>
+          <td><code>httpConnection</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: httpConnection</td>
+        </tr>
+        
+        <tr>
           <td><code>url</code></td>
           <td><code>string</code></td>
           <td>Yes</td>
@@ -7309,13 +7321,6 @@ npm run dev
           <td><code>string</code></td>
           <td>No</td>
           <td>Input parameter: body</td>
-        </tr>
-        
-        <tr>
-          <td><code>authHeader</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: authHeader</td>
         </tr>
         
         <tr>
@@ -15829,6 +15834,156 @@ npm run dev
   
 </section>
 
+<section id="component-file-download" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>File Download</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> FILES
+  </div>
+
+  <div class="component-description">
+    <p>Download a file from a URL and return its bytes, MIME type, and filename.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>httpConnection</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: httpConnection</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: url</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>object</code></td>
+          <td>Output: data</td>
+        </tr>
+        
+        <tr>
+          <td><code>mimeType</code></td>
+          <td><code>string</code></td>
+          <td>Output: mimeType</td>
+        </tr>
+        
+        <tr>
+          <td><code>filename</code></td>
+          <td><code>string</code></td>
+          <td>Output: filename</td>
+        </tr>
+        
+        <tr>
+          <td><code>byteLength</code></td>
+          <td><code>number</code></td>
+          <td>Output: byteLength</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>File Download</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>URL Source</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Authentication Headers</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Size Limit Enforcement</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Streaming Download</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>MIME Sniffing</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-file-upload" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>File Upload</h3>
@@ -15858,6 +16013,13 @@ npm run dev
         </tr>
       </thead>
       <tbody>
+        
+        <tr>
+          <td><code>httpConnection</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: httpConnection</td>
+        </tr>
         
         <tr>
           <td><code>url</code></td>
@@ -15906,13 +16068,6 @@ npm run dev
           <td><code>string</code></td>
           <td>No</td>
           <td>Input parameter: mimeType</td>
-        </tr>
-        
-        <tr>
-          <td><code>authHeader</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: authHeader</td>
         </tr>
         
         <tr>
