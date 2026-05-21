@@ -30,7 +30,7 @@ export function UserMenu() {
           {t('menu.profile')}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => window.open('/manual.html', '_blank', 'noopener,noreferrer')}
+          onClick={() => window.open('/manual/', '_blank', 'noopener,noreferrer')}
         >
           {t('menu.manual')}
         </DropdownMenuItem>
