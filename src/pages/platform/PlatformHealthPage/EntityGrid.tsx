@@ -45,9 +45,9 @@ function EntityRow({ e }: { e: HealthEntitySnapshotDTO }) {
       <span className="w-40 text-xs text-muted-fg">
         {e.lastCheckAt ? t('health.lastChecked', { ago: relative(e.lastCheckAt) }) : '—'}
       </span>
-      {e.status === 'down' && e.errorSummary && (
+      {e.errorSummary && (e.status === 'down' || e.status === 'unknown') && (
         <span
-          className="ml-4 max-w-xs truncate text-xs text-red-700"
+          className={`ml-4 max-w-xs truncate text-xs ${e.status === 'down' ? 'text-red-700' : 'text-amber-700'}`}
           title={e.errorSummary}
         >
           {e.errorSummary}
