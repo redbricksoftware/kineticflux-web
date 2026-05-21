@@ -55,11 +55,12 @@ interface VersionRowProps {
   isPublished: boolean;
   isDraft: boolean;
   canPublish: boolean;
+  readOnly?: boolean;
   onPreview: (versionId: string) => void;
   onRevert: (version: FlowVersionRowDTO) => void;
 }
 
-function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRevert }: VersionRowProps) {
+function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, onPreview, onRevert }: VersionRowProps) {
   const { t } = useTranslation('canvas');
   return (
     <div
@@ -95,7 +96,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, onPreview, onRe
         >
           {t('versions.preview')}
         </button>
-        {canPublish && !isPublished && (
+        {!readOnly && canPublish && !isPublished && (
           <button
             type="button"
             onClick={() => onRevert(version)}
@@ -160,6 +161,7 @@ interface ViewProps {
   publishedVersionId: string | null;
   draftVersionId: string | null;
   canPublish: boolean;
+  readOnly?: boolean;
 }
 
 export function VersionHistoryView({
@@ -168,6 +170,7 @@ export function VersionHistoryView({
   publishedVersionId,
   draftVersionId,
   canPublish,
+  readOnly,
 }: ViewProps) {
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useFlowVersions(orgId, flowId);
@@ -207,6 +210,7 @@ export function VersionHistoryView({
             isPublished={v.flowVersionId === publishedVersionId}
             isDraft={v.flowVersionId === draftVersionId}
             canPublish={canPublish}
+            readOnly={readOnly}
             onPreview={(id) => setPreviewVersionId((prev) => (prev === id ? null : id))}
             onRevert={(ver) => setRevertTarget(ver)}
           />
@@ -229,7 +233,7 @@ export function VersionHistoryView({
         </button>
       )}
 
-      {revertTarget && (
+      {!readOnly && revertTarget && (
         <Dialog open onOpenChange={(open) => { if (!open) setRevertTarget(null); }}>
           <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('versions.ariaLabel')}>
             <DialogHeader>
