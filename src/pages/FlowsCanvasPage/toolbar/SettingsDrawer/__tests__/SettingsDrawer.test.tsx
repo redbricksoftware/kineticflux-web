@@ -20,7 +20,10 @@ vi.mock('@/api/flows/useUpdateFlow', () => ({
 }));
 
 vi.mock('@/stores/alertStore', () => ({
-  useAlertStore: (selector: (s: { push: () => void }) => unknown) => selector({ push: vi.fn() }),
+  useAlertStore: (selector?: (s: { push: () => void; dismiss: () => void; alerts: never[] }) => unknown) => {
+    const state = { push: vi.fn(), dismiss: vi.fn(), alerts: [] as never[] };
+    return selector ? selector(state) : state;
+  },
 }));
 
 vi.mock('@/api/flows/useFlowVersions', () => ({
@@ -106,5 +109,20 @@ describe('SettingsDrawer', () => {
     const user = userEvent.setup();
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SettingsDrawer mode='snapshot'", () => {
+  it('renders only History and Cost tabs', () => {
+    renderOpen({ mode: 'snapshot' });
+    expect(screen.queryByRole('tab', { name: /info/i })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /settings/i })).toBeNull();
+    expect(screen.getByRole('tab', { name: /history/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /cost/i })).toBeInTheDocument();
+  });
+
+  it('default-selects History tab in snapshot mode', () => {
+    renderOpen({ mode: 'snapshot' });
+    expect(screen.getByRole('tab', { name: /history/i, selected: true })).toBeInTheDocument();
   });
 });

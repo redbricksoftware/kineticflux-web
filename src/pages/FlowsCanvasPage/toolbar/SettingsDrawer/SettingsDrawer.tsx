@@ -32,6 +32,7 @@ export interface SettingsDrawerProps {
   draftVersionId: string | null;
   publishedVersionId: string | null;
   flowDataForEstimate: FlowGraph;
+  mode?: 'edit' | 'snapshot';
 }
 
 type TabKey = 'info' | 'settings' | 'history' | 'cost';
@@ -39,7 +40,9 @@ type TabKey = 'info' | 'settings' | 'history' | 'cost';
 export function SettingsDrawer(props: SettingsDrawerProps) {
   const { t } = useTranslation('canvas');
   const { open, onClose, hasCostBearing } = props;
-  const [activeTab, setActiveTab] = useState<TabKey>('info');
+  const mode = props.mode ?? 'edit';
+  const isSnapshot = mode === 'snapshot';
+  const [activeTab, setActiveTab] = useState<TabKey>(isSnapshot ? 'history' : 'info');
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -57,8 +60,8 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
           className="flex flex-1 flex-col min-h-0"
         >
           <TabsList className="px-4">
-            <TabsTrigger value="info">{t('settings.tab.info')}</TabsTrigger>
-            <TabsTrigger value="settings">{t('settings.tab.settings')}</TabsTrigger>
+            {!isSnapshot && <TabsTrigger value="info">{t('settings.tab.info')}</TabsTrigger>}
+            {!isSnapshot && <TabsTrigger value="settings">{t('settings.tab.settings')}</TabsTrigger>}
             <TabsTrigger value="history">{t('settings.tab.history')}</TabsTrigger>
             <TabsTrigger
               value="cost"
@@ -70,24 +73,28 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
           </TabsList>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">
-            <TabsContent value="info">
-              <InfoTab
-                organizationId={props.organizationId}
-                flowId={props.flowId}
-                initialName={props.flow.name}
-                initialDescription={props.flow.description}
-                initialIcon={props.flow.icon}
-                initialGradient={props.flow.gradient}
-              />
-            </TabsContent>
-            <TabsContent value="settings">
-              <SettingsTab
-                organizationId={props.organizationId}
-                flowId={props.flowId}
-                flowName={props.flow.name}
-                flowFailureContact={props.flowFailureContact}
-              />
-            </TabsContent>
+            {!isSnapshot && (
+              <TabsContent value="info">
+                <InfoTab
+                  organizationId={props.organizationId}
+                  flowId={props.flowId}
+                  initialName={props.flow.name}
+                  initialDescription={props.flow.description}
+                  initialIcon={props.flow.icon}
+                  initialGradient={props.flow.gradient}
+                />
+              </TabsContent>
+            )}
+            {!isSnapshot && (
+              <TabsContent value="settings">
+                <SettingsTab
+                  organizationId={props.organizationId}
+                  flowId={props.flowId}
+                  flowName={props.flow.name}
+                  flowFailureContact={props.flowFailureContact}
+                />
+              </TabsContent>
+            )}
             <TabsContent value="history">
               <HistoryTab
                 orgId={props.organizationId}
@@ -95,6 +102,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 publishedVersionId={props.publishedVersionId}
                 draftVersionId={props.draftVersionId}
                 canPublish={props.canPublish}
+                readOnly={isSnapshot}
               />
             </TabsContent>
             <TabsContent value="cost">
