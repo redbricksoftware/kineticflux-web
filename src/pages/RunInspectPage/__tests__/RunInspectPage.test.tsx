@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -48,6 +48,65 @@ vi.mock('@/pages/FlowsCanvasPage/Palette/useComponentManifests', () => ({
   useComponentManifests: () => ({ data: [] }),
 }));
 
+// ── useListFlows mock — controllable per-test ─────────────────────────────────
+
+const mockFlowRow = {
+  flowId: 'flow-1',
+  organizationId: 'org-1',
+  name: 'My Flow',
+  description: null,
+  icon: null,
+  gradient: null,
+  isActive: true,
+  basedOnTemplateId: null,
+  createdAt: null,
+  updatedAt: null,
+  componentIds: [],
+  flowFailureContact: null,
+};
+
+const useListFlowsMock = vi.fn();
+
+vi.mock('@/api/flows/useListFlows', () => ({
+  useListFlows: (...args: unknown[]) => useListFlowsMock(...args),
+  flowsQueryKey: (orgId: string) => ['flows', orgId],
+}));
+
+// ── Toolbar mock — keeps tests focused; toolbar has its own unit tests ────────
+
+vi.mock('@/pages/RunInspectPage/RunSnapshotToolbar', () => ({
+  RunSnapshotToolbar: (props: { flowDeleted: boolean; flowName: string }) => (
+    <div
+      data-testid="run-snapshot-toolbar"
+      data-flow-deleted={String(props.flowDeleted)}
+      data-flow-name={props.flowName}
+    />
+  ),
+}));
+
+// ── Inspector panel mock — exercise mount, not internals ──────────────────────
+
+vi.mock('@/pages/RunInspectPage/RunSnapshotInspectorPanel', () => ({
+  RunSnapshotInspectorPanel: (props: { displayName: string; onClose: () => void }) => (
+    <div data-testid="inspector-panel" data-display-name={props.displayName}>
+      <button type="button" onClick={props.onClose}>close</button>
+    </div>
+  ),
+}));
+
+// ── Canvas mock — exposes onInspect via a button ──────────────────────────────
+
+vi.mock('@/pages/RunInspectPage/RunInspectCanvas', () => ({
+  RunInspectCanvas: (props: { onInspect: (vertexId: string) => void; truncated: boolean }) => (
+    <div data-testid="react-flow">
+      <button type="button" onClick={() => props.onInspect('v1')}>
+        inspect-v1
+      </button>
+      {props.truncated && <span data-testid="truncated-banner">truncated</span>}
+    </div>
+  ),
+}));
+
 import { client } from '@/api/client';
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -57,8 +116,27 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
 }
 
+function renderPage(initialPath = '/organizations/org-1/runs/run-abc123/inspect') {
+  return render(
+    wrapper({
+      children: (
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route
+              path="/organizations/:orgId/runs/:flowRunId/inspect"
+              element={<RunInspectPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      ),
+    }),
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // Default: useListFlows returns the matching flow (i.e. flow is active)
+  useListFlowsMock.mockReturnValue({ data: [mockFlowRow], isLoading: false, error: null });
 });
 
 const mockRun = {
@@ -106,55 +184,33 @@ const mockVertexResults = [
   },
 ];
 
+function mockGetByUrl(handlers: Array<{ match: (url: string) => boolean; response: unknown }>) {
+  vi.mocked(client.get).mockImplementation((url: string) => {
+    const handler = handlers.find((h) => h.match(url));
+    if (!handler) return Promise.reject(new Error(`No mock for ${url}`));
+    return Promise.resolve({ data: handler.response } as never);
+  });
+}
+
 describe('RunInspectPage', () => {
   it('renders loading state initially', () => {
     vi.mocked(client.get).mockImplementation(() => new Promise(() => {}));
-
-    render(
-      wrapper({
-        children: (
-          <MemoryRouter initialEntries={['/organizations/org-1/runs/run-abc123/inspect']}>
-            <Routes>
-              <Route
-                path="/organizations/:orgId/runs/:flowRunId/inspect"
-                element={<RunInspectPage />}
-              />
-            </Routes>
-          </MemoryRouter>
-        ),
-      }),
-    );
-
+    renderPage();
     expect(screen.getByText('Loading run…')).toBeTruthy();
   });
 
   it('renders header and canvas with vertex status overlay on success', async () => {
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: mockRun })
-      .mockResolvedValueOnce({ data: mockVertexResults });
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
 
-    render(
-      wrapper({
-        children: (
-          <MemoryRouter initialEntries={['/organizations/org-1/runs/run-abc123/inspect']}>
-            <Routes>
-              <Route
-                path="/organizations/:orgId/runs/:flowRunId/inspect"
-                element={<RunInspectPage />}
-              />
-            </Routes>
-          </MemoryRouter>
-        ),
-      }),
-    );
+    renderPage();
 
-    // Canvas renders
     await waitFor(() => screen.getByTestId('react-flow'));
 
-    // Status badge renders (Completed for SUCCEEDED) — may appear multiple times in header + meta
     expect(screen.getAllByText('Completed').length).toBeGreaterThan(0);
 
-    // Re-run button is disabled
     const rerunBtn = screen.getByRole('button', { name: /re-run/i });
     expect(rerunBtn).toBeTruthy();
     expect((rerunBtn as HTMLButtonElement).disabled).toBe(true);
@@ -166,20 +222,7 @@ describe('RunInspectPage', () => {
     });
     vi.mocked(client.get).mockRejectedValue(notFoundErr);
 
-    render(
-      wrapper({
-        children: (
-          <MemoryRouter initialEntries={['/organizations/org-1/runs/run-missing/inspect']}>
-            <Routes>
-              <Route
-                path="/organizations/:orgId/runs/:flowRunId/inspect"
-                element={<RunInspectPage />}
-              />
-            </Routes>
-          </MemoryRouter>
-        ),
-      }),
-    );
+    renderPage('/organizations/org-1/runs/run-missing/inspect');
 
     await waitFor(() => screen.getByText('Run not found.'));
     expect(screen.getByText('Run not found.')).toBeTruthy();
@@ -191,22 +234,69 @@ describe('RunInspectPage', () => {
     });
     vi.mocked(client.get).mockRejectedValue(notFoundErr);
 
-    render(
-      wrapper({
-        children: (
-          <MemoryRouter initialEntries={['/organizations/org-1/runs/run-missing/inspect']}>
-            <Routes>
-              <Route
-                path="/organizations/:orgId/runs/:flowRunId/inspect"
-                element={<RunInspectPage />}
-              />
-            </Routes>
-          </MemoryRouter>
-        ),
-      }),
-    );
+    renderPage('/organizations/org-1/runs/run-missing/inspect');
 
     await waitFor(() => screen.getByText('Back to logs'));
     expect(screen.getByText('Back to logs')).toBeTruthy();
+  });
+
+  it('renders in-progress state when run is RUNNING', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/runs/'), response: { ...mockRun, status: RunStatusENUM.RUNNING, finishedAt: null } },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByText('Run still in progress'));
+    expect(screen.getByRole('button', { name: /refresh now/i })).toBeTruthy();
+    // Toolbar should NOT mount for in-progress runs
+    expect(screen.queryByTestId('run-snapshot-toolbar')).toBeNull();
+  });
+
+  it('renders Flow deleted badge when flow not in active list', async () => {
+    useListFlowsMock.mockReturnValue({ data: [], isLoading: false, error: null });
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByTestId('flow-deleted-badge'));
+    const toolbar = screen.getByTestId('run-snapshot-toolbar');
+    expect(toolbar.getAttribute('data-flow-deleted')).toBe('true');
+  });
+
+  it('opens inspector panel when onInspect fires from the canvas', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByRole('button', { name: 'inspect-v1' }));
+    expect(screen.queryByTestId('inspector-panel')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'inspect-v1' }));
+
+    const panel = await screen.findByTestId('inspector-panel');
+    expect(panel.getAttribute('data-display-name')).toBe('core.webhook');
+  });
+
+  it('closes inspector panel when onClose fires', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByRole('button', { name: 'inspect-v1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'inspect-v1' }));
+    const panel = await screen.findByTestId('inspector-panel');
+
+    fireEvent.click(panel.querySelector('button')!);
+    await waitFor(() => expect(screen.queryByTestId('inspector-panel')).toBeNull());
   });
 });

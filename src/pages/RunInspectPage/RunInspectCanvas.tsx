@@ -27,9 +27,10 @@ interface RunInspectCanvasInnerProps {
   flowSnapshot: FlowGraph;
   vertexResults: FlowRunVertexResultDTO[];
   truncated: boolean;
+  onInspect: (vertexId: string) => void;
 }
 
-function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated }: RunInspectCanvasInnerProps) {
+function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspect }: RunInspectCanvasInnerProps) {
   const { t } = useTranslation('runs');
   const { fitView } = useReactFlow();
 
@@ -42,21 +43,41 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated }: RunIn
     return m;
   }, [vertexResults]);
 
-  // Inject statusOverlay into node data
+  // Build error lookup from vertex results
+  const vertexErrorMap = useMemo((): Map<string, { hasError: boolean; errorMessage?: string }> => {
+    const m = new Map<string, { hasError: boolean; errorMessage?: string }>();
+    for (const r of vertexResults) {
+      const isFailed =
+        r.status === VertexResultStatusENUM.FAILED ||
+        r.status === VertexResultStatusENUM.FAILED_HANDLED;
+      if (isFailed) {
+        m.set(r.vertexId, { hasError: true, errorMessage: r.error?.message });
+      }
+    }
+    return m;
+  }, [vertexResults]);
+
+  // Inject statusOverlay, error info, and onInspect into node data
   const nodes = useMemo((): Node[] => {
-    return (flowSnapshot.nodes ?? []).map((n) => ({
-      ...n,
-      type: READ_ONLY_COMPONENT_NODE_TYPE,
-      data: {
-        ...(n.data as ReadOnlyComponentNodeData),
-        statusOverlay: vertexStatusMap.get(n.id),
-      } satisfies ReadOnlyComponentNodeData,
-      // All nodes are read-only
-      draggable: false,
-      selectable: false,
-      connectable: false,
-    }));
-  }, [flowSnapshot.nodes, vertexStatusMap]);
+    return (flowSnapshot.nodes ?? []).map((n) => {
+      const errData = vertexErrorMap.get(n.id);
+      return {
+        ...n,
+        type: READ_ONLY_COMPONENT_NODE_TYPE,
+        data: {
+          ...(n.data as ReadOnlyComponentNodeData),
+          statusOverlay: vertexStatusMap.get(n.id),
+          hasError: errData?.hasError ?? false,
+          errorMessage: errData?.errorMessage,
+          onInspect,
+        } satisfies ReadOnlyComponentNodeData,
+        // All nodes are read-only
+        draggable: false,
+        selectable: false,
+        connectable: false,
+      };
+    });
+  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect]);
 
   const edges = useMemo((): Edge[] => {
     return (flowSnapshot.edges ?? []).map((e) => ({
@@ -69,12 +90,6 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated }: RunIn
   const onInit = useCallback(() => {
     setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 50);
   }, [fitView]);
-
-  function handleNodeClick(_evt: React.MouseEvent, node: Node) {
-    // Phase 1: console.log only. Phase 2 will wire the slide-out inspector.
-    // TODO(Phase 2): open RunSnapshotInspectorPanel for node.id
-    console.log('[RunInspectCanvas] node clicked:', node.id, vertexStatusMap.get(node.id));
-  }
 
   return (
     <div className="relative h-full w-full">
@@ -95,7 +110,6 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated }: RunIn
         zoomOnScroll={true}
         fitView
         onInit={onInit}
-        onNodeClick={handleNodeClick}
         deleteKeyCode={null}
         proOptions={{ hideAttribution: true }}
       >
@@ -126,6 +140,7 @@ interface RunInspectCanvasProps {
   flowSnapshot: FlowGraph;
   vertexResults: FlowRunVertexResultDTO[];
   truncated: boolean;
+  onInspect: (vertexId: string) => void;
 }
 
 export function RunInspectCanvas(props: RunInspectCanvasProps) {

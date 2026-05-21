@@ -9,9 +9,10 @@ import { cn } from '@/lib/utils';
 interface RunInspectHeaderProps {
   run: FlowRun;
   flowName: string;
+  flowDeleted?: boolean;
 }
 
-export function RunInspectHeader({ run, flowName }: RunInspectHeaderProps) {
+export function RunInspectHeader({ run, flowName, flowDeleted = false }: RunInspectHeaderProps) {
   const { t } = useTranslation(['runs', 'common']);
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
@@ -37,6 +38,15 @@ export function RunInspectHeader({ run, flowName }: RunInspectHeaderProps) {
       </button>
 
       <span className="truncate text-sm font-semibold text-fg">{flowName}</span>
+
+      {flowDeleted && (
+        <span
+          data-testid="flow-deleted-badge"
+          className="shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-fg"
+        >
+          {t('runs:inspect.flowDeleted')}
+        </span>
+      )}
 
       <span className="text-muted-fg" aria-hidden="true">·</span>
 
