@@ -19019,17 +19019,24 @@ npm run dev
         </tr>
         
         <tr>
-          <td><code>apiKey</code></td>
+          <td><code>openaiCredential</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Input parameter: apiKey</td>
+          <td>Input parameter: openaiCredential</td>
         </tr>
         
         <tr>
-          <td><code>baseUrl</code></td>
+          <td><code>cohereCredential</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Input parameter: baseUrl</td>
+          <td>Input parameter: cohereCredential</td>
+        </tr>
+        
+        <tr>
+          <td><code>ollamaConnection</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: ollamaConnection</td>
         </tr>
         
         <tr>
@@ -19652,17 +19659,24 @@ npm run dev
         </tr>
         
         <tr>
-          <td><code>embeddingApiKey</code></td>
+          <td><code>embeddingOpenaiCredential</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Input parameter: embeddingApiKey</td>
+          <td>Input parameter: embeddingOpenaiCredential</td>
         </tr>
         
         <tr>
-          <td><code>embeddingBaseUrl</code></td>
+          <td><code>embeddingCohereCredential</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Input parameter: embeddingBaseUrl</td>
+          <td>Input parameter: embeddingCohereCredential</td>
+        </tr>
+        
+        <tr>
+          <td><code>embeddingOllamaConnection</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: embeddingOllamaConnection</td>
         </tr>
         
         <tr>
@@ -19876,28 +19890,28 @@ npm run dev
           <td><code>language</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>ISO-639-1 language code (e.g. en, es). Leave empty for auto-detection. Advanced.</td>
+          <td>Input parameter: language</td>
         </tr>
-
+        
         <tr>
           <td><code>openaiCredential</code></td>
-          <td><code>connectorInstance</code></td>
-          <td>Yes (when provider=openai)</td>
-          <td>Per-org OpenAI API key. Active only when provider is <code>openai</code>. Create in Settings → Connectors.</td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: openaiCredential</td>
         </tr>
-
+        
         <tr>
           <td><code>deepgramCredential</code></td>
-          <td><code>connectorInstance</code></td>
-          <td>Yes (when provider=deepgram)</td>
-          <td>Per-org Deepgram API key. Active only when provider is <code>deepgram</code>. Create in Settings → Connectors.</td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: deepgramCredential</td>
         </tr>
-
+        
         <tr>
           <td><code>prompt</code></td>
           <td><code>string</code></td>
           <td>No</td>
-          <td>Context hint for OpenAI Whisper. Ignored by Deepgram. Advanced.</td>
+          <td>Input parameter: prompt</td>
         </tr>
         
       </tbody>
@@ -20066,10 +20080,17 @@ npm run dev
         </tr>
         
         <tr>
-          <td><code>apiKey</code></td>
+          <td><code>openaiCredential</code></td>
           <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: apiKey</td>
+          <td>No</td>
+          <td>Input parameter: openaiCredential</td>
+        </tr>
+        
+        <tr>
+          <td><code>elevenlabsCredential</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: elevenlabsCredential</td>
         </tr>
         
         <tr>
