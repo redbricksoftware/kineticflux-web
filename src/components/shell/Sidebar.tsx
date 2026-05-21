@@ -28,6 +28,8 @@ import {
   AlertCircle,
   FileClock,
   Activity,
+  HeartPulse,
+  UserCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -222,7 +224,13 @@ export function Sidebar() {
                   <NavItem to="/platform/drift" icon={Boxes} label={t('platform:nav.drift')} />
                   <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
                   <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
+                  <NavItem to="/platform/health" icon={HeartPulse} label={t('platform:nav.systemHealth')} />
                   <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
+                  <NavItem
+                    to="/platform/impersonate/history"
+                    icon={UserCog}
+                    label={t('platform:nav.impersonateHistory')}
+                  />
                 </div>
               )}
             </>
