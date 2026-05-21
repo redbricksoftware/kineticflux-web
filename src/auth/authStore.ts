@@ -28,12 +28,20 @@ export interface AuthStore {
   accessToken: string | null;
   userPermissions: UserPermissionEntry[];
   isAuthenticated: boolean;
+  // True when /auth/refresh_token last failed with a 5xx or network error
+  // (i.e., the backing service is unreachable, NOT that the refresh cookie
+  // is invalid). Routes that should survive a backing-store outage — most
+  // notably /platform/health — render a "DB unavailable" banner off this
+  // flag instead of being redirected to /login. Clears on the next
+  // successful refresh.
+  dbUnavailable: boolean;
 
   login(input: { emailOrUserName: string; password: string }): Promise<void>;
   logout(): Promise<void>;
   refreshAccessToken(): Promise<void>;
   hasPermission(orgId: string | null, perm: PermissionENUM): boolean;
   rehydrate(): Promise<void>;
+  setDbUnavailable(v: boolean): void;
   reset(): void;
 }
 
@@ -51,6 +59,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       user,
       userPermissions: decoded.userPermissions,
       isAuthenticated: true,
+      dbUnavailable: false,
     });
   }
 
@@ -60,6 +69,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       user: null,
       userPermissions: [],
       isAuthenticated: false,
+      dbUnavailable: false,
     });
   }
 
@@ -68,6 +78,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     accessToken: null,
     userPermissions: [],
     isAuthenticated: false,
+    dbUnavailable: false,
 
     async login({ emailOrUserName, password }) {
       const res = await authClient.post(`${apiBase}/auth/login`, { emailOrUserName, password });
@@ -130,6 +141,10 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       } catch {
         clearAuthState();
       }
+    },
+
+    setDbUnavailable(v) {
+      set({ dbUnavailable: v });
     },
 
     reset() {

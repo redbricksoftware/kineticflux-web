@@ -219,6 +219,7 @@
     "recentTransitions": "Recent transitions (24h)",
     "loadError": "Unable to load system health.",
     "liveUpdatesPaused": "Live updates paused — retrying",
+    "dbUnavailable": "Backing store unavailable — showing stale data, live stream still active",
     "lastChecked": "last check {{ago}} ago",
     "status": { "up": "up", "down": "down", "unknown": "unknown" }
   }

@@ -89,4 +89,17 @@ describe('authStore', () => {
       expect(s.accessToken).toBeNull();
     });
   });
+
+  describe('dbUnavailable', () => {
+    it('defaults to false', () => {
+      expect(useAuthStore.getState().dbUnavailable).toBe(false);
+    });
+
+    it('setDbUnavailable(true) flips the flag, successful login clears it', async () => {
+      useAuthStore.getState().setDbUnavailable(true);
+      expect(useAuthStore.getState().dbUnavailable).toBe(true);
+      await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
+      expect(useAuthStore.getState().dbUnavailable).toBe(false);
+    });
+  });
 });

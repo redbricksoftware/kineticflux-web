@@ -62,6 +62,18 @@ client.interceptors.request.use(async (cfg) => {
 
 let refreshPromise: Promise<void> | null = null;
 
+// When /auth/refresh_token fails, distinguish:
+//   - 401/403  → the refresh cookie is genuinely invalid. Logout + redirect.
+//   - 5xx / network error / no response → the svc or its backing store is
+//     unreachable. Setting dbUnavailable lets resilient routes (e.g.
+//     /platform/health) render a banner instead of bouncing to /login.
+//     The original request still throws so callers see the failure; we
+//     just don't destroy the in-memory session.
+function isAuthInvalidRefreshFailure(e: unknown): boolean {
+  const status = (e as AxiosError | undefined)?.response?.status;
+  return status === 401 || status === 403;
+}
+
 client.interceptors.response.use(undefined, async (err: AxiosError) => {
   const original = err.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
   if (!original || err.response?.status !== 401 || original._retry) throw err;
@@ -72,9 +84,13 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     .getState()
     .refreshAccessToken()
     .catch(async (e) => {
-      await useAuthStore.getState().logout();
-      if (typeof window !== 'undefined') {
-        window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      if (isAuthInvalidRefreshFailure(e)) {
+        await useAuthStore.getState().logout();
+        if (typeof window !== 'undefined') {
+          window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        }
+      } else {
+        useAuthStore.getState().setDbUnavailable(true);
       }
       throw e;
     })
