@@ -251,6 +251,20 @@ describe('RunInspectPage', () => {
     expect(screen.getByRole('button', { name: /refresh now/i })).toBeTruthy();
     // Toolbar should NOT mount for in-progress runs
     expect(screen.queryByTestId('run-snapshot-toolbar')).toBeNull();
+    // Header should resolve flow NAME (not the raw flowId) for an in-flight run
+    expect(screen.getByText('My Flow')).toBeTruthy();
+  });
+
+  it('shows Flow deleted badge in the header while the run is still in progress', async () => {
+    useListFlowsMock.mockReturnValue({ data: [], isLoading: false, error: null });
+    mockGetByUrl([
+      { match: (u) => u.includes('/runs/'), response: { ...mockRun, status: RunStatusENUM.RUNNING, finishedAt: null } },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByText('Run still in progress'));
+    expect(screen.getByTestId('flow-deleted-badge')).toBeTruthy();
   });
 
   it('renders Flow deleted badge when flow not in active list', async () => {

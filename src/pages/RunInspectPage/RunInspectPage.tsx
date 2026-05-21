@@ -78,19 +78,19 @@ export function RunInspectPage() {
 
   if (!flowRun) return <ErrorState orgId={orgId} statusCode={404} />;
 
-  // In-progress: show progress state until run reaches terminal status
+  const matchedFlow = flows?.find((f) => f.flowId === flowRun.flowId);
+  const flowDeleted = flows !== undefined && matchedFlow === undefined;
+  const flowName = matchedFlow?.name ?? flowRun.flowId;
+
   if (!isTerminalRunStatus(flowRun.status)) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <RunInspectHeader run={flowRun} flowName={flowRun.flowId} />
+        <RunInspectHeader run={flowRun} flowName={flowName} flowDeleted={flowDeleted} />
         <RunInProgressState flowRun={flowRun} onRefresh={() => void refetch()} />
       </div>
     );
   }
 
-  const matchedFlow = flows?.find((f) => f.flowId === flowRun.flowId);
-  const flowDeleted = flows !== undefined && matchedFlow === undefined;
-  const flowName = matchedFlow?.name ?? flowRun.flowId;
   const flowSnapshot = flowRun.flowSnapshot as FlowGraph | null | undefined;
 
   if (!flowSnapshot || !flowSnapshot.nodes || flowSnapshot.nodes.length === 0) {

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
@@ -18,6 +19,16 @@ function elapsed(startedAt: string | Date | null | undefined): string {
 
 export function RunInProgressState({ flowRun, onRefresh }: Props) {
   const { t } = useTranslation('runs');
+  // Force a re-render every second so the elapsed counter ticks even when
+  // background polling returns reference-identical run state (TanStack
+  // Query's structural sharing collapses unchanged payloads to the same
+  // object, so the parent re-render alone is not enough).
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-8">
       <RefreshCw className="h-6 w-6 animate-spin text-muted-fg" aria-hidden />
