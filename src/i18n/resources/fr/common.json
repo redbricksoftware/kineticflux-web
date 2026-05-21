@@ -261,5 +261,14 @@
   "dashboard.topFlows.empty": "Aucune activité de flux dans cette fenêtre.",
   "dashboard.topFlows.runStats": "{{runs}} exécutions · {{pct}} %",
   "dashboard.topFlows.successFailureLabel": "{{successPct}} % de succès, {{failurePct}} % d'échec",
-  "dashboard.refreshedAgo": "Actualisé il y a {{seconds}} s"
+  "dashboard.refreshedAgo": "Actualisé il y a {{seconds}} s",
+
+  "orgSwitcher.trigger.ariaLabel": "Changer d'organisation",
+  "orgSwitcher.title": "Changer d'organisation",
+  "orgSwitcher.description": "Sélectionnez une organisation à consulter en tant qu'administrateur de plateforme. Vous serez redirigé vers la page d'administration de cette organisation.",
+  "orgSwitcher.searchPlaceholder": "Rechercher des organisations…",
+  "orgSwitcher.current": "Actuelle",
+  "orgSwitcher.empty": "Aucune organisation ne correspond à votre recherche.",
+  "orgSwitcher.loading": "Chargement des organisations…",
+  "orgSwitcher.error": "Impossible de charger les organisations."
 }

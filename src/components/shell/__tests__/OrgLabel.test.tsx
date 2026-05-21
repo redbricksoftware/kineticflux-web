@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { I18nextProvider } from 'react-i18next';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { i18nForTests } from '@/i18n/testUtils';
+import { OrgLabel } from '../OrgLabel';
+
+const mockNavigate = vi.fn();
+vi.mock('react-router', async () => {
+  const actual = await vi.importActual<typeof import('react-router')>('react-router');
+  return { ...actual, useNavigate: () => mockNavigate };
+});
+
+const mockState = { isPlatformAdmin: false };
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: { hasPermission: (orgId: string | null, p: PermissionENUM) => boolean }) => T) =>
+    sel({
+      hasPermission: (orgId, p) =>
+        orgId === null && p === PermissionENUM.PLATFORM_ADMIN && mockState.isPlatformAdmin,
+    }),
+}));
+
+vi.mock('@/auth/useActiveOrgId', () => ({
+  useActiveOrgId: () => 'org-1',
+}));
+
+vi.mock('@/api/organizations/useGetOrg', () => ({
+  useGetOrg: () => ({ data: { organizationId: 'org-1', name: 'Acme Corp', slug: 'acme' } }),
+}));
+
+vi.mock('@/api/organizations/useListOrgs', () => ({
+  useListOrgs: () => ({
+    data: {
+      items: [
+        { organizationId: 'org-1', name: 'Acme Corp', slug: 'acme', isActive: true, memberCount: 5, createdAt: '' },
+        { organizationId: 'org-2', name: 'Globex', slug: 'globex', isActive: true, memberCount: 12, createdAt: '' },
+      ],
+      nextCursor: null,
+    },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
+function renderOrgLabel() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <I18nextProvider i18n={i18nForTests}>
+        <MemoryRouter>
+          <OrgLabel />
+        </MemoryRouter>
+      </I18nextProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('OrgLabel', () => {
+  beforeEach(() => {
+    mockState.isPlatformAdmin = false;
+    mockNavigate.mockReset();
+  });
+
+  it('renders a static label for non-platform-admin users', () => {
+    renderOrgLabel();
+    expect(screen.getByText(/Acme Corp/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /switch organization/i })).not.toBeInTheDocument();
+  });
+
+  it('renders a clickable trigger for platform admins', () => {
+    mockState.isPlatformAdmin = true;
+    renderOrgLabel();
+    const btn = screen.getByRole('button', { name: /switch organization/i });
+    expect(btn).toBeInTheDocument();
+    expect(btn).toHaveAttribute('aria-haspopup', 'dialog');
+  });
+
+  it('opens the switcher modal and navigates to /admin/organizations/:orgId on row click', async () => {
+    mockState.isPlatformAdmin = true;
+    renderOrgLabel();
+
+    fireEvent.click(screen.getByRole('button', { name: /switch organization/i }));
+
+    // Modal renders with the description, search input, and the two orgs.
+    expect(await screen.findByText(/Select an organization to view/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Search organizations/i)).toBeInTheDocument();
+
+    // Acme is current; Globex is the alternative.
+    const currentBadges = screen.getAllByText(/Current/i);
+    expect(currentBadges.length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('option', { name: /Globex/ }));
+    expect(mockNavigate).toHaveBeenCalledWith('/admin/organizations/org-2');
+  });
+});

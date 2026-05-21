@@ -1,21 +1,56 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ChevronDown } from 'lucide-react';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useAuthStore } from '@/auth/authStore';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
+import { OrgSwitcherModal } from './OrgSwitcherModal';
 
 /**
  * Shows the active organization name in the topbar, or hides itself on
  * platform-level routes (/admin/users, /admin/organizations list,
  * /settings/profile, ...). Active org resolution lives in useActiveOrgId.
+ *
+ * For platform admins, the label is rendered as a button that opens the
+ * cross-org switcher modal (§6.2). Non-admins keep the static label.
  */
 export function OrgLabel() {
+  const { t } = useTranslation('common');
   const activeOrgId = useActiveOrgId();
   const { data: org } = useGetOrg(activeOrgId ?? undefined);
+  const isPlatformAdmin = useAuthStore((s) => s.hasPermission(null, PermissionENUM.PLATFORM_ADMIN));
+  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   if (!activeOrgId) return null;
 
   const label = org?.name ?? '…';
+
+  if (!isPlatformAdmin) {
+    return (
+      <div className="rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg">
+        🏢 {label}
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg">
-      🏢 {label}
-    </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setSwitcherOpen(true)}
+        aria-label={t('orgSwitcher.trigger.ariaLabel')}
+        aria-haspopup="dialog"
+        className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        <span>🏢 {label}</span>
+        <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
+      </button>
+      <OrgSwitcherModal
+        open={switcherOpen}
+        onClose={() => setSwitcherOpen(false)}
+        currentOrgId={activeOrgId}
+      />
+    </>
   );
 }

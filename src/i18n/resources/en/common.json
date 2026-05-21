@@ -272,5 +272,14 @@
   "dashboard.topFlows.empty": "No flow activity in this window.",
   "dashboard.topFlows.runStats": "{{runs}} runs · {{pct}}%",
   "dashboard.topFlows.successFailureLabel": "{{successPct}}% success, {{failurePct}}% failure",
-  "dashboard.refreshedAgo": "Refreshed {{seconds}}s ago"
+  "dashboard.refreshedAgo": "Refreshed {{seconds}}s ago",
+
+  "orgSwitcher.trigger.ariaLabel": "Switch organization",
+  "orgSwitcher.title": "Switch organization",
+  "orgSwitcher.description": "Select an organization to view as a platform admin. Lands you on that org's admin page.",
+  "orgSwitcher.searchPlaceholder": "Search organizations…",
+  "orgSwitcher.current": "Current",
+  "orgSwitcher.empty": "No organizations match your search.",
+  "orgSwitcher.loading": "Loading organizations…",
+  "orgSwitcher.error": "Couldn't load organizations."
 }
