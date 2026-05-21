@@ -2,8 +2,8 @@
  * Render a micros (1e-6 USD) bigint or bigint-string as a USD display string.
  * Returns "—" for 0 / null / undefined so empty cells render cleanly.
  *
- * - amounts >= $0.01 round to 2 decimals (e.g., "$1.23", "$0.42")
- * - amounts <  $0.01 render to 4 decimals (e.g., "$0.0042", "$0.0001")
+ * - amounts >= $1.00 round to 2 decimals (e.g., "$1.23", "$10.42")
+ * - amounts <  $1.00 render to 4 decimals (e.g., "$0.4231", "$0.0001")
  *
  * Spec: meta/docs/superpowers/specs/2026-05-21-agent-runtime-cache-tokens-and-post-run-cost-design.md §7.1
  */
