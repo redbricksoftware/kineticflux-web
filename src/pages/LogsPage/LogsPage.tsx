@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Download, X, Clock, ChevronUp, ChevronDown, ExternalLink,
+  Search, Download, X, Clock, ChevronUp, ChevronDown,
 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
@@ -89,59 +89,6 @@ function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {
   );
 }
 
-interface RunDetailPanelProps {
-  run: FlowRun;
-  flowName: string;
-  flowIsDeleted: boolean;
-  onClose: () => void;
-}
-
-function RunDetailPanel({ run, flowName, flowIsDeleted, onClose }: RunDetailPanelProps) {
-  const { t } = useTranslation(['runs', 'common']);
-  const statusLabels = useStatusLabels();
-  const triggerLabels = useTriggerLabels();
-
-  const rows: { label: string; value: string }[] = [
-    { label: t('runs:inspect.meta.runId'),     value: run.flowRunId },
-    { label: t('runs:inspect.meta.flow'),      value: flowName },
-    { label: t('runs:inspect.meta.status'),    value: statusLabels[run.status] },
-    { label: t('runs:list.column.trigger'),    value: triggerLabels[run.triggeredBy] },
-    { label: t('runs:list.column.startedAt'),  value: absoluteTime(run.enqueuedAt) },
-    { label: t('runs:inspect.meta.startedAt'), value: absoluteTime(run.startedAt) },
-    { label: t('runs:inspect.meta.completedAt'), value: absoluteTime(run.finishedAt) },
-    { label: t('runs:inspect.meta.duration'),  value: durationLabel(run) },
-  ];
-
-  return (
-    <aside className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-card-bg p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-fg">{t('runs:detail.title')}</h2>
-        <button type="button" onClick={onClose} aria-label={t('common:actions.close')} className="text-muted-fg hover:text-fg">
-          <X size={14} />
-        </button>
-      </div>
-      <div className="flex flex-col gap-2">
-        {rows.map(({ label, value }) => (
-          <div key={label} className="flex flex-col gap-0.5">
-            <span className="text-[10px] uppercase tracking-wide text-muted-fg">{label}</span>
-            <span className="break-all font-mono text-[11px] text-fg">{value || '—'}</span>
-          </div>
-        ))}
-      </div>
-      {!flowIsDeleted && (
-        <div className="pt-2">
-          <Link
-            to={`/flows/${run.flowId}`}
-            className="text-xs text-primary hover:underline dark:text-accent"
-          >
-            {t('runs:detail.openCanvas')} →
-          </Link>
-        </div>
-      )}
-    </aside>
-  );
-}
-
 type SortKey = 'enqueuedAt' | 'status' | 'triggeredBy';
 type SortDir = 'asc' | 'desc';
 
@@ -171,6 +118,7 @@ export function LogsPage() {
     [sortedFilterOptions],
   );
 
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [filterStatuses, setFilterStatuses] = useState<Set<RunStatusENUM>>(() =>
@@ -179,7 +127,6 @@ export function LogsPage() {
   const [filterTrigger, setFilterTrigger] = useState<RunTriggerENUM | ''>('');
   const [filterFlowId, setFilterFlowId] = useState(() => searchParams.get('flowId') ?? '');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'enqueuedAt', dir: 'desc' });
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
   useEffect(() => {
@@ -270,11 +217,6 @@ export function LogsPage() {
       return sort.dir === 'asc' ? cmp : -cmp;
     });
   }, [runs, filterStatuses, filterTrigger, filterFlowId, search, sort, flowsById]);
-
-  const selectedRun = useMemo(
-    () => filtered.find((r) => r.flowRunId === selectedRunId) ?? null,
-    [filtered, selectedRunId],
-  );
 
   function toggleSort(key: SortKey) {
     setSort((s) => s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' });
@@ -418,21 +360,16 @@ export function LogsPage() {
                   <th className="px-4 py-2.5">{t('runs:list.column.cost')}</th>
                   <th className="px-4 py-2.5 text-right">{t('runs:list.column.duration')}</th>
                   <th className="w-10 px-2 py-2.5" aria-label={t('common:label.actions')} />
-                  <th className="w-10 px-2 py-2.5" aria-label={t('runs:inspect.title', { id: '' })} />
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((run) => {
                   const flow = flowsById.get(run.flowId);
-                  const isSelected = run.flowRunId === selectedRunId;
                   return (
                     <tr
                       key={run.flowRunId}
-                      onClick={() => setSelectedRunId(isSelected ? null : run.flowRunId)}
-                      className={cn(
-                        'cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted',
-                        isSelected && 'bg-muted ring-1 ring-inset ring-primary/30',
-                      )}
+                      onClick={() => navigate(`/organizations/${orgId}/runs/${run.flowRunId}/inspect`)}
+                      className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted"
                     >
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
@@ -479,17 +416,6 @@ export function LogsPage() {
                           </button>
                         ) : null}
                       </td>
-                      <td className="px-2 py-2.5 text-right">
-                        <Link
-                          to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
-                          title={t('runs:inspect.title', { id: run.flowRunId.slice(0, 8) + '…' })}
-                          aria-label={t('runs:inspect.openSnapshot')}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-fg hover:bg-muted hover:text-primary"
-                        >
-                          <ExternalLink size={12} />
-                        </Link>
-                      </td>
                     </tr>
                   );
                 })}
@@ -497,15 +423,6 @@ export function LogsPage() {
             </table>
           )}
         </div>
-
-        {selectedRun && (
-          <RunDetailPanel
-            run={selectedRun}
-            flowName={flowsById.get(selectedRun.flowId)?.name ?? selectedRun.flowId}
-            flowIsDeleted={deletedFlowIds.has(selectedRun.flowId)}
-            onClose={() => setSelectedRunId(null)}
-          />
-        )}
       </div>
 
       <CancelRunModal

@@ -1,0 +1,125 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import { LogsPage } from '../LogsPage';
+
+const navigateMock = vi.fn();
+
+vi.mock('react-router', async () => {
+  const actual = await vi.importActual<typeof import('react-router')>('react-router');
+  return {
+    ...actual,
+    useNavigate: () => navigateMock,
+  };
+});
+
+vi.mock('@/auth/useActiveOrgId', () => ({
+  useActiveOrgId: () => 'org-1',
+}));
+
+const mockRuns = [
+  {
+    flowRunId: 'run-aaa',
+    flowId: 'flow-1',
+    organizationId: 'org-1',
+    status: RunStatusENUM.SUCCEEDED,
+    triggeredBy: RunTriggerENUM.WEBHOOK,
+    enqueuedAt: '2026-05-08T14:00:00Z',
+    startedAt: '2026-05-08T14:00:01Z',
+    finishedAt: '2026-05-08T14:00:05Z',
+  },
+  {
+    flowRunId: 'run-bbb',
+    flowId: 'flow-1',
+    organizationId: 'org-1',
+    status: RunStatusENUM.RUNNING,
+    triggeredBy: RunTriggerENUM.WEBHOOK,
+    enqueuedAt: '2026-05-08T14:01:00Z',
+    startedAt: '2026-05-08T14:01:01Z',
+    finishedAt: null,
+  },
+];
+
+const mockFlow = {
+  flowId: 'flow-1',
+  organizationId: 'org-1',
+  name: 'My Cool Flow',
+  description: null,
+  icon: null,
+  gradient: null,
+  isActive: true,
+  basedOnTemplateId: null,
+  createdAt: null,
+  updatedAt: null,
+  componentIds: [],
+  flowFailureContact: null,
+};
+
+vi.mock('@/api/runs/useListRuns', () => ({
+  useListRuns: () => ({ data: mockRuns, isLoading: false, error: null }),
+}));
+
+vi.mock('@/api/flows/useListFlows', () => ({
+  useListFlows: () => ({ data: [mockFlow], isLoading: false, error: null }),
+  flowsQueryKey: (orgId: string) => ['flows', orgId],
+}));
+
+vi.mock('@/api/flows/useFlowFilterOptions', () => ({
+  useFlowFilterOptions: () => ({ data: [{ flowId: 'flow-1', name: 'My Cool Flow', deletedAt: null }], isLoading: false }),
+}));
+
+vi.mock('@/modals/CancelRunModal/CancelRunModal', () => ({
+  CancelRunModal: () => null,
+}));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    </MemoryRouter>
+  );
+}
+
+beforeEach(() => {
+  navigateMock.mockReset();
+});
+
+describe('LogsPage', () => {
+  it('navigates to /inspect when a row is clicked', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row').slice(1); // skip header
+    fireEvent.click(rows[0]);
+
+    // Default sort is enqueuedAt DESC; run-bbb is newer so it's the first row.
+    expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');
+  });
+
+  it('inline Cancel button does not trigger row navigation', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    const table = screen.getByRole('table');
+    const cancelButton = within(table).getByRole('button', { name: /cancel run/i });
+    fireEvent.click(cancelButton);
+
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('does not render the RunDetailPanel aside', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    // The side panel used to render the "Run details" heading from runs:detail.title
+    expect(screen.queryByText('Run details')).toBeNull();
+  });
+
+  it('does not render a redundant external-link inspect column', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    expect(screen.queryByRole('link', { name: /open run snapshot/i })).toBeNull();
+  });
+});
