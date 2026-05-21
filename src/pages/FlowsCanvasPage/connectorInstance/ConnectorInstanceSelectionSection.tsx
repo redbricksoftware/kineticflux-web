@@ -23,7 +23,19 @@ interface ConnectorInstanceSelectionSectionProps {
   onAssignVertex: (vendor: string, nodeId: string, connectorInstanceId: string) => void;
 }
 
+// Vendor-specific display-name overrides for cases where the generic title-case
+// fallback below mangles the brand (e.g. 'openai' → 'Openai' instead of 'OpenAI').
+// This is the canvas section heading only — the credential modal and the
+// settings page draw their titles from connector.displayName on the catalog
+// row, which is independently correct. Add an entry here only when the
+// fallback genuinely misnames the vendor.
+const VENDOR_LABEL_OVERRIDES: Record<string, string> = {
+  openai: 'OpenAI',
+};
+
 function getConnectorLabel(vendor: string): string {
+  const override = VENDOR_LABEL_OVERRIDES[vendor];
+  if (override) return override;
   return vendor
     .split(/[_\-\s]+/)
     .filter(Boolean)
@@ -65,6 +77,7 @@ export function ConnectorInstanceSelectionSection({
   const supportsInCanvasCreate = [
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
+    'openai', 'ollama',
     'slack',
   ].includes(vendor);
 

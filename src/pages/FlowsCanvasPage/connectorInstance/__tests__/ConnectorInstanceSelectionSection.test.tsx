@@ -249,6 +249,41 @@ describe('ConnectorInstanceSelectionSection', () => {
       expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
     });
 
+    it('empty state for OpenAI shows the in-canvas Create button (allowlist + brand-correct label)', () => {
+      renderSection({
+        vendor: 'openai',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Summarize', currentInstanceId: '' }],
+      });
+      // Brand-correct casing — VENDOR_LABEL_OVERRIDES maps 'openai' → 'OpenAI'
+      // (not 'Openai' from the generic title-case fallback).
+      expect(
+        screen.getByRole('button', { name: /create new openai/i }),
+      ).toBeInTheDocument();
+    });
+
+    it('empty state for Ollama shows the in-canvas Create button (allowlist)', () => {
+      renderSection({
+        vendor: 'ollama',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Summarize', currentInstanceId: '' }],
+      });
+      expect(
+        screen.getByRole('button', { name: /create new ollama/i }),
+      ).toBeInTheDocument();
+    });
+
+    it('empty state for Anthropic shows the in-canvas Create button (allowlist)', () => {
+      renderSection({
+        vendor: 'anthropic',
+        availableInstances: [],
+        vertices: [{ nodeId: 'n1', label: 'Summarize', currentInstanceId: '' }],
+      });
+      expect(
+        screen.getByRole('button', { name: /create new anthropic/i }),
+      ).toBeInTheDocument();
+    });
+
     it('clicking Create on empty ADP opens the CredentialModal in create mode', () => {
       renderSection({
         vendor: 'adp',
