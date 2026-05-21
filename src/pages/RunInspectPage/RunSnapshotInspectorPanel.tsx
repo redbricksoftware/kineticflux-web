@@ -16,24 +16,10 @@ const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.FAILED_HANDLED,
 ]);
 
-/**
- * Extended vertex result shape that includes cost fields added in Task 1
- * (shared-dto v0.0.2+). Fields are optional so the panel gracefully degrades
- * when running against an older DTO that doesn't carry them yet.
- */
-export type VertexResultWithCost = FlowRunVertexResultDTO & {
-  costMicros?: string | null;
-  inputTokens?: string | null;
-  outputTokens?: string | null;
-  cacheCreationTokens?: string | null;
-  cacheReadTokens?: string | null;
-  usageEventId?: string | null;
-};
-
 interface Props {
   orgId: string;
   flowRunId: string;
-  vertexResult: VertexResultWithCost;
+  vertexResult: FlowRunVertexResultDTO;
   displayName: string;
   onClose: () => void;
   /** Total cost for the whole run sourced from FlowRun.totalCostMicros (string-serialized bigint). */
