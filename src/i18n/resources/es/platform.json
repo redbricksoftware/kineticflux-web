@@ -1,36 +1,36 @@
 {
   "section": {
-    "title": "Platform",
-    "sidebar": "Platform"
+    "title": "Plataforma",
+    "sidebar": "Plataforma"
   },
   "nav": {
-    "dashboard": "Dashboard",
-    "flows": "All flows",
-    "drift": "Component drift",
-    "failedRuns": "Failed runs",
-    "auditLog": "Audit log",
-    "systemHealth": "System health",
+    "dashboard": "Panel",
+    "flows": "Todos los flujos",
+    "drift": "Desviación de componentes",
+    "failedRuns": "Ejecuciones fallidas",
+    "auditLog": "Registro de auditoría",
+    "systemHealth": "Salud del sistema",
     "eventLog": "Registro de eventos",
     "impersonateHistory": "Historial de suplantaciones",
-    "comingLater": "Coming later"
+    "comingLater": "Próximamente"
   },
   "dashboard": {
-    "title": "Cross-Org Dashboard",
-    "window": { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" },
+    "title": "Panel global",
+    "window": { "24h": "Últimas 24 horas", "7d": "Últimos 7 días", "30d": "Últimos 30 días" },
     "kpi": {
-      "runs": "Runs",
-      "failed": "Failed",
-      "activeOrgs": "Active orgs",
-      "p95Latency": "p95 latency"
+      "runs": "Ejecuciones",
+      "failed": "Fallidas",
+      "activeOrgs": "Orgs activas",
+      "p95Latency": "Latencia p95"
     },
-    "topOrgs": "Top orgs by run volume",
-    "viewAll": "View all"
+    "topOrgs": "Organizaciones con más ejecuciones",
+    "viewAll": "Ver todo"
   },
   "flows": {
-    "title": "All flows",
-    "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
+    "title": "Todos los flujos",
+    "filter": { "org": "Org", "vendor": "Conector", "status": "Estado", "search": "Buscar" },
     "row": {
-      "lastRun": "Último ejecución",
+      "lastRun": "Última ejecución",
       "active": "Activo",
       "inactive": "Inactivo",
       "organizationHeader": "Organización",
@@ -40,7 +40,7 @@
       "impersonate": "Suplantar",
       "impersonateHint": "Iniciar una sesión de suplantación con la organización y el último editor de este flujo preseleccionados."
     },
-    "empty": "No flows match your filters.",
+    "empty": "Ningún flujo coincide con tus filtros.",
     "readOnly": {
       "banner": "Viendo {{flow}} de {{org}}{{ext}} — solo lectura",
       "backToInventory": "Volver a flujos",
@@ -50,23 +50,23 @@
     }
   },
   "drift": {
-    "title": "Component drift",
-    "row": { "versionsBehind": "{{n}} versions behind", "currentVs": "v{{cur}} → v{{latest}}" },
-    "empty": "No drift detected. All components on the latest version."
+    "title": "Desviación de componentes",
+    "row": { "versionsBehind": "{{n}} versiones atrás", "currentVs": "v{{cur}} → v{{latest}}" },
+    "empty": "Sin desviación detectada. Todos los componentes están en la última versión."
   },
   "failedRuns": {
-    "title": "Failed runs",
-    "row": { "ranAt": "Ran at", "duration": "Duration" },
-    "empty": "No failed runs in the selected window."
+    "title": "Ejecuciones fallidas",
+    "row": { "ranAt": "Ejecutada el", "duration": "Duración" },
+    "empty": "Sin ejecuciones fallidas en la ventana seleccionada."
   },
   "auditLog": {
-    "title": "Audit log",
-    "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
-    "empty": "No audit entries yet.",
-    "clear": "Clear",
+    "title": "Registro de auditoría",
+    "col": { "when": "Cuándo", "actor": "Actor", "action": "Acción", "target": "Objetivo", "metadata": "Metadatos" },
+    "empty": "Sin entradas de auditoría todavía.",
+    "clear": "Limpiar",
     "filterPill": {
-      "session": "Filtered to impersonation session {{sessionId}}",
-      "clearAriaLabel": "Clear impersonation session filter"
+      "session": "Filtrado a sesión de suplantación {{sessionId}}",
+      "clearAriaLabel": "Limpiar filtro de sesión de suplantación"
     }
   },
   "eventLog": {
@@ -117,9 +117,9 @@
     "noErrorMessage": "(sin mensaje)"
   },
   "common": {
-    "loadMore": "Load more",
-    "loading": "Loading…",
-    "error": "Something went wrong loading this view."
+    "loadMore": "Cargar más",
+    "loading": "Cargando…",
+    "error": "Algo salió mal al cargar esta vista."
   },
   "impersonationBlock": {
     "title": "Las herramientas de plataforma están deshabilitadas durante la suplantación",
@@ -212,15 +212,15 @@
     "clearAriaLabel": "Limpiar {{label}}"
   },
   "health": {
-    "title": "System health",
-    "services": "Services",
-    "stores": "Stores",
-    "noTransitions": "No transitions in the last 24h — all clear.",
-    "recentTransitions": "Recent transitions (24h)",
-    "loadError": "Unable to load system health.",
-    "liveUpdatesPaused": "Live updates paused — retrying",
-    "dbUnavailable": "Backing store unavailable — showing stale data, live stream still active",
-    "lastChecked": "last check {{ago}} ago",
-    "status": { "up": "up", "down": "down", "unknown": "unknown" }
+    "title": "Salud del sistema",
+    "services": "Servicios",
+    "stores": "Almacenes",
+    "noTransitions": "Sin transiciones en las últimas 24 h — todo en orden.",
+    "recentTransitions": "Transiciones recientes (24 h)",
+    "loadError": "No se pudo cargar la salud del sistema.",
+    "liveUpdatesPaused": "Actualizaciones en vivo pausadas — reintentando",
+    "dbUnavailable": "Almacén de respaldo no disponible — mostrando datos desactualizados, el flujo en vivo sigue activo",
+    "lastChecked": "última comprobación hace {{ago}}",
+    "status": { "up": "activo", "down": "inactivo", "unknown": "desconocido" }
   }
 }
