@@ -11,7 +11,8 @@ import { useAuthStore } from '@/auth/authStore';
 export function buildEvalSvcConfig(opts: {
   onError: (err: unknown) => void;
 }): EvalSvcConfig {
-  const baseURL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+  const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+  const baseURL = `${apiBase}/admin/eval-svc`;
   return {
     baseURL,
     auth: {
