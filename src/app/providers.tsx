@@ -1,12 +1,14 @@
 import { ReactNode, useMemo } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { TokenSvcProvider } from '@kineticflux/token-svc-ui';
+import { EvalSvcProvider } from '@kineticflux/eval-svc-ui';
 import { queryClient } from '@/api/queryClient';
 import { buildTokenSvcConfig } from '@/api/tokenSvc';
+import { buildEvalSvcConfig } from '@/api/evalSvc';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 export function Providers({ children }: { children: ReactNode }) {
-  // Memoize so the provider doesn't churn axios + react-query subscriptions on every host re-render.
+  // Memoize so the providers don't churn axios + react-query subscriptions on every host re-render.
   const tokenSvcConfig = useMemo(
     () =>
       buildTokenSvcConfig({
@@ -22,10 +24,23 @@ export function Providers({ children }: { children: ReactNode }) {
     [],
   );
 
+  const evalSvcConfig = useMemo(
+    () =>
+      buildEvalSvcConfig({
+        onError: (err) => {
+          // eslint-disable-next-line no-console
+          console.error('[eval-svc]', err);
+        },
+      }),
+    [],
+  );
+
   return (
     <QueryClientProvider client={queryClient}>
       <TokenSvcProvider config={tokenSvcConfig}>
-        <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
+        <EvalSvcProvider config={evalSvcConfig}>
+          <TooltipProvider delayDuration={150}>{children}</TooltipProvider>
+        </EvalSvcProvider>
       </TokenSvcProvider>
     </QueryClientProvider>
   );
