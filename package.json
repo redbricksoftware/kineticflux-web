@@ -17,6 +17,7 @@
     "e2e:live:ui": "playwright test --config=playwright.live.config.ts --ui"
   },
   "dependencies": {
+    "@kineticflux/eval-svc-ui": "github:redbricksoftware/kineticflux-eval-svc-ui",
     "@kineticflux/shared-dto": "github:redbricksoftware/kineticflux-shared-dto",
     "@kineticflux/token-svc-ui": "github:redbricksoftware/kineticflux-token-svc-ui",
     "@microsoft/fetch-event-source": "^2.0.1",
