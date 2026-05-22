@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGoogleOauthStatus, useStartGoogleOauth } from '@/api/connectors/useGoogleOauth';
+import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
 
 interface SignInWithGoogleButtonProps {
   orgId: string;
@@ -25,9 +26,8 @@ type GoogleOauthMessage =
  * that case the parent form falls back to the BYO 3-field JSON-paste input.
  *
  * The popup posts back via window.opener.postMessage(); we listen for it,
- * verify the payload shape, and call onConnected on success. The postMessage
- * was sent with targetOrigin === WEB_ORIGIN by the callback, so only
- * same-origin listeners receive it.
+ * check event.origin against the expected svc origin, verify the payload
+ * shape, and call onConnected on success.
  */
 export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleButtonProps) {
   const { t } = useTranslation(['settings', 'common']);
@@ -38,7 +38,13 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
   const popupRef = useRef<Window | null>(null);
 
   useEffect(() => {
+    const expectedOrigin = getOauthExpectedOrigin();
     function onMessage(event: MessageEvent) {
+      // Defense-in-depth: svc's callback page uses targetOrigin=WEB_ORIGIN so
+      // only us should ever receive it, but a misconfigured svc (or a
+      // fabricated message from another opener) could still land here. Drop
+      // anything whose sender origin isn't the svc we know.
+      if (event.origin !== expectedOrigin) return;
       const data = event.data as GoogleOauthMessage | undefined;
       if (!data || data.type !== 'google-oauth') return;
       if (data.ok && typeof data.instanceId === 'string' && typeof data.accountEmail === 'string') {

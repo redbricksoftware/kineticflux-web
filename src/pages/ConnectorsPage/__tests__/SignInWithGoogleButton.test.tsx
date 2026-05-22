@@ -16,14 +16,19 @@ function renderWithClient(ui: React.ReactElement) {
 }
 
 const ORG = 'org-1';
+const SVC_ORIGIN = 'http://localhost:3000';
 
 describe('SignInWithGoogleButton', () => {
+  let originalApiBase: string | undefined;
   beforeEach(() => {
     mockGetStatus.mockReset();
     mockStart.mockReset();
+    originalApiBase = import.meta.env.VITE_API_BASE_URL;
+    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = SVC_ORIGIN;
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = originalApiBase;
   });
 
   it('renders nothing when the deployment has Google OAuth disabled', async () => {
@@ -75,7 +80,7 @@ describe('SignInWithGoogleButton', () => {
     renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={onConnected} />);
     await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
 
-    fireEvent(window, new MessageEvent('message', { data: { type: 'google-oauth', ok: true, instanceId: 'ci-new', accountEmail: 'user@example.com' } }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'google-oauth', ok: true, instanceId: 'ci-new', accountEmail: 'user@example.com' } }));
 
     expect(onConnected).toHaveBeenCalledWith('ci-new', 'user@example.com');
   });
@@ -85,7 +90,7 @@ describe('SignInWithGoogleButton', () => {
     renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={vi.fn()} />);
     await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
 
-    fireEvent(window, new MessageEvent('message', { data: { type: 'google-oauth', ok: false, message: 'Permission denied at Google consent screen.' } }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'google-oauth', ok: false, message: 'Permission denied at Google consent screen.' } }));
 
     await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-error')).toBeInTheDocument());
     expect(screen.getByTestId('sign-in-with-google-error').textContent).toContain('Permission denied');
@@ -97,9 +102,24 @@ describe('SignInWithGoogleButton', () => {
     renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={onConnected} />);
     await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
 
-    fireEvent(window, new MessageEvent('message', { data: { type: 'slack-oauth', ok: true, instanceId: 'x', workspaceName: 'X' } }));
-    fireEvent(window, new MessageEvent('message', { data: 'plain string' }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'slack-oauth', ok: true, instanceId: 'x', workspaceName: 'X' } }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: 'plain string' }));
 
     expect(onConnected).not.toHaveBeenCalled();
+  });
+
+  it('ignores a well-formed payload coming from an unexpected origin', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    const onConnected = vi.fn();
+    renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={onConnected} />);
+    await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
+
+    fireEvent(window, new MessageEvent('message', {
+      origin: 'https://evil.example.com',
+      data: { type: 'google-oauth', ok: true, instanceId: 'ci-fake', accountEmail: 'attacker@evil.com' },
+    }));
+
+    expect(onConnected).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('sign-in-with-google-error')).not.toBeInTheDocument();
   });
 });

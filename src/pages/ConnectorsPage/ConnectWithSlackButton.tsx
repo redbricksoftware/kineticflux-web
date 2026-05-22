@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSlackOauthStatus, useStartSlackOauth } from '@/api/connectors/useSlackOauth';
+import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
 
 interface ConnectWithSlackButtonProps {
   orgId: string;
@@ -24,8 +25,8 @@ type SlackOauthMessage =
  * SECRET (the `/oauth/status` endpoint returns `{ configured: false }`).
  *
  * The popup posts back via window.opener.postMessage(); we listen for it,
- * filter to messages whose origin matches the API origin, and call the
- * onConnected callback on success.
+ * check event.origin against the expected svc origin, verify the payload
+ * shape, and call onConnected on success.
  */
 export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackButtonProps) {
   const { t } = useTranslation(['settings', 'common']);
@@ -37,13 +38,15 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
   const popupRef = useRef<Window | null>(null);
 
   useEffect(() => {
+    const expectedOrigin = getOauthExpectedOrigin();
     function onMessage(event: MessageEvent) {
+      // Defense-in-depth: svc's callback page uses targetOrigin=WEB_ORIGIN so
+      // only us should ever receive it, but a misconfigured svc (or a
+      // fabricated message from another opener) could still land here. Drop
+      // anything whose sender origin isn't the svc we know.
+      if (event.origin !== expectedOrigin) return;
       const data = event.data as SlackOauthMessage | undefined;
       if (!data || data.type !== 'slack-oauth') return;
-      // No origin check on the message itself — the postMessage was sent with
-      // targetOrigin === WEB_ORIGIN by the callback, so only same-origin
-      // listeners (us) receive it. Defense-in-depth: still verify the payload
-      // shape before acting.
       if (data.ok && typeof data.instanceId === 'string' && typeof data.workspaceName === 'string') {
         // Invalidate the instances list so the parent's React Query refetch
         // sees the new row.

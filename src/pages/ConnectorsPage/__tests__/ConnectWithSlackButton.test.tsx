@@ -16,14 +16,19 @@ function renderWithClient(ui: React.ReactElement) {
 }
 
 const ORG = 'org-1';
+const SVC_ORIGIN = 'http://localhost:3000';
 
 describe('ConnectWithSlackButton', () => {
+  let originalApiBase: string | undefined;
   beforeEach(() => {
     mockGetStatus.mockReset();
     mockStart.mockReset();
+    originalApiBase = import.meta.env.VITE_API_BASE_URL;
+    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = SVC_ORIGIN;
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = originalApiBase;
   });
 
   it('renders nothing when the deployment has Slack OAuth disabled', async () => {
@@ -76,7 +81,7 @@ describe('ConnectWithSlackButton', () => {
     renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={onConnected} />);
     await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
 
-    fireEvent(window, new MessageEvent('message', { data: { type: 'slack-oauth', ok: true, instanceId: 'ci-new', workspaceName: 'Acme' } }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'slack-oauth', ok: true, instanceId: 'ci-new', workspaceName: 'Acme' } }));
 
     expect(onConnected).toHaveBeenCalledWith('ci-new', 'Acme');
   });
@@ -86,7 +91,7 @@ describe('ConnectWithSlackButton', () => {
     renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
     await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
 
-    fireEvent(window, new MessageEvent('message', { data: { type: 'slack-oauth', ok: false, message: 'User denied access' } }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'slack-oauth', ok: false, message: 'User denied access' } }));
 
     await waitFor(() => expect(screen.queryByTestId('connect-with-slack-error')).toBeInTheDocument());
     expect(screen.getByTestId('connect-with-slack-error').textContent).toContain('User denied access');
@@ -98,9 +103,24 @@ describe('ConnectWithSlackButton', () => {
     renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={onConnected} />);
     await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
 
-    fireEvent(window, new MessageEvent('message', { data: { type: 'unrelated', payload: 'stuff' } }));
-    fireEvent(window, new MessageEvent('message', { data: 'just a string' }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'unrelated', payload: 'stuff' } }));
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: 'just a string' }));
 
     expect(onConnected).not.toHaveBeenCalled();
+  });
+
+  it('ignores a well-formed payload coming from an unexpected origin', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    const onConnected = vi.fn();
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={onConnected} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+
+    fireEvent(window, new MessageEvent('message', {
+      origin: 'https://evil.example.com',
+      data: { type: 'slack-oauth', ok: true, instanceId: 'ci-fake', workspaceName: 'Pwned' },
+    }));
+
+    expect(onConnected).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('connect-with-slack-error')).not.toBeInTheDocument();
   });
 });
