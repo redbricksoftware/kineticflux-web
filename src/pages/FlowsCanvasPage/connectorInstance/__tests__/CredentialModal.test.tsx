@@ -1279,6 +1279,82 @@ describe('CredentialModal', () => {
     expect(link).toHaveAttribute('href', '/manual.html#credentials-s3');
   });
 
+  // ── audit web-Vuln-3: helpUrl scheme allowlist ───────────────────────────
+  //
+  // schema.helpUrl is typed string|undefined in shared-dto with no scheme
+  // constraint. A connector author who supplies `javascript:alert(1)` (typo,
+  // mistake, or insider) would render an immediate XSS link. The modal MUST
+  // skip the help icon for any URL that isn't https:, http:, or a same-origin
+  // relative path starting with `/`.
+
+  it('does NOT render help-link when helpUrl is a javascript: URL (audit web-Vuln-3)', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: 'javascript:alert(1)',
+    });
+
+    render(
+      <CredentialModal
+        vendor="s3"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    expect(
+      screen.queryByRole('link', { name: /Help with .* credentials/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does NOT render help-link when helpUrl is a data: URL (audit web-Vuln-3)', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: 'data:text/html,<script>alert(1)</script>',
+    });
+
+    render(
+      <CredentialModal
+        vendor="s3"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    expect(
+      screen.queryByRole('link', { name: /Help with .* credentials/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders help-link for an https:// URL (audit web-Vuln-3)', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: 'https://docs.example.com/connectors/s3',
+    });
+
+    render(
+      <CredentialModal
+        vendor="s3"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+      { wrapper },
+    );
+
+    await screen.findByLabelText(/Client ID/);
+    const link = screen.getByRole('link', { name: /Help with s3 credentials/i });
+    expect(link).toHaveAttribute('href', 'https://docs.example.com/connectors/s3');
+  });
+
   // ── bug #21: Test connection in edit mode uses vault-merge path ───────────
   //
   // Previously handleTest in edit mode posted the raw visible-form fields —

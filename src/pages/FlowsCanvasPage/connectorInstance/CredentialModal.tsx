@@ -581,7 +581,13 @@ export function CredentialModal({
   // return above so TypeScript narrows `schema` to non-null and the property
   // read is clean (no `?.`). When `schema.helpUrl` is unset, the value is null
   // and `{helpIcon}` renders nothing.
-  const helpIcon = schema.helpUrl ? (
+  //
+  // SECURITY (audit 2026-05-21 web-Vuln-3): schema.helpUrl is server-supplied
+  // and typed `string | undefined` in shared-dto with no scheme constraint.
+  // Gate rendering on a scheme allowlist (http/https + same-origin paths) so
+  // a connector author who slips in `javascript:` or `data:` does not produce
+  // a one-click XSS.
+  const helpIcon = schema.helpUrl && isSafeHelpUrl(schema.helpUrl) ? (
     <a
       href={schema.helpUrl}
       target="_blank"
@@ -764,6 +770,24 @@ function CredentialModalSkeleton({ label }: { label: string }) {
       <div className="h-9 w-2/3 animate-pulse rounded bg-muted" />
     </div>
   );
+}
+
+// SECURITY (audit 2026-05-21 web-Vuln-3): scheme allowlist for the server-
+// supplied helpUrl. Allows: https://, http://, or a same-origin path that
+// starts with "/". Rejects: javascript:, data:, vbscript:, file:, or anything
+// the URL parser cannot resolve. Defense-in-depth — current connectors only
+// ship safe `/manual.html#…` paths, but a future connector that types its
+// helpUrl as `javascript:alert(1)` must not yield a one-click XSS.
+function isSafeHelpUrl(url: string): boolean {
+  if (typeof url !== 'string' || url.length === 0) return false;
+  // Path-relative URLs (e.g. "/manual.html#x") are same-origin and safe.
+  if (url.startsWith('/') && !url.startsWith('//')) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 // Pulls a human-readable message from an axios/react-query error. Falls back

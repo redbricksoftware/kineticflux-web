@@ -105,7 +105,14 @@ export const router = createBrowserRouter(
             </RequirePermission>
           }
         />
-        <Route path="/organizations/:orgId/runs/:flowRunId/inspect" element={<RunInspectPage />} />
+        <Route
+          path="/organizations/:orgId/runs/:flowRunId/inspect"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <RunInspectPage />
+            </RequirePermission>
+          }
+        />
         <Route
           path="/schedules"
           element={
