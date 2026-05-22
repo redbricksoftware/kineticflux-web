@@ -30,6 +30,7 @@ import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAd
 import TemplateEditorPage from '@/pages/admin/TemplateEditor';
 import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
 import { TokenSvcAdminPage } from '@/pages/admin/TokenSvcAdminPage';
+import { EvalRoute } from '@/pages/admin/eval/EvalRoute';
 import { QuotesListPage } from '@/pages/quotes/QuotesListPage';
 import { QuoteDetailPage } from '@/pages/quotes/QuoteDetailPage';
 import { AdminQuotesListPage } from '@/pages/admin/quotes/AdminQuotesListPage';
@@ -177,6 +178,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} />
           <Route path="/admin/assist-config" element={<AssistConfigPage />} />
           <Route path="/admin/token-svc/*" element={<TokenSvcAdminPage />} />
+          <Route path="/admin/eval/*" element={<EvalRoute />} />
           <Route path="/admin/quotes" element={<AdminQuotesListPage />} />
           <Route path="/admin/quotes/:id" element={<AdminQuoteDetailPage />} />
           <Route path="/admin/settings/pro-service-quotes" element={<ProServiceQuoteSettingsPage />} />

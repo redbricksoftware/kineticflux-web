@@ -30,6 +30,7 @@ import {
   Activity,
   HeartPulse,
   UserCog,
+  FlaskConical,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -198,6 +199,7 @@ export function Sidebar() {
               <NavItem to="/admin/templates" icon={LayoutTemplate} label={t('admin:nav.templates')} />
               <NavItem to="/admin/assist-config" icon={Sparkles} label={t('settings:nav.assist')} />
               <NavItem to="/admin/token-svc" icon={Coins} label={t('admin:nav.tokenSvc')} />
+              <NavItem to="/admin/eval" icon={FlaskConical} label={t('admin:nav.evalSvc')} />
             </div>
           )}
 
