@@ -10,6 +10,7 @@
   "nav.templates": "Templates",
   "nav.tokenSvc": "Token-svc admin",
   "nav.evalSvc": "Eval service",
+  "nav.dependencyAtlas": "Dependency Atlas",
 
   "users.page.title": "Users",
   "users.page.description": "Manage user accounts across organizations.",

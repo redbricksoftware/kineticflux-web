@@ -31,6 +31,7 @@ import {
   HeartPulse,
   UserCog,
   FlaskConical,
+  Network,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -96,6 +97,7 @@ export function Sidebar() {
   const canSeeVault =
     has(primaryOrgId, PermissionENUM.MANAGE_ORG_VAULT) ||
     has(primaryOrgId, PermissionENUM.VIEW_ORG_VAULT_STATUS);
+  const canSeeDependencyAtlas = has(primaryOrgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_READ);
 
   const navigate = useNavigate();
 
@@ -281,6 +283,13 @@ export function Sidebar() {
                 to={`/organizations/${primaryOrgId}/settings/usage`}
                 icon={Coins}
                 label={t('settings:nav.usage')}
+              />
+            )}
+            {primaryOrgId && canSeeDependencyAtlas && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/admin/dependency-graph`}
+                icon={Network}
+                label={t('admin:nav.dependencyAtlas')}
               />
             )}
           </div>

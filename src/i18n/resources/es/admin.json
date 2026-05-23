@@ -10,6 +10,7 @@
   "nav.templates": "Plantillas",
   "nav.tokenSvc": "Servicio de tokens",
   "nav.evalSvc": "Servicio de evaluación",
+  "nav.dependencyAtlas": "Atlas de dependencias",
 
   "users.page.title": "Usuarios",
   "users.page.description": "Administra cuentas de usuario en todas las organizaciones.",

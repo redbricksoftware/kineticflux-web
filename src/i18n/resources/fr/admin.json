@@ -10,6 +10,7 @@
   "nav.templates": "Modèles",
   "nav.tokenSvc": "Service de jetons",
   "nav.evalSvc": "Service d'évaluation",
+  "nav.dependencyAtlas": "Atlas des dépendances",
 
   "users.page.title": "Utilisateurs",
   "users.page.description": "Gérez les comptes utilisateurs à travers les organisations.",
