@@ -50,6 +50,37 @@ vi.mock('@/api/client', () => ({
   client: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
+// Mock each OAuth button so we can assert the dialog mounts them with the
+// correct props for the picked vendor. The buttons' own status / popup
+// orchestration is covered by their respective component tests.
+vi.mock('../ConnectWithSlackButton', () => ({
+  ConnectWithSlackButton: ({ orgId, onConnected }: { orgId: string; onConnected: (id: string, name: string) => void }) => (
+    <div data-testid="slack-oauth-button-mock" data-org-id={orgId}>
+      <button type="button" onClick={() => onConnected('slack-inst', 'My Workspace')}>
+        slack-oauth-connected
+      </button>
+    </div>
+  ),
+}));
+vi.mock('../SignInWithGoogleButton', () => ({
+  SignInWithGoogleButton: ({ orgId, onConnected }: { orgId: string; onConnected: (id: string, email: string) => void }) => (
+    <div data-testid="google-oauth-button-mock" data-org-id={orgId}>
+      <button type="button" onClick={() => onConnected('google-inst', 'a@b.com')}>
+        google-oauth-connected
+      </button>
+    </div>
+  ),
+}));
+vi.mock('../ConnectWithZendeskButton', () => ({
+  ConnectWithZendeskButton: ({ orgId, onConnected }: { orgId: string; onConnected: (id: string, sub: string) => void }) => (
+    <div data-testid="zendesk-oauth-button-mock" data-org-id={orgId}>
+      <button type="button" onClick={() => onConnected('zd-inst', 'acme')}>
+        zendesk-oauth-connected
+      </button>
+    </div>
+  ),
+}));
+
 import { ConnectorInstanceFormDialog } from '../ConnectorInstanceFormDialog';
 
 function makeCatalog(): CatalogConnectorDTO[] {
@@ -74,6 +105,30 @@ function makeCatalog(): CatalogConnectorDTO[] {
       icon: 's3',
       authType: ConnectorAuthTypeENUM.S3_ACCESS_KEY,
       allowedAuthTypes: [ConnectorAuthTypeENUM.S3_ACCESS_KEY],
+      status: ConnectorStatusENUM.GA,
+      docsUrl: null,
+      deprecationNote: null,
+    },
+    {
+      connectorId: 'conn-google',
+      vendor: 'google',
+      displayName: 'Google',
+      category: ConnectorCategoryENUM.STORAGE,
+      icon: 'google',
+      authType: ConnectorAuthTypeENUM.GOOGLE_OAUTH2,
+      allowedAuthTypes: [ConnectorAuthTypeENUM.GOOGLE_OAUTH2],
+      status: ConnectorStatusENUM.GA,
+      docsUrl: null,
+      deprecationNote: null,
+    },
+    {
+      connectorId: 'conn-zendesk',
+      vendor: 'zendesk',
+      displayName: 'Zendesk',
+      category: ConnectorCategoryENUM.COMMUNICATIONS,
+      icon: 'zendesk',
+      authType: ConnectorAuthTypeENUM.ZENDESK_API_TOKEN,
+      allowedAuthTypes: [ConnectorAuthTypeENUM.ZENDESK_API_TOKEN, ConnectorAuthTypeENUM.ZENDESK_OAUTH2],
       status: ConnectorStatusENUM.GA,
       docsUrl: null,
       deprecationNote: null,
@@ -225,6 +280,97 @@ describe('ConnectorInstanceFormDialog — Edit flow', () => {
     renderDialog({ editing: makeInstance(), onSaved });
     fireEvent.click(screen.getByRole('button', { name: /modal-save/i }));
     expect(onSaved).toHaveBeenCalledWith({ connectorInstanceId: 'new-id', name: 'New Instance' });
+  });
+});
+
+describe('ConnectorInstanceFormDialog — OAuth shortcut buttons', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('mounts the Slack OAuth button when slack is the picked vendor', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+    const oauth = screen.getByTestId('slack-oauth-button-mock');
+    expect(oauth).toBeInTheDocument();
+    expect(oauth).toHaveAttribute('data-org-id', 'org-1');
+    // The credential form still mounts below as a fallback.
+    expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
+    // No cross-pollution: only the slack button shows up.
+    expect(screen.queryByTestId('google-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('zendesk-oauth-button-mock')).not.toBeInTheDocument();
+  });
+
+  it('mounts the Google OAuth button when google is the picked vendor', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: /^google$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+    const oauth = screen.getByTestId('google-oauth-button-mock');
+    expect(oauth).toBeInTheDocument();
+    expect(oauth).toHaveAttribute('data-org-id', 'org-1');
+    expect(screen.queryByTestId('slack-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('zendesk-oauth-button-mock')).not.toBeInTheDocument();
+  });
+
+  it('mounts the Zendesk OAuth button when zendesk is the picked vendor', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: /^zendesk$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+    const oauth = screen.getByTestId('zendesk-oauth-button-mock');
+    expect(oauth).toBeInTheDocument();
+    expect(oauth).toHaveAttribute('data-org-id', 'org-1');
+    expect(screen.queryByTestId('slack-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('google-oauth-button-mock')).not.toBeInTheDocument();
+  });
+
+  it('does not mount any OAuth button for non-OAuth vendors', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: /aws s3/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+    expect(screen.queryByTestId('slack-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('google-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('zendesk-oauth-button-mock')).not.toBeInTheDocument();
+  });
+
+  it('closes the dialog when the Slack OAuth flow reports success', () => {
+    const onClose = vi.fn();
+    renderDialog({ onClose });
+    fireEvent.click(screen.getByRole('button', { name: /^slack$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /slack-oauth-connected/i }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes the dialog when the Google OAuth flow reports success', () => {
+    const onClose = vi.fn();
+    renderDialog({ onClose });
+    fireEvent.click(screen.getByRole('button', { name: /^google$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /google-oauth-connected/i }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes the dialog when the Zendesk OAuth flow reports success', () => {
+    const onClose = vi.fn();
+    renderDialog({ onClose });
+    fireEvent.click(screen.getByRole('button', { name: /^zendesk$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /zendesk-oauth-connected/i }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('does not mount any OAuth button in edit mode', () => {
+    renderDialog({
+      editing: makeInstance({ connectorVendor: 'slack', connectorDisplayName: 'Slack' }),
+    });
+    expect(screen.queryByTestId('slack-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('google-oauth-button-mock')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('zendesk-oauth-button-mock')).not.toBeInTheDocument();
   });
 });
 

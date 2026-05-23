@@ -5,7 +5,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { CredentialModal } from '@/pages/FlowsCanvasPage/connectorInstance/CredentialModal';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
+import { ConnectWithSlackButton } from './ConnectWithSlackButton';
 import { ConnectWithZendeskButton } from './ConnectWithZendeskButton';
+import { SignInWithGoogleButton } from './SignInWithGoogleButton';
 
 interface ConnectorInstanceFormDialogProps {
   open: boolean;
@@ -96,21 +98,42 @@ export function ConnectorInstanceFormDialog({
             />
           )}
 
-          {/* CREATE — Zendesk OAuth section. Rendered above the credential form
-              when the picked vendor is zendesk (add mode only). The button's
-              postMessage handler closes the dialog via onSaved when OAuth
-              succeeds, so the user never needs to touch the field form in
-              the OAuth path. If the deployment hasn't configured
-              ZENDESK_OAUTH_CLIENT_ID/SECRET the button hides itself — the
-              user can still fall through to the API-token form below. */}
+          {/* CREATE — OAuth shortcut section. Rendered above the credential
+              form when the picked vendor supports a one-click OAuth path
+              (slack / google / zendesk, add mode only). Each button's
+              postMessage handler invalidates the React Query cache; we
+              close the dialog here so the parent page reflects the newly-
+              created instance. If the deployment hasn't configured the
+              corresponding *_CLIENT_ID/SECRET the button hides itself —
+              the user can still fall through to the credential form
+              below. */}
+          {!isEdit && pickerComplete && selectedConnector?.vendor === 'slack' && (
+            <div className="mb-4 rounded-md border border-border p-4">
+              <ConnectWithSlackButton
+                orgId={orgId}
+                onConnected={(_instanceId, _workspaceName) => {
+                  handleClose();
+                }}
+              />
+            </div>
+          )}
+
+          {!isEdit && pickerComplete && selectedConnector?.vendor === 'google' && (
+            <div className="mb-4 rounded-md border border-border p-4">
+              <SignInWithGoogleButton
+                orgId={orgId}
+                onConnected={(_instanceId, _accountEmail) => {
+                  handleClose();
+                }}
+              />
+            </div>
+          )}
+
           {!isEdit && pickerComplete && selectedConnector?.vendor === 'zendesk' && (
             <div className="mb-4 rounded-md border border-border p-4">
               <ConnectWithZendeskButton
                 orgId={orgId}
                 onConnected={(_instanceId, _subdomain) => {
-                  // The React Query cache was already invalidated inside
-                  // ConnectWithZendeskButton. Close the dialog so the parent
-                  // page reflects the newly-created instance.
                   handleClose();
                 }}
               />
