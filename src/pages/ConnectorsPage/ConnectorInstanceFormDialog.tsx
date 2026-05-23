@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { CredentialModal } from '@/pages/FlowsCanvasPage/connectorInstance/CredentialModal';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
+import { ConnectWithZendeskButton } from './ConnectWithZendeskButton';
 
 interface ConnectorInstanceFormDialogProps {
   open: boolean;
@@ -93,6 +94,27 @@ export function ConnectorInstanceFormDialog({
               value={connectorId}
               onChange={setConnectorId}
             />
+          )}
+
+          {/* CREATE — Zendesk OAuth section. Rendered above the credential form
+              when the picked vendor is zendesk (add mode only). The button's
+              postMessage handler closes the dialog via onSaved when OAuth
+              succeeds, so the user never needs to touch the field form in
+              the OAuth path. If the deployment hasn't configured
+              ZENDESK_OAUTH_CLIENT_ID/SECRET the button hides itself — the
+              user can still fall through to the API-token form below. */}
+          {!isEdit && pickerComplete && selectedConnector?.vendor === 'zendesk' && (
+            <div className="mb-4 rounded-md border border-border p-4">
+              <ConnectWithZendeskButton
+                orgId={orgId}
+                onConnected={(_instanceId, _subdomain) => {
+                  // The React Query cache was already invalidated inside
+                  // ConnectWithZendeskButton. Close the dialog so the parent
+                  // page reflects the newly-created instance.
+                  handleClose();
+                }}
+              />
+            </div>
           )}
 
           {/* CREATE — modal body for the picked vendor. EDIT — modal body for the

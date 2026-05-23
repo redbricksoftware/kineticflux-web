@@ -1,0 +1,24 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { getZendeskOauthStatus, startZendeskOauth } from './index';
+
+/**
+ * Polls the deployment-config status for Zendesk OAuth. Drives whether the
+ * "Connect with Zendesk" button is shown. Returns `{ configured: false }` for
+ * deployments that haven't set ZENDESK_OAUTH_CLIENT_ID/SECRET.
+ *
+ * 5-minute stale time — the answer rarely changes within a session.
+ */
+export function useZendeskOauthStatus(orgId: string, enabled = true) {
+  return useQuery({
+    queryKey: ['zendesk-oauth-status', orgId],
+    queryFn: () => getZendeskOauthStatus(orgId),
+    staleTime: 5 * 60 * 1000,
+    enabled,
+  });
+}
+
+export function useZendeskOauthStart(orgId: string) {
+  return useMutation({
+    mutationFn: (subdomain: string) => startZendeskOauth(orgId, subdomain),
+  });
+}

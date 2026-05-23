@@ -114,6 +114,24 @@ export async function startSlackOauth(orgId: string): Promise<{ authorizeUrl: st
   return res.data;
 }
 
+export async function getZendeskOauthStatus(orgId: string): Promise<{ configured: boolean }> {
+  const res = await client.get<{ configured: boolean }>(
+    `/organizations/${orgId}/connectors/zendesk/oauth/status`,
+  );
+  return res.data;
+}
+
+export async function startZendeskOauth(
+  orgId: string,
+  subdomain: string,
+): Promise<{ authorizeUrl: string }> {
+  const res = await client.post<{ authorizeUrl: string }>(
+    `/organizations/${orgId}/connectors/zendesk/oauth/start`,
+    { subdomain },
+  );
+  return res.data;
+}
+
 export async function getGoogleOauthStatus(orgId: string): Promise<{ configured: boolean }> {
   const res = await client.get<{ configured: boolean }>(
     `/organizations/${orgId}/connectors/google/oauth/status`,
