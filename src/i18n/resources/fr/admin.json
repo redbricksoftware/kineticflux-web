@@ -424,7 +424,9 @@
     "nodeLabels": {
       "flow": "Flow",
       "connectorInstance": "Connecteur",
-      "secretRef": "Secret"
+      "secretRef": "Secret",
+      "deletedTarget": "(supprimé)",
+      "deletedTargetHint": "Cette entité a été supprimée mais un flow y fait encore référence."
     },
     "sidePanel": {
       "inbound": "Inbound dependencies",

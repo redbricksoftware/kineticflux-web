@@ -423,7 +423,9 @@
     "nodeLabels": {
       "flow": "Flujo",
       "connectorInstance": "Conector",
-      "secretRef": "Secreto"
+      "secretRef": "Secreto",
+      "deletedTarget": "(eliminado)",
+      "deletedTargetHint": "Esta entidad fue eliminada pero un flujo todavía la referencia."
     },
     "sidePanel": {
       "inbound": "Inbound dependencies",

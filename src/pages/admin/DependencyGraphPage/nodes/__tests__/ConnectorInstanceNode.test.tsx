@@ -41,19 +41,22 @@ describe('ConnectorInstanceNode', () => {
     expect(screen.getByText('My Connector')).toBeInTheDocument();
   });
 
-  it('falls back to truncated id when name is null', () => {
+  it('shows (deleted) label when name is null', () => {
     renderNode({ label: 'ci-1', name: null, id: 'ci-1', nodeType: 'CONNECTOR_INSTANCE' });
-    expect(screen.getByText('ci-1')).toBeInTheDocument();
+    expect(screen.getByText('(deleted)')).toBeInTheDocument();
+    expect(screen.queryByText('ci-1')).not.toBeInTheDocument();
   });
 
-  it('truncates a long id when name is null', () => {
+  it('shows (deleted) label when name is null for a long id', () => {
     const longId = 'abcdef12-0000-0000-0000-000000000000';
     renderNode({ label: longId.slice(0, 8) + '…', name: null, id: longId, nodeType: 'CONNECTOR_INSTANCE' });
-    expect(screen.getByText('abcdef12…')).toBeInTheDocument();
+    expect(screen.getByText('(deleted)')).toBeInTheDocument();
+    expect(screen.queryByText('abcdef12…')).not.toBeInTheDocument();
   });
 
-  it('renders empty gracefully when both name and id are absent', () => {
+  it('shows (deleted) label gracefully when both name and id are absent', () => {
     renderNode({ label: '', name: null, id: '', nodeType: 'CONNECTOR_INSTANCE' });
     expect(screen.getByText('Connector instance')).toBeInTheDocument();
+    expect(screen.getByText('(deleted)')).toBeInTheDocument();
   });
 });
