@@ -1,10 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import type { UseQueryResult } from '@tanstack/react-query';
+import type { UseQueryResult, UseMutationResult } from '@tanstack/react-query';
 import type { Node, Edge } from '@xyflow/react';
-import type { AtlasPageDTO } from '@/api/dependency-graph/index';
+import type { AtlasPageDTO, ReconcileResultDTO } from '@/api/dependency-graph/index';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { DependencyGraphPage } from './index';
 
 // Track the last ReactFlow props for assertion
@@ -15,7 +16,15 @@ vi.mock('@xyflow/react', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require('react');
   return {
-    ReactFlow: ({ children, nodes, edges }: { children?: React.ReactNode; nodes: Node[]; edges: Edge[] }) => {
+    ReactFlow: ({
+      children,
+      nodes,
+      edges,
+    }: {
+      children?: React.ReactNode;
+      nodes: Node[];
+      edges: Edge[];
+    }) => {
       lastReactFlowNodes = nodes ?? [];
       lastReactFlowEdges = edges ?? [];
       return React.createElement('div', { 'data-testid': 'react-flow' }, children);
@@ -25,11 +34,62 @@ vi.mock('@xyflow/react', () => {
   };
 });
 
+// ── Auth store mock ───────────────────────────────────────────────────────────
+
+type UserPermEntry = { organizationId: string | null; permissions: PermissionENUM[] };
+const authState: {
+  userPermissions: UserPermEntry[];
+  hasPermission: (orgId: string | null, perm: PermissionENUM) => boolean;
+} = {
+  userPermissions: [],
+  hasPermission(orgId, perm) {
+    return authState.userPermissions.some(
+      (e) =>
+        (e.organizationId === null || e.organizationId === orgId) &&
+        (e.permissions as string[]).includes(perm as string),
+    );
+  },
+};
+
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: typeof authState) => T) => sel(authState),
+}));
+
+// ── Alert store mock ─────────────────────────────────────────────────────────
+
+const mockPush = vi.fn();
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (sel: (s: { push: typeof mockPush }) => unknown) =>
+    sel({ push: mockPush }),
+}));
+
+// ── API hook mocks ────────────────────────────────────────────────────────────
+
 const mockUseDependencyAtlas = vi.fn<[string], UseQueryResult<AtlasPageDTO, Error>>();
 
 vi.mock('@/api/dependency-graph/useDependencyAtlas', () => ({
   useDependencyAtlas: (...args: [string]) => mockUseDependencyAtlas(...args),
 }));
+
+const mockReconcileMutate = vi.fn();
+const mockReconcileMutation: Partial<UseMutationResult<ReconcileResultDTO, Error, void>> = {
+  mutate: mockReconcileMutate,
+  isPending: false,
+};
+
+vi.mock('@/api/dependency-graph/useReconcileOrg', () => ({
+  useReconcileOrg: () => mockReconcileMutation,
+}));
+
+// Also mock SidePanel and FilterPanel to keep page tests lean
+vi.mock('./FilterPanel', () => ({
+  FilterPanel: () => null,
+}));
+vi.mock('./SidePanel', () => ({
+  SidePanel: () => null,
+}));
+
+// ── Shared helpers ────────────────────────────────────────────────────────────
 
 const defaultQueryResult: UseQueryResult<AtlasPageDTO, Error> = {
   data: { nodes: [], edges: [], nextCursor: null },
@@ -75,7 +135,15 @@ function wrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+// ── Tests ─────────────────────────────────────────────────────────────────────
+
 describe('DependencyGraphPage', () => {
+  beforeEach(() => {
+    authState.userPermissions = [];
+    mockPush.mockClear();
+    mockReconcileMutate.mockClear();
+  });
+
   it('renders the title from i18n', () => {
     mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
     render(<DependencyGraphPage />, { wrapper });
@@ -196,5 +264,67 @@ describe('DependencyGraphPage', () => {
     expect(flowNode?.type).toBe('flowNode');
     expect(ciNode?.type).toBe('connectorInstanceNode');
     expect(srNode?.type).toBe('secretRefNode');
+  });
+
+  // ── Reconcile button permission gating ──────────────────────────────────────
+
+  it('does NOT render the reconcile button when user lacks ORG_DEPENDENCY_GRAPH_ADMIN', () => {
+    authState.userPermissions = [
+      {
+        organizationId: 'test-org',
+        permissions: [PermissionENUM.ORG_DEPENDENCY_GRAPH_READ],
+      },
+    ];
+    mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
+    render(<DependencyGraphPage />, { wrapper });
+
+    expect(screen.queryByTestId('reconcile-button')).not.toBeInTheDocument();
+  });
+
+  it('renders the reconcile button when user has ORG_DEPENDENCY_GRAPH_ADMIN', () => {
+    authState.userPermissions = [
+      {
+        organizationId: 'test-org',
+        permissions: [PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN],
+      },
+    ];
+    mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
+    render(<DependencyGraphPage />, { wrapper });
+
+    expect(screen.getByTestId('reconcile-button')).toBeInTheDocument();
+    expect(screen.getByText('Reconcile now')).toBeInTheDocument();
+  });
+
+  it('disables the reconcile button while mutation is pending', () => {
+    authState.userPermissions = [
+      {
+        organizationId: 'test-org',
+        permissions: [PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN],
+      },
+    ];
+    // Override isPending for this test
+    (mockReconcileMutation as Partial<UseMutationResult<ReconcileResultDTO, Error, void>>).isPending = true;
+    mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
+    render(<DependencyGraphPage />, { wrapper });
+
+    const btn = screen.getByTestId('reconcile-button');
+    expect(btn).toBeDisabled();
+    expect(screen.getByText('Reconciling…')).toBeInTheDocument();
+
+    // Restore
+    (mockReconcileMutation as Partial<UseMutationResult<ReconcileResultDTO, Error, void>>).isPending = false;
+  });
+
+  it('platform admin (orgId=null) can also see the reconcile button', () => {
+    authState.userPermissions = [
+      {
+        organizationId: null,
+        permissions: [PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN],
+      },
+    ];
+    mockUseDependencyAtlas.mockReturnValue(defaultQueryResult);
+    render(<DependencyGraphPage />, { wrapper });
+
+    expect(screen.getByTestId('reconcile-button')).toBeInTheDocument();
   });
 });

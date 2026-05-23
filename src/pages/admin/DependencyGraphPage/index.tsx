@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { ReactFlow, Background, Controls } from '@xyflow/react';
@@ -6,11 +6,23 @@ import type { Edge, Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { EdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/edgeKind.enum';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useDependencyAtlas } from '@/api/dependency-graph/useDependencyAtlas';
+import { useReconcileOrg } from '@/api/dependency-graph/useReconcileOrg';
+import { useAuthStore } from '@/auth/authStore';
+import { useAlertStore } from '@/stores/alertStore';
 import { layoutGraph } from './layout';
 import { FlowNode } from './nodes/FlowNode';
 import { ConnectorInstanceNode } from './nodes/ConnectorInstanceNode';
 import { SecretRefNode } from './nodes/SecretRefNode';
+import { FilterPanel } from './FilterPanel';
+import { SidePanel } from './SidePanel';
+
+const ALL_NODE_TYPES: NodeTypeENUM[] = [
+  NodeTypeENUM.FLOW,
+  NodeTypeENUM.CONNECTOR_INSTANCE,
+  NodeTypeENUM.SECRET_REF,
+];
 
 const nodeTypes = {
   flowNode: FlowNode,
@@ -29,12 +41,42 @@ function nodeTypeKey(t: NodeTypeENUM): string {
   }
 }
 
+interface SelectedNode {
+  id: string;
+  type: NodeTypeENUM;
+}
+
 export function DependencyGraphPage() {
   const { t } = useTranslation('admin');
   const { orgId = '' } = useParams<{ orgId: string }>();
-  const { data, isLoading, error } = useDependencyAtlas(orgId);
 
+  const [nodeTypeFilter, setNodeTypeFilter] = useState<NodeTypeENUM[]>(ALL_NODE_TYPES);
+  const [selectedNode, setSelectedNode] = useState<SelectedNode | null>(null);
+
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canReconcile = hasPermission(orgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN);
+
+  const pushAlert = useAlertStore((s) => s.push);
+
+  const { data, isLoading, error } = useDependencyAtlas(orgId, { nodeType: nodeTypeFilter });
   void isLoading;
+
+  const reconcileMutation = useReconcileOrg(orgId);
+
+  const handleReconcile = () => {
+    reconcileMutation.mutate(undefined, {
+      onSuccess: (result) => {
+        pushAlert({
+          variant: 'success',
+          title: t('dependencyGraph.reconcile.success', {
+            flowsScanned: result.flowsScanned,
+            edgesAdded: result.edgesAdded,
+            edgesRemoved: result.edgesRemoved,
+          }),
+        });
+      },
+    });
+  };
 
   const laid = useMemo(() => {
     if (!data) return { nodes: [] as Node[], edges: [] as Edge[] };
@@ -60,24 +102,57 @@ export function DependencyGraphPage() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="p-4">
-        <h1 className="text-xl font-semibold">{t('dependencyGraph.title')}</h1>
-        <p className="text-sm text-gray-500">{t('dependencyGraph.subtitle')}</p>
-      </header>
-      <div className="flex-1" data-testid="atlas-canvas">
-        <ReactFlow
-          nodes={laid.nodes}
-          edges={laid.edges}
-          nodeTypes={nodeTypes}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          fitView
-        >
-          <Background />
-          <Controls showInteractive={false} />
-        </ReactFlow>
-      </div>
+    <div className="flex h-full">
+      {/* Left filter panel */}
+      <aside className="w-56 shrink-0 border-r">
+        <FilterPanel value={nodeTypeFilter} onChange={setNodeTypeFilter} />
+      </aside>
+
+      {/* Main content */}
+      <main className="flex flex-1 flex-col min-w-0">
+        <header className="flex items-center justify-between p-4">
+          <div>
+            <h1 className="text-xl font-semibold">{t('dependencyGraph.title')}</h1>
+            <p className="text-sm text-gray-500">{t('dependencyGraph.subtitle')}</p>
+          </div>
+          {canReconcile && (
+            <button
+              type="button"
+              onClick={handleReconcile}
+              disabled={reconcileMutation.isPending}
+              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              data-testid="reconcile-button"
+            >
+              {reconcileMutation.isPending
+                ? t('dependencyGraph.reconcile.running')
+                : t('dependencyGraph.reconcile.button')}
+            </button>
+          )}
+        </header>
+
+        <div className="flex-1" data-testid="atlas-canvas">
+          <ReactFlow
+            nodes={laid.nodes}
+            edges={laid.edges}
+            nodeTypes={nodeTypes}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            fitView
+            onNodeClick={(_event, node) => {
+              const nodeType = node.data?.nodeType as NodeTypeENUM | undefined;
+              if (nodeType) {
+                setSelectedNode({ id: node.id, type: nodeType });
+              }
+            }}
+          >
+            <Background />
+            <Controls showInteractive={false} />
+          </ReactFlow>
+        </div>
+      </main>
+
+      {/* Right side panel */}
+      <SidePanel orgId={orgId} selected={selectedNode} />
     </div>
   );
 }

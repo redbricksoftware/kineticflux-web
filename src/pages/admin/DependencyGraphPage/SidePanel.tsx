@@ -1,0 +1,154 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import { useInboundEdges } from '@/api/dependency-graph/useInboundEdges';
+import { useOutboundEdges } from '@/api/dependency-graph/useOutboundEdges';
+import type { FlowDependencyEdge } from '@/api/dependency-graph/index';
+
+interface SelectedNode {
+  id: string;
+  type: NodeTypeENUM;
+}
+
+interface SidePanelProps {
+  orgId: string;
+  selected: SelectedNode | null;
+}
+
+/**
+ * Returns the deep-link path for a given node type + id within the org.
+ *
+ * Route inventory (from routes.tsx):
+ *   FLOW               → /flows/:id          (org-contextual, no orgId in path)
+ *   CONNECTOR_INSTANCE → /organizations/:orgId/settings/connectors
+ *                        (no per-instance deep link exists yet; links to connectors list)
+ *   SECRET_REF         → /secrets            (org-contextual, no orgId in path)
+ */
+function deepLinkFor(orgId: string, type: NodeTypeENUM, id: string): string {
+  switch (type) {
+    case NodeTypeENUM.FLOW:
+      return `/flows/${id}`;
+    case NodeTypeENUM.CONNECTOR_INSTANCE:
+      // No per-instance page yet — link to org connectors settings
+      void id;
+      return `/organizations/${orgId}/settings/connectors`;
+    case NodeTypeENUM.SECRET_REF:
+      // Secrets page is org-contextual without orgId in path
+      void id;
+      return `/secrets`;
+  }
+}
+
+function EdgeList({
+  edges,
+  orgId,
+  emptyLabel,
+}: {
+  edges: FlowDependencyEdge[];
+  orgId: string;
+  emptyLabel: string;
+}) {
+  if (edges.length === 0) {
+    return <p className="text-gray-400 text-sm">{emptyLabel}</p>;
+  }
+  return (
+    <ul className="space-y-1">
+      {edges.map((e) => (
+        <li key={e.flowDependencyEdgeId}>
+          <Link
+            className="text-blue-600 hover:underline text-sm truncate block max-w-full"
+            to={deepLinkFor(orgId, e.sourceType as NodeTypeENUM, e.sourceId)}
+          >
+            {e.sourceId}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function OutboundList({
+  edges,
+  orgId,
+  emptyLabel,
+}: {
+  edges: FlowDependencyEdge[];
+  orgId: string;
+  emptyLabel: string;
+}) {
+  if (edges.length === 0) {
+    return <p className="text-gray-400 text-sm">{emptyLabel}</p>;
+  }
+  return (
+    <ul className="space-y-1">
+      {edges.map((e) => (
+        <li key={e.flowDependencyEdgeId}>
+          <Link
+            className="text-blue-600 hover:underline text-sm truncate block max-w-full"
+            to={deepLinkFor(orgId, e.targetType as NodeTypeENUM, e.targetId)}
+          >
+            {e.targetId}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SidePanel({ orgId, selected }: SidePanelProps) {
+  const { t } = useTranslation('admin');
+
+  // Pass fallback args so the hooks don't fire with undefined URL segments.
+  // The hooks have `enabled: Boolean(orgId && targetId)` / `enabled: Boolean(orgId && sourceId)`
+  // so when selected is null (id = '') both queries will be disabled.
+  const { data: inbound = [] } = useInboundEdges(
+    orgId,
+    selected?.type ?? NodeTypeENUM.FLOW,
+    selected?.id ?? '',
+  );
+  const { data: outbound = [] } = useOutboundEdges(
+    orgId,
+    selected?.type ?? NodeTypeENUM.FLOW,
+    selected?.id ?? '',
+  );
+
+  if (!selected) {
+    return (
+      <aside
+        aria-label={t('dependencyGraph.sidePanel.inbound')}
+        className="w-72 border-l p-3 text-sm text-gray-500"
+        data-testid="side-panel-empty"
+      >
+        {t('dependencyGraph.sidePanel.empty')}
+      </aside>
+    );
+  }
+
+  const emptyLabel = t('dependencyGraph.sidePanel.empty');
+
+  return (
+    <aside
+      aria-label={t('dependencyGraph.sidePanel.inbound')}
+      className="w-72 border-l p-3 text-sm"
+      data-testid="side-panel"
+    >
+      <h2 className="mb-3 font-semibold truncate" title={selected.id}>
+        {selected.id}
+      </h2>
+
+      <section className="mb-4">
+        <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+          {t('dependencyGraph.sidePanel.inbound')}
+        </h3>
+        <EdgeList edges={inbound} orgId={orgId} emptyLabel={emptyLabel} />
+      </section>
+
+      <section>
+        <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+          {t('dependencyGraph.sidePanel.outbound')}
+        </h3>
+        <OutboundList edges={outbound} orgId={orgId} emptyLabel={emptyLabel} />
+      </section>
+    </aside>
+  );
+}
