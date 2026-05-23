@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Home,
   ScrollText,
-  Calendar,
   KeyRound,
   ChevronDown,
   ChevronRight,
@@ -107,7 +106,6 @@ export function Sidebar() {
       <SectionHeader label={t('common:nav.workspace')} />
       <NavItem to="/home" icon={Home} label={t('common:nav.home')} end />
       <NavItem to="/logs" icon={ScrollText} label={t('common:nav.runsAndLogs')} />
-      <NavItem to="/schedules" icon={Calendar} label={t('common:nav.schedules')} />
 
       <SectionHeader label={t('common:nav.workflows')} />
 
