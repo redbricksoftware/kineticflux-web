@@ -223,5 +223,6 @@
   "usage.budget.form.save": "Save",
   "usage.budget.form.saved": "Saved",
   "usage.budget.form.errorPairRequired": "Set both warning and cutoff for this period, or leave both blank.",
-  "usage.budget.form.errorWarningGtCutoff": "Warning must be less than or equal to cutoff."
+  "usage.budget.form.errorWarningGtCutoff": "Warning must be less than or equal to cutoff.",
+  "usage.budget.form.errorYearlyRequired": "Yearly warning and cutoff are required."
 }

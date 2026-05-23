@@ -151,6 +151,7 @@ async function runRequestInterceptor(initial: any): Promise<any> {
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/dist/shared/enums/tokenBudgetBlocker.enum';
 import { setupI18nForTests } from '@/i18n/testUtils';
+import i18n from '@/i18n';
 
 setupI18nForTests();
 
@@ -189,7 +190,7 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     const alerts = useAlertStore.getState().alerts;
     expect(alerts).toHaveLength(1);
     expect(alerts[0].variant).toBe('error');
-    expect(alerts[0].title).toBe('Run blocked by budget cap');
+    expect(alerts[0].title).toBe(i18n.t('runs:errors.budgetExceeded.title'));
   });
 
   it('does NOT fire the budget alert on other 422 errors', async () => {

@@ -98,8 +98,8 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
       weeklyCutoffCents: values.weeklyCutoffCents || null,
       monthlyWarningCents: values.monthlyWarningCents || null,
       monthlyCutoffCents: values.monthlyCutoffCents || null,
-      yearlyWarningCents: values.yearlyWarningCents || '',
-      yearlyCutoffCents: values.yearlyCutoffCents || '',
+      yearlyWarningCents: values.yearlyWarningCents,
+      yearlyCutoffCents: values.yearlyCutoffCents,
     } as UpdateOrgBudgetConfigDTO;
     update.mutate(body);
   };
@@ -127,7 +127,7 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
                 type="number"
                 min={0}
                 aria-label={`${t(`settings:usage.budget.form.${p}`)} ${t('settings:usage.budget.form.warningLabel')}`}
-                {...register(`${p}WarningCents` as keyof FormValues)}
+                {...register(`${p}WarningCents` as keyof FormValues, p === 'yearly' ? { validate: (v) => (v !== '' && v != null) || t('settings:usage.budget.form.errorYearlyRequired') } : {})}
                 className="w-full rounded border px-2 py-1 text-sm"
               />
               {errors[`${p}WarningCents` as keyof FormValues] && (
@@ -152,7 +152,7 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
                 type="number"
                 min={0}
                 aria-label={`${t(`settings:usage.budget.form.${p}`)} ${t('settings:usage.budget.form.cutoffLabel')}`}
-                {...register(`${p}CutoffCents` as keyof FormValues)}
+                {...register(`${p}CutoffCents` as keyof FormValues, p === 'yearly' ? { validate: (v) => (v !== '' && v != null) || t('settings:usage.budget.form.errorYearlyRequired') } : {})}
                 className="w-full rounded border px-2 py-1 text-sm"
               />
               {errors[`${p}CutoffCents` as keyof FormValues] && (

@@ -223,5 +223,6 @@
   "usage.budget.form.save": "Guardar",
   "usage.budget.form.saved": "Guardado",
   "usage.budget.form.errorPairRequired": "Establece aviso Y corte para este período, o deja ambos en blanco.",
-  "usage.budget.form.errorWarningGtCutoff": "El aviso debe ser menor o igual al corte."
+  "usage.budget.form.errorWarningGtCutoff": "El aviso debe ser menor o igual al corte.",
+  "usage.budget.form.errorYearlyRequired": "El aviso y el corte anuales son obligatorios."
 }

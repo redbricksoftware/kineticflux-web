@@ -81,4 +81,16 @@ describe('OrgBudgetSettingsForm', () => {
     expect(await screen.findByText(/less than or equal to cutoff/i)).toBeInTheDocument();
     expect(mutateMock).not.toHaveBeenCalled();
   });
+
+  it('flags yearly required when both yearly fields are blank', async () => {
+    (useOrgBudgetConfigForOrg as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: null,
+      isLoading: false,
+    });
+    renderWithProviders();
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    const errs = await screen.findAllByText(/yearly.*required|annuel.*obligatoire|anual.*obligatorio/i);
+    expect(errs.length).toBeGreaterThan(0);
+    expect(mutateMock).not.toHaveBeenCalled();
+  });
 });
