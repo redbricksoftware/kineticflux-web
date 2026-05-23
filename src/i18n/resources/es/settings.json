@@ -183,8 +183,18 @@
   "connectors.category.data": "Datos",
   "connectors.category.storage": "Almacenamiento",
   "connectors.category.devtools": "Herramientas dev",
+  "connectors.category.support": "Soporte",
   "connectors.category.other": "Otro",
   "connectors.category.amazon": "Amazon",
   "connectors.category.microsoft": "Microsoft",
-  "connectors.category.google": "Google"
+  "connectors.category.google": "Google",
+  "connectors.form.zendesk.oauth.connectButton": "Conectar con Zendesk",
+  "connectors.form.zendesk.oauth.connecting": "Abriendo Zendesk…",
+  "connectors.form.zendesk.oauth.helpHint": "Inicia sesión para autorizar tu cuenta de Zendesk. Guardaremos el token OAuth automáticamente.",
+  "connectors.form.zendesk.oauth.popupBlocked": "El navegador bloqueó la ventana emergente de Zendesk. Permite ventanas emergentes para este sitio e inténtalo de nuevo.",
+  "connectors.form.zendesk.apiToken.label": "Token de API",
+  "connectors.form.zendesk.apiToken.helper": "Alternativamente, usa un token de API en lugar de OAuth. Genera uno en Admin de Zendesk.",
+  "connectors.form.zendesk.subdomain": "Subdominio",
+  "connectors.form.zendesk.subdomainPlaceholder": "tuempresa",
+  "connectors.form.zendesk.subdomainSuffix": ".zendesk.com"
 }
