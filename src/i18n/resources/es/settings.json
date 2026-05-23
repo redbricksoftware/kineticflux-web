@@ -135,6 +135,7 @@
   "secrets.kind.webhookSecret": "Secreto de webhook",
   "secrets.kind.pollingSecret": "Secreto de sondeo",
   "secrets.kind.generic": "Genérico",
+  "secrets.deleted": "Secreto eliminado",
   "schedules.page.title": "Horarios",
   "schedules.page.description": "Activadores basados en tiempo para tus flujos.",
   "schedules.list.empty.title": "Aún no hay horarios",

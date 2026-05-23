@@ -30,11 +30,17 @@ export function useCreateSecretRef(orgId: string, kind?: SecretKindENUM) {
   });
 }
 
+export interface DeleteSecretRefVars {
+  secretRefId: string;
+  force?: boolean;
+}
+
 export function useDeleteSecretRef(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (secretRefId: string) => deleteSecretRef(orgId, secretRefId),
-    onSuccess: (_data, secretRefId) => {
+    mutationFn: ({ secretRefId, force }: DeleteSecretRefVars) =>
+      deleteSecretRef(orgId, secretRefId, { force }),
+    onSuccess: (_data, { secretRefId }) => {
       qc.setQueryData<SecretRefSummary[]>(
         secretRefsKey(orgId),
         (prev) => prev?.filter((r) => r.secretRefId !== secretRefId) ?? [],

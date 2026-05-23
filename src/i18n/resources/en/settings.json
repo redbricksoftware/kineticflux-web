@@ -135,6 +135,7 @@
   "secrets.kind.webhookSecret": "Webhook Secret",
   "secrets.kind.pollingSecret": "Polling Secret",
   "secrets.kind.generic": "Generic",
+  "secrets.deleted": "Secret deleted",
   "schedules.page.title": "Schedules",
   "schedules.page.description": "Time-based triggers for your flows.",
   "schedules.list.empty.title": "No schedules yet",

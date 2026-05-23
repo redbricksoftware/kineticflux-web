@@ -26,6 +26,12 @@ export async function createSecretRef(
   return res.data;
 }
 
-export async function deleteSecretRef(orgId: string, secretRefId: string): Promise<void> {
-  await client.delete(`/organizations/${orgId}/secret-refs/${secretRefId}`);
+export async function deleteSecretRef(
+  orgId: string,
+  secretRefId: string,
+  options?: { force?: boolean },
+): Promise<void> {
+  await client.delete(`/organizations/${orgId}/secret-refs/${secretRefId}`, {
+    params: options?.force ? { force: 'true' } : undefined,
+  });
 }

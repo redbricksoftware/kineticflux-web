@@ -3,7 +3,7 @@ import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-import { useSecretRefs, useCreateSecretRef, useDeleteSecretRef } from '@/api/secret-refs/useSecretRefs';
+import { useSecretRefs, useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +15,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { DeleteSecretRefModal } from '@/modals/DeleteSecretRefModal';
 
 const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
   [SecretKindENUM.API_KEY]: 'secrets.kind.apiKey',
@@ -132,10 +132,9 @@ export function SecretsPage() {
   const { t } = useTranslation(['settings', 'common']);
   const orgId = useActiveOrgId() ?? '';
   const { data: secrets, isLoading } = useSecretRefs(orgId);
-  const deleteRef = useDeleteSecretRef(orgId);
 
   const [addOpen, setAddOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ secretRefId: string; name: string } | null>(null);
 
   return (
     <div>
@@ -186,7 +185,7 @@ export function SecretsPage() {
                     <button
                       type="button"
                       aria-label={t('common:actions.delete') + ' ' + s.name}
-                      onClick={() => setDeleteTarget({ id: s.secretRefId, name: s.name })}
+                      onClick={() => setDeleteTarget({ secretRefId: s.secretRefId, name: s.name })}
                       className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Trash2 size={14} />
@@ -201,21 +200,14 @@ export function SecretsPage() {
 
       <AddSecretModal open={addOpen} orgId={orgId} onClose={() => setAddOpen(false)} />
 
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}
-        title={t('settings:secrets.delete.title')}
-        description={t('settings:secrets.delete.confirm', { name: deleteTarget?.name ?? '' })}
-        confirmLabel={t('common:actions.delete')}
-        confirmVariant="destructive"
-        onConfirm={async () => {
-          if (deleteTarget) {
-            await deleteRef.mutateAsync(deleteTarget.id);
-            setDeleteTarget(null);
-          }
-        }}
-        isPending={deleteRef.isPending}
-      />
+      {deleteTarget && (
+        <DeleteSecretRefModal
+          open={deleteTarget !== null}
+          onClose={() => setDeleteTarget(null)}
+          orgId={orgId}
+          target={deleteTarget}
+        />
+      )}
     </div>
   );
 }

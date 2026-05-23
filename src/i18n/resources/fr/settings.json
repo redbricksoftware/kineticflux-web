@@ -135,6 +135,7 @@
   "secrets.kind.webhookSecret": "Secret de webhook",
   "secrets.kind.pollingSecret": "Secret d'interrogation",
   "secrets.kind.generic": "Générique",
+  "secrets.deleted": "Secret supprimé",
   "schedules.page.title": "Planifications",
   "schedules.page.description": "Déclencheurs basés sur le temps pour vos flux.",
   "schedules.list.empty.title": "Aucune planification pour l'instant",
