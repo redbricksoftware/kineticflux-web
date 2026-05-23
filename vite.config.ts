@@ -76,8 +76,6 @@ export default defineConfig({
       '/auth': apiProxy('http://localhost:3000'),
       '/admin': apiProxy('http://localhost:3000'),
       '/organizations': apiProxy('http://localhost:3000'),
-      '/roles': apiProxy('http://localhost:3000'),
-      '/permissions': apiProxy('http://localhost:3000'),
       '/templates': apiProxy('http://localhost:3000'),
       '/categories': apiProxy('http://localhost:3000'),
       // Catalog endpoint hit by useCatalog() — without this, GET /connectors
