@@ -505,5 +505,6 @@
   "auth.removeSplitTooltip": "Remove this split profile",
   "auth.addProfile": "+ Add profile",
   "auth.nodeAssignment": "Node assignment",
-  "dependencies": "Dependencies"
+  "dependencies": "Dependencies",
+  "canvas.dependencies": "Dependencies"
 }
