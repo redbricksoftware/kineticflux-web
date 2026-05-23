@@ -8,6 +8,15 @@ import { EdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/edgeKind
 import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
 import { useDependencyAtlas } from '@/api/dependency-graph/useDependencyAtlas';
 import { layoutGraph } from './layout';
+import { FlowNode } from './nodes/FlowNode';
+import { ConnectorInstanceNode } from './nodes/ConnectorInstanceNode';
+import { SecretRefNode } from './nodes/SecretRefNode';
+
+const nodeTypes = {
+  flowNode: FlowNode,
+  connectorInstanceNode: ConnectorInstanceNode,
+  secretRefNode: SecretRefNode,
+} as const;
 
 function nodeTypeKey(t: NodeTypeENUM): string {
   switch (t) {
@@ -60,6 +69,7 @@ export function DependencyGraphPage() {
         <ReactFlow
           nodes={laid.nodes}
           edges={laid.edges}
+          nodeTypes={nodeTypes}
           nodesDraggable={false}
           nodesConnectable={false}
           fitView

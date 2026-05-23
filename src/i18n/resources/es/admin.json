@@ -419,6 +419,11 @@
       "connectorInstance": "Connector instances",
       "secretRef": "Secrets"
     },
+    "nodeLabels": {
+      "flow": "Flujo",
+      "connectorInstance": "Conector",
+      "secretRef": "Secreto"
+    },
     "sidePanel": {
       "inbound": "Inbound dependencies",
       "outbound": "Outbound dependencies",
