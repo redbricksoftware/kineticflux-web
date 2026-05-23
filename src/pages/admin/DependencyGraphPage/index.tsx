@@ -84,7 +84,7 @@ export function DependencyGraphPage() {
       id: n.id,
       type: nodeTypeKey(n.type),
       position: { x: 0, y: 0 },
-      data: { label: n.id, nodeType: n.type },
+      data: { label: n.name ?? n.id, name: n.name, id: n.id, nodeType: n.type },
     }));
     const es: Edge[] = data.edges.map((e) => ({
       id: e.id,

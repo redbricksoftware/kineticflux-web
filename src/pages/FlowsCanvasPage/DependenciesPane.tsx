@@ -9,9 +9,16 @@ interface DependenciesPaneProps {
   flowId: string;
 }
 
+function truncateId(id: string): string {
+  if (id.length <= 12) return id;
+  return `${id.slice(0, 8)}…`;
+}
+
 export function DependenciesPane({ orgId, flowId }: DependenciesPaneProps) {
   const { t } = useTranslation('admin');
-  const { data: edges = [], isLoading } = useOutboundEdges(orgId, NodeTypeENUM.FLOW, flowId);
+  const { data, isLoading } = useOutboundEdges(orgId, NodeTypeENUM.FLOW, flowId);
+  const edges = data?.edges ?? [];
+  const nodeNames = data?.nodeNames ?? {};
 
   const connectorInstances = edges.filter(
     (e) => e.edgeKind === EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE,
@@ -48,7 +55,7 @@ export function DependenciesPane({ orgId, flowId }: DependenciesPaneProps) {
                   className="text-sm text-blue-600 hover:underline"
                   to={`/organizations/${orgId}/settings/connectors`}
                 >
-                  {e.targetId}
+                  {nodeNames[e.targetId] ?? truncateId(e.targetId)}
                 </Link>
               </li>
             ))}
@@ -67,7 +74,7 @@ export function DependenciesPane({ orgId, flowId }: DependenciesPaneProps) {
                   className="text-sm text-blue-600 hover:underline"
                   to="/secrets"
                 >
-                  {e.targetId}
+                  {nodeNames[e.targetId] ?? truncateId(e.targetId)}
                 </Link>
               </li>
             ))}

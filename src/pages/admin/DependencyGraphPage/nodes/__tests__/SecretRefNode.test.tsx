@@ -3,13 +3,20 @@ import { render, screen } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { SecretRefNode } from '../SecretRefNode';
 
-function renderNode(label: string) {
+interface NodeData {
+  label: string;
+  name: string | null;
+  id: string;
+  nodeType: string;
+}
+
+function renderNode(data: NodeData) {
   return render(
     <ReactFlowProvider>
       <SecretRefNode
-        id="sr-1"
+        id={data.id}
         type="secretRefNode"
-        data={{ label, nodeType: 'SECRET_REF' } as never}
+        data={data as never}
         selected={false}
         isConnectable={false}
         zIndex={0}
@@ -25,17 +32,28 @@ function renderNode(label: string) {
 
 describe('SecretRefNode', () => {
   it('renders the type label', () => {
-    renderNode('My Secret');
+    renderNode({ label: 'My Secret', name: 'My Secret', id: 'sr-1', nodeType: 'SECRET_REF' });
     expect(screen.getByText('Secret')).toBeInTheDocument();
   });
 
-  it('renders the node identifier', () => {
-    renderNode('My Secret');
+  it('renders the resolved name when name is present', () => {
+    renderNode({ label: 'My Secret', name: 'My Secret', id: 'sr-1', nodeType: 'SECRET_REF' });
     expect(screen.getByText('My Secret')).toBeInTheDocument();
   });
 
-  it('renders empty label gracefully', () => {
-    renderNode('');
+  it('falls back to truncated id when name is null', () => {
+    renderNode({ label: 'sr-1', name: null, id: 'sr-1', nodeType: 'SECRET_REF' });
+    expect(screen.getByText('sr-1')).toBeInTheDocument();
+  });
+
+  it('truncates a long id when name is null', () => {
+    const longId = 'abcdef12-0000-0000-0000-000000000000';
+    renderNode({ label: longId.slice(0, 8) + '…', name: null, id: longId, nodeType: 'SECRET_REF' });
+    expect(screen.getByText('abcdef12…')).toBeInTheDocument();
+  });
+
+  it('renders empty gracefully when both name and id are absent', () => {
+    renderNode({ label: '', name: null, id: '', nodeType: 'SECRET_REF' });
     expect(screen.getByText('Secret')).toBeInTheDocument();
   });
 });

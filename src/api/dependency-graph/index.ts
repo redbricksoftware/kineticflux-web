@@ -1,9 +1,9 @@
-import type { AtlasPageDTO, DependentFlowDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO } from '@kineticflux/shared-dto/dist/dependency-graph/dependencyGraph.dto';
+import type { AtlasPageDTO, DependentFlowDTO, EdgesWithNamesDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO } from '@kineticflux/shared-dto/dist/dependency-graph/dependencyGraph.dto';
 import type { FlowDependencyEdge } from '@kineticflux/shared-dto/dist/dependency-graph/flowDependencyEdge.entity';
 import type { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
 import { client } from '@/api/client';
 
-export type { AtlasPageDTO, DependentFlowDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO, FlowDependencyEdge };
+export type { AtlasPageDTO, DependentFlowDTO, EdgesWithNamesDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO, FlowDependencyEdge };
 
 export async function getAtlas(orgId: string, params: { nodeType?: NodeTypeENUM[]; cursor?: string; limit?: number } = {}): Promise<AtlasPageDTO> {
   const res = await client.get<AtlasPageDTO>(`/organizations/${orgId}/dependency-graph/atlas`, {
@@ -16,13 +16,13 @@ export async function getAtlas(orgId: string, params: { nodeType?: NodeTypeENUM[
   return res.data;
 }
 
-export async function getInbound(orgId: string, targetType: NodeTypeENUM, targetId: string): Promise<FlowDependencyEdge[]> {
-  const res = await client.get<FlowDependencyEdge[]>(`/organizations/${orgId}/dependency-graph/inbound`, { params: { targetType, targetId } });
+export async function getInbound(orgId: string, targetType: NodeTypeENUM, targetId: string): Promise<EdgesWithNamesDTO> {
+  const res = await client.get<EdgesWithNamesDTO>(`/organizations/${orgId}/dependency-graph/inbound`, { params: { targetType, targetId } });
   return res.data;
 }
 
-export async function getOutbound(orgId: string, sourceType: NodeTypeENUM, sourceId: string): Promise<FlowDependencyEdge[]> {
-  const res = await client.get<FlowDependencyEdge[]>(`/organizations/${orgId}/dependency-graph/outbound`, { params: { sourceType, sourceId } });
+export async function getOutbound(orgId: string, sourceType: NodeTypeENUM, sourceId: string): Promise<EdgesWithNamesDTO> {
+  const res = await client.get<EdgesWithNamesDTO>(`/organizations/${orgId}/dependency-graph/outbound`, { params: { sourceType, sourceId } });
   return res.data;
 }
 

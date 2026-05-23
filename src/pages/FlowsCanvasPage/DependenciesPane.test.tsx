@@ -5,18 +5,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { EdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/edgeKind.enum';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
-import type { FlowDependencyEdge } from '@/api/dependency-graph/index';
+import type { EdgesWithNamesDTO, FlowDependencyEdge } from '@/api/dependency-graph/index';
 import { DependenciesPane } from './DependenciesPane';
 
 // ── Mock hooks ────────────────────────────────────────────────────────────────
 
 const mockUseOutboundEdges = vi.fn<
-  [string, NodeTypeENUM, string],
-  UseQueryResult<FlowDependencyEdge[], Error>
+  [string, NodeTypeENUM | undefined, string | undefined],
+  UseQueryResult<EdgesWithNamesDTO, Error>
 >();
 
 vi.mock('@/api/dependency-graph/useOutboundEdges', () => ({
-  useOutboundEdges: (...args: [string, NodeTypeENUM, string]) =>
+  useOutboundEdges: (...args: [string, NodeTypeENUM | undefined, string | undefined]) =>
     mockUseOutboundEdges(...args),
 }));
 
@@ -39,9 +39,10 @@ function makeEdge(overrides: Partial<FlowDependencyEdge> = {}): FlowDependencyEd
   } as FlowDependencyEdge;
 }
 
-function emptyResult(): UseQueryResult<FlowDependencyEdge[], Error> {
+function emptyResult(): UseQueryResult<EdgesWithNamesDTO, Error> {
+  const envelope: EdgesWithNamesDTO = { edges: [], nodeNames: {} };
   return {
-    data: [],
+    data: envelope,
     isLoading: false,
     error: null,
     isError: false,
@@ -64,13 +65,17 @@ function emptyResult(): UseQueryResult<FlowDependencyEdge[], Error> {
     isFetchedAfterMount: true,
     isInitialLoading: false,
     isPaused: false,
-    refetch: vi.fn() as UseQueryResult<FlowDependencyEdge[], Error>['refetch'],
-    promise: Promise.resolve([]),
+    refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
+    promise: Promise.resolve(envelope),
   };
 }
 
-function withData(data: FlowDependencyEdge[]): UseQueryResult<FlowDependencyEdge[], Error> {
-  return { ...emptyResult(), data, promise: Promise.resolve(data) };
+function withData(
+  edges: FlowDependencyEdge[],
+  nodeNames: Record<string, string | null> = {},
+): UseQueryResult<EdgesWithNamesDTO, Error> {
+  const envelope: EdgesWithNamesDTO = { edges, nodeNames };
+  return { ...emptyResult(), data: envelope, promise: Promise.resolve(envelope) };
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -94,7 +99,45 @@ describe('<DependenciesPane />', () => {
     expect(screen.getByText('This flow has no recorded dependencies.')).toBeInTheDocument();
   });
 
-  it('renders connector-instance and secret-ref sections with links when edges exist', () => {
+  it('renders connector-instance and secret-ref sections with names when nodeNames present', () => {
+    mockUseOutboundEdges.mockReturnValue(
+      withData(
+        [
+          makeEdge({
+            flowDependencyEdgeId: 'edge-ci',
+            targetId: 'ci-xyz',
+            targetType: NodeTypeENUM.CONNECTOR_INSTANCE,
+            edgeKind: EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE,
+          }),
+          makeEdge({
+            flowDependencyEdgeId: 'edge-sr',
+            targetId: 'sr-secret-1',
+            targetType: NodeTypeENUM.SECRET_REF,
+            edgeKind: EdgeKindENUM.FLOW_USES_SECRET_REF,
+          }),
+        ],
+        { 'ci-xyz': 'Slack Connector', 'sr-secret-1': 'Slack API Key' },
+      ),
+    );
+
+    render(<DependenciesPane orgId="org-abc" flowId="flow-123" />, { wrapper });
+
+    // Section headings
+    expect(screen.getByText('Connector instances')).toBeInTheDocument();
+    expect(screen.getByText('Secrets')).toBeInTheDocument();
+
+    // Connector instance shows resolved name
+    const ciLink = screen.getByRole('link', { name: 'Slack Connector' });
+    expect(ciLink).toBeInTheDocument();
+    expect(ciLink).toHaveAttribute('href', '/organizations/org-abc/settings/connectors');
+
+    // Secret ref shows resolved name
+    const srLink = screen.getByRole('link', { name: 'Slack API Key' });
+    expect(srLink).toBeInTheDocument();
+    expect(srLink).toHaveAttribute('href', '/secrets');
+  });
+
+  it('falls back to id when nodeNames is empty', () => {
     mockUseOutboundEdges.mockReturnValue(
       withData([
         makeEdge({
@@ -114,16 +157,11 @@ describe('<DependenciesPane />', () => {
 
     render(<DependenciesPane orgId="org-abc" flowId="flow-123" />, { wrapper });
 
-    // Section headings
-    expect(screen.getByText('Connector instances')).toBeInTheDocument();
-    expect(screen.getByText('Secrets')).toBeInTheDocument();
-
-    // Connector instance deep-link
+    // Falls back to id (both ≤12 chars → pass through unchanged)
     const ciLink = screen.getByRole('link', { name: 'ci-xyz' });
     expect(ciLink).toBeInTheDocument();
     expect(ciLink).toHaveAttribute('href', '/organizations/org-abc/settings/connectors');
 
-    // Secret ref deep-link
     const srLink = screen.getByRole('link', { name: 'sr-secret-1' });
     expect(srLink).toBeInTheDocument();
     expect(srLink).toHaveAttribute('href', '/secrets');

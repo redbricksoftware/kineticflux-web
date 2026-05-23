@@ -191,9 +191,9 @@ describe('DependencyGraphPage', () => {
       ...defaultQueryResult,
       data: {
         nodes: [
-          { id: 'flow-1', type: 'FLOW' },
-          { id: 'ci-1', type: 'CONNECTOR_INSTANCE' },
-          { id: 'sr-1', type: 'SECRET_REF' },
+          { id: 'flow-1', type: 'FLOW', name: 'Flow One' },
+          { id: 'ci-1', type: 'CONNECTOR_INSTANCE', name: 'My Connector' },
+          { id: 'sr-1', type: 'SECRET_REF', name: null },
         ],
         edges: [
           { id: 'e1', source: 'flow-1', target: 'ci-1', kind: 'FLOW_USES_CONNECTOR_INSTANCE' },
@@ -220,9 +220,9 @@ describe('DependencyGraphPage', () => {
       ...defaultQueryResult,
       data: {
         nodes: [
-          { id: 'flow-1', type: 'FLOW' },
-          { id: 'ci-1', type: 'CONNECTOR_INSTANCE' },
-          { id: 'sr-1', type: 'SECRET_REF' },
+          { id: 'flow-1', type: 'FLOW', name: 'Flow One' },
+          { id: 'ci-1', type: 'CONNECTOR_INSTANCE', name: 'My Connector' },
+          { id: 'sr-1', type: 'SECRET_REF', name: null },
         ],
         edges: [
           { id: 'e1', source: 'flow-1', target: 'ci-1', kind: 'FLOW_USES_CONNECTOR_INSTANCE' },
@@ -248,9 +248,9 @@ describe('DependencyGraphPage', () => {
       ...defaultQueryResult,
       data: {
         nodes: [
-          { id: 'flow-1', type: 'FLOW' },
-          { id: 'ci-1', type: 'CONNECTOR_INSTANCE' },
-          { id: 'sr-1', type: 'SECRET_REF' },
+          { id: 'flow-1', type: 'FLOW', name: 'Flow One' },
+          { id: 'ci-1', type: 'CONNECTOR_INSTANCE', name: null },
+          { id: 'sr-1', type: 'SECRET_REF', name: 'My Secret' },
         ],
         edges: [],
         nextCursor: null,

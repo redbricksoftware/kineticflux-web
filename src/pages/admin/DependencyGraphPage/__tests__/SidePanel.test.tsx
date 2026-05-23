@@ -4,20 +4,20 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
-import type { FlowDependencyEdge } from '@/api/dependency-graph/index';
+import type { EdgesWithNamesDTO, FlowDependencyEdge } from '@/api/dependency-graph/index';
 import { SidePanel } from '../SidePanel';
 
 // ── Mock hooks ────────────────────────────────────────────────────────────────
 
-const mockUseInboundEdges = vi.fn<[string, NodeTypeENUM, string], UseQueryResult<FlowDependencyEdge[], Error>>();
-const mockUseOutboundEdges = vi.fn<[string, NodeTypeENUM, string], UseQueryResult<FlowDependencyEdge[], Error>>();
+const mockUseInboundEdges = vi.fn<[string, NodeTypeENUM | undefined, string | undefined], UseQueryResult<EdgesWithNamesDTO, Error>>();
+const mockUseOutboundEdges = vi.fn<[string, NodeTypeENUM | undefined, string | undefined], UseQueryResult<EdgesWithNamesDTO, Error>>();
 
 vi.mock('@/api/dependency-graph/useInboundEdges', () => ({
-  useInboundEdges: (...args: [string, NodeTypeENUM, string]) => mockUseInboundEdges(...args),
+  useInboundEdges: (...args: [string, NodeTypeENUM | undefined, string | undefined]) => mockUseInboundEdges(...args),
 }));
 
 vi.mock('@/api/dependency-graph/useOutboundEdges', () => ({
-  useOutboundEdges: (...args: [string, NodeTypeENUM, string]) => mockUseOutboundEdges(...args),
+  useOutboundEdges: (...args: [string, NodeTypeENUM | undefined, string | undefined]) => mockUseOutboundEdges(...args),
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -36,9 +36,10 @@ function makeEdge(overrides: Partial<FlowDependencyEdge> = {}): FlowDependencyEd
   } as FlowDependencyEdge;
 }
 
-function emptyResult(): UseQueryResult<FlowDependencyEdge[], Error> {
+function emptyResult(): UseQueryResult<EdgesWithNamesDTO, Error> {
+  const envelope: EdgesWithNamesDTO = { edges: [], nodeNames: {} };
   return {
-    data: [],
+    data: envelope,
     isLoading: false,
     error: null,
     isError: false,
@@ -61,13 +62,14 @@ function emptyResult(): UseQueryResult<FlowDependencyEdge[], Error> {
     isFetchedAfterMount: true,
     isInitialLoading: false,
     isPaused: false,
-    refetch: vi.fn() as UseQueryResult<FlowDependencyEdge[], Error>['refetch'],
-    promise: Promise.resolve([]),
+    refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
+    promise: Promise.resolve(envelope),
   };
 }
 
-function withData(data: FlowDependencyEdge[]): UseQueryResult<FlowDependencyEdge[], Error> {
-  return { ...emptyResult(), data, promise: Promise.resolve(data) };
+function withData(edges: FlowDependencyEdge[], nodeNames: Record<string, string | null> = {}): UseQueryResult<EdgesWithNamesDTO, Error> {
+  const envelope: EdgesWithNamesDTO = { edges, nodeNames };
+  return { ...emptyResult(), data: envelope, promise: Promise.resolve(envelope) };
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -107,14 +109,41 @@ describe('<SidePanel />', () => {
     );
 
     expect(screen.getByTestId('side-panel')).toBeInTheDocument();
+    // 'flow-1' is ≤12 chars → truncateId passes it through unchanged
     expect(screen.getByText('flow-1')).toBeInTheDocument();
     // Both sections show the empty label
     expect(screen.getAllByText('No dependencies recorded for this node yet.')).toHaveLength(2);
   });
 
-  it('renders inbound edge rows with links when inbound edges exist', () => {
+  it('renders inbound edge rows with links using nameOf resolution', () => {
     mockUseInboundEdges.mockReturnValue(
-      withData([makeEdge({ sourceId: 'flow-abc', sourceType: NodeTypeENUM.FLOW })]),
+      withData(
+        [makeEdge({ sourceId: 'flow-abc', sourceType: NodeTypeENUM.FLOW })],
+        { 'flow-abc': 'My Flow' },
+      ),
+    );
+    mockUseOutboundEdges.mockReturnValue(emptyResult());
+
+    render(
+      <SidePanel
+        orgId="test-org"
+        selected={{ id: 'ci-xyz', type: NodeTypeENUM.CONNECTOR_INSTANCE }}
+      />,
+      { wrapper },
+    );
+
+    const link = screen.getByRole('link', { name: 'My Flow' });
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAttribute('href', '/flows/flow-abc');
+  });
+
+  it('falls back to truncated id when name is null in inbound edges', () => {
+    mockUseInboundEdges.mockReturnValue(
+      withData(
+        [makeEdge({ sourceId: 'flow-abc', sourceType: NodeTypeENUM.FLOW })],
+        // No name entry for flow-abc → falls back to id (8 chars, passes through)
+        {},
+      ),
     );
     mockUseOutboundEdges.mockReturnValue(emptyResult());
 
@@ -131,16 +160,48 @@ describe('<SidePanel />', () => {
     expect(link).toHaveAttribute('href', '/flows/flow-abc');
   });
 
-  it('renders outbound edge rows with links when outbound edges exist', () => {
+  it('renders outbound edge rows with links using nameOf resolution', () => {
     mockUseInboundEdges.mockReturnValue(emptyResult());
     mockUseOutboundEdges.mockReturnValue(
-      withData([
-        makeEdge({
-          flowDependencyEdgeId: 'edge-out',
-          targetId: 'ci-xyz',
-          targetType: NodeTypeENUM.CONNECTOR_INSTANCE,
-        }),
-      ]),
+      withData(
+        [
+          makeEdge({
+            flowDependencyEdgeId: 'edge-out',
+            targetId: 'ci-xyz',
+            targetType: NodeTypeENUM.CONNECTOR_INSTANCE,
+          }),
+        ],
+        { 'ci-xyz': 'My Connector' },
+      ),
+    );
+
+    render(
+      <SidePanel
+        orgId="test-org"
+        selected={{ id: 'flow-1', type: NodeTypeENUM.FLOW }}
+      />,
+      { wrapper },
+    );
+
+    const link = screen.getByRole('link', { name: 'My Connector' });
+    expect(link).toBeInTheDocument();
+    // connector instance links to the settings/connectors page for the org
+    expect(link).toHaveAttribute('href', '/organizations/test-org/settings/connectors');
+  });
+
+  it('falls back to truncated id when name is null in outbound edges', () => {
+    mockUseInboundEdges.mockReturnValue(emptyResult());
+    mockUseOutboundEdges.mockReturnValue(
+      withData(
+        [
+          makeEdge({
+            flowDependencyEdgeId: 'edge-out',
+            targetId: 'ci-xyz',
+            targetType: NodeTypeENUM.CONNECTOR_INSTANCE,
+          }),
+        ],
+        {},
+      ),
     );
 
     render(
@@ -153,7 +214,6 @@ describe('<SidePanel />', () => {
 
     const link = screen.getByRole('link', { name: 'ci-xyz' });
     expect(link).toBeInTheDocument();
-    // connector instance links to the settings/connectors page for the org
     expect(link).toHaveAttribute('href', '/organizations/test-org/settings/connectors');
   });
 
@@ -171,5 +231,22 @@ describe('<SidePanel />', () => {
 
     expect(screen.getByText('Inbound dependencies')).toBeInTheDocument();
     expect(screen.getByText('Outbound dependencies')).toBeInTheDocument();
+  });
+
+  it('shows resolved name in header when nodeNames contains the selected id', () => {
+    mockUseInboundEdges.mockReturnValue(
+      withData([], { 'flow-1': 'My Awesome Flow' }),
+    );
+    mockUseOutboundEdges.mockReturnValue(emptyResult());
+
+    render(
+      <SidePanel
+        orgId="test-org"
+        selected={{ id: 'flow-1', type: NodeTypeENUM.FLOW }}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByText('My Awesome Flow')).toBeInTheDocument();
   });
 });

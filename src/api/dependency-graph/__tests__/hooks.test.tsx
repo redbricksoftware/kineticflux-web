@@ -67,22 +67,25 @@ describe('useDependencyAtlas', () => {
 
 describe('useInboundEdges', () => {
   it('GETs /organizations/:orgId/dependency-graph/inbound with query params', async () => {
-    const mockEdges = [
-      {
-        flowDependencyEdgeId: 'edge-1',
-        organizationId: 'org-1',
-        sourceType: 'FLOW',
-        sourceId: 'flow-1',
-        sourceFlowVersionId: 'fv-1',
-        targetType: 'CONNECTOR_INSTANCE',
-        targetId: 'ci-1',
-        edgeKind: 'USES',
-        sourceVertexId: 'v-1',
-        sourceLocation: { vertexId: 'v-1', inputName: 'auth', componentName: 'Http', componentVersion: 1 },
-        computedAt: new Date().toISOString(),
-      },
-    ];
-    vi.mocked(client.get).mockResolvedValueOnce({ data: mockEdges });
+    const mockEnvelope = {
+      edges: [
+        {
+          flowDependencyEdgeId: 'edge-1',
+          organizationId: 'org-1',
+          sourceType: 'FLOW',
+          sourceId: 'flow-1',
+          sourceFlowVersionId: 'fv-1',
+          targetType: 'CONNECTOR_INSTANCE',
+          targetId: 'ci-1',
+          edgeKind: 'USES',
+          sourceVertexId: 'v-1',
+          sourceLocation: { vertexId: 'v-1', inputName: 'auth', componentName: 'Http', componentVersion: 1 },
+          computedAt: new Date().toISOString(),
+        },
+      ],
+      nodeNames: { 'flow-1': 'My Flow', 'ci-1': 'My Connector' },
+    };
+    vi.mocked(client.get).mockResolvedValueOnce({ data: mockEnvelope });
 
     const { result } = renderHook(
       () => useInboundEdges('org-1', 'CONNECTOR_INSTANCE' as never, 'ci-1'),
@@ -95,7 +98,8 @@ describe('useInboundEdges', () => {
       '/organizations/org-1/dependency-graph/inbound',
       expect.objectContaining({ params: { targetType: 'CONNECTOR_INSTANCE', targetId: 'ci-1' } }),
     );
-    expect(result.current.data).toHaveLength(1);
+    expect(result.current.data?.edges).toHaveLength(1);
+    expect(result.current.data?.nodeNames?.['flow-1']).toBe('My Flow');
   });
 
   it('is disabled when targetId is empty', () => {
@@ -111,22 +115,25 @@ describe('useInboundEdges', () => {
 
 describe('useOutboundEdges', () => {
   it('GETs /organizations/:orgId/dependency-graph/outbound with query params', async () => {
-    const mockEdges = [
-      {
-        flowDependencyEdgeId: 'edge-2',
-        organizationId: 'org-1',
-        sourceType: 'FLOW',
-        sourceId: 'flow-1',
-        sourceFlowVersionId: 'fv-1',
-        targetType: 'SECRET_REF',
-        targetId: 'sr-1',
-        edgeKind: 'USES',
-        sourceVertexId: 'v-2',
-        sourceLocation: { vertexId: 'v-2', inputName: 'token', componentName: 'Slack', componentVersion: 1 },
-        computedAt: new Date().toISOString(),
-      },
-    ];
-    vi.mocked(client.get).mockResolvedValueOnce({ data: mockEdges });
+    const mockEnvelope = {
+      edges: [
+        {
+          flowDependencyEdgeId: 'edge-2',
+          organizationId: 'org-1',
+          sourceType: 'FLOW',
+          sourceId: 'flow-1',
+          sourceFlowVersionId: 'fv-1',
+          targetType: 'SECRET_REF',
+          targetId: 'sr-1',
+          edgeKind: 'USES',
+          sourceVertexId: 'v-2',
+          sourceLocation: { vertexId: 'v-2', inputName: 'token', componentName: 'Slack', componentVersion: 1 },
+          computedAt: new Date().toISOString(),
+        },
+      ],
+      nodeNames: { 'flow-1': 'My Flow', 'sr-1': 'My Secret' },
+    };
+    vi.mocked(client.get).mockResolvedValueOnce({ data: mockEnvelope });
 
     const { result } = renderHook(
       () => useOutboundEdges('org-1', 'FLOW' as never, 'flow-1'),
@@ -139,8 +146,9 @@ describe('useOutboundEdges', () => {
       '/organizations/org-1/dependency-graph/outbound',
       expect.objectContaining({ params: { sourceType: 'FLOW', sourceId: 'flow-1' } }),
     );
-    expect(result.current.data).toHaveLength(1);
-    expect(result.current.data?.[0]!.targetType).toBe('SECRET_REF');
+    expect(result.current.data?.edges).toHaveLength(1);
+    expect(result.current.data?.edges?.[0]!.targetType).toBe('SECRET_REF');
+    expect(result.current.data?.nodeNames?.['sr-1']).toBe('My Secret');
   });
 });
 

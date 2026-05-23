@@ -15,6 +15,11 @@ interface SidePanelProps {
   selected: SelectedNode | null;
 }
 
+function truncateId(id: string): string {
+  if (id.length <= 12) return id;
+  return `${id.slice(0, 8)}…`;
+}
+
 /**
  * Returns the deep-link path for a given node type + id within the org.
  *
@@ -43,10 +48,12 @@ function EdgeList({
   edges,
   orgId,
   emptyLabel,
+  nameOf,
 }: {
   edges: FlowDependencyEdge[];
   orgId: string;
   emptyLabel: string;
+  nameOf: (id: string) => string;
 }) {
   if (edges.length === 0) {
     return <p className="text-gray-400 text-sm">{emptyLabel}</p>;
@@ -59,7 +66,7 @@ function EdgeList({
             className="text-blue-600 hover:underline text-sm truncate block max-w-full"
             to={deepLinkFor(orgId, e.sourceType as NodeTypeENUM, e.sourceId)}
           >
-            {e.sourceId}
+            {nameOf(e.sourceId)}
           </Link>
         </li>
       ))}
@@ -71,10 +78,12 @@ function OutboundList({
   edges,
   orgId,
   emptyLabel,
+  nameOf,
 }: {
   edges: FlowDependencyEdge[];
   orgId: string;
   emptyLabel: string;
+  nameOf: (id: string) => string;
 }) {
   if (edges.length === 0) {
     return <p className="text-gray-400 text-sm">{emptyLabel}</p>;
@@ -87,7 +96,7 @@ function OutboundList({
             className="text-blue-600 hover:underline text-sm truncate block max-w-full"
             to={deepLinkFor(orgId, e.targetType as NodeTypeENUM, e.targetId)}
           >
-            {e.targetId}
+            {nameOf(e.targetId)}
           </Link>
         </li>
       ))}
@@ -99,18 +108,30 @@ export function SidePanel({ orgId, selected }: SidePanelProps) {
   const { t } = useTranslation('admin');
 
   // Pass fallback args so the hooks don't fire with undefined URL segments.
-  // The hooks have `enabled: Boolean(orgId && targetId)` / `enabled: Boolean(orgId && sourceId)`
-  // so when selected is null (id = '') both queries will be disabled.
-  const { data: inbound = [] } = useInboundEdges(
+  // The hooks have `enabled: Boolean(orgId && targetType && targetId)`
+  // so when selected is null both queries will be disabled.
+  const { data: inboundData } = useInboundEdges(
     orgId,
-    selected?.type ?? NodeTypeENUM.FLOW,
-    selected?.id ?? '',
+    selected?.type,
+    selected?.id,
   );
-  const { data: outbound = [] } = useOutboundEdges(
+  const { data: outboundData } = useOutboundEdges(
     orgId,
-    selected?.type ?? NodeTypeENUM.FLOW,
-    selected?.id ?? '',
+    selected?.type,
+    selected?.id,
   );
+
+  const inbound = inboundData?.edges ?? [];
+  const outbound = outboundData?.edges ?? [];
+
+  // Resolve a display name for any node id referenced by this panel's edges.
+  // nodeNames maps are keyed by node id; we check both inbound and outbound
+  // maps since either may carry the selected node's own name.
+  function nameOf(id: string): string {
+    const fromInbound = inboundData?.nodeNames?.[id];
+    const fromOutbound = outboundData?.nodeNames?.[id];
+    return fromInbound ?? fromOutbound ?? truncateId(id);
+  }
 
   if (!selected) {
     return (
@@ -133,21 +154,21 @@ export function SidePanel({ orgId, selected }: SidePanelProps) {
       data-testid="side-panel"
     >
       <h2 className="mb-3 font-semibold truncate" title={selected.id}>
-        {selected.id}
+        {nameOf(selected.id)}
       </h2>
 
       <section className="mb-4">
         <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
           {t('dependencyGraph.sidePanel.inbound')}
         </h3>
-        <EdgeList edges={inbound} orgId={orgId} emptyLabel={emptyLabel} />
+        <EdgeList edges={inbound} orgId={orgId} emptyLabel={emptyLabel} nameOf={nameOf} />
       </section>
 
       <section>
         <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">
           {t('dependencyGraph.sidePanel.outbound')}
         </h3>
-        <OutboundList edges={outbound} orgId={orgId} emptyLabel={emptyLabel} />
+        <OutboundList edges={outbound} orgId={orgId} emptyLabel={emptyLabel} nameOf={nameOf} />
       </section>
     </aside>
   );
