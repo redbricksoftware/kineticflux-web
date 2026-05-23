@@ -208,5 +208,20 @@
   "connectors.form.zendesk.apiToken.helper": "Alternativamente, usa un token de API en lugar de OAuth. Genera uno en Admin de Zendesk.",
   "connectors.form.zendesk.subdomain": "Subdominio",
   "connectors.form.zendesk.subdomainPlaceholder": "tuempresa",
-  "connectors.form.zendesk.subdomainSuffix": ".zendesk.com"
+  "connectors.form.zendesk.subdomainSuffix": ".zendesk.com",
+
+  "usage.budget.form.title": "Límites de presupuesto",
+  "usage.budget.form.subtitle": "Bloquea las ejecuciones de flujos que superarían estos umbrales de gasto para tu organización.",
+  "usage.budget.form.currency": "Moneda",
+  "usage.budget.form.daily": "Diario",
+  "usage.budget.form.weekly": "Semanal",
+  "usage.budget.form.monthly": "Mensual",
+  "usage.budget.form.yearly": "Anual",
+  "usage.budget.form.warningLabel": "Aviso en",
+  "usage.budget.form.cutoffLabel": "Corte en",
+  "usage.budget.form.centsHint": "Centavos (p. ej. 10000 = $100.00)",
+  "usage.budget.form.save": "Guardar",
+  "usage.budget.form.saved": "Guardado",
+  "usage.budget.form.errorPairRequired": "Establece aviso Y corte para este período, o deja ambos en blanco.",
+  "usage.budget.form.errorWarningGtCutoff": "El aviso debe ser menor o igual al corte."
 }

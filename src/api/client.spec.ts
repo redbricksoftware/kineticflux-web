@@ -145,3 +145,66 @@ async function runRequestInterceptor(initial: any): Promise<any> {
   }
   return cfg;
 }
+
+// ---- 422 BUDGET_EXCEEDED interceptor tests ----
+
+import { useAlertStore } from '@/stores/alertStore';
+import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/dist/shared/enums/tokenBudgetBlocker.enum';
+import { setupI18nForTests } from '@/i18n/testUtils';
+
+setupI18nForTests();
+
+describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
+  async function runResponseHandler422(err: Partial<AxiosError>): Promise<unknown> {
+    const handlers = (client.interceptors.response as unknown as {
+      handlers: Array<{ rejected: (e: unknown) => unknown } | null>;
+    }).handlers;
+    const handler = handlers.find((h) => h && typeof h.rejected === 'function');
+    if (!handler) throw new Error('no response interceptor registered');
+    return handler.rejected(err);
+  }
+
+  beforeEach(() => {
+    useAlertStore.setState({ alerts: [] });
+  });
+
+  it('fires a localized alert on 422 with code=BUDGET_EXCEEDED', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: TokenBudgetBlockerENUM.MONTH,
+            remaining: { day: '5000', week: '20000', month: '0', year: '850000' },
+            cap: { day: null, week: null, month: '100000', year: null },
+            currency: 'USD',
+            message: 'Monthly budget cap reached',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].variant).toBe('error');
+    expect(alerts[0].title).toBe('Run blocked by budget cap');
+  });
+
+  it('does NOT fire the budget alert on other 422 errors', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            message: 'Validation failed',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    expect(useAlertStore.getState().alerts).toHaveLength(0);
+  });
+});

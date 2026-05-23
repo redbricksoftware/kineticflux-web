@@ -140,5 +140,16 @@
   "snapshotInspector.column.actualCost.empty": "—",
   "snapshotInspector.column.actualCost.tooltip": "Input: {{input}} tok • Output: {{output}} tok • Cache write: {{cacheWrite}} tok • Cache read: {{cacheRead}} tok",
   "snapshotInspector.column.actualCost.localFallback": "Estimated locally; not in usage ledger.",
-  "snapshotInspector.header.totalCost": "Total cost"
+  "snapshotInspector.header.totalCost": "Total cost",
+
+  "errors.budgetExceeded.title": "Run blocked by budget cap",
+  "errors.budgetExceeded.bodyDaily": "Daily cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "errors.budgetExceeded.bodyWeekly": "Weekly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "errors.budgetExceeded.bodyMonthly": "Monthly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "errors.budgetExceeded.bodyYearly": "Yearly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "errors.budgetExceeded.bodyDailyNoCap": "Daily cap reached.",
+  "errors.budgetExceeded.bodyWeeklyNoCap": "Weekly cap reached.",
+  "errors.budgetExceeded.bodyMonthlyNoCap": "Monthly cap reached.",
+  "errors.budgetExceeded.bodyYearlyNoCap": "Yearly cap reached.",
+  "errors.budgetExceeded.cta": "Adjust caps in Settings → Usage & Budget."
 }

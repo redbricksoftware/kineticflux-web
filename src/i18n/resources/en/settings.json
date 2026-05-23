@@ -208,5 +208,20 @@
   "connectors.deleted": "Connector deleted",
   "connectors.status.deprecated": "Deprecated",
   "connectors.auth.configured": "Configured",
-  "connectors.auth.none": "None"
+  "connectors.auth.none": "None",
+
+  "usage.budget.form.title": "Budget caps",
+  "usage.budget.form.subtitle": "Block flow runs that would exceed these spend thresholds for your organization.",
+  "usage.budget.form.currency": "Currency",
+  "usage.budget.form.daily": "Daily",
+  "usage.budget.form.weekly": "Weekly",
+  "usage.budget.form.monthly": "Monthly",
+  "usage.budget.form.yearly": "Yearly",
+  "usage.budget.form.warningLabel": "Warning at",
+  "usage.budget.form.cutoffLabel": "Cutoff at",
+  "usage.budget.form.centsHint": "Cents (e.g. 10000 = $100.00)",
+  "usage.budget.form.save": "Save",
+  "usage.budget.form.saved": "Saved",
+  "usage.budget.form.errorPairRequired": "Set both warning and cutoff for this period, or leave both blank.",
+  "usage.budget.form.errorWarningGtCutoff": "Warning must be less than or equal to cutoff."
 }

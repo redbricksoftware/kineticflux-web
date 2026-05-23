@@ -2,6 +2,24 @@ import axios, { AxiosError, AxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/auth/authStore';
 import { getCachedElevationReason, setCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { promptElevationReason } from '@/auth/impersonation/elevationPrompt';
+import { useAlertStore } from '@/stores/alertStore';
+import i18n from '@/i18n';
+import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/dist/budget/budgetExceededError.dto';
+import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/dist/shared/enums/tokenBudgetBlocker.enum';
+
+const PERIOD_ADJECTIVE: Record<TokenBudgetBlockerENUM, 'Daily' | 'Weekly' | 'Monthly' | 'Yearly'> = {
+  [TokenBudgetBlockerENUM.DAY]: 'Daily',
+  [TokenBudgetBlockerENUM.WEEK]: 'Weekly',
+  [TokenBudgetBlockerENUM.MONTH]: 'Monthly',
+  [TokenBudgetBlockerENUM.YEAR]: 'Yearly',
+};
+
+const PERIOD_KEY: Record<TokenBudgetBlockerENUM, 'day' | 'week' | 'month' | 'year'> = {
+  [TokenBudgetBlockerENUM.DAY]: 'day',
+  [TokenBudgetBlockerENUM.WEEK]: 'week',
+  [TokenBudgetBlockerENUM.MONTH]: 'month',
+  [TokenBudgetBlockerENUM.YEAR]: 'year',
+};
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
@@ -75,6 +93,31 @@ function isAuthInvalidRefreshFailure(e: unknown): boolean {
 }
 
 client.interceptors.response.use(undefined, async (err: AxiosError) => {
+  // 422 BUDGET_EXCEEDED — surface a localized toast before propagating.
+  const errData = err.response?.data as (BudgetExceededErrorDTO & { statusCode?: number }) | undefined;
+  if (err.response?.status === 422 && errData?.code === 'BUDGET_EXCEEDED') {
+    const t = i18n.t.bind(i18n);
+    const period = errData.blockedBy;
+    const periodKey = PERIOD_KEY[period];
+    const adjective = PERIOD_ADJECTIVE[period];
+    const capCents = errData.cap?.[periodKey] ?? null;
+    const currentCents = errData.remaining?.[periodKey] ?? '0';
+    const currentUsd = (Number(currentCents) / 100).toFixed(2);
+    const capUsd = capCents != null ? (Number(capCents) / 100).toFixed(2) : null;
+    const bodyKey = capUsd != null
+      ? `runs:errors.budgetExceeded.body${adjective}`
+      : `runs:errors.budgetExceeded.body${adjective}NoCap`;
+    const description = (capUsd != null
+      ? t(bodyKey, { currentUsd, capUsd })
+      : t(bodyKey)) + ' ' + t('runs:errors.budgetExceeded.cta');
+    useAlertStore.getState().push({
+      variant: 'error',
+      title: t('runs:errors.budgetExceeded.title'),
+      description,
+    });
+    throw err;
+  }
+
   const original = err.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
   if (!original || err.response?.status !== 401 || original._retry) throw err;
   if (original.url?.includes('/auth/refresh_token') || original.url?.includes('/auth/login')) throw err;

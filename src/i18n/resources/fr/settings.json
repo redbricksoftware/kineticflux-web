@@ -208,5 +208,20 @@
   "connectors.form.zendesk.apiToken.helper": "Alternativement, utilisez un jeton d'API au lieu de OAuth. Générez-en un dans l'Admin Zendesk.",
   "connectors.form.zendesk.subdomain": "Sous-domaine",
   "connectors.form.zendesk.subdomainPlaceholder": "votreentreprise",
-  "connectors.form.zendesk.subdomainSuffix": ".zendesk.com"
+  "connectors.form.zendesk.subdomainSuffix": ".zendesk.com",
+
+  "usage.budget.form.title": "Plafonds budgétaires",
+  "usage.budget.form.subtitle": "Bloquez les exécutions qui dépasseraient ces seuils de dépenses pour votre organisation.",
+  "usage.budget.form.currency": "Devise",
+  "usage.budget.form.daily": "Quotidien",
+  "usage.budget.form.weekly": "Hebdomadaire",
+  "usage.budget.form.monthly": "Mensuel",
+  "usage.budget.form.yearly": "Annuel",
+  "usage.budget.form.warningLabel": "Alerte à",
+  "usage.budget.form.cutoffLabel": "Arrêt à",
+  "usage.budget.form.centsHint": "Centimes (par ex. 10000 = 100,00 $)",
+  "usage.budget.form.save": "Enregistrer",
+  "usage.budget.form.saved": "Enregistré",
+  "usage.budget.form.errorPairRequired": "Définissez l'alerte ET l'arrêt pour cette période, ou laissez les deux vides.",
+  "usage.budget.form.errorWarningGtCutoff": "L'alerte doit être inférieure ou égale à l'arrêt."
 }
