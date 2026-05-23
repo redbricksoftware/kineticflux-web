@@ -21,7 +21,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
  * Returns null when the input type is not wirable at all (canvas should
  * not allow a connection regardless).
  */
-export function effectiveAcceptsForInput(inputType: InputTypeENUM): string[] | null {
+function effectiveAcceptsForInput(inputType: InputTypeENUM): string[] | null {
   switch (inputType) {
     case InputTypeENUM.HANDLE:
       // HANDLE inputs use their own `accepts` field; caller handles that path.

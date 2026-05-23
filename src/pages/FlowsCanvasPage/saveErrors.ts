@@ -7,7 +7,7 @@ interface AxiosLikeError {
 
 const MAX_LISTED = 5;
 
-export function formatFlowSaveError(err: unknown): string {
+function formatFlowSaveError(err: unknown): string {
   const ax = err as AxiosLikeError;
   const data = ax?.response?.data;
   const top = data?.message ?? ax?.message ?? 'Save failed';

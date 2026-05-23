@@ -17,7 +17,7 @@ interface NodeDataWithComponentId {
   [key: string]: unknown;
 }
 
-export function getConnectorInstanceInput(
+function getConnectorInstanceInput(
   manifest: ComponentManifestDTO | undefined,
 ): ConnectorInstanceInput | undefined {
   if (!manifest) return undefined;

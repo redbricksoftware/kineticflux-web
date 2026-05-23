@@ -6,10 +6,10 @@ const Ctx = createContext<CanvasMode>('edit');
 
 export const CanvasModeProvider = Ctx.Provider;
 
-export function useCanvasMode(): CanvasMode {
+function useCanvasMode(): CanvasMode {
   return useContext(Ctx);
 }
 
-export function useIsCanvasReadOnly(): boolean {
+function useIsCanvasReadOnly(): boolean {
   return useContext(Ctx) === 'readOnly';
 }
