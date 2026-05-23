@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UpdateConnectorInstanceDTO } from './index';
 import { updateConnectorInstance } from './index';
 import { connectorInstancesQueryKey } from './useConnectorInstances';
-import { connectorInstanceQueryKey } from './useConnectorInstance';
+
+const connectorInstanceQueryKey = (orgId: string, connectorInstanceId: string) =>
+  ['connectors', 'instances', orgId, connectorInstanceId] as const;
 
 export function useUpdateConnectorInstance(orgId: string) {
   const qc = useQueryClient();
