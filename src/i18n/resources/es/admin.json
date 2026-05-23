@@ -408,5 +408,42 @@
   "templates.editDialog.aiSummaryPlaceholder": "Descripción corta mostrada al agente IA al seleccionar plantillas.",
   "templates.editDialog.aiUsageNotesLabel": "Notas de uso IA",
   "templates.editDialog.aiUsageNotesPlaceholder": "Orientación libre: cuándo y cómo usar esta plantilla.",
-  "templates.editDialog.saving": "Guardando…"
+  "templates.editDialog.saving": "Guardando…",
+
+  "dependencyGraph": {
+    "title": "Dependency Atlas",
+    "subtitle": "Connector instances, secrets, and the flows that depend on them.",
+    "filters": {
+      "nodeType": "Show node types",
+      "flow": "Flows",
+      "connectorInstance": "Connector instances",
+      "secretRef": "Secrets"
+    },
+    "sidePanel": {
+      "inbound": "Inbound dependencies",
+      "outbound": "Outbound dependencies",
+      "empty": "No dependencies recorded for this node yet."
+    },
+    "reconcile": {
+      "button": "Reconcile now",
+      "running": "Reconciling…",
+      "success": "Reconcile complete — {{flowsScanned}} flows scanned, {{edgesAdded}} added, {{edgesRemoved}} removed.",
+      "drift": "Drift detected and repaired."
+    },
+    "dependents": {
+      "blocked": "Cannot delete — {{count}} flow(s) still depend on this. Remove the references or use the admin force-delete.",
+      "forceDeleteButton": "Force delete and break {{count}} flow(s)",
+      "confirmType": "Type the name to confirm",
+      "perFlow": "{{componentName}} in flow {{flowName}}"
+    },
+    "perFlowPane": {
+      "title": "Dependencies",
+      "groupConnectorInstances": "Connector instances",
+      "groupSecretRefs": "Secrets",
+      "empty": "This flow has no recorded dependencies."
+    },
+    "errors": {
+      "loadFailed": "Failed to load the dependency graph. Try again."
+    }
+  }
 }
