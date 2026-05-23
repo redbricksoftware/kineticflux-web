@@ -15,14 +15,9 @@ import type {
 } from '@/api/organizations/types';
 import { useAuthStore } from '@/auth/authStore';
 import { CreateOrgModal } from './CreateOrgModal';
+import { formatDateOnly } from '@/i18n/formatters';
 
 const PAGE_SIZE = 20;
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-}
 
 export function OrganizationsPage() {
   const { t } = useTranslation('admin');
@@ -120,7 +115,7 @@ export function OrganizationsPage() {
     {
       key: 'createdAt',
       label: t('orgs.column.created'),
-      render: (o) => <span className="text-muted-fg">{formatDate(o.createdAt)}</span>,
+      render: (o) => <span className="text-muted-fg">{formatDateOnly(o.createdAt)}</span>,
     },
   ];
 

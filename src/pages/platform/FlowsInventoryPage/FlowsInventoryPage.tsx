@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { formatDateOnly } from '@/i18n/formatters';
 import { useAllFlows, type AllFlowsFilters, type PlatformFlowRow } from '@/api/platform/useAllFlows';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import {
@@ -75,11 +76,6 @@ export function FlowsInventoryPage() {
         : null,
     );
     setImpersonateOpen(true);
-  }
-
-  function formatDate(iso: string | null): string {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleString();
   }
 
   return (
@@ -171,7 +167,7 @@ export function FlowsInventoryPage() {
                     </span>
                   </td>
                   <td className="py-2 pr-4 text-muted-fg">
-                    {formatDate(row.lastRunAt)}
+                    {formatDateOnly(row.lastRunAt)}
                     {row.lastRunStatus && (
                       <span className="ml-1 text-xs">({row.lastRunStatus})</span>
                     )}

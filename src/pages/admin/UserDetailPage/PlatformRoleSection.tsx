@@ -25,16 +25,11 @@ import { useRevokePlatformRole } from '@/api/admin-users/useRevokePlatformRole';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import type { AdminUserMembership } from '@/api/admin-users/types';
+import { formatDateOnly } from '@/i18n/formatters';
 
 export interface PlatformRoleSectionProps {
   userId: string;
   memberships: AdminUserMembership[];
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function PlatformRoleSection({ userId, memberships }: PlatformRoleSectionProps) {
@@ -111,7 +106,7 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
                   <div className="flex items-center gap-3">
                     <RoleBadge role={m.roleENUM} />
                     <span className="text-xs text-muted-fg">
-                      {t('userDetail.platformRoles.grantedOn', { date: formatDate(m.createdAt) })}
+                      {t('userDetail.platformRoles.grantedOn', { date: formatDateOnly(m.createdAt) })}
                     </span>
                   </div>
                   <Button

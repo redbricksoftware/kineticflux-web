@@ -16,6 +16,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { DeleteSecretRefModal } from '@/modals/DeleteSecretRefModal';
+import { formatDateOnly } from '@/i18n/formatters';
 
 const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
   [SecretKindENUM.API_KEY]: 'secrets.kind.apiKey',
@@ -25,13 +26,6 @@ const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
   [SecretKindENUM.POLLING_SECRET]: 'secrets.kind.pollingSecret',
   [SecretKindENUM.GENERIC]: 'secrets.kind.generic',
 };
-
-function formatDate(d: unknown): string {
-  if (!d) return '—';
-  const date = new Date(d as string);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-}
 
 interface AddSecretModalProps {
   open: boolean;
@@ -180,7 +174,7 @@ export function SecretsPage() {
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
                     <span title={s.vaultPath}>••••••••</span>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{formatDate(s.createdAt)}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{formatDateOnly(s.createdAt as string | null)}</td>
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"

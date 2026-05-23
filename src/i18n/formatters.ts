@@ -1,7 +1,7 @@
 import i18n from './index';
 
 /**
- * Format a Date using the current locale.
+ * Format a Date using the current locale — includes time component.
  * Components call this formatter rather than instantiating Intl objects directly.
  */
 export function formatDate(date: Date, locale = i18n.language): string {
@@ -9,6 +9,24 @@ export function formatDate(date: Date, locale = i18n.language): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
+}
+
+/**
+ * Format an ISO date string to a date-only display (no time).
+ * Matches the contract of the local formatDate helpers spread across pages:
+ * "Nov 15, 2024" style, using the browser locale when i18n language is
+ * unavailable (undefined locale falls back to navigator.language in Intl).
+ * Returns a fallback string for null/invalid input.
+ */
+export function formatDateOnly(iso: string | null | undefined, locale = i18n.language): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(locale || undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 /**

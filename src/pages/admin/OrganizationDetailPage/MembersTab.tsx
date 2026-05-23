@@ -31,6 +31,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
 import type { MembershipSummary } from '@/api/memberships/types';
 import { AddMemberModal } from './AddMemberModal';
+import { formatDateOnly } from '@/i18n/formatters';
 
 const PAGE_SIZE = 20;
 
@@ -46,12 +47,6 @@ function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 0) return '?';
   return parts.slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join('');
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export interface MembersTabProps {
@@ -170,7 +165,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
     {
       key: 'createdAt',
       label: t('members.column.joined'),
-      render: (m) => <span className="text-muted-fg">{formatDate(m.createdAt)}</span>,
+      render: (m) => <span className="text-muted-fg">{formatDateOnly(m.createdAt)}</span>,
     },
     {
       key: 'actions',

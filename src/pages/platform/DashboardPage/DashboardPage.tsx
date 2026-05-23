@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCrossOrgDashboard, type DashboardWindow } from '@/api/platform/useCrossOrgDashboard';
+import { formatNumber } from '@/i18n/formatters';
 
 function formatMs(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
-}
-
-function formatNumber(n: number): string {
-  return n.toLocaleString();
 }
 
 interface KpiTileProps {
