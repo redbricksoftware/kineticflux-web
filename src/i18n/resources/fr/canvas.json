@@ -504,5 +504,6 @@
   "auth.removeProfile": "Supprimer {{name}}",
   "auth.removeSplitTooltip": "Supprimer ce profil scindé",
   "auth.addProfile": "+ Ajouter un profil",
-  "auth.nodeAssignment": "Affectation des nœuds"
+  "auth.nodeAssignment": "Affectation des nœuds",
+  "dependencies": "Dépendances"
 }

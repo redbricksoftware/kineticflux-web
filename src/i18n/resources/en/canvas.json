@@ -504,5 +504,6 @@
   "auth.removeProfile": "Remove {{name}}",
   "auth.removeSplitTooltip": "Remove this split profile",
   "auth.addProfile": "+ Add profile",
-  "auth.nodeAssignment": "Node assignment"
+  "auth.nodeAssignment": "Node assignment",
+  "dependencies": "Dependencies"
 }

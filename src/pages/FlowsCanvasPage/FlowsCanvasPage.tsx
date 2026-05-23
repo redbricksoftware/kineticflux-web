@@ -59,6 +59,7 @@ import {
 import { computeAutoInheritUpdates } from './connectorInstance/computeAutoInheritUpdates';
 import { ConnectorInstanceSelectionSection } from './connectorInstance/ConnectorInstanceSelectionSection';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { DependenciesPane } from './DependenciesPane';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -408,14 +409,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   // Single discriminated state so the palette drawer and the auth panel are
   // mutually exclusive — opening one closes the other.
-  const [activeSidebar, setActiveSidebar] = useState<'palette' | 'auth' | null>(null);
+  const [activeSidebar, setActiveSidebar] = useState<'palette' | 'auth' | 'deps' | null>(null);
   const paletteOpen = activeSidebar === 'palette';
   const authPanelOpen = activeSidebar === 'auth';
+  const depsPaneOpen = activeSidebar === 'deps';
   const handlePaletteOpenChange = useCallback((open: boolean) => {
     setActiveSidebar(open ? 'palette' : null);
   }, []);
   const toggleAuthPanel = useCallback(
     () => setActiveSidebar((curr) => (curr === 'auth' ? null : 'auth')),
+    [],
+  );
+  const toggleDepsPane = useCallback(
+    () => setActiveSidebar((curr) => (curr === 'deps' ? null : 'deps')),
     [],
   );
 
@@ -698,6 +704,17 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             )}
             <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
             <AssistToggleButton />
+            <button
+              type="button"
+              data-testid="deps-pane-toggle"
+              aria-label={t('canvas.dependencies')}
+              title={t('canvas.dependencies')}
+              onClick={toggleDepsPane}
+              className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent aria-pressed:bg-accent"
+              aria-pressed={depsPaneOpen}
+            >
+              {t('canvas.dependencies')}
+            </button>
           </div>
 
           {canCreatePlatformTemplate && (
@@ -769,6 +786,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         flowId={flowId}
         onApplyPatch={applyConfigPatchToVertex}
       />
+      {depsPaneOpen && (
+        <aside
+          data-testid="deps-pane-aside"
+          className="w-64 shrink-0 border-l border-border bg-card-bg flex flex-col overflow-y-auto"
+        >
+          <DependenciesPane orgId={organizationId} flowId={flowId} />
+        </aside>
+      )}
     </div>
     </CanvasModeProvider>
   );
