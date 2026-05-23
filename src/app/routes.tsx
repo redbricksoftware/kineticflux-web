@@ -31,6 +31,7 @@ import TemplateEditorPage from '@/pages/admin/TemplateEditor';
 import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
 import { TokenSvcAdminPage } from '@/pages/admin/TokenSvcAdminPage';
 import { EvalRoute } from '@/pages/admin/eval/EvalRoute';
+import { DependencyGraphPage } from '@/pages/admin/DependencyGraphPage';
 import { QuotesListPage } from '@/pages/quotes/QuotesListPage';
 import { QuoteDetailPage } from '@/pages/quotes/QuoteDetailPage';
 import { AdminQuotesListPage } from '@/pages/admin/quotes/AdminQuotesListPage';
@@ -134,6 +135,14 @@ export const router = createBrowserRouter(
         <Route path="/settings" element={<SettingsLayout />}>
           <Route path="profile" element={<ProfilePage />} />
         </Route>
+        <Route
+          path="/organizations/:orgId/admin/dependency-graph"
+          element={
+            <RequirePermission permissions={[PermissionENUM.ORG_DEPENDENCY_GRAPH_READ]}>
+              <DependencyGraphPage />
+            </RequirePermission>
+          }
+        />
         <Route path="/organizations/:orgId/settings" element={<SettingsLayout />}>
           <Route
             path="assist"
