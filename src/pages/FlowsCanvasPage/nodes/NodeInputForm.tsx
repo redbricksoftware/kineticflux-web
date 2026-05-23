@@ -49,8 +49,20 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   // Webhook trigger gets two reveal blocks: signing secret (existing apiKey input)
   // and polling API key (new block rendered after the main input list).
   const isWebhookTrigger = manifest.componentId === 'generic.webhook_trigger';
+  const isManualTrigger = manifest.componentId === 'generic.manual_trigger';
   const webhookSecret = useWebhookSecret(nodeId ?? '');
   const webhookPollingKey = useWebhookPollingKey(nodeId ?? '');
+
+  if (isManualTrigger) {
+    return (
+      <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-border">
+        <p className="text-sm text-muted-foreground py-2">
+          {t('input.manualTrigger.info')}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-border">
       {visible.map((input) => {

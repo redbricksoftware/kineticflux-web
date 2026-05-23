@@ -84,6 +84,7 @@
   "input.fieldRef.add": "Utiliser une sortie en amont",
   "input.fieldRef.clear": "Utiliser une valeur statique",
   "input.fieldRef.label": "De : {{node}} → {{field}}",
+  "input.manualTrigger.info": "Ce flux est déclenché manuellement. Cliquez sur Exécuter pour le lancer.",
 
   "secretPicker.title": "Choisir un secret",
   "secretPicker.empty": "Aucun secret disponible.",

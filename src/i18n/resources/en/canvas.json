@@ -84,6 +84,7 @@
   "input.fieldRef.add": "Use upstream output",
   "input.fieldRef.clear": "Use static value",
   "input.fieldRef.label": "From: {{node}} → {{field}}",
+  "input.manualTrigger.info": "This flow is triggered manually. Click Run to execute.",
 
   "secretPicker.title": "Pick a secret",
   "secretPicker.empty": "No secrets available.",

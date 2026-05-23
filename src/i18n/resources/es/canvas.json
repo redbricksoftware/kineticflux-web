@@ -84,6 +84,7 @@
   "input.fieldRef.add": "Usar salida anterior",
   "input.fieldRef.clear": "Usar valor estático",
   "input.fieldRef.label": "De: {{node}} → {{field}}",
+  "input.manualTrigger.info": "Este flujo se activa manualmente. Haz clic en Ejecutar para iniciarlo.",
 
   "secretPicker.title": "Elegir un secreto",
   "secretPicker.empty": "Sin secretos disponibles.",
