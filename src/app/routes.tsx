@@ -17,6 +17,7 @@ import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
 import { UsageAndBudgetPage } from '@/pages/settings/UsageAndBudgetPage';
+import { UsageRawEventsPage } from '@/pages/settings/UsageRawEventsPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { VaultSettingsPage } from '@/pages/settings/VaultSettingsPage/VaultSettingsPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
@@ -147,6 +148,14 @@ export const router = createBrowserRouter(
             element={
               <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
                 <UsageAndBudgetPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="usage/raw"
+            element={
+              <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
+                <UsageRawEventsPage />
               </RequirePermission>
             }
           />
