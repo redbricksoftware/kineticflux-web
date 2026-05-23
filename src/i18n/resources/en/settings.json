@@ -247,5 +247,7 @@
   "usage.dashboard.topFlows.deletedFlowFallback": "(deleted flow)",
   "usage.dashboard.topFlows.noFlowMetadata": "Per-flow breakdown will appear once flows run with cost tracking enabled.",
   "usage.dashboard.topFlows.error": "Couldn't load top flows",
+  "usage.dashboard.topFlows.runCount_one": "{{count}} run",
+  "usage.dashboard.topFlows.runCount_other": "{{count}} runs",
   "usage.dashboard.viewRawEvents": "View raw events"
 }

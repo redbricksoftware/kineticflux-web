@@ -49,7 +49,8 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
                 {item.flowName ?? t('usage.dashboard.topFlows.deletedFlowFallback')}
               </span>
               <span className="text-xs text-muted-foreground">
-                {formatUsd(cents)} · {pct}%
+                {formatUsd(cents)} · {pct}% ·{' '}
+                {t('usage.dashboard.topFlows.runCount', { count: Number(item.runCount) })}
               </span>
             </li>
           );

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useOrgBudgetConfigForOrg } from '@/api/budget';
 
-interface Props { orgId: string; }
+interface Props { orgId: string; from: string; to: string; }
 
 function formatUsd(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
@@ -13,19 +13,10 @@ function formatShortDate(d: Date): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-/** Returns the first and last instant of the current UTC calendar month. */
-function currentMonthRange(): { from: string; to: string } {
-  const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-  return { from: start.toISOString(), to: end.toISOString() };
-}
-
-export function CapProjectionHero({ orgId }: Props) {
+export function CapProjectionHero({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
   const { data: budget } = useOrgBudgetConfigForOrg(orgId);
 
-  const { from, to } = useMemo(currentMonthRange, []);
   const { data: rollups } = useDailyUsageRollups(orgId, from, to, true);
 
   const summary = useMemo(() => {
@@ -85,14 +76,9 @@ export function CapProjectionHero({ orgId }: Props) {
         </p>
       )}
       {summary.kind === 'noCap' && (
-        <>
-          <p className="mt-1 text-lg">
-            {t('usage.dashboard.projection.subtitle.noCap', { spent: formatUsd(summary.spent) })}
-          </p>
-          <button type="button" className="mt-2 text-sm text-primary underline">
-            {t('usage.dashboard.projection.setCapCta')}
-          </button>
-        </>
+        <p className="mt-1 text-lg">
+          {t('usage.dashboard.projection.subtitle.noCap', { spent: formatUsd(summary.spent) })}
+        </p>
       )}
       {summary.kind === 'onTrack' && (
         <p className="mt-1 text-lg">

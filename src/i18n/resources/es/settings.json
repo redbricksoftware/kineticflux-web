@@ -247,5 +247,7 @@
   "usage.dashboard.topFlows.deletedFlowFallback": "(flujo eliminado)",
   "usage.dashboard.topFlows.noFlowMetadata": "El desglose por flujo aparecerá cuando los flujos se ejecuten con el seguimiento de costos habilitado.",
   "usage.dashboard.topFlows.error": "No se pudieron cargar los principales flujos",
+  "usage.dashboard.topFlows.runCount_one": "{{count}} ejecución",
+  "usage.dashboard.topFlows.runCount_other": "{{count}} ejecuciones",
   "usage.dashboard.viewRawEvents": "Ver eventos sin procesar"
 }

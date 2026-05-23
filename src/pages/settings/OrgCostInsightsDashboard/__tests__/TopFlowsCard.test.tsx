@@ -24,6 +24,7 @@ describe('TopFlowsCard', () => {
     expect(screen.getByText('Lead enrichment')).toBeInTheDocument();
     expect(screen.getByText('Slack digest')).toBeInTheDocument();
     expect(screen.getByText(/\$40\.00/)).toBeInTheDocument();
+    expect(screen.getByText(/10 runs/i)).toBeInTheDocument();
   });
 
   it('renders empty state when no items', () => {

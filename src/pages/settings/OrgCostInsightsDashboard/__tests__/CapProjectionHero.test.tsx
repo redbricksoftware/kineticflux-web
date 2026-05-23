@@ -42,7 +42,7 @@ describe('CapProjectionHero', () => {
     });
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
-    render(withQuery(<CapProjectionHero orgId="orgA" />));
+    render(withQuery(<CapProjectionHero orgId="orgA" from="2026-05-01T00:00:00Z" to="2026-06-01T00:00:00Z" />));
     // Should show either on-track or crosses
     expect(screen.getByText(/spent|projected/i)).toBeInTheDocument();
     vi.useRealTimers();
@@ -63,7 +63,7 @@ describe('CapProjectionHero', () => {
     });
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-02T12:00:00Z'));
-    render(withQuery(<CapProjectionHero orgId="orgA" />));
+    render(withQuery(<CapProjectionHero orgId="orgA" from="2026-05-01T00:00:00Z" to="2026-06-01T00:00:00Z" />));
     expect(screen.getByText(/spent so far this period/i)).toBeInTheDocument();
     vi.useRealTimers();
   });
@@ -74,9 +74,8 @@ describe('CapProjectionHero', () => {
       data: { items: [{ date: '2026-05-15', totalCostCents: '500', eventCount: '1' }], from: 'F', to: 'T' },
       isLoading: false,
     });
-    render(withQuery(<CapProjectionHero orgId="orgA" />));
+    render(withQuery(<CapProjectionHero orgId="orgA" from="2026-05-01T00:00:00Z" to="2026-06-01T00:00:00Z" />));
     expect(screen.getByText(/no cap configured/i)).toBeInTheDocument();
-    expect(screen.getByText(/set a cap/i)).toBeInTheDocument();
   });
 
   it('renders no-usage empty state when no rollup items', () => {
@@ -88,7 +87,7 @@ describe('CapProjectionHero', () => {
       data: { items: [], from: 'F', to: 'T' },
       isLoading: false,
     });
-    render(withQuery(<CapProjectionHero orgId="orgA" />));
+    render(withQuery(<CapProjectionHero orgId="orgA" from="2026-05-01T00:00:00Z" to="2026-06-01T00:00:00Z" />));
     expect(screen.getByText(/no LLM activity yet/i)).toBeInTheDocument();
   });
 });

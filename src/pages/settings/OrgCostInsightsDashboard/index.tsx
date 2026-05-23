@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useOrgBudgetConfigForOrg } from '@/api/budget';
 import { CapProjectionHero } from './CapProjectionHero';
 import { CostTrendChart } from './CostTrendChart';
 import { TopFlowsCard } from './TopFlowsCard';
@@ -15,18 +14,11 @@ function currentMonthRange(): { from: string; to: string } {
 }
 
 export function OrgCostInsightsDashboard({ orgId }: Props) {
-  // Budget config is fetched here so sub-components can share the same query cache entry.
-  const { data: budget } = useOrgBudgetConfigForOrg(orgId);
-
-  const { from, to } = useMemo(() => {
-    // If we ever have period metadata from budget, use it; otherwise fall back to current month.
-    void budget; // referenced to avoid lint warning; budget is used for shared cache priming
-    return currentMonthRange();
-  }, [budget]);
+  const { from, to } = useMemo(() => currentMonthRange(), []);
 
   return (
     <div className="space-y-4">
-      <CapProjectionHero orgId={orgId} />
+      <CapProjectionHero orgId={orgId} from={from} to={to} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <CostTrendChart orgId={orgId} from={from} to={to} />

@@ -247,5 +247,7 @@
   "usage.dashboard.topFlows.deletedFlowFallback": "(flux supprimé)",
   "usage.dashboard.topFlows.noFlowMetadata": "La répartition par flux apparaîtra une fois que les flux s'exécuteront avec le suivi des coûts activé.",
   "usage.dashboard.topFlows.error": "Impossible de charger les principaux flux",
+  "usage.dashboard.topFlows.runCount_one": "{{count}} exécution",
+  "usage.dashboard.topFlows.runCount_other": "{{count}} exécutions",
   "usage.dashboard.viewRawEvents": "Voir les événements bruts"
 }

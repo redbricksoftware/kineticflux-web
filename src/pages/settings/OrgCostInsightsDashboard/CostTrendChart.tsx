@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Area,
   AreaChart,
   CartesianGrid,
-  ReferenceArea,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -12,11 +12,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
-import { useUsageBreakdown } from '@/api/cost/useUsageBreakdown';
 import { useOrgBudgetConfigForOrg } from '@/api/budget';
 import { findAnomalies } from '@/lib/anomalyDetection';
-import { BreakdownPills } from './BreakdownPills';
-import type { BreakdownByAlias } from '@/api/cost';
 
 interface Props { orgId: string; from: string; to: string; }
 
@@ -28,9 +25,7 @@ interface ChartDatum {
 
 export function CostTrendChart({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
-  const [by, setBy] = useState<BreakdownByAlias>('vendor');
   const { data: rollups } = useDailyUsageRollups(orgId, from, to, true);
-  const { data: _breakdown, isError: breakdownError } = useUsageBreakdown(orgId, from, to, by, true);
   const { data: budget } = useOrgBudgetConfigForOrg(orgId);
 
   const { chartData, anomalies, capCentsDisplay } = useMemo(() => {
@@ -85,7 +80,6 @@ export function CostTrendChart({ orgId, from, to }: Props) {
       <section className="rounded-lg border bg-card p-4">
         <h3 className="text-sm font-medium">{t('usage.dashboard.chart.title')}</h3>
         <p className="mt-2 text-sm text-muted-foreground">{t('usage.dashboard.chart.empty')}</p>
-        <BreakdownPills active={by} onChange={setBy} />
       </section>
     );
   }
@@ -93,9 +87,6 @@ export function CostTrendChart({ orgId, from, to }: Props) {
   return (
     <section className="rounded-lg border bg-card p-4">
       <h3 className="text-sm font-medium">{t('usage.dashboard.chart.title')}</h3>
-      {breakdownError && (
-        <p className="text-xs text-amber-600">{t('usage.dashboard.chart.breakdownError')}</p>
-      )}
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData}>
@@ -140,20 +131,25 @@ export function CostTrendChart({ orgId, from, to }: Props) {
                 }}
               />
             )}
-            {anomalies.map((dateIso) => (
-              <ReferenceArea
-                key={dateIso}
-                x1={dateIso}
-                x2={dateIso}
-                fill="#dc2626"
-                fillOpacity={0.2}
-                label={{ value: t('usage.dashboard.chart.anomaly'), position: 'top', fontSize: 9 }}
-              />
-            ))}
+            {anomalies.map((dateIso) => {
+              const point = chartData.find((d) => d.date === dateIso);
+              if (!point) return null;
+              return (
+                <ReferenceDot
+                  key={dateIso}
+                  x={dateIso}
+                  y={point.historicalTotal ?? 0}
+                  r={5}
+                  fill="rgba(239, 68, 68, 0.8)"
+                  stroke="white"
+                  strokeWidth={1.5}
+                  label={{ value: t('usage.dashboard.chart.anomaly'), position: 'top', fontSize: 9 }}
+                />
+              );
+            })}
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <BreakdownPills active={by} onChange={setBy} />
     </section>
   );
 }
