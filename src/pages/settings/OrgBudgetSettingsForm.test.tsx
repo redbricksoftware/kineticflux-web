@@ -93,4 +93,23 @@ describe('OrgBudgetSettingsForm', () => {
     expect(errs.length).toBeGreaterThan(0);
     expect(mutateMock).not.toHaveBeenCalled();
   });
+
+  it('clears pair-required error after the user fixes the field and resubmits', async () => {
+    renderWithProviders();
+    // Blank out daily cutoff to trigger pair-required
+    fireEvent.change(screen.getByLabelText(/daily.*cutoff/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    expect(await screen.findByText(/both warning and cutoff/i)).toBeInTheDocument();
+
+    // User fixes it
+    fireEvent.change(screen.getByLabelText(/daily.*cutoff/i), { target: { value: '500' } });
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+
+    // Pair error should be gone
+    await waitFor(() => {
+      expect(screen.queryByText(/both warning and cutoff/i)).not.toBeInTheDocument();
+    });
+    // Mutation should fire now
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+  });
 });

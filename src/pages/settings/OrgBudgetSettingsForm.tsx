@@ -43,8 +43,12 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
     handleSubmit,
     reset,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: emptyValues });
+
+  const yearlyValidate = (v: string | undefined) =>
+    (v !== '' && v != null) || t('settings:usage.budget.form.errorYearlyRequired');
 
   useEffect(() => {
     if (data == null) {
@@ -64,6 +68,11 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
   }, [data, reset]);
 
   const onSubmit = (values: FormValues) => {
+    // Reset any setError-driven validation messages from prior submits
+    for (const p of PERIODS) {
+      clearErrors([`${p}WarningCents` as keyof FormValues, `${p}CutoffCents` as keyof FormValues]);
+    }
+
     let invalid = false;
     for (const p of PERIODS) {
       const wKey = `${p}WarningCents` as keyof FormValues;
@@ -105,7 +114,20 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
   };
 
   if (isLoading) {
-    return <p className="text-sm">{t('settings:usage.budget.form.title')}…</p>;
+    return (
+      <section className="rounded border border-border p-4">
+        <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+        <div className="mt-1 h-4 w-64 animate-pulse rounded bg-muted" />
+        <div className="mt-3 space-y-3">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="grid grid-cols-2 gap-3">
+              <div className="h-12 animate-pulse rounded bg-muted" />
+              <div className="h-12 animate-pulse rounded bg-muted" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -127,7 +149,7 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
                 type="number"
                 min={0}
                 aria-label={`${t(`settings:usage.budget.form.${p}`)} ${t('settings:usage.budget.form.warningLabel')}`}
-                {...register(`${p}WarningCents` as keyof FormValues, p === 'yearly' ? { validate: (v) => (v !== '' && v != null) || t('settings:usage.budget.form.errorYearlyRequired') } : {})}
+                {...register(`${p}WarningCents` as keyof FormValues, p === 'yearly' ? { validate: yearlyValidate } : undefined)}
                 className="w-full rounded border px-2 py-1 text-sm"
               />
               {errors[`${p}WarningCents` as keyof FormValues] && (
@@ -152,7 +174,7 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
                 type="number"
                 min={0}
                 aria-label={`${t(`settings:usage.budget.form.${p}`)} ${t('settings:usage.budget.form.cutoffLabel')}`}
-                {...register(`${p}CutoffCents` as keyof FormValues, p === 'yearly' ? { validate: (v) => (v !== '' && v != null) || t('settings:usage.budget.form.errorYearlyRequired') } : {})}
+                {...register(`${p}CutoffCents` as keyof FormValues, p === 'yearly' ? { validate: yearlyValidate } : undefined)}
                 className="w-full rounded border px-2 py-1 text-sm"
               />
               {errors[`${p}CutoffCents` as keyof FormValues] && (
