@@ -7,14 +7,12 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useConnectorUsage } from '@/api/connectors/useConnectorUsage';
-import { useUpdateConnectorInstance } from '@/api/connectors/useUpdateConnectorInstance';
-import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorInstance';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ConnectorInstanceRow } from './ConnectorInstanceRow';
 import { ConnectorInstanceFormDialog } from './ConnectorInstanceFormDialog';
-import { ConnectorDeleteConfirmDialog } from './ConnectorDeleteConfirmDialog';
+import { DeleteConnectorInstanceModal } from '@/modals/DeleteConnectorInstanceModal';
 
 export function ConnectorsPage() {
   const { t } = useTranslation(['settings', 'common']);
@@ -27,9 +25,6 @@ export function ConnectorsPage() {
   const { data: instances, isLoading: instancesLoading, isError } = useConnectorInstances(orgId);
   const { data: usageList, isLoading: usageLoading } = useConnectorUsage(orgId);
   const usageById = new Map((usageList ?? []).map((u) => [u.connectorInstanceId, u]));
-
-  const updateMutation = useUpdateConnectorInstance(orgId);
-  const deleteMutation = useDeleteConnectorInstance(orgId);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingInstance, setEditingInstance] = useState<ConnectorInstanceRowDTO | null>(null);
@@ -139,22 +134,14 @@ export function ConnectorsPage() {
         onSaved={handleSaved}
       />
 
-      <ConnectorDeleteConfirmDialog
-        open={deleteTarget !== null}
-        instance={deleteTarget}
-        usage={deleteTarget ? usageById.get(deleteTarget.connectorInstanceId) : undefined}
-        onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}
-        onDelete={async (id) => {
-          await deleteMutation.mutateAsync(id);
-          setDeleteTarget(null);
-        }}
-        onDisable={async (id) => {
-          await updateMutation.mutateAsync({ connectorInstanceId: id, body: { enabled: false } });
-          setDeleteTarget(null);
-        }}
-        isDeleting={deleteMutation.isPending}
-        isDisabling={updateMutation.isPending}
-      />
+      {deleteTarget && (
+        <DeleteConnectorInstanceModal
+          open={deleteTarget !== null}
+          orgId={orgId}
+          instance={deleteTarget}
+          onClose={() => { setDeleteTarget(null); }}
+        />
+      )}
     </div>
   );
 }

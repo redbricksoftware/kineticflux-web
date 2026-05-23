@@ -162,6 +162,7 @@
   "connectors.delete.inUseBanner_one": "En uso por {{count}} flujo:",
   "connectors.delete.inUseBanner_other": "En uso por {{count}} flujos:",
   "connectors.delete.disableInstead": "Deshabilitar en su lugar",
+  "connectors.deleted": "Conector eliminado",
   "connectors.status.deprecated": "Obsoleto",
   "connectors.auth.configured": "Configurado",
   "connectors.auth.none": "Ninguna",

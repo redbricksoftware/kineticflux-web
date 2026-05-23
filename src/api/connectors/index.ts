@@ -70,8 +70,11 @@ export async function updateConnectorInstance(
 export async function deleteConnectorInstance(
   orgId: string,
   connectorInstanceId: string,
+  options?: { force?: boolean },
 ): Promise<void> {
-  await client.delete(`/organizations/${orgId}/connectors/${connectorInstanceId}`);
+  await client.delete(`/organizations/${orgId}/connectors/${connectorInstanceId}`, {
+    params: options?.force ? { force: 'true' } : undefined,
+  });
 }
 
 export async function previewConnectorTest(

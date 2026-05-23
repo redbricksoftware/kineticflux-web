@@ -438,9 +438,13 @@
     },
     "dependents": {
       "blocked": "Cannot delete — {{count}} flow(s) still depend on this. Remove the references or use the admin force-delete.",
+      "blockedTitle": "Cannot delete",
+      "forceTitle": "Force delete {{name}}?",
+      "forceDescription_one": "{{count}} flow will break:",
+      "forceDescription_other": "{{count}} flows will break:",
       "forceDeleteButton": "Force delete and break {{count}} flow(s)",
       "confirmType": "Type the name to confirm",
-      "perFlow": "{{componentName}} in flow {{flowName}}"
+      "perFlow": "{{componentName}} in flow {{flowId}}"
     },
     "perFlowPane": {
       "title": "Dependencies",

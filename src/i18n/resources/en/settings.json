@@ -194,6 +194,7 @@
   "connectors.delete.inUseBanner_one": "In use by {{count}} flow:",
   "connectors.delete.inUseBanner_other": "In use by {{count}} flows:",
   "connectors.delete.disableInstead": "Disable instead",
+  "connectors.deleted": "Connector deleted",
   "connectors.status.deprecated": "Deprecated",
   "connectors.auth.configured": "Configured",
   "connectors.auth.none": "None"
