@@ -90,7 +90,11 @@
   <summary class="nav-chapter"><a href="/manual/components/index.html">Components</a></summary>
   
     <details class="nav-vendor-group" data-vendor="components-triggers">
-      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(1)</span></summary>
+      <summary class="nav-vendor-label">Triggers <span class="nav-vendor-count">(2)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-manual">
+          Manual
+        </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/triggers.html#component-webhook">
           Webhook
@@ -373,7 +377,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-zendesk" open>
-      <summary class="nav-vendor-label">Zendesk <span class="nav-vendor-count">(12)</span></summary>
+      <summary class="nav-vendor-label">Zendesk <span class="nav-vendor-count">(10)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/zendesk.html#component-zendesk-add-comment.component">
           Add Comment to Ticket
@@ -409,14 +413,6 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/zendesk.html#component-zendesk-update-ticket.component">
           Update Ticket
-        </a>
-      
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/zendesk.html#component-zendesk-auth-api-token.component">
-          Auth (API Token)
-        </a>
-      
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/zendesk.html#component-zendesk-auth-oauth.component">
-          Auth (OAuth)
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/zendesk.html#component-zendesk-events.trigger">
@@ -670,10 +666,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -759,10 +755,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1020,10 +1016,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1109,10 +1105,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1185,10 +1181,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1330,10 +1326,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1418,10 +1414,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1500,10 +1496,10 @@
       <tbody>
         
         <tr>
-          <td><code>auth</code></td>
-          <td><code>object</code></td>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
           <td>Yes</td>
-          <td>Input parameter: auth</td>
+          <td>Input parameter: connectorInstanceId</td>
         </tr>
         
         <tr>
@@ -1541,226 +1537,6 @@
           <td><code>updatedAt</code></td>
           <td><code>string</code></td>
           <td>Output: updatedAt</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-</section>
-
-<section id="component-zendesk-auth-api-token.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Zendesk Auth (API Token)</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Authenticate to Zendesk using an admin-issued API token</p>
-  </div>
-    <div class="component-prose"><p>
-  The Zendesk Auth (API Token) component creates a live <code>ZendeskClient</code> handle
-  authenticated via Zendesk's API token scheme: credentials are sent as
-  <code>Basic {email}/token:{apiToken}</code> on every request. The client handle flows
-  forward to all Zendesk action components (Create Ticket, Update Ticket, etc.) and
-  is marked <code>secret: true</code> so it is stripped from run artifacts and never
-  serialized to disk.
-</p>
-<p>
-  API-token auth is the simpler path: no OAuth redirect, no token expiry, no refresh
-  loop. The trade-off is that the token is long-lived and tied to an admin account.
-  For production flows handling sensitive data, prefer OAuth2 via
-  <strong>Zendesk Auth (OAuth)</strong> so each installation is scoped to a specific
-  user with limited permissions and tokens rotate automatically.
-</p>
-
-<h4>When to Use</h4>
-<ul>
-  <li>Internal automation flows where a single service-account admin owns all Zendesk actions.</li>
-  <li>Quick prototyping or one-off migrations where OAuth setup overhead isn't worth it.</li>
-  <li>CI/test environments where you want a deterministic, non-expiring credential.</li>
-</ul>
-<p><strong>Use something else when:</strong></p>
-<ul>
-  <li>Multiple users in your org will each connect their own Zendesk account — use <strong>Zendesk Auth (OAuth)</strong> so each installation carries its own scoped token.</li>
-  <li>Your security policy requires short-lived credentials with automatic rotation — API tokens don't rotate; OAuth access tokens expire and refresh automatically.</li>
-</ul>
-
-<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
-<table>
-  <thead>
-    <tr>
-      <th>Display Name</th>
-      <th>Field</th>
-      <th>Type</th>
-      <th>Required</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Subdomain</td>
-      <td><code>subdomain</code></td>
-      <td>string</td>
-      <td>Yes</td>
-      <td>Your Zendesk subdomain — the part before <code>.zendesk.com</code>. For <code>acme.zendesk.com</code> enter <code>acme</code>.</td>
-    </tr>
-    <tr>
-      <td>Email</td>
-      <td><code>email</code></td>
-      <td>string</td>
-      <td>Yes</td>
-      <td>Admin email address associated with the API token.</td>
-    </tr>
-    <tr>
-      <td>API Token</td>
-      <td><code>apiToken</code></td>
-      <td>secret</td>
-      <td>Yes</td>
-      <td>Zendesk API token. Stored in kineticflux's secret vault; never logged or exposed in run artifacts.</td>
-    </tr>
-  </tbody>
-</table>
-
-<h4>Authentication Setup</h4>
-<ol>
-  <li>In Zendesk, go to <strong>Admin Center → Apps &amp; Integrations → Zendesk API</strong>.</li>
-  <li>Under <em>Token access</em>, enable token access if not already enabled.</li>
-  <li>Click <strong>Add API token</strong>, add a description (e.g., "kineticflux"), and copy the token. <em>It is shown only once.</em></li>
-  <li>In kineticflux, add a <strong>Zendesk Auth (API Token)</strong> vertex and fill in your subdomain, admin email, and the token.</li>
-  <li>Wire its <code>zendesk</code> output handle to the <code>auth</code> input of any downstream Zendesk action component.</li>
-</ol></div>
-  
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>zendesk</code></td>
-          <td><code>object</code></td>
-          <td>Output: zendesk</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-</section>
-
-<section id="component-zendesk-auth-oauth.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Zendesk Auth (OAuth)</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Authenticate to Zendesk using a delegated OAuth2 installation</p>
-  </div>
-    <div class="component-prose"><p>
-  The Zendesk Auth (OAuth) component creates a live <code>ZendeskClient</code> handle
-  by loading a pre-installed OAuth2 installation from kineticflux's vault. It calls
-  <code>ctx.services.resolveZendeskInstallation(installationId)</code> at runtime,
-  which fetches the stored access token and injects a refresh function so tokens
-  rotate automatically when they expire. The resulting handle is identical to the
-  API-token variant and flows to all downstream Zendesk components.
-</p>
-<p>
-  This is the preferred auth mode for multi-user deployments: each user connects
-  their Zendesk account once via the OAuth flow, receives their own installation ID,
-  and all subsequent flows use their scoped access token — no shared admin credential.
-  Tokens have a configurable expiry (default 2 hours) and are silently refreshed by
-  the runner without user interaction.
-</p>
-
-<h4>When to Use</h4>
-<ul>
-  <li>Multiple users in your org each manage their own Zendesk data and need separate credentials.</li>
-  <li>Your security policy requires short-lived tokens with automatic rotation.</li>
-  <li>You're building flows for end-customers via a white-labeled kineticflux deployment where each customer connects their own Zendesk account.</li>
-</ul>
-<p><strong>Use something else when:</strong></p>
-<ul>
-  <li>You have a single service-account admin and want the simpler setup — use <strong>Zendesk Auth (API Token)</strong>.</li>
-  <li>The installation hasn't been completed yet — the OAuth callback must complete before flows can run. Check the Zendesk Integrations settings page.</li>
-</ul>
-
-<h4>Configuration Fields <span class="badge badge-config">Canvas side panel</span></h4>
-<table>
-  <thead>
-    <tr>
-      <th>Display Name</th>
-      <th>Field</th>
-      <th>Type</th>
-      <th>Required</th>
-      <th>Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Installation</td>
-      <td><code>installationId</code></td>
-      <td>string (UUID)</td>
-      <td>Yes</td>
-      <td>UUID of the Zendesk OAuth installation to use. Select from the dropdown of configured installations in the canvas side panel.</td>
-    </tr>
-  </tbody>
-</table>
-
-<h4>Authentication Setup</h4>
-<ol>
-  <li>In Zendesk Admin Center → <strong>Apps &amp; Integrations → OAuth Clients</strong>, create a new OAuth client. Set the redirect URI to your kineticflux instance's callback URL: <code>https://&lt;your-instance&gt;/api/organizations/:orgId/zendesk/callback</code>.</li>
-  <li>Record the <strong>Client ID</strong> and <strong>Client Secret</strong>.</li>
-  <li>In kineticflux Settings → Integrations → Zendesk, enter the client ID, client secret, and your subdomain, then click <strong>Connect</strong>.</li>
-  <li>Complete the OAuth consent screen in the popup. On success, a new installation appears in the list with an ID.</li>
-  <li>In your flow, add a <strong>Zendesk Auth (OAuth)</strong> vertex, select the installation from the dropdown, and wire its <code>zendesk</code> handle to downstream Zendesk components.</li>
-</ol></div>
-  
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>zendesk</code></td>
-          <td><code>object</code></td>
-          <td>Output: zendesk</td>
         </tr>
         
       </tbody>
