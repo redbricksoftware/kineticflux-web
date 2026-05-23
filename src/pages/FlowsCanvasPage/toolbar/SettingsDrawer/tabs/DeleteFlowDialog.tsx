@@ -49,6 +49,9 @@ function DeleteFlowDialogForm({
         <DialogDescription>
           {t('settings.tab.settings.deleteModal.body')}
         </DialogDescription>
+        <p className="text-sm text-muted-foreground">
+          {t('settings.tab.settings.deleteModal.policyExplanation')}
+        </p>
       </DialogHeader>
 
       <div className="space-y-2">

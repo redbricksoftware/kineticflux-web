@@ -349,6 +349,7 @@
   "settings.tab.settings.deleteModal.confirm": "Delete flow",
   "settings.tab.settings.deleteModal.deleted": "Flow deleted.",
   "settings.tab.settings.deleteModal.errorGeneric": "Couldn't delete. Try again.",
+  "settings.tab.settings.deleteModal.policyExplanation": "Existing runs already in progress will finish. Any queued runs will be cancelled.",
 
   "versions.loadingVersion": "Loading version…",
   "versions.failedVersion": "Failed to load version.",
