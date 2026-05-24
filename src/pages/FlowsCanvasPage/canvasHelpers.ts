@@ -5,6 +5,7 @@ import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shar
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput } from './handle-compat';
+import { getLoopBodyVertexIds } from './loopHelpers';
 
 /**
  * Evaluates an input-level `activeWhen` predicate against the node's data
@@ -23,6 +24,7 @@ export function isInputActive(input: InputDefinitionDTO, data: Record<string, un
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+  edges?: ReadonlyArray<Edge>,
 ): (c: Connection | Edge) => boolean {
   return (c) => {
     const src = nodes.find((n) => n.id === c.source);
@@ -42,8 +44,74 @@ export function buildIsValidConnection(
     if (sourceHandleType === null) return false;
     const accepts = effectiveAcceptsForInputDef(inp);
     if (accepts === null) return false;
-    return accepts.includes(sourceHandleType);
+    if (!accepts.includes(sourceHandleType)) return false;
+
+    // ── Loop routing rules ──────────────────────────────────────────────────
+    // Only apply when edges are supplied (they are optional for back-compat).
+    if (edges) {
+      const srcComponentId = (src.data as ComponentNodeData).componentId;
+      const tgtComponentId = (tgt.data as ComponentNodeData).componentId;
+
+      // Rule 1: Cross-loop LoopEnd — a body vertex of Loop A cannot connect
+      //         to Loop B's LoopEnd.
+      if (tgtComponentId === 'core.loop-end') {
+        const tgtData = tgt.data as Record<string, unknown>;
+        const tgtLoopId = typeof tgtData.loopId === 'string' ? tgtData.loopId : null;
+        if (tgtLoopId) {
+          const enclosingLoopId = findEnclosingLoopId(c.source!, nodes, edges);
+          if (enclosingLoopId !== null && enclosingLoopId !== tgtLoopId) {
+            return false; // source is inside a different loop's body
+          }
+        }
+      }
+
+      // Rules 2 & 3 only apply when the source is a Loop node.
+      if (srcComponentId === 'core.loop') {
+        const srcData = src.data as Record<string, unknown>;
+        const loopEndId = typeof srcData.endVertexId === 'string' ? srcData.endVertexId : null;
+
+        if (loopEndId) {
+          const bodyIds = getLoopBodyVertexIds(c.source!, loopEndId, nodes, edges);
+
+          // Rule 2: Loop's `done` output can only connect to non-body vertices.
+          if (sourceHandle === 'done' && bodyIds.has(c.target!)) {
+            return false;
+          }
+
+          // Rule 3: Loop's `item` output can only connect to body vertices OR LoopEnd.
+          if (sourceHandle === 'item' && !bodyIds.has(c.target!) && c.target !== loopEndId) {
+            return false;
+          }
+        }
+      }
+    }
+
+    return true;
   };
+}
+
+/**
+ * Returns the Loop vertex ID that encloses `vertexId` (i.e., `vertexId` is a
+ * body vertex of that loop), or `null` if the vertex is not inside any loop body.
+ *
+ * A vertex is inside a loop body when it is reachable from the Loop's outputs
+ * AND can reach the Loop's paired LoopEnd (same BFS intersection as
+ * `getLoopBodyVertexIds`). We check all Loop nodes in the graph.
+ */
+export function findEnclosingLoopId(
+  vertexId: string,
+  nodes: ReadonlyArray<{ id: string; data: unknown }>,
+  edges: ReadonlyArray<Edge>,
+): string | null {
+  for (const node of nodes) {
+    const data = node.data as Record<string, unknown>;
+    if (data.componentId !== 'core.loop') continue;
+    const endVertexId = typeof data.endVertexId === 'string' ? data.endVertexId : null;
+    if (!endVertexId) continue;
+    const bodyIds = getLoopBodyVertexIds(node.id, endVertexId, nodes, edges);
+    if (bodyIds.has(vertexId)) return node.id;
+  }
+  return null;
 }
 
 interface DropDeps {

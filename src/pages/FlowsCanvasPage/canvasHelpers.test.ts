@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import type React from 'react';
+import type { Edge } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, isInputActive } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, isInputActive, findEnclosingLoopId } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -55,6 +56,160 @@ describe('buildIsValidConnection', () => {
 
   it('returns true (defers to server) when either side is legacy', () => {
     expect(ok({ source: 'np', target: 'nl', sourceHandle: 'out', targetHandle: null })).toBe(true);
+  });
+});
+
+// ── Loop routing rules ────────────────────────────────────────────────────────
+
+// Shared fixtures for loop tests
+const LOOP_A_ID = 'loop-a';
+const LOOP_END_A_ID = 'loop-end-a';
+const LOOP_B_ID = 'loop-b';
+const LOOP_END_B_ID = 'loop-end-b';
+const BODY_1_ID = 'body-1';
+const BODY_2_ID = 'body-2';
+const OUTSIDE_ID = 'outside';
+
+const LOOP_MANIFEST: ComponentManifestDTO = {
+  componentId: 'core.loop', vendor: 'core', name: 'loop', displayName: 'Loop', description: '',
+  icon: 'repeat', category: ComponentCategoryENUM.LOGIC, kind: ComponentKindENUM.ACTION,
+  version: 1, changelog: [],
+  inputs: [{ type: InputTypeENUM.HANDLE, name: 'items', displayName: 'Items', accepts: 'json' }],
+  outputs: [
+    { type: 'HANDLE', name: 'item', displayName: 'Item', handleType: 'json' },
+    { type: 'HANDLE', name: 'done', displayName: 'Done', handleType: 'json' },
+  ],
+};
+const LOOP_END_MANIFEST: ComponentManifestDTO = {
+  componentId: 'core.loop-end', vendor: 'core', name: 'loop-end', displayName: 'Loop End', description: '',
+  icon: '', category: ComponentCategoryENUM.LOGIC, kind: ComponentKindENUM.ACTION,
+  version: 1, changelog: [],
+  inputs: [{ type: InputTypeENUM.HANDLE, name: 'bodyResult', displayName: 'Body Result', accepts: 'json' }],
+  outputs: [],
+};
+const BODY_MANIFEST: ComponentManifestDTO = {
+  componentId: 'core.http', vendor: 'core', name: 'http', displayName: 'HTTP', description: '',
+  icon: '', category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION,
+  version: 1, changelog: [],
+  inputs: [{ type: InputTypeENUM.HANDLE, name: 'inp', displayName: 'In', accepts: 'json' }],
+  outputs: [{ type: 'HANDLE', name: 'out', displayName: 'Out', handleType: 'json' }],
+};
+
+const loopManifestsById = new Map<string, ComponentManifestDTO>([
+  ['core.loop', LOOP_MANIFEST],
+  ['core.loop-end', LOOP_END_MANIFEST],
+  ['core.http', BODY_MANIFEST],
+]);
+
+// Graph: loopA → body1 → body2 → loopEndA
+//        loopB → loopEndB (separate, empty body)
+//        outside (not inside any loop)
+const loopNodes = [
+  { id: LOOP_A_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.loop', endVertexId: LOOP_END_A_ID } },
+  { id: LOOP_END_A_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.loop-end', loopId: LOOP_A_ID } },
+  { id: LOOP_B_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.loop', endVertexId: LOOP_END_B_ID } },
+  { id: LOOP_END_B_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.loop-end', loopId: LOOP_B_ID } },
+  { id: BODY_1_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.http' } },
+  { id: BODY_2_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.http' } },
+  { id: OUTSIDE_ID, type: COMPONENT_NODE_TYPE, data: { componentId: 'core.http' } },
+];
+
+const loopEdges: Edge[] = [
+  { id: 'e1', source: LOOP_A_ID, sourceHandle: 'item', target: BODY_1_ID, targetHandle: 'inp' },
+  { id: 'e2', source: BODY_1_ID, sourceHandle: 'out', target: BODY_2_ID, targetHandle: 'inp' },
+  { id: 'e3', source: BODY_2_ID, sourceHandle: 'out', target: LOOP_END_A_ID, targetHandle: 'bodyResult' },
+  { id: 'e4', source: LOOP_B_ID, sourceHandle: 'item', target: LOOP_END_B_ID, targetHandle: 'bodyResult' },
+];
+
+describe('buildIsValidConnection — loop routing rules', () => {
+  const isValid = buildIsValidConnection(loopNodes, loopManifestsById, loopEdges);
+
+  // Rule 1: Cross-loop LoopEnd
+  it('Rule 1 — rejects: body vertex of Loop A wiring to Loop B LoopEnd', () => {
+    expect(isValid({
+      source: BODY_1_ID, sourceHandle: 'out',
+      target: LOOP_END_B_ID, targetHandle: 'bodyResult',
+    })).toBe(false);
+  });
+
+  it('Rule 1 — allows: body vertex wiring to its own loop LoopEnd', () => {
+    expect(isValid({
+      source: BODY_2_ID, sourceHandle: 'out',
+      target: LOOP_END_A_ID, targetHandle: 'bodyResult',
+    })).toBe(true);
+  });
+
+  it('Rule 1 — allows: outside vertex wiring to any LoopEnd (not inside a body)', () => {
+    expect(isValid({
+      source: OUTSIDE_ID, sourceHandle: 'out',
+      target: LOOP_END_B_ID, targetHandle: 'bodyResult',
+    })).toBe(true);
+  });
+
+  // Rule 2: Loop done → body vertices rejected
+  it('Rule 2 — rejects: Loop done connecting to a body vertex', () => {
+    expect(isValid({
+      source: LOOP_A_ID, sourceHandle: 'done',
+      target: BODY_1_ID, targetHandle: 'inp',
+    })).toBe(false);
+  });
+
+  it('Rule 2 — allows: Loop done connecting to a non-body vertex', () => {
+    expect(isValid({
+      source: LOOP_A_ID, sourceHandle: 'done',
+      target: OUTSIDE_ID, targetHandle: 'inp',
+    })).toBe(true);
+  });
+
+  // Rule 3: Loop item → only body vertices or LoopEnd
+  it('Rule 3 — rejects: Loop item connecting to a non-body, non-LoopEnd vertex', () => {
+    expect(isValid({
+      source: LOOP_A_ID, sourceHandle: 'item',
+      target: OUTSIDE_ID, targetHandle: 'inp',
+    })).toBe(false);
+  });
+
+  it('Rule 3 — allows: Loop item connecting to a body vertex', () => {
+    expect(isValid({
+      source: LOOP_A_ID, sourceHandle: 'item',
+      target: BODY_1_ID, targetHandle: 'inp',
+    })).toBe(true);
+  });
+
+  it('Rule 3 — allows: Loop item connecting directly to LoopEnd (empty body)', () => {
+    expect(isValid({
+      source: LOOP_B_ID, sourceHandle: 'item',
+      target: LOOP_END_B_ID, targetHandle: 'bodyResult',
+    })).toBe(true);
+  });
+
+  // No-edges back-compat: rules silently skip when edges not supplied
+  it('back-compat: loop rules are skipped when edges is not provided', () => {
+    const isValidNoEdges = buildIsValidConnection(loopNodes, loopManifestsById);
+    // Would fail Rule 3 if edges were present, but defers without them
+    expect(isValidNoEdges({
+      source: LOOP_A_ID, sourceHandle: 'item',
+      target: OUTSIDE_ID, targetHandle: 'inp',
+    })).toBe(true);
+  });
+});
+
+describe('findEnclosingLoopId', () => {
+  it('returns the loop ID when a vertex is a body vertex', () => {
+    expect(findEnclosingLoopId(BODY_1_ID, loopNodes, loopEdges)).toBe(LOOP_A_ID);
+    expect(findEnclosingLoopId(BODY_2_ID, loopNodes, loopEdges)).toBe(LOOP_A_ID);
+  });
+
+  it('returns null for a vertex outside any loop', () => {
+    expect(findEnclosingLoopId(OUTSIDE_ID, loopNodes, loopEdges)).toBeNull();
+  });
+
+  it('returns null for the Loop node itself', () => {
+    expect(findEnclosingLoopId(LOOP_A_ID, loopNodes, loopEdges)).toBeNull();
+  });
+
+  it('returns null for the LoopEnd node itself', () => {
+    expect(findEnclosingLoopId(LOOP_END_A_ID, loopNodes, loopEdges)).toBeNull();
   });
 });
 

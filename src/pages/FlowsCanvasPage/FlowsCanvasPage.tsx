@@ -406,8 +406,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [error]);
   const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const isValidConnection: IsValidConnection<Edge> = useMemo(
-    () => buildIsValidConnection(nodes, manifestsById),
-    [nodes, manifestsById],
+    () => buildIsValidConnection(nodes, manifestsById, edges),
+    [nodes, manifestsById, edges],
   );
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) =>
