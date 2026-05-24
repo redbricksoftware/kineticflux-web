@@ -421,6 +421,31 @@
       
     </details>
   
+    <details class="nav-vendor-group" data-vendor="components-airtable">
+      <summary class="nav-vendor-label">Airtable <span class="nav-vendor-count">(5)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/airtable.html#component-airtable-create-record.component">
+          Create Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/airtable.html#component-airtable-delete-record.component">
+          Delete Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/airtable.html#component-airtable-get-record.component">
+          Get Record
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/airtable.html#component-airtable-list-records.component">
+          List Records
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/airtable.html#component-airtable-update-record.component">
+          Update Record
+        </a>
+      
+    </details>
+  
     <details class="nav-vendor-group" data-vendor="components-ai-llm">
       <summary class="nav-vendor-label">AI &amp; LLM <span class="nav-vendor-count">(1)</span></summary>
       
@@ -479,7 +504,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(92)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(87)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
           API Poller
@@ -525,10 +550,6 @@
           Create Pull Request
         </a>
       
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-airtable-create-record.component">
-          Create Record
-        </a>
-      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-create-sharepoint-list-item.component">
           Create SharePoint List Item
         </a>
@@ -551,10 +572,6 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-delete-object.component">
           Delete Object
-        </a>
-      
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-airtable-delete-record.component">
-          Delete Record
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
@@ -599,10 +616,6 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-get-page.component">
           Get Page
-        </a>
-      
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-airtable-get-record.component">
-          Get Record
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-get-sharepoint-file.component">
@@ -675,10 +688,6 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-list-objects.component">
           List Objects
-        </a>
-      
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-airtable-list-records.component">
-          List Records
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-list-repos.component">
@@ -827,10 +836,6 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-update-page.component">
           Update Page
-        </a>
-      
-        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-airtable-update-record.component">
-          Update Record
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-upload-object.component">
@@ -1829,166 +1834,6 @@
   
 </section>
 
-<section id="component-airtable-create-record.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Create Record</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Create a new record in an Airtable table.</p>
-  </div>
-  
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>baseId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: baseId</td>
-        </tr>
-        
-        <tr>
-          <td><code>tableIdOrName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: tableIdOrName</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-        <tr>
-          <td><code>typecast</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: typecast</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>record</code></td>
-          <td><code>object</code></td>
-          <td>Output: record</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
-  <p>
-    The table below compares KineticFlux's <code>Create Record</code> component against the
-    equivalent in the Langflow fork and n8n.
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th>Feature</th>
-        <th>KineticFlux</th>
-        <th>Langflow (fork)</th>
-        <th>n8n</th>
-      </tr>
-    </thead>
-    <tbody>
-      
-      
-      
-      <tr>
-        <td>Create record on any sObject</td>
-        <td>✅ Generic sobject + fields map</td>
-        <td>❌ No native Salesforce component</td>
-        <td>✅ Per-resource typed Create (Account/Lead/Contact/Case/CustomObject)</td>
-      </tr>
-      
-      <tr>
-        <td>Typed per-sObject field UI</td>
-        <td>❌ Free-form fields object</td>
-        <td>❌ N/A</td>
-        <td>✅ Dropdowns from describe()</td>
-      </tr>
-      
-      <tr>
-        <td>Works for custom *__c sObjects without preconfiguration</td>
-        <td>✅ Any sobject string</td>
-        <td>❌ N/A</td>
-        <td>✅ CustomObject resource</td>
-      </tr>
-      
-      <tr>
-        <td>loginUrl SSRF allowlist (salesforce.com only)</td>
-        <td>✅ HTTPS *.salesforce.com only</td>
-        <td>❌ N/A</td>
-        <td>❌ No host validation</td>
-      </tr>
-      
-      <tr>
-        <td>OAuth2 / JWT auth</td>
-        <td>❌ SOAP userpass + security token only</td>
-        <td>❌ N/A</td>
-        <td>✅ OAuth2 (default) or salesforceJwtApi</td>
-      </tr>
-      
-      <tr>
-        <td>Typed error classes + session-token redaction</td>
-        <td>✅ SalesforceError/AuthError; redactSalesforceToken</td>
-        <td>❌ N/A</td>
-        <td>❌ Generic NodeApiError</td>
-      </tr>
-      
-    </tbody>
-  </table>
-  
-</section>
-
 <section id="component-m365-create-sharepoint-list-item.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Create SharePoint List Item</h3>
@@ -2165,158 +2010,6 @@
   </div>
   
 
-  
-</section>
-
-<section id="component-airtable-delete-record.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Delete Record</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Permanently delete a record from an Airtable table.</p>
-  </div>
-  
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>baseId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: baseId</td>
-        </tr>
-        
-        <tr>
-          <td><code>tableIdOrName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: tableIdOrName</td>
-        </tr>
-        
-        <tr>
-          <td><code>recordId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: recordId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>deleted</code></td>
-          <td><code>boolean</code></td>
-          <td>Output: deleted</td>
-        </tr>
-        
-        <tr>
-          <td><code>id</code></td>
-          <td><code>string</code></td>
-          <td>Output: id</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
-  <p>
-    The table below compares KineticFlux's <code>Delete Record</code> component against the
-    equivalent in the Langflow fork and n8n.
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th>Feature</th>
-        <th>KineticFlux</th>
-        <th>Langflow (fork)</th>
-        <th>n8n</th>
-      </tr>
-    </thead>
-    <tbody>
-      
-      
-      
-      <tr>
-        <td>Delete record by ID</td>
-        <td>✅ jsforce sobject.destroy</td>
-        <td>❌ No native</td>
-        <td>✅ Per-resource Delete</td>
-      </tr>
-      
-      <tr>
-        <td>Moves to Recycle Bin (15-day recovery)</td>
-        <td>✅ Salesforce native — admin can restore</td>
-        <td>❌ N/A</td>
-        <td>✅ Same</td>
-      </tr>
-      
-      <tr>
-        <td>Batch delete (composite/sobjects)</td>
-        <td>❌ Single-record; loop or use HTTP Request</td>
-        <td>❌ N/A</td>
-        <td>❌ Single-record; loop</td>
-      </tr>
-      
-      <tr>
-        <td>Undelete from Recycle Bin</td>
-        <td>❌ Not in v1 — HTTP Request to Tooling API</td>
-        <td>❌ N/A</td>
-        <td>❌ Not exposed</td>
-      </tr>
-      
-      <tr>
-        <td>Typed error classes + token redaction</td>
-        <td>✅ SalesforceError + redactSalesforceToken</td>
-        <td>❌ N/A</td>
-        <td>❌ Generic NodeApiError</td>
-      </tr>
-      
-    </tbody>
-  </table>
   
 </section>
 
@@ -2896,96 +2589,6 @@
           <td><code>page</code></td>
           <td><code>object</code></td>
           <td>Output: page</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-</section>
-
-<section id="component-airtable-get-record.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Get Record</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Retrieve a single record from an Airtable table by its record ID.</p>
-  </div>
-  
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>baseId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: baseId</td>
-        </tr>
-        
-        <tr>
-          <td><code>tableIdOrName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: tableIdOrName</td>
-        </tr>
-        
-        <tr>
-          <td><code>recordId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: recordId</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>record</code></td>
-          <td><code>object</code></td>
-          <td>Output: record</td>
         </tr>
         
       </tbody>
@@ -4778,123 +4381,6 @@
           <td><code>prefixes</code></td>
           <td><code>array</code></td>
           <td>Output: prefixes</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-</section>
-
-<section id="component-airtable-list-records.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>List Records</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Retrieve records from an Airtable table with optional filtering, sorting, and pagination.</p>
-  </div>
-  
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>baseId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: baseId</td>
-        </tr>
-        
-        <tr>
-          <td><code>tableIdOrName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: tableIdOrName</td>
-        </tr>
-        
-        <tr>
-          <td><code>maxRecords</code></td>
-          <td><code>number</code></td>
-          <td>No</td>
-          <td>Input parameter: maxRecords</td>
-        </tr>
-        
-        <tr>
-          <td><code>filterByFormula</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: filterByFormula</td>
-        </tr>
-        
-        <tr>
-          <td><code>sort</code></td>
-          <td><code>array</code></td>
-          <td>No</td>
-          <td>Input parameter: sort</td>
-        </tr>
-        
-        <tr>
-          <td><code>view</code></td>
-          <td><code>string</code></td>
-          <td>No</td>
-          <td>Input parameter: view</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>records</code></td>
-          <td><code>array</code></td>
-          <td>Output: records</td>
-        </tr>
-        
-        <tr>
-          <td><code>offset</code></td>
-          <td><code>string</code></td>
-          <td>Output: offset</td>
         </tr>
         
       </tbody>
@@ -6952,166 +6438,6 @@
   </div>
   
 
-  
-</section>
-
-<section id="component-airtable-update-record.component" class="component-doc" data-status="implemented">
-  <div class="component-header">
-    <h3>Update Record</h3>
-    <span class="status-badge status-implemented">
-      Implemented
-    </span>
-  </div>
-
-  <div class="component-category">
-    <strong>Category:</strong> connector
-  </div>
-
-  <div class="component-description">
-    <p>Update fields on an existing Airtable record (PATCH — only specified fields are changed).</p>
-  </div>
-  
-  
-  <div class="component-inputs">
-    <h4>Input Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Required</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>connectorInstanceId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: connectorInstanceId</td>
-        </tr>
-        
-        <tr>
-          <td><code>baseId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: baseId</td>
-        </tr>
-        
-        <tr>
-          <td><code>tableIdOrName</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: tableIdOrName</td>
-        </tr>
-        
-        <tr>
-          <td><code>recordId</code></td>
-          <td><code>string</code></td>
-          <td>Yes</td>
-          <td>Input parameter: recordId</td>
-        </tr>
-        
-        <tr>
-          <td><code>fields</code></td>
-          <td><code>object</code></td>
-          <td>Yes</td>
-          <td>Input parameter: fields</td>
-        </tr>
-        
-        <tr>
-          <td><code>typecast</code></td>
-          <td><code>boolean</code></td>
-          <td>No</td>
-          <td>Input parameter: typecast</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <div class="component-outputs">
-    <h4>Output Handles</h4>
-    <table class="io-table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        
-        <tr>
-          <td><code>record</code></td>
-          <td><code>object</code></td>
-          <td>Output: record</td>
-        </tr>
-        
-      </tbody>
-    </table>
-  </div>
-  
-
-  
-  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
-  <p>
-    The table below compares KineticFlux's <code>Update Record</code> component against the
-    equivalent in the Langflow fork and n8n.
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th>Feature</th>
-        <th>KineticFlux</th>
-        <th>Langflow (fork)</th>
-        <th>n8n</th>
-      </tr>
-    </thead>
-    <tbody>
-      
-      
-      
-      <tr>
-        <td>Update record by ID on any sObject</td>
-        <td>✅ PATCH via jsforce sobject.update</td>
-        <td>❌ No native</td>
-        <td>✅ Per-resource Update + updateFields collection</td>
-      </tr>
-      
-      <tr>
-        <td>Partial update (omitted fields preserved)</td>
-        <td>✅ Only supplied keys mutate</td>
-        <td>❌ N/A</td>
-        <td>✅ Same</td>
-      </tr>
-      
-      <tr>
-        <td>Typed per-sObject field hints</td>
-        <td>❌ Free-form fields object</td>
-        <td>❌ N/A</td>
-        <td>✅ Typed per-resource forms (Lead/Account/Contact/...)</td>
-      </tr>
-      
-      <tr>
-        <td>Explicit null clears field</td>
-        <td>✅ Pass null in fields map</td>
-        <td>❌ N/A</td>
-        <td>✅ Same</td>
-      </tr>
-      
-      <tr>
-        <td>loginUrl SSRF allowlist</td>
-        <td>✅ HTTPS *.salesforce.com only</td>
-        <td>❌ N/A</td>
-        <td>❌ No host validation</td>
-      </tr>
-      
-    </tbody>
-  </table>
   
 </section>
 
