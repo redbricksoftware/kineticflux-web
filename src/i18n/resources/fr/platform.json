@@ -11,6 +11,7 @@
     "auditLog": "Journal d'audit",
     "systemHealth": "Santé du système",
     "queueHealth": "Santé des files et workers",
+    "webhookDeliverability": "Délivrabilité des webhooks",
     "eventLog": "Journal d'événements",
     "impersonateHistory": "Historique d'usurpation",
     "comingLater": "À venir"

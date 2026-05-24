@@ -11,6 +11,7 @@
     "auditLog": "Audit log",
     "systemHealth": "System health",
     "queueHealth": "Queue & worker health",
+    "webhookDeliverability": "Webhook deliverability",
     "eventLog": "Event log",
     "impersonateHistory": "Impersonation history",
     "comingLater": "Coming later"

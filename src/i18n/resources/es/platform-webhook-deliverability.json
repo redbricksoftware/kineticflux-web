@@ -1,0 +1,30 @@
+{
+  "title": "Entregabilidad de webhooks",
+  "loading": "Cargando…",
+  "loadError": "No se pudo cargar la entregabilidad de webhooks.",
+  "inbound": {
+    "heading": "Entrantes (últimas 24h)",
+    "kpi": { "total": "Entrantes totales", "accepted": "Aceptados", "rejected": "Rechazados" },
+    "chartTitle": "Entrantes por hora",
+    "empty": "No hubo webhooks entrantes en las últimas 24 horas."
+  },
+  "vendors": {
+    "heading": "Por proveedor (últimas 24h)",
+    "col": {
+      "vendor": "Proveedor", "total": "Total", "accepted": "Aceptados",
+      "rejected": "Rechazados", "topRejectReason": "Motivo de rechazo principal"
+    },
+    "empty": "No hay actividad de proveedores.",
+    "noReject": "—"
+  },
+  "outbound": {
+    "heading": "Cola de salidas fallidas (últimos 7d)",
+    "col": {
+      "time": "Hora", "org": "Org", "flow": "Flujo",
+      "status": "Estado", "error": "Error", "result": "Resultado"
+    },
+    "empty": "No hay entregas salientes fallidas en los últimos 7 días.",
+    "deletedFlow": "(flujo eliminado)",
+    "deletedOrg": "(org eliminada)"
+  }
+}

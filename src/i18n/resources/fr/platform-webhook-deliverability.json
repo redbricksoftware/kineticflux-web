@@ -1,0 +1,30 @@
+{
+  "title": "Délivrabilité des webhooks",
+  "loading": "Chargement…",
+  "loadError": "Impossible de charger la délivrabilité des webhooks.",
+  "inbound": {
+    "heading": "Entrants (dernières 24h)",
+    "kpi": { "total": "Entrants totaux", "accepted": "Acceptés", "rejected": "Rejetés" },
+    "chartTitle": "Entrants par heure",
+    "empty": "Aucun webhook entrant dans les dernières 24 heures."
+  },
+  "vendors": {
+    "heading": "Par fournisseur (dernières 24h)",
+    "col": {
+      "vendor": "Fournisseur", "total": "Total", "accepted": "Acceptés",
+      "rejected": "Rejetés", "topRejectReason": "Principal motif de rejet"
+    },
+    "empty": "Aucune activité de fournisseur.",
+    "noReject": "—"
+  },
+  "outbound": {
+    "heading": "File des sorties échouées (derniers 7j)",
+    "col": {
+      "time": "Heure", "org": "Org", "flow": "Flux",
+      "status": "Statut", "error": "Erreur", "result": "Résultat"
+    },
+    "empty": "Aucune livraison sortante échouée dans les 7 derniers jours.",
+    "deletedFlow": "(flux supprimé)",
+    "deletedOrg": "(org supprimée)"
+  }
+}

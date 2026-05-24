@@ -1,0 +1,41 @@
+{
+  "title": "Webhook deliverability",
+  "loading": "Loading…",
+  "loadError": "Couldn't load webhook deliverability.",
+  "inbound": {
+    "heading": "Inbound (last 24h)",
+    "kpi": {
+      "total": "Total inbound",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "chartTitle": "Inbound by hour",
+    "empty": "No inbound webhooks in the last 24 hours."
+  },
+  "vendors": {
+    "heading": "By vendor (last 24h)",
+    "col": {
+      "vendor": "Vendor",
+      "total": "Total",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "topRejectReason": "Top reject reason"
+    },
+    "empty": "No vendor activity to show.",
+    "noReject": "—"
+  },
+  "outbound": {
+    "heading": "Outbound DLQ (last 7d failed)",
+    "col": {
+      "time": "Time",
+      "org": "Org",
+      "flow": "Flow",
+      "status": "Status",
+      "error": "Error",
+      "result": "Result"
+    },
+    "empty": "No failed outbound deliveries in the last 7 days.",
+    "deletedFlow": "(deleted flow)",
+    "deletedOrg": "(deleted org)"
+  }
+}
