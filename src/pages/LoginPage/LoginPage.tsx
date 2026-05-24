@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
@@ -84,6 +84,11 @@ export function LoginPage() {
             {errors.password && (
               <div className="text-xs text-destructive">{errors.password.message}</div>
             )}
+            <div className="text-right">
+              <Link to="/auth/forgot-password" className="text-xs text-muted-fg hover:text-fg hover:underline">
+                {t('auth:login.forgotPasswordLink')}
+              </Link>
+            </div>
           </div>
           {serverError && (
             <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">

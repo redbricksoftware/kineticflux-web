@@ -7,6 +7,8 @@ import {
 } from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
@@ -58,6 +60,8 @@ export const router = createBrowserRouter(
   createRoutesFromElements(
     <Route>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route path="/" element={<Navigate to="/home" replace />} />
