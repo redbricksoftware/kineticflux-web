@@ -200,5 +200,9 @@
   "inspect.iterationDrawer.single": "Unique",
   "inspect.iterationDrawer.iterationLabel": "Itération {{index}} sur {{total}}",
   "inspect.iterationDrawer.noResults": "Aucun résultat pour cette itération",
-  "inspect.iterationDrawer.close": "Fermer"
+  "inspect.iterationDrawer.close": "Fermer",
+  "inspect.meta.flowVersion": "Version",
+  "inspect.meta.flowVersionValue": "v{{version}}",
+  "inspect.meta.flowVersionCurrent": "(current: v{{version}})",
+  "inspect.meta.thisRun": "this run"
 }

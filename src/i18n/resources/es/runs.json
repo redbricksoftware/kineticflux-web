@@ -186,5 +186,9 @@
   "steps.loading.parsing": "Analizando…",
   "steps.error.signedUrlMint": "No se pudo generar una URL firmada para el rastro de pasos.",
   "steps.error.fetchFailed": "No se pudo obtener el rastro de pasos.",
-  "steps.error.malformedLines": "⚠ No se pudieron analizar {{count}} bloques"
+  "steps.error.malformedLines": "⚠ No se pudieron analizar {{count}} bloques",
+  "inspect.meta.flowVersion": "Version",
+  "inspect.meta.flowVersionValue": "v{{version}}",
+  "inspect.meta.flowVersionCurrent": "(current: v{{version}})",
+  "inspect.meta.thisRun": "this run"
 }

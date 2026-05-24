@@ -26,13 +26,22 @@ function computeDuration(run: FlowRun): string {
   return `${s.toFixed(1)}s`;
 }
 
-interface RunInspectMetaProps {
+export interface RunInspectMetaProps {
   run: FlowRun;
+  flowVersionNumber?: number | null;
+  currentPublishedVersionNumber?: number | null;
+  flowDeleted?: boolean;
 }
 
-export function RunInspectMeta({ run }: RunInspectMetaProps) {
+export function RunInspectMeta({ run, flowVersionNumber, currentPublishedVersionNumber, flowDeleted }: RunInspectMetaProps) {
   const { t } = useTranslation('runs');
   const trigger = t(TRIGGER_KEYS[run.triggeredBy], { defaultValue: run.triggeredBy });
+
+  const showVersion = flowVersionNumber != null;
+  const showDrift = showVersion
+    && currentPublishedVersionNumber != null
+    && flowVersionNumber !== currentPublishedVersionNumber
+    && !flowDeleted;
 
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-border bg-card-bg px-4 py-1.5 text-[11px] text-muted-fg">
@@ -54,6 +63,20 @@ export function RunInspectMeta({ run }: RunInspectMetaProps) {
         <span className="font-medium text-fg">{t('inspect.meta.duration')}</span>{' '}
         {computeDuration(run)}
       </span>
+      {showVersion && (
+        <>
+          <span className="text-border" aria-hidden="true">·</span>
+          <span data-testid="run-version-field">
+            <span className="font-medium text-fg">{t('inspect.meta.flowVersion')}</span>{' '}
+            {t('inspect.meta.flowVersionValue', { version: flowVersionNumber })}
+            {showDrift && (
+              <span className="ml-1 text-muted-fg">
+                {t('inspect.meta.flowVersionCurrent', { version: currentPublishedVersionNumber })}
+              </span>
+            )}
+          </span>
+        </>
+      )}
     </div>
   );
 }
