@@ -8,6 +8,7 @@ import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { cn } from '@/lib/utils';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
+import { ArtifactsTab } from './ArtifactsTab';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -70,6 +71,8 @@ function Section({
   );
 }
 
+type TabId = 'details' | 'artifacts';
+
 export function RunSnapshotInspectorPanel({
   orgId,
   flowRunId,
@@ -80,6 +83,7 @@ export function RunSnapshotInspectorPanel({
 }: Props) {
   const { t } = useTranslation('runs');
   const showIO = SHOW_IO.has(vertexResult.status);
+  const [activeTab, setActiveTab] = useState<TabId>('details');
 
   // Cast VertexResultStatusENUM → VertexStatus for re-fetch keying.
   // The string values align: BUILT→'built', FAILED→'failed', etc. via lowercasing
@@ -139,7 +143,45 @@ export function RunSnapshotInspectorPanel({
         </button>
       </header>
 
+      {/* Tab bar */}
+      <nav
+        aria-label={t('snapshotInspector.tabNav', 'Vertex tabs')}
+        className="flex border-b border-border"
+      >
+        {(['details', 'artifacts'] as TabId[]).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
+            onClick={() => setActiveTab(tab)}
+            className={cn(
+              'px-3 py-1.5 text-xs font-medium',
+              activeTab === tab
+                ? 'border-b-2 border-primary text-fg'
+                : 'text-muted-fg hover:text-fg',
+            )}
+          >
+            {tab === 'details'
+              ? t('snapshotInspector.tab.details', 'Details')
+              : t('artifacts.tab.label')}
+          </button>
+        ))}
+      </nav>
+
       <div className="flex-1 overflow-y-auto">
+        {/* Artifacts tab */}
+        {activeTab === 'artifacts' && (
+          <ArtifactsTab
+            orgId={orgId}
+            flowRunId={flowRunId}
+            initialVertexId={vertexResult.vertexId}
+          />
+        )}
+
+        {/* Details tab content */}
+        {activeTab === 'details' && (
+        <>
         {/* Actual cost row — only rendered when cost data is present on the result */}
         <div className="border-b border-border px-3 py-2">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-fg">
@@ -250,6 +292,8 @@ export function RunSnapshotInspectorPanel({
           <p className="px-3 py-4 text-xs italic text-muted-fg">
             {t('snapshotInspector.didNotRun')}
           </p>
+        )}
+        </>
         )}
       </div>
     </aside>
