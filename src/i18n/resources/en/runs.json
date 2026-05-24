@@ -185,5 +185,10 @@
   "steps.loading.parsing": "Parsing…",
   "steps.error.signedUrlMint": "Could not mint a signed URL for the step trace.",
   "steps.error.fetchFailed": "Could not fetch the step trace.",
-  "steps.error.malformedLines": "⚠ {{count}} blocks could not be parsed"
+  "steps.error.malformedLines": "⚠ {{count}} blocks could not be parsed",
+  "inspect.loopGroup.iterations": "{{count}} iterations",
+  "inspect.loopGroup.allPassed": "All passed",
+  "inspect.loopGroup.someFailed": "{{count}} failed",
+  "inspect.loopGroup.cancelled": "Cancelled",
+  "inspect.loopGroup.clickToInspect": "Click to inspect iterations"
 }

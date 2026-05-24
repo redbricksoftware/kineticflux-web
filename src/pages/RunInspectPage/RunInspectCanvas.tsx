@@ -18,10 +18,18 @@ import {
   type ReadOnlyComponentNodeData,
   ReadOnlyComponentNode,
 } from '@/components/runSnapshot/ReadOnlyComponentNode';
+import {
+  LOOP_GROUP_NODE_TYPE,
+  type LoopGroupNodeData,
+  LoopGroupNode,
+} from './LoopGroupNode';
 import { cn } from '@/lib/utils';
 
 // Module-scope: prevents xyflow remount on every render
-const nodeTypes = { [READ_ONLY_COMPONENT_NODE_TYPE]: ReadOnlyComponentNode } as const;
+const nodeTypes = {
+  [READ_ONLY_COMPONENT_NODE_TYPE]: ReadOnlyComponentNode,
+  [LOOP_GROUP_NODE_TYPE]: LoopGroupNode,
+} as const;
 
 interface RunInspectCanvasInnerProps {
   flowSnapshot: FlowGraph;
@@ -57,34 +65,127 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
     return m;
   }, [vertexResults]);
 
-  // Inject statusOverlay, error info, and onInspect into node data
+  /**
+   * Group body vertex results by loopVertexId. Body results are vertex results
+   * that have a non-null loopVertexId — these belong inside a loop body and
+   * should be collapsed into a LoopGroupNode.
+   */
+  const loopGroupMap = useMemo((): Map<string, FlowRunVertexResultDTO[]> => {
+    const m = new Map<string, FlowRunVertexResultDTO[]>();
+    for (const r of vertexResults) {
+      if (r.loopVertexId != null) {
+        const existing = m.get(r.loopVertexId) ?? [];
+        existing.push(r);
+        m.set(r.loopVertexId, existing);
+      }
+    }
+    return m;
+  }, [vertexResults]);
+
+  /** Set of vertex IDs to exclude from the flat node list (loop body vertices). */
+  const collapsedVertexIds = useMemo((): Set<string> => {
+    const s = new Set<string>();
+    for (const results of loopGroupMap.values()) {
+      for (const r of results) {
+        s.add(r.vertexId);
+      }
+    }
+    return s;
+  }, [loopGroupMap]);
+
+  // Build flat nodes (excluding loop body vertices) + LoopGroupNode entries
   const nodes = useMemo((): Node[] => {
-    return (flowSnapshot.nodes ?? []).map((n) => {
-      const errData = vertexErrorMap.get(n.id);
-      return {
-        ...n,
-        type: READ_ONLY_COMPONENT_NODE_TYPE,
-        data: {
-          ...(n.data as ReadOnlyComponentNodeData),
-          statusOverlay: vertexStatusMap.get(n.id),
-          hasError: errData?.hasError ?? false,
-          errorMessage: errData?.errorMessage,
-          onInspect,
-        } satisfies ReadOnlyComponentNodeData,
-        // All nodes are read-only
+    const flatNodes: Node[] = (flowSnapshot.nodes ?? [])
+      .filter((n) => !collapsedVertexIds.has(n.id))
+      .map((n) => {
+        const errData = vertexErrorMap.get(n.id);
+        return {
+          ...n,
+          type: READ_ONLY_COMPONENT_NODE_TYPE,
+          data: {
+            ...(n.data as ReadOnlyComponentNodeData),
+            statusOverlay: vertexStatusMap.get(n.id),
+            hasError: errData?.hasError ?? false,
+            errorMessage: errData?.errorMessage,
+            onInspect,
+          } satisfies ReadOnlyComponentNodeData,
+          draggable: false,
+          selectable: false,
+          connectable: false,
+        };
+      });
+
+    // Create one LoopGroupNode per loopVertexId that has body results
+    const loopGroupNodes: Node[] = [];
+    for (const [loopVertexId, bodyResults] of loopGroupMap.entries()) {
+      // Find the loop vertex node in the snapshot to get its position + displayName
+      const loopSnapshotNode = (flowSnapshot.nodes ?? []).find((n) => n.id === loopVertexId);
+      if (!loopSnapshotNode) continue;
+
+      const displayName =
+        (loopSnapshotNode.data as { componentId?: string } | undefined)?.componentId ??
+        loopVertexId;
+
+      // Derive aggregate status from body results
+      const uniqueIterations = new Set<number>();
+      let failedCount = 0;
+      let cancelledCount = 0;
+      for (const r of bodyResults) {
+        if (r.iterationIndex != null) uniqueIterations.add(r.iterationIndex);
+        if (
+          r.status === VertexResultStatusENUM.FAILED ||
+          r.status === VertexResultStatusENUM.FAILED_HANDLED
+        ) {
+          failedCount++;
+        }
+        if (r.status === VertexResultStatusENUM.CANCELLED) {
+          cancelledCount++;
+        }
+      }
+
+      const iterationCount =
+        bodyResults[0]?.iterationTotal != null
+          ? bodyResults[0].iterationTotal
+          : uniqueIterations.size;
+
+      let aggregateStatus: LoopGroupNodeData['aggregateStatus'] = 'passed';
+      if (failedCount > 0) {
+        aggregateStatus = 'failed';
+      } else if (cancelledCount > 0 && failedCount === 0) {
+        aggregateStatus = 'cancelled';
+      }
+
+      const loopGroupData: LoopGroupNodeData = {
+        loopVertexId,
+        displayName,
+        iterationCount,
+        failedCount,
+        cancelledCount,
+        aggregateStatus,
+        onInspect,
+      };
+
+      loopGroupNodes.push({
+        id: `loop-group-${loopVertexId}`,
+        type: LOOP_GROUP_NODE_TYPE,
+        position: loopSnapshotNode.position,
+        data: loopGroupData as unknown as Record<string, unknown>,
         draggable: false,
         selectable: false,
         connectable: false,
-      };
-    });
-  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect]);
+      });
+    }
+
+    return [...flatNodes, ...loopGroupNodes];
+  }, [flowSnapshot.nodes, vertexStatusMap, vertexErrorMap, onInspect, loopGroupMap, collapsedVertexIds]);
 
   const edges = useMemo((): Edge[] => {
-    return (flowSnapshot.edges ?? []).map((e) => ({
-      ...e,
-      // Edges are not interactive in snapshot view
-    }));
-  }, [flowSnapshot.edges]);
+    return (flowSnapshot.edges ?? [])
+      .filter((e) => !collapsedVertexIds.has(e.source) && !collapsedVertexIds.has(e.target))
+      .map((e) => ({
+        ...e,
+      }));
+  }, [flowSnapshot.edges, collapsedVertexIds]);
 
   // Fit view on first render
   const onInit = useCallback(() => {
@@ -116,6 +217,13 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
         <Background />
         <MiniMap
           nodeColor={(n) => {
+            // LoopGroupNode color based on aggregateStatus
+            if (n.type === LOOP_GROUP_NODE_TYPE) {
+              const data = n.data as LoopGroupNodeData;
+              if (data.aggregateStatus === 'passed') return '#10b981';
+              if (data.aggregateStatus === 'failed') return '#ef4444';
+              return '#71717a';
+            }
             const data = n.data as ReadOnlyComponentNodeData;
             const status = data.statusOverlay;
             if (!status) return '#a1a1aa';
