@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
 import { ArtifactsTab } from './ArtifactsTab';
+import { StepsTab } from './StepsTab';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -71,7 +72,7 @@ function Section({
   );
 }
 
-type TabId = 'details' | 'artifacts';
+type TabId = 'details' | 'steps' | 'artifacts';
 
 export function RunSnapshotInspectorPanel({
   orgId,
@@ -148,7 +149,7 @@ export function RunSnapshotInspectorPanel({
         aria-label={t('snapshotInspector.tabNav', 'Vertex tabs')}
         className="flex border-b border-border"
       >
-        {(['details', 'artifacts'] as TabId[]).map((tab) => (
+        {(['details', 'steps', 'artifacts'] as TabId[]).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -164,7 +165,9 @@ export function RunSnapshotInspectorPanel({
           >
             {tab === 'details'
               ? t('snapshotInspector.tab.details', 'Details')
-              : t('artifacts.tab.label')}
+              : tab === 'steps'
+                ? t('steps.tab.label')
+                : t('artifacts.tab.label')}
           </button>
         ))}
       </nav>
@@ -176,6 +179,15 @@ export function RunSnapshotInspectorPanel({
             orgId={orgId}
             flowRunId={flowRunId}
             initialVertexId={vertexResult.vertexId}
+          />
+        )}
+
+        {/* Steps tab */}
+        {activeTab === 'steps' && (
+          <StepsTab
+            orgId={orgId}
+            flowRunId={flowRunId}
+            selectedVertexId={vertexResult.vertexId}
           />
         )}
 
