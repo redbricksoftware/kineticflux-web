@@ -166,5 +166,6 @@
   "usage.dashboard.topFlows.error": "No se pudieron cargar los principales flujos",
   "usage.dashboard.topFlows.runCount_one": "{{count}} ejecución",
   "usage.dashboard.topFlows.runCount_other": "{{count}} ejecuciones",
-  "usage.dashboard.viewRawEvents": "Ver eventos sin procesar"
+  "usage.dashboard.viewRawEvents": "Ver eventos sin procesar",
+  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}"
 }

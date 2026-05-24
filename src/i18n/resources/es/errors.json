@@ -19,5 +19,6 @@
   "console.clearAll": "Clear all",
   "console.ageJustNow": "just now",
   "console.ageSeconds": "{{n}}s ago",
-  "console.ageMinutes": "{{n}}m ago"
+  "console.ageMinutes": "{{n}}m ago",
+  "console.repeatCount": " · ×{{count}}"
 }

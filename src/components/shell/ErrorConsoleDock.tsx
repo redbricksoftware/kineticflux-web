@@ -103,8 +103,8 @@ export function ErrorConsoleDock() {
                       >
                         <span className="font-mono">{entry.id}</span>
                         <span className="opacity-70">
-                          [{entry.boundary}] &middot; {formatAge(Date.now(), entry.at, t)}
-                          {entry.count > 1 ? ` · ×${entry.count}` : ''}
+                          [{entry.boundary}] {'·'} {formatAge(Date.now(), entry.at, t)}
+                          {entry.count > 1 ? t('console.repeatCount', { count: entry.count }) : ''}
                         </span>
                       </button>
                     </li>

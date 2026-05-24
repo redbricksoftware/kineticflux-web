@@ -166,5 +166,6 @@
   "usage.dashboard.topFlows.error": "Impossible de charger les principaux flux",
   "usage.dashboard.topFlows.runCount_one": "{{count}} exécution",
   "usage.dashboard.topFlows.runCount_other": "{{count}} exécutions",
-  "usage.dashboard.viewRawEvents": "Voir les événements bruts"
+  "usage.dashboard.viewRawEvents": "Voir les événements bruts",
+  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}"
 }
