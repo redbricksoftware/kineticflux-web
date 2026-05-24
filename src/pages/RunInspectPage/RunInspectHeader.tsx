@@ -1,29 +1,46 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Copy, Check, Play } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Play, Loader2 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
 import { StatusBadge } from '@/components/runs/StatusBadge';
+import { isTerminalRunStatus } from './useRunSnapshot';
+import { rerunRun } from '@/api/runs';
+import { reportError } from '@/lib/reportError';
 import { cn } from '@/lib/utils';
 
 interface RunInspectHeaderProps {
   run: FlowRun;
+  orgId: string;
   flowName: string;
   flowDeleted?: boolean;
 }
 
-export function RunInspectHeader({ run, flowName, flowDeleted = false }: RunInspectHeaderProps) {
+export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: RunInspectHeaderProps) {
   const { t } = useTranslation(['runs', 'common']);
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
 
   const shortId = `${run.flowRunId.slice(0, 8)}…`;
+  const canRerun = isTerminalRunStatus(run.status) && !rerunning;
 
   function handleCopyId() {
     void navigator.clipboard.writeText(run.flowRunId).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
+  }
+
+  async function handleRerun() {
+    setRerunning(true);
+    try {
+      const { flowRunId } = await rerunRun(orgId, run.flowRunId);
+      navigate(`/organizations/${orgId}/runs/${flowRunId}/inspect`);
+    } catch (err) {
+      reportError({ id: 'rerun-run', error: err });
+      setRerunning(false);
+    }
   }
 
   return (
@@ -72,11 +89,17 @@ export function RunInspectHeader({ run, flowName, flowDeleted = false }: RunInsp
 
       <button
         type="button"
-        disabled
-        title={t('runs:inspect.rerunDisabledHint')}
-        className="flex cursor-not-allowed items-center gap-1.5 rounded-md border border-border bg-card-bg px-3 py-1.5 text-xs font-medium text-muted-fg opacity-50"
+        disabled={!canRerun}
+        title={canRerun ? t('runs:inspect.rerunHint') : undefined}
+        onClick={() => void handleRerun()}
+        className={cn(
+          'flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors',
+          canRerun
+            ? 'bg-card-bg text-fg hover:bg-muted cursor-pointer'
+            : 'bg-card-bg text-muted-fg opacity-50 cursor-not-allowed',
+        )}
       >
-        <Play size={11} />
+        {rerunning ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />}
         {t('runs:inspect.rerun')}
       </button>
     </header>

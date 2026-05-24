@@ -213,7 +213,7 @@ describe('RunInspectPage', () => {
 
     const rerunBtn = screen.getByRole('button', { name: /re-run/i });
     expect(rerunBtn).toBeTruthy();
-    expect((rerunBtn as HTMLButtonElement).disabled).toBe(true);
+    expect((rerunBtn as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('renders 404 error state when run not found', async () => {

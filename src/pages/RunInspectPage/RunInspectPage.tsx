@@ -85,7 +85,7 @@ export function RunInspectPage() {
   if (!isTerminalRunStatus(flowRun.status)) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <RunInspectHeader run={flowRun} flowName={flowName} flowDeleted={flowDeleted} />
+        <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
         <RunInProgressState flowRun={flowRun} onRefresh={() => void refetch()} />
       </div>
     );
@@ -96,7 +96,7 @@ export function RunInspectPage() {
   if (!flowSnapshot || !flowSnapshot.nodes || flowSnapshot.nodes.length === 0) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <RunInspectHeader run={flowRun} flowName={flowName} flowDeleted={flowDeleted} />
+        <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
         <RunSnapshotToolbar
           orgId={orgId}
           flowId={flowRun.flowId}
@@ -123,7 +123,7 @@ export function RunInspectPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <RunInspectHeader run={flowRun} flowName={flowName} flowDeleted={flowDeleted} />
+      <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
       <RunSnapshotToolbar
         orgId={orgId}
         flowId={flowRun.flowId}
