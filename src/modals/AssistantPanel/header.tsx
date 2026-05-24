@@ -8,19 +8,18 @@ interface Props {
   flowId: string;
 }
 
-/**
- * Header bar shared across panel and fullscreen modes. Owns:
- *   - Total cost label (sum of per-message `costUsd` in the active conversation)
- *   - Layout toggle (panel <-> fullscreen)
- *   - Reset (POST /assist/reset, replaces current conversation)
- *   - Close (sets layoutMode = 'closed')
- */
+function formatCostUsd(usd: number): string {
+  if (usd >= 1) return `$${usd.toFixed(2)}`;
+  return `$${usd.toFixed(4)}`;
+}
+
 export function Header({ orgId, flowId }: Props) {
   const { t } = useTranslation('assist');
   const layoutMode = useAssistantStore((s) => s.layoutMode);
   const setLayout = useAssistantStore((s) => s.setLayout);
   const close = useAssistantStore((s) => s.close);
   const setConversation = useAssistantStore((s) => s.setConversation);
+  const totalCostUsd = useAssistantStore((s) => s.totalCostUsd);
 
   const onReset = async () => {
     const c = await postReset(orgId, flowId);
@@ -36,6 +35,11 @@ export function Header({ orgId, flowId }: Props) {
         <span className="text-sm font-semibold text-fg">{t('panel.header.title')}</span>
       </div>
       <div className="flex items-center gap-0.5">
+        {totalCostUsd > 0 && (
+          <span className="mr-1 text-xs text-muted-fg tabular-nums">
+            {t('panel.header.cost', { amount: formatCostUsd(totalCostUsd) })}
+          </span>
+        )}
         <button
           type="button"
           aria-label={isPanel ? t('panel.header.toFullscreen') : t('panel.header.toPanel')}

@@ -59,4 +59,22 @@ describe('Header', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(useAssistantStore.getState().layoutMode).toBe('closed');
   });
+
+  it('does not show cost label when totalCostUsd is 0', () => {
+    useAssistantStore.setState({ totalCostUsd: 0 });
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    expect(screen.queryByText(/cost:/i)).not.toBeInTheDocument();
+  });
+
+  it('shows formatted cost when totalCostUsd > 0', () => {
+    useAssistantStore.setState({ totalCostUsd: 0.0042 });
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByText('Cost: $0.0042')).toBeInTheDocument();
+  });
+
+  it('formats cost >= $1 to 2 decimal places', () => {
+    useAssistantStore.setState({ totalCostUsd: 1.5 });
+    render(<Header orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByText('Cost: $1.50')).toBeInTheDocument();
+  });
 });

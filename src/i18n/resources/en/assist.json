@@ -17,6 +17,7 @@
   "panel.header.reset": "Reset",
   "panel.header.resetAriaLabel": "Reset conversation",
   "panel.header.closeAriaLabel": "Close",
+  "panel.header.cost": "Cost: {{amount}}",
   "panel.form.choose": "Choose…",
   "panel.form.submit": "Submit",
   "panel.form.submitting": "Submitting…",
