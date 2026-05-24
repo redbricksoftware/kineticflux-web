@@ -508,7 +508,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(111)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(123)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-add-comment.component">
           Add Comment
@@ -518,8 +518,24 @@
           Add Comment
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-add.component">
+          Add to Stream
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
           API Poller
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-assert-exchange.component">
+          Assert Exchange
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-assert-queue.component">
+          Assert Queue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-bind-queue.component">
+          Bind Queue
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-snowflake-copy-into.component">
@@ -648,6 +664,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-get-issue.component">
           Get Issue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-get-messages.component">
+          Get Messages
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-get-object.component">
@@ -810,6 +830,14 @@
           Publish Message
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-publish.component">
+          Publish Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-purge-queue.component">
+          Purge Queue (Destructive)
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-query-database.component">
           Query Database
         </a>
@@ -820,6 +848,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-read-emails.component">
           Read Emails
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-read.component">
+          Read from Stream
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-range.component">
+          Read Range from Stream
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
@@ -902,6 +938,14 @@
           Speech-to-Text
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-info.component">
+          Stream Info
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-length.component">
+          Stream Length
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-template-render">
           Template Render
         </a>
@@ -912,6 +956,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-text-to-speech">
           Text-to-Speech
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-trim.component">
+          Trim Stream
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-intercom-update-contact.component">
@@ -1134,6 +1182,343 @@
           <td><code>commentId</code></td>
           <td><code>string</code></td>
           <td>Output: commentId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-redis-stream-add.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Add to Stream</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Append a new entry to a Redis stream (XADD)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>stream</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: stream</td>
+        </tr>
+        
+        <tr>
+          <td><code>fields</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: fields</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-rabbitmq-assert-exchange.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Assert Exchange</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Declare (create if not exists) a RabbitMQ exchange with the specified type and properties</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>exchange</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: exchange</td>
+        </tr>
+        
+        <tr>
+          <td><code>type</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: type</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>exchange</code></td>
+          <td><code>string</code></td>
+          <td>Output: exchange</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-rabbitmq-assert-queue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Assert Queue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Declare (create if not exists) a RabbitMQ queue with the specified properties</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>queue</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: queue</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>queue</code></td>
+          <td><code>string</code></td>
+          <td>Output: queue</td>
+        </tr>
+        
+        <tr>
+          <td><code>messageCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: messageCount</td>
+        </tr>
+        
+        <tr>
+          <td><code>consumerCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: consumerCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-rabbitmq-bind-queue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Bind Queue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Bind a RabbitMQ queue to an exchange with an optional routing key</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>queue</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: queue</td>
+        </tr>
+        
+        <tr>
+          <td><code>exchange</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: exchange</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>bound</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: bound</td>
         </tr>
         
       </tbody>
@@ -3490,6 +3875,82 @@
           <td><code>issue</code></td>
           <td><code>object</code></td>
           <td>Output: issue</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-rabbitmq-get-messages.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Messages</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Pull one or more messages from a RabbitMQ queue using basic.get</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>queue</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: queue</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messages</code></td>
+          <td><code>array</code></td>
+          <td>Output: messages</td>
         </tr>
         
       </tbody>
@@ -7166,6 +7627,172 @@
   
 </section>
 
+<section id="component-rabbitmq-publish.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Publish Message</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Publish a message to a RabbitMQ exchange</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>routingKey</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: routingKey</td>
+        </tr>
+        
+        <tr>
+          <td><code>message</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: message</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>published</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: published</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-rabbitmq-purge-queue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Purge Queue (Destructive)</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Permanently delete all messages from a RabbitMQ queue. This operation cannot be undone.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>queue</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: queue</td>
+        </tr>
+        
+        <tr>
+          <td><code>confirmPurge</code></td>
+          <td><code>boolean</code></td>
+          <td>Yes</td>
+          <td>Input parameter: confirmPurge</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: messageCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-notion-query-database.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Query Database</h3>
@@ -7383,6 +8010,165 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-redis-stream-read.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Read from Stream</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Read new entries from one or more Redis streams (XREAD)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>streams</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: streams</td>
+        </tr>
+        
+        <tr>
+          <td><code>ids</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: ids</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>entries</code></td>
+          <td><code>array</code></td>
+          <td>Output: entries</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-redis-stream-range.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Read Range from Stream</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Read entries from a Redis stream within an ID range (XRANGE)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>stream</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: stream</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>entries</code></td>
+          <td><code>array</code></td>
+          <td>Output: entries</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -8666,6 +9452,241 @@
           <td><code>id</code></td>
           <td><code>string</code></td>
           <td>Output: id</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-redis-stream-info.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stream Info</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get metadata about a Redis stream (XINFO STREAM)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>stream</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: stream</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>info</code></td>
+          <td><code>object</code></td>
+          <td>Output: info</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-redis-stream-length.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Stream Length</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get the number of entries in a Redis stream (XLEN)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>stream</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: stream</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>length</code></td>
+          <td><code>number</code></td>
+          <td>Output: length</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-redis-stream-trim.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Trim Stream</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Trim a Redis stream to a maximum number of entries (XTRIM)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>stream</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: stream</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxLen</code></td>
+          <td><code>number</code></td>
+          <td>Yes</td>
+          <td>Input parameter: maxLen</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>deleted</code></td>
+          <td><code>number</code></td>
+          <td>Output: deleted</td>
         </tr>
         
       </tbody>
