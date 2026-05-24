@@ -11,8 +11,9 @@ import { RotateVaultWizard } from './wizards/RotateVaultWizard';
 import { ResumeRotationWizard } from './wizards/ResumeRotationWizard';
 import { RecoverVaultWizard } from './wizards/RecoverVaultWizard';
 import { MigrateConfirmDialog } from './wizards/MigrateConfirmDialog';
+import { AddRecoverySharesWizard } from './wizards/AddRecoverySharesWizard';
 
-type ActiveModal = null | 'init' | 'verify' | 'rotate' | 'resume' | 'recover' | 'migrate';
+type ActiveModal = null | 'init' | 'verify' | 'rotate' | 'resume' | 'recover' | 'migrate' | 'recovery-shares';
 
 interface Props {
   orgId: string;
@@ -150,6 +151,13 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
               >
                 {t('card.cta.lock')}
               </button>
+              <button
+                type="button"
+                onClick={() => setActive('recovery-shares')}
+                className="rounded border border-zinc-300 px-3 py-1 text-sm"
+              >
+                {t('card.cta.recoveryShares')}
+              </button>
             </>
           )}
         </div>
@@ -188,6 +196,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
       {active === 'migrate' && (
         <MigrateConfirmDialog open orgId={orgId} pendingCount={v.migrationPendingCount} onClose={() => setActive(null)} />
       )}
+      {active === 'recovery-shares' && <AddRecoverySharesWizard open orgId={orgId} onClose={() => setActive(null)} />}
     </section>
   );
 }
