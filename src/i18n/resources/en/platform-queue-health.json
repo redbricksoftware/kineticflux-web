@@ -1,0 +1,42 @@
+{
+  "title": "Queue & worker health",
+  "loading": "Loading…",
+  "loadError": "Couldn't load queue health.",
+  "liveUpdatesPaused": "Live updates paused",
+  "depth": {
+    "wait": "Waiting",
+    "active": "Active",
+    "delayed": "Delayed",
+    "failed": "Failed",
+    "completedOneHour": "Completed (1h)"
+  },
+  "workers": {
+    "heading": "Live workers",
+    "empty": "No live workers — has the runner pool started?",
+    "col": {
+      "workerId": "Worker",
+      "queue": "Queue",
+      "version": "Version",
+      "started": "Started",
+      "state": "State",
+      "currentJob": "Current job"
+    },
+    "state": {
+      "online": "online",
+      "idle": "idle",
+      "wedged": "wedged"
+    }
+  },
+  "wedged": {
+    "banner_one": "{{count}} worker wedged — click to inspect",
+    "banner_other": "{{count}} workers wedged — click to inspect",
+    "drawerTitle": "Wedged workers",
+    "explanation": "Process heartbeat is fresh but the executor hasn't advanced this run in over the threshold — likely hung inside a component.",
+    "copy": "Copy"
+  },
+  "failures": {
+    "heading": "Recent failures",
+    "viewAll": "View all →",
+    "empty": "No recent failures."
+  }
+}

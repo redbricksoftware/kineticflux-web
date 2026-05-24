@@ -1,0 +1,42 @@
+{
+  "title": "Salud de colas y workers",
+  "loading": "Cargando…",
+  "loadError": "No se pudo cargar la salud de colas.",
+  "liveUpdatesPaused": "Actualizaciones en vivo pausadas",
+  "depth": {
+    "wait": "En espera",
+    "active": "Activos",
+    "delayed": "Retrasados",
+    "failed": "Fallidos",
+    "completedOneHour": "Completados (1h)"
+  },
+  "workers": {
+    "heading": "Workers activos",
+    "empty": "No hay workers activos — ¿se inició el pool del runner?",
+    "col": {
+      "workerId": "Worker",
+      "queue": "Cola",
+      "version": "Versión",
+      "started": "Inicio",
+      "state": "Estado",
+      "currentJob": "Job actual"
+    },
+    "state": {
+      "online": "en línea",
+      "idle": "inactivo",
+      "wedged": "bloqueado"
+    }
+  },
+  "wedged": {
+    "banner_one": "{{count}} worker bloqueado — haga clic para inspeccionar",
+    "banner_other": "{{count}} workers bloqueados — haga clic para inspeccionar",
+    "drawerTitle": "Workers bloqueados",
+    "explanation": "El heartbeat del proceso está activo pero el ejecutor no ha avanzado este run en más del umbral — probablemente colgado dentro de un componente.",
+    "copy": "Copiar"
+  },
+  "failures": {
+    "heading": "Fallos recientes",
+    "viewAll": "Ver todos →",
+    "empty": "Sin fallos recientes."
+  }
+}

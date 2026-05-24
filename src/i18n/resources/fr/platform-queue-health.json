@@ -1,0 +1,42 @@
+{
+  "title": "Santé des files et workers",
+  "loading": "Chargement…",
+  "loadError": "Impossible de charger la santé des files.",
+  "liveUpdatesPaused": "Mises à jour en direct interrompues",
+  "depth": {
+    "wait": "En attente",
+    "active": "Actifs",
+    "delayed": "Retardés",
+    "failed": "Échoués",
+    "completedOneHour": "Terminés (1h)"
+  },
+  "workers": {
+    "heading": "Workers actifs",
+    "empty": "Aucun worker actif — le pool runner est-il démarré ?",
+    "col": {
+      "workerId": "Worker",
+      "queue": "File",
+      "version": "Version",
+      "started": "Démarré",
+      "state": "État",
+      "currentJob": "Job en cours"
+    },
+    "state": {
+      "online": "en ligne",
+      "idle": "inactif",
+      "wedged": "bloqué"
+    }
+  },
+  "wedged": {
+    "banner_one": "{{count}} worker bloqué — cliquez pour inspecter",
+    "banner_other": "{{count}} workers bloqués — cliquez pour inspecter",
+    "drawerTitle": "Workers bloqués",
+    "explanation": "Le heartbeat du processus est récent mais l'exécuteur n'a pas avancé ce run depuis plus du seuil — probablement bloqué dans un composant.",
+    "copy": "Copier"
+  },
+  "failures": {
+    "heading": "Échecs récents",
+    "viewAll": "Tout voir →",
+    "empty": "Aucun échec récent."
+  }
+}

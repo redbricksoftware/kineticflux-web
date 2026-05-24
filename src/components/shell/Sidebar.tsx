@@ -28,6 +28,7 @@ import {
   FileClock,
   Activity,
   HeartPulse,
+  Layers,
   UserCog,
   FlaskConical,
   Network,
@@ -230,6 +231,7 @@ export function Sidebar() {
                   <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
                   <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
                   <NavItem to="/platform/health" icon={HeartPulse} label={t('platform:nav.systemHealth')} />
+                  <NavItem to="/platform/queue-health" icon={Layers} label={t('platform:nav.queueHealth')} />
                   <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
                   <NavItem
                     to="/platform/impersonate/history"

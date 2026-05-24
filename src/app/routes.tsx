@@ -55,6 +55,7 @@ import { FlowReadOnlyPage } from '@/pages/platform/FlowReadOnlyPage/FlowReadOnly
 import { ImpersonationHistoryPage } from '@/pages/platform/ImpersonationHistoryPage/ImpersonationHistoryPage';
 import { ImpersonationSessionDetailPage } from '@/pages/platform/ImpersonationSessionDetailPage/ImpersonationSessionDetailPage';
 import { PlatformHealthPage } from '@/pages/platform/PlatformHealthPage/PlatformHealthPage';
+import { PlatformQueueHealthPage } from '@/pages/platform/PlatformQueueHealthPage/PlatformQueueHealthPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -214,6 +215,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/runs/failed" element={<FailedRunsPage />} />
           <Route path="/platform/audit" element={<AuditLogPage />} />
           <Route path="/platform/health" element={<PlatformHealthPage />} />
+          <Route path="/platform/queue-health" element={<PlatformQueueHealthPage />} />
           <Route path="/platform/logs" element={<EventLogPage />} />
           <Route path="/platform/logs/tail" element={<EventLogTailPage />} />
           <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />

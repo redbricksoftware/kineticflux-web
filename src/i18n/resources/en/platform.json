@@ -10,6 +10,7 @@
     "failedRuns": "Failed runs",
     "auditLog": "Audit log",
     "systemHealth": "System health",
+    "queueHealth": "Queue & worker health",
     "eventLog": "Event log",
     "impersonateHistory": "Impersonation history",
     "comingLater": "Coming later"

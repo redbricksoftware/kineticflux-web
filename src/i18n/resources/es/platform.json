@@ -10,6 +10,7 @@
     "failedRuns": "Ejecuciones fallidas",
     "auditLog": "Registro de auditoría",
     "systemHealth": "Salud del sistema",
+    "queueHealth": "Salud de colas y workers",
     "eventLog": "Registro de eventos",
     "impersonateHistory": "Historial de suplantaciones",
     "comingLater": "Próximamente"

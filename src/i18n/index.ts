@@ -12,6 +12,7 @@ import vaultEn from './resources/en/vault.json';
 import authEn from './resources/en/auth.json';
 import canvasEn from './resources/en/canvas.json';
 import platformEn from './resources/en/platform.json';
+import platformQueueHealthEn from './resources/en/platform-queue-health.json';
 
 import commonFr from './resources/fr/common.json';
 import flowsFr from './resources/fr/flows.json';
@@ -24,6 +25,7 @@ import vaultFr from './resources/fr/vault.json';
 import authFr from './resources/fr/auth.json';
 import canvasFr from './resources/fr/canvas.json';
 import platformFr from './resources/fr/platform.json';
+import platformQueueHealthFr from './resources/fr/platform-queue-health.json';
 
 import commonEs from './resources/es/common.json';
 import flowsEs from './resources/es/flows.json';
@@ -36,6 +38,7 @@ import vaultEs from './resources/es/vault.json';
 import authEs from './resources/es/auth.json';
 import canvasEs from './resources/es/canvas.json';
 import platformEs from './resources/es/platform.json';
+import platformQueueHealthEs from './resources/es/platform-queue-health.json';
 
 export const SUPPORTED_LOCALES = ['en', 'fr', 'es'] as const;
 export type LocaleCode = (typeof SUPPORTED_LOCALES)[number];
@@ -67,6 +70,7 @@ i18n.use(initReactI18next).init({
       auth: authEn,
       canvas: canvasEn,
       platform: platformEn,
+      'platform-queue-health': platformQueueHealthEn,
     },
     fr: {
       common: commonFr,
@@ -80,6 +84,7 @@ i18n.use(initReactI18next).init({
       auth: authFr,
       canvas: canvasFr,
       platform: platformFr,
+      'platform-queue-health': platformQueueHealthFr,
     },
     es: {
       common: commonEs,
@@ -93,6 +98,7 @@ i18n.use(initReactI18next).init({
       auth: authEs,
       canvas: canvasEs,
       platform: platformEs,
+      'platform-queue-health': platformQueueHealthEs,
     },
   },
   lng: normalizeLocale(savedLocale),
