@@ -323,6 +323,8 @@
   "quotes.detail.status": "Status:",
   "quotes.detail.org": "Org:",
   "quotes.detail.estimate": "Estimate:",
+  "quotes.detail.estimateRange": "{{low}}–{{high}} min",
+  "quotes.detail.orgWithName": "({{name}})",
   "quotes.detail.narrative": "Narrative",
   "quotes.detail.adminNotes": "Admin notes",
   "quotes.detail.closeAs": "Close as…",

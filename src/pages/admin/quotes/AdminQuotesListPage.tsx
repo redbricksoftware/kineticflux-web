@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
 import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/pro-service-quote-read.dto';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/quote-status.enum';
@@ -12,6 +13,7 @@ const STATUS_CHIPS: Array<{ label: string; value: QuoteStatusENUM | undefined }>
 ];
 
 export function AdminQuotesListPage() {
+  const { t } = useTranslation('admin');
   const [items, setItems] = useState<ProServiceQuoteRead[]>([]);
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
   const [orgFilter, setOrgFilter] = useState<string>('');
@@ -27,10 +29,10 @@ export function AdminQuotesListPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-4">Pro-service quotes (admin)</h1>
+      <h1 className="text-2xl font-semibold mb-4">{t('quotes.page.title')}</h1>
       <div className="flex flex-wrap gap-2 mb-4">
         <input
-          placeholder="Filter by orgId"
+          placeholder={t('quotes.list.filterByOrgId')}
           value={orgFilter}
           onChange={(e) => setOrgFilter(e.target.value)}
           className="border rounded px-2 py-1 text-sm"
@@ -48,17 +50,17 @@ export function AdminQuotesListPage() {
         ))}
       </div>
       {loading ? (
-        <p className="text-gray-500">Loading…</p>
+        <p className="text-gray-500">{t('quotes.list.loading')}</p>
       ) : items.length === 0 ? (
-        <p className="text-gray-500">No quotes found.</p>
+        <p className="text-gray-500">{t('quotes.list.noQuotes')}</p>
       ) : (
         <table className="w-full border text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="text-left px-3 py-2">Headline</th>
-              <th className="text-left px-3 py-2">Org</th>
-              <th className="text-left px-3 py-2">Status</th>
-              <th className="text-left px-3 py-2">Assigned</th>
+              <th className="text-left px-3 py-2">{t('quotes.list.column.headline')}</th>
+              <th className="text-left px-3 py-2">{t('quotes.list.column.org')}</th>
+              <th className="text-left px-3 py-2">{t('quotes.list.column.status')}</th>
+              <th className="text-left px-3 py-2">{t('quotes.list.column.assigned')}</th>
             </tr>
           </thead>
           <tbody>

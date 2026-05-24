@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
 import type {
   ProServiceQuoteSettingsRead,
@@ -8,6 +9,7 @@ import type {
 } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/upsert-component-integration-minutes.dto';
 
 export function ProServiceQuoteSettingsPage() {
+  const { t } = useTranslation('admin');
   const [settings, setSettings] = useState<ProServiceQuoteSettingsRead | null>(null);
   const [rateLow, setRateLow] = useState('');
   const [rateHigh, setRateHigh] = useState('');
@@ -63,17 +65,17 @@ export function ProServiceQuoteSettingsPage() {
     }
   };
 
-  if (!settings) return <div className="p-6 text-gray-500">Loading…</div>;
+  if (!settings) return <div className="p-6 text-gray-500">{t('quoteSettings.loading')}</div>;
 
   return (
     <div className="p-6 max-w-3xl space-y-8">
-      <h1 className="text-2xl font-semibold">Pro-service quotes — settings</h1>
+      <h1 className="text-2xl font-semibold">{t('quoteSettings.page.title')}</h1>
 
       <section>
-        <h2 className="text-lg font-semibold mb-3">Singleton config</h2>
+        <h2 className="text-lg font-semibold mb-3">{t('quoteSettings.singletonConfig.title')}</h2>
         <div className="space-y-3">
           <label className="flex items-center gap-2">
-            <span className="text-sm font-medium w-40">Default rate low ($/hr)</span>
+            <span className="text-sm font-medium w-40">{t('quoteSettings.rateLowLabel')}</span>
             <input
               value={rateLow}
               onChange={(e) => setRateLow(e.target.value)}
@@ -82,7 +84,7 @@ export function ProServiceQuoteSettingsPage() {
             />
           </label>
           <label className="flex items-center gap-2">
-            <span className="text-sm font-medium w-40">Default rate high ($/hr)</span>
+            <span className="text-sm font-medium w-40">{t('quoteSettings.rateHighLabel')}</span>
             <input
               value={rateHigh}
               onChange={(e) => setRateHigh(e.target.value)}
@@ -91,7 +93,7 @@ export function ProServiceQuoteSettingsPage() {
             />
           </label>
           <label className="flex items-center gap-2">
-            <span className="text-sm font-medium w-40">Webhook URL</span>
+            <span className="text-sm font-medium w-40">{t('quoteSettings.webhookUrlLabel')}</span>
             <input
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
@@ -101,7 +103,7 @@ export function ProServiceQuoteSettingsPage() {
           </label>
           <div>
             <label className="flex items-start gap-2">
-              <span className="text-sm font-medium w-40 pt-1">Webhook secret</span>
+              <span className="text-sm font-medium w-40 pt-1">{t('quoteSettings.webhookSecretLabel')}</span>
               <div>
                 <input
                   type="password"
@@ -111,12 +113,13 @@ export function ProServiceQuoteSettingsPage() {
                   className="border rounded px-2 py-1 text-sm"
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  Current secret is never shown; leave blank to keep.
+                  {t('quoteSettings.webhookSecretHelp')}
                 </p>
               </div>
             </label>
             <p className="text-sm text-gray-600 mt-1 ml-40 pl-2">
-              Has secret: <strong>{settings.hasWebhookSecret ? 'yes' : 'no'}</strong>
+              {t('quoteSettings.hasSecret')}{' '}
+              <strong>{settings.hasWebhookSecret ? t('quoteSettings.hasSecretYes') : t('quoteSettings.hasSecretNo')}</strong>
             </p>
           </div>
         </div>
@@ -126,30 +129,30 @@ export function ProServiceQuoteSettingsPage() {
             disabled={saving}
             className="px-4 py-1.5 border rounded text-sm hover:bg-gray-50"
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('quoteSettings.saving') : t('quoteSettings.save')}
           </button>
           <button
             onClick={sendTest}
             disabled={!settings.hasWebhookSecret || testing}
             className="px-4 py-1.5 border rounded text-sm hover:bg-gray-50 disabled:opacity-40"
           >
-            Send test webhook
+            {t('quoteSettings.sendTestWebhook')}
           </button>
           {testResult && <span className="text-sm">{testResult}</span>}
         </div>
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold mb-3">Component minutes</h2>
+        <h2 className="text-lg font-semibold mb-3">{t('quoteSettings.componentMinutes.title')}</h2>
         {components.length === 0 ? (
-          <p className="text-sm text-gray-500">No component minutes configured yet.</p>
+          <p className="text-sm text-gray-500">{t('quoteSettings.componentMinutes.empty')}</p>
         ) : (
           <table className="w-full border text-sm">
             <thead className="bg-gray-50">
               <tr>
-                <th className="text-left px-3 py-2">Component</th>
-                <th className="text-left px-3 py-2">Low</th>
-                <th className="text-left px-3 py-2">High</th>
+                <th className="text-left px-3 py-2">{t('quoteSettings.componentMinutes.column.component')}</th>
+                <th className="text-left px-3 py-2">{t('quoteSettings.componentMinutes.column.low')}</th>
+                <th className="text-left px-3 py-2">{t('quoteSettings.componentMinutes.column.high')}</th>
               </tr>
             </thead>
             <tbody>
@@ -164,7 +167,7 @@ export function ProServiceQuoteSettingsPage() {
           </table>
         )}
         <p className="text-xs text-gray-500 mt-2">
-          To add or edit a row, use the API. A dropdown editor is planned as a follow-up.
+          {t('quoteSettings.componentMinutes.apiNote')}
         </p>
       </section>
     </div>
