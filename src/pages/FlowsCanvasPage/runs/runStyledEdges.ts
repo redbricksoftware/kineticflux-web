@@ -1,6 +1,17 @@
 import type { CSSProperties } from 'react';
 import type { Edge } from '@xyflow/react';
+import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { VertexStatus } from './runStatus';
+
+// Returns base style for an edge based on its kind (DATA vs ERROR).
+// Error edges are dashed red by default; DATA edges have no base style override.
+function baseEdgeStyle(edge: Edge): CSSProperties {
+  const kind = (edge.data as Record<string, unknown> | undefined)?.kind;
+  if (kind === FlowEdgeKindENUM.ERROR) {
+    return { stroke: '#ef4444', strokeDasharray: '6 4', opacity: 0.6 };
+  }
+  return {};
+}
 
 // Returns a style overlay reflecting whether the edge carried data this run.
 // We key off the TARGET vertex's status because the edge represents data flow
@@ -32,10 +43,34 @@ export function edgeStyleForRun(targetStatus: VertexStatus | undefined): CSSProp
 // testable; callers memoize at the React boundary.
 export function applyRunStyledEdges(edges: ReadonlyArray<Edge>, vertexStatus: ReadonlyMap<string, VertexStatus>): Edge[] {
   return edges.map((e) => {
+    const kind = (e.data as Record<string, unknown> | undefined)?.kind;
+    const isErrorEdge = kind === FlowEdgeKindENUM.ERROR;
     const targetStatus = vertexStatus.get(e.target);
-    const overlay = edgeStyleForRun(targetStatus);
-    // Spread original style FIRST so the run-state overlay wins (so toggling
-    // a run flips colors even when the saved edge had a custom static color).
-    return { ...e, style: { ...(e.style ?? {}), ...overlay } };
+    const base = baseEdgeStyle(e);
+
+    let runOverlay: CSSProperties;
+    if (isErrorEdge) {
+      // Error edges: active (solid red) when target is building or built,
+      // dimmed (gray) when skipped/failed/cancelled, default dashed red otherwise.
+      switch (targetStatus) {
+        case 'building':
+        case 'built':
+          runOverlay = { stroke: '#ef4444', strokeDasharray: undefined, strokeWidth: 2, opacity: 1 };
+          break;
+        case 'skipped':
+        case 'failed':
+        case 'failed-handled':
+        case 'cancelled':
+          runOverlay = { stroke: '#9ca3af', opacity: 0.3 };
+          break;
+        default:
+          runOverlay = {};
+      }
+    } else {
+      runOverlay = edgeStyleForRun(targetStatus);
+    }
+
+    // Spread base style first, then run-state overlay wins.
+    return { ...e, style: { ...(e.style ?? {}), ...base, ...runOverlay } };
   });
 }

@@ -16,6 +16,7 @@
   "node.missingInputsBadgeAria": "{{count}} missing required inputs",
   "node.missingInputsMore": "+{{count}} more",
   "node.missingInputsTooltip": "Missing required inputs:",
+  "node.errorHandle.tooltip": "Error — drag to route failures to another node",
   "node.unknown": "Unknown component",
   "node.categoryVersion": "{{category}} · v{{version}}",
   "dataMapper.transform.addGlyph": "＋",

@@ -11,7 +11,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { BookmarkPlus, Play } from 'lucide-react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
@@ -265,7 +265,18 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     }
   };
   const onConnect = (params: Connection) => {
-    setEdges((eds) => addEdge(params, eds));
+    // Detect if the source handle is an error port to set the edge kind.
+    const sourceNode = nodes.find((n) => n.id === params.source);
+    const sourceComponentId = (sourceNode?.data as ComponentNodeData)?.componentId ?? '';
+    const sourceManifest = manifestsById?.get(sourceComponentId);
+    const isFromErrorPort = sourceManifest?.outputs.some(
+      (o) => o.name === params.sourceHandle && o.type === 'HANDLE' && 'errorPort' in o && (o as { errorPort?: boolean }).errorPort,
+    ) ?? false;
+    const edgeWithKind = {
+      ...params,
+      data: { kind: isFromErrorPort ? FlowEdgeKindENUM.ERROR : FlowEdgeKindENUM.DATA },
+    };
+    setEdges((eds) => addEdge(edgeWithKind, eds));
     setNodes((nds) => {
       const next = applyUpstreamFlipOnConnect(nds, params);
       return next === nds ? nds : (next as Node[]);

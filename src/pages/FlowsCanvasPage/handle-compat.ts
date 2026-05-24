@@ -28,7 +28,7 @@ function effectiveAcceptsForInput(inputType: InputTypeENUM): string[] | null {
       return null;
     case InputTypeENUM.STRING:
     case InputTypeENUM.MULTILINE_STRING:
-      return ['string', 'json', 'number', 'boolean'];
+      return ['string', 'json', 'number', 'boolean', 'RunError'];
     case InputTypeENUM.INTEGER:
       return ['number', 'string'];
     case InputTypeENUM.BOOLEAN:
@@ -37,7 +37,7 @@ function effectiveAcceptsForInput(inputType: InputTypeENUM): string[] | null {
     case InputTypeENUM.MULTISELECT:
       return ['string', 'json'];
     case InputTypeENUM.DATA:
-      return ['json', 'string', 'number', 'boolean'];
+      return ['json', 'string', 'number', 'boolean', 'RunError'];
     case InputTypeENUM.SECRET:
     case InputTypeENUM.SECRET_FILE:
     case InputTypeENUM.TABLE:

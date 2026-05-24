@@ -313,20 +313,26 @@ export function ComponentNode({
             Each row is measured so the source handle aligns with its label center. */}
         {manifest.outputs.length > 0 && (
           <div ref={outputFooterRef} className="border-t border-border bg-muted/50">
-            {manifest.outputs.map((o) => (
-              <div
-                key={o.name}
-                data-output-row
-                data-output-name={o.name}
-                className="flex items-center justify-end px-2.5 py-1 text-[11px] text-muted-fg"
-              >
-                <span className="truncate">{o.displayName ?? o.name}</span>
-                <span
-                  className="ml-1 inline-block h-2 w-2 shrink-0 rounded-full"
-                  style={{ background: handleColor(o.type === 'HANDLE' ? o.handleType : 'data') }}
-                />
-              </div>
-            ))}
+            {manifest.outputs.map((o) => {
+              const isErrorPort = o.type === 'HANDLE' && 'errorPort' in o && (o as { errorPort?: boolean }).errorPort === true;
+              return (
+                <div
+                  key={o.name}
+                  data-output-row
+                  data-output-name={o.name}
+                  className={[
+                    'flex items-center justify-end px-2.5 py-1 text-[11px]',
+                    isErrorPort ? 'text-red-400 italic' : 'text-muted-fg',
+                  ].join(' ')}
+                >
+                  <span className="truncate">{o.displayName ?? o.name}</span>
+                  <span
+                    className="ml-1 inline-block h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: isErrorPort ? '#ef4444' : handleColor(o.type === 'HANDLE' ? o.handleType : 'data') }}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -404,15 +410,20 @@ export function ComponentNode({
           const offset = outputRowOffsets.get(o.name);
           // Fallback: distribute evenly if offsets not yet measured
           const topPx = offset ?? HEADER_HEIGHT_PX + 8 + idx * 24;
+          const isErrorPort = o.type === 'HANDLE' && 'errorPort' in o && (o as { errorPort?: boolean }).errorPort === true;
+          const isConnected = allEdges.some((e) => e.source === id && e.sourceHandle === o.name);
+          const errorHandleOpacity = isConnected ? 1 : 0.4;
           return (
             <Handle
               key={o.name}
               id={o.name}
               type="source"
               position={Position.Right}
+              title={isErrorPort ? t('node.errorHandle.tooltip') : undefined}
               style={{
                 top: topPx,
-                background: handleColor(o.type === 'HANDLE' ? o.handleType : 'data'),
+                background: isErrorPort ? '#ef4444' : handleColor(o.type === 'HANDLE' ? o.handleType : 'data'),
+                opacity: isErrorPort ? errorHandleOpacity : undefined,
                 width: 14,
                 height: 14,
                 border: '2px solid var(--color-card-bg)',
