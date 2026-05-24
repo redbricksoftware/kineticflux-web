@@ -191,5 +191,14 @@
   "inspect.loopGroup.allPassed": "Toutes réussies",
   "inspect.loopGroup.someFailed": "{{count}} échouées",
   "inspect.loopGroup.cancelled": "Annulée",
-  "inspect.loopGroup.clickToInspect": "Cliquer pour inspecter les itérations"
+  "inspect.loopGroup.clickToInspect": "Cliquer pour inspecter les itérations",
+  "inspect.iterationDrawer.title": "Boucle : {{name}}",
+  "inspect.iterationDrawer.subtitle": "{{count}} itérations",
+  "inspect.iterationDrawer.prev": "Précédent",
+  "inspect.iterationDrawer.next": "Suivant",
+  "inspect.iterationDrawer.all": "Toutes",
+  "inspect.iterationDrawer.single": "Unique",
+  "inspect.iterationDrawer.iterationLabel": "Itération {{index}} sur {{total}}",
+  "inspect.iterationDrawer.noResults": "Aucun résultat pour cette itération",
+  "inspect.iterationDrawer.close": "Fermer"
 }

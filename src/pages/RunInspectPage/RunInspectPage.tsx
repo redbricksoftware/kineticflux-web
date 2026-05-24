@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
@@ -9,6 +9,7 @@ import { RunInspectCanvas } from './RunInspectCanvas';
 import { RunInProgressState } from './RunInProgressState';
 import { RunSnapshotToolbar } from './RunSnapshotToolbar';
 import { RunSnapshotInspectorPanel } from './RunSnapshotInspectorPanel';
+import { LoopIterationDrawer } from './LoopIterationDrawer';
 import { useRunSnapshot, isTerminalRunStatus } from './useRunSnapshot';
 
 const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
@@ -66,8 +67,26 @@ export function RunInspectPage() {
   const { orgId = '', flowRunId = '' } = useParams<{ orgId: string; flowRunId: string }>();
 
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
+  const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const { flowRun, vertexResults, isLoading, error, truncated, refetch } = useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
+
+  // Must be declared before early returns to obey the Rules of Hooks.
+  // When the clicked vertexId has loop-body iteration data, open the
+  // LoopIterationDrawer instead of the flat vertex inspector panel.
+  const handleInspect = useCallback(
+    (vertexId: string) => {
+      const hasLoopIterations = vertexResults.some((r) => r.loopVertexId === vertexId);
+      if (hasLoopIterations) {
+        setInspectingLoop(vertexId);
+        setSelectedVertexId(null);
+      } else {
+        setSelectedVertexId(vertexId);
+        setInspectingLoop(null);
+      }
+    },
+    [vertexResults],
+  );
 
   if (isLoading) return <LoadingState />;
 
@@ -121,6 +140,11 @@ export function RunInspectPage() {
         ?.componentId ?? selectedVertexId
     : '';
 
+  const inspectingLoopDisplayName = inspectingLoop
+    ? (flowSnapshot.nodes.find((n) => n.id === inspectingLoop)?.data as { componentId?: string } | undefined)
+        ?.componentId ?? inspectingLoop
+    : '';
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
@@ -140,7 +164,7 @@ export function RunInspectPage() {
           flowSnapshot={flowSnapshot}
           vertexResults={vertexResults}
           truncated={truncated}
-          onInspect={setSelectedVertexId}
+          onInspect={handleInspect}
         />
         {selectedVertexResult && (
           <RunSnapshotInspectorPanel
@@ -149,6 +173,18 @@ export function RunInspectPage() {
             vertexResult={selectedVertexResult}
             displayName={selectedDisplayName}
             onClose={() => setSelectedVertexId(null)}
+          />
+        )}
+        {inspectingLoop && (
+          <LoopIterationDrawer
+            loopVertexId={inspectingLoop}
+            displayName={inspectingLoopDisplayName}
+            vertexResults={vertexResults}
+            onSelectVertex={(vertexId) => {
+              setSelectedVertexId(vertexId);
+              setInspectingLoop(null);
+            }}
+            onClose={() => setInspectingLoop(null)}
           />
         )}
       </div>

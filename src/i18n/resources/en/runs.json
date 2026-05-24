@@ -190,5 +190,14 @@
   "inspect.loopGroup.allPassed": "All passed",
   "inspect.loopGroup.someFailed": "{{count}} failed",
   "inspect.loopGroup.cancelled": "Cancelled",
-  "inspect.loopGroup.clickToInspect": "Click to inspect iterations"
+  "inspect.loopGroup.clickToInspect": "Click to inspect iterations",
+  "inspect.iterationDrawer.title": "Loop: {{name}}",
+  "inspect.iterationDrawer.subtitle": "{{count}} iterations",
+  "inspect.iterationDrawer.prev": "Previous",
+  "inspect.iterationDrawer.next": "Next",
+  "inspect.iterationDrawer.all": "All",
+  "inspect.iterationDrawer.single": "Single",
+  "inspect.iterationDrawer.iterationLabel": "Iteration {{index}} of {{total}}",
+  "inspect.iterationDrawer.noResults": "No results for this iteration",
+  "inspect.iterationDrawer.close": "Close"
 }
