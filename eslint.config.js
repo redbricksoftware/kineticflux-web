@@ -63,8 +63,8 @@ export default defineConfig([
     },
   },
   {
-    // Phase 5 (non-canvas): warn on raw string literals in JSX for pages,
-    // shared components, and modals that have not yet been fully swept.
+    // §7.5 i18n sweep complete: all non-canvas pages, shared components, and
+    // modals are fully swept. Promote from warn to error so regressions fail CI.
     // Test files are excluded. Canvas paths are handled separately below.
     files: [
       'src/pages/**/*.tsx',
@@ -80,7 +80,7 @@ export default defineConfig([
     ],
     plugins: { i18next: i18nextPlugin },
     rules: {
-      'i18next/no-literal-string': ['warn', { markupOnly: true }],
+      'i18next/no-literal-string': ['error', { markupOnly: true }],
     },
   },
   {
