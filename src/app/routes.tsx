@@ -57,6 +57,7 @@ import { ImpersonationSessionDetailPage } from '@/pages/platform/ImpersonationSe
 import { PlatformHealthPage } from '@/pages/platform/PlatformHealthPage/PlatformHealthPage';
 import { PlatformQueueHealthPage } from '@/pages/platform/PlatformQueueHealthPage/PlatformQueueHealthPage';
 import { PlatformWebhookDeliverabilityPage } from '@/pages/platform/PlatformWebhookDeliverabilityPage/PlatformWebhookDeliverabilityPage';
+import { PlatformConnectorVendorHealthPage } from '@/pages/platform/PlatformConnectorVendorHealthPage/PlatformConnectorVendorHealthPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -218,6 +219,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/health" element={<PlatformHealthPage />} />
           <Route path="/platform/queue-health" element={<PlatformQueueHealthPage />} />
           <Route path="/platform/webhook-deliverability" element={<PlatformWebhookDeliverabilityPage />} />
+          <Route path="/platform/connector-vendor-health" element={<PlatformConnectorVendorHealthPage />} />
           <Route path="/platform/logs" element={<EventLogPage />} />
           <Route path="/platform/logs/tail" element={<EventLogTailPage />} />
           <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />

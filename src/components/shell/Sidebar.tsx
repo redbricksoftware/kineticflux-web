@@ -34,6 +34,7 @@ import {
   Network,
   Receipt,
   Webhook,
+  PlugZap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -234,6 +235,7 @@ export function Sidebar() {
                   <NavItem to="/platform/health" icon={HeartPulse} label={t('platform:nav.systemHealth')} />
                   <NavItem to="/platform/queue-health" icon={Layers} label={t('platform:nav.queueHealth')} />
                   <NavItem to="/platform/webhook-deliverability" icon={Webhook} label={t('platform:nav.webhookDeliverability')} />
+                  <NavItem to="/platform/connector-vendor-health" icon={PlugZap} label={t('platform:nav.connectorVendorHealth')} />
                   <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
                   <NavItem
                     to="/platform/impersonate/history"
