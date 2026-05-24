@@ -101,7 +101,7 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
                       {manifestsById.get(row.componentId)?.displayName ?? row.componentId}
                     </div>
                     <div className="text-xs text-muted-fg flex items-center gap-1">
-                      v{row.stampedVersion} → v{row.liveVersion}
+                      {t('updateComponents.versionArrow', { from: row.stampedVersion, to: row.liveVersion })}
                       {row.hasBreaking && (
                         <AlertTriangle size={12} className="text-orange-500" />
                       )}
@@ -116,7 +116,7 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
                 <>
                   <h3 className="text-base font-semibold mb-3">
                     {manifestsById.get(selected.componentId)?.displayName ?? selected.componentId}
-                    {' '}— v{selected.stampedVersion} → v{selected.liveVersion}
+                    {' '}— {t('updateComponents.versionArrow', { from: selected.stampedVersion, to: selected.liveVersion })}
                   </h3>
                   {selected.entries.map((e) => (
                     <ChangelogEntryView key={e.version} entry={e} />

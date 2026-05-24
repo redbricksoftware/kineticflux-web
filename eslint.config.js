@@ -63,19 +63,38 @@ export default defineConfig([
     },
   },
   {
-    // Phase 5: warn on raw string literals in JSX for pages, shared components,
-    // canvas, and modals — keeps the rule active without breaking CI on existing
-    // small leftovers in pre-existing code. Test files are excluded.
+    // Phase 5 (non-canvas): warn on raw string literals in JSX for pages,
+    // shared components, and modals that have not yet been fully swept.
+    // Test files are excluded. Canvas paths are handled separately below.
     files: [
       'src/pages/**/*.tsx',
       'src/components/**/*.tsx',
       'src/modals/**/*.tsx',
+    ],
+    ignores: [
+      '**/*.test.tsx',
+      '**/*.spec.tsx',
+      '**/__tests__/**',
+      // Canvas subtrees are covered by the error-level block below.
+      'src/pages/FlowsCanvasPage/**',
+    ],
+    plugins: { i18next: i18nextPlugin },
+    rules: {
+      'i18next/no-literal-string': ['warn', { markupOnly: true }],
+    },
+  },
+  {
+    // Phase 4 (canvas): canvas surfaces are fully swept — enforce as error so
+    // regressions fail CI immediately. Covers the xyflow editor, palette,
+    // toolbar, node modals, and connector-instance forms.
+    files: [
       'src/canvas/**/*.tsx',
+      'src/pages/FlowsCanvasPage/**/*.tsx',
     ],
     ignores: ['**/*.test.tsx', '**/*.spec.tsx', '**/__tests__/**'],
     plugins: { i18next: i18nextPlugin },
     rules: {
-      'i18next/no-literal-string': ['warn', { markupOnly: true }],
+      'i18next/no-literal-string': ['error', { markupOnly: true }],
     },
   },
 ]);

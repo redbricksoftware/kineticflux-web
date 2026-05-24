@@ -209,12 +209,12 @@ function VisualBuilder({
             onChange={(e) => update(idx, { type: e.target.value as FieldRow['type'] })}
             className="rounded border border-input bg-card-bg text-fg px-1.5 py-0.5 text-[11px]"
           >
-            <option value="string">string</option>
-            <option value="number">number</option>
-            <option value="integer">integer</option>
-            <option value="boolean">boolean</option>
-            <option value="array">array</option>
-            <option value="object">object</option>
+            <option value="string">{t('llmExtract.schema.type.string')}</option>
+            <option value="number">{t('llmExtract.schema.type.number')}</option>
+            <option value="integer">{t('llmExtract.schema.type.integer')}</option>
+            <option value="boolean">{t('llmExtract.schema.type.boolean')}</option>
+            <option value="array">{t('llmExtract.schema.type.array')}</option>
+            <option value="object">{t('llmExtract.schema.type.object')}</option>
           </select>
           {row.type === 'array' && (
             <select
@@ -224,10 +224,10 @@ function VisualBuilder({
               }
               className="rounded border border-input bg-card-bg text-fg px-1.5 py-0.5 text-[11px]"
             >
-              <option value="string">string</option>
-              <option value="number">number</option>
-              <option value="integer">integer</option>
-              <option value="boolean">boolean</option>
+              <option value="string">{t('llmExtract.schema.type.string')}</option>
+              <option value="number">{t('llmExtract.schema.type.number')}</option>
+              <option value="integer">{t('llmExtract.schema.type.integer')}</option>
+              <option value="boolean">{t('llmExtract.schema.type.boolean')}</option>
             </select>
           )}
           <label className="flex items-center gap-1 text-[11px] text-muted-fg">

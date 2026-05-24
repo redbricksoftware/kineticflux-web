@@ -11,7 +11,7 @@ export function ChangelogEntryView({ entry }: Props) {
   return (
     <div className="border-l-2 pl-3 py-2 ml-1 mb-3 border-border">
       <header className="flex items-center gap-2 text-sm font-semibold">
-        <span>v{entry.version}</span>
+        <span>{t('updateComponents.versionLabel', { version: entry.version })}</span>
         {entry.breaking && (
           <span className="inline-flex items-center gap-1 rounded bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 px-1.5 py-0.5 text-xs">
             <AlertTriangle size={12} />

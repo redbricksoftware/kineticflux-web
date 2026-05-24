@@ -370,5 +370,16 @@
   "auth.profileAriaLabel": "Profil d'authentification {{name}}",
   "auth.removeProfile": "Supprimer {{name}}",
   "auth.removeSplitTooltip": "Supprimer ce profil scindé",
-  "auth.addProfile": "+ Ajouter un profil"
+  "auth.addProfile": "+ Ajouter un profil",
+  "canvas.dependencies": "Dépendances",
+  "canvas.requestProServices": "Demander des services professionnels",
+  "auth.modal.selectPrompt": "— sélectionner —",
+  "llmExtract.schema.type.string": "chaîne",
+  "llmExtract.schema.type.number": "nombre",
+  "llmExtract.schema.type.integer": "entier",
+  "llmExtract.schema.type.boolean": "booléen",
+  "llmExtract.schema.type.array": "liste",
+  "llmExtract.schema.type.object": "objet",
+  "updateComponents.versionLabel": "v{{version}}",
+  "updateComponents.versionArrow": "v{{from}} → v{{to}}"
 }

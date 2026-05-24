@@ -129,7 +129,7 @@ function CredentialFieldInput({
           onChange={(e) => onChange(e.target.value)}
           className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
         >
-          <option value="">— select —</option>
+          <option value="">{t('auth.modal.selectPrompt')}</option>
           {field.options.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}

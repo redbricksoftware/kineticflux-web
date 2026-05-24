@@ -371,5 +371,15 @@
   "auth.removeProfile": "Remove {{name}}",
   "auth.removeSplitTooltip": "Remove this split profile",
   "auth.addProfile": "+ Add profile",
-  "canvas.dependencies": "Dependencies"
+  "canvas.dependencies": "Dependencies",
+  "canvas.requestProServices": "Request pro services",
+  "auth.modal.selectPrompt": "— select —",
+  "llmExtract.schema.type.string": "string",
+  "llmExtract.schema.type.number": "number",
+  "llmExtract.schema.type.integer": "integer",
+  "llmExtract.schema.type.boolean": "boolean",
+  "llmExtract.schema.type.array": "array",
+  "llmExtract.schema.type.object": "object",
+  "updateComponents.versionLabel": "v{{version}}",
+  "updateComponents.versionArrow": "v{{from}} → v{{to}}"
 }

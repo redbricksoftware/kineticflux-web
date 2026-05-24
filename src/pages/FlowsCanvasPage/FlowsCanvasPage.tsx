@@ -693,13 +693,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             {canSubmitProServiceQuote && organizationId && (
               <button
                 type="button"
-                title="Request pro services"
-                aria-label="Request pro services"
+                title={t('canvas.requestProServices')}
+                aria-label={t('canvas.requestProServices')}
                 data-testid="request-pro-services-button"
                 onClick={() => setProServiceQuoteOpen(true)}
                 className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
               >
-                Request pro services
+                {t('canvas.requestProServices')}
               </button>
             )}
             <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
