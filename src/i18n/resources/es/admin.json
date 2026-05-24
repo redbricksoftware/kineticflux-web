@@ -6,6 +6,8 @@
   "nav.tokenSvc": "Servicio de tokens",
   "nav.evalSvc": "Servicio de evaluación",
   "nav.dependencyAtlas": "Atlas de dependencias",
+  "nav.quotes": "Cotizaciones",
+  "nav.proServiceQuoteSettings": "Configuración de cotizaciones",
   "users.page.title": "Usuarios",
   "organizations.page.title": "Organizaciones",
   "organizations.create.title": "Crear organización",

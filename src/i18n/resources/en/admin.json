@@ -6,6 +6,8 @@
   "nav.tokenSvc": "Token-svc admin",
   "nav.evalSvc": "Eval service",
   "nav.dependencyAtlas": "Dependency Atlas",
+  "nav.quotes": "Quotes",
+  "nav.proServiceQuoteSettings": "Quote settings",
   "users.page.title": "Users",
   "organizations.page.title": "Organizations",
   "organizations.create.title": "Create organization",

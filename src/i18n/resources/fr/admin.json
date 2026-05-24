@@ -6,6 +6,8 @@
   "nav.tokenSvc": "Service de jetons",
   "nav.evalSvc": "Service d'évaluation",
   "nav.dependencyAtlas": "Atlas des dépendances",
+  "nav.quotes": "Devis",
+  "nav.proServiceQuoteSettings": "Paramètres des devis",
   "users.page.title": "Utilisateurs",
   "organizations.page.title": "Organisations",
   "organizations.create.title": "Créer une organisation",
