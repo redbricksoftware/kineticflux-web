@@ -56,10 +56,11 @@ export function PaletteDrawer({
     return collapsedVendors[key] ?? true;
   };
 
-  // Apply compatibility filter first.
+  // Apply palette-hidden filter first, then compatibility filter.
   const compatibilityFiltered = useMemo(() => {
-    if (compatibleIds === null) return manifests;
-    return manifests.filter((m) => compatibleIds.has(m.componentId));
+    const visible = manifests.filter((m) => !m.paletteHidden);
+    if (compatibleIds === null) return visible;
+    return visible.filter((m) => compatibleIds.has(m.componentId));
   }, [manifests, compatibleIds]);
 
   // Then apply text search.
