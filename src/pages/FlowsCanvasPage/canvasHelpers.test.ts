@@ -347,6 +347,56 @@ describe('buildOnDrop', () => {
   });
 });
 
+describe('buildIsValidConnection — error handles', () => {
+  const ERROR_PRODUCER: ComponentManifestDTO = {
+    componentId: 'ep', vendor: 'v', name: 'ep', displayName: 'EP', description: '', icon: '',
+    category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+    changelog: [],
+    inputs: [],
+    outputs: [{ type: 'HANDLE', name: '__error__', displayName: 'Error', handleType: 'RunError', errorPort: true }],
+  };
+  const DATA_CONSUMER: ComponentManifestDTO = {
+    componentId: 'dc', vendor: 'v', name: 'dc', displayName: 'DC', description: '', icon: '',
+    category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+    changelog: [],
+    inputs: [{ type: InputTypeENUM.DATA, name: 'data', displayName: 'Data' }],
+    outputs: [],
+  };
+  const HANDLE_CONSUMER: ComponentManifestDTO = {
+    componentId: 'hc', vendor: 'v', name: 'hc', displayName: 'HC', description: '', icon: '',
+    category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+    changelog: [],
+    inputs: [{ type: InputTypeENUM.HANDLE, name: 'caught', displayName: 'Caught', accepts: 'RunError' }],
+    outputs: [],
+  };
+
+  const errorManifests = new Map<string, ComponentManifestDTO>([
+    ['ep', ERROR_PRODUCER], ['dc', DATA_CONSUMER], ['hc', HANDLE_CONSUMER],
+  ]);
+  const errorNodes = [
+    { id: 'nep', type: COMPONENT_NODE_TYPE, data: { componentId: 'ep' } },
+    { id: 'ndc', type: COMPONENT_NODE_TYPE, data: { componentId: 'dc' } },
+    { id: 'nhc', type: COMPONENT_NODE_TYPE, data: { componentId: 'hc' } },
+    { id: 'ns', type: COMPONENT_NODE_TYPE, data: { componentId: 'cs' } },
+  ];
+  // Include STRING_CONSUMER in manifests for the string-accepts test
+  const allManifests = new Map([...errorManifests, ['cs', STRING_CONSUMER]]);
+  const ok = buildIsValidConnection(errorNodes, allManifests);
+
+  it('allows error handle to connect to DATA input', () => {
+    expect(ok({ source: 'nep', target: 'ndc', sourceHandle: '__error__', targetHandle: 'data' })).toBe(true);
+  });
+
+  it('allows error handle to connect to HANDLE input accepting RunError', () => {
+    expect(ok({ source: 'nep', target: 'nhc', sourceHandle: '__error__', targetHandle: 'caught' })).toBe(true);
+  });
+
+  it('allows error handle to connect to STRING input (RunError is in STRING accepts list)', () => {
+    // STRING inputs accept RunError per handle-compat.ts effectiveAcceptsForInput
+    expect(ok({ source: 'nep', target: 'ns', sourceHandle: '__error__', targetHandle: 'inp' })).toBe(true);
+  });
+});
+
 describe('isInputActive', () => {
   const gated = (activeWhen: Record<string, string | number | boolean> | undefined): InputDefinitionDTO =>
     ({
