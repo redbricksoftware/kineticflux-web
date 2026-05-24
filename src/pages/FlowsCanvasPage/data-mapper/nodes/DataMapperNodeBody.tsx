@@ -27,6 +27,11 @@ export function DataMapperNodeBody({ config, onOpen }: Props) {
         <Stat label={t('dataMapper.nodeBody.stats.logic')} value={logic} />
         <Stat label={t('dataMapper.nodeBody.stats.dynamic')} value={dynamic} />
       </div>
+      {config?.dynamicFields && config.dynamicFields.length > 0 && (
+        <div className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+          {t('dataMapper.dynamicBadge')}: {config.dynamicFields.length}
+        </div>
+      )}
       <button
         type="button"
         onClick={onOpen}

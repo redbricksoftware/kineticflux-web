@@ -26,6 +26,14 @@ interface Props {
    * authored mappings).
    */
   onResetToUpstream?: () => void;
+  /** Current scope path (e.g. '$', '$.items[*]'). Filters dynamic fields shown. */
+  scope?: string;
+  /** Dynamic fields authored in this data mapper config. */
+  dynamicFields?: Array<{ id: string; name: string; scope: string; outputType: string; kind: string }>;
+  /** Called when the user clicks an existing dynamic field row to edit it. */
+  onDynamicFieldClick?: (id: string) => void;
+  /** Called when the user clicks the "+ Dynamic" button to add a new field. */
+  onAddDynamicField?: () => void;
 }
 
 export function SourcePane({
@@ -35,6 +43,10 @@ export function SourcePane({
   onOpenSwagger,
   onRefreshUpstream,
   onResetToUpstream,
+  scope,
+  dynamicFields,
+  onDynamicFieldClick,
+  onAddDynamicField,
 }: Props) {
   const { t } = useTranslation('canvas');
   const sampleData =
@@ -105,6 +117,33 @@ export function SourcePane({
       )}
       <Tabs.Content value="schema" className="flex-1 overflow-auto">
         <SchemaTree schema={source.inferred} side="source" values={asValueRecord(currentRecord)} />
+        {dynamicFields?.filter((f) => f.scope === (scope ?? '$')).map((f) => (
+          <div
+            key={f.id}
+            className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+            onClick={() => onDynamicFieldClick?.(f.id)}
+          >
+            <span className="rounded bg-purple-100 px-1 text-[10px] font-bold text-purple-700 dark:bg-purple-900 dark:text-purple-300">
+              {t('dataMapper.dynamicBadge')}
+            </span>
+            {f.kind === 'llm' && (
+              <span className="rounded bg-pink-100 px-1 text-[10px] font-bold text-pink-700 dark:bg-pink-900 dark:text-pink-300">
+                {t('dataMapper.dynamicAiBadge')}
+              </span>
+            )}
+            <span className="text-sm">{f.name}</span>
+            <span className="text-xs text-zinc-400">: {f.outputType}</span>
+          </div>
+        ))}
+        {onAddDynamicField && (
+          <button
+            type="button"
+            className="mt-1 flex items-center gap-1 px-3 py-1 text-xs text-purple-600 hover:text-purple-800 dark:text-purple-400"
+            onClick={onAddDynamicField}
+          >
+            {t('dataMapper.dynamicAdd')}
+          </button>
+        )}
       </Tabs.Content>
       <Tabs.Content value="sample" className="flex-1 overflow-auto">
         <SampleJson data={currentRecord} side="source" />
