@@ -301,6 +301,10 @@ export function ComponentNode({
             incomingByInput={incomingByInput}
             placeholders={placeholders}
             nodeId={id}
+            flowId={routeFlowId}
+            allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }>}
+            allEdges={allEdges}
+            manifests={manifestsById}
             onChange={setInputValue}
             onUpstreamSelect={(upstreamId) =>
               setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === upstreamId })))

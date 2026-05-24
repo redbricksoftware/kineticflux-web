@@ -23,6 +23,25 @@ describe('InputRow', () => {
     render(<InputRow label="x" error="must be set"><span /></InputRow>);
     expect(screen.getByRole('alert')).toHaveTextContent('must be set');
   });
+
+  it('renders templatePickerButton in the label row when provided', () => {
+    render(
+      <InputRow label="Message" templatePickerButton={<button type="button" data-testid="picker-btn">{'{}'}</button>}>
+        <input />
+      </InputRow>,
+    );
+    expect(screen.getByTestId('picker-btn')).toBeInTheDocument();
+  });
+
+  it('renders decodedPreview below children when provided', () => {
+    render(
+      <InputRow label="Message" decodedPreview={<span data-testid="preview">decoded</span>}>
+        <input />
+      </InputRow>,
+    );
+    expect(screen.getByTestId('preview')).toBeInTheDocument();
+    expect(screen.getByText('decoded')).toBeInTheDocument();
+  });
 });
 
 describe('InputRow — connected state', () => {

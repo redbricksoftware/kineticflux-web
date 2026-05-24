@@ -1,11 +1,15 @@
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Braces } from 'lucide-react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 import { useWebhookSecret, useWebhookPollingKey } from '../WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
 import { isInputActive } from '../canvasHelpers';
+import { TemplatePickerModal, DecodedPreview } from './inputs/TemplatePickerModal';
 
 interface IncomingEdgeInfo {
   upstreamLabel: string;
@@ -39,7 +43,19 @@ interface Props {
    */
   onNormalize?: (inputName: string, value: unknown) => void;
   onUpstreamSelect?: (upstreamNodeId: string) => void;
+  /** All canvas nodes — required to enumerate upstream nodes in the template picker. */
+  allNodes?: Array<{ id: string; type?: string; data: Record<string, unknown> }>;
+  /** All canvas edges — required for upstream BFS in the template picker. */
+  allEdges?: Array<{ source: string; target: string }>;
+  /** All component manifests keyed by componentId — for the template picker field tree. */
+  manifests?: ReadonlyMap<string, ComponentManifestDTO>;
 }
+
+const TEMPLATE_PICKER_TYPES = new Set([
+  InputTypeENUM.STRING,
+  InputTypeENUM.MULTILINE_STRING,
+  InputTypeENUM.DATA,
+]);
 
 type InputWithAuth = InputDefinitionDTO & { auth?: { scope?: string } };
 
@@ -47,8 +63,16 @@ function isConnectorAuthInput(input: InputDefinitionDTO): boolean {
   return (input as InputWithAuth).auth?.scope === 'connector';
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onNormalize, onUpstreamSelect }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
   const { t } = useTranslation('canvas');
+  const { t: tPicker } = useTranslation('template-picker');
+
+  // Template picker state: which input is open + caret position
+  const [pickerState, setPickerState] = useState<{ inputName: string; caretOffset: number } | null>(null);
+  // Ref map so we can read selectionStart from the focused input element
+  const inputRefs = useRef<Map<string, HTMLInputElement | HTMLTextAreaElement>>(new Map());
+  void inputRefs; // suppress unused warning — access is via callbacks
+
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
       !('advanced' in i && i.advanced === true) && !isConnectorAuthInput(i) && isInputActive(i, data),
@@ -70,6 +94,17 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
     );
   }
 
+  const hasPicker = Boolean(allNodes && allEdges && manifests && nodeId);
+
+  function nodeDisplayName(nodeId: string): string {
+    if (!allNodes || !manifests) return nodeId;
+    const node = allNodes.find((n) => n.id === nodeId);
+    if (!node) return nodeId;
+    const componentId = node.data.componentId as string | undefined;
+    const manifest = componentId ? manifests.get(componentId) : undefined;
+    return manifest?.displayName ?? componentId ?? nodeId;
+  }
+
   return (
     <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-border">
       {visible.map((input) => {
@@ -78,6 +113,19 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         const rotateSlot = isApiKey && nodeId && flowId
           ? <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
           : undefined;
+
+        const showPickerButton =
+          hasPicker &&
+          !incoming &&
+          !('readOnly' in input && (input as { readOnly?: boolean }).readOnly) &&
+          TEMPLATE_PICKER_TYPES.has(input.type);
+
+        const currentValue = data[input.name];
+        const showDecodedPreview =
+          showPickerButton &&
+          typeof currentValue === 'string' &&
+          currentValue.includes('{{');
+
         return (
           <div key={input.name} data-input-row data-input-name={input.name}>
             <InputRow
@@ -93,6 +141,27 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                       onClick: onUpstreamSelect ? () => onUpstreamSelect(incoming.upstreamNodeId) : undefined,
                     }
                   : undefined
+              }
+              templatePickerButton={
+                showPickerButton ? (
+                  <button
+                    type="button"
+                    title={tPicker('button_tooltip')}
+                    aria-label={tPicker('button_tooltip')}
+                    onClick={() => setPickerState({ inputName: input.name, caretOffset: typeof currentValue === 'string' ? currentValue.length : 0 })}
+                    className="pointer-events-auto ml-auto rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
+                  >
+                    <Braces size={12} />
+                  </button>
+                ) : undefined
+              }
+              decodedPreview={
+                showDecodedPreview ? (
+                  <DecodedPreview
+                    literal={currentValue as string}
+                    nodeDisplayName={nodeDisplayName}
+                  />
+                ) : undefined
               }
             >
               {renderInput(input, data[input.name], (v) => onChange(input.name, v), organizationId, {
@@ -135,6 +204,28 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
             </div>
           </InputRow>
         </div>
+      )}
+
+      {/* Template picker modal — rendered outside the label tree to avoid nesting issues */}
+      {hasPicker && pickerState && nodeId && allNodes && allEdges && manifests && (
+        <TemplatePickerModal
+          open={true}
+          onClose={() => setPickerState(null)}
+          currentNodeId={nodeId}
+          nodes={allNodes}
+          edges={allEdges}
+          manifests={manifests}
+          caretOffset={pickerState.caretOffset}
+          onInsert={(expr) => {
+            const inputName = pickerState.inputName;
+            const existing = typeof data[inputName] === 'string' ? data[inputName] as string : '';
+            const caret = pickerState.caretOffset;
+            const next = existing.slice(0, caret) + expr + existing.slice(caret);
+            onChange(inputName, next);
+          }}
+          orgId={organizationId}
+          flowId={flowId ?? ''}
+        />
       )}
     </div>
   );

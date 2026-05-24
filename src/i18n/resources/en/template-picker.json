@@ -1,0 +1,19 @@
+{
+  "button_tooltip": "Insert reference to upstream node output",
+  "modal_title": "Insert reference",
+  "upstream_nodes_label": "Upstream nodes",
+  "upstream_nodes_count": "Upstream nodes ({{count}})",
+  "no_upstream_nodes": "No upstream nodes — wire an edge first",
+  "field_tree_label": "Field tree",
+  "field_tree_empty": "Select an upstream node to see its fields",
+  "refresh_from_last_run": "Refresh fields from last run",
+  "refresh_failed": "Couldn't load last-run output. Showing declared schema only.",
+  "no_last_run": "No successful runs yet — run the flow once to see real fields.",
+  "default_value_label": "Default if missing",
+  "default_value_help": "Used when the field is not found at runtime",
+  "preview_label": "Preview",
+  "cancel": "Cancel",
+  "insert": "Insert",
+  "whole_value_hint": "Whole-value passthrough — object/array forwarded verbatim",
+  "dynamic_type": "(dynamic)"
+}

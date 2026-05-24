@@ -192,6 +192,9 @@ export function NodeEditorPanel({
             incomingByInput={incomingByInput}
             placeholders={placeholders}
             readOnly={readOnly}
+            allNodes={nodes}
+            allEdges={edges}
+            manifestsById={manifestsById}
           />
         )}
 
@@ -267,9 +270,12 @@ interface ConfigTabProps {
   incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
   readOnly?: boolean;
+  allNodes?: ReadonlyArray<Node>;
+  allEdges?: ReadonlyArray<Edge>;
+  manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
 }
 
-function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false, allNodes, allEdges, manifestsById }: ConfigTabProps) {
   const { t } = useTranslation('canvas');
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
@@ -291,6 +297,9 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
       incomingByInput={incomingByInput}
       placeholders={placeholders}
       readOnly={readOnly}
+      allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
+      allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
+      manifests={manifestsById}
     />
   );
 }
