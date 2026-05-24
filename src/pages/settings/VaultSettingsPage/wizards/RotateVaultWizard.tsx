@@ -9,6 +9,7 @@ import {
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
+import { RotationProgressView } from '../components/RotationProgressView';
 
 // Step semantics:
 //   1 — Pre-rotation introduction (warning + continue).
@@ -28,7 +29,7 @@ import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 //   commit-failed — terminal state when /commit threw and we couldn't
 //        retry transparently. The user still holds the token from step 6
 //        so they can /resume-rotation from the vault status banner.
-type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 'commit-failed';
+type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 'commit-failed';
 
 interface Props {
   open: boolean;
@@ -46,6 +47,8 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
   const [newToken, setNewToken] = useState('');
   const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [previewResp, setPreviewResp] = useState<RotatePreviewResponse | null>(null);
+  const [operationId, setOperationId] = useState<string | null>(null);
+  const [commitShares, setCommitShares] = useState<{ shares?: string[]; threshold?: number; totalShares?: number } | null>(null);
   const [currentError, setCurrentError] = useState(false);
   const [topError, setTopError] = useState<string | null>(null);
 
@@ -81,12 +84,12 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     setTopError(null);
     setStep(7);
     try {
-      await commit.mutateAsync({
+      const result = await commit.mutateAsync({
         currentToken,
         newToken: previewResp.newToken,
       });
-      useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
-      onClose();
+      setOperationId(result.operationId);
+      // Step 7 now shows RotationProgressView — SSE events drive the next transition
     } catch {
       // The user still has the new token from step 6 — they can
       // /resume-rotation later. Surface a terminal screen but do NOT
@@ -100,7 +103,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     // one-time display is showing unsaved secrets (the OneTimeSecretsDisplay
     // gates this internally via beforeunload + useBlocker, but we also
     // gate at the wizard level for clarity).
-    if (step === 5 || step === 7) return;
+    if (step === 5 || step === 7 || step === 8) return;
     if (step === 6) return;
     onClose();
   }
@@ -271,11 +274,37 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
           />
         )}
 
-        {step === 7 && (
-          <div className="space-y-3 py-6 text-center">
-            <div className="text-sm">{t('wizard.rotate.step7.body')}</div>
-            <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
-          </div>
+        {step === 7 && operationId && (
+          <RotationProgressView
+            orgId={orgId}
+            operationId={operationId}
+            onCompleted={(data) => {
+              setCommitShares(data);
+              if (data.shares && data.shares.length > 0) {
+                setStep(8);
+              } else {
+                useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
+                onClose();
+              }
+            }}
+            onFailed={(error) => {
+              setTopError(error);
+              setStep('commit-failed');
+            }}
+          />
+        )}
+
+        {step === 8 && commitShares?.shares && (
+          <OneTimeSecretsDisplay
+            shares={commitShares.shares}
+            threshold={commitShares.threshold ?? 0}
+            totalShares={commitShares.totalShares ?? 0}
+            holderHints={previewResp?.holderHints ?? []}
+            onDone={() => {
+              useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
+              onClose();
+            }}
+          />
         )}
 
         {step === 'commit-failed' && (
