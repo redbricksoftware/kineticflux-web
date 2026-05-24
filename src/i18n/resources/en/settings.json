@@ -166,5 +166,6 @@
   "usage.dashboard.topFlows.error": "Couldn't load top flows",
   "usage.dashboard.topFlows.runCount_one": "{{count}} run",
   "usage.dashboard.topFlows.runCount_other": "{{count}} runs",
-  "usage.dashboard.viewRawEvents": "View raw events"
+  "usage.dashboard.viewRawEvents": "View raw events",
+  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}"
 }

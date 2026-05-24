@@ -221,6 +221,16 @@
     "changeAction": "Change",
     "clearAriaLabel": "Clear {{label}}"
   },
+  "impersonation.detail.sessionId": "Session ID:",
+  "impersonation.detail.reason": "Reason:",
+  "impersonation.detail.started": "Started:",
+  "impersonation.detail.ended": "Ended:",
+  "impersonation.detail.endReason": "End reason:",
+  "impersonation.detail.elevations.col.when": "When",
+  "impersonation.detail.elevations.col.method": "Method",
+  "impersonation.detail.elevations.col.route": "Route",
+  "impersonation.detail.elevations.col.reason": "Reason",
+  "impersonation.detail.elevations.col.outcome": "Outcome",
   "health": {
     "title": "System health",
     "services": "Services",
