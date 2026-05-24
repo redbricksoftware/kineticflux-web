@@ -2,6 +2,8 @@ import { useState, useCallback } from 'react';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
+import type { DynamicFieldDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/dynamic-field.dto';
+import type { AiConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/ai-config.dto';
 
 export interface UseMapperConfigResult {
   draft: DataMapperConfigDTO;
@@ -20,6 +22,11 @@ export interface UseMapperConfigResult {
   updateMapping: (id: string, patch: Partial<FieldMappingDTO>) => void;
   reset: (next: DataMapperConfigDTO) => void;
   commit: () => DataMapperConfigDTO;
+  addDynamicField: (f: DynamicFieldDTO) => void;
+  removeDynamicField: (id: string) => void;
+  updateDynamicField: (id: string, patch: Partial<DynamicFieldDTO>) => void;
+  setMode: (mode: 'manual' | 'ai') => void;
+  setAiConfig: (ai: AiConfigDTO) => void;
 }
 
 /**
@@ -79,6 +86,32 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     return draft;
   }, [draft]);
 
+  const addDynamicField = useCallback(
+    (f: DynamicFieldDTO) => setDraft((d) => ({ ...d, dynamicFields: [...d.dynamicFields, f] })),
+    [],
+  );
+  const removeDynamicField = useCallback(
+    (id: string) =>
+      setDraft((d) => ({ ...d, dynamicFields: d.dynamicFields.filter((x: DynamicFieldDTO) => x.id !== id) })),
+    [],
+  );
+  const updateDynamicField = useCallback(
+    (id: string, patch: Partial<DynamicFieldDTO>) =>
+      setDraft((d) => ({
+        ...d,
+        dynamicFields: d.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)),
+      })),
+    [],
+  );
+  const setMode = useCallback(
+    (mode: 'manual' | 'ai') => setDraft((d) => ({ ...d, mode })),
+    [],
+  );
+  const setAiConfig = useCallback(
+    (ai: AiConfigDTO) => setDraft((d) => ({ ...d, ai })),
+    [],
+  );
+
   // Reference-based dirty check (every state change replaces the object).
   const isDirty = draft !== snapshot;
 
@@ -93,5 +126,10 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
     updateMapping,
     reset,
     commit,
+    addDynamicField,
+    removeDynamicField,
+    updateDynamicField,
+    setMode,
+    setAiConfig,
   };
 }
