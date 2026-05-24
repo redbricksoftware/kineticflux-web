@@ -774,6 +774,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               );
               setDirty(true);
             }}
+            onNormalize={(inputName, value) => {
+              // Auto-correction from DropdownInput (value not in option list →
+              // reset to first option). Update node data silently — do NOT call
+              // setDirty so the user isn't shown "unsaved changes" just because
+              // they opened the inspector panel.
+              setNodes((nds) =>
+                nds.map((n) =>
+                  n.id === openPanelNode.id
+                    ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
+                    : n,
+                ),
+              );
+            }}
             readOnly={isReadOnly}
           />
         )}
@@ -927,6 +940,7 @@ function NodeEditorPanelContextWrapper(props: {
   initialTab?: 'config' | 'advanced' | 'output';
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
+  onNormalize?: (inputName: string, value: unknown) => void;
 }) {
   const { vertexErrors, vertexOutputSummaries } = useRunEventsContext();
   return (

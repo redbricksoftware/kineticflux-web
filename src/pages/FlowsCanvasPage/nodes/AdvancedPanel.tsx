@@ -14,6 +14,11 @@ interface Props {
   errors?: ReadonlyMap<string, string>;
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
+  /**
+   * Called instead of `onChange` when a DROPDOWN input auto-corrects its value.
+   * See `NodeInputForm` and `DropdownInput` for the full rationale.
+   */
+  onNormalize?: (inputName: string, value: unknown) => void;
   /** Same shape as the Config tab — needed for readOnly fields that template
    *  {{backendUrl}} / {{flowId}} / {{triggerId}} (e.g. the Webhook trigger's
    *  Advanced cURL example). Without this, the substitution branch in
@@ -21,7 +26,7 @@ interface Props {
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
 }
 
-export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange, placeholders }: Props) {
+export function AdvancedPanel({ manifest, data, organizationId, errors, onClose, onChange, onNormalize, placeholders }: Props) {
   const { t } = useTranslation('canvas');
   if (manifest.name === 'data-mapper') {
     const config = (data['config'] ?? null) as DataMapperConfigDTO | null;
@@ -57,6 +62,7 @@ export function AdvancedPanel({ manifest, data, organizationId, errors, onClose,
             nodeData: data,
             componentName: manifest.name,
             placeholders,
+            onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
           })}
         </InputRow>
       ))}

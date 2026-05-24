@@ -38,6 +38,13 @@ interface Props {
   readOnly?: boolean;
   onClose: () => void;
   onChange: (inputName: string, value: unknown) => void;
+  /**
+   * Called instead of `onChange` for DROPDOWN auto-corrections (value not in
+   * option list → reset to first option). When provided, these normalizations
+   * update the node data without marking the canvas dirty. Falls back to
+   * `onChange` when omitted.
+   */
+  onNormalize?: (inputName: string, value: unknown) => void;
 }
 
 export function NodeEditorPanel({
@@ -56,6 +63,7 @@ export function NodeEditorPanel({
   readOnly = false,
   onClose,
   onChange,
+  onNormalize,
 }: Props) {
   // Substitution context for inputs that declare readOnly: true and contain
   // {{backendUrl}} / {{flowId}} / {{triggerId}} placeholders (Webhook
@@ -180,6 +188,7 @@ export function NodeEditorPanel({
             flowId={flowId}
             nodeId={nodeId}
             onChange={onChange}
+            onNormalize={onNormalize}
             incomingByInput={incomingByInput}
             placeholders={placeholders}
             readOnly={readOnly}
@@ -193,6 +202,7 @@ export function NodeEditorPanel({
             organizationId={orgId}
             onClose={onClose}
             onChange={onChange}
+            onNormalize={onNormalize}
             placeholders={placeholders}
           />
         )}
@@ -253,12 +263,13 @@ interface ConfigTabProps {
   flowId?: string;
   nodeId: string;
   onChange: (inputName: string, value: unknown) => void;
+  onNormalize?: (inputName: string, value: unknown) => void;
   incomingByInput?: Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
   placeholders?: { backendUrl?: string; flowId?: string; triggerId?: string };
   readOnly?: boolean;
 }
 
-function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, incomingByInput, placeholders, readOnly = false }: ConfigTabProps) {
+function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false }: ConfigTabProps) {
   const { t } = useTranslation('canvas');
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
@@ -276,6 +287,7 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, i
       nodeId={nodeId}
       flowId={flowId}
       onChange={onChange}
+      onNormalize={onNormalize}
       incomingByInput={incomingByInput}
       placeholders={placeholders}
       readOnly={readOnly}

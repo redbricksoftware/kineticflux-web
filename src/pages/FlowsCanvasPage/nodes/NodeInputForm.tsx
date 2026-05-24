@@ -31,6 +31,13 @@ interface Props {
   flowId?: string;
   readOnly?: boolean;
   onChange: (inputName: string, value: unknown) => void;
+  /**
+   * Called instead of `onChange` when a DROPDOWN input auto-corrects its value
+   * (value not in option list). Callers that track dirty state should supply
+   * this to avoid false-positive "unsaved changes" on node inspector open.
+   * Falls back to `onChange` when omitted.
+   */
+  onNormalize?: (inputName: string, value: unknown) => void;
   onUpstreamSelect?: (upstreamNodeId: string) => void;
 }
 
@@ -40,7 +47,7 @@ function isConnectorAuthInput(input: InputDefinitionDTO): boolean {
   return (input as InputWithAuth).auth?.scope === 'connector';
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onUpstreamSelect }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onNormalize, onUpstreamSelect }: Props) {
   const { t } = useTranslation('canvas');
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>
@@ -95,6 +102,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 webhookSecret: isApiKey ? webhookSecret : undefined,
                 webhookSecretPlaceholder: isApiKey ? t('input.webhookSecret.masked') : undefined,
                 rotateSlot,
+                onNormalize: onNormalize ? (v) => onNormalize(input.name, v) : undefined,
               })}
             </InputRow>
           </div>

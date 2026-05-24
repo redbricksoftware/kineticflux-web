@@ -66,6 +66,14 @@ export function renderInput(
     /** Translated placeholder for the masked webhook secret field. Callers
      *  resolve this via useTranslation so renderInput stays hook-free. */
     webhookSecretPlaceholder?: string;
+    /**
+     * When provided, DROPDOWN inputs use this callback for auto-corrections
+     * (value not in option list → reset to first option) instead of `onChange`.
+     * Callers that track dirty state should supply this so system-driven
+     * normalizations do not falsely mark the canvas as having unsaved edits.
+     * Falls back to `onChange` when omitted.
+     */
+    onNormalize?: (v: unknown) => void;
   },
 ): ReactNode {
   switch (input.type) {
@@ -155,6 +163,7 @@ export function renderInput(
           def={dropDef}
           value={typeof value === 'string' ? value : (dropDef.value ?? '')}
           onChange={(v) => onChange(v)}
+          onNormalize={ctx?.onNormalize ? (v) => ctx.onNormalize!(v) : undefined}
           nodeData={ctx?.nodeData ?? {}}
           orgId={organizationId}
           componentName={ctx?.componentName ?? ''}

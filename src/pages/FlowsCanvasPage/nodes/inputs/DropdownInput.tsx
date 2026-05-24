@@ -8,12 +8,21 @@ interface Props {
   def: DropdownInputDTO;
   value: string;
   onChange: (v: string) => void;
+  /**
+   * Called instead of `onChange` when the component auto-corrects a value
+   * that is not in the current options list (e.g. on first render when the
+   * stored value is empty, or when dynamic options reload and drop a stale
+   * selection). Callers that track "user made an edit" dirty state should
+   * supply this so the auto-correction does not falsely mark the canvas dirty.
+   * Falls back to `onChange` when omitted.
+   */
+  onNormalize?: (v: string) => void;
   nodeData: Record<string, unknown>;
   orgId: string;
   componentName: string;
 }
 
-export function DropdownInput({ def, value, onChange, nodeData, orgId, componentName }: Props) {
+export function DropdownInput({ def, value, onChange, onNormalize, nodeData, orgId, componentName }: Props) {
   const { t } = useTranslation('canvas');
   const activeWhenMatches = useMemo(() => {
     if (!def.loadOptions) return false; // no loadOptions declared → no fetching
@@ -43,11 +52,14 @@ export function DropdownInput({ def, value, onChange, nodeData, orgId, component
   }, [loadOpts.data, def, nodeData]);
 
   // If the current value isn't in the options list, reset to the first option.
+  // Use `onNormalize` when provided so callers can distinguish auto-corrections
+  // from deliberate user edits (e.g. the node inspector panel avoids marking
+  // the canvas dirty for this system-driven correction).
   useEffect(() => {
     if (options.length > 0 && !options.includes(value)) {
-      onChange(options[0]!);
+      (onNormalize ?? onChange)(options[0]!);
     }
-  }, [options, value, onChange]);
+  }, [options, value, onChange, onNormalize]);
 
   return (
     <div className="flex items-center gap-1">
