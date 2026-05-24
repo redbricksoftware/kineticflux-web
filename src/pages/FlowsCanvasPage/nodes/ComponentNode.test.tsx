@@ -181,6 +181,7 @@ describe('ComponentNode', () => {
       vertexOutputSummaries: new Map(),
       lastEventId: null,
       contentBlocks: [],
+      loopProgress: new Map(),
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
@@ -200,6 +201,7 @@ describe('ComponentNode', () => {
       vertexOutputSummaries: new Map(),
       lastEventId: null,
       contentBlocks: [],
+      loopProgress: new Map(),
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
@@ -219,6 +221,7 @@ describe('ComponentNode', () => {
       vertexOutputSummaries: new Map(),
       lastEventId: null,
       contentBlocks: [],
+      loopProgress: new Map(),
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>

@@ -41,7 +41,7 @@ const idleCtx: RunEventsState = {
   vertexErrors: new Map(),
   vertexOutputSummaries: new Map(),
   lastEventId: null,
-  contentBlocks: [],
+  contentBlocks: [], loopProgress: new Map(),
 };
 
 function renderPanel(

@@ -52,7 +52,7 @@ describe('RunEventsContext', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: '3-0',
-      contentBlocks: [],
+      contentBlocks: [], loopProgress: new Map(),
     };
     render(
       <RunEventsContext.Provider value={mockState}>

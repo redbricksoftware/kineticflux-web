@@ -22,7 +22,7 @@ describe('RunErrorPill', () => {
 
   it('renders nothing when run status is idle / running / succeeded / cancelled', () => {
     for (const runStatus of ['idle', 'running', 'succeeded', 'cancelled'] as const) {
-      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [] };
+      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map() };
       const { container, unmount } = renderWithCtx(ctx, (
         <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={() => {}} />
       ));
@@ -33,7 +33,7 @@ describe('RunErrorPill', () => {
 
   it('activates on failed and timed_out', () => {
     for (const runStatus of ['failed', 'timed_out'] as const) {
-      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [] };
+      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map() };
       const { unmount } = renderWithCtx(ctx, (
         <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={() => {}} />
       ));
@@ -54,7 +54,7 @@ describe('RunErrorPill', () => {
       },
     } as never);
     const onJump = vi.fn();
-    const ctx: RunEventsState = { runStatus: 'failed', vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [] };
+    const ctx: RunEventsState = { runStatus: 'failed', vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map() };
     renderWithCtx(ctx, <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={onJump} />);
 
     fireEvent.click(screen.getByTestId('run-error-pill'));

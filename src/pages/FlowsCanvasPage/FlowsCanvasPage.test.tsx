@@ -106,6 +106,7 @@ vi.mock('./runs/RunEventsContext', () => {
       vertexOutputSummaries: new Map(),
       lastEventId: null,
       contentBlocks: [],
+      loopProgress: new Map(),
     }),
     RunEventsContext: {
       Provider: ({ children }: { children: unknown }) =>
@@ -178,11 +179,15 @@ vi.mock('@/api/flows/useUpdateFlow', () => ({
 // ------------------------------------------------------------------
 // Mock canvasHelpers
 // ------------------------------------------------------------------
-vi.mock('./canvasHelpers', () => ({
-  buildIsValidConnection: vi.fn(() => () => true),
-  buildOnDrop: vi.fn(() => () => {}),
-  onDragOver: vi.fn(),
-}));
+vi.mock('./canvasHelpers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./canvasHelpers')>();
+  return {
+    ...actual,
+    buildIsValidConnection: vi.fn(() => () => true),
+    buildOnDrop: vi.fn(() => () => {}),
+    onDragOver: vi.fn(),
+  };
+});
 
 // ------------------------------------------------------------------
 // Mock useUnsavedChangesGuard — useBlocker needs a data router which
