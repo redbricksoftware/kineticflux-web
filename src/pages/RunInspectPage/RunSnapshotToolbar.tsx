@@ -16,6 +16,7 @@ export interface RunSnapshotToolbarProps {
   publishedVersionId: string | null;
   draftVersionId: string | null;
   hasCostBearing: boolean;
+  activeVersionId?: string;
 }
 
 export function RunSnapshotToolbar(props: RunSnapshotToolbarProps) {
@@ -74,6 +75,7 @@ export function RunSnapshotToolbar(props: RunSnapshotToolbarProps) {
         draftVersionId={props.draftVersionId}
         publishedVersionId={props.publishedVersionId}
         flowDataForEstimate={props.flowDataForEstimate}
+        activeVersionId={props.activeVersionId}
       />
     </div>
   );

@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { useListFlows } from '@/api/flows/useListFlows';
+import { useFlow } from '@/api/flows/useFlow';
+import { useFlowVersions } from '@/api/flows/useFlowVersions';
 import { RunInspectHeader } from './RunInspectHeader';
 import { RunInspectMeta } from './RunInspectMeta';
 import { RunInspectCanvas } from './RunInspectCanvas';
@@ -70,6 +72,8 @@ export function RunInspectPage() {
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const { flowRun, vertexResults, isLoading, error, truncated, refetch } = useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
+  const { data: flowDetail } = useFlow(orgId, flowRun?.flowId ?? '');
+  const { data: versionsData } = useFlowVersions(orgId, flowRun?.flowId ?? '');
 
   // Must be declared before early returns to obey the Rules of Hooks.
   // When the clicked vertexId has loop-body iteration data, open the
@@ -101,6 +105,14 @@ export function RunInspectPage() {
   const flowDeleted = flows !== undefined && matchedFlow === undefined;
   const flowName = matchedFlow?.name ?? flowRun.flowId;
 
+  const flowVersionNumber = (flowRun as any)?.flowVersionNumber as number | undefined;
+  const flowVersionId = flowRun?.flowVersionId ?? undefined;
+
+  const allVersions = versionsData?.pages?.flatMap((p) => p.items) ?? [];
+  const currentPublishedVersionNumber = flowDetail?.publishedVersionId
+    ? allVersions.find((v) => v.flowVersionId === flowDetail.publishedVersionId)?.versionNumber ?? null
+    : null;
+
   if (!isTerminalRunStatus(flowRun.status)) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
@@ -122,11 +134,17 @@ export function RunInspectPage() {
           flowName={flowName}
           flowDeleted={flowDeleted}
           flowDataForEstimate={EMPTY_FLOW_GRAPH}
-          publishedVersionId={null}
-          draftVersionId={null}
+          publishedVersionId={flowDetail?.publishedVersionId ?? null}
+          draftVersionId={flowDetail?.draftVersionId ?? null}
           hasCostBearing={false}
+          activeVersionId={flowVersionId}
         />
-        <RunInspectMeta run={flowRun} />
+        <RunInspectMeta
+          run={flowRun}
+          flowVersionNumber={flowVersionNumber}
+          currentPublishedVersionNumber={currentPublishedVersionNumber}
+          flowDeleted={flowDeleted}
+        />
         <EmptyGraphState />
       </div>
     );
@@ -154,11 +172,17 @@ export function RunInspectPage() {
         flowName={flowName}
         flowDeleted={flowDeleted}
         flowDataForEstimate={flowSnapshot}
-        publishedVersionId={null}
-        draftVersionId={null}
+        publishedVersionId={flowDetail?.publishedVersionId ?? null}
+        draftVersionId={flowDetail?.draftVersionId ?? null}
         hasCostBearing={true}
+        activeVersionId={flowVersionId}
       />
-      <RunInspectMeta run={flowRun} />
+      <RunInspectMeta
+        run={flowRun}
+        flowVersionNumber={flowVersionNumber}
+        currentPublishedVersionNumber={currentPublishedVersionNumber}
+        flowDeleted={flowDeleted}
+      />
       <div className="relative min-h-0 flex-1">
         <RunInspectCanvas
           flowSnapshot={flowSnapshot}
