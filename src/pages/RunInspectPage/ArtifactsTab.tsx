@@ -122,11 +122,15 @@ export function ArtifactsTab({ orgId, flowRunId, initialVertexId }: Props) {
   const downloadMut = useDownloadArtifact();
   const deleteMut = useDeleteArtifact();
 
-  // Client-side filter — single cache entry, filter in render
-  const rows =
-    activeVertexFilter && artifactsQ.data
-      ? artifactsQ.data.filter((r) => r.vertexId === activeVertexFilter)
-      : (artifactsQ.data ?? []);
+  // Client-side filter — single cache entry, filter in render.
+  // Step-trace rows (metadataJson.kind === 'step-trace') are hidden here;
+  // they render in the Steps tab instead (Spec 5 §7.3).
+  const allUserArtifacts = (artifactsQ.data ?? []).filter(
+    (a) => (a.metadataJson as { kind?: string } | null)?.kind !== 'step-trace',
+  );
+  const rows = activeVertexFilter
+    ? allUserArtifacts.filter((r) => r.vertexId === activeVertexFilter)
+    : allUserArtifacts;
 
   function handleDownload(artifact: RunArtifactResponseDTO) {
     if (!isS3Artifact(artifact)) {
