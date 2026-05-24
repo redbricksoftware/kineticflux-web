@@ -479,7 +479,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(70)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(81)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
           API Poller
@@ -589,6 +589,30 @@
           GitHub Webhook
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-append-values.component">
+          Google Sheets Append Values
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-clear-values.component">
+          Google Sheets Clear Values
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-create-spreadsheet.component">
+          Google Sheets Create Spreadsheet
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-get-values.component">
+          Google Sheets Get Values
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-list-sheets.component">
+          Google Sheets List Sheets
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-update-values.component">
+          Google Sheets Update Values
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
           Halt
         </a>
@@ -606,6 +630,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bigquery-insert-rows.component">
+          Insert Rows
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-databricks-insert-rows.component">
           Insert Rows
         </a>
       
@@ -665,6 +693,14 @@
           Move Email
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-kafka-produce.component">
+          Produce Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pubsub-publish.component">
+          Publish Message
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
           RAG
         </a>
@@ -685,6 +721,10 @@
           Run Query
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-databricks-query.component">
+          Run Query
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-search-issues.component">
           Search Issues
         </a>
@@ -699,6 +739,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
           Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sqs-send-message.component">
+          Send Message
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-send-teams-message.component">
@@ -2613,6 +2657,606 @@
   
 </section>
 
+<section id="component-gsheets-append-values.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Sheets Append Values</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Append rows of data to an existing table in a Google Sheets spreadsheet.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spreadsheetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spreadsheetId</td>
+        </tr>
+        
+        <tr>
+          <td><code>range</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: range</td>
+        </tr>
+        
+        <tr>
+          <td><code>values</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: values</td>
+        </tr>
+        
+        <tr>
+          <td><code>valueInputOption</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: valueInputOption</td>
+        </tr>
+        
+        <tr>
+          <td><code>insertDataOption</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: insertDataOption</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>updatedRange</code></td>
+          <td><code>string</code></td>
+          <td>Output: updatedRange</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedRows</code></td>
+          <td><code>number</code></td>
+          <td>Output: updatedRows</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedColumns</code></td>
+          <td><code>number</code></td>
+          <td>Output: updatedColumns</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedCells</code></td>
+          <td><code>number</code></td>
+          <td>Output: updatedCells</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gsheets-clear-values.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Sheets Clear Values</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Clear all values in a range of a Google Sheets spreadsheet. Formatting is preserved.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spreadsheetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spreadsheetId</td>
+        </tr>
+        
+        <tr>
+          <td><code>range</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: range</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>clearedRange</code></td>
+          <td><code>string</code></td>
+          <td>Output: clearedRange</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gsheets-create-spreadsheet.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Sheets Create Spreadsheet</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Google Sheets spreadsheet with an optional list of initial sheet (tab) names.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>sheetNames</code></td>
+          <td><code>object</code></td>
+          <td>No</td>
+          <td>Input parameter: sheetNames</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>spreadsheetId</code></td>
+          <td><code>string</code></td>
+          <td>Output: spreadsheetId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spreadsheetUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: spreadsheetUrl</td>
+        </tr>
+        
+        <tr>
+          <td><code>sheets</code></td>
+          <td><code>object</code></td>
+          <td>Output: sheets</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gsheets-get-values.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Sheets Get Values</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Read cell values from a range in a Google Sheets spreadsheet.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spreadsheetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spreadsheetId</td>
+        </tr>
+        
+        <tr>
+          <td><code>range</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: range</td>
+        </tr>
+        
+        <tr>
+          <td><code>majorDimension</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: majorDimension</td>
+        </tr>
+        
+        <tr>
+          <td><code>valueRenderOption</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: valueRenderOption</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>values</code></td>
+          <td><code>object</code></td>
+          <td>Output: values</td>
+        </tr>
+        
+        <tr>
+          <td><code>range</code></td>
+          <td><code>string</code></td>
+          <td>Output: range</td>
+        </tr>
+        
+        <tr>
+          <td><code>majorDimension</code></td>
+          <td><code>string</code></td>
+          <td>Output: majorDimension</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gsheets-list-sheets.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Sheets List Sheets</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all sheets (tabs) within a Google Sheets spreadsheet, with grid size and type metadata.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spreadsheetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spreadsheetId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>sheets</code></td>
+          <td><code>object</code></td>
+          <td>Output: sheets</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gsheets-update-values.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Sheets Update Values</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Write values to a range in a Google Sheets spreadsheet, overwriting existing content.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spreadsheetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spreadsheetId</td>
+        </tr>
+        
+        <tr>
+          <td><code>range</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: range</td>
+        </tr>
+        
+        <tr>
+          <td><code>values</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: values</td>
+        </tr>
+        
+        <tr>
+          <td><code>valueInputOption</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: valueInputOption</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>updatedRange</code></td>
+          <td><code>string</code></td>
+          <td>Output: updatedRange</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedRows</code></td>
+          <td><code>number</code></td>
+          <td>Output: updatedRows</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedColumns</code></td>
+          <td><code>number</code></td>
+          <td>Output: updatedColumns</td>
+        </tr>
+        
+        <tr>
+          <td><code>updatedCells</code></td>
+          <td><code>number</code></td>
+          <td>Output: updatedCells</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-http-request" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>HTTP Request</h3>
@@ -2958,6 +3602,103 @@
           <td><code>string</code></td>
           <td>Yes</td>
           <td>Input parameter: dataset</td>
+        </tr>
+        
+        <tr>
+          <td><code>table</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: table</td>
+        </tr>
+        
+        <tr>
+          <td><code>rows</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: rows</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>insertedCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: insertedCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-databricks-insert-rows.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Insert Rows</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Insert one or more rows into a Databricks table using an INSERT INTO VALUES statement.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>catalog</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: catalog</td>
+        </tr>
+        
+        <tr>
+          <td><code>schema</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: schema</td>
         </tr>
         
         <tr>
@@ -3885,6 +4626,172 @@
   
 </section>
 
+<section id="component-kafka-produce.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Produce Message</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Produce a message to an Apache Kafka topic</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>topic</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: topic</td>
+        </tr>
+        
+        <tr>
+          <td><code>value</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: value</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>array</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-pubsub-publish.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Publish Message</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Publish a message to a Google Cloud Pub/Sub topic</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>topicName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: topicName</td>
+        </tr>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: data</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: messageId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-m365-read-emails.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Read Emails</h3>
@@ -4265,6 +5172,102 @@
   
 </section>
 
+<section id="component-databricks-query.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Run Query</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Execute a SQL query against a Databricks SQL Warehouse and return result rows.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: query</td>
+        </tr>
+        
+        <tr>
+          <td><code>params</code></td>
+          <td><code>array</code></td>
+          <td>No</td>
+          <td>Input parameter: params</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxRows</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxRows</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>rows</code></td>
+          <td><code>array</code></td>
+          <td>Output: rows</td>
+        </tr>
+        
+        <tr>
+          <td><code>schema</code></td>
+          <td><code>array</code></td>
+          <td>Output: schema</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-github-search-issues.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Search Issues</h3>
@@ -4493,6 +5496,166 @@
         <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-sqs-send-message.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Send Message</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Send a message to an Amazon SQS queue</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>messageBody</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: messageBody</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: messageId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Send Message</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Post plain text to channel</td>
+        <td>✅ chat.postMessage via @slack/web-api</td>
+        <td>✅ SlackSendMessage LangChain tool (no native LF component)</td>
+        <td>✅ MessageDescription.ts text + message operation</td>
+      </tr>
+      
+      <tr>
+        <td>Block Kit / rich blocks JSON</td>
+        <td>✅ blocks input passed straight to API</td>
+        <td>❌ SlackSendMessage tool is text-only</td>
+        <td>✅ blocksUi builder + raw JSON</td>
+      </tr>
+      
+      <tr>
+        <td>Threaded reply (thread_ts)</td>
+        <td>✅ threadTs input wires from upstream ts</td>
+        <td>❌ No threaded-reply path</td>
+        <td>✅ thread_ts + reply_broadcast fields</td>
+      </tr>
+      
+      <tr>
+        <td>Bot token (xoxb-) auth</td>
+        <td>✅ BOT_TOKEN connector instance via vault</td>
+        <td>✅ Via Composio or LangChain SLACK_USER_TOKEN env</td>
+        <td>✅ slackApi credential</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 connection setup</td>
+        <td>✅ OAUTH2 ships behind SLACK_CLIENT_ID env gate; falls back to BOT_TOKEN paste</td>
+        <td>✅ Composio handles OAuth</td>
+        <td>✅ slackOAuth2Api credential with full scope picker</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-retry on rate-limit (429)</td>
+        <td>✅ WebClient retryConfig: 3 retries</td>
+        <td>❌ No retry path in LangChain tool</td>
+        <td>✅ maxRetries=3 + Retry-After header</td>
+      </tr>
+      
+      <tr>
+        <td>Token redaction in error messages</td>
+        <td>✅ xoxb-/xoxp-/xapp- stripped from all error text</td>
+        <td>❌ No redaction</td>
+        <td>❌ No redaction; raw error JSON</td>
+      </tr>
+      
+      <tr>
+        <td>Legacy xoxa- token rejected upfront</td>
+        <td>✅ Client constructor throws SlackAuthError</td>
+        <td>❌ No upfront validation</td>
+        <td>❌ Deferred to first API call</td>
+      </tr>
+      
+      <tr>
+        <td>Connection object scrubbed on JSON.stringify</td>
+        <td>✅ toJSON()={kind:SlackClient}; WebClient non-enumerable</td>
+        <td>❌ Not addressed</td>
+        <td>❌ Credentials managed separately, not client objects</td>
       </tr>
       
     </tbody>

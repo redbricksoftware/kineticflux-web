@@ -479,7 +479,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other">
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(70)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(81)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
           API Poller
@@ -589,6 +589,30 @@
           GitHub Webhook
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-append-values.component">
+          Google Sheets Append Values
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-clear-values.component">
+          Google Sheets Clear Values
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-create-spreadsheet.component">
+          Google Sheets Create Spreadsheet
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-get-values.component">
+          Google Sheets Get Values
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-list-sheets.component">
+          Google Sheets List Sheets
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gsheets-update-values.component">
+          Google Sheets Update Values
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
           Halt
         </a>
@@ -606,6 +630,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bigquery-insert-rows.component">
+          Insert Rows
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-databricks-insert-rows.component">
           Insert Rows
         </a>
       
@@ -665,6 +693,14 @@
           Move Email
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-kafka-produce.component">
+          Produce Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pubsub-publish.component">
+          Publish Message
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
           RAG
         </a>
@@ -685,6 +721,10 @@
           Run Query
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-databricks-query.component">
+          Run Query
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-search-issues.component">
           Search Issues
         </a>
@@ -699,6 +739,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-smtp-send-email">
           Send Email (SMTP)
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sqs-send-message.component">
+          Send Message
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-send-teams-message.component">
@@ -800,66 +844,13 @@
       <li>Re-run from the nearest safe point and inspect node output.</li>
     </ol>
 
-    <h3>5. Inspect vertex inputs and outputs for a completed run</h3>
-    <ol>
-      <li>Navigate to <strong>Logs</strong> and click the run you want to inspect, or open the flow editor's <strong>Settings &rarr; Runs</strong> tab and click a run from the per-flow history.</li>
-      <li>On the Run Inspect page, click any vertex in the canvas to open the inspector panel.</li>
-      <li>The <strong>Input</strong> and <strong>Output</strong> sections display the full JSON payload that flowed through the vertex. Use the <strong>Copy</strong> button to grab raw JSON.</li>
-      <li>For vertices inside a Loop, use the <strong>iteration selector pills</strong> (1, 2, 3, &hellip;) to switch between iterations.</li>
-      <li>If a payload has been purged by the retention policy, an amber banner indicates when it was cleared. Vertex metadata (status, timing, cost) is preserved indefinitely.</li>
-    </ol>
-
-    <h3>6. View run history for a specific flow</h3>
-    <ol>
-      <li>Open the flow in the editor and click <strong>Settings</strong> (gear icon).</li>
-      <li>Select the <strong>Runs</strong> tab to see all past runs for this flow.</li>
-      <li>Use the <strong>Status</strong> dropdown to filter by outcome (Failed, Succeeded, etc.).</li>
-      <li>Click any run to navigate to the Run Inspect page. If you have unsaved changes, you'll be prompted to save or discard first.</li>
-    </ol>
-
-    <h3>7. Diagnose and recover from a stale run</h3>
+    <h3>5. Diagnose and recover from a stale run</h3>
     <ol>
       <li>Confirm runner worker and runner reaper processes are active.</li>
       <li>Inspect run status timeline and latest vertex events.</li>
       <li>If internal callbacks fail, verify <code>SVC_INTERNAL_TOKEN</code> parity.</li>
       <li>Re-run after underlying dependency health is restored.</li>
     </ol>
-
-    <h3>8. Use template expressions to reference upstream data</h3>
-    <p>Template expressions let you reference another node's output inside a STRING, MULTILINE_STRING, or DATA input without wiring an edge. The syntax is <code>{{nodeId.path}}</code>.</p>
-    <h4>Syntax cheat sheet</h4>
-    <table>
-      <thead><tr><th>Pattern</th><th>Meaning</th></tr></thead>
-      <tbody>
-        <tr><td><code>{{node_id.field}}</code></td><td>Reference a field from an upstream node</td></tr>
-        <tr><td><code>{{node_id.list[0].field}}</code></td><td>Index into an array</td></tr>
-        <tr><td><code>{{node_id.field | default('fallback')}}</code></td><td>Use <code>'fallback'</code> when the field is missing</td></tr>
-      </tbody>
-    </table>
-    <h4>Using the picker modal</h4>
-    <ol>
-      <li>Click the <strong>{ }</strong> button on any STRING, MULTILINE_STRING, or DATA input row.</li>
-      <li>In the modal, select an upstream node from the left list.</li>
-      <li>Pick an output field from the right pane. Optionally click <strong>Refresh fields from last run</strong> to see fields from real run data.</li>
-      <li>Optionally fill in the <strong>Default if missing</strong> field for a fallback value.</li>
-      <li>Click <strong>Insert</strong> to place the expression at the cursor position.</li>
-    </ol>
-    <h4>DATA input modes</h4>
-    <ul>
-      <li><strong>Whole-value mode</strong> &mdash; <code>{{webhook}}</code> alone in a DATA input forwards the entire object/array verbatim.</li>
-      <li><strong>Embedded mode</strong> &mdash; <code>{ "name": "{{webhook.user}}", "count": 5 }</code> builds a new JSON object with fields interpolated.</li>
-    </ul>
-    <h4>Edge vs template precedence</h4>
-    <p>If an edge is wired into an input, the edge always wins &mdash; the template expression is ignored. To use a template, disconnect the edge first.</p>
-    <h4>Coercion and errors</h4>
-    <ul>
-      <li>Numbers and booleans are auto-converted to strings in STRING/MULTILINE_STRING contexts.</li>
-      <li>Objects and arrays in a STRING input fail the vertex &mdash; use whole-value DATA passthrough or wire an edge instead.</li>
-      <li>Missing paths without a <code>| default(...)</code> filter fail the vertex at runtime.</li>
-      <li>Template syntax errors and invalid node references are caught at save time.</li>
-    </ul>
-    <h4>Limitations</h4>
-    <p>v1 supports paths and the <code>default</code> filter only. No arithmetic, no JS expressions, no nested filters. Templates work in STRING, MULTILINE_STRING, and DATA inputs only &mdash; not in SECRET, INTEGER, BOOLEAN, or DROPDOWN inputs.</p>
   </section>
   </main>
   <script src="/manual/assets/manual.js"></script>
