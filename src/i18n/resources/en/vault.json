@@ -2,25 +2,21 @@
   "page.title": "Vault Isolation",
   "page.description": "Per-org cryptographic isolation for secrets.",
   "nav.label": "Vault",
-
   "status.uninitialized": "UNINITIALIZED",
   "status.active": "ACTIVE",
   "status.locked": "LOCKED",
   "status.rotationInterrupted": "ROTATION INTERRUPTED",
   "status.stranded": "STRANDED",
-
   "metadata.kekVersion": "KEK version",
   "metadata.kekVersion.none": "—",
   "metadata.migration": "Migration",
   "metadata.migration.complete": "complete",
   "metadata.migration.pending": "{{count}} legacy secret(s) pending",
-
   "card.banner.uninitialized": "Your organization's secrets use platform-wide encryption only. Initialize a per-org vault for stronger isolation.",
   "card.banner.locked": "Vault is locked. Verify your organization's token to resume runs.",
   "card.banner.migrationPending": "{{count}} secrets use the legacy encryption path. Migrate them to use your org vault token.",
   "card.banner.rotationInterrupted": "A previous rotation didn't complete. Resume with the original current and new tokens.",
   "card.banner.stranded": "Vault state inconsistent — this org's Transit key was removed from Vault (typically after a dev re-init). Rotate/Verify/Recover will fail until your platform admin runs the operator re-init cascade. Encrypted secrets stored under the removed key are not recoverable.",
-
   "card.cta.initialize": "Initialize",
   "card.cta.verify": "Verify token",
   "card.cta.rotate": "Rotate",
@@ -30,11 +26,9 @@
   "card.disclosure.lostToken": "Lost your token? Recover with shares",
   "card.disclosure.lostToken.body": "Recovery rotates your token immediately. The previous shares are invalidated. Use only when T_org is lost — for routine rotation use Rotate instead.",
   "card.disclosure.lostToken.cta": "Recover with shares",
-
   "globalBanner.singleOrg": "Vault is locked for <strong>{{orgName}}</strong>. Verify your token to resume runs.",
   "globalBanner.multiOrg": "Vault is locked for <strong>{{count}} organizations</strong>.",
   "globalBanner.cta": "Verify token",
-
   "wizard.common.cancel": "Cancel",
   "wizard.common.back": "Back",
   "wizard.common.continue": "Continue",
@@ -46,8 +40,6 @@
   "wizard.common.errors.newTokenMismatch": "This new token doesn't match the original rotation. The original new token is required to resume.",
   "wizard.common.errors.rotationInProgress": "A rotation is currently in progress. Try again when it completes, or use Resume rotation.",
   "wizard.common.errors.alreadyInitialized": "Vault is already initialized for this organization. Use Rotate instead.",
-  "wizard.common.errors.stranded": "Vault is STRANDED — its Transit key was removed (typically a dev re-init). Operator must run the re-init cascade before further operations.",
-
   "wizard.init.title": "Initialize per-org vault",
   "wizard.init.step1.title": "What this enables",
   "wizard.init.step1.body": "Per-org cryptographic isolation for secrets. After initialization, every svc deploy requires an admin to verify your token to resume runs. Recovery shares are optional but strongly recommended.",
@@ -70,12 +62,10 @@
   "wizard.init.step4.summary.recoveryConfigured": "Recovery: {{threshold}}-of-{{total}}",
   "wizard.init.cta.initialize": "Initialize",
   "wizard.init.toast.success": "Vault initialized",
-
   "wizard.verify.title": "Verify org vault token",
   "wizard.verify.tokenLabel": "Organization vault token",
   "wizard.verify.cta": "Verify",
   "wizard.verify.toast.success": "Vault verified",
-
   "wizard.rotate.title": "Rotate vault token",
   "wizard.rotate.step1.title": "About rotation",
   "wizard.rotate.step1.body": "Rotation generates a brand-new organization vault token AND a fresh set of recovery shares. You'll be shown both before any irreversible work runs — save them then. Confirming Done will re-encrypt every Phase-2 secret in this org and replace your recovery shares.",
@@ -91,14 +81,12 @@
   "wizard.rotate.cta.rotate": "Rotate",
   "wizard.rotate.toast.success": "Vault rotated",
   "wizard.rotate.terminal.incomplete": "Rotation didn't finish. Resume from the settings page to complete it with the original new token.",
-
   "wizard.resume.title": "Resume rotation",
   "wizard.resume.body": "A previous rotation didn't complete. Re-supply both tokens to finish — the new token must match the original rotation attempt's new token.",
   "wizard.resume.currentLabel": "Current organization vault token",
   "wizard.resume.newLabel": "New organization vault token (from the original rotate attempt)",
   "wizard.resume.cta": "Resume",
   "wizard.resume.toast.success": "Rotation completed",
-
   "wizard.recover.title": "Recover with recovery shares",
   "wizard.recover.step1.title": "Use only when T_org is lost",
   "wizard.recover.step1.body": "Recovery rotates your token immediately. Old shares are invalidated. For routine rotation use Rotate instead.",
@@ -112,25 +100,18 @@
   "wizard.recover.cta": "Recover",
   "wizard.recover.toast.success": "Recovery successful",
   "wizard.recover.warning.noShares": "After recovery, your org has no recovery shares. Re-initialize or use add-recovery-shares (deferred) to configure new ones.",
-
   "wizard.migrate.title": "Migrate {{count}} legacy secrets?",
   "wizard.migrate.body": "These secrets will be re-encrypted under your org vault token. Existing flows continue to run uninterrupted. Idempotent — safe to retry.",
   "wizard.migrate.cta": "Migrate",
   "wizard.migrate.toast.success": "Migration complete",
-
   "oneTime.heading": "Save these now",
   "oneTime.subheading": "These values will not be shown again. Store them in a password manager or distribute to share holders before continuing.",
   "oneTime.tokenLabel": "Organization vault token",
   "oneTime.copy": "Copy",
   "oneTime.copied": "Copied",
   "oneTime.shares": "Recovery shares ({{threshold}}-of-{{total}})",
-  "oneTime.share": "Share {{i}} of {{total}}",
-  "oneTime.holderHint": "holder hint: {{hint}}",
-  "oneTime.copyAll": "Copy all shares",
   "oneTime.download": "Download as .txt",
   "oneTime.checkboxLabel": "I have saved these values. I understand they cannot be retrieved again.",
   "oneTime.beforeUnload": "If you leave now, the token and shares will be lost forever.",
-
-  "errors.notAuthorized": "Your access to vault management was revoked.",
   "smoke.adminInitDeclined": "Org admin must initialize"
 }
