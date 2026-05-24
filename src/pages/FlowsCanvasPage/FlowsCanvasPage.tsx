@@ -314,6 +314,17 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     }
   };
 
+  // Discard: revert canvas to the last saved server state
+  const handleDiscard = useCallback(() => {
+    if (!flow) return;
+    const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
+    if (!graph) return;
+    const flippedNodes = applyUpstreamFlipOnLoad(graph.nodes as Node[], graph.edges as Edge[]);
+    setNodes(flippedNodes as Node[]);
+    setEdges(graph.edges as Edge[]);
+    setDirty(false);
+  }, [flow, setNodes, setEdges]);
+
   // Cmd+S / Ctrl+S keyboard shortcut to save
   useEffect(() => {
     if (!canEdit || isReadOnly) return;
@@ -721,6 +732,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 draftVersionId={draftVersionId}
                 publishedVersionId={publishedVersionId}
                 flowDataForEstimate={flowDataForEstimate}
+                dirty={dirty}
+                onSave={handleSave}
+                onDiscard={handleDiscard}
               />
             )}
             {canCreatePlatformTemplate && flow && (

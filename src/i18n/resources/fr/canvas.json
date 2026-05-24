@@ -406,5 +406,15 @@
   "loop.iterationPill": "iter {{current}}/{{total}}",
   "versions.thisRun": "← cette exécution",
   "run.logs.title": "Journaux",
-  "run.logs.empty": "Aucune entrée de journal."
+  "run.logs.empty": "Aucune entrée de journal.",
+  "settings.tab.runHistory": "Exécutions",
+  "settings.tab.runHistory.statusFilter": "Statut",
+  "settings.tab.runHistory.statusAll": "Tous",
+  "settings.tab.runHistory.showing": "Affichage de {{count}} exécutions",
+  "settings.tab.runHistory.empty": "Aucune exécution pour l'instant. Lancez ce flux pour voir son historique d'exécution ici.",
+  "settings.tab.runHistory.unsavedDialog.title": "Modifications non enregistrées",
+  "settings.tab.runHistory.unsavedDialog.description": "Vous avez des modifications non enregistrées dans ce flux. Enregistrez avant de consulter l'exécution, ou ignorez vos modifications.",
+  "settings.tab.runHistory.unsavedDialog.cancel": "Annuler",
+  "settings.tab.runHistory.unsavedDialog.discard": "Ignorer et voir",
+  "settings.tab.runHistory.unsavedDialog.save": "Enregistrer et voir"
 }

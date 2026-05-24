@@ -12,6 +12,7 @@ import { InfoTab } from './tabs/InfoTab';
 import { SettingsTab } from './tabs/SettingsTab';
 import { HistoryTab } from './tabs/HistoryTab';
 import { CostTab } from './tabs/CostTab';
+import { RunHistoryTab } from './tabs/RunHistoryTab';
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -34,9 +35,12 @@ export interface SettingsDrawerProps {
   flowDataForEstimate: FlowGraph;
   mode?: 'edit' | 'snapshot';
   activeVersionId?: string;
+  dirty?: boolean;
+  onSave?: () => Promise<void>;
+  onDiscard?: () => void;
 }
 
-type TabKey = 'info' | 'settings' | 'history' | 'cost';
+type TabKey = 'info' | 'settings' | 'history' | 'cost' | 'runs';
 
 export function SettingsDrawer(props: SettingsDrawerProps) {
   const { t } = useTranslation('canvas');
@@ -71,6 +75,9 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
             >
               {t('settings.tab.cost')}
             </TabsTrigger>
+            {!isSnapshot && (
+              <TabsTrigger value="runs">{t('settings.tab.runHistory')}</TabsTrigger>
+            )}
           </TabsList>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">
@@ -120,6 +127,17 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 </p>
               )}
             </TabsContent>
+            {!isSnapshot && (
+              <TabsContent value="runs">
+                <RunHistoryTab
+                  orgId={props.organizationId}
+                  flowId={props.flowId}
+                  dirty={props.dirty ?? false}
+                  onSave={props.onSave ?? (() => Promise.resolve())}
+                  onDiscard={props.onDiscard ?? (() => undefined)}
+                />
+              </TabsContent>
+            )}
           </div>
         </Tabs>
       </DialogContent>
