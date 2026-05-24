@@ -257,15 +257,15 @@ export function RunSnapshotInspectorPanel({
           <Section title={t('snapshotInspector.section.error')} defaultOpen={true}>
             <dl className="space-y-1 text-xs">
               <div>
-                <dt className="inline text-muted-fg">type:</dt>{' '}
+                <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.type')}:</dt>{' '}
                 <dd className="inline font-mono">{vertexResult.error.errorType}</dd>
               </div>
               <div>
-                <dt className="inline text-muted-fg">message:</dt>{' '}
+                <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.message')}:</dt>{' '}
                 <dd className={cn('inline', 'text-red-600')}>{vertexResult.error.message}</dd>
               </div>
               <div>
-                <dt className="inline text-muted-fg">retryable:</dt>{' '}
+                <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
                 <dd className="inline">{String(vertexResult.error.retryable)}</dd>
               </div>
               {vertexResult.error.redactedStack && (
