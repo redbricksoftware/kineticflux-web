@@ -2,16 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Download, X, Clock, ChevronUp, ChevronDown,
+  Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw,
 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useAuthStore } from '@/auth/authStore';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlowFilterOptions } from '@/api/flows/useFlowFilterOptions';
 import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
 import { StatusBadge, STATUS_STYLES, useStatusLabels } from '@/components/runs/StatusBadge';
+import { useAlertStore } from '@/stores/alertStore';
+import { client } from '@/api/client';
 import { cn } from '@/lib/utils';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
@@ -100,6 +104,10 @@ export function LogsPage() {
   const { data: flowOptions } = useFlowFilterOptions(orgId);
   const statusLabels = useStatusLabels();
   const triggerLabels = useTriggerLabels();
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canExecute = hasPermission(orgId, PermissionENUM.FLOW_EXECUTE);
+  const { push } = useAlertStore();
+  const [rerunPending, setRerunPending] = useState(false);
 
   const flowsById = useMemo(
     () => new Map((flows ?? []).map((f) => [f.flowId, f])),
@@ -128,6 +136,29 @@ export function LogsPage() {
   const [filterFlowId, setFilterFlowId] = useState(() => searchParams.get('flowId') ?? '');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'enqueuedAt', dir: 'desc' });
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
+
+  const handleRerunFailed = async () => {
+    if (!filterFlowId) return;
+    setRerunPending(true);
+    try {
+      const resp = await client.post<{ accepted: number; rejected: number }>(
+        `/organizations/${orgId}/runs/flows/${filterFlowId}/rerun-failed`,
+        {},
+      );
+      const { accepted, rejected } = resp.data;
+      push({
+        variant: 'info',
+        title: t('runs:rerunAllFailed.success', { accepted, rejected }),
+      });
+    } catch {
+      push({
+        variant: 'error',
+        title: t('runs:rerunAllFailed.error'),
+      });
+    } finally {
+      setRerunPending(false);
+    }
+  };
 
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
@@ -316,6 +347,17 @@ export function LogsPage() {
         <span className="ml-auto text-xs text-muted-fg">
           {t('runs:runCount', { count: filtered.length })}
         </span>
+
+        {filterFlowId && canExecute && (
+          <button
+            type="button"
+            onClick={() => void handleRerunFailed()}
+            disabled={rerunPending}
+            className="flex items-center gap-1.5 rounded-md border border-border bg-card-bg px-2.5 py-1 text-xs text-fg hover:bg-muted disabled:opacity-50"
+          >
+            <RotateCcw size={12} /> {t('runs:rerunAllFailed.button')}
+          </button>
+        )}
 
         <button
           type="button"

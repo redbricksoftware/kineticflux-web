@@ -405,5 +405,7 @@
   "loop.deleteConfirm.confirm": "Delete",
   "loop.deleteConfirm.cancel": "Cancel",
   "loop.iterationPill": "iter {{current}}/{{total}}",
-  "versions.thisRun": "← this run"
+  "versions.thisRun": "← this run",
+  "run.logs.title": "Logs",
+  "run.logs.empty": "No log entries."
 }

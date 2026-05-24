@@ -398,5 +398,7 @@
   "llmExtract.schema.type.object": "objeto",
   "updateComponents.versionLabel": "v{{version}}",
   "updateComponents.versionArrow": "v{{from}} → v{{to}}",
-  "versions.thisRun": "← esta ejecución"
+  "versions.thisRun": "← esta ejecución",
+  "run.logs.title": "Registros",
+  "run.logs.empty": "Sin entradas de registro."
 }

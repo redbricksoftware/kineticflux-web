@@ -404,5 +404,7 @@
   "loop.deleteConfirm.confirm": "Supprimer",
   "loop.deleteConfirm.cancel": "Annuler",
   "loop.iterationPill": "iter {{current}}/{{total}}",
-  "versions.thisRun": "← cette exécution"
+  "versions.thisRun": "← cette exécution",
+  "run.logs.title": "Journaux",
+  "run.logs.empty": "Aucune entrée de journal."
 }

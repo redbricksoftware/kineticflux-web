@@ -182,6 +182,7 @@ describe('ComponentNode', () => {
       lastEventId: null,
       contentBlocks: [],
       loopProgress: new Map(),
+      logs: [],
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
@@ -202,6 +203,7 @@ describe('ComponentNode', () => {
       lastEventId: null,
       contentBlocks: [],
       loopProgress: new Map(),
+      logs: [],
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
@@ -222,6 +224,7 @@ describe('ComponentNode', () => {
       lastEventId: null,
       contentBlocks: [],
       loopProgress: new Map(),
+      logs: [],
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>

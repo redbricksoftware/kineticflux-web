@@ -42,6 +42,7 @@ import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
+import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
 import { StopButton } from './StopButton';
@@ -787,6 +788,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           )}
 
           <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
+          {activeFlowRunId && (
+            <CanvasLogPanel selectedVertexId={rightPanel?.nodeId ?? null} />
+          )}
         </div>
 
         {rightPanel && openPanelNode && openPanelManifest && (
@@ -894,6 +898,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     </div>
     </CanvasModeProvider>
   );
+}
+
+// ── CanvasLogPanel ───────────────────────────────────────────────────────────
+// Thin wrapper so that LogPanel reads logs from the RunEventsContext.
+function CanvasLogPanel({ selectedVertexId }: { selectedVertexId: string | null }) {
+  const { logs } = useRunEventsContext();
+  return <LogPanel logs={logs} selectedVertexId={selectedVertexId} />;
 }
 
 // ── RunStyledEdges ────────────────────────────────────────────────────────────

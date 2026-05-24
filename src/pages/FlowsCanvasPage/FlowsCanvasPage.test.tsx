@@ -107,6 +107,7 @@ vi.mock('./runs/RunEventsContext', () => {
       lastEventId: null,
       contentBlocks: [],
       loopProgress: new Map(),
+      logs: [],
     }),
     RunEventsContext: {
       Provider: ({ children }: { children: unknown }) =>

@@ -11,6 +11,14 @@ export interface LoopIterationProgress {
   finished: boolean;
 }
 
+export interface LogEntry {
+  vertexId: string;
+  level: 'debug' | 'info' | 'warn' | 'error';
+  message: string;
+  meta?: Record<string, unknown>;
+  ts: number;
+}
+
 export interface RunEventsState {
   runStatus: RunStatus;
   vertexStatus: ReadonlyMap<string, VertexStatus>;
@@ -19,6 +27,7 @@ export interface RunEventsState {
   loopProgress: ReadonlyMap<string, LoopIterationProgress>;
   lastEventId: string | null;
   contentBlocks: VertexContentBlockEvent[];
+  logs: LogEntry[];
 }
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
@@ -46,6 +55,7 @@ export function useRunEvents(
     loopProgress: new Map(),
     lastEventId: null,
     contentBlocks: [],
+    logs: [],
   });
   const abortRef = useRef<AbortController | null>(null);
   const lastEventIdRef = useRef<string | null>(null);
@@ -81,6 +91,7 @@ export function useRunEvents(
       loopProgress: new Map(),
       lastEventId: null,
       contentBlocks: [],
+      logs: [],
     });
 
     if (!flowRunId) return;
@@ -99,6 +110,36 @@ export function useRunEvents(
           return {
             ...prev,
             contentBlocks: [...prev.contentBlocks, parsed],
+            lastEventId: evId ?? prev.lastEventId,
+          };
+        }
+
+        // Log events accumulate into the logs array for the LogPanel.
+        if (parsed.type === 'log') {
+          const entry: LogEntry = {
+            vertexId: parsed.vertexId,
+            level: parsed.level,
+            message: parsed.message,
+            meta: parsed.meta,
+            ts: parsed.ts,
+          };
+          return {
+            ...prev,
+            logs: [...prev.logs, entry],
+            lastEventId: evId ?? prev.lastEventId,
+          };
+        }
+        if (parsed.type === 'log_truncated') {
+          // Surface as a synthetic warning log so the user knows logs were dropped.
+          const entry: LogEntry = {
+            vertexId: parsed.vertexId,
+            level: 'warn',
+            message: `[${parsed.dropped} log entries truncated]`,
+            ts: parsed.ts,
+          };
+          return {
+            ...prev,
+            logs: [...prev.logs, entry],
             lastEventId: evId ?? prev.lastEventId,
           };
         }

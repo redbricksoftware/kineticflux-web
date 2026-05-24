@@ -203,5 +203,8 @@
   "inspect.meta.flowVersion": "Version",
   "inspect.meta.flowVersionValue": "v{{version}}",
   "inspect.meta.flowVersionCurrent": "(current: v{{version}})",
-  "inspect.meta.thisRun": "this run"
+  "inspect.meta.thisRun": "this run",
+  "rerunAllFailed.button": "Rerun All Failed",
+  "rerunAllFailed.success": "Rerun queued: {{accepted}} accepted, {{rejected}} rejected.",
+  "rerunAllFailed.error": "Failed to rerun. Please try again."
 }

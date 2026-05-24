@@ -48,7 +48,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -73,7 +73,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -99,7 +99,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -127,7 +127,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -184,7 +184,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
 
     renderWithCtx(ctx, (
@@ -232,7 +232,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -267,7 +267,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(),
+      contentBlocks: [], loopProgress: new Map(), logs: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel

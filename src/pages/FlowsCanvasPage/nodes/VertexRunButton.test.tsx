@@ -24,6 +24,7 @@ const idleRunEvents: RunEventsState = {
   lastEventId: null,
   contentBlocks: [],
   loopProgress: new Map(),
+  logs: [],
 };
 
 function wrap(

@@ -10,6 +10,7 @@ export const RunEventsContext = createContext<RunEventsState>({
   loopProgress: new Map(),
   lastEventId: null,
   contentBlocks: [],
+  logs: [],
 });
 
 interface ProviderProps {

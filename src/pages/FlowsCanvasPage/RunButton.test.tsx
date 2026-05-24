@@ -30,7 +30,9 @@ function makeRunStatus(runStatus: RunStatus) {
     vertexErrors: new Map(),
     vertexOutputSummaries: new Map(),
     lastEventId: null,
-      contentBlocks: [],
+    contentBlocks: [],
+    loopProgress: new Map(),
+    logs: [],
   };
 }
 

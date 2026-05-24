@@ -204,5 +204,8 @@
   "inspect.meta.flowVersion": "Version",
   "inspect.meta.flowVersionValue": "v{{version}}",
   "inspect.meta.flowVersionCurrent": "(current: v{{version}})",
-  "inspect.meta.thisRun": "this run"
+  "inspect.meta.thisRun": "this run",
+  "rerunAllFailed.button": "Relancer tous les échecs",
+  "rerunAllFailed.success": "Relance en file : {{accepted}} acceptés, {{rejected}} rejetés.",
+  "rerunAllFailed.error": "Échec de la relance. Veuillez réessayer."
 }
