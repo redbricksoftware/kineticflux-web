@@ -206,5 +206,10 @@
   "inspect.meta.thisRun": "this run",
   "rerunAllFailed.button": "Rerun All Failed",
   "rerunAllFailed.success": "Rerun queued: {{accepted}} accepted, {{rejected}} rejected.",
-  "rerunAllFailed.error": "Failed to rerun. Please try again."
+  "rerunAllFailed.error": "Failed to rerun. Please try again.",
+  "snapshotInspector.payloadPurged": "Payload data was purged on {{date}} per retention policy. Metadata preserved.",
+  "snapshotInspector.payloadNotCaptured": "Payload not captured for this run.",
+  "snapshotInspector.payloadInProgress": "Run in progress — data available after vertex completes.",
+  "snapshotInspector.iteration.label": "Iteration",
+  "snapshotInspector.iteration.of": "of {{total}}"
 }

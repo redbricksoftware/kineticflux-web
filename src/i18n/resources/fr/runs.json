@@ -207,5 +207,10 @@
   "inspect.meta.thisRun": "this run",
   "rerunAllFailed.button": "Relancer tous les échecs",
   "rerunAllFailed.success": "Relance en file : {{accepted}} acceptés, {{rejected}} rejetés.",
-  "rerunAllFailed.error": "Échec de la relance. Veuillez réessayer."
+  "rerunAllFailed.error": "Échec de la relance. Veuillez réessayer.",
+  "snapshotInspector.payloadPurged": "Les données de charge utile ont été purgées le {{date}} conformément à la politique de rétention. Les métadonnées sont préservées.",
+  "snapshotInspector.payloadNotCaptured": "Charge utile non capturée pour cette exécution.",
+  "snapshotInspector.payloadInProgress": "Exécution en cours — données disponibles après la fin du nœud.",
+  "snapshotInspector.iteration.label": "Itération",
+  "snapshotInspector.iteration.of": "sur {{total}}"
 }

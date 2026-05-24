@@ -5,6 +5,7 @@ import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enum
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/dist/runs/flowRunVertexResult.dto';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
+import { useVertexPayload } from '@/api/runs/useVertexPayload';
 import { cn } from '@/lib/utils';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
@@ -86,6 +87,13 @@ export function RunSnapshotInspectorPanel({
   const showIO = SHOW_IO.has(vertexResult.status);
   const [activeTab, setActiveTab] = useState<TabId>('details');
 
+  // Loop iteration selector: default to vertexResult.iterationIndex when available.
+  const [selectedIteration, setSelectedIteration] = useState<number>(
+    vertexResult.iterationIndex ?? 0,
+  );
+  const iterationTotal = vertexResult.iterationTotal ?? null;
+  const hasMultipleIterations = iterationTotal !== null && iterationTotal > 1;
+
   // Cast VertexResultStatusENUM → VertexStatus for re-fetch keying.
   // The string values align: BUILT→'built', FAILED→'failed', etc. via lowercasing
   // but the hooks accept VertexStatus which is lowercase. Using unknown cast because
@@ -109,6 +117,29 @@ export function RunSnapshotInspectorPanel({
     status: statusKey,
     enabled: showIO,
   });
+
+  const payloadQ = useVertexPayload({
+    orgId,
+    flowRunId,
+    vertexId: vertexResult.vertexId,
+    iterationIndex: selectedIteration,
+    enabled: showIO,
+  });
+
+  // Resolve the display values: prefer new payload endpoint, fall back to legacy hooks.
+  const resolvedInput: unknown =
+    payloadQ.data?.inputPayload !== undefined
+      ? payloadQ.data.inputPayload
+      : (inputQ.data?.input ?? null);
+  const resolvedOutput: unknown =
+    payloadQ.data?.outputPayload !== undefined
+      ? payloadQ.data.outputPayload
+      : (outputQ.data?.output ?? null);
+  // Use payload endpoint loading state when it's in flight; fall back to legacy hooks.
+  const inputLoading = payloadQ.isFetching || inputQ.isLoading;
+  const outputLoading = payloadQ.isFetching || outputQ.isLoading;
+  const inputError = !payloadQ.data && inputQ.isError;
+  const outputError = !payloadQ.data && outputQ.isError;
 
   return (
     <aside
@@ -234,32 +265,77 @@ export function RunSnapshotInspectorPanel({
 
         {showIO && (
           <>
+            {/* Loop iteration selector — visible only when vertex ran multiple iterations */}
+            {hasMultipleIterations && (
+              <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2">
+                <span className="mr-1 text-[10px] font-semibold uppercase tracking-wide text-muted-fg">
+                  {t('snapshotInspector.iteration.label')}
+                </span>
+                {Array.from({ length: iterationTotal }, (_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={selectedIteration === i}
+                    onClick={() => setSelectedIteration(i)}
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-[11px] font-medium transition',
+                      selectedIteration === i
+                        ? 'bg-primary text-primary-fg'
+                        : 'bg-muted text-muted-fg hover:bg-muted/70',
+                    )}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+                <span className="ml-1 text-[10px] text-muted-fg">
+                  {t('snapshotInspector.iteration.of', { total: iterationTotal })}
+                </span>
+              </div>
+            )}
+
+            {/* Purge banner — shown when payload was deleted per retention policy */}
+            {payloadQ.data?.payloadPurgedAt && (
+              <div className="mx-3 mb-2 rounded border border-amber-800 bg-amber-950/40 px-3 py-2 text-xs text-amber-300">
+                {t('snapshotInspector.payloadPurged', {
+                  date: new Date(payloadQ.data.payloadPurgedAt).toLocaleDateString(),
+                })}
+              </div>
+            )}
+
             <Section title={t('snapshotInspector.section.input')}>
-              {inputQ.isLoading && (
+              {inputLoading && (
                 <p className="text-xs text-muted-fg">{t('snapshotInspector.loading')}</p>
               )}
-              {inputQ.isError && (
+              {inputError && (
                 <p className="text-xs text-red-600">{t('snapshotInspector.loadFailed')}</p>
               )}
-              {inputQ.data && inputQ.data.input === null && (
-                <p className="text-xs italic text-muted-fg">{t('snapshotInspector.noInput')}</p>
+              {!inputLoading && !inputError && resolvedInput === null && (
+                <p className="text-xs italic text-muted-fg">
+                  {payloadQ.data?.payloadPurgedAt
+                    ? null
+                    : t('snapshotInspector.noInput')}
+                </p>
               )}
-              {inputQ.data && inputQ.data.input !== null && (
-                <JsonView value={inputQ.data.input} />
+              {!inputLoading && !inputError && resolvedInput !== null && (
+                <JsonView value={resolvedInput} />
               )}
             </Section>
             <Section title={t('snapshotInspector.section.output')}>
-              {outputQ.isLoading && (
+              {outputLoading && (
                 <p className="text-xs text-muted-fg">{t('snapshotInspector.loading')}</p>
               )}
-              {outputQ.isError && (
+              {outputError && (
                 <p className="text-xs text-red-600">{t('snapshotInspector.loadFailed')}</p>
               )}
-              {outputQ.data && outputQ.data.output === null && (
-                <p className="text-xs italic text-muted-fg">{t('snapshotInspector.noOutput')}</p>
+              {!outputLoading && !outputError && resolvedOutput === null && (
+                <p className="text-xs italic text-muted-fg">
+                  {payloadQ.data?.payloadPurgedAt
+                    ? null
+                    : t('snapshotInspector.noOutput')}
+                </p>
               )}
-              {outputQ.data && outputQ.data.output !== null && (
-                <JsonView value={outputQ.data.output} />
+              {!outputLoading && !outputError && resolvedOutput !== null && (
+                <JsonView value={resolvedOutput} />
               )}
             </Section>
           </>
