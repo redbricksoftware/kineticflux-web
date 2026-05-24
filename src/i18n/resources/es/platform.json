@@ -205,7 +205,21 @@
     "detail": {
       "title": "Sesión de suplantación",
       "elevationsTitle": "Elevaciones",
-      "openAuditLog": "Abrir en registro de auditoría"
+      "openAuditLog": "Abrir en registro de auditoría",
+      "sessionId": "ID de sesión:",
+      "reason": "Motivo:",
+      "started": "Iniciado:",
+      "ended": "Finalizado:",
+      "endReason": "Razón de fin:",
+      "elevations": {
+        "col": {
+          "when": "Cuándo",
+          "method": "Método",
+          "route": "Ruta",
+          "reason": "Motivo",
+          "outcome": "Resultado"
+        }
+      }
     },
     "errors": {
       "readOnly": "Las escrituras durante la suplantación requieren elevación. Finaliza la suplantación para actuar como ti mismo.",

@@ -105,7 +105,7 @@ export function AuditLogPage() {
             {t('common.loadMore')}
           </button>
           <button onClick={clearFilters} className="rounded border px-3 py-1 text-sm">
-            Clear
+            {t('auditLog.clear')}
           </button>
         </div>
       </div>

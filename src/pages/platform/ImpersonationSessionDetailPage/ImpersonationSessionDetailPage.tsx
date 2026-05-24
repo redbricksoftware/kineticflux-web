@@ -16,11 +16,11 @@ export function ImpersonationSessionDetailPage() {
     <div className="p-6">
       <h1 className="text-xl font-semibold mb-2">{t('impersonation.detail.title')}</h1>
       <div className="text-sm text-gray-700 mb-4">
-        <div>Session ID: <span className="font-mono">{sess.id}</span></div>
-        <div>Reason: <span className="italic">{sess.reason}</span></div>
-        <div>Started: {new Date(sess.startedAt).toLocaleString()}</div>
-        <div>Ended: {sess.endedAt ? new Date(sess.endedAt).toLocaleString() : '—'}</div>
-        <div>End reason: {sess.endReason ?? '—'}</div>
+        <div>{t('impersonation.detail.sessionId')} <span className="font-mono">{sess.id}</span></div>
+        <div>{t('impersonation.detail.reason')} <span className="italic">{sess.reason}</span></div>
+        <div>{t('impersonation.detail.started')} {new Date(sess.startedAt).toLocaleString()}</div>
+        <div>{t('impersonation.detail.ended')} {sess.endedAt ? new Date(sess.endedAt).toLocaleString() : '—'}</div>
+        <div>{t('impersonation.detail.endReason')} {sess.endReason ?? '—'}</div>
         <Link className="text-blue-600 underline mt-2 inline-block" to={`/platform/audit?impersonationSessionId=${sess.id}`}>
           {t('impersonation.detail.openAuditLog')}
         </Link>
@@ -30,11 +30,11 @@ export function ImpersonationSessionDetailPage() {
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-gray-600 border-b">
-            <th className="py-2">When</th>
-            <th>Method</th>
-            <th>Route</th>
-            <th>Reason</th>
-            <th>Outcome</th>
+            <th className="py-2">{t('impersonation.detail.elevations.col.when')}</th>
+            <th>{t('impersonation.detail.elevations.col.method')}</th>
+            <th>{t('impersonation.detail.elevations.col.route')}</th>
+            <th>{t('impersonation.detail.elevations.col.reason')}</th>
+            <th>{t('impersonation.detail.elevations.col.outcome')}</th>
           </tr>
         </thead>
         <tbody>

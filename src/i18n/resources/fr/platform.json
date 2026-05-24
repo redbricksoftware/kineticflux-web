@@ -205,7 +205,21 @@
     "detail": {
       "title": "Détails de la session d'usurpation",
       "elevationsTitle": "Élévations",
-      "openAuditLog": "Ouvrir dans le journal d'audit"
+      "openAuditLog": "Ouvrir dans le journal d'audit",
+      "sessionId": "ID de session :",
+      "reason": "Raison :",
+      "started": "Démarré :",
+      "ended": "Terminé :",
+      "endReason": "Raison de fin :",
+      "elevations": {
+        "col": {
+          "when": "Quand",
+          "method": "Méthode",
+          "route": "Route",
+          "reason": "Raison",
+          "outcome": "Résultat"
+        }
+      }
     },
     "errors": {
       "readOnly": "Les écritures pendant l'usurpation nécessitent une élévation. Terminez l'usurpation pour agir en tant que vous-même.",
