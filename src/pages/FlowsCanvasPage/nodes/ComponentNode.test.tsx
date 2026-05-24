@@ -180,6 +180,7 @@ describe('ComponentNode', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
@@ -198,6 +199,7 @@ describe('ComponentNode', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>
@@ -216,6 +218,7 @@ describe('ComponentNode', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     const { container } = render(
       <RunEventsContext.Provider value={state}>

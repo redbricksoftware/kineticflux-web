@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import type { RunEvent, RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import { useAuthStore } from '@/auth/authStore';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
 import type { RunStatus, VertexStatus } from './runStatus';
@@ -11,6 +11,7 @@ export interface RunEventsState {
   vertexErrors: ReadonlyMap<string, RunErrorSummary>;
   vertexOutputSummaries: ReadonlyMap<string, VertexOutputSummary>;
   lastEventId: string | null;
+  contentBlocks: VertexContentBlockEvent[];
 }
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
@@ -36,6 +37,7 @@ export function useRunEvents(
     vertexErrors: new Map(),
     vertexOutputSummaries: new Map(),
     lastEventId: null,
+    contentBlocks: [],
   });
   const abortRef = useRef<AbortController | null>(null);
   const lastEventIdRef = useRef<string | null>(null);
@@ -69,6 +71,7 @@ export function useRunEvents(
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     });
 
     if (!flowRunId) return;
@@ -81,6 +84,16 @@ export function useRunEvents(
     const handle = (parsed: RunEvent, evId: string | null) => {
       lastEventIdRef.current = evId ?? lastEventIdRef.current;
       setState((prev) => {
+        // content-category events only accumulate into contentBlocks — no terminal-state
+        // changes, no query invalidations. Preserves the existing rekeying behavior.
+        if (parsed.type === 'vertex-content-block') {
+          return {
+            ...prev,
+            contentBlocks: [...prev.contentBlocks, parsed],
+            lastEventId: evId ?? prev.lastEventId,
+          };
+        }
+
         const nextVertexStatus = new Map(prev.vertexStatus);
         const nextVertexErrors = new Map(prev.vertexErrors);
         const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
@@ -105,6 +118,7 @@ export function useRunEvents(
           vertexErrors: nextVertexErrors,
           vertexOutputSummaries: nextVertexOutputSummaries,
           lastEventId: evId ?? prev.lastEventId,
+          contentBlocks: prev.contentBlocks,
         };
       });
     };

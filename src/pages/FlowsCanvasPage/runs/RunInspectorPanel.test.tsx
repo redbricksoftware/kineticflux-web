@@ -48,6 +48,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -72,6 +73,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -97,6 +99,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -124,6 +127,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -180,6 +184,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
 
     renderWithCtx(ctx, (
@@ -227,6 +232,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -261,6 +267,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel

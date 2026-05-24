@@ -8,6 +8,7 @@ export const RunEventsContext = createContext<RunEventsState>({
   vertexErrors: new Map(),
   vertexOutputSummaries: new Map(),
   lastEventId: null,
+  contentBlocks: [],
 });
 
 interface ProviderProps {

@@ -22,6 +22,7 @@ const idleRunEvents: RunEventsState = {
   vertexErrors: new Map(),
   vertexOutputSummaries: new Map(),
   lastEventId: null,
+      contentBlocks: [],
 };
 
 function wrap(

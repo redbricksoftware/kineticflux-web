@@ -105,6 +105,7 @@ vi.mock('./runs/RunEventsContext', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
+      contentBlocks: [],
     }),
     RunEventsContext: {
       Provider: ({ children }: { children: unknown }) =>
