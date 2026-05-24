@@ -56,15 +56,16 @@ interface VersionRowProps {
   isDraft: boolean;
   canPublish: boolean;
   readOnly?: boolean;
+  isActiveVersion?: boolean;
   onPreview: (versionId: string) => void;
   onRevert: (version: FlowVersionRowDTO) => void;
 }
 
-function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, onPreview, onRevert }: VersionRowProps) {
+function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isActiveVersion, onPreview, onRevert }: VersionRowProps) {
   const { t } = useTranslation('canvas');
   return (
     <div
-      className="flex items-center gap-3 border-b border-border px-3 py-2 hover:bg-accent/50"
+      className={`flex items-center gap-3 border-b border-border px-3 py-2 hover:bg-accent/50 ${isActiveVersion ? 'border-l-[3px] border-l-primary bg-primary/5' : ''}`}
       data-testid={`version-row-${version.flowVersionId}`}
     >
       <div className="flex-1 min-w-0">
@@ -83,6 +84,14 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, onPre
               {t('versions.draft')}
             </span>
           )}
+          {isActiveVersion && (
+            <span
+              data-testid={`version-this-run-${version.flowVersionId}`}
+              className="text-xs font-medium text-primary"
+            >
+              {t('versions.thisRun')}
+            </span>
+          )}
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
           {relativeTime(version.createdAt)} · {t('versions.by', { userId: version.createdByUserId.slice(0, 8) })}…
@@ -96,9 +105,10 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, onPre
         >
           {t('versions.preview')}
         </button>
-        {!readOnly && canPublish && !isPublished && (
+        {canPublish && !isPublished && (
           <button
             type="button"
+            data-testid={`version-revert-${version.flowVersionId}`}
             onClick={() => onRevert(version)}
             className="rounded px-2 py-1 text-xs text-primary hover:bg-accent"
           >
@@ -162,6 +172,7 @@ interface ViewProps {
   draftVersionId: string | null;
   canPublish: boolean;
   readOnly?: boolean;
+  activeVersionId?: string;
 }
 
 export function VersionHistoryView({
@@ -171,6 +182,7 @@ export function VersionHistoryView({
   draftVersionId,
   canPublish,
   readOnly,
+  activeVersionId,
 }: ViewProps) {
   const { data, isLoading, error, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useFlowVersions(orgId, flowId);
@@ -211,6 +223,7 @@ export function VersionHistoryView({
             isDraft={v.flowVersionId === draftVersionId}
             canPublish={canPublish}
             readOnly={readOnly}
+            isActiveVersion={v.flowVersionId === activeVersionId}
             onPreview={(id) => setPreviewVersionId((prev) => (prev === id ? null : id))}
             onRevert={(ver) => setRevertTarget(ver)}
           />
@@ -233,7 +246,7 @@ export function VersionHistoryView({
         </button>
       )}
 
-      {!readOnly && revertTarget && (
+      {revertTarget && (
         <Dialog open onOpenChange={(open) => { if (!open) setRevertTarget(null); }}>
           <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('versions.ariaLabel')}>
             <DialogHeader>

@@ -33,6 +33,7 @@ export interface SettingsDrawerProps {
   publishedVersionId: string | null;
   flowDataForEstimate: FlowGraph;
   mode?: 'edit' | 'snapshot';
+  activeVersionId?: string;
 }
 
 type TabKey = 'info' | 'settings' | 'history' | 'cost';
@@ -103,6 +104,7 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                 draftVersionId={props.draftVersionId}
                 canPublish={props.canPublish}
                 readOnly={isSnapshot}
+                activeVersionId={props.activeVersionId}
               />
             </TabsContent>
             <TabsContent value="cost">

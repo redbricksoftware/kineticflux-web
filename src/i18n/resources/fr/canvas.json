@@ -403,5 +403,6 @@
   "loop.deleteConfirm.bodyEmpty": "Supprimer cette paire de boucle ?",
   "loop.deleteConfirm.confirm": "Supprimer",
   "loop.deleteConfirm.cancel": "Annuler",
-  "loop.iterationPill": "iter {{current}}/{{total}}"
+  "loop.iterationPill": "iter {{current}}/{{total}}",
+  "versions.thisRun": "← cette exécution"
 }

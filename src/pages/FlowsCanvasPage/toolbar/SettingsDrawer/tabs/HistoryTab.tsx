@@ -7,6 +7,7 @@ export interface HistoryTabProps {
   draftVersionId: string | null;
   canPublish: boolean;
   readOnly?: boolean;
+  activeVersionId?: string;
 }
 
 export function HistoryTab(props: HistoryTabProps) {

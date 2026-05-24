@@ -397,5 +397,6 @@
   "llmExtract.schema.type.array": "lista",
   "llmExtract.schema.type.object": "objeto",
   "updateComponents.versionLabel": "v{{version}}",
-  "updateComponents.versionArrow": "v{{from}} → v{{to}}"
+  "updateComponents.versionArrow": "v{{from}} → v{{to}}",
+  "versions.thisRun": "← esta ejecución"
 }
