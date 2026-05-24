@@ -113,5 +113,33 @@
   "oneTime.download": "Download as .txt",
   "oneTime.checkboxLabel": "I have saved these values. I understand they cannot be retrieved again.",
   "oneTime.beforeUnload": "If you leave now, the token and shares will be lost forever.",
-  "smoke.adminInitDeclined": "Org admin must initialize"
+  "smoke.adminInitDeclined": "Org admin must initialize",
+
+  "card.cta.recoveryShares": "Recovery shares",
+
+  "wizard.recoveryShares.title": "Replace Recovery Shares",
+  "wizard.recoveryShares.step1.title": "Enter your org token",
+  "wizard.recoveryShares.step1.tokenLabel": "Organization token",
+  "wizard.recoveryShares.step2.title": "Configure new shares",
+  "wizard.recoveryShares.step3.title": "Confirm replacement",
+  "wizard.recoveryShares.step3.warning": "This will replace ALL existing recovery shares with a new {{threshold}}-of-{{totalShares}} set. Existing share holders must be notified. Continue?",
+  "wizard.recoveryShares.step4.body": "Generating new recovery shares…",
+  "wizard.recoveryShares.cta.generate": "Generate shares",
+  "wizard.recoveryShares.toast.success": "Recovery shares replaced successfully.",
+  "wizard.recoveryShares.errors.conflict": "Cannot replace shares while a rotation is in progress.",
+
+  "wizard.rotate.progress.title": "Rotating vault…",
+  "wizard.rotate.progress.description": "Re-encrypting secrets under the new key. Do not close this window.",
+  "wizard.rotate.progress.counter": "{{rewrapped}} / {{total}} secrets re-wrapped ({{pct}}%)",
+
+  "wizard.migrate.progress.title": "Migrating secrets…",
+  "wizard.migrate.progress.description": "Encrypting legacy secrets under your org vault. Do not close this window.",
+  "wizard.migrate.progress.counter": "{{migrated}} / {{total}} secrets migrated ({{pct}}%)",
+  "wizard.migrate.failed.title": "Migration failed",
+
+  "admin.lock.title": "Emergency Lock",
+  "admin.lock.description": "Lock this organization's vault. All secret decryption will fail until the org admin verifies their token. You cannot unlock it — only the org admin can.",
+  "admin.lock.cta": "Lock vault",
+  "admin.lock.confirm": "Confirm lock",
+  "admin.lock.toast.success": "Vault locked."
 }
