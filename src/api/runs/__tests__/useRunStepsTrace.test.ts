@@ -112,7 +112,7 @@ describe('useRunStepsTrace', () => {
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(result.current.blocks).toHaveLength(2);
     expect(result.current.malformedLineCount).toBe(0);
-    expect(result.current.blocks[0].block).toEqual({ type: 'text-delta', text: 'hello' });
+    expect(result.current.blocks[0]!.block).toEqual({ type: 'text-delta', text: 'hello' });
   });
 
   it('increments malformedLineCount when JSONL has malformed lines', async () => {
@@ -191,6 +191,6 @@ describe('useRunStepsTrace', () => {
 
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(result.current.blocks).toHaveLength(1);
-    expect(result.current.blocks[0].vertexId).toBe('agent-1');
+    expect(result.current.blocks[0]!.vertexId).toBe('agent-1');
   });
 });

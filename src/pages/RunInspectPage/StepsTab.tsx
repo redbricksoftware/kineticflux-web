@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
 import { useRunStepsTrace } from '@/api/runs/useRunStepsTrace';
@@ -9,7 +10,12 @@ import './StepsTab/renderers/index';
 // Constants
 // ---------------------------------------------------------------------------
 
-const VIRTUALIZE_THRESHOLD = 200;
+// Plain-render performance starts degrading above this threshold. Spec 5
+// deferred virtualization (no @tanstack/react-virtual dep yet); track as a
+// Phase 3 follow-up when Agent workloads start emitting traces this large.
+// TODO(spec-5-followup): install @tanstack/react-virtual and virtualize
+// BlockList when blocks.length > KNOWN_PERFORMANCE_THRESHOLD.
+const KNOWN_PERFORMANCE_THRESHOLD = 200;
 
 // ---------------------------------------------------------------------------
 // Props
@@ -30,6 +36,12 @@ export const StepsTab: React.FC<Props> = ({ orgId, flowRunId, selectedVertexId }
   const { t } = useTranslation('runs');
   const { blocks, status, malformedLineCount, showAllVertices, toggleShowAll } =
     useRunStepsTrace(orgId, flowRunId, selectedVertexId ?? undefined);
+
+  useEffect(() => {
+    if (blocks.length > KNOWN_PERFORMANCE_THRESHOLD) {
+      console.warn(`StepsTab: rendering ${blocks.length} blocks unvirtualized — perf may degrade`);
+    }
+  }, [blocks.length]);
 
   // -----------------------------------------------------------------------
   // Status-driven states
@@ -113,12 +125,8 @@ export const StepsTab: React.FC<Props> = ({ orgId, flowRunId, selectedVertexId }
         </p>
       )}
 
-      {/* Block list — plain map below threshold, virtualized above */}
-      {blocks.length < VIRTUALIZE_THRESHOLD ? (
-        <BlockList blocks={blocks} />
-      ) : (
-        <BlockList blocks={blocks} />
-      )}
+      {/* Block list — plain render; virtualize when Phase 3 ships */}
+      <BlockList blocks={blocks} />
     </div>
   );
 };

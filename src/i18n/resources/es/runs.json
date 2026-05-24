@@ -175,7 +175,6 @@
   "steps.block.toolUse.args": "Argumentos",
   "steps.block.toolResult.received": "tool-result · {{duration}}ms",
   "steps.block.toolResult.error": "tool-result · error",
-  "steps.block.toolResult.duration": "{{ms}} ms",
   "steps.block.error.cancelled": "Cancelado",
   "steps.block.error.parsing-error": "Error de análisis",
   "steps.block.error.tool-error": "Error de herramienta",
