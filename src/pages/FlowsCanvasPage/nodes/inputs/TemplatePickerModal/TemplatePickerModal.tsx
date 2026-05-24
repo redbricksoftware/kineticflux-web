@@ -8,6 +8,7 @@ import { FieldTree } from './FieldTree';
 import { DefaultValueField } from './DefaultValueField';
 import { ExpressionPreview } from './ExpressionPreview';
 import { buildExpression } from './buildExpression';
+import { getLoopBodyVertexIds } from '../../../loopHelpers';
 
 interface TemplatePickerModalProps {
   open: boolean;
@@ -91,7 +92,48 @@ export function TemplatePickerModal({
     })
     .filter((n): n is { id: string; displayName: string } => n !== null);
 
-  const selectedManifest = selectedNodeId
+  // Detect how many enclosing loops the current node is inside.
+  const loopNestingDepth = (() => {
+    let depth = 0;
+    for (const node of nodes) {
+      const data = node.data as Record<string, unknown>;
+      if (data.componentId !== 'core.loop') continue;
+      const endVertexId = typeof data.endVertexId === 'string' ? data.endVertexId : null;
+      if (!endVertexId) continue;
+      const bodyIds = getLoopBodyVertexIds(node.id, endVertexId, nodes, edges);
+      if (bodyIds.has(currentNodeId)) depth++;
+    }
+    return depth;
+  })();
+
+  const isInsideLoop = loopNestingDepth > 0;
+
+  // Prepend the virtual $loop node when the current vertex is inside a loop body.
+  const allPickerNodes = isInsideLoop
+    ? [{ id: '$loop', displayName: t('loop_context_label') }, ...upstreamNodes]
+    : upstreamNodes;
+
+  const isLoopSelected = selectedNodeId === '$loop';
+
+  // Build static loop context fields for the $loop virtual node.
+  const loopContextFields = (() => {
+    if (!isLoopSelected) return [];
+    const buildFields = (depth: number, prefix: string): Array<{ name: string; displayName: string; type: string }> => {
+      const fields = [
+        { name: `${prefix}item`, displayName: t('loop_context_item'), type: t('loop_context_type_any') },
+        { name: `${prefix}index`, displayName: t('loop_context_index'), type: t('loop_context_type_number') },
+        { name: `${prefix}total`, displayName: t('loop_context_total'), type: t('loop_context_type_number') },
+        { name: `${prefix}loopVertexId`, displayName: t('loop_context_loopVertexId'), type: t('loop_context_type_string') },
+      ];
+      if (depth >= 2) {
+        fields.push(...buildFields(depth - 1, `${prefix}parent.`));
+      }
+      return fields;
+    };
+    return buildFields(loopNestingDepth, '');
+  })();
+
+  const selectedManifest = (!isLoopSelected && selectedNodeId)
     ? (() => {
         const node = nodes.find((n) => n.id === selectedNodeId);
         const componentId = node?.data.componentId as string | undefined;
@@ -99,13 +141,15 @@ export function TemplatePickerModal({
       })()
     : undefined;
 
-  const manifestOutputs = selectedManifest
-    ? selectedManifest.outputs.map((o) => ({
-        name: o.name,
-        displayName: o.displayName ?? o.name,
-        type: o.type,
-      }))
-    : [];
+  const manifestOutputs = isLoopSelected
+    ? loopContextFields
+    : selectedManifest
+      ? selectedManifest.outputs.map((o) => ({
+          name: o.name,
+          displayName: o.displayName ?? o.name,
+          type: o.type,
+        }))
+      : [];
 
   const canInsert = selectedNodeId !== null && selectedPath.length > 0;
 
@@ -157,7 +201,7 @@ export function TemplatePickerModal({
             </div>
             <div className="flex-1 overflow-y-auto">
               <NodePickerList
-                nodes={upstreamNodes}
+                nodes={allPickerNodes}
                 selectedNodeId={selectedNodeId}
                 onSelect={handleNodeSelect}
               />
@@ -173,6 +217,7 @@ export function TemplatePickerModal({
               onSelectPath={setSelectedPath}
               orgId={orgId}
               flowId={flowId}
+              hideRefresh={isLoopSelected}
             />
           </div>
         </div>

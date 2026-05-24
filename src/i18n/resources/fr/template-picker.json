@@ -15,5 +15,14 @@
   "cancel": "Cancel",
   "insert": "Insert",
   "whole_value_hint": "Whole-value passthrough — object/array forwarded verbatim",
-  "dynamic_type": "(dynamic)"
+  "dynamic_type": "(dynamic)",
+  "loop_context_label": "Contexte de boucle",
+  "loop_context_item": "élément",
+  "loop_context_index": "indice",
+  "loop_context_total": "total",
+  "loop_context_loopVertexId": "loopVertexId",
+  "loop_context_parent": "parent",
+  "loop_context_type_any": "tout",
+  "loop_context_type_number": "nombre",
+  "loop_context_type_string": "chaîne"
 }

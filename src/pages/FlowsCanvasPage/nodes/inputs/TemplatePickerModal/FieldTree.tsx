@@ -24,6 +24,8 @@ interface Props {
   onSelectPath: (path: PathStep[]) => void;
   orgId: string;
   flowId: string;
+  /** When true, hide the "Refresh from last run" button (e.g. for virtual nodes like $loop). */
+  hideRefresh?: boolean;
 }
 
 export function FieldTree({
@@ -33,6 +35,7 @@ export function FieldTree({
   onSelectPath,
   orgId,
   flowId,
+  hideRefresh = false,
 }: Props) {
   const { t } = useTranslation('template-picker');
   const [refreshEnabled, setRefreshEnabled] = useState(false);
@@ -70,9 +73,18 @@ export function FieldTree({
     }
   }
 
+  /** Build a PathStep array from a field name, supporting dotted paths like "parent.item". */
+  function fieldNameToPathSteps(name: string): PathStep[] {
+    return name.split('.').map((seg) => ({ kind: 'prop' as const, name: seg }));
+  }
+
   const isSelected = (name: string) => {
-    const first = selectedPath[0];
-    return selectedPath.length === 1 && first?.kind === 'prop' && first.name === name;
+    const steps = fieldNameToPathSteps(name);
+    if (selectedPath.length !== steps.length) return false;
+    return steps.every((step, i) => {
+      const sp = selectedPath[i];
+      return sp?.kind === 'prop' && sp.name === step.name;
+    });
   };
 
   return (
@@ -81,16 +93,18 @@ export function FieldTree({
         <span className="text-[10px] font-medium text-muted-fg uppercase tracking-wide">
           {t('field_tree_label')}
         </span>
-        <button
-          type="button"
-          onClick={() => setRefreshEnabled(true)}
-          disabled={isLoading}
-          title={t('refresh_from_last_run')}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-fg hover:bg-muted hover:text-fg disabled:opacity-50"
-        >
-          <RefreshCw size={10} className={isLoading ? 'animate-spin' : ''} />
-          {t('refresh_from_last_run')}
-        </button>
+        {!hideRefresh && (
+          <button
+            type="button"
+            onClick={() => setRefreshEnabled(true)}
+            disabled={isLoading}
+            title={t('refresh_from_last_run')}
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-fg hover:bg-muted hover:text-fg disabled:opacity-50"
+          >
+            <RefreshCw size={10} className={isLoading ? 'animate-spin' : ''} />
+            {t('refresh_from_last_run')}
+          </button>
+        )}
       </div>
 
       {isError && (
@@ -115,7 +129,7 @@ export function FieldTree({
           <li key={field.name}>
             <button
               type="button"
-              onClick={() => onSelectPath([{ kind: 'prop', name: field.name }])}
+              onClick={() => onSelectPath(fieldNameToPathSteps(field.name))}
               className={[
                 'w-full flex items-center justify-between rounded px-3 py-1.5 text-left text-[11px] transition-colors',
                 isSelected(field.name)
