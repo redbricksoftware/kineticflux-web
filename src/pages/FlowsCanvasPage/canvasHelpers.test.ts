@@ -129,6 +129,67 @@ describe('buildOnDrop', () => {
     onDrop(event);
     expect(setNodes).not.toHaveBeenCalled();
   });
+
+  it('paired-drop: dropping core.loop creates Loop + LoopEnd nodes with a stub edge', () => {
+    const setNodes = vi.fn();
+    const setEdges = vi.fn();
+    const setDirty = vi.fn();
+    const loopManifest: ComponentManifestDTO = {
+      componentId: 'core.loop', vendor: 'core', name: 'loop', displayName: 'Loop', description: '',
+      icon: 'repeat', category: ComponentCategoryENUM.LOGIC, kind: ComponentKindENUM.ACTION,
+      version: 2, changelog: [], inputs: [], outputs: [
+        { type: 'HANDLE', name: 'item', displayName: 'Item', handleType: 'json' },
+        { type: 'HANDLE', name: 'done', displayName: 'Done', handleType: 'json' },
+      ],
+    };
+    const loopEndManifest: ComponentManifestDTO = {
+      componentId: 'core.loop-end', vendor: 'core', name: 'loop-end', displayName: 'Loop End', description: '',
+      icon: '', category: ComponentCategoryENUM.LOGIC, kind: ComponentKindENUM.ACTION,
+      version: 2, changelog: [], inputs: [], outputs: [],
+    };
+    const loopManifestsById = new Map<string, ComponentManifestDTO>([
+      ['core.loop', loopManifest],
+      ['core.loop-end', loopEndManifest],
+    ]);
+    const onDrop = buildOnDrop({ rfInstance, setNodes, setEdges, setDirty, manifestsById: loopManifestsById });
+    const event = {
+      preventDefault: vi.fn(), clientX: 10, clientY: 20,
+      dataTransfer: { getData: vi.fn(() => 'core.loop') },
+    } as unknown as React.DragEvent<HTMLDivElement>;
+
+    onDrop(event);
+
+    // Two nodes should be added
+    expect(setNodes).toHaveBeenCalledTimes(1);
+    const nodesUpdater = setNodes.mock.calls[0]![0] as (nds: unknown[]) => unknown[];
+    const result = nodesUpdater([]) as Array<{ id: string; data: { componentId: string; endVertexId?: string; loopId?: string } }>;
+    expect(result).toHaveLength(2);
+
+    const loopNode = result.find((n) => n.data.componentId === 'core.loop');
+    const loopEndNode = result.find((n) => n.data.componentId === 'core.loop-end');
+    expect(loopNode).toBeDefined();
+    expect(loopEndNode).toBeDefined();
+
+    // Cross-reference IDs
+    expect(loopNode!.data.endVertexId).toBe(loopEndNode!.id);
+    expect(loopEndNode!.data.loopId).toBe(loopNode!.id);
+
+    // Stub edge: Loop item → LoopEnd bodyResult
+    expect(setEdges).toHaveBeenCalledTimes(1);
+    const edgesUpdater = setEdges.mock.calls[0]![0] as (eds: unknown[]) => unknown[];
+    const edges = edgesUpdater([]) as Array<{ source: string; sourceHandle: string; target: string; targetHandle: string }>;
+    expect(edges).toHaveLength(1);
+    expect(edges[0]!.source).toBe(loopNode!.id);
+    expect(edges[0]!.sourceHandle).toBe('item');
+    expect(edges[0]!.target).toBe(loopEndNode!.id);
+    expect(edges[0]!.targetHandle).toBe('bodyResult');
+
+    // Version stamped from manifest
+    const loopNodeData = loopNode!.data as { componentVersion: number };
+    expect(loopNodeData.componentVersion).toBe(2);
+
+    expect(setDirty).toHaveBeenCalledWith(true);
+  });
 });
 
 describe('isInputActive', () => {

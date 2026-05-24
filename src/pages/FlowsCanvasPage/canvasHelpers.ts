@@ -49,6 +49,7 @@ export function buildIsValidConnection(
 interface DropDeps {
   rfInstance: Pick<ReactFlowInstance, 'screenToFlowPosition'> | null;
   setNodes: (updater: (nds: Node[]) => Node[]) => void;
+  setEdges?: (updater: (eds: Edge[]) => Edge[]) => void;
   setDirty: (v: boolean) => void;
   /** Manifest map used to stamp componentVersion on drop. Optional for back-compat. */
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
@@ -61,11 +62,59 @@ export function buildOnDrop(deps: DropDeps): (e: DragEvent<HTMLDivElement>) => v
     if (!componentId || !deps.rfInstance) return;
     const position = deps.rfInstance.screenToFlowPosition({ x: e.clientX, y: e.clientY });
     const manifest = deps.manifestsById?.get(componentId);
+    const componentVersion = manifest?.version ?? 1;
+
+    // Paired drop: Loop creates a LoopEnd node to the right and a stub edge.
+    if (componentId === 'core.loop') {
+      const loopId = crypto.randomUUID();
+      const loopEndId = crypto.randomUUID();
+      const loopEndManifest = deps.manifestsById?.get('core.loop-end');
+      const loopEndVersion = loopEndManifest?.version ?? 1;
+
+      const loopNode: Node = {
+        id: loopId,
+        type: COMPONENT_NODE_TYPE,
+        position,
+        data: {
+          componentId: 'core.loop',
+          componentVersion,
+          endVertexId: loopEndId,
+        } satisfies ComponentNodeData,
+      };
+      const loopEndNode: Node = {
+        id: loopEndId,
+        type: COMPONENT_NODE_TYPE,
+        position: { x: position.x + 250, y: position.y },
+        data: {
+          componentId: 'core.loop-end',
+          componentVersion: loopEndVersion,
+          loopId,
+        } satisfies ComponentNodeData,
+      };
+
+      deps.setNodes((nds) => nds.concat(loopNode, loopEndNode));
+
+      if (deps.setEdges) {
+        const stubEdge: Edge = {
+          id: crypto.randomUUID(),
+          source: loopId,
+          sourceHandle: 'item',
+          target: loopEndId,
+          targetHandle: 'bodyResult',
+          type: 'default',
+        };
+        deps.setEdges((eds) => eds.concat(stubEdge));
+      }
+
+      deps.setDirty(true);
+      return;
+    }
+
     const newNode: Node = {
       id: crypto.randomUUID(),
       type: COMPONENT_NODE_TYPE,
       position,
-      data: buildInitialNodeData(componentId, manifest?.version),
+      data: buildInitialNodeData(componentId, componentVersion),
     };
     deps.setNodes((nds) => nds.concat(newNode));
     deps.setDirty(true);

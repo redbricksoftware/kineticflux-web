@@ -378,8 +378,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   );
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) =>
-      buildOnDrop({ rfInstance, setNodes, setDirty, manifestsById })(e),
-    [rfInstance, setNodes, setDirty, manifestsById],
+      buildOnDrop({ rfInstance, setNodes, setEdges, setDirty, manifestsById })(e),
+    [rfInstance, setNodes, setEdges, setDirty, manifestsById],
   );
 
   const applyConfigPatchToVertex = useCallback(
