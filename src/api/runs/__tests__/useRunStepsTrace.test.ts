@@ -1,0 +1,196 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type React from 'react';
+import { createElement } from 'react';
+
+// ---------------------------------------------------------------------------
+// Mocks
+// ---------------------------------------------------------------------------
+
+// Mock fetchEventSource so useRunEvents doesn't open real connections
+vi.mock('@microsoft/fetch-event-source', () => ({
+  fetchEventSource: vi.fn(() => new Promise(() => {})),
+}));
+
+// Mock the axios client
+vi.mock('@/api/client', () => ({
+  client: {
+    get: vi.fn(),
+  },
+}));
+
+import { client } from '@/api/client';
+import { useRunStepsTrace } from '../useRunStepsTrace';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function makeWrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: React.ReactNode }) =>
+    createElement(QueryClientProvider, { client: qc }, children);
+  return wrapper;
+}
+
+function makeTextBlock(text = 'hello'): VertexContentBlockEvent {
+  return {
+    type: 'vertex-content-block',
+    category: 'content',
+    runId: 'run-1',
+    vertexId: 'agent-1',
+    ts: '2026-05-23T21:14:32.001Z',
+    block: { type: 'text-delta', text },
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe('useRunStepsTrace', () => {
+  it('returns status=loading then status=unavailable when no step-trace artifact exists', async () => {
+    // The run is NOT active (useRunEvents stays idle with no real SSE).
+    // List endpoint returns rows with no step-trace.
+    vi.mocked(client.get).mockResolvedValueOnce({ data: [
+      {
+        runArtifactId: 'art-1', filename: 'output.csv', metadataJson: null,
+        vertexId: 'v1', destinationKind: 'S3', signedUrl: null,
+        sizeBytes: 100, mimeType: 'text/csv',
+      },
+    ] });
+
+    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('unavailable'));
+    expect(result.current.blocks).toHaveLength(0);
+    expect(result.current.malformedLineCount).toBe(0);
+  });
+
+  it('returns parsed blocks when artifact + signed URL + JSONL fetch all succeed', async () => {
+    const block1 = makeTextBlock('hello');
+    const block2 = makeTextBlock('world');
+
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: [
+        {
+          runArtifactId: 'trace-1',
+          filename: 'steps.jsonl',
+          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+          vertexId: 'run',
+          destinationKind: 'S3',
+          signedUrl: 'https://s3.example.com/signed',
+          sizeBytes: 200,
+          mimeType: 'application/x-ndjson',
+        },
+      ] }) // list artifacts
+      .mockResolvedValueOnce({ data: {
+        runArtifactId: 'trace-1',
+        signedUrl: 'https://s3.example.com/signed-fresh',
+        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+      } }); // single GET for signed URL
+
+    // Mock fetch for JSONL
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      text: () => Promise.resolve(
+        JSON.stringify(block1) + '\n' + JSON.stringify(block2) + '\n',
+      ),
+    }) as typeof fetch;
+
+    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('replay'));
+    expect(result.current.blocks).toHaveLength(2);
+    expect(result.current.malformedLineCount).toBe(0);
+    expect(result.current.blocks[0].block).toEqual({ type: 'text-delta', text: 'hello' });
+  });
+
+  it('increments malformedLineCount when JSONL has malformed lines', async () => {
+    const block1 = makeTextBlock('good');
+
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: [
+        {
+          runArtifactId: 'trace-2',
+          filename: 'steps.jsonl',
+          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+          vertexId: 'run',
+          destinationKind: 'S3',
+          signedUrl: 'https://s3.example.com/signed2',
+          sizeBytes: 50,
+          mimeType: 'application/x-ndjson',
+        },
+      ] })
+      .mockResolvedValueOnce({ data: {
+        runArtifactId: 'trace-2',
+        signedUrl: 'https://s3.example.com/signed2',
+        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+      } });
+
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      text: () => Promise.resolve(
+        JSON.stringify(block1) + '\n' + 'NOT_VALID_JSON' + '\n',
+      ),
+    }) as typeof fetch;
+
+    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('replay'));
+    expect(result.current.blocks).toHaveLength(1);
+    expect(result.current.malformedLineCount).toBe(1);
+  });
+
+  it('filters blocks by vertexId when provided', async () => {
+    const blockAgent1 = makeTextBlock('agent1 text');
+    const blockAgent2: VertexContentBlockEvent = {
+      ...makeTextBlock('agent2 text'),
+      vertexId: 'agent-2',
+    };
+
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: [
+        {
+          runArtifactId: 'trace-3',
+          filename: 'steps.jsonl',
+          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+          vertexId: 'run',
+          destinationKind: 'S3',
+          signedUrl: 'https://s3.example.com/signed3',
+          sizeBytes: 300,
+          mimeType: 'application/x-ndjson',
+        },
+      ] })
+      .mockResolvedValueOnce({ data: {
+        runArtifactId: 'trace-3',
+        signedUrl: 'https://s3.example.com/signed3',
+        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+      } });
+
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      text: () => Promise.resolve(
+        JSON.stringify(blockAgent1) + '\n' + JSON.stringify(blockAgent2) + '\n',
+      ),
+    }) as typeof fetch;
+
+    const { result } = renderHook(
+      () => useRunStepsTrace('org-1', 'run-1', 'agent-1'),
+      { wrapper: makeWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.status).toBe('replay'));
+    expect(result.current.blocks).toHaveLength(1);
+    expect(result.current.blocks[0].vertexId).toBe('agent-1');
+  });
+});
