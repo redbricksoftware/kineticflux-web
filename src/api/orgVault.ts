@@ -106,6 +106,27 @@ export interface MigrateResponse { queued: boolean; }
 
 export interface LockResponse { status: 'LOCKED'; }
 
+export interface RotateCommitAcceptedResponse {
+  operationId: string;
+}
+
+export interface MigrateAcceptedResponse {
+  operationId: string;
+}
+
+export interface AddRecoverySharesBody {
+  orgToken: string;
+  threshold: number;
+  totalShares: number;
+  holderHints?: string[];
+}
+
+export interface AddRecoverySharesResponse {
+  shares: string[];
+  threshold: number;
+  totalShares: number;
+}
+
 export function useInitializeVault(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -190,19 +211,17 @@ export function useRotateVaultPreview(orgId: string) {
 /**
  * Phase 2 of the two-phase Rotate (bug #34 + #36). Runs after the user has
  * explicitly confirmed they saved the new token AND every new share.
+ * Returns 202 immediately; SSE rotation.completed event handles invalidation.
  */
 export function useRotateVaultCommit(orgId: string) {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: RotateCommitBody) => {
-      const res = await client.post<RotateCommitResponse>(
+      const res = await client.post<RotateCommitAcceptedResponse>(
         `/organizations/${orgId}/vault/rotate/commit`,
         body,
-        { timeout: LONG_TIMEOUT_MS },
       );
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
   });
 }
 
@@ -237,19 +256,13 @@ export function useRecoverVault(orgId: string) {
 }
 
 export function useMigrateVault(orgId: string) {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const res = await client.post<MigrateResponse>(
+      const res = await client.post<MigrateAcceptedResponse>(
         `/organizations/${orgId}/vault/migrate`,
         {},
-        { timeout: LONG_TIMEOUT_MS },
       );
       return res.data;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['vault', orgId] });
-      qc.invalidateQueries({ queryKey: ['secret-refs', orgId] });
     },
   });
 }
@@ -333,4 +346,31 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
     || nameQueries.some((q) => q.isLoading);
 
   return { orgs, isLoading };
+}
+
+export function useAddRecoveryShares(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: AddRecoverySharesBody) => {
+      const res = await client.post<AddRecoverySharesResponse>(
+        `/organizations/${orgId}/vault/recovery-shares`,
+        body,
+      );
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
+}
+
+export function useAdminLockVault(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await client.post<LockResponse>(
+        `/admin/organizations/${orgId}/vault/lock`,
+      );
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['vault', orgId] }),
+  });
 }

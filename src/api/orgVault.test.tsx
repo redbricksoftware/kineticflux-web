@@ -74,11 +74,11 @@ describe('long-running mutations', () => {
     expect(r.kekVersion).toBe(2);
   });
 
-  it('useMigrateVault returns { queued: true } and invalidates secret-refs', async () => {
+  it('useMigrateVault returns { operationId } (async 202 accepted)', async () => {
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached', migrationPending: true, migrationPendingCount: 4 });
     const { result } = renderHook(() => useMigrateVault('org-A'), { wrapper: wrapper() });
     const r = await result.current.mutateAsync();
-    expect(r.queued).toBe(true);
+    expect(r.operationId).toBeDefined();
   });
 });
 

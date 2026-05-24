@@ -81,10 +81,8 @@ export const vaultHandlers = [
     });
   }),
 
-  http.post('/organizations/:orgId/vault/migrate', ({ params }) => {
-    const orgId = params.orgId as string;
-    const cur = mockVaultByOrg[orgId] ?? defaultVaultView();
-    mockVaultByOrg[orgId] = { ...cur, migrationPending: false, migrationPendingCount: 0 };
-    return HttpResponse.json({ queued: true });
+  http.post('/organizations/:orgId/vault/migrate', () => {
+    // Now returns 202 Accepted with operationId; SSE events signal completion.
+    return HttpResponse.json({ operationId: 'mock-migrate-op-' + Date.now() }, { status: 202 });
   }),
 ];
