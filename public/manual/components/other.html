@@ -508,9 +508,13 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(105)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(111)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-add-comment.component">
+          Add Comment
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-add-comment.component">
           Add Comment
         </a>
       
@@ -551,6 +555,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-create-issue.component">
+          Create Issue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-create-issue.component">
           Create Issue
         </a>
       
@@ -635,6 +643,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-get-issue.component">
+          Get Issue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-get-issue.component">
           Get Issue
         </a>
       
@@ -726,6 +738,10 @@
           List Conversations
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-list-issues.component">
+          List Issues
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-list-objects.component">
           List Objects
         </a>
@@ -748,6 +764,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-list-sharepoint-files.component">
           List SharePoint Files
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-list-teams.component">
+          List Teams
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-list-teams.component">
@@ -906,6 +926,10 @@
           Update Issue
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-update-issue.component">
+          Update Issue
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-update-page.component">
           Update Page
         </a>
@@ -1021,6 +1045,95 @@
           <td><code>createdAt</code></td>
           <td><code>string</code></td>
           <td>Output: createdAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-linear-add-comment.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Add Comment</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Add a comment to a Linear issue</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>issueId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: issueId</td>
+        </tr>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: body</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>comment</code></td>
+          <td><code>object</code></td>
+          <td>Output: comment</td>
+        </tr>
+        
+        <tr>
+          <td><code>commentId</code></td>
+          <td><code>string</code></td>
+          <td>Output: commentId</td>
         </tr>
         
       </tbody>
@@ -1857,6 +1970,95 @@
           <td><code>issueUrl</code></td>
           <td><code>string</code></td>
           <td>Output: issueUrl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-linear-create-issue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Issue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new issue in a Linear team</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>teamId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: teamId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>issue</code></td>
+          <td><code>object</code></td>
+          <td>Output: issue</td>
+        </tr>
+        
+        <tr>
+          <td><code>issueId</code></td>
+          <td><code>string</code></td>
+          <td>Output: issueId</td>
         </tr>
         
       </tbody>
@@ -3219,6 +3421,82 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-linear-get-issue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Issue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a Linear issue by ID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>issueId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: issueId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>issue</code></td>
+          <td><code>object</code></td>
+          <td>Output: issue</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -5519,6 +5797,81 @@
   
 </section>
 
+<section id="component-linear-list-issues.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Issues</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List issues from Linear, optionally filtered by team</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>issues</code></td>
+          <td><code>array</code></td>
+          <td>Output: issues</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageInfo</code></td>
+          <td><code>object</code></td>
+          <td>Output: pageInfo</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-gcs-list-objects.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Objects</h3>
@@ -6250,6 +6603,75 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-linear-list-teams.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Teams</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve all teams in the Linear workspace</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>teams</code></td>
+          <td><code>array</code></td>
+          <td>Output: teams</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -8561,6 +8983,88 @@
           <td><code>issueKey</code></td>
           <td><code>string</code></td>
           <td>Output: issueKey</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-linear-update-issue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Update Issue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Update an existing Linear issue</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>issueId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: issueId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>issue</code></td>
+          <td><code>object</code></td>
+          <td>Output: issue</td>
+        </tr>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
         </tr>
         
       </tbody>
