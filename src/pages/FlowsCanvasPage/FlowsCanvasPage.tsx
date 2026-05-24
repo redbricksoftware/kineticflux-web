@@ -35,6 +35,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
+import { findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
@@ -129,6 +130,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // before SSE attaches and the intermediate 'building' state never paints.
   // Paired with flowRunId so navigating to a different run drops the seed.
   const [optimisticSeed, setOptimisticSeed] = useState<{ flowRunId: string; vertexId: string } | null>(null);
+  const [loopDeletePending, setLoopDeletePending] = useState<{
+    nodeId: string;
+    pairedId: string;
+    bodyCount: number;
+  } | null>(null);
 
   const clearPublishFailed = useCallback((nodeId: string) => {
     setPublishFailedNodes((prev) => {
@@ -220,11 +226,38 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [nodes, rightPanel]);
 
   const onNodesChange: typeof onNodesChangeRaw = (changes) => {
+    // Intercept remove changes for Loop/LoopEnd pair vertices — show a
+    // confirmation dialog before deleting both nodes together.
+    const removeChange = changes.find((c) => c.type === 'remove');
+    if (removeChange && changes.length === 1) {
+      const nodeId = (removeChange as { id: string }).id;
+      const pairedId = findPairedLoopVertex(nodeId, nodes);
+      if (pairedId !== null) {
+        const loopId =
+          (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
+            ? nodeId
+            : pairedId;
+        const loopEndId = loopId === nodeId ? pairedId : nodeId;
+        const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
+        setLoopDeletePending({ nodeId, pairedId, bodyCount });
+        return; // Don't apply the remove yet — wait for user confirmation.
+      }
+    }
     onNodesChangeRaw(changes);
     if (changes.some(c => c.type !== 'select' && c.type !== 'dimensions')) {
       setDirty(true);
     }
   };
+
+  const confirmLoopDelete = useCallback(() => {
+    if (!loopDeletePending) return;
+    const { nodeId, pairedId } = loopDeletePending;
+    // Remove both vertices and any edges connected to either.
+    setNodes((nds) => nds.filter((n) => n.id !== nodeId && n.id !== pairedId));
+    setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId && e.source !== pairedId && e.target !== pairedId));
+    setDirty(true);
+    setLoopDeletePending(null);
+  }, [loopDeletePending, setNodes, setEdges]);
   const onEdgesChange: typeof onEdgesChangeRaw = (changes) => {
     onEdgesChangeRaw(changes);
     if (changes.some(c => c.type !== 'select')) {
@@ -806,6 +839,46 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         >
           <DependenciesPane orgId={organizationId} flowId={flowId} />
         </aside>
+      )}
+
+      {/* Loop pair delete confirmation dialog */}
+      {loopDeletePending && (
+        <dialog
+          open
+          aria-label={t('loop.deleteConfirm.title')}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+        >
+          <div className="rounded-md border border-border bg-background p-4 shadow-lg max-w-sm w-full">
+            <h2 className="font-semibold">{t('loop.deleteConfirm.title')}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {loopDeletePending.bodyCount > 0
+                ? t('loop.deleteConfirm.bodyWithVertices', {
+                    pairedType:
+                      (nodes.find((n) => n.id === loopDeletePending.nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
+                        ? 'Loop End'
+                        : 'Loop',
+                    count: loopDeletePending.bodyCount,
+                  })
+                : t('loop.deleteConfirm.bodyEmpty')}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setLoopDeletePending(null)}
+                className="rounded-md border border-border px-3 py-1.5 text-sm"
+              >
+                {t('loop.deleteConfirm.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={confirmLoopDelete}
+                className="rounded-md bg-destructive px-3 py-1.5 text-sm text-destructive-foreground"
+              >
+                {t('loop.deleteConfirm.confirm')}
+              </button>
+            </div>
+          </div>
+        </dialog>
       )}
     </div>
     </CanvasModeProvider>

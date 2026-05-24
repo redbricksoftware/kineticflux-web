@@ -397,5 +397,10 @@
   "llmExtract.schema.type.array": "liste",
   "llmExtract.schema.type.object": "objet",
   "updateComponents.versionLabel": "v{{version}}",
-  "updateComponents.versionArrow": "v{{from}} → v{{to}}"
+  "updateComponents.versionArrow": "v{{from}} → v{{to}}",
+  "loop.deleteConfirm.title": "Supprimer la paire de boucle",
+  "loop.deleteConfirm.bodyWithVertices": "La suppression de cette boucle supprimera également son {{pairedType}} associé. {{count}} sommets du corps seront déconnectés.",
+  "loop.deleteConfirm.bodyEmpty": "Supprimer cette paire de boucle ?",
+  "loop.deleteConfirm.confirm": "Supprimer",
+  "loop.deleteConfirm.cancel": "Annuler"
 }

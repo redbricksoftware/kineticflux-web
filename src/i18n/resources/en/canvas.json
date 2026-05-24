@@ -397,5 +397,10 @@
   "llmExtract.schema.type.array": "array",
   "llmExtract.schema.type.object": "object",
   "updateComponents.versionLabel": "v{{version}}",
-  "updateComponents.versionArrow": "v{{from}} → v{{to}}"
+  "updateComponents.versionArrow": "v{{from}} → v{{to}}",
+  "loop.deleteConfirm.title": "Delete Loop Pair",
+  "loop.deleteConfirm.bodyWithVertices": "Deleting this loop will also remove its paired {{pairedType}}. {{count}} body vertices between them will be disconnected.",
+  "loop.deleteConfirm.bodyEmpty": "Delete this loop pair?",
+  "loop.deleteConfirm.confirm": "Delete",
+  "loop.deleteConfirm.cancel": "Cancel"
 }
