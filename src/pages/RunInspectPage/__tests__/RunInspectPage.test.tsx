@@ -72,6 +72,38 @@ vi.mock('@/api/flows/useListFlows', () => ({
   flowsQueryKey: (orgId: string) => ['flows', orgId],
 }));
 
+// ── useFlow mock ──────────────────────────────────────────────────────────────
+
+vi.mock('@/api/flows/useFlow', () => ({
+  useFlow: vi.fn(() => ({
+    data: {
+      flowId: 'flow-1',
+      organizationId: 'org-1',
+      publishedVersionId: 'fv-pub-5',
+      draftVersionId: 'fv-draft',
+    },
+  })),
+  flowQueryKey: (orgId: string, flowId: string) => ['flow', orgId, flowId],
+}));
+
+// ── useFlowVersions mock ──────────────────────────────────────────────────────
+
+vi.mock('@/api/flows/useFlowVersions', () => ({
+  useFlowVersions: vi.fn(() => ({
+    data: {
+      pages: [{
+        items: [
+          { flowVersionId: 'fv-pub-5', versionNumber: 5, createdAt: new Date().toISOString(), createdByUserId: 'user-1' },
+          { flowVersionId: 'fv-3', versionNumber: 3, createdAt: new Date().toISOString(), createdByUserId: 'user-1' },
+        ],
+        hasMore: false,
+      }],
+    },
+  })),
+  useFlowVersion: vi.fn(() => ({ data: null })),
+  useRevertFlow: vi.fn(() => ({ revert: vi.fn() })),
+}));
+
 // ── Toolbar mock — keeps tests focused; toolbar has its own unit tests ────────
 
 vi.mock('@/pages/RunInspectPage/RunSnapshotToolbar', () => ({
@@ -312,5 +344,79 @@ describe('RunInspectPage', () => {
 
     fireEvent.click(panel.querySelector('button')!);
     await waitFor(() => expect(screen.queryByTestId('inspector-panel')).toBeNull());
+  });
+});
+
+describe('version field in metadata bar', () => {
+  const mockRunWithVersion = {
+    flowRunId: 'run-abc123',
+    flowId: 'flow-1',
+    organizationId: 'org-1',
+    status: RunStatusENUM.SUCCEEDED,
+    triggeredBy: 'MANUAL_UI',
+    enqueuedAt: '2026-05-08T14:02:11Z',
+    startedAt: '2026-05-08T14:02:11Z',
+    finishedAt: '2026-05-08T14:02:17Z',
+    flowVersionId: 'fv-3',
+    flowVersionNumber: 3,
+    flowSnapshot: {
+      nodes: [
+        {
+          id: 'v1',
+          type: 'componentNode',
+          position: { x: 0, y: 0 },
+          data: { componentId: 'core.webhook' },
+        },
+      ],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+    },
+    inputs: {},
+    totalCostMicros: '0',
+  };
+
+  it('renders version badge when flowVersionNumber is present', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRunWithVersion },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByTestId('run-version-field'));
+    expect(screen.getByTestId('run-version-field')).toBeTruthy();
+    expect(screen.getByTestId('run-version-field').textContent).toContain('v3');
+  });
+
+  it('renders drift note when run version differs from current published', async () => {
+    // run is at v3, mock setup has published at v5 (via useFlow + useFlowVersions mocks)
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRunWithVersion },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByTestId('run-version-field'));
+    expect(screen.getByTestId('run-version-field').textContent).toContain('(current: v5)');
+  });
+
+  it('omits version field when flowVersionNumber is null', async () => {
+    const runWithoutVersion = {
+      ...mockRunWithVersion,
+      flowVersionId: undefined,
+      flowVersionNumber: undefined,
+    };
+
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: runWithoutVersion },
+    ]);
+
+    renderPage();
+
+    // Wait for the page to finish loading (canvas should appear)
+    await waitFor(() => screen.getByTestId('react-flow'));
+    expect(screen.queryByTestId('run-version-field')).toBeNull();
   });
 });
