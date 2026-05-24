@@ -479,14 +479,34 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(37)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(51)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-api-poller">
           API Poller
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-copy-object.component">
+          Copy Object
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-comment.component">
+          Create Comment
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-create-file">
           Create File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-issue.component">
+          Create Issue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-or-update-file.component">
+          Create or Update File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-pull-request.component">
+          Create Pull Request
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
@@ -503,6 +523,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-delay">
           Delay
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-delete-object.component">
+          Delete Object
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
@@ -529,6 +553,18 @@
           Filter
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-get-file.component">
+          Get File Contents
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-get-object.component">
+          Get Object
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-webhook.trigger">
+          GitHub Webhook
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-halt">
           Halt
         </a>
@@ -547,6 +583,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-json-transform">
           JSON Transform
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-list-objects.component">
+          List Objects
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-list-repos.component">
+          List Repositories
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-llm-extract">
@@ -575,6 +619,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-record-artifact">
           Record Artifact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-search-issues.component">
+          Search Issues
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sendgrid-send-email">
@@ -621,6 +669,14 @@
           Text-to-Speech
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-update-issue.component">
+          Update Issue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-upload-object.component">
+          Upload Object
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
           Vector Search
         </a>
@@ -635,7 +691,1143 @@
 
   </nav>
   <main id="content" tabindex="-1">
-    <section id="components"><h1>Other Components</h1><section id="component-http-request" class="component-doc" data-status="implemented">
+    <section id="components"><h1>Other Components</h1><section id="component-gcs-copy-object.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Copy Object</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Copy an object within or across Google Cloud Storage buckets.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>sourceBucket</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: sourceBucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>sourceObject</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: sourceObject</td>
+        </tr>
+        
+        <tr>
+          <td><code>destBucket</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: destBucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>destObject</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: destObject</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>bucket</code></td>
+          <td><code>string</code></td>
+          <td>Output: bucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>size</code></td>
+          <td><code>number</code></td>
+          <td>Output: size</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-create-comment.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Comment</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Add a comment to a GitHub issue or pull request</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>owner</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: owner</td>
+        </tr>
+        
+        <tr>
+          <td><code>repo</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: repo</td>
+        </tr>
+        
+        <tr>
+          <td><code>issueNumber</code></td>
+          <td><code>number</code></td>
+          <td>Yes</td>
+          <td>Input parameter: issueNumber</td>
+        </tr>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: body</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>number</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-create-issue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Issue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new issue in a GitHub repository</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>owner</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: owner</td>
+        </tr>
+        
+        <tr>
+          <td><code>repo</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: repo</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>number</code></td>
+          <td><code>number</code></td>
+          <td>Output: number</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>number</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-create-or-update-file.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create or Update File</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create or update a file in a GitHub repository</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>owner</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: owner</td>
+        </tr>
+        
+        <tr>
+          <td><code>repo</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: repo</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: path</td>
+        </tr>
+        
+        <tr>
+          <td><code>content</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: content</td>
+        </tr>
+        
+        <tr>
+          <td><code>message</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: message</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>sha</code></td>
+          <td><code>string</code></td>
+          <td>Output: sha</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Create or Update File</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Text Content Input</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / Base64 Content</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>MIME Type Selection</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Filename Override</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Emits File Handle for Downstream</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-github-create-pull-request.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Pull Request</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a pull request in a GitHub repository</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>owner</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: owner</td>
+        </tr>
+        
+        <tr>
+          <td><code>repo</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: repo</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>head</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: head</td>
+        </tr>
+        
+        <tr>
+          <td><code>base</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: base</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>number</code></td>
+          <td><code>number</code></td>
+          <td>Output: number</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>number</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcs-delete-object.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Delete Object</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Delete an object from a Google Cloud Storage bucket.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>bucket</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: bucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>objectName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: objectName</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>deleted</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: deleted</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-get-file.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get File Contents</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get the contents of a file in a GitHub repository</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>owner</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: owner</td>
+        </tr>
+        
+        <tr>
+          <td><code>repo</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: repo</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: path</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>content</code></td>
+          <td><code>string</code></td>
+          <td>Output: content</td>
+        </tr>
+        
+        <tr>
+          <td><code>sha</code></td>
+          <td><code>string</code></td>
+          <td>Output: sha</td>
+        </tr>
+        
+        <tr>
+          <td><code>size</code></td>
+          <td><code>number</code></td>
+          <td>Output: size</td>
+        </tr>
+        
+        <tr>
+          <td><code>encoding</code></td>
+          <td><code>string</code></td>
+          <td>Output: encoding</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Get File Contents</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Text Content Input</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / Base64 Content</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>MIME Type Selection</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Filename Override</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Emits File Handle for Downstream</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-gcs-get-object.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Object</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Download an object from a Google Cloud Storage bucket.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>bucket</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: bucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>objectName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: objectName</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>content</code></td>
+          <td><code>object</code></td>
+          <td>Output: content</td>
+        </tr>
+        
+        <tr>
+          <td><code>contentType</code></td>
+          <td><code>string</code></td>
+          <td>Output: contentType</td>
+        </tr>
+        
+        <tr>
+          <td><code>metadata</code></td>
+          <td><code>object</code></td>
+          <td>Output: metadata</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-webhook.trigger" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>GitHub Webhook</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Fire a flow run when a GitHub webhook event is received.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>data</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: data</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>eventType</code></td>
+          <td><code>string</code></td>
+          <td>Output: eventType</td>
+        </tr>
+        
+        <tr>
+          <td><code>action</code></td>
+          <td><code>string</code></td>
+          <td>Output: action</td>
+        </tr>
+        
+        <tr>
+          <td><code>repository</code></td>
+          <td><code>string</code></td>
+          <td>Output: repository</td>
+        </tr>
+        
+        <tr>
+          <td><code>sender</code></td>
+          <td><code>string</code></td>
+          <td>Output: sender</td>
+        </tr>
+        
+        <tr>
+          <td><code>raw</code></td>
+          <td><code>object</code></td>
+          <td>Output: raw</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>GitHub Webhook</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>HTTP methods</td>
+        <td>✅ POST only</td>
+        <td>✅ POST only</td>
+        <td>✅ GET, POST, PUT, PATCH, DELETE, HEAD (multi-select)</td>
+      </tr>
+      
+      <tr>
+        <td>Authentication</td>
+        <td>✅ API Key (X-Api-Key) or HMAC-SHA256</td>
+        <td>✅ API Key (x-api-key header)</td>
+        <td>✅ None, Basic Auth, Header Auth, JWT, IP allowlist</td>
+      </tr>
+      
+      <tr>
+        <td>Output shape</td>
+        <td>✅ body + headers + query (separate handles)</td>
+        <td>✅ Single JSON output (body only)</td>
+        <td>✅ body, headers, query (separate handles)</td>
+      </tr>
+      
+      <tr>
+        <td>HMAC-signed body</td>
+        <td>✅ X-Kf-Signature: sha256=&lt;hex&gt;</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Test / sample payload</td>
+        <td>✅ samplePayload field on canvas</td>
+        <td>✅ Manual trigger from canvas UI</td>
+        <td>✅ Test URL with listen mode in editor</td>
+      </tr>
+      
+      <tr>
+        <td>Response mode</td>
+        <td>✅ Fixed 202 on receipt; async polling via GET .../runs/:id</td>
+        <td>✅ Fixed 200 on receipt</td>
+        <td>✅ Immediate / Last node / Response node / Streaming</td>
+      </tr>
+      
+      <tr>
+        <td>Custom URL path</td>
+        <td>❌ Fixed: /webhooks/:flowId/:triggerId</td>
+        <td>❌ Fixed: /api/v1/webhook/:id</td>
+        <td>✅ Arbitrary path with dynamic segments</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / file upload</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ Multipart form data, streamed to disk</td>
+      </tr>
+      
+      <tr>
+        <td>Bot detection</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ isbot User-Agent check</td>
+      </tr>
+      
+      <tr>
+        <td>IP allowlist</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ Per-node IP restriction</td>
+      </tr>
+      
+      <tr>
+        <td>CORS</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅ supportsCORS: true</td>
+      </tr>
+      
+      <tr>
+        <td>Run status polling</td>
+        <td>✅ Dedicated polling key + GET .../runs/:runId</td>
+        <td>❌ Not supported</td>
+        <td>❌ Via n8n execution API only</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-http-request" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>HTTP Request</h3>
     <span class="status-badge status-implemented">
@@ -935,6 +2127,471 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-gcs-list-objects.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Objects</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List objects in a Google Cloud Storage bucket with optional prefix filtering.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>bucket</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: bucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>prefix</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: prefix</td>
+        </tr>
+        
+        <tr>
+          <td><code>delimiter</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: delimiter</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxResults</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxResults</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>objects</code></td>
+          <td><code>array</code></td>
+          <td>Output: objects</td>
+        </tr>
+        
+        <tr>
+          <td><code>prefixes</code></td>
+          <td><code>array</code></td>
+          <td>Output: prefixes</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-list-repos.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Repositories</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List GitHub repositories for the authenticated user or an organization</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>repos</code></td>
+          <td><code>array</code></td>
+          <td>Output: repos</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-search-issues.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Search Issues</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Search GitHub issues and pull requests using GitHub search syntax</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: query</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>totalCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalCount</td>
+        </tr>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-github-update-issue.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Update Issue</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Update an existing issue in a GitHub repository</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>owner</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: owner</td>
+        </tr>
+        
+        <tr>
+          <td><code>repo</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: repo</td>
+        </tr>
+        
+        <tr>
+          <td><code>issueNumber</code></td>
+          <td><code>number</code></td>
+          <td>Yes</td>
+          <td>Input parameter: issueNumber</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>number</code></td>
+          <td><code>number</code></td>
+          <td>Output: number</td>
+        </tr>
+        
+        <tr>
+          <td><code>url</code></td>
+          <td><code>string</code></td>
+          <td>Output: url</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcs-upload-object.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Upload Object</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Upload content to a Google Cloud Storage bucket.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>bucket</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: bucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>objectName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: objectName</td>
+        </tr>
+        
+        <tr>
+          <td><code>content</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: content</td>
+        </tr>
+        
+        <tr>
+          <td><code>contentType</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: contentType</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>bucket</code></td>
+          <td><code>string</code></td>
+          <td>Output: bucket</td>
+        </tr>
+        
+        <tr>
+          <td><code>size</code></td>
+          <td><code>number</code></td>
+          <td>Output: size</td>
+        </tr>
+        
+        <tr>
+          <td><code>generation</code></td>
+          <td><code>string</code></td>
+          <td>Output: generation</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
