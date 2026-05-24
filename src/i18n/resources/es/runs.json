@@ -84,6 +84,8 @@
   "snapshotInspector.column.actualCost.tooltip": "Entrada: {{input}} tok • Salida: {{output}} tok • Escritura en caché: {{cacheWrite}} tok • Lectura de caché: {{cacheRead}} tok",
   "snapshotInspector.column.actualCost.localFallback": "Estimado localmente; no en el registro de uso.",
   "snapshotInspector.header.totalCost": "Costo total",
+  "snapshotInspector.tabNav": "Pestañas de nodo",
+  "snapshotInspector.tab.details": "Detalles",
   "errors.budgetExceeded.title": "Ejecución bloqueada por el límite de presupuesto",
   "errors.budgetExceeded.bodyDaily": "Límite diario alcanzado: ${{currentUsd}} usados de ${{capUsd}}.",
   "errors.budgetExceeded.bodyWeekly": "Límite semanal alcanzado: ${{currentUsd}} usados de ${{capUsd}}.",

@@ -83,6 +83,8 @@
   "snapshotInspector.column.actualCost.tooltip": "Input: {{input}} tok • Output: {{output}} tok • Cache write: {{cacheWrite}} tok • Cache read: {{cacheRead}} tok",
   "snapshotInspector.column.actualCost.localFallback": "Estimated locally; not in usage ledger.",
   "snapshotInspector.header.totalCost": "Total cost",
+  "snapshotInspector.tabNav": "Vertex tabs",
+  "snapshotInspector.tab.details": "Details",
   "errors.budgetExceeded.title": "Run blocked by budget cap",
   "errors.budgetExceeded.bodyDaily": "Daily cap reached: ${{currentUsd}} used of ${{capUsd}}.",
   "errors.budgetExceeded.bodyWeekly": "Weekly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
