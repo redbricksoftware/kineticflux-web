@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { proServiceQuotesApi } from '../../api/proServiceQuotes';
 import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/preview-pro-service-quote.dto';
 
@@ -17,6 +18,7 @@ export function ProServiceQuoteSubmitModal({
   onClose,
   onSubmitted,
 }: Props) {
+  const { t } = useTranslation('runs');
   const [preview, setPreview] = useState<PreviewProServiceQuoteDTO | null>(null);
   const [headline, setHeadline] = useState('');
   const [narrative, setNarrative] = useState('');
@@ -35,7 +37,7 @@ export function ProServiceQuoteSubmitModal({
   }, [open, orgId, flowId]);
 
   if (!open) return null;
-  if (!preview) return <div role="dialog" aria-label="Loading">Loading…</div>;
+  if (!preview) return <div role="dialog" aria-label={t('proServiceQuote.modal.loadingAriaLabel')}>{t('proServiceQuote.modal.loading')}</div>;
 
   const onSubmit = async () => {
     setSubmitting(true);
@@ -56,9 +58,9 @@ export function ProServiceQuoteSubmitModal({
         axiosErr?.response?.status === 409 &&
         axiosErr?.response?.data?.code === 'ps_request_active'
       ) {
-        setError('You already have a pending request for this flow.');
+        setError(t('proServiceQuote.modal.errorAlreadyPending'));
       } else {
-        setError('Submission failed. Please try again.');
+        setError(t('proServiceQuote.modal.errorGeneric'));
       }
     } finally {
       setSubmitting(false);
@@ -73,25 +75,25 @@ export function ProServiceQuoteSubmitModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
     >
       <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
-        <h2 className="text-xl font-semibold mb-4">Request pro services</h2>
+        <h2 className="text-xl font-semibold mb-4">{t('proServiceQuote.modal.title')}</h2>
         <p className="text-sm text-gray-600 mb-4">
-          Estimate:{' '}
+          {t('proServiceQuote.modal.estimate')}{' '}
           <strong>
-            {preview.minutesLow} – {preview.minutesHigh} min
+            {t('proServiceQuote.modal.estimateMin', { low: preview.minutesLow, high: preview.minutesHigh })}
           </strong>
           {preview.costLow !== null && preview.costHigh !== null && (
             <>
               {' '}
               •{' '}
               <strong>
-                ${preview.costLow} – ${preview.costHigh}
+                {t('proServiceQuote.modal.estimateCost', { low: preview.costLow, high: preview.costHigh })}
               </strong>
             </>
           )}
         </p>
         <label className="block mb-3">
           <span className="block text-sm font-medium">
-            Headline ({headline.length}/240)
+            {t('proServiceQuote.modal.headlineLabel', { length: headline.length })}
           </span>
           <input
             value={headline}
@@ -101,7 +103,7 @@ export function ProServiceQuoteSubmitModal({
           />
         </label>
         <label className="block mb-3">
-          <span className="block text-sm font-medium">Narrative</span>
+          <span className="block text-sm font-medium">{t('proServiceQuote.modal.narrativeLabel')}</span>
           <textarea
             value={narrative}
             onChange={(e) => setNarrative(e.target.value)}
@@ -110,7 +112,7 @@ export function ProServiceQuoteSubmitModal({
           />
         </label>
         <label className="block mb-3">
-          <span className="block text-sm font-medium">Notes (optional)</span>
+          <span className="block text-sm font-medium">{t('proServiceQuote.modal.notesLabel')}</span>
           <textarea
             value={orgNotes}
             onChange={(e) => setOrgNotes(e.target.value)}
@@ -121,14 +123,14 @@ export function ProServiceQuoteSubmitModal({
         {error && <p className="text-red-600 mb-3">{error}</p>}
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-4 py-2 border rounded">
-            Cancel
+            {t('proServiceQuote.modal.cancel')}
           </button>
           <button
             onClick={onSubmit}
             disabled={submitting}
             className="px-4 py-2 bg-blue-600 text-white rounded"
           >
-            {submitting ? 'Submitting…' : 'Submit request'}
+            {submitting ? t('proServiceQuote.modal.submitting') : t('proServiceQuote.modal.submit')}
           </button>
         </div>
       </div>
