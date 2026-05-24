@@ -32,6 +32,11 @@ export default defineConfig([
               message:
                 'Web must not import from the shared-dto root barrel — it transitively loads NestJS/TypeORM, which crashes in the browser. Use deep paths instead: `import { XENUM } from "@kineticflux/shared-dto/dist/shared/enums"` for enums; `import type { X } from "@kineticflux/shared-dto/dist/<subpath>/<file>"` for types. See docs/superpowers/specs/2026-05-03-web-shared-dto-import-discipline-design.md.',
             },
+            {
+              name: '@kineticflux/shared-dto/dist/shared/errors/http-error',
+              message:
+                'KFHttpError imports NestJS — use IKFError or ConnectorError types instead.',
+            },
           ],
         },
       ],
