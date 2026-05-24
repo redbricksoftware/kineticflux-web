@@ -402,5 +402,6 @@
   "loop.deleteConfirm.bodyWithVertices": "Deleting this loop will also remove its paired {{pairedType}}. {{count}} body vertices between them will be disconnected.",
   "loop.deleteConfirm.bodyEmpty": "Delete this loop pair?",
   "loop.deleteConfirm.confirm": "Delete",
-  "loop.deleteConfirm.cancel": "Cancel"
+  "loop.deleteConfirm.cancel": "Cancel",
+  "loop.iterationPill": "iter {{current}}/{{total}}"
 }

@@ -64,10 +64,11 @@ export function ComponentNode({
   const manifest = useManifest(componentId);
   const { setNodes } = useReactFlow();
   const organizationId = useActiveOrgId() ?? '';
-  const { vertexStatus, vertexOutputSummaries } = useRunEventsContext();
+  const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunEventsContext();
   const { activeFlowRunId } = useCanvasRunControls();
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
   const outputSummary = vertexOutputSummaries.get(id);
+  const loopEntry = loopProgress.get(id);
   const [previewOpen, setPreviewOpen] = useState(false);
   const { isFailed, clear: clearFailed } = usePublishFailedContext();
   const publishFailed = isFailed(id);
@@ -389,6 +390,13 @@ export function ComponentNode({
             />
           );
         })}
+
+        {/* Loop iteration pill — rendered while the loop is actively running */}
+        {loopEntry && !loopEntry.finished && (
+          <span className="pointer-events-none absolute -bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-medium text-white shadow-sm">
+            {t('loop.iterationPill', { current: loopEntry.current, total: loopEntry.total })}
+          </span>
+        )}
 
         {/* Source handles — one per output, anchored to its output footer row.
             Falls back to stacked center until ResizeObserver fires. */}

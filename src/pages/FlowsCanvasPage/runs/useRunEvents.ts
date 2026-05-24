@@ -5,11 +5,18 @@ import { useAuthStore } from '@/auth/authStore';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
 import type { RunStatus, VertexStatus } from './runStatus';
 
+export interface LoopIterationProgress {
+  current: number;
+  total: number;
+  finished: boolean;
+}
+
 export interface RunEventsState {
   runStatus: RunStatus;
   vertexStatus: ReadonlyMap<string, VertexStatus>;
   vertexErrors: ReadonlyMap<string, RunErrorSummary>;
   vertexOutputSummaries: ReadonlyMap<string, VertexOutputSummary>;
+  loopProgress: ReadonlyMap<string, LoopIterationProgress>;
   lastEventId: string | null;
   contentBlocks: VertexContentBlockEvent[];
 }
@@ -36,6 +43,7 @@ export function useRunEvents(
     vertexStatus: new Map(),
     vertexErrors: new Map(),
     vertexOutputSummaries: new Map(),
+    loopProgress: new Map(),
     lastEventId: null,
     contentBlocks: [],
   });
@@ -70,6 +78,7 @@ export function useRunEvents(
       vertexStatus: initialVertexStatus,
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
+      loopProgress: new Map(),
       lastEventId: null,
       contentBlocks: [],
     });
@@ -97,11 +106,37 @@ export function useRunEvents(
         const nextVertexStatus = new Map(prev.vertexStatus);
         const nextVertexErrors = new Map(prev.vertexErrors);
         const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
+        const nextLoopProgress = new Map(prev.loopProgress);
         let nextRunStatus = prev.runStatus;
         if (parsed.type === 'run-started') {
           nextRunStatus = 'running';
         } else if (parsed.type === 'run-finished') {
           nextRunStatus = RUN_STATUS_BY_FINISH[parsed.status];
+        } else if (parsed.type === 'loop-iteration-started') {
+          const existing = nextLoopProgress.get(parsed.loopVertexId);
+          nextLoopProgress.set(parsed.loopVertexId, {
+            current: (existing?.current ?? 0) + 1,
+            total: parsed.iterationTotal,
+            finished: false,
+          });
+        } else if (parsed.type === 'loop-iteration-finished') {
+          const existing = nextLoopProgress.get(parsed.loopVertexId);
+          const current = existing?.current ?? 0;
+          const total = parsed.iterationTotal;
+          // Count finished by tracking via a side-channel: we use total to detect completion.
+          // We need a finishedCount — store it in current as a running tally isn't enough.
+          // Use a local accumulator pattern: finished is set when we've seen total finished events.
+          // To avoid re-scanning all events, we compute finished inline using the finished count.
+          // We store finishedCount in the existing entry. For the initial entry we derive it.
+          const finishedCount = (existing as (LoopIterationProgress & { _finishedCount?: number }) | undefined)?._finishedCount ?? 0;
+          const nextFinished = finishedCount + 1;
+          const entry: LoopIterationProgress & { _finishedCount: number } = {
+            current,
+            total,
+            finished: nextFinished >= total,
+            _finishedCount: nextFinished,
+          };
+          nextLoopProgress.set(parsed.loopVertexId, entry);
         } else if ('vertexId' in parsed) {
           const vs = VERTEX_STATUS_BY_EVENT[parsed.type];
           if (vs) nextVertexStatus.set(parsed.vertexId, vs);
@@ -117,6 +152,7 @@ export function useRunEvents(
           vertexStatus: nextVertexStatus,
           vertexErrors: nextVertexErrors,
           vertexOutputSummaries: nextVertexOutputSummaries,
+          loopProgress: nextLoopProgress,
           lastEventId: evId ?? prev.lastEventId,
           contentBlocks: prev.contentBlocks,
         };

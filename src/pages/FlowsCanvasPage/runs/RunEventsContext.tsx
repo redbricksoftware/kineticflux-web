@@ -7,6 +7,7 @@ export const RunEventsContext = createContext<RunEventsState>({
   vertexStatus: new Map(),
   vertexErrors: new Map(),
   vertexOutputSummaries: new Map(),
+  loopProgress: new Map(),
   lastEventId: null,
   contentBlocks: [],
 });

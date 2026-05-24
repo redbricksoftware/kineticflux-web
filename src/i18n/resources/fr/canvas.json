@@ -402,5 +402,6 @@
   "loop.deleteConfirm.bodyWithVertices": "La suppression de cette boucle supprimera également son {{pairedType}} associé. {{count}} sommets du corps seront déconnectés.",
   "loop.deleteConfirm.bodyEmpty": "Supprimer cette paire de boucle ?",
   "loop.deleteConfirm.confirm": "Supprimer",
-  "loop.deleteConfirm.cancel": "Annuler"
+  "loop.deleteConfirm.cancel": "Annuler",
+  "loop.iterationPill": "iter {{current}}/{{total}}"
 }
