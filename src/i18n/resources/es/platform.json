@@ -11,6 +11,7 @@
     "auditLog": "Registro de auditoría",
     "systemHealth": "Salud del sistema",
     "queueHealth": "Salud de colas y workers",
+    "connectorVendorHealth": "Salud de proveedores",
     "webhookDeliverability": "Entregabilidad de webhooks",
     "eventLog": "Registro de eventos",
     "impersonateHistory": "Historial de suplantaciones",

@@ -1,0 +1,41 @@
+{
+  "title": "Santé des fournisseurs de connecteurs",
+  "loading": "Chargement…",
+  "loadError": "Impossible de charger la santé des fournisseurs.",
+  "kpi": {
+    "totalCalls": "Appels (24h)",
+    "totalErrors": "Erreurs (24h)",
+    "errorRate": "Taux d'erreur (24h)"
+  },
+  "vendors": {
+    "heading": "Par fournisseur (dernières 24h)",
+    "col": {
+      "vendor": "Fournisseur",
+      "total": "Total",
+      "succeeded": "Réussies",
+      "failed": "Échouées",
+      "failedHandled": "Échouées-gérées",
+      "timedOut": "Expirées",
+      "errorRate": "Taux d'erreur",
+      "topErrorCode": "Principal motif d'erreur"
+    },
+    "empty": "Aucune activité de fournisseur.",
+    "noError": "—"
+  },
+  "recent": {
+    "heading": "Échecs récents de fournisseurs (50 derniers, 7j)",
+    "col": {
+      "time": "Heure",
+      "org": "Org",
+      "flow": "Flux",
+      "vendor": "Fournisseur",
+      "component": "Composant",
+      "status": "Statut",
+      "error": "Erreur"
+    },
+    "empty": "Aucun échec de fournisseur dans les 7 derniers jours.",
+    "deletedFlow": "(flux supprimé)",
+    "deletedOrg": "(org supprimée)",
+    "deletedRun": "(exécution supprimée)"
+  }
+}

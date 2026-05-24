@@ -12,6 +12,7 @@ import vaultEn from './resources/en/vault.json';
 import authEn from './resources/en/auth.json';
 import canvasEn from './resources/en/canvas.json';
 import platformEn from './resources/en/platform.json';
+import platformConnectorVendorHealthEn from './resources/en/platform-connector-vendor-health.json';
 import platformQueueHealthEn from './resources/en/platform-queue-health.json';
 import platformWebhookDeliverabilityEn from './resources/en/platform-webhook-deliverability.json';
 import templatePickerEn from './resources/en/template-picker.json';
@@ -27,6 +28,7 @@ import vaultFr from './resources/fr/vault.json';
 import authFr from './resources/fr/auth.json';
 import canvasFr from './resources/fr/canvas.json';
 import platformFr from './resources/fr/platform.json';
+import platformConnectorVendorHealthFr from './resources/fr/platform-connector-vendor-health.json';
 import platformQueueHealthFr from './resources/fr/platform-queue-health.json';
 import platformWebhookDeliverabilityFr from './resources/fr/platform-webhook-deliverability.json';
 import templatePickerFr from './resources/fr/template-picker.json';
@@ -42,6 +44,7 @@ import vaultEs from './resources/es/vault.json';
 import authEs from './resources/es/auth.json';
 import canvasEs from './resources/es/canvas.json';
 import platformEs from './resources/es/platform.json';
+import platformConnectorVendorHealthEs from './resources/es/platform-connector-vendor-health.json';
 import platformQueueHealthEs from './resources/es/platform-queue-health.json';
 import platformWebhookDeliverabilityEs from './resources/es/platform-webhook-deliverability.json';
 import templatePickerEs from './resources/es/template-picker.json';
@@ -76,6 +79,7 @@ i18n.use(initReactI18next).init({
       auth: authEn,
       canvas: canvasEn,
       platform: platformEn,
+      'platform-connector-vendor-health': platformConnectorVendorHealthEn,
       'platform-queue-health': platformQueueHealthEn,
       'platform-webhook-deliverability': platformWebhookDeliverabilityEn,
       'template-picker': templatePickerEn,
@@ -92,6 +96,7 @@ i18n.use(initReactI18next).init({
       auth: authFr,
       canvas: canvasFr,
       platform: platformFr,
+      'platform-connector-vendor-health': platformConnectorVendorHealthFr,
       'platform-queue-health': platformQueueHealthFr,
       'platform-webhook-deliverability': platformWebhookDeliverabilityFr,
       'template-picker': templatePickerFr,
@@ -108,6 +113,7 @@ i18n.use(initReactI18next).init({
       auth: authEs,
       canvas: canvasEs,
       platform: platformEs,
+      'platform-connector-vendor-health': platformConnectorVendorHealthEs,
       'platform-queue-health': platformQueueHealthEs,
       'platform-webhook-deliverability': platformWebhookDeliverabilityEs,
       'template-picker': templatePickerEs,

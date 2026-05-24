@@ -1,0 +1,41 @@
+{
+  "title": "Connector vendor health",
+  "loading": "Loading…",
+  "loadError": "Couldn't load connector vendor health.",
+  "kpi": {
+    "totalCalls": "Calls (24h)",
+    "totalErrors": "Errors (24h)",
+    "errorRate": "Error rate (24h)"
+  },
+  "vendors": {
+    "heading": "By vendor (last 24h)",
+    "col": {
+      "vendor": "Vendor",
+      "total": "Total",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "failedHandled": "Failed-handled",
+      "timedOut": "Timed-out",
+      "errorRate": "Error rate",
+      "topErrorCode": "Top error reason"
+    },
+    "empty": "No vendor activity to show.",
+    "noError": "—"
+  },
+  "recent": {
+    "heading": "Recent vendor failures (last 50, 7d)",
+    "col": {
+      "time": "Time",
+      "org": "Org",
+      "flow": "Flow",
+      "vendor": "Vendor",
+      "component": "Component",
+      "status": "Status",
+      "error": "Error"
+    },
+    "empty": "No vendor-component failures in the last 7 days.",
+    "deletedFlow": "(deleted flow)",
+    "deletedOrg": "(deleted org)",
+    "deletedRun": "(deleted run)"
+  }
+}

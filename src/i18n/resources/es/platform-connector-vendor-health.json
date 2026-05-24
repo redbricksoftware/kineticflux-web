@@ -1,0 +1,41 @@
+{
+  "title": "Salud de proveedores de conectores",
+  "loading": "Cargando…",
+  "loadError": "No se pudo cargar la salud de proveedores.",
+  "kpi": {
+    "totalCalls": "Llamadas (24h)",
+    "totalErrors": "Errores (24h)",
+    "errorRate": "Tasa de errores (24h)"
+  },
+  "vendors": {
+    "heading": "Por proveedor (últimas 24h)",
+    "col": {
+      "vendor": "Proveedor",
+      "total": "Total",
+      "succeeded": "Exitosas",
+      "failed": "Fallidas",
+      "failedHandled": "Fallidas-gestionadas",
+      "timedOut": "Tiempo agotado",
+      "errorRate": "Tasa de errores",
+      "topErrorCode": "Motivo de error principal"
+    },
+    "empty": "No hay actividad de proveedores.",
+    "noError": "—"
+  },
+  "recent": {
+    "heading": "Fallos recientes de proveedores (últimos 50, 7d)",
+    "col": {
+      "time": "Hora",
+      "org": "Org",
+      "flow": "Flujo",
+      "vendor": "Proveedor",
+      "component": "Componente",
+      "status": "Estado",
+      "error": "Error"
+    },
+    "empty": "No hubo fallos de proveedor en los últimos 7 días.",
+    "deletedFlow": "(flujo eliminado)",
+    "deletedOrg": "(org eliminada)",
+    "deletedRun": "(ejecución eliminada)"
+  }
+}
