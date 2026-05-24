@@ -824,6 +824,42 @@
       <li>If internal callbacks fail, verify <code>SVC_INTERNAL_TOKEN</code> parity.</li>
       <li>Re-run after underlying dependency health is restored.</li>
     </ol>
+
+    <h3>8. Use template expressions to reference upstream data</h3>
+    <p>Template expressions let you reference another node's output inside a STRING, MULTILINE_STRING, or DATA input without wiring an edge. The syntax is <code>{{nodeId.path}}</code>.</p>
+    <h4>Syntax cheat sheet</h4>
+    <table>
+      <thead><tr><th>Pattern</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>{{node_id.field}}</code></td><td>Reference a field from an upstream node</td></tr>
+        <tr><td><code>{{node_id.list[0].field}}</code></td><td>Index into an array</td></tr>
+        <tr><td><code>{{node_id.field | default('fallback')}}</code></td><td>Use <code>'fallback'</code> when the field is missing</td></tr>
+      </tbody>
+    </table>
+    <h4>Using the picker modal</h4>
+    <ol>
+      <li>Click the <strong>{ }</strong> button on any STRING, MULTILINE_STRING, or DATA input row.</li>
+      <li>In the modal, select an upstream node from the left list.</li>
+      <li>Pick an output field from the right pane. Optionally click <strong>Refresh fields from last run</strong> to see fields from real run data.</li>
+      <li>Optionally fill in the <strong>Default if missing</strong> field for a fallback value.</li>
+      <li>Click <strong>Insert</strong> to place the expression at the cursor position.</li>
+    </ol>
+    <h4>DATA input modes</h4>
+    <ul>
+      <li><strong>Whole-value mode</strong> &mdash; <code>{{webhook}}</code> alone in a DATA input forwards the entire object/array verbatim.</li>
+      <li><strong>Embedded mode</strong> &mdash; <code>{ "name": "{{webhook.user}}", "count": 5 }</code> builds a new JSON object with fields interpolated.</li>
+    </ul>
+    <h4>Edge vs template precedence</h4>
+    <p>If an edge is wired into an input, the edge always wins &mdash; the template expression is ignored. To use a template, disconnect the edge first.</p>
+    <h4>Coercion and errors</h4>
+    <ul>
+      <li>Numbers and booleans are auto-converted to strings in STRING/MULTILINE_STRING contexts.</li>
+      <li>Objects and arrays in a STRING input fail the vertex &mdash; use whole-value DATA passthrough or wire an edge instead.</li>
+      <li>Missing paths without a <code>| default(...)</code> filter fail the vertex at runtime.</li>
+      <li>Template syntax errors and invalid node references are caught at save time.</li>
+    </ul>
+    <h4>Limitations</h4>
+    <p>v1 supports paths and the <code>default</code> filter only. No arithmetic, no JS expressions, no nested filters. Templates work in STRING, MULTILINE_STRING, and DATA inputs only &mdash; not in SECRET, INTEGER, BOOLEAN, or DROPDOWN inputs.</p>
   </section>
   </main>
   <script src="/manual/assets/manual.js"></script>
