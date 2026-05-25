@@ -28,12 +28,72 @@
         ? 'vendor:' + details.dataset.vendor
         : null;
   }
+  // ─── Keyboard: Enter/Space toggle for <details> summaries ──
+  function initDetailsKeyboard(sidebar) {
+    sidebar.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const target = e.target;
+      if (target.tagName !== 'SUMMARY') return;
+      // Only intercept Space — Enter is already handled natively.
+      // Space is not natively bound to <summary> in all browsers.
+      if (e.key === ' ') {
+        e.preventDefault();
+        target.click();
+      }
+    });
+  }
+
+  // ─── ARIA: sync aria-expanded on <details> ──────────────────
+  function syncAriaExpanded(details) {
+    const summary = details.querySelector(':scope > summary');
+    if (!summary) return;
+    summary.setAttribute('aria-expanded', details.open ? 'true' : 'false');
+  }
+
+  // ─── ARIA: mark current page link ───────────────────────────
+  function markActiveCurrent(sidebar) {
+    const currentPath = location.pathname.replace(/\/$/, '') || '/';
+    const currentHash = location.hash;
+
+    // Clear any previous aria-current marks.
+    sidebar.querySelectorAll('[aria-current]').forEach((el) => el.removeAttribute('aria-current'));
+
+    // Match chapter-level links (inside <summary>) and plain nav-links.
+    sidebar.querySelectorAll('a').forEach((a) => {
+      const href = a.getAttribute('href') || '';
+      // Build the path + hash from the href for comparison.
+      let hrefPath = href.split('#')[0].replace(/\/$/, '') || '/';
+      const hrefHash = href.includes('#') ? '#' + href.split('#')[1] : '';
+
+      if (currentHash) {
+        // Hash navigation: exact path + hash match.
+        if (hrefPath === currentPath && hrefHash === currentHash) {
+          a.setAttribute('aria-current', 'page');
+        }
+      } else {
+        // Chapter-level: path match, no hash required.
+        if (hrefPath === currentPath && !hrefHash) {
+          a.setAttribute('aria-current', 'page');
+        }
+      }
+    });
+  }
+
   function initNav() {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     const state = readState();
     const activeChapter = document.body.dataset.chapter;
+
+    // Give each details > summary an id for aria-controls, and wire aria-expanded.
+    let detailsIdx = 0;
     sidebar.querySelectorAll('details').forEach((d) => {
+      const summary = d.querySelector(':scope > summary');
+      if (summary && !summary.id) {
+        summary.id = 'nav-summary-' + (++detailsIdx);
+      }
+      syncAriaExpanded(d);
+
       const k = keyFor(d);
       if (!k) return;
       if (k === 'chapter:' + activeChapter) {
@@ -44,6 +104,7 @@
         d.open = state[k];
       }
     });
+
     if (location.hash) {
       const target = sidebar.querySelector('a[href$="' + location.hash + '"]');
       if (target) {
@@ -54,9 +115,12 @@
         }
       }
     }
+
+    // Re-sync aria-expanded whenever a <details> toggles.
     sidebar.addEventListener('toggle', (e) => {
       const d = e.target;
       if (!(d instanceof HTMLDetailsElement)) return;
+      syncAriaExpanded(d);
       const k = keyFor(d);
       if (!k) return;
       const s = readState();
@@ -66,8 +130,14 @@
 
     const expandAll = document.getElementById('nav-expand-all');
     const collapseAll = document.getElementById('nav-collapse-all');
-    if (expandAll) expandAll.addEventListener('click', () => sidebar.querySelectorAll('details').forEach((d) => (d.open = true)));
-    if (collapseAll) collapseAll.addEventListener('click', () => sidebar.querySelectorAll('details').forEach((d) => (d.open = false)));
+    if (expandAll) expandAll.addEventListener('click', () => sidebar.querySelectorAll('details').forEach((d) => { d.open = true; syncAriaExpanded(d); }));
+    if (collapseAll) collapseAll.addEventListener('click', () => sidebar.querySelectorAll('details').forEach((d) => { d.open = false; syncAriaExpanded(d); }));
+
+    initDetailsKeyboard(sidebar);
+    markActiveCurrent(sidebar);
+
+    // Re-mark on hash changes (single-page hash navigation).
+    window.addEventListener('hashchange', () => markActiveCurrent(sidebar));
   }
 
   // ─── Search ─────────────────────────────────────────────────
@@ -110,8 +180,26 @@
   function initSearch() {
     const input = document.getElementById('nav-search');
     if (!input) return;
+
+    // Wrap the search input in a role="search" landmark if not already wrapped.
+    const wrapper = input.parentElement;
+    if (wrapper && wrapper.getAttribute('role') !== 'search') {
+      const searchRegion = document.createElement('div');
+      searchRegion.setAttribute('role', 'search');
+      searchRegion.setAttribute('aria-label', 'Search the manual');
+      wrapper.insertBefore(searchRegion, input);
+      searchRegion.appendChild(input);
+    }
+
+    // Add accessible label to the search input if missing.
+    if (!input.getAttribute('aria-label') && !input.getAttribute('aria-labelledby')) {
+      input.setAttribute('aria-label', 'Search the manual');
+    }
+
     const out = document.createElement('div');
     out.id = 'nav-search-results';
+    out.setAttribute('aria-live', 'polite');
+    out.setAttribute('aria-label', 'Search results');
     input.parentElement.appendChild(out);
 
     function render(results) {
