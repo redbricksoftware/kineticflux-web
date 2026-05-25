@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@kineticflux/eval-svc-ui": "github:redbricksoftware/kineticflux-eval-svc-ui",
-    "@kineticflux/shared-dto": "github:redbricksoftware/kineticflux-shared-dto",
+    "@kineticflux/shared-dto": "github:redbricksoftware/kineticflux-shared-dto#eea04d29be39ddf6552ca1a903623512d35caa06",
     "@kineticflux/token-svc-ui": "github:redbricksoftware/kineticflux-token-svc-ui",
     "@microsoft/fetch-event-source": "^2.0.1",
     "@radix-ui/react-avatar": "^1.1.2",
