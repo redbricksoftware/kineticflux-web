@@ -60,6 +60,7 @@ import { PlatformQueueHealthPage } from '@/pages/platform/PlatformQueueHealthPag
 import { PlatformWebhookDeliverabilityPage } from '@/pages/platform/PlatformWebhookDeliverabilityPage/PlatformWebhookDeliverabilityPage';
 import { PlatformConnectorVendorHealthPage } from '@/pages/platform/PlatformConnectorVendorHealthPage/PlatformConnectorVendorHealthPage';
 import { PlatformCostUsagePage } from '@/pages/platform/PlatformCostUsagePage/PlatformCostUsagePage';
+import { DeletedFlowsPage } from '@/pages/platform/DeletedFlowsPage/DeletedFlowsPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -235,6 +236,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/logs/tail" element={<EventLogTailPage />} />
           <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />
           <Route path="/platform/impersonate/sessions/:id" element={<ImpersonationSessionDetailPage />} />
+          <Route path="/platform/deleted-flows" element={<DeletedFlowsPage />} />
         </Route>
         {/* Full-screen platform flow viewer — mounted OUTSIDE PlatformLayout so the
             canvas (and future canvas embed) can use the full viewport. */}

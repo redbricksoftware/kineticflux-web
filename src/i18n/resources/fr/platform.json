@@ -16,6 +16,7 @@
     "webhookDeliverability": "Délivrabilité des webhooks",
     "eventLog": "Journal d'événements",
     "impersonateHistory": "Historique d'usurpation",
+    "deletedFlows": "Flux supprimés",
     "comingLater": "À venir"
   },
   "dashboard": {

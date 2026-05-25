@@ -16,6 +16,7 @@
     "webhookDeliverability": "Webhook deliverability",
     "eventLog": "Event log",
     "impersonateHistory": "Impersonation history",
+    "deletedFlows": "Deleted flows",
     "comingLater": "Coming later"
   },
   "dashboard": {

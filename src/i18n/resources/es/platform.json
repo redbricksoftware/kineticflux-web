@@ -16,6 +16,7 @@
     "webhookDeliverability": "Entregabilidad de webhooks",
     "eventLog": "Registro de eventos",
     "impersonateHistory": "Historial de suplantaciones",
+    "deletedFlows": "Flujos eliminados",
     "comingLater": "Próximamente"
   },
   "dashboard": {

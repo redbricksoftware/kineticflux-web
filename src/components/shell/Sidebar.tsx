@@ -37,6 +37,7 @@ import {
   Server,
   Webhook,
   PlugZap,
+  Trash2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
@@ -244,6 +245,11 @@ export function Sidebar() {
                     to="/platform/impersonate/history"
                     icon={UserCog}
                     label={t('platform:nav.impersonateHistory')}
+                  />
+                  <NavItem
+                    to="/platform/deleted-flows"
+                    icon={Trash2}
+                    label={t('platform:nav.deletedFlows')}
                   />
                 </div>
               )}
