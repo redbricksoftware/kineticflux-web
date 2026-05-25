@@ -91,5 +91,7 @@
   "info.modal.descriptionLabel": "Description",
   "info.modal.iconLabel": "Icon",
   "info.modal.colorLabel": "Color",
-  "info.modal.savingError": "Failed to update flow info."
+  "info.modal.savingError": "Failed to update flow info.",
+  "row.disableConfirm": "Are you sure you want to disable \"{{name}}\"?",
+  "row.componentsAriaLabel": "Component count"
 }

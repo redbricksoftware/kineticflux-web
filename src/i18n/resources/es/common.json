@@ -46,8 +46,8 @@
   "pagination.showing": "Mostrando {{start}}–{{end}} de {{total}}",
   "unauthorized.heading": "No autorizado",
   "unauthorized.message": "No tienes permiso para ver esta página.",
-  "notFound.title": "No encontrado",
-  "notFound.message": "No pudimos encontrar la página que buscabas.",
+  "notFound.title": "Página no encontrada",
+  "notFound.message": "La página que buscas no existe.",
   "theme.light": "Claro",
   "theme.dark": "Oscuro",
   "theme.system": "Sistema",
@@ -142,5 +142,7 @@
   "orgSwitcher.current": "Actual",
   "orgSwitcher.empty": "Ninguna organización coincide con su búsqueda.",
   "orgSwitcher.loading": "Cargando organizaciones…",
-  "orgSwitcher.error": "No se pudieron cargar las organizaciones."
+  "orgSwitcher.error": "No se pudieron cargar las organizaciones.",
+  "table.selectRow": "Seleccionar fila",
+  "pagination.zero": "Sin resultados"
 }

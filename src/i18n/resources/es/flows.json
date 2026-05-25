@@ -88,5 +88,7 @@
   "info.modal.descriptionLabel": "Descripción",
   "info.modal.iconLabel": "Ícono",
   "info.modal.colorLabel": "Color",
-  "info.modal.savingError": "Error al actualizar la información del flujo."
+  "info.modal.savingError": "Error al actualizar la información del flujo.",
+  "row.disableConfirm": "¿Está seguro de que desea desactivar \"{{name}}\"?",
+  "row.componentsAriaLabel": "Número de componentes"
 }

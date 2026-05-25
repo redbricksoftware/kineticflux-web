@@ -46,8 +46,8 @@
   "pagination.showing": "Showing {{start}}–{{end}} of {{total}}",
   "unauthorized.heading": "Not authorized",
   "unauthorized.message": "You don't have permission to view this page.",
-  "notFound.title": "Not found",
-  "notFound.message": "We couldn't find the page you were looking for.",
+  "notFound.title": "Page not found",
+  "notFound.message": "The page you are looking for does not exist.",
   "theme.light": "Light",
   "theme.dark": "Dark",
   "theme.system": "System",
@@ -150,5 +150,7 @@
   "orgSwitcher.current": "Current",
   "orgSwitcher.empty": "No organizations match your search.",
   "orgSwitcher.loading": "Loading organizations…",
-  "orgSwitcher.error": "Couldn't load organizations."
+  "orgSwitcher.error": "Couldn't load organizations.",
+  "table.selectRow": "Select row",
+  "pagination.zero": "No results"
 }

@@ -88,5 +88,7 @@
   "info.modal.descriptionLabel": "Description",
   "info.modal.iconLabel": "Icône",
   "info.modal.colorLabel": "Couleur",
-  "info.modal.savingError": "Échec de la mise à jour des informations du flux."
+  "info.modal.savingError": "Échec de la mise à jour des informations du flux.",
+  "row.disableConfirm": "Êtes-vous sûr de vouloir désactiver \"{{name}}\" ?",
+  "row.componentsAriaLabel": "Nombre de composants"
 }
