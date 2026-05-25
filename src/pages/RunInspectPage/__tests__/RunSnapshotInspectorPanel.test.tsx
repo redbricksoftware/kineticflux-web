@@ -58,8 +58,8 @@ describe('RunSnapshotInspectorPanel', () => {
         totalCostMicros="423100"
       />,
     );
-    expect(screen.getByTestId('vertex-cost-v1').textContent).toContain('$0.4231');
-    expect(screen.getByTestId('run-total-cost').textContent).toContain('$0.4231');
+    expect(screen.getByTestId('vertex-cost-v1').textContent).toContain('$0.43');
+    expect(screen.getByTestId('run-total-cost').textContent).toContain('$0.43');
   });
 
   it('renders — for rows without LLM activity (costMicros 0)', () => {

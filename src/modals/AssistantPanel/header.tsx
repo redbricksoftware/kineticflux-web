@@ -1,16 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Sparkles, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
+import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { postReset } from '@/api/assist';
 
 interface Props {
   orgId: string;
   flowId: string;
-}
-
-function formatCostUsd(usd: number): string {
-  if (usd >= 1) return `$${usd.toFixed(2)}`;
-  return `$${usd.toFixed(4)}`;
 }
 
 export function Header({ orgId, flowId }: Props) {
@@ -37,7 +33,7 @@ export function Header({ orgId, flowId }: Props) {
       <div className="flex items-center gap-0.5">
         {totalCostUsd > 0 && (
           <span className="mr-1 text-xs text-muted-fg tabular-nums">
-            {t('panel.header.cost', { amount: formatCostUsd(totalCostUsd) })}
+            {t('panel.header.cost', { amount: formatCostCeil2(totalCostUsd) })}
           </span>
         )}
         <button
