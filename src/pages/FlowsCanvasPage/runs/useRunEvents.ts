@@ -38,6 +38,7 @@ const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCE
 };
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+const sseBase = (import.meta.env.VITE_SSE_GATEWAY_URL as string | undefined) || apiBase;
 
 class RetriableError extends Error {}
 class FatalError extends Error {}
@@ -99,7 +100,7 @@ export function useRunEvents(
     const ctrl = new AbortController();
     abortRef.current = ctrl;
 
-    const url = `${apiBase}/organizations/${orgId}/runs/${flowRunId}/events`;
+    const url = `${sseBase}/organizations/${orgId}/runs/${flowRunId}/events`;
 
     const handle = (parsed: RunEvent, evId: string | null) => {
       lastEventIdRef.current = evId ?? lastEventIdRef.current;

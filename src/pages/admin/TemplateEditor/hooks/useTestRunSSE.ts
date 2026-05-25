@@ -11,6 +11,7 @@ export interface RunEventStream {
 }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+const sseBase = (import.meta.env.VITE_SSE_GATEWAY_URL as string | undefined) || apiBase;
 
 class FatalSSEError extends Error {}
 
@@ -38,7 +39,7 @@ export function useTestRunSSE(orgId: string | null, runId: string | null): RunEv
     const ctrl = new AbortController();
     abortRef.current = ctrl;
 
-    const url = `${apiBase}/organizations/${encodeURIComponent(orgId)}/runs/${encodeURIComponent(runId)}/events`;
+    const url = `${sseBase}/organizations/${encodeURIComponent(orgId)}/runs/${encodeURIComponent(runId)}/events`;
 
     const start = async () => {
       try {

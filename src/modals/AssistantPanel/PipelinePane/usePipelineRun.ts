@@ -16,6 +16,7 @@ const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCE
 };
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+const sseBase = (import.meta.env.VITE_SSE_GATEWAY_URL as string | undefined) || apiBase;
 
 interface State {
   runStatus: RunStatus;
@@ -71,7 +72,7 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
     });
 
     const ctrl = new AbortController();
-    const url = `${apiBase}/organizations/${orgId}/runs/${testRunId}/events`;
+    const url = `${sseBase}/organizations/${orgId}/runs/${testRunId}/events`;
     let lastEventId: string | null = null;
 
     const handle = (parsed: RunEvent) => {
