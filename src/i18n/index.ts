@@ -16,6 +16,7 @@ import platformConnectorVendorHealthEn from './resources/en/platform-connector-v
 import platformQueueHealthEn from './resources/en/platform-queue-health.json';
 import platformWebhookDeliverabilityEn from './resources/en/platform-webhook-deliverability.json';
 import templatePickerEn from './resources/en/template-picker.json';
+import componentsEn from './resources/en/components.json';
 
 import commonFr from './resources/fr/common.json';
 import flowsFr from './resources/fr/flows.json';
@@ -32,6 +33,7 @@ import platformConnectorVendorHealthFr from './resources/fr/platform-connector-v
 import platformQueueHealthFr from './resources/fr/platform-queue-health.json';
 import platformWebhookDeliverabilityFr from './resources/fr/platform-webhook-deliverability.json';
 import templatePickerFr from './resources/fr/template-picker.json';
+import componentsFr from './resources/fr/components.json';
 
 import commonEs from './resources/es/common.json';
 import flowsEs from './resources/es/flows.json';
@@ -48,6 +50,7 @@ import platformConnectorVendorHealthEs from './resources/es/platform-connector-v
 import platformQueueHealthEs from './resources/es/platform-queue-health.json';
 import platformWebhookDeliverabilityEs from './resources/es/platform-webhook-deliverability.json';
 import templatePickerEs from './resources/es/template-picker.json';
+import componentsEs from './resources/es/components.json';
 
 export const SUPPORTED_LOCALES = ['en', 'fr', 'es'] as const;
 export type LocaleCode = (typeof SUPPORTED_LOCALES)[number];
@@ -83,6 +86,7 @@ i18n.use(initReactI18next).init({
       'platform-queue-health': platformQueueHealthEn,
       'platform-webhook-deliverability': platformWebhookDeliverabilityEn,
       'template-picker': templatePickerEn,
+      components: componentsEn,
     },
     fr: {
       common: commonFr,
@@ -100,6 +104,7 @@ i18n.use(initReactI18next).init({
       'platform-queue-health': platformQueueHealthFr,
       'platform-webhook-deliverability': platformWebhookDeliverabilityFr,
       'template-picker': templatePickerFr,
+      components: componentsFr,
     },
     es: {
       common: commonEs,
@@ -117,6 +122,7 @@ i18n.use(initReactI18next).init({
       'platform-queue-health': platformQueueHealthEs,
       'platform-webhook-deliverability': platformWebhookDeliverabilityEs,
       'template-picker': templatePickerEs,
+      components: componentsEs,
     },
   },
   lng: normalizeLocale(savedLocale),
