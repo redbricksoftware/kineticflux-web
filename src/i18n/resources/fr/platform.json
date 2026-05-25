@@ -12,6 +12,7 @@
     "systemHealth": "Santé du système",
     "queueHealth": "Santé des files et workers",
     "connectorVendorHealth": "Santé des fournisseurs",
+    "costUsage": "Coût & usage",
     "webhookDeliverability": "Délivrabilité des webhooks",
     "eventLog": "Journal d'événements",
     "impersonateHistory": "Historique d'usurpation",

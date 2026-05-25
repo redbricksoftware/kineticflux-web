@@ -1,0 +1,29 @@
+{
+  "title": "Cost & usage",
+  "loading": "Loading…",
+  "loadError": "Couldn't load cost & usage.",
+  "kpi": {
+    "totalSpend": "Spend (24h)",
+    "totalCompute": "Compute time (24h)",
+    "activeOrgs": "Active orgs (24h)"
+  },
+  "orgs": {
+    "heading": "By org (last 7d sorted)",
+    "col": {
+      "org": "Org",
+      "spend24h": "Spend (24h)",
+      "spend7d": "Spend (7d)",
+      "events7d": "LLM events (7d)",
+      "compute24h": "Compute (24h)",
+      "compute7d": "Compute (7d)",
+      "lastEvent": "Last LLM event"
+    },
+    "empty": "No usage in the last 7 days.",
+    "deletedOrg": "Deleted from svc",
+    "noLastEvent": "—"
+  },
+  "top": {
+    "heading": "Top spenders (7d)",
+    "empty": "No spend in the last 7 days."
+  }
+}

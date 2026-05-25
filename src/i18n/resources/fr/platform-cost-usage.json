@@ -1,0 +1,29 @@
+{
+  "title": "Coût & usage",
+  "loading": "Chargement…",
+  "loadError": "Impossible de charger coût & usage.",
+  "kpi": {
+    "totalSpend": "Dépenses (24h)",
+    "totalCompute": "Temps de calcul (24h)",
+    "activeOrgs": "Orgs actives (24h)"
+  },
+  "orgs": {
+    "heading": "Par org (trié par 7j)",
+    "col": {
+      "org": "Org",
+      "spend24h": "Dépenses (24h)",
+      "spend7d": "Dépenses (7j)",
+      "events7d": "Événements LLM (7j)",
+      "compute24h": "Calcul (24h)",
+      "compute7d": "Calcul (7j)",
+      "lastEvent": "Dernier événement LLM"
+    },
+    "empty": "Aucune utilisation au cours des 7 derniers jours.",
+    "deletedOrg": "Supprimée de svc",
+    "noLastEvent": "—"
+  },
+  "top": {
+    "heading": "Principaux dépensiers (7j)",
+    "empty": "Aucune dépense au cours des 7 derniers jours."
+  }
+}

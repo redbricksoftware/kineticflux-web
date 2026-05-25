@@ -12,6 +12,7 @@
     "systemHealth": "System health",
     "queueHealth": "Queue & worker health",
     "connectorVendorHealth": "Connector vendor health",
+    "costUsage": "Cost & usage",
     "webhookDeliverability": "Webhook deliverability",
     "eventLog": "Event log",
     "impersonateHistory": "Impersonation history",
