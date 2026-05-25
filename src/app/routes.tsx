@@ -22,6 +22,7 @@ import { UsageAndBudgetPage } from '@/pages/settings/UsageAndBudgetPage';
 import { UsageRawEventsPage } from '@/pages/settings/UsageRawEventsPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { VaultSettingsPage } from '@/pages/settings/VaultSettingsPage/VaultSettingsPage';
+import { AgentsPage } from '@/pages/settings/AgentsPage/AgentsPage';
 import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
 import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
 import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
@@ -171,6 +172,14 @@ export const router = createBrowserRouter(
             element={
               <RequirePermission permissions={[PermissionENUM.CONNECTOR_MANAGE]}>
                 <ConnectorsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="agents"
+            element={
+              <RequirePermission permissions={[PermissionENUM.AGENT_READ]}>
+                <AgentsPage />
               </RequirePermission>
             }
           />

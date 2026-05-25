@@ -33,6 +33,7 @@ import {
   FlaskConical,
   Network,
   Receipt,
+  Server,
   Webhook,
   PlugZap,
 } from 'lucide-react';
@@ -276,6 +277,13 @@ export function Sidebar() {
                 to={`/organizations/${primaryOrgId}/settings/connectors`}
                 icon={Plug}
                 label={t('settings:nav.connectors')}
+              />
+            )}
+            {primaryOrgId && has(primaryOrgId, PermissionENUM.AGENT_READ) && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/agents`}
+                icon={Server}
+                label={t('settings:nav.agents')}
               />
             )}
             {primaryOrgId && canSeeVault && (
