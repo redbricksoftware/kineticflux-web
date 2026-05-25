@@ -6,7 +6,7 @@ import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import { useManifest, useManifests } from '../Palette/useComponentManifests';
+import { useTranslatedManifest, useTranslatedManifests } from '../Palette/useTranslatedManifests';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
@@ -61,7 +61,7 @@ export function ComponentNode({
 }: NodeProps & { data: ComponentNodeData }) {
   const { t } = useTranslation('canvas');
   const componentId = (data as ComponentNodeData).componentId;
-  const manifest = useManifest(componentId);
+  const manifest = useTranslatedManifest(componentId);
   const { setNodes } = useReactFlow();
   const organizationId = useActiveOrgId() ?? '';
   const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunEventsContext();
@@ -76,7 +76,7 @@ export function ComponentNode({
   // ── Incoming-edges map ──────────────────────────────────────────────────────
   const allEdges = useEdges();
   const allNodes = useNodes();
-  const manifestsById = useManifests();
+  const manifestsById = useTranslatedManifests();
   const { id: routeFlowId } = useParams<{ id: string }>();
   const placeholders = useNodePlaceholders(organizationId, routeFlowId, id);
 

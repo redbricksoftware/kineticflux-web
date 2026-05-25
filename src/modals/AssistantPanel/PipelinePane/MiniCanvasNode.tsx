@@ -3,7 +3,7 @@ import { Handle, Position } from '@xyflow/react';
 import { AlertTriangle, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { useManifest } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
+import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 import { STATUS_BORDER } from '@/lib/runStatus';
 import { usePipelineRunContext } from './PipelineRunContext';
 
@@ -40,7 +40,7 @@ function UnknownNodeFallback({ id }: { id: string }) {
  */
 export function MiniCanvasNode({ id, data }: NodeProps & { data: MiniCanvasNodeData }) {
   const { t } = useTranslation('assist');
-  const manifest = useManifest(data.componentId);
+  const manifest = useTranslatedManifest(data.componentId);
   const { vertexStatus } = usePipelineRunContext();
   const status = vertexStatus.get(id) ?? 'pending';
   const isFailed = status === 'failed' || status === 'failed-handled';

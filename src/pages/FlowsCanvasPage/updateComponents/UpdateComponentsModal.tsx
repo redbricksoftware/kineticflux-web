@@ -7,7 +7,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/
 import { AlertTriangle, X } from 'lucide-react';
 import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
-import { useManifests } from '../Palette/useComponentManifests';
+import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
 
 interface Props {
   drift: FlowComponentDriftDTO;
@@ -24,8 +24,8 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
   );
   const [remaining, setRemaining] = useState<FlowComponentDriftRow[]>(drift.drift);
   const rf = useReactFlow<Node<ComponentNodeData>>();
-  // useManifests returns a Map<string, ComponentManifestDTO> directly
-  const manifestsById = useManifests();
+  // useTranslatedManifests returns a Map<string, ComponentManifestDTO> directly
+  const manifestsById = useTranslatedManifests();
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
 

@@ -9,8 +9,7 @@ import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
-import { useComponentManifests } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
-import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useTranslatedManifests } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -30,9 +29,7 @@ export function FlowRow({ row, canEdit }: Props) {
   const disableFlow = useDisableFlow(row.organizationId);
   const enableFlow = useEnableFlow(row.organizationId);
 
-  const orgId = useActiveOrgId() ?? '';
-  const { data: manifests } = useComponentManifests(orgId);
-  const manifestsById = new Map((manifests ?? []).map((m) => [m.componentId, m]));
+  const manifestsById = useTranslatedManifests();
 
   function handleRowClick() {
     navigate(`/flows/${row.flowId}`);

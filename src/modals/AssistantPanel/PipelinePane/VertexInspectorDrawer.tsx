@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
 import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
-import { useManifest } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
+import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
 import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
@@ -72,7 +72,7 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
     };
   }, [flow, latestFlowSnapshot, vertexId]);
 
-  const manifest = useManifest(manifestId ?? '');
+  const manifest = useTranslatedManifest(manifestId ?? '');
   const vertexName = manifest?.displayName ?? vertexId;
 
   // Authored inputs = the node's data minus the componentId metadata

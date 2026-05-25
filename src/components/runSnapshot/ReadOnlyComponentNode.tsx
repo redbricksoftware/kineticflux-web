@@ -4,7 +4,7 @@ import { AlertTriangle, Eye, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
-import { useManifest } from '@/pages/FlowsCanvasPage/Palette/useComponentManifests';
+import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 import { cn } from '@/lib/utils';
 
 /**
@@ -100,7 +100,7 @@ export function ReadOnlyComponentNode({
 }: NodeProps & { data: ReadOnlyComponentNodeData }) {
   const { t } = useTranslation('flows');
   const componentId = data.componentId;
-  const manifest = useManifest(componentId);
+  const manifest = useTranslatedManifest(componentId);
   const { statusOverlay, outputAvailable } = data;
 
   if (!manifest) return <UnknownNodeFallback id={componentId} />;

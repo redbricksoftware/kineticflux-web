@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Node } from '@xyflow/react';
+import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useComponentManifests } from './useComponentManifests';
+import { translateManifest } from './useTranslatedManifests';
 import { PaletteRail } from './PaletteRail';
 import { PaletteDrawer } from './PaletteDrawer';
 import { computeCompatibleComponentIds } from './compatibility';
@@ -47,6 +49,11 @@ export function Palette({
 
   const orgId = useActiveOrgId() ?? '';
   const { data: manifests } = useComponentManifests(orgId);
+  const { t } = useTranslation('components');
+  const translatedManifests = useMemo(
+    () => (manifests ?? []).map((m) => translateManifest(m, t)),
+    [manifests, t],
+  );
 
   // Reset manual override whenever the underlying selection changes.
   useEffect(() => {
@@ -144,7 +151,7 @@ export function Palette({
       />
       {isOpen && (
         <PaletteDrawer
-          manifests={manifests ?? []}
+          manifests={translatedManifests}
           compatibleIds={compatibleIds}
           onShowAll={() => setManualOverride(true)}
           scrollToCategory={scrollTarget}
