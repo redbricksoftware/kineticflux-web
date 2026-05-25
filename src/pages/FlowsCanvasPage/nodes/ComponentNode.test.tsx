@@ -93,10 +93,9 @@ const sevenRequiredManifest: ComponentManifestDTO = {
 const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
-vi.mock('../Palette/useComponentManifests', () => ({
-  useManifest: (id: string) => allManifests.find((m) => m.componentId === id),
-  useManifests: () => manifestMap,
-  useComponentManifests: () => ({ data: allManifests }),
+vi.mock('../Palette/useTranslatedManifests', () => ({
+  useTranslatedManifest: (id: string) => allManifests.find((m) => m.componentId === id),
+  useTranslatedManifests: () => manifestMap,
 }));
 
 vi.mock('@/auth/authStore', () => ({

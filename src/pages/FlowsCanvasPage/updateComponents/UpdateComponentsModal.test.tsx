@@ -22,8 +22,8 @@ const manifestX: ComponentManifestDTO = {
   outputs: [],
 };
 
-vi.mock('../Palette/useComponentManifests', () => ({
-  useManifests: () => new Map([['test.x', manifestX]]),
+vi.mock('../Palette/useTranslatedManifests', () => ({
+  useTranslatedManifests: () => new Map([['test.x', manifestX]]),
 }));
 
 vi.mock('@xyflow/react', async () => {

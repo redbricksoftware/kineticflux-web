@@ -25,10 +25,9 @@ const mockManifest: ComponentManifestDTO = {
   assistEnabled: false,
 };
 
-vi.mock('@/pages/FlowsCanvasPage/Palette/useComponentManifests', () => ({
-  useManifest: () => mockManifest,
-  useManifests: () => new Map([[mockManifest.componentId, mockManifest]]),
-  useComponentManifests: () => ({ data: [mockManifest] }),
+vi.mock('@/pages/FlowsCanvasPage/Palette/useTranslatedManifests', () => ({
+  useTranslatedManifest: () => mockManifest,
+  useTranslatedManifests: () => new Map([[mockManifest.componentId, mockManifest]]),
 }));
 
 vi.mock('@/api/flows/useFlow', () => ({

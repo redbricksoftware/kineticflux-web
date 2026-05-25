@@ -7,8 +7,8 @@ import {
   READ_ONLY_COMPONENT_NODE_TYPE,
 } from '../ReadOnlyComponentNode';
 
-vi.mock('@/pages/FlowsCanvasPage/Palette/useComponentManifests', () => ({
-  useManifest: () => ({
+vi.mock('@/pages/FlowsCanvasPage/Palette/useTranslatedManifests', () => ({
+  useTranslatedManifest: () => ({
     componentId: 'Logger',
     displayName: 'Logger',
     category: 'logic',
@@ -16,10 +16,6 @@ vi.mock('@/pages/FlowsCanvasPage/Palette/useComponentManifests', () => ({
     outputs: [{ name: 'result' }],
   }),
 }));
-
-// useActiveOrgId is pulled in transitively by useManifest in the real module,
-// but since we vi.mock the entire useComponentManifests module it is never
-// called. No additional stub is required.
 
 interface RenderProps {
   id?: string;
