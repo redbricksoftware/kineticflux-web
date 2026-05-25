@@ -3,6 +3,7 @@
   "nav.assist": "Assist",
   "nav.usage": "Token usage",
   "nav.connectors": "Connectors",
+  "nav.agents": "Agents",
   "nav.vault": "Vault",
   "nav.secrets": "Secrets",
   "profile.page.title": "Profile",
@@ -167,5 +168,76 @@
   "usage.dashboard.topFlows.runCount_one": "{{count}} run",
   "usage.dashboard.topFlows.runCount_other": "{{count}} runs",
   "usage.dashboard.viewRawEvents": "View raw events",
-  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}"
+  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}",
+  "agents": {
+    "title": "On-Prem Agents",
+    "subtitle": "Run flows on your own infrastructure",
+    "create": "Create Agent",
+    "createFirst": "Create Your First Agent",
+    "emptyTitle": "No agents configured",
+    "emptyDescription": "On-prem agents let you run flows on your own infrastructure — access internal databases, private APIs, and local services securely.",
+    "status": {
+      "active": "Active",
+      "pending": "Pending Registration",
+      "revoked": "Revoked"
+    },
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "lastSeen": "Last seen {{time}}",
+    "offlineSince": "Offline since {{time}}",
+    "waitingRegistration": "Waiting for agent to register",
+    "tokenExpires": "Token expires in {{time}}",
+    "concurrency": "Concurrency: {{count}}",
+    "actions": {
+      "rotate": "Rotate Token",
+      "revoke": "Revoke",
+      "delete": "Delete",
+      "regenerate": "Regenerate Token"
+    },
+    "ott": {
+      "title": "Agent Created — Save Your Registration Token",
+      "warning": "Save this now. The registration token is shown only once and cannot be retrieved later. If you lose it, you'll need to regenerate a new one.",
+      "step1": "Register the agent",
+      "step2": "Start the agent",
+      "expiry": "Token expires in {{minutes}} minutes. If it expires before registration, use \"Regenerate Token\" from the agent card.",
+      "done": "Done — I've saved the token",
+      "copied": "Copied!"
+    },
+    "confirm": {
+      "revoke": {
+        "title": "Revoke Agent",
+        "body": "Revoking this agent will immediately disconnect it and prevent it from processing any new runs. Flows targeting this agent will fail until a new agent is created. This cannot be undone."
+      },
+      "delete": {
+        "title": "Delete Agent",
+        "body": "Permanently delete this agent? This cannot be undone."
+      },
+      "rotate": {
+        "title": "Rotate Session Token",
+        "body": "Rotating the session token will immediately disconnect the running agent. You'll need to re-deploy the new credentials file. Continue?"
+      }
+    },
+    "rotate": {
+      "title": "New Session Token",
+      "warning": "The old token is now invalid. Save this new token and re-deploy it to your agent.",
+      "label": "Session Token",
+      "done": "Done"
+    },
+    "error": {
+      "inUse": "This agent cannot be deleted because it is referenced by one or more flows. Remove the agent assignment from those flows first.",
+      "onePerOrg": "Only one agent per organization is supported.",
+      "regenerateWrongStatus": "Registration token can only be regenerated for agents in Pending Registration status."
+    },
+    "form": {
+      "name": "Agent Name",
+      "namePlaceholder": "e.g. prod-warehouse",
+      "description": "Description",
+      "descriptionPlaceholder": "What will this agent be used for?",
+      "ipAllowlist": "IP Allowlist",
+      "ipAllowlistHelp": "One CIDR per line. Leave empty to allow connections from any IP.",
+      "ipAllowlistError": "Invalid CIDR notation on line {{line}}: {{value}}",
+      "submit": "Create Agent",
+      "cancel": "Cancel"
+    }
+  }
 }
