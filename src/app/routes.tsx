@@ -59,6 +59,7 @@ import { PlatformHealthPage } from '@/pages/platform/PlatformHealthPage/Platform
 import { PlatformQueueHealthPage } from '@/pages/platform/PlatformQueueHealthPage/PlatformQueueHealthPage';
 import { PlatformWebhookDeliverabilityPage } from '@/pages/platform/PlatformWebhookDeliverabilityPage/PlatformWebhookDeliverabilityPage';
 import { PlatformConnectorVendorHealthPage } from '@/pages/platform/PlatformConnectorVendorHealthPage/PlatformConnectorVendorHealthPage';
+import { PlatformCostUsagePage } from '@/pages/platform/PlatformCostUsagePage/PlatformCostUsagePage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -229,6 +230,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/queue-health" element={<PlatformQueueHealthPage />} />
           <Route path="/platform/webhook-deliverability" element={<PlatformWebhookDeliverabilityPage />} />
           <Route path="/platform/connector-vendor-health" element={<PlatformConnectorVendorHealthPage />} />
+          <Route path="/platform/cost-usage" element={<PlatformCostUsagePage />} />
           <Route path="/platform/logs" element={<EventLogPage />} />
           <Route path="/platform/logs/tail" element={<EventLogTailPage />} />
           <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />

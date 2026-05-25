@@ -19,6 +19,7 @@ import {
   Plus,
   Plug,
   Coins,
+  DollarSign,
   Lock,
   Globe,
   Gauge,
@@ -237,6 +238,7 @@ export function Sidebar() {
                   <NavItem to="/platform/queue-health" icon={Layers} label={t('platform:nav.queueHealth')} />
                   <NavItem to="/platform/webhook-deliverability" icon={Webhook} label={t('platform:nav.webhookDeliverability')} />
                   <NavItem to="/platform/connector-vendor-health" icon={PlugZap} label={t('platform:nav.connectorVendorHealth')} />
+                  <NavItem to="/platform/cost-usage" icon={DollarSign} label={t('platform:nav.costUsage')} />
                   <NavItem to="/platform/logs" icon={Activity} label={t('platform:nav.eventLog')} />
                   <NavItem
                     to="/platform/impersonate/history"
