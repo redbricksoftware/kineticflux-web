@@ -55,4 +55,20 @@ describe('computeMissingRequiredInputs', () => {
       { name: 'noDisplay', displayName: 'noDisplay' },
     ]);
   });
+
+  it('skips inactive inputs (activeWhen does not match)', () => {
+    const gated: ComponentManifestDTO = {
+      ...manifest,
+      inputs: [
+        { type: InputTypeENUM.STRING, name: 'always', displayName: 'Always', required: true },
+        { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'cred_a', displayName: 'Cred A', required: true, vendor: 'a', activeWhen: { provider: 'a' } } as ComponentManifestDTO['inputs'][number],
+        { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'cred_b', displayName: 'Cred B', required: true, vendor: 'b', activeWhen: { provider: 'b' } } as ComponentManifestDTO['inputs'][number],
+      ],
+    };
+    // provider=a → only cred_a is active, cred_b is skipped
+    expect(computeMissingRequiredInputs(gated, { provider: 'a' })).toEqual([
+      { name: 'always', displayName: 'Always' },
+      { name: 'cred_a', displayName: 'Cred A' },
+    ]);
+  });
 });

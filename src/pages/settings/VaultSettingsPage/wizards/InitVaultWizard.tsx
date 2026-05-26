@@ -174,6 +174,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
               <input
                 type="checkbox"
                 checked={recoveryEnabled}
+                aria-checked={recoveryEnabled}
                 onChange={(e) => setRecoveryEnabled(e.target.checked)}
               />
               {t('wizard.init.step3.toggle')}

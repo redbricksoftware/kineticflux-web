@@ -90,5 +90,12 @@
   "info.modal.colorLabel": "Color",
   "info.modal.savingError": "Error al actualizar la información del flujo.",
   "row.disableConfirm": "¿Está seguro de que desea desactivar \"{{name}}\"?",
-  "row.componentsAriaLabel": "Número de componentes"
+  "row.componentsAriaLabel": "Número de componentes",
+  "row.menu.delete": "Eliminar",
+  "row.deleteModal.title": "Eliminar \"{{name}}\"",
+  "row.deleteModal.body": "¿Está seguro de que desea eliminar este flujo? Esta acción no se puede deshacer.",
+  "row.deleteModal.confirm": "Eliminar",
+  "row.deleteModal.cancel": "Cancelar",
+  "row.deleteModal.success": "Flujo eliminado",
+  "row.deleteModal.error": "Error al eliminar el flujo"
 }

@@ -15,6 +15,7 @@ export function FlowsListPage() {
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
   const canEdit = hasPermission(orgId, PermissionENUM.FLOW_EDIT);
+  const canDelete = hasPermission(orgId, PermissionENUM.FLOW_DELETE);
 
   const { data, isLoading, error } = useListFlows(orgId);
   const { search, setSearch, showDisabled, setShowDisabled, filtered } = useFlowFilters(data);
@@ -93,7 +94,7 @@ export function FlowsListPage() {
       {!isLoading && !error && filtered.length > 0 && (
         <div className="flex flex-col gap-2">
           {filtered.map((row) => (
-            <FlowRow key={row.flowId} row={row} canEdit={canEdit} />
+            <FlowRow key={row.flowId} row={row} canEdit={canEdit} canDelete={canDelete} />
           ))}
         </div>
       )}

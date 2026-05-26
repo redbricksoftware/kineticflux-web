@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DropdownInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
@@ -30,11 +30,23 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
     return Object.entries(def.loadOptions.activeWhen).every(([k, v]) => nodeData[k] === v);
   }, [def.loadOptions, nodeData]);
 
+  // Extract only the dependsOn fields for the loadOptions query key so
+  // changes to unrelated fields (e.g. auto-correcting `model`) don't
+  // invalidate the cache and trigger a refetch cycle.
+  const relevantInputs = useMemo(() => {
+    if (!def.dependsOn?.length) return nodeData;
+    const result: Record<string, unknown> = {};
+    for (const key of def.dependsOn) {
+      if (key in nodeData) result[key] = nodeData[key];
+    }
+    return result;
+  }, [def.dependsOn, nodeData]);
+
   const loadOpts = useDropdownOptions({
     orgId,
     componentName,
     inputName: def.name,
-    inputs: nodeData,
+    inputs: relevantInputs,
     enabled: activeWhenMatches && def.loadOptions !== undefined,
   });
 
@@ -51,15 +63,23 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
     return def.options;
   }, [loadOpts.data, def, nodeData]);
 
+  // Stable refs for the onChange/onNormalize callbacks so the auto-correction
+  // effect doesn't re-fire on every render (the inline closures from
+  // renderInput are recreated each time NodeInputForm maps over inputs).
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onNormalizeRef = useRef(onNormalize);
+  onNormalizeRef.current = onNormalize;
+
   // If the current value isn't in the options list, reset to the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
   // from deliberate user edits (e.g. the node inspector panel avoids marking
   // the canvas dirty for this system-driven correction).
   useEffect(() => {
     if (options.length > 0 && !options.includes(value)) {
-      (onNormalize ?? onChange)(options[0]!);
+      (onNormalizeRef.current ?? onChangeRef.current)(options[0]!);
     }
-  }, [options, value, onChange, onNormalize]);
+  }, [options, value]);
 
   return (
     <div className="flex items-center gap-1">

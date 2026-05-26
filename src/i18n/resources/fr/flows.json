@@ -90,5 +90,12 @@
   "info.modal.colorLabel": "Couleur",
   "info.modal.savingError": "Échec de la mise à jour des informations du flux.",
   "row.disableConfirm": "Êtes-vous sûr de vouloir désactiver \"{{name}}\" ?",
-  "row.componentsAriaLabel": "Nombre de composants"
+  "row.componentsAriaLabel": "Nombre de composants",
+  "row.menu.delete": "Supprimer",
+  "row.deleteModal.title": "Supprimer \"{{name}}\"",
+  "row.deleteModal.body": "Êtes-vous sûr de vouloir supprimer ce flux ? Cette action est irréversible.",
+  "row.deleteModal.confirm": "Supprimer",
+  "row.deleteModal.cancel": "Annuler",
+  "row.deleteModal.success": "Flux supprimé",
+  "row.deleteModal.error": "Échec de la suppression du flux"
 }

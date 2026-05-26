@@ -93,5 +93,12 @@
   "info.modal.colorLabel": "Color",
   "info.modal.savingError": "Failed to update flow info.",
   "row.disableConfirm": "Are you sure you want to disable \"{{name}}\"?",
-  "row.componentsAriaLabel": "Component count"
+  "row.componentsAriaLabel": "Component count",
+  "row.menu.delete": "Delete",
+  "row.deleteModal.title": "Delete \"{{name}}\"",
+  "row.deleteModal.body": "Are you sure you want to delete this flow? This action cannot be undone.",
+  "row.deleteModal.confirm": "Delete",
+  "row.deleteModal.cancel": "Cancel",
+  "row.deleteModal.success": "Flow deleted",
+  "row.deleteModal.error": "Failed to delete flow"
 }

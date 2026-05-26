@@ -19,11 +19,21 @@ interface NodeDataWithComponentId {
 
 function getConnectorInstanceInput(
   manifest: ComponentManifestDTO | undefined,
+  nodeData?: Record<string, unknown>,
 ): ConnectorInstanceInput | undefined {
   if (!manifest) return undefined;
-  return manifest.inputs.find(
+  const ciInputs = manifest.inputs.filter(
     (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE,
   );
+  if (ciInputs.length === 0) return undefined;
+  if (ciInputs.length === 1 || !nodeData) return ciInputs[0];
+
+  const active = ciInputs.find((input) => {
+    const aw = input.activeWhen;
+    if (!aw || typeof aw !== 'object') return true;
+    return Object.entries(aw).every(([key, val]) => nodeData[key] === val);
+  });
+  return active ?? ciInputs[0];
 }
 
 export function deriveConnectorInstanceTargets(
@@ -35,7 +45,7 @@ export function deriveConnectorInstanceTargets(
     const data = (node.data ?? {}) as NodeDataWithComponentId;
     const componentId = typeof data.componentId === 'string' ? data.componentId : '';
     const manifest = manifestsById.get(componentId);
-    const input = getConnectorInstanceInput(manifest);
+    const input = getConnectorInstanceInput(manifest, data as Record<string, unknown>);
     if (!input || !manifest || !input.vendor) continue;
     const currentInstanceId =
       typeof data[input.name] === 'string' ? (data[input.name] as string) : '';

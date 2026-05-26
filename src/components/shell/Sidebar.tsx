@@ -140,7 +140,8 @@ export function Sidebar() {
           </NavLink>
           <button
             type="button"
-            aria-label={flowsOpen ? t('flows:list.column.actions') : t('common:nav.flows')}
+            aria-label={t('common:nav.toggleFlows')}
+            aria-expanded={flowsOpen}
             onClick={() => setFlowsOpen((o) => !o)}
             className="flex h-8 w-6 items-center justify-center rounded-r-md text-muted-fg transition-colors hover:bg-muted hover:text-fg"
           >
@@ -190,6 +191,7 @@ export function Sidebar() {
           <SectionHeader label={t('common:nav.admin')} />
           <button
             type="button"
+            aria-expanded={adminOpen}
             onClick={() => setAdminOpen((o) => !o)}
             className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
           >
@@ -220,6 +222,7 @@ export function Sidebar() {
             <>
               <button
                 type="button"
+                aria-expanded={platformOpen}
                 onClick={() => setPlatformOpen((o) => !o)}
                 className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
               >
@@ -261,6 +264,7 @@ export function Sidebar() {
       <div className="mt-auto pt-3 border-t border-border">
         <button
           type="button"
+          aria-expanded={settingsOpen}
           onClick={() => setSettingsOpen((o) => !o)}
           className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-sm text-muted-fg transition-colors hover:bg-muted hover:text-fg"
         >

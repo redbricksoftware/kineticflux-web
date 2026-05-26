@@ -1,33 +1,64 @@
 import { createElement, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal } from 'lucide-react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 import { cn } from '@/lib/utils';
 import { resolveIcon } from '@/lib/resolveIcon';
+import { client } from '@/api/client';
+import { flowsQueryKey } from '@/api/flows/useListFlows';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
+import { useAlertStore } from '@/stores/alertStore';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
 import { useTranslatedManifests } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Props {
   row: FlowRowDTO;
   canEdit: boolean;
+  canDelete: boolean;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function FlowRow({ row, canEdit }: Props) {
+export function FlowRow({ row, canEdit, canDelete }: Props) {
   const { t } = useTranslation(['flows', 'common']);
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editInfoOpen, setEditInfoOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const pushAlert = useAlertStore((s) => s.push);
+  const qc = useQueryClient();
 
   const disableFlow = useDisableFlow(row.organizationId);
   const enableFlow = useEnableFlow(row.organizationId);
+
+  const deleteFlow = useMutation({
+    mutationFn: async () => {
+      await client.delete(`/organizations/${row.organizationId}/flows/${row.flowId}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: flowsQueryKey(row.organizationId) });
+      pushAlert({ variant: 'success', title: t('flows:row.deleteModal.success') });
+      setDeleteOpen(false);
+    },
+    onError: () => {
+      pushAlert({ variant: 'error', title: t('flows:row.deleteModal.error') });
+    },
+  });
 
   const manifestsById = useTranslatedManifests();
 
@@ -174,10 +205,52 @@ export function FlowRow({ row, canEdit }: Props) {
               >
                 {row.isActive ? t('flows:row.menu.disable') : t('flows:row.menu.enable')}
               </button>
+              {canDelete && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuOpen(false);
+                    setDeleteOpen(true);
+                  }}
+                  className="w-full px-3 py-1.5 text-left text-sm text-destructive hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {t('flows:row.menu.delete')}
+                </button>
+              )}
             </div>
           )}
         </div>
       )}
+
+      {/* Delete confirmation dialog */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>{t('flows:row.deleteModal.title', { name: row.name })}</DialogTitle>
+            <DialogDescription>{t('flows:row.deleteModal.body')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleteFlow.isPending}
+            >
+              {t('flows:row.deleteModal.cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => deleteFlow.mutate()}
+              disabled={deleteFlow.isPending}
+            >
+              {deleteFlow.isPending ? t('common:actions.deleting') : t('flows:row.deleteModal.confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,14 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
 
 // ── Router mock ───────────────────────────────────────────────────────────────
 
 const mockNavigate = vi.fn();
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
-}));
+vi.mock('react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router')>();
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
 
 // ── API client mock ───────────────────────────────────────────────────────────
 
@@ -33,10 +38,12 @@ function makeQC() {
   });
 }
 
-function renderRow(row: FlowRowDTO, canEdit = true) {
+function renderRow(row: FlowRowDTO, canEdit = true, canDelete = true) {
   return render(
     <QueryClientProvider client={makeQC()}>
-      <FlowRow row={row} canEdit={canEdit} />
+      <MemoryRouter>
+        <FlowRow row={row} canEdit={canEdit} canDelete={canDelete} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

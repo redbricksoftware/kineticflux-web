@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { LogEntry } from './useRunEvents';
 
 interface LogPanelProps {
-  logs: LogEntry[];
+  logs?: LogEntry[];
   selectedVertexId?: string | null;
 }
 
@@ -15,7 +15,7 @@ const LEVEL_COLORS: Record<string, string> = {
   error: 'text-red-400',
 };
 
-export function LogPanel({ logs, selectedVertexId }: LogPanelProps) {
+export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
   const { t } = useTranslation('canvas');
   const [expanded, setExpanded] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
