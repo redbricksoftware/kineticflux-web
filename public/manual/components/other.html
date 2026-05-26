@@ -528,7 +528,11 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(129)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(143)</span></summary>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
+          Add / Update Subscriber
+        </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-add-comment.component">
           Add Comment
@@ -630,6 +634,10 @@
           Create SharePoint List Item
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-asana-create-task.component">
+          Create Task
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
           CSV Parser
         </a>
@@ -646,12 +654,20 @@
           Delay
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-dropbox-delete.component">
+          Delete File or Folder
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-delete-object.component">
           Delete Object
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-discord-message">
           Discord Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-dropbox-download-file.component">
+          Download File
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-embedding">
@@ -726,6 +742,10 @@
           Get SharePoint File
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-asana-get-task.component">
+          Get Task
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-webhook.trigger">
           GitHub Webhook
         </a>
@@ -786,6 +806,10 @@
           JSON Transform
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-list-audiences.component">
+          List Audiences
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-list-channels.component">
           List Channels
         </a>
@@ -794,8 +818,20 @@
           List Conversations
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-dropbox-list-folder.component">
+          List Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinecone-list-indexes.component">
+          List Indexes
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-list-issues.component">
           List Issues
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-list-members.component">
+          List Members
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-list-objects.component">
@@ -808,6 +844,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-shopify-list-products.component">
           List Products
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-asana-list-projects.component">
+          List Projects
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-list-projects.component">
@@ -880,6 +920,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-query-database.component">
           Query Database
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinecone-query-vectors.component">
+          Query Vectors
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rag">
@@ -1030,12 +1074,24 @@
           Update Product
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-asana-update-task.component">
+          Update Task
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-dropbox-upload-file.component">
+          Upload File
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-upload-object.component">
           Upload Object
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-upload-sharepoint-file.component">
           Upload SharePoint File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinecone-upsert-vectors.component">
+          Upsert Vectors
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-vector-search">
@@ -1052,7 +1108,108 @@
 
   </nav>
   <main id="content" tabindex="-1">
-    <section id="components"><h1>Other Components</h1><section id="component-jira-add-comment.component" class="component-doc" data-status="implemented">
+    <section id="components"><h1>Other Components</h1><section id="component-mailchimp-add-subscriber.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Add / Update Subscriber</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Add a new subscriber or update an existing one in a Mailchimp audience</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>listId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: listId</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: email</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>Output: email</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>listId</code></td>
+          <td><code>string</code></td>
+          <td>Output: listId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-jira-add-comment.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Add Comment</h3>
     <span class="status-badge status-implemented">
@@ -3585,6 +3742,251 @@
   
 </section>
 
+<section id="component-asana-create-task.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Task</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new task in an Asana project</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>projectId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: projectId</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: name</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>gid</code></td>
+          <td><code>string</code></td>
+          <td>Output: gid</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>permalink</code></td>
+          <td><code>string</code></td>
+          <td>Output: permalink</td>
+        </tr>
+        
+        <tr>
+          <td><code>createdAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: createdAt</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-dropbox-delete.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Delete File or Folder</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Permanently delete a file or folder from Dropbox</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: path</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Output: path</td>
+        </tr>
+        
+        <tr>
+          <td><code>type</code></td>
+          <td><code>string</code></td>
+          <td>Output: type</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Delete File or Folder</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Text Content Input</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / Base64 Content</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>MIME Type Selection</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Filename Override</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Emits File Handle for Downstream</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-gcs-delete-object.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Delete Object</h3>
@@ -3665,6 +4067,156 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-dropbox-download-file.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Download File</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Download a file from Dropbox and return its text content</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: path</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>content</code></td>
+          <td><code>string</code></td>
+          <td>Output: content</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>size</code></td>
+          <td><code>number</code></td>
+          <td>Output: size</td>
+        </tr>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Download File</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Text Content Input</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / Base64 Content</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>MIME Type Selection</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Filename Override</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Emits File Handle for Downstream</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -5252,6 +5804,118 @@
   
 </section>
 
+<section id="component-asana-get-task.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Task</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a task from Asana by its GID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>taskId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: taskId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>gid</code></td>
+          <td><code>string</code></td>
+          <td>Output: gid</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>notes</code></td>
+          <td><code>string</code></td>
+          <td>Output: notes</td>
+        </tr>
+        
+        <tr>
+          <td><code>assignee</code></td>
+          <td><code>object</code></td>
+          <td>Output: assignee</td>
+        </tr>
+        
+        <tr>
+          <td><code>dueOn</code></td>
+          <td><code>string</code></td>
+          <td>Output: dueOn</td>
+        </tr>
+        
+        <tr>
+          <td><code>completed</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: completed</td>
+        </tr>
+        
+        <tr>
+          <td><code>permalink</code></td>
+          <td><code>string</code></td>
+          <td>Output: permalink</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-github-webhook.trigger" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>GitHub Webhook</h3>
@@ -6637,6 +7301,81 @@
   
 </section>
 
+<section id="component-mailchimp-list-audiences.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Audiences</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Mailchimp audiences (lists) in your account</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>audiences</code></td>
+          <td><code>array</code></td>
+          <td>Output: audiences</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalItems</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalItems</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-m365-list-channels.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Channels</h3>
@@ -6858,6 +7597,211 @@
   
 </section>
 
+<section id="component-dropbox-list-folder.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Folder</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List files and folders at a Dropbox path</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>entries</code></td>
+          <td><code>array</code></td>
+          <td>Output: entries</td>
+        </tr>
+        
+        <tr>
+          <td><code>hasMore</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: hasMore</td>
+        </tr>
+        
+        <tr>
+          <td><code>cursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: cursor</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-pinecone-list-indexes.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Indexes</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all Pinecone indexes in your project</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>indexes</code></td>
+          <td><code>array</code></td>
+          <td>Output: indexes</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>List Indexes</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Multiple Vector DBs</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata Filtering</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Similarity Threshold</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Namespace / Collection</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-linear-list-issues.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Issues</h3>
@@ -6923,6 +7867,88 @@
           <td><code>pageInfo</code></td>
           <td><code>object</code></td>
           <td>Output: pageInfo</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-mailchimp-list-members.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Members</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List members of a Mailchimp audience with optional status filtering</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>listId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: listId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>members</code></td>
+          <td><code>array</code></td>
+          <td>Output: members</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalItems</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalItems</td>
         </tr>
         
       </tbody>
@@ -7381,6 +8407,88 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-asana-list-projects.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Projects</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List projects in an Asana workspace</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>workspace</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: workspace</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>projects</code></td>
+          <td><code>array</code></td>
+          <td>Output: projects</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -8553,6 +9661,144 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-pinecone-query-vectors.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Query Vectors</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Query a Pinecone index for the most similar vectors to a given vector</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>indexName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: indexName</td>
+        </tr>
+        
+        <tr>
+          <td><code>vector</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: vector</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>matches</code></td>
+          <td><code>array</code></td>
+          <td>Output: matches</td>
+        </tr>
+        
+        <tr>
+          <td><code>namespace</code></td>
+          <td><code>string</code></td>
+          <td>Output: namespace</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Query Vectors</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Multiple Vector DBs</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata Filtering</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Similarity Threshold</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Namespace / Collection</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -11110,6 +12356,277 @@
   
 </section>
 
+<section id="component-asana-update-task.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Update Task</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Update fields on an existing Asana task</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>taskId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: taskId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>gid</code></td>
+          <td><code>string</code></td>
+          <td>Output: gid</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>completed</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: completed</td>
+        </tr>
+        
+        <tr>
+          <td><code>permalink</code></td>
+          <td><code>string</code></td>
+          <td>Output: permalink</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-dropbox-upload-file.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Upload File</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Upload a text file to a Dropbox path</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: path</td>
+        </tr>
+        
+        <tr>
+          <td><code>content</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: content</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Output: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>path</code></td>
+          <td><code>string</code></td>
+          <td>Output: path</td>
+        </tr>
+        
+        <tr>
+          <td><code>size</code></td>
+          <td><code>number</code></td>
+          <td>Output: size</td>
+        </tr>
+        
+        <tr>
+          <td><code>contentHash</code></td>
+          <td><code>string</code></td>
+          <td>Output: contentHash</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Upload File</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>File upload to Slack</td>
+        <td>✅ files.uploadV2 via @slack/web-api</td>
+        <td>❌ No upload tool in LangChain Slack toolkit</td>
+        <td>✅ upload operation (files.upload variant)</td>
+      </tr>
+      
+      <tr>
+        <td>Flexible input shapes (Buffer / base64 / handle)</td>
+        <td>✅ Buffer / base64 string / {bytes} handle</td>
+        <td>❌ No upload path</td>
+        <td>❌ Binary property only (n8n-internal binary format)</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-channel share in one call</td>
+        <td>✅ channels accepts comma-separated IDs</td>
+        <td>❌ Not available</td>
+        <td>✅ channelIds in V2.0-2.1 only</td>
+      </tr>
+      
+      <tr>
+        <td>Initial comment alongside file</td>
+        <td>✅ initialComment input</td>
+        <td>❌ Not available</td>
+        <td>✅ initialComment field</td>
+      </tr>
+      
+      <tr>
+        <td>Threaded upload (post into thread)</td>
+        <td>✅ threadTs input</td>
+        <td>❌ Not available</td>
+        <td>✅ threadTs field</td>
+      </tr>
+      
+      <tr>
+        <td>Returns permalink alongside file ID</td>
+        <td>✅ fileId + permalink outputs</td>
+        <td>❌ N/A</td>
+        <td>❌ Returns full file object (permalink inside)</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-retry + token redaction</td>
+        <td>✅ 3 retries + xoxb- stripped</td>
+        <td>❌ N/A</td>
+        <td>✅ Retries via GenericFunctions, no redaction</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-gcs-upload-object.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Upload Object</h3>
@@ -11394,6 +12911,138 @@
       <tr>
         <td>Emits File Handle for Downstream</td>
         <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-pinecone-upsert-vectors.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Upsert Vectors</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Insert or update vectors in a Pinecone index</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>indexName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: indexName</td>
+        </tr>
+        
+        <tr>
+          <td><code>vectors</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: vectors</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>upsertedCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: upsertedCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Upsert Vectors</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Multiple Vector DBs</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata Filtering</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Similarity Threshold</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Namespace / Collection</td>
+        <td>❌ Not supported</td>
         <td>✅</td>
         <td>✅</td>
       </tr>
