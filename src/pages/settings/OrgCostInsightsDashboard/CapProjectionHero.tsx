@@ -34,8 +34,7 @@ export function CapProjectionHero({ orgId, from, to }: Props) {
     const dailyRate = spent / daysElapsed;
     const projected = dailyRate * totalDays;
 
-    // Use monthlyCutoffCents as the cap if configured.
-    const capCentsRaw = budget?.monthlyCutoffCents ?? null;
+    const capCentsRaw = budget?.monthlyCutoffCents ?? budget?.yearlyCutoffCents ?? null;
     const capCents = capCentsRaw != null ? Number(capCentsRaw) : null;
 
     if (capCents == null) return { kind: 'noCap' as const, spent };

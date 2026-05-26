@@ -197,6 +197,7 @@ export function useRunEvents(
           loopProgress: nextLoopProgress,
           lastEventId: evId ?? prev.lastEventId,
           contentBlocks: prev.contentBlocks,
+          logs: prev.logs,
         };
       });
     };
