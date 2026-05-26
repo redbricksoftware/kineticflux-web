@@ -191,7 +191,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-google">
-      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(15)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
           Gmail Add Label
@@ -211,6 +211,26 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
           Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-create-event.component">
+          Calendar Create Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-delete-event.component">
+          Calendar Delete Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-get-event.component">
+          Calendar Get Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-list-events.component">
+          Calendar List Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-update-event.component">
+          Calendar Update Event
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
@@ -508,7 +528,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(123)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(129)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-add-comment.component">
           Add Comment
@@ -532,6 +552,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-assert-queue.component">
           Assert Queue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-lambda-invoke.component">
+          AWS Lambda Invoke Function
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-lambda-list-functions.component">
+          AWS Lambda List Functions
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-bind-queue.component">
@@ -580,6 +608,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-or-update-file.component">
           Create or Update File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-create-page.component">
+          Create Page
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-create-page.component">
@@ -676,6 +708,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-shopify-get-order.component">
           Get Order
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-get-page.component">
+          Get Page
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-get-page.component">
@@ -786,6 +822,10 @@
           List SharePoint Files
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-list-spaces.component">
+          List Spaces
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-list-teams.component">
           List Teams
         </a>
@@ -884,6 +924,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-intercom-search-contacts.component">
           Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-search.component">
+          Search Content
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-search-issues.component">
@@ -1443,6 +1487,336 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-aws-lambda-invoke.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>AWS Lambda Invoke Function</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Invoke an AWS Lambda function and return the response payload.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>functionName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: functionName</td>
+        </tr>
+        
+        <tr>
+          <td><code>payload</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: payload</td>
+        </tr>
+        
+        <tr>
+          <td><code>invocationType</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: invocationType</td>
+        </tr>
+        
+        <tr>
+          <td><code>logType</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: logType</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>statusCode</code></td>
+          <td><code>number</code></td>
+          <td>Output: statusCode</td>
+        </tr>
+        
+        <tr>
+          <td><code>payload</code></td>
+          <td><code>string</code></td>
+          <td>Output: payload</td>
+        </tr>
+        
+        <tr>
+          <td><code>functionError</code></td>
+          <td><code>string</code></td>
+          <td>Output: functionError</td>
+        </tr>
+        
+        <tr>
+          <td><code>logResult</code></td>
+          <td><code>string</code></td>
+          <td>Output: logResult</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>AWS Lambda Invoke Function</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Get / Put / Delete Object</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>List Objects with Prefix</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Pre-Signed URLs</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Server-Side Encryption (SSE)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-Region Support</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multipart Upload</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-aws-lambda-list-functions.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>AWS Lambda List Functions</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Lambda functions in the configured AWS region with optional pagination.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxItems</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxItems</td>
+        </tr>
+        
+        <tr>
+          <td><code>marker</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: marker</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>functions</code></td>
+          <td><code>array</code></td>
+          <td>Output: functions</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextMarker</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextMarker</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>AWS Lambda List Functions</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Get / Put / Delete Object</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>List Objects with Prefix</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Pre-Signed URLs</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Server-Side Encryption (SSE)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-Region Support</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multipart Upload</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -2617,6 +2991,114 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-confluence-create-page.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Page</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Confluence page in a space</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spaceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spaceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: body</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>pageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: pageId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Output: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>webUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: webUrl</td>
+        </tr>
+        
+        <tr>
+          <td><code>version</code></td>
+          <td><code>number</code></td>
+          <td>Output: version</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -4234,6 +4716,124 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-confluence-get-page.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Page</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a Confluence page by its ID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: pageId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>pageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: pageId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Output: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>spaceId</code></td>
+          <td><code>string</code></td>
+          <td>Output: spaceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>body</code></td>
+          <td><code>string</code></td>
+          <td>Output: body</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>version</code></td>
+          <td><code>number</code></td>
+          <td>Output: version</td>
+        </tr>
+        
+        <tr>
+          <td><code>createdAt</code></td>
+          <td><code>string</code></td>
+          <td>Output: createdAt</td>
+        </tr>
+        
+        <tr>
+          <td><code>webUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: webUrl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -7067,6 +7667,81 @@
   
 </section>
 
+<section id="component-confluence-list-spaces.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Spaces</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List accessible Confluence spaces</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>spaces</code></td>
+          <td><code>array</code></td>
+          <td>Output: spaces</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextCursor</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-linear-list-teams.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Teams</h3>
@@ -8892,6 +9567,88 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-confluence-search.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Search Content</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Search Confluence content using CQL (Confluence Query Language)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>cql</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: cql</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>array</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextCursor</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 

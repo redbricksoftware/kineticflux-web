@@ -191,7 +191,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-google" open>
-      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(10)</span></summary>
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(15)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
           Gmail Add Label
@@ -211,6 +211,26 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
           Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-create-event.component">
+          Calendar Create Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-delete-event.component">
+          Calendar Delete Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-get-event.component">
+          Calendar Get Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-list-events.component">
+          Calendar List Events
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-update-event.component">
+          Calendar Update Event
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
@@ -508,7 +528,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other">
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(123)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(129)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-add-comment.component">
           Add Comment
@@ -532,6 +552,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-assert-queue.component">
           Assert Queue
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-lambda-invoke.component">
+          AWS Lambda Invoke Function
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-lambda-list-functions.component">
+          AWS Lambda List Functions
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-bind-queue.component">
@@ -580,6 +608,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-or-update-file.component">
           Create or Update File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-create-page.component">
+          Create Page
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-create-page.component">
@@ -676,6 +708,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-shopify-get-order.component">
           Get Order
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-get-page.component">
+          Get Page
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-get-page.component">
@@ -786,6 +822,10 @@
           List SharePoint Files
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-list-spaces.component">
+          List Spaces
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-list-teams.component">
           List Teams
         </a>
@@ -884,6 +924,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-intercom-search-contacts.component">
           Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-confluence-search.component">
+          Search Content
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-search-issues.component">
@@ -2127,6 +2171,617 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-gcal-create-event.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Calendar Create Event</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new event on a Google Calendar. Supports attendees, location, description, and timezone.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>summary</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: summary</td>
+        </tr>
+        
+        <tr>
+          <td><code>description</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: description</td>
+        </tr>
+        
+        <tr>
+          <td><code>location</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: location</td>
+        </tr>
+        
+        <tr>
+          <td><code>startDateTime</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: startDateTime</td>
+        </tr>
+        
+        <tr>
+          <td><code>endDateTime</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: endDateTime</td>
+        </tr>
+        
+        <tr>
+          <td><code>timeZone</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: timeZone</td>
+        </tr>
+        
+        <tr>
+          <td><code>attendees</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: attendees</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Output: eventId</td>
+        </tr>
+        
+        <tr>
+          <td><code>htmlLink</code></td>
+          <td><code>string</code></td>
+          <td>Output: htmlLink</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcal-delete-event.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Calendar Delete Event</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Delete a Google Calendar event by ID. Returns success = true when the event is deleted (or was already deleted).</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>calendarId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: calendarId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcal-get-event.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Calendar Get Event</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Fetch a single Google Calendar event by ID, returning full details including attendees, organizer, and timestamps.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>calendarId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: calendarId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Output: eventId</td>
+        </tr>
+        
+        <tr>
+          <td><code>summary</code></td>
+          <td><code>string</code></td>
+          <td>Output: summary</td>
+        </tr>
+        
+        <tr>
+          <td><code>description</code></td>
+          <td><code>string</code></td>
+          <td>Output: description</td>
+        </tr>
+        
+        <tr>
+          <td><code>location</code></td>
+          <td><code>string</code></td>
+          <td>Output: location</td>
+        </tr>
+        
+        <tr>
+          <td><code>htmlLink</code></td>
+          <td><code>string</code></td>
+          <td>Output: htmlLink</td>
+        </tr>
+        
+        <tr>
+          <td><code>start</code></td>
+          <td><code>string</code></td>
+          <td>Output: start</td>
+        </tr>
+        
+        <tr>
+          <td><code>end</code></td>
+          <td><code>string</code></td>
+          <td>Output: end</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>organizer</code></td>
+          <td><code>string</code></td>
+          <td>Output: organizer</td>
+        </tr>
+        
+        <tr>
+          <td><code>attendees</code></td>
+          <td><code>object</code></td>
+          <td>Output: attendees</td>
+        </tr>
+        
+        <tr>
+          <td><code>created</code></td>
+          <td><code>string</code></td>
+          <td>Output: created</td>
+        </tr>
+        
+        <tr>
+          <td><code>updated</code></td>
+          <td><code>string</code></td>
+          <td>Output: updated</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcal-list-events.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Calendar List Events</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List events from a Google Calendar, optionally filtered by time range or a search query.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>calendarId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: calendarId</td>
+        </tr>
+        
+        <tr>
+          <td><code>timeMin</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: timeMin</td>
+        </tr>
+        
+        <tr>
+          <td><code>timeMax</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: timeMax</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxResults</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxResults</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: query</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageToken</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: pageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>events</code></td>
+          <td><code>object</code></td>
+          <td>Output: events</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcal-update-event.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Calendar Update Event</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Patch an existing Google Calendar event. Only the fields you provide are updated; others are left unchanged.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>calendarId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: calendarId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventId</td>
+        </tr>
+        
+        <tr>
+          <td><code>summary</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: summary</td>
+        </tr>
+        
+        <tr>
+          <td><code>description</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: description</td>
+        </tr>
+        
+        <tr>
+          <td><code>location</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: location</td>
+        </tr>
+        
+        <tr>
+          <td><code>startDateTime</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: startDateTime</td>
+        </tr>
+        
+        <tr>
+          <td><code>endDateTime</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: endDateTime</td>
+        </tr>
+        
+        <tr>
+          <td><code>timeZone</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: timeZone</td>
+        </tr>
+        
+        <tr>
+          <td><code>attendees</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: attendees</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Output: eventId</td>
+        </tr>
+        
+        <tr>
+          <td><code>htmlLink</code></td>
+          <td><code>string</code></td>
+          <td>Output: htmlLink</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
