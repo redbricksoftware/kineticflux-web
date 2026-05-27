@@ -54,7 +54,7 @@ const adp = makeConnector({
   connectorId: 'conn-adp',
   vendor: 'adp',
   displayName: 'ADP',
-  category: ConnectorCategoryENUM.HR_PAYROLL,
+  category: ConnectorCategoryENUM.HRIS,
 });
 const deprecatedFoo = makeConnector({
   connectorId: 'conn-foo',

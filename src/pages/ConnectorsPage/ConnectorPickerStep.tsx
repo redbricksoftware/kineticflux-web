@@ -7,30 +7,38 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils';
 
 const CATEGORY_KEYS: Record<ConnectorCategoryENUM, string> = {
-  [ConnectorCategoryENUM.HR_PAYROLL]: 'connectors.category.hrPayroll',
+  [ConnectorCategoryENUM.CRM_SALES]: 'connectors.category.crmSales',
   [ConnectorCategoryENUM.COMMUNICATIONS]: 'connectors.category.communications',
+  [ConnectorCategoryENUM.ECOMMERCE]: 'connectors.category.ecommerce',
+  [ConnectorCategoryENUM.PROJECT_MANAGEMENT]: 'connectors.category.projectManagement',
+  [ConnectorCategoryENUM.HRIS]: 'connectors.category.hris',
   [ConnectorCategoryENUM.FINANCE]: 'connectors.category.finance',
   [ConnectorCategoryENUM.LLM]: 'connectors.category.llm',
   [ConnectorCategoryENUM.DATA]: 'connectors.category.data',
   [ConnectorCategoryENUM.STORAGE]: 'connectors.category.storage',
   [ConnectorCategoryENUM.DEVTOOLS]: 'connectors.category.devtools',
-  [ConnectorCategoryENUM.OTHER]: 'connectors.category.other',
+  [ConnectorCategoryENUM.SUPPORT]: 'connectors.category.support',
   [ConnectorCategoryENUM.AMAZON]: 'connectors.category.amazon',
   [ConnectorCategoryENUM.MICROSOFT]: 'connectors.category.microsoft',
   [ConnectorCategoryENUM.GOOGLE]: 'connectors.category.google',
+  [ConnectorCategoryENUM.OTHER]: 'connectors.category.other',
 };
 
 const CATEGORY_ORDER: ReadonlyArray<ConnectorCategoryENUM> = [
+  ConnectorCategoryENUM.CRM_SALES,
   ConnectorCategoryENUM.COMMUNICATIONS,
+  ConnectorCategoryENUM.ECOMMERCE,
+  ConnectorCategoryENUM.PROJECT_MANAGEMENT,
+  ConnectorCategoryENUM.HRIS,
+  ConnectorCategoryENUM.FINANCE,
   ConnectorCategoryENUM.STORAGE,
   ConnectorCategoryENUM.AMAZON,
   ConnectorCategoryENUM.MICROSOFT,
   ConnectorCategoryENUM.GOOGLE,
-  ConnectorCategoryENUM.HR_PAYROLL,
-  ConnectorCategoryENUM.FINANCE,
   ConnectorCategoryENUM.DATA,
   ConnectorCategoryENUM.LLM,
   ConnectorCategoryENUM.DEVTOOLS,
+  ConnectorCategoryENUM.SUPPORT,
   ConnectorCategoryENUM.OTHER,
 ];
 
