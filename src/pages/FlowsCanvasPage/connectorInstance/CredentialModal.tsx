@@ -422,9 +422,12 @@ export function CredentialModal({
       setLastTestStatus(res.status);
       setLastTestReason(res.reason ?? null);
       setLastTestedAt(new Date().toISOString());
-    } catch {
+    } catch (err) {
+      // Surface the server's failure detail (e.g. a 422 validation message)
+      // instead of swallowing it to a bare "failed" pill — the same helper the
+      // Save error pill uses extracts `response.data.message`.
       setLastTestStatus(CredentialTestStatusENUM.FAILED);
-      setLastTestReason(null);
+      setLastTestReason(extractSaveErrorMessage(err));
       setLastTestedAt(new Date().toISOString());
     }
   };
