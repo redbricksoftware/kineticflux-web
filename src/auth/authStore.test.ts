@@ -80,6 +80,46 @@ describe('authStore', () => {
     });
   });
 
+  describe('refreshAccessToken coalescing', () => {
+    it('coalesces concurrent refreshAccessToken calls into ONE network request and resolves the new token', async () => {
+      const accessToken = await signMockAccessToken('u-bryce', 'bryce@acme.com');
+      let calls = 0;
+      server.use(
+        http.post('/auth/refresh_token', async () => {
+          calls++;
+          await new Promise((r) => setTimeout(r, 20));
+          return HttpResponse.json({ accessToken });
+        }),
+      );
+
+      const store = useAuthStore.getState();
+      const [a, b, c] = await Promise.all([
+        store.refreshAccessToken(),
+        store.refreshAccessToken(),
+        store.refreshAccessToken(),
+      ]);
+
+      expect(calls).toBe(1); // single in-flight request
+      expect(a).toBe(accessToken);
+      expect(a).toBe(b);
+      expect(b).toBe(c);
+      expect(useAuthStore.getState().accessToken).toBe(accessToken);
+    });
+
+    it('clears the in-flight promise after rejection so the next call retries', async () => {
+      const accessToken = await signMockAccessToken('u-bryce', 'bryce@acme.com');
+      server.use(
+        http.post('/auth/refresh_token', () => HttpResponse.json({ message: 'boom' }, { status: 500 }), {
+          once: true,
+        }),
+      );
+      await expect(useAuthStore.getState().refreshAccessToken()).rejects.toThrow();
+
+      server.use(http.post('/auth/refresh_token', () => HttpResponse.json({ accessToken })));
+      await expect(useAuthStore.getState().refreshAccessToken()).resolves.toBe(accessToken);
+    });
+  });
+
   describe('logout', () => {
     it('clears access token and isAuthenticated', async () => {
       await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });

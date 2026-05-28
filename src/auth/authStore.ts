@@ -38,7 +38,7 @@ export interface AuthStore {
 
   login(input: { emailOrUserName: string; password: string }): Promise<void>;
   logout(): Promise<void>;
-  refreshAccessToken(): Promise<void>;
+  refreshAccessToken(): Promise<string>;
   hasPermission(orgId: string | null, perm: PermissionENUM): boolean;
   rehydrate(): Promise<void>;
   setDbUnavailable(v: boolean): void;
@@ -50,6 +50,13 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 // All auth-cookie-touching requests must ride with credentials so the browser
 // includes/accepts the kf_refresh HttpOnly cookie set by svc.
 const authClient = axios.create({ withCredentials: true });
+
+// Single in-flight refresh promise. svc rotates the kf_refresh cookie on every
+// /auth/refresh_token call, so N concurrent refreshes would invalidate each
+// other's session. Coalescing collapses them into one network request whose
+// resolved access token is shared by all callers (axios interceptor + every SSE
+// hook). Cleared on success OR failure so the next call retries.
+let refreshPromise: Promise<string> | null = null;
 
 export const useAuthStore = create<AuthStore>((set, get) => {
   function applyAccessToken(accessToken: string, user: AuthUser | null) {
@@ -106,19 +113,27 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     },
 
     async refreshAccessToken() {
-      const res = await authClient.post(`${apiBase}/auth/refresh_token`);
-      // svc returns { accessToken, user } from refresh_token (same shape as login).
-      // On page reload get().user is null, so we must take the user from the
-      // response — otherwise the UserMenu falls back to its '?' placeholder.
-      const decoded = decodeAccessToken(res.data.accessToken);
-      const userFromResponse: AuthUser = res.data.user ?? get().user ?? {
-        userId: decoded.sub,
-        emailOrUserName: decoded.username,
-        name: '',
-        preferredLanguage: 'en',
-        preferredTheme: 'light',
-      };
-      applyAccessToken(res.data.accessToken, userFromResponse);
+      // Coalesce concurrent callers onto a single in-flight request.
+      if (refreshPromise) return refreshPromise;
+      refreshPromise = (async () => {
+        const res = await authClient.post(`${apiBase}/auth/refresh_token`);
+        // svc returns { accessToken, user } from refresh_token (same shape as login).
+        // On page reload get().user is null, so we must take the user from the
+        // response — otherwise the UserMenu falls back to its '?' placeholder.
+        const decoded = decodeAccessToken(res.data.accessToken);
+        const userFromResponse: AuthUser = res.data.user ?? get().user ?? {
+          userId: decoded.sub,
+          emailOrUserName: decoded.username,
+          name: '',
+          preferredLanguage: 'en',
+          preferredTheme: 'light',
+        };
+        applyAccessToken(res.data.accessToken, userFromResponse);
+        return res.data.accessToken as string;
+      })().finally(() => {
+        refreshPromise = null;
+      });
+      return refreshPromise;
     },
 
     hasPermission(orgId, perm) {

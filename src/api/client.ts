@@ -78,8 +78,6 @@ client.interceptors.request.use(async (cfg) => {
   return cfg;
 });
 
-let refreshPromise: Promise<void> | null = null;
-
 // When /auth/refresh_token fails, distinguish:
 //   - 401/403  → the refresh cookie is genuinely invalid. Logout + redirect.
 //   - 5xx / network error / no response → the svc or its backing store is
@@ -123,24 +121,21 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
   if (original.url?.includes('/auth/refresh_token') || original.url?.includes('/auth/login')) throw err;
 
   original._retry = true;
-  refreshPromise ??= useAuthStore
-    .getState()
-    .refreshAccessToken()
-    .catch(async (e) => {
-      if (isAuthInvalidRefreshFailure(e)) {
-        await useAuthStore.getState().logout();
-        if (typeof window !== 'undefined') {
-          window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-        }
-      } else {
-        useAuthStore.getState().setDbUnavailable(true);
+  // The store owns the single in-flight refresh promise (coalesced across the
+  // interceptor and every SSE hook). We only layer the auth-failure-vs-outage
+  // branching on top of its result.
+  try {
+    await useAuthStore.getState().refreshAccessToken();
+  } catch (e) {
+    if (isAuthInvalidRefreshFailure(e)) {
+      await useAuthStore.getState().logout();
+      if (typeof window !== 'undefined') {
+        window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
       }
-      throw e;
-    })
-    .finally(() => {
-      refreshPromise = null;
-    });
-
-  await refreshPromise;
+    } else {
+      useAuthStore.getState().setDbUnavailable(true);
+    }
+    throw e;
+  }
   return client.request(original);
 });
