@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchEventSource } from '@microsoft/fetch-event-source';
 import type { RunEvent, RunErrorSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
+import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
 import { useAssistantStore } from '@/stores/assistantStore';
-import { useAuthStore } from '@/auth/authStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
 import type { VertexStatus, RunStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
@@ -33,9 +32,6 @@ const INITIAL: State = {
   vertexStartTs: new Map(),
   vertexDurationMs: new Map(),
 };
-
-class RetriableError extends Error {}
-class FatalError extends Error {}
 
 /**
  * Drives the PipelinePane test-run lifecycle:
@@ -116,21 +112,10 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
 
     const start = async () => {
       try {
-        await fetchEventSource(url, {
+        await authenticatedFetchEventSource(url, {
           signal: ctrl.signal,
           openWhenHidden: true,
-          headers: buildHeaders(lastEventId),
-          async onopen(res) {
-            if (res.ok && res.headers.get('content-type')?.startsWith('text/event-stream')) return;
-            if (res.status === 401) {
-              await useAuthStore.getState().refreshAccessToken();
-              throw new RetriableError(`auth refreshed`);
-            }
-            if (res.status >= 400 && res.status < 500) {
-              throw new FatalError(`SSE rejected: ${res.status}`);
-            }
-            throw new RetriableError(`SSE non-OK: ${res.status}`);
-          },
+          getLastEventId: () => lastEventId,
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
             try {
@@ -189,12 +174,4 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
   );
 
   return value;
-}
-
-function buildHeaders(lastEventId: string | null): Record<string, string> {
-  const headers: Record<string, string> = { Accept: 'text/event-stream' };
-  const token = useAuthStore.getState().accessToken;
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (lastEventId) headers['Last-Event-ID'] = lastEventId;
-  return headers;
 }

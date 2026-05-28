@@ -19,6 +19,7 @@ vi.mock('@microsoft/fetch-event-source', () => ({
     // Hold the promise open so consumers see the subscription as live.
     return new Promise<void>(() => {});
   }),
+  EventStreamContentType: 'text/event-stream',
 }));
 
 vi.mock('@/auth/authStore', () => ({
