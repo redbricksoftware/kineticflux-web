@@ -41,7 +41,18 @@ const apiProxy = (target: string): ProxyOptions => ({
   },
 });
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // SECURITY (W26 / web-findings MEDIUM-2): the SSE gateway receives bearer
+  // tokens, so a cleartext URL would leak them. Refuse to produce a production
+  // build when VITE_SSE_GATEWAY_URL is set to a non-https value.
+  if (mode === 'production') {
+    const sse = process.env.VITE_SSE_GATEWAY_URL ?? '';
+    if (sse && !sse.startsWith('https://')) {
+      throw new Error('VITE_SSE_GATEWAY_URL must be https:// in production');
+    }
+  }
+
+  return {
   plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin()],
   resolve: {
     alias: {
@@ -89,4 +100,5 @@ export default defineConfig({
       '/platform': apiProxy('http://localhost:3000'),
     },
   },
+  };
 });
