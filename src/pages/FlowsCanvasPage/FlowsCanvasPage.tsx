@@ -115,6 +115,16 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const patch = useUpdateFlow(organizationId, flowId);
   const { push } = useAlertStore();
 
+  // Component manifests power validation, the drop handler, and connector-
+  // instance target derivation. Declared up here (rather than beside the
+  // validation helpers) so the flow-load effect can derive the auto-inherit
+  // baseline from a freshly-loaded graph in the same pass it commits the nodes.
+  const { data: manifests } = useComponentManifests(organizationId);
+  const manifestsById = useMemo(
+    () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
+    [manifests],
+  );
+
   const [nodes, setNodes, onNodesChangeRaw] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChangeRaw] = useEdgesState<Edge>([]);
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<Node, Edge> | null>(null);
@@ -185,6 +195,16 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // refs so this effect stays keyed only on the snapshot — a dirty-flag flip
   // must not retroactively apply a stale snapshot.
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
+  // Auto-inherit consensus state (see the consensus effect below). Declared
+  // here so the flow-load effect can re-arm the baseline on each flow load.
+  // `seenTargetNodeIds` tracks already-observed connector-instance targets so we
+  // never re-fill a node the user intentionally cleared; the targets present on
+  // first load are the baseline, not "new" additions, so loading a flow whose
+  // sibling assignments already agree must NOT auto-fill or dirty the canvas.
+  const seenTargetNodeIds = useRef<Set<string>>(new Set());
+  // Set true by the flow-load effect once it has seeded the baseline; gates the
+  // consensus effect so first-load targets are never treated as new additions.
+  const consensusInitializedRef = useRef(false);
   const liveApplyGateRef = useRef({ dirty, panelOpen: rightPanel !== null });
   useEffect(() => {
     liveApplyGateRef.current = { dirty, panelOpen: rightPanel !== null };
@@ -221,6 +241,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setInitialViewport(graph.viewport);
     setDirty(didFlip);
+    // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
+    // which fires when the loaded targets become derivable (after manifests
+    // resolve) and the canvas is still clean — see that effect for why this is
+    // resolution-order-independent.
   }, [flow, setNodes, setEdges]);
 
   useEffect(() => {
@@ -356,12 +380,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canEdit, isReadOnly, rfInstance, patch]);
 
-  // Manifest-aware isValidConnection + drop handler
-  const { data: manifests } = useComponentManifests(organizationId);
-  const manifestsById = useMemo(
-    () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
-    [manifests],
-  );
   const instanceTargets = useMemo(
     () => deriveConnectorInstanceTargets(nodes, manifestsById),
     [nodes, manifestsById],
@@ -414,12 +432,32 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [instanceTargets, isReadOnly, setNodes, setDirty],
   );
 
+  // Manifests may resolve AFTER the flow loads. When that happens the load
+  // effect seeded the baseline from an empty manifest map (no targets derivable
+  // yet), so re-seed once manifests arrive — but only while the canvas is still
+  // clean (no user edits), so we never wipe a seen-set the user has since
+  // influenced. This keeps freshly-loaded targets out of the "new addition"
+  // bucket regardless of flow/manifest resolution order.
+  useEffect(() => {
+    if (dirty || nodes.length === 0) return;
+    const seeded = new Set<string>();
+    for (const t of instanceTargets) seeded.add(t.nodeId);
+    seenTargetNodeIds.current = seeded;
+    consensusInitializedRef.current = true;
+  // Intentionally NOT depending on `dirty`: this must run on manifest/target
+  // arrival, and the `dirty` check is a point-in-time guard, not a trigger.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instanceTargets]);
+
   // Auto-inherit sibling-consensus assignment when a NEW connector-instance
   // target appears. Tracks already-seen nodeIds in a ref so we never re-fill
   // a node the user intentionally cleared. See computeAutoInheritUpdates.
-  const seenTargetNodeIds = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (isReadOnly) return;
+    // The flow-load effect seeds the baseline (and sets this flag) before the
+    // first targets render. Until then, do nothing: first-load targets are the
+    // baseline, not new additions, so the canvas must stay clean on open.
+    if (!consensusInitializedRef.current) return;
     const { updates, nextSeen } = computeAutoInheritUpdates(
       seenTargetNodeIds.current,
       instanceTargets,

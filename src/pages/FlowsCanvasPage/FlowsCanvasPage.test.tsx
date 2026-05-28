@@ -165,8 +165,32 @@ const authManifest = {
   outputs: [],
 };
 
+// A connector component whose action input is a CONNECTOR_INSTANCE bound to a
+// vendor. Two nodes of this kind from the same vendor are what the auto-inherit
+// consensus effect operates on.
+const connectorInstanceManifest = {
+  componentId: 'acme.do_thing',
+  vendor: 'acme',
+  name: 'do_thing',
+  displayName: 'Acme Do Thing',
+  description: '',
+  icon: '',
+  category: ComponentCategoryENUM.CONNECTOR,
+  kind: ComponentKindENUM.ACTION,
+  version: 1,
+  inputs: [
+    {
+      type: InputTypeENUM.CONNECTOR_INSTANCE,
+      name: 'connection',
+      displayName: 'Connection',
+      vendor: 'acme',
+    },
+  ],
+  outputs: [],
+};
+
 vi.mock('./Palette/useComponentManifests', () => ({
-  useComponentManifests: () => ({ data: [advManifest, authManifest] }),
+  useComponentManifests: () => ({ data: [advManifest, authManifest, connectorInstanceManifest] }),
   useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
 }));
 
@@ -348,6 +372,38 @@ const flowEligibleForUpstreamFlip = {
   },
 };
 
+// Two same-vendor (acme) connector-instance nodes: one already assigned to
+// instance 'ci-1', one unassigned. On first load the auto-inherit consensus
+// effect sees both as "new" (seen-set empty) and, because the assigned siblings
+// agree on a single instance id, would auto-fill the unassigned node and mark
+// the canvas dirty — purely from loading. W13 seeds the seen-set on load so the
+// initial targets are NOT treated as new, leaving the canvas clean.
+const flowWithConsensusTargets = {
+  ...emptyFlow,
+  draftVersion: {
+    flowVersionId: 'v1',
+    versionNumber: 1,
+    data: {
+      nodes: [
+        {
+          id: 'ci-assigned',
+          type: 'component',
+          position: { x: 0, y: 0 },
+          data: { componentId: 'acme.do_thing', connection: 'ci-1' },
+        },
+        {
+          id: 'ci-unassigned',
+          type: 'component',
+          position: { x: 200, y: 0 },
+          data: { componentId: 'acme.do_thing' },
+        },
+      ],
+      edges: [],
+      viewport: { x: 0, y: 0, zoom: 1 },
+    },
+  },
+};
+
 const wrap = (ui: React.ReactNode) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -406,6 +462,22 @@ describe('FlowsCanvasPage', () => {
     // dirty and Save is enabled (labelled "Save", not "Saved").
     await waitFor(() => expect(btn).toBeEnabled());
     expect(btn).toHaveTextContent('Save');
+  });
+
+  it('does not mark the canvas dirty when auto-inherit consensus runs on first load', async () => {
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithConsensusTargets);
+    render(wrap(<FlowsCanvasPage />));
+    const btn = await screen.findByTestId('save-button');
+    // Both connector-instance nodes are present from the persisted graph. The
+    // consensus effect must treat them as the initial baseline — not as newly
+    // added targets — so it neither auto-fills the unassigned one nor dirties
+    // the canvas. Save stays disabled and labelled "Saved".
+    await screen.findByTestId('mock-node-ci-unassigned');
+    // Give the consensus effect a chance to (incorrectly) fire before asserting.
+    await waitFor(() => expect(screen.getByTestId('mock-node-ci-assigned')).toBeInTheDocument());
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveTextContent('Saved');
   });
 
   it('does not clobber in-flight edits when an assistant snapshot arrives with a node editor open', async () => {
