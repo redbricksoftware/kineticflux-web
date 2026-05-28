@@ -7,13 +7,17 @@ import { useAuthStore } from '@/auth/authStore';
 
 // Shared refresh-aware SSE wrapper.
 //
-// `@microsoft/fetch-event-source` copies the `headers` object once into a
-// closure and reuses that SAME reference on every reconnect. So after a
-// 401 -> refreshAccessToken() -> RetriableError, the library reconnects with
-// whatever is in that object NOW. The fix is to mutate the headers object in
-// place inside `onopen` (and to rebuild Last-Event-ID from a live getter) so
-// the retry carries the fresh Bearer token instead of the stale snapshot that
-// caused the 1Hz 401/refresh loop.
+// `@microsoft/fetch-event-source` snapshots the headers (`Object.assign({},
+// inputHeaders)`) ONCE and reuses its private copy on every reconnect. So a
+// caller that passes `headers` once and refreshes the token on 401 still
+// reconnects with the STALE Bearer — the 1Hz 401/refresh loop the audit found.
+//
+// Mutating the caller's object does NOT reach the library's private copy, so we
+// inject the access token at request time via a custom `fetch` wrapper that
+// reads the LIVE token from the auth store on every (re)connect. On 401 onopen
+// we refresh and throw RetriableError; the library retries via create(), our
+// fetch reads the now-fresh token, and the loop is broken. Last-Event-ID is
+// managed by the library itself (it writes the cursor into its header copy).
 //
 // `RetriableError` -> library applies its capped exponential backoff and
 // reconnects. `FatalError` -> propagates out of fetchEventSource and stops the
@@ -65,6 +69,12 @@ export interface AuthenticatedFetchEventSourceOptions {
   /** Mirror fetch-event-source's onerror: throw to stop, return to retry. */
   onerror?: (err: unknown) => number | null | undefined | void;
   onclose?: () => void;
+  /**
+   * When true, a clean end-of-stream reconnects instead of resolving. The
+   * library resolves on clean close by default; callers that expect a
+   * long-lived stream (health, run events) set this to keep listening.
+   */
+  reconnectOnClose?: boolean;
   /** Called once a stream becomes connected (res.ok event-stream). */
   onConnected?: () => void;
   /** Keep streaming while the tab is hidden (default true). */
@@ -72,12 +82,16 @@ export interface AuthenticatedFetchEventSourceOptions {
   /** Extra headers (merged with Accept + Authorization). */
   extraHeaders?: Record<string, string>;
   /**
-   * Returns the latest Last-Event-ID to resume from. Re-read on every
-   * (re)connect so reconnects resume from the newest event, not a snapshot.
+   * Returns the latest Last-Event-ID to resume from. Seeded into the initial
+   * request; after that the library tracks the cursor itself.
    */
   getLastEventId?: () => string | null;
   /** Override the refresh function (tests). Defaults to the auth store. */
   refresh?: () => Promise<string>;
+  /** Override the access-token getter (tests). Defaults to the auth store. */
+  getAccessToken?: () => string | null;
+  /** Override fetch (tests). Defaults to window.fetch. */
+  fetchImpl?: typeof fetch;
 }
 
 /**
@@ -89,23 +103,36 @@ export function authenticatedFetchEventSource(
   opts: AuthenticatedFetchEventSourceOptions,
 ): Promise<void> {
   const refresh = opts.refresh ?? (() => useAuthStore.getState().refreshAccessToken());
+  const getAccessToken = opts.getAccessToken ?? (() => useAuthStore.getState().accessToken);
+  const baseFetch = opts.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
-  // Built ONCE; the same reference is mutated in place on retry (see file note).
   const headers: Record<string, string> = {
     Accept: EventStreamContentType,
     ...opts.extraHeaders,
   };
-  const token = useAuthStore.getState().accessToken;
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const initialToken = getAccessToken();
+  if (initialToken) headers.Authorization = `Bearer ${initialToken}`;
+  const initialLastEventId = opts.getLastEventId?.();
+  if (initialLastEventId) headers['Last-Event-ID'] = initialLastEventId;
+
+  // The library snapshots headers once and reuses its private copy on retry, so
+  // we inject the live token at request time. This is what actually defeats the
+  // stale-Bearer reconnect loop (mutating the caller's object does not reach the
+  // library's copy). handleAuthedOpen still mutates `headers` as a belt-and-
+  // suspenders for any future library version that re-reads it.
+  const authedFetch: typeof fetch = (input, init) => {
+    const token = getAccessToken();
+    const mergedHeaders = new Headers(init?.headers);
+    if (token) mergedHeaders.set('Authorization', `Bearer ${token}`);
+    return baseFetch(input, { ...init, headers: mergedHeaders });
+  };
 
   return fetchEventSource(url, {
     signal: opts.signal,
     openWhenHidden: opts.openWhenHidden ?? true,
     headers,
+    fetch: authedFetch,
     async onopen(res) {
-      // Refresh the resume cursor + token on every (re)connect attempt.
-      const lastEventId = opts.getLastEventId?.();
-      if (lastEventId) headers['Last-Event-ID'] = lastEventId;
       await handleAuthedOpen(res, headers, refresh);
       opts.onConnected?.();
     },
@@ -114,6 +141,12 @@ export function authenticatedFetchEventSource(
       if (err instanceof FatalError) throw err;
       return opts.onerror?.(err);
     },
-    onclose: opts.onclose,
+    onclose() {
+      opts.onclose?.();
+      if (opts.reconnectOnClose) {
+        // Throwing routes back into the library's retry path (create()).
+        throw new RetriableError('stream closed; reconnect');
+      }
+    },
   });
 }

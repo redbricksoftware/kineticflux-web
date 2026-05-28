@@ -19,6 +19,7 @@ vi.mock('@microsoft/fetch-event-source', () => ({
     captured.push({ url, init });
     return new Promise(() => {});
   }),
+  EventStreamContentType: 'text/event-stream',
 }));
 
 const mockRefreshAccessToken = vi.fn().mockResolvedValue(undefined);

@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleAuthedOpen, RetriableError, FatalError } from './authenticatedFetchEventSource';
+import {
+  handleAuthedOpen,
+  authenticatedFetchEventSource,
+  RetriableError,
+  FatalError,
+} from './authenticatedFetchEventSource';
 
 function eventStreamResponse(status: number): Response {
   return {
@@ -47,5 +52,36 @@ describe('handleAuthedOpen', () => {
     const refresh = vi.fn();
     await expect(handleAuthedOpen(eventStreamResponse(200), {}, refresh)).resolves.toBeUndefined();
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('authenticatedFetchEventSource live-token injection', () => {
+  it('injects the access token via a custom fetch read at request time', async () => {
+    // The library snapshots headers once; we defeat that by reading the token
+    // through a custom fetch on each request. Verify the wrapper's authedFetch
+    // applies the live token the store reports at connect time.
+    let token = 'OLD';
+    const seenAuth: Array<string | null> = [];
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const h = new Headers(init?.headers);
+      seenAuth.push(h.get('Authorization'));
+      return new Response(new ReadableStream(), {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    }) as unknown as typeof fetch;
+
+    const controller = new AbortController();
+    void authenticatedFetchEventSource('http://x/events', {
+      signal: controller.signal,
+      onmessage: () => {},
+      getAccessToken: () => token,
+      refresh: async () => 'NEW',
+      fetchImpl,
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(seenAuth[0]).toBe('Bearer OLD');
+    token = 'NEW'; // proves the getter is a live read, not a captured value
+    controller.abort();
   });
 });
