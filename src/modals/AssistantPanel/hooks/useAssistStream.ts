@@ -10,6 +10,7 @@ import {
   type AssistFormSubmissionValues,
 } from '../../../api/assist/types';
 import { useAuthStore } from '@/auth/authStore';
+import { reportError } from '@/lib/reportError';
 
 class RetriableError extends Error {}
 class FatalError extends Error {}
@@ -116,7 +117,17 @@ export function useAssistStream(orgId: string, flowId: string) {
           },
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
-            const event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
+            // A single malformed frame must not throw out of onmessage — the
+            // library would treat it as a stream error and could resend the
+            // turn. Report it (no toast — one bad frame isn't user-actionable)
+            // and skip just that frame, mirroring useRunEvents.
+            let event: AssistStreamEvent;
+            try {
+              event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
+            } catch (e) {
+              reportError({ id: 'assist-stream-parse', boundary: 'stream', error: e, toast: false });
+              return;
+            }
             devLog('event', event.type, event);
             // Per-event mutations route through `updateMessage` so the store
             // produces a new `messages` array reference each time —

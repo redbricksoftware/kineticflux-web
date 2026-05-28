@@ -10,6 +10,7 @@ interface CapturedCall {
   init: {
     headers?: Record<string, string>;
     onopen?: (res: { ok: boolean; status: number; headers: { get: (k: string) => string | null } }) => Promise<void>;
+    onmessage?: (ev: { event: string; data: string; id?: string }) => void;
     onerror?: (err: unknown) => void;
     signal?: AbortSignal;
   };
@@ -40,11 +41,13 @@ vi.mock('@/auth/authStore', () => ({
 // streaming state. The previous mock recreated spies on every getState() call
 // which made that assertion impossible.
 const mockSetStreaming = vi.fn();
+const mockAppendMessage = vi.fn();
+const mockUpdateMessage = vi.fn();
 vi.mock('../../../stores/assistantStore', () => ({
   useAssistantStore: {
     getState: () => ({
-      appendMessage: vi.fn(),
-      updateMessage: vi.fn(),
+      appendMessage: mockAppendMessage,
+      updateMessage: mockUpdateMessage,
       setStreaming: mockSetStreaming,
       addCost: vi.fn(),
       setLatestFlowSnapshot: vi.fn(),
@@ -58,12 +61,20 @@ vi.mock('../../../api/assist', () => ({
     `/organizations/${orgId}/flows/${flowId}/assist/messages`,
 }));
 
+const mockReportError = vi.fn();
+vi.mock('@/lib/reportError', () => ({
+  reportError: (input: unknown) => mockReportError(input),
+}));
+
 import { useAssistStream } from '../hooks/useAssistStream';
 
 beforeEach(() => {
   captured.length = 0;
   mockRefreshAccessToken.mockClear();
   mockSetStreaming.mockClear();
+  mockAppendMessage.mockClear();
+  mockUpdateMessage.mockClear();
+  mockReportError.mockClear();
 });
 
 // ---------------------------------------------------------------------------
@@ -186,5 +197,35 @@ describe('useAssistStream', () => {
 
     expect(signal!.aborted).toBe(true);
     expect(mockSetStreaming).toHaveBeenLastCalledWith(null);
+  });
+
+  it('onmessage swallows a malformed frame and still processes the next valid frame', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onmessage } = captured[0]!.init;
+    expect(onmessage).toBeDefined();
+
+    // A malformed JSON frame must not throw out of onmessage...
+    expect(() =>
+      onmessage!({ event: 'text-delta', data: '{not json' }),
+    ).not.toThrow();
+    // ...and must be reported, not silently dropped.
+    expect(mockReportError).toHaveBeenCalledOnce();
+    expect(mockReportError.mock.calls[0]![0]).toMatchObject({
+      boundary: 'stream',
+      toast: false,
+    });
+
+    // A subsequent valid frame is still processed.
+    mockUpdateMessage.mockClear();
+    act(() => {
+      onmessage!({
+        event: 'text-delta',
+        data: JSON.stringify({ messageId: 'm-1', delta: 'hi' }),
+      });
+    });
+    expect(mockUpdateMessage).toHaveBeenCalled();
   });
 });
