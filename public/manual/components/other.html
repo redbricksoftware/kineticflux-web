@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(576)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(584)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -680,6 +680,22 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-lambda-list-functions.component">
           AWS Lambda List Functions
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-azure-cosmos-create-item.component">
+          Azure Cosmos DB Create Item
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-azure-cosmos-list-containers.component">
+          Azure Cosmos DB List Containers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-azure-cosmos-list-databases.component">
+          Azure Cosmos DB List Databases
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-azure-cosmos-query-items.component">
+          Azure Cosmos DB Query Items
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-rabbitmq-bind-queue.component">
@@ -1354,6 +1370,10 @@
           Get Prospect
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-coupa-get-purchase-order.component">
+          Get Purchase Order
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-shipstation-get-rates.component">
           Get Rates
         </a>
@@ -1946,6 +1966,10 @@
           List Indices
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-coupa-list-invoices.component">
+          List Invoices
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-maxio-list-invoices.component">
           List Invoices
         </a>
@@ -2198,6 +2222,10 @@
           List Pull Requests
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-coupa-list-purchase-orders.component">
+          List Purchase Orders
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoom-list-recordings.component">
           List Recordings
         </a>
@@ -2320,6 +2348,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zuora-list-subscriptions.component">
           List Subscriptions
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-coupa-list-suppliers.component">
+          List Suppliers
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-qualtrics-list-questions.component">
@@ -5775,6 +5807,569 @@
         <td>❌ Not supported</td>
         <td>❌ Not supported</td>
         <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-cosmos-create-item.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Cosmos DB Create Item</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new item in an Azure Cosmos DB container.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>databaseId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: databaseId</td>
+        </tr>
+        
+        <tr>
+          <td><code>containerId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: containerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>item</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: item</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>item</code></td>
+          <td><code>object</code></td>
+          <td>Output: item</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Cosmos DB Create Item</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upload / Download Blob</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>List Blobs with Prefix</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>SAS Token URLs</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Container Management</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Tier Selection (Hot / Cool / Archive)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-cosmos-list-containers.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Cosmos DB List Containers</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all containers in an Azure Cosmos DB database.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>databaseId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: databaseId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>containers</code></td>
+          <td><code>array</code></td>
+          <td>Output: containers</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Cosmos DB List Containers</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upload / Download Blob</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>List Blobs with Prefix</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>SAS Token URLs</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Container Management</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Tier Selection (Hot / Cool / Archive)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-cosmos-list-databases.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Cosmos DB List Databases</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all databases in an Azure Cosmos DB account.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>databases</code></td>
+          <td><code>array</code></td>
+          <td>Output: databases</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Cosmos DB List Databases</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upload / Download Blob</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>List Blobs with Prefix</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>SAS Token URLs</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Container Management</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Tier Selection (Hot / Cool / Archive)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-azure-cosmos-query-items.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Azure Cosmos DB Query Items</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Query items in an Azure Cosmos DB container using SQL syntax.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>databaseId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: databaseId</td>
+        </tr>
+        
+        <tr>
+          <td><code>containerId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: containerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: query</td>
+        </tr>
+        
+        <tr>
+          <td><code>parameters</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: parameters</td>
+        </tr>
+        
+        <tr>
+          <td><code>partitionKey</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: partitionKey</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>array</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Azure Cosmos DB Query Items</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Upload / Download Blob</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>List Blobs with Prefix</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>SAS Token URLs</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Container Management</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Tier Selection (Hot / Cool / Archive)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
       </tr>
       
     </tbody>
@@ -23771,6 +24366,82 @@
   
 </section>
 
+<section id="component-coupa-get-purchase-order.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Purchase Order</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single purchase order from Coupa by its numeric ID.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>number</code></td>
+          <td>Yes</td>
+          <td>Input parameter: id</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>purchaseOrder</code></td>
+          <td><code>object</code></td>
+          <td>Output: purchaseOrder</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-shipstation-get-rates.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Rates</h3>
@@ -38811,6 +39482,75 @@
   
 </section>
 
+<section id="component-coupa-list-invoices.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Invoices</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List invoices from Coupa. Returns an array of invoice objects with optional filtering by status and pagination via limit/offset.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>invoices</code></td>
+          <td><code>array</code></td>
+          <td>Output: invoices</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-maxio-list-invoices.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Invoices</h3>
@@ -44620,6 +45360,75 @@
   
 </section>
 
+<section id="component-coupa-list-purchase-orders.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Purchase Orders</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List purchase orders from Coupa. Returns an array of PO objects with optional filtering by status and pagination via limit/offset.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>purchaseOrders</code></td>
+          <td><code>array</code></td>
+          <td>Output: purchaseOrders</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-zoom-list-recordings.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Recordings</h3>
@@ -47682,6 +48491,75 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-coupa-list-suppliers.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Suppliers</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List suppliers from Coupa. Returns an array of supplier objects with optional pagination via limit/offset.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>suppliers</code></td>
+          <td><code>array</code></td>
+          <td>Output: suppliers</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
