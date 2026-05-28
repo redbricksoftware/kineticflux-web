@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { reportError, summarizeError } from '../reportError';
 import { useErrorConsoleStore } from '@/stores/errorConsoleStore';
 import { useErrorModalStore } from '@/stores/errorModalStore';
@@ -86,5 +86,49 @@ describe('reportError', () => {
     });
     expect(useAlertStore.getState().alerts[0].title).toBe('Custom summary');
     expect(useErrorConsoleStore.getState().entries[0].summary).toBe('Custom summary');
+  });
+
+  // W28a — the user-visible summary (toast title + console summary) must never
+  // echo secret material from the error body. For axios errors the summary is
+  // derived from the HTTP status only; the response body is preserved on the
+  // entry's `error`/`raw` (for the details modal) but is NOT put in the summary.
+  it('never leaks a bearer token from the axios response body into the summary', () => {
+    const leaky = {
+      response: {
+        status: 401,
+        data: {
+          message: 'auth failed for Bearer eyJhbGciOiJIUZI1NiIsInR5cCI6IkpXVCJ9.SECRET.sig',
+          accessToken: 'eyJhbGciOiJIUZI1NiSECRETTOKEN',
+        },
+      },
+      message: 'Request failed with status code 401 (token eyJhbGciSECRET)',
+    };
+    reportError({ id: 'http.401', boundary: 'http', error: leaky });
+
+    const title = useAlertStore.getState().alerts[0]!.title;
+    const summary = useErrorConsoleStore.getState().entries[0]!.summary;
+    for (const text of [title, summary]) {
+      expect(text).not.toMatch(/eyJ/); // JWT header prefix
+      expect(text).not.toMatch(/SECRET/i);
+      expect(text).not.toMatch(/Bearer/i);
+      expect(text).not.toMatch(/accessToken/i);
+    }
+    // It DOES surface the (safe) localized HTTP-status summary.
+    expect(title).toMatch(/401/);
+  });
+
+  it('never leaks PII from the axios response body into the summary', () => {
+    const leaky = {
+      response: {
+        status: 422,
+        data: { message: 'email jane.doe@example.com (org 1234-5678) rejected' },
+      },
+    };
+    reportError({ id: 'http.422', boundary: 'http', error: leaky });
+
+    const title = useAlertStore.getState().alerts[0]!.title;
+    expect(title).not.toMatch(/jane\.doe@example\.com/);
+    expect(title).not.toMatch(/1234-5678/);
+    expect(title).toMatch(/422/);
   });
 });
