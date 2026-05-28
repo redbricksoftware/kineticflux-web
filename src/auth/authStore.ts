@@ -28,6 +28,10 @@ export interface AuthStore {
   accessToken: string | null;
   userPermissions: UserPermissionEntry[];
   isAuthenticated: boolean;
+  // True while a shared /auth/refresh_token call is in flight. Route guards
+  // read this so they render a neutral loading state instead of flashing
+  // NotAuthorized while decoded-token claims are momentarily absent.
+  isRefreshing: boolean;
   // True when /auth/refresh_token last failed with a 5xx or network error
   // (i.e., the backing service is unreachable, NOT that the refresh cookie
   // is invalid). Routes that should survive a backing-store outage — most
@@ -92,6 +96,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     accessToken: null,
     userPermissions: [],
     isAuthenticated: false,
+    isRefreshing: false,
     dbUnavailable: false,
 
     async login({ emailOrUserName, password }) {
@@ -122,6 +127,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     async refreshAccessToken() {
       // Coalesce concurrent callers onto a single in-flight request.
       if (refreshPromise) return refreshPromise;
+      set({ isRefreshing: true });
       refreshPromise = (async () => {
         const res = await authClient.post(`${apiBase}/auth/refresh_token`);
         // svc returns { accessToken, user } from refresh_token (same shape as login).
@@ -139,6 +145,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         return res.data.accessToken as string;
       })().finally(() => {
         refreshPromise = null;
+        set({ isRefreshing: false });
       });
       return refreshPromise;
     },
