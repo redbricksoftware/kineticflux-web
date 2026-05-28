@@ -4,7 +4,7 @@ import { Bookmark, LayoutGrid, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useListCategories } from '@/api/categories/useListCategories';
-import type { CategoryRowDTO } from '@kineticflux/shared-dto/dist/templates/category.entity';
+import type { CategoryRowDTO } from '@kineticflux/shared-dto/templates/category.entity';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

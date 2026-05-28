@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useAuthStore } from '@/auth/authStore';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
 import type { RunStatus, VertexStatus } from './runStatus';

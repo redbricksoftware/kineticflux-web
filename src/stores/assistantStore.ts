@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AssistMessageDTO } from '../api/assist/types';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
 export type AssistLayoutMode = 'closed' | 'panel' | 'fullscreen';
 

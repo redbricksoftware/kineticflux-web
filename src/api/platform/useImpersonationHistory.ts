@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import type { CursorPage } from './types';
-import type { ImpersonationHistoryRowDTO } from '@kineticflux/shared-dto/dist/platform/impersonationSession.dto';
+import type { ImpersonationHistoryRowDTO } from '@kineticflux/shared-dto/platform/impersonationSession.dto';
 
 export interface UseImpersonationHistoryFilters {
   adminUserId?: string;

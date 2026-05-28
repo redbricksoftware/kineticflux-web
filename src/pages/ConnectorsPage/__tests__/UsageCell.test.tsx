@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { ConnectorInstanceUsageDTO } from '@kineticflux/shared-dto/dist/connectors/connectorInstanceUsage.dto';
+import type { ConnectorInstanceUsageDTO } from '@kineticflux/shared-dto/connectors/connectorInstanceUsage.dto';
 import { UsageCell } from '../UsageCell';
 
 function renderCell(usage: ConnectorInstanceUsageDTO | undefined, opts: { isLoading?: boolean } = {}) {

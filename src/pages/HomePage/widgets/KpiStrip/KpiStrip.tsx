@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useDashboardKpis } from '@/api/dashboard/useDashboardKpis';
 import { ErrorBanner } from '@/pages/HomePage/widgets/WidgetCard';
 import { KpiCard } from './KpiCard';

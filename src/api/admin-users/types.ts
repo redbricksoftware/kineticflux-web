@@ -1,4 +1,4 @@
-import type { RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { RoleENUM } from '@kineticflux/shared-dto/enums/index';
 
 /**
  * Frontend-only response shapes. We mirror the backend DTOs here as plain

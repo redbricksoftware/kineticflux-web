@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { client } from '@/api/client';
-import type { TestRunRequestDTO, TestRunResponseDTO } from '@kineticflux/shared-dto/dist/templates/templateTestRun.dto';
+import type { TestRunRequestDTO, TestRunResponseDTO } from '@kineticflux/shared-dto/templates/templateTestRun.dto';
 
 export function useStartTemplateTestRunMutation(orgId: string) {
   return useMutation<TestRunResponseDTO, AxiosError<unknown>, TestRunRequestDTO>({

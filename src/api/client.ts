@@ -4,8 +4,8 @@ import { getCachedElevationReason, setCachedElevationReason } from '@/auth/imper
 import { promptElevationReason } from '@/auth/impersonation/elevationPrompt';
 import { useAlertStore } from '@/stores/alertStore';
 import i18n from '@/i18n';
-import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/dist/budget/budgetExceededError.dto';
-import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/dist/shared/enums/tokenBudgetBlocker.enum';
+import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/budget/budgetExceededError.dto';
+import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
 
 const PERIOD_ADJECTIVE: Record<TokenBudgetBlockerENUM, 'Daily' | 'Weekly' | 'Monthly' | 'Yearly'> = {
   [TokenBudgetBlockerENUM.DAY]: 'Daily',

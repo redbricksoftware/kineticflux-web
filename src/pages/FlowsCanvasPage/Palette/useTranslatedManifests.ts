@@ -5,7 +5,7 @@ import type {
   ComponentManifestDTO,
   InputDefinitionDTO,
   OutputDefinitionDTO,
-} from '@kineticflux/shared-dto/dist/components/component.dto';
+} from '@kineticflux/shared-dto/components/component.dto';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useComponentManifests } from './useComponentManifests';
 

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { OrgBudgetSettingsForm } from './OrgBudgetSettingsForm';
 import { OrgCostInsightsDashboard } from './OrgCostInsightsDashboard';

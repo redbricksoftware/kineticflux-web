@@ -8,7 +8,7 @@ import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
 import { useDeleteFlow } from '@/api/flows/useDeleteFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { DeleteFlowDialog } from './DeleteFlowDialog';
 
 export interface SettingsTabProps {

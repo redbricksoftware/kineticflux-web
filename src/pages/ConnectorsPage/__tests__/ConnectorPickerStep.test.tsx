@@ -4,7 +4,7 @@ import {
   ConnectorCategoryENUM,
   ConnectorStatusENUM,
   ConnectorAuthTypeENUM,
-} from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/enums/index';
 import type { CatalogConnectorDTO } from '@/api/connectors';
 import { ConnectorPickerStep } from '../ConnectorPickerStep';
 

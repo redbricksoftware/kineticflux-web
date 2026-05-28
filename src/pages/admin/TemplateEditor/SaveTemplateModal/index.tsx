@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FlowNode, FlowEdge } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { BlankedFieldDTO } from '@kineticflux/shared-dto/dist/templates/template.entity';
+import type { FlowNode, FlowEdge } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { BlankedFieldDTO } from '@kineticflux/shared-dto/templates/template.entity';
 import {
   Dialog,
   DialogContent,

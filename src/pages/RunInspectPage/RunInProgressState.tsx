@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
-import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 
 interface Props {
   flowRun: FlowRun;

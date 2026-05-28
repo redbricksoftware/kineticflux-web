@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { VaultStatusBanner } from './VaultStatusBanner';
 
 describe('VaultStatusBanner', () => {

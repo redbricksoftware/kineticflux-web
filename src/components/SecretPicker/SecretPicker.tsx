@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paperclip } from 'lucide-react';
-import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
 
 interface Props {

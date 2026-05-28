@@ -2,8 +2,8 @@ import type { ReactElement } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { NodeInputForm } from './NodeInputForm';
 
 function withQueryClient(ui: ReactElement) {

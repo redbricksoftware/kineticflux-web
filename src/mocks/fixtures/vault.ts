@@ -1,5 +1,5 @@
 // web/src/mocks/fixtures/vault.ts
-import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { VaultStatusView } from '@/api/orgVault';
 
 export const mockVaultByOrg: Record<string, VaultStatusView> = {};

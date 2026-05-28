@@ -4,7 +4,7 @@
 // applied. EvalRoute adds a second in-component guard as defence-in-depth
 // (per the SECURITY comment in routes.tsx about client-side route guards).
 import { Navigate } from 'react-router';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { EvalAdminPage } from './EvalAdminPage';
 

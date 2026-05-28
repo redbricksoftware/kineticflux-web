@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import type { RunEvent, RunErrorSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent, RunErrorSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAuthStore } from '@/auth/authStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';

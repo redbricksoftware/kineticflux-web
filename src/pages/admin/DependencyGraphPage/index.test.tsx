@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import type { UseQueryResult, UseMutationResult } from '@tanstack/react-query';
 import type { Node, Edge } from '@xyflow/react';
 import type { AtlasPageDTO, ReconcileResultDTO } from '@/api/dependency-graph/index';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { DependencyGraphPage } from './index';
 
 // Track the last ReactFlow props for assertion

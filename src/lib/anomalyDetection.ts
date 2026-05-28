@@ -1,4 +1,4 @@
-import type { DailyUsageRollupDTO } from '@kineticflux/shared-dto/dist/cost/usageRollup.dto';
+import type { DailyUsageRollupDTO } from '@kineticflux/shared-dto/cost/usageRollup.dto';
 
 const ROLLING_WINDOW = 7;
 const SIGMA_MULTIPLIER = 2;

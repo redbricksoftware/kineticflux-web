@@ -9,4 +9,4 @@ export type {
   QueueHealthEventDTO,
   WorkerLivenessStateValue,
   QueueHealthEventTypeValue,
-} from '@kineticflux/shared-dto/dist/health/queueHealth.dto';
+} from '@kineticflux/shared-dto/health/queueHealth.dto';

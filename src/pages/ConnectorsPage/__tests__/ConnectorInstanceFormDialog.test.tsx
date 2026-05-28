@@ -6,7 +6,7 @@ import {
   ConnectorCategoryENUM,
   ConnectorStatusENUM,
   ConnectorAuthTypeENUM,
-} from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/enums/index';
 
 // Mock CredentialModal so we can assert wiring (vendor, mode, existingInstance,
 // noDialogShell) without booting react-query catalog fetches or the credential

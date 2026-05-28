@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { PlatformEventLogDTO } from '@kineticflux/shared-dto/dist/platform/platformEventLog.dto';
+import type { PlatformEventLogDTO } from '@kineticflux/shared-dto/platform/platformEventLog.dto';
 import { useAuthenticatedSSE, type SSEStatus } from '../sse/useAuthenticatedSSE';
 
 export interface UseEventLogStreamFilters {

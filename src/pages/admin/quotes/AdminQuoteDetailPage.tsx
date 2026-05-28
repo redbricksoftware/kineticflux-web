@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
-import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/pro-service-quote-read.dto';
-import { QuoteStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/quote-status.enum';
-import { QuoteCloseReasonENUM } from '@kineticflux/shared-dto/dist/shared/enums/quote-close-reason.enum';
+import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
+import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
+import { QuoteCloseReasonENUM } from '@kineticflux/shared-dto/enums/quote-close-reason.enum';
 
 export function AdminQuoteDetailPage() {
   const { t } = useTranslation('admin');

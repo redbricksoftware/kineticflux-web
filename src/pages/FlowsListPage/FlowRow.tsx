@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal } from 'lucide-react';
-import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 import { cn } from '@/lib/utils';
 import { resolveIcon } from '@/lib/resolveIcon';
 import { client } from '@/api/client';

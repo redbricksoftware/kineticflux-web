@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { RunStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { StatusBadge } from '../StatusBadge';
 
 describe('StatusBadge', () => {

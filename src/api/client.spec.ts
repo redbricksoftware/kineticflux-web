@@ -149,7 +149,7 @@ async function runRequestInterceptor(initial: any): Promise<any> {
 // ---- 422 BUDGET_EXCEEDED interceptor tests ----
 
 import { useAlertStore } from '@/stores/alertStore';
-import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/dist/shared/enums/tokenBudgetBlocker.enum';
+import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import i18n from '@/i18n';
 

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Edge } from '@xyflow/react';
-import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { VertexStatus } from './runStatus';
 
 // Returns base style for an edge based on its kind (DATA vs ERROR).

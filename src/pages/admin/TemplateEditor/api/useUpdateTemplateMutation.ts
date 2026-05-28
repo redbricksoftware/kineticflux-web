@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { client } from '@/api/client';
-import type { UpdateTemplateDTO } from '@kineticflux/shared-dto/dist/templates/template.entity';
+import type { UpdateTemplateDTO } from '@kineticflux/shared-dto/templates/template.entity';
 
 export function useUpdateTemplateMutation(templateId: string) {
   const qc = useQueryClient();

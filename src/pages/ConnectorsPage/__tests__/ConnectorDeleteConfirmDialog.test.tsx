@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { ConnectorInstanceRowDTO, ConnectorInstanceUsageDTO } from '@/api/connectors';
-import { ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { ConnectorDeleteConfirmDialog } from '../ConnectorDeleteConfirmDialog';
 
 function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): ConnectorInstanceRowDTO {

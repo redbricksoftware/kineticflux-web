@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Settings } from 'lucide-react';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useAuthStore } from '@/auth/authStore';
 import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { SettingsDrawer } from '@/pages/FlowsCanvasPage/toolbar/SettingsDrawer/SettingsDrawer';

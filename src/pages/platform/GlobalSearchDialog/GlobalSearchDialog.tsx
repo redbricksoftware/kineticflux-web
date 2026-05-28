@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useGlobalSearch } from '@/api/platform/useGlobalSearch';
-import type { PlatformSearchType } from '@kineticflux/shared-dto/dist/platform/platformSearch.dto';
+import type { PlatformSearchType } from '@kineticflux/shared-dto/platform/platformSearch.dto';
 
 interface GlobalSearchDialogProps {
   open: boolean;

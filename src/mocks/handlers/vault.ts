@@ -1,6 +1,6 @@
 // web/src/mocks/handlers/vault.ts
 import { http, HttpResponse } from 'msw';
-import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { mockVaultByOrg, defaultVaultView } from '../fixtures/vault';
 
 export const vaultHandlers = [

@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
 
 interface Props {

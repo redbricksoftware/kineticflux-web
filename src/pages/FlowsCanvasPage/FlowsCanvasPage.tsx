@@ -10,12 +10,12 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BookmarkPlus, Play } from 'lucide-react';
-import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
+import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
 import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';

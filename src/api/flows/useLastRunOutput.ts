@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { LastRunVertexOutputDTO } from '@kineticflux/shared-dto/dist/runs/last-run-vertex-output.dto';
+import type { LastRunVertexOutputDTO } from '@kineticflux/shared-dto/runs/last-run-vertex-output.dto';
 import { client } from '@/api/client';
 
 interface Params {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 
 vi.mock('@/api/client', () => ({
   client: {

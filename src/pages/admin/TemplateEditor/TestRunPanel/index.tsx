@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import type { GraphPayloadDTO } from '@kineticflux/shared-dto/dist/templates/graphPayload.dto';
+import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
 import { useStartTemplateTestRunMutation } from '../api/useStartTemplateTestRunMutation';
 import { useTestRunSSE } from '../hooks/useTestRunSSE';
 import { OrgContextPicker } from './OrgContextPicker';

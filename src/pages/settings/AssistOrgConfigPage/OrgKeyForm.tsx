@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AssistProviderENUM } from '@kineticflux/shared-dto/dist/shared/enums/assistProvider.enum';
+import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import type {
   AssistOrgConfigViewDTO,
   UpdateAssistOrgConfigDTO,
-} from '@kineticflux/shared-dto/dist/assist/assistOrgConfig.entity';
+} from '@kineticflux/shared-dto/assist/assistOrgConfig.entity';
 import { useAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
 import { formatPricePerMTok } from '@/i18n/formatters';
 

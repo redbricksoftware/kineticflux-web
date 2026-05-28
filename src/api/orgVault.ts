@@ -1,6 +1,6 @@
 // web/src/api/orgVault.ts
 import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
-import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { client } from '@/api/client';
 import { useAuthStore } from '@/auth/authStore';
 import type { OrganizationSummary } from '@/api/organizations/types';

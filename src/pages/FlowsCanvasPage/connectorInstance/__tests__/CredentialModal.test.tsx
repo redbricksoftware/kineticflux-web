@@ -6,8 +6,8 @@ import {
   ConnectorEnvironmentENUM,
   ConnectorStatusENUM,
   CredentialTestStatusENUM,
-} from '@kineticflux/shared-dto/dist/shared/enums';
-import type { CredentialFieldDTO } from '@kineticflux/shared-dto/dist/connectors/credential-schema.dto';
+} from '@kineticflux/shared-dto/enums/index';
+import type { CredentialFieldDTO } from '@kineticflux/shared-dto/connectors/credential-schema.dto';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { CredentialModal } from '../CredentialModal';
 

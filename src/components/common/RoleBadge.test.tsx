@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import { RoleBadge } from './RoleBadge';
 
 describe('RoleBadge', () => {

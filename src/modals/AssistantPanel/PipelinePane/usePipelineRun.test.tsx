@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { usePipelineRun } from './usePipelineRun';
 import { useAssistantStore } from '@/stores/assistantStore';
 

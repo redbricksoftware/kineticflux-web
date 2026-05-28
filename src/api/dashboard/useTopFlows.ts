@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { TopFlowsRowDTO } from '@kineticflux/shared-dto/dist/dashboard/topFlowsRow.dto';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { TopFlowsRowDTO } from '@kineticflux/shared-dto/dashboard/topFlowsRow.dto';
 import { client } from '@/api/client';
 
 export const topFlowsKey = (orgId: string, range: TimeRangeENUM, limit: number) =>

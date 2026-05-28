@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import type { CursorPage } from './types';
-import type { PlatformEventLogDTO } from '@kineticflux/shared-dto/dist/platform/platformEventLog.dto';
+import type { PlatformEventLogDTO } from '@kineticflux/shared-dto/platform/platformEventLog.dto';
 
 export interface UseEventLogFilters {
   eventName?: string;

@@ -4,7 +4,7 @@ import type {
   PlatformLookupUserListDTO,
   PlatformLookupOrgListDTO,
   PlatformLookupUserMembershipListDTO,
-} from '@kineticflux/shared-dto/dist/platform/platformLookup.dto';
+} from '@kineticflux/shared-dto/platform/platformLookup.dto';
 
 export function useLookupUsers(q: string) {
   return useQuery<PlatformLookupUserListDTO>({

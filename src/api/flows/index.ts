@@ -1,5 +1,5 @@
-import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { LatestVertexOutputDTO } from '@kineticflux/shared-dto/dist/runs/latestVertexOutput.dto';
+import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { LatestVertexOutputDTO } from '@kineticflux/shared-dto/runs/latestVertexOutput.dto';
 import { client } from '@/api/client';
 
 export { useDeleteFlow } from './useDeleteFlow';

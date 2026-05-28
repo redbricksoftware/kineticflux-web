@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO, TabInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
-import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/dist/components/llm-extract/json-schema-input.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO, TabInputDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
 /**
  * Mirror of runner/src/triggers/webhook/webhook.trigger.ts WEBHOOK_CURL_EXAMPLE_HMAC.

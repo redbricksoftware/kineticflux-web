@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { DropdownInput } from './DropdownInput';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (

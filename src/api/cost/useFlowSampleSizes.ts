@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getFlowSampleSizes } from './index';
-import type { CostEstimateSampleSizesDTO } from '@kineticflux/shared-dto/dist/cost/cost-estimate.dto';
+import type { CostEstimateSampleSizesDTO } from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 
 export const flowSampleSizesQueryKey = (orgId: string, flowId: string) =>
   ['cost-estimate', 'sample-sizes', orgId, flowId] as const;

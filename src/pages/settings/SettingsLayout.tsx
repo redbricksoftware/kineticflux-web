@@ -1,7 +1,7 @@
 // web/src/pages/settings/SettingsLayout.tsx
 import { NavLink, Outlet, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 
 export function SettingsLayout() {

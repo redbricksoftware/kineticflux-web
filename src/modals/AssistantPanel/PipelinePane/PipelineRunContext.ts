@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { RunErrorSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunErrorSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type { VertexStatus, RunStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 
 export interface PipelineRunContextValue {

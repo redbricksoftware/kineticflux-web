@@ -1,4 +1,4 @@
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 
 export const STATUS_BORDER: Record<VertexStatus, string> = {

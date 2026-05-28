@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { BuiltinOpENUM } from '@kineticflux/shared-dto/dist/components/data-mapper/builtin-op.enum';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 import { BuiltinTab } from './BuiltinTab';
 
 describe('BuiltinTab', () => {

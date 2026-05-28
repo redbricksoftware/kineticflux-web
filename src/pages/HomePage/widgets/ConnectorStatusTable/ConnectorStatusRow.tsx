@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { ConnectorStatusRowDTO } from '@kineticflux/shared-dto/dist/dashboard/connectorStatusRow.dto';
-import { ConnectorHealthStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ConnectorStatusRowDTO } from '@kineticflux/shared-dto/dashboard/connectorStatusRow.dto';
+import { ConnectorHealthStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
 
 const STATUS_COLORS: Record<ConnectorHealthStatusENUM, string> = {

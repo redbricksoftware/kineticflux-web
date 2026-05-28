@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { RunStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { RunInspectPage } from '../RunInspectPage';
 
 // ── API client mock ───────────────────────────────────────────────────────────

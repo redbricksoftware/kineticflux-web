@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Copy, Trash2, X } from 'lucide-react';
-import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/dist/run-artifact/dto/run-artifact.response.dto';
+import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import {
   useRunArtifacts,
   useDownloadArtifact,

@@ -1,8 +1,8 @@
 import type { Connection, Node } from '@xyflow/react';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
-import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
-import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 const DATA_MAPPER_COMPONENT_ID = 'core.data-mapper';
 const DATA_MAPPER_SOURCE_HANDLE = 'source';

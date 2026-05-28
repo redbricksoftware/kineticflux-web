@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import type {
   DynamicFieldTemplateConfigDTO,
   TemplateTokenDTO,
-} from '@kineticflux/shared-dto/dist/components/data-mapper/dynamic-field.dto';
+} from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 
 interface TemplateTabProps {
   config: DynamicFieldTemplateConfigDTO;

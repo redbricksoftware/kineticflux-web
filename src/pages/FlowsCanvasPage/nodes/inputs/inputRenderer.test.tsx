@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { renderInput } from './inputRenderer';
 
 function wrapper({ children }: { children: ReactNode }) {

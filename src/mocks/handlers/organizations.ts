@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import {
   mockOrganizations,
   findOrgById,

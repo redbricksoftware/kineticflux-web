@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { DailyUsageRollupResponseDTO } from '@kineticflux/shared-dto/dist/cost/usageRollup.dto';
+import type { DailyUsageRollupResponseDTO } from '@kineticflux/shared-dto/cost/usageRollup.dto';
 
 export function useDailyUsageRollups(orgId: string, from: string, to: string, enabled = true) {
   return useQuery<DailyUsageRollupResponseDTO>({

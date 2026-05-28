@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import type { GraphPayloadDTO } from '@kineticflux/shared-dto/dist/templates/graphPayload.dto';
+import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
 import { TestRunPanel } from '../index';
 
 vi.mock('../../api/useStartTemplateTestRunMutation', () => ({

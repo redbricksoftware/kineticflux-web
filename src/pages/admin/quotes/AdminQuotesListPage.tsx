@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
-import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/pro-service-quote-read.dto';
-import { QuoteStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/quote-status.enum';
+import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
+import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 
 const STATUS_CHIPS: Array<{ label: string; value: QuoteStatusENUM | undefined }> = [
   { label: 'All', value: undefined },

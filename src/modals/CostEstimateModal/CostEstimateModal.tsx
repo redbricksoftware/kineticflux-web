@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useEstimateFlowCost } from '@/api/cost/useEstimateFlowCost';
 import { useFlowSampleSizes } from '@/api/cost/useFlowSampleSizes';
 import { CostEstimateForm } from './CostEstimateForm';

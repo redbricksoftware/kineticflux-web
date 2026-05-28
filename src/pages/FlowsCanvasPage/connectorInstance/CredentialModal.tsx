@@ -4,11 +4,11 @@ import { Info, Paperclip } from 'lucide-react';
 import {
   ConnectorEnvironmentENUM,
   CredentialTestStatusENUM,
-} from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/enums/index';
 import type {
   CredentialFieldDTO,
   CredentialSchemaDTO,
-} from '@kineticflux/shared-dto/dist/connectors/credential-schema.dto';
+} from '@kineticflux/shared-dto/connectors/credential-schema.dto';
 import type {
   ConnectorInstanceRowDTO,
   CreateConnectorInstanceDTO,

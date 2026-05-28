@@ -7,9 +7,9 @@ import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { usePipelineRunContext } from './PipelineRunContext';
 
 interface Props {

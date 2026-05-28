@@ -1,5 +1,5 @@
 import { CostEstimateView } from '@/modals/CostEstimateModal';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
 export interface CostTabProps {
   orgId: string;

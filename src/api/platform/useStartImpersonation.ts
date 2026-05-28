@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { IMPERSONATION_CURRENT_KEY } from './useImpersonationCurrent';
-import type { StartImpersonationBodyDTO, ImpersonationSessionDTO } from '@kineticflux/shared-dto/dist/platform/impersonationSession.dto';
+import type { StartImpersonationBodyDTO, ImpersonationSessionDTO } from '@kineticflux/shared-dto/platform/impersonationSession.dto';
 
 export function useStartImpersonation() {
   const qc = useQueryClient();

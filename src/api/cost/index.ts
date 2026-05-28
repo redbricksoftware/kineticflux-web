@@ -3,7 +3,7 @@ import type {
   CostEstimateRequestDTO,
   CostEstimateResponseDTO,
   CostEstimateSampleSizesDTO,
-} from '@kineticflux/shared-dto/dist/cost/cost-estimate.dto';
+} from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 
 export async function estimateFlowCost(
   orgId: string,

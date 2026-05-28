@@ -6,5 +6,5 @@ export type {
   VendorFailureRowDTO,
   VendorKpiDTO,
   ConnectorVendorRowDTO,
-} from '@kineticflux/shared-dto/dist/health/connectorVendorHealth.dto';
-export { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/health/connectorVendorHealth.dto';
+export { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/index';

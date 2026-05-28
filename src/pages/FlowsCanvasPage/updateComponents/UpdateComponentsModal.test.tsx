@@ -3,8 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { UpdateComponentsModal } from './UpdateComponentsModal';
 
 const manifestX: ComponentManifestDTO = {

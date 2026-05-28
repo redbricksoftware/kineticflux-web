@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { VaultStatusView } from '@/api/orgVault';
 
 interface Props {

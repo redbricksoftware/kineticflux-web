@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
 import { client } from '@/api/client';
-import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { flowsQueryKey } from '@/api/flows/useListFlows';

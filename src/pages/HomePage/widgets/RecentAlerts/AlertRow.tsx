@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, OctagonAlert } from 'lucide-react';
-import type { DashboardAlertDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardAlert.dto';
-import { AlertSeverityENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { DashboardAlertDTO } from '@kineticflux/shared-dto/dashboard/dashboardAlert.dto';
+import { AlertSeverityENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
 
 interface SeverityVisual {

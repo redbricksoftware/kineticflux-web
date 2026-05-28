@@ -1,4 +1,4 @@
-import type { ContentBlock } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { ContentBlock } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type { ContentBlockRenderer } from './types';
 import { TextDeltaRenderer } from './TextDeltaRenderer';
 import { ToolUseRenderer } from './ToolUseRenderer';

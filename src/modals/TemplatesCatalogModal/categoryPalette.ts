@@ -1,4 +1,4 @@
-import type { CategoryColorKey } from '@kineticflux/shared-dto/dist/templates/category.entity';
+import type { CategoryColorKey } from '@kineticflux/shared-dto/templates/category.entity';
 
 /**
  * Tailwind class map for category badges. The keys MUST stay in sync

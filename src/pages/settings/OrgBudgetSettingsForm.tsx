@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useOrgBudgetConfigForOrg, useUpdateOrgBudgetConfigForOrg } from '../../api/budget';
-import type { UpdateOrgBudgetConfigDTO } from '@kineticflux/shared-dto/dist/token-svc/budgetConfig.dto';
+import type { UpdateOrgBudgetConfigDTO } from '@kineticflux/shared-dto/token-svc/budgetConfig.dto';
 
 interface FormValues {
   dailyWarningCents: string;

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { client } from '@/api/client';
 import { useAuthStore } from '@/auth/authStore';
-import type { ImpersonationCurrentDTO } from '@kineticflux/shared-dto/dist/platform/impersonationSession.dto';
+import type { ImpersonationCurrentDTO } from '@kineticflux/shared-dto/platform/impersonationSession.dto';
 
 export const IMPERSONATION_CURRENT_KEY = ['platform', 'impersonation', 'current'] as const;
 

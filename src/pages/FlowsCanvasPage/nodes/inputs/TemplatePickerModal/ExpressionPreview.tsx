@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { PathStep } from '@kineticflux/shared-dto/dist/template-expressions/grammar';
+import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import { buildExpression } from './buildExpression';
 
 interface Props {

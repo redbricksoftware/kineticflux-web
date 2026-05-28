@@ -1,4 +1,4 @@
-import type { Flow } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 
 export interface TriggerSecretReveal {
   signingSecret?: string;

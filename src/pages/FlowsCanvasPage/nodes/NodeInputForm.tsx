@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Braces } from 'lucide-react';
-import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { renderInput } from './inputs/inputRenderer';
 import { useWebhookSecret, useWebhookPollingKey } from '../WebhookSecretCacheContext';

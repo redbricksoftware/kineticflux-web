@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useEdges, useNodeId } from '@xyflow/react';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { DataMapperModal } from '../../data-mapper/DataMapperModal';
 import { DataMapperNodeBody } from '../../data-mapper/nodes/DataMapperNodeBody';
 import { EMPTY_DATA_MAPPER_CONFIG } from '../../data-mapper/defaults';

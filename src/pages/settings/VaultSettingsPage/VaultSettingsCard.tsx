@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useVaultStatus, useLockVault } from '@/api/orgVault';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';

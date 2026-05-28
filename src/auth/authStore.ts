@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import axios from 'axios';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { decodeAccessToken } from './jwt';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/dist/components/llm-extract/json-schema-input.dto';
+import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
 import { useTranslation } from 'react-i18next';
 
 interface JsonSchemaInputProps {

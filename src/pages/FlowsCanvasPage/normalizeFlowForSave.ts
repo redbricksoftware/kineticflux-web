@@ -8,8 +8,8 @@
  *
  * This is intentionally a pure function so it can be unit-tested in isolation.
  */
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 
 export function normalizeFlowForSave(graph: FlowGraph): FlowGraph {
   return {

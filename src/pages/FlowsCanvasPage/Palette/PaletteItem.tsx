@@ -1,5 +1,5 @@
 import { createElement, type DragEvent } from 'react';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { resolveIcon } from '@/lib/resolveIcon';
 
 interface Props {

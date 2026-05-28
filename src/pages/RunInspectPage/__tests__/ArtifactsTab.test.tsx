@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DestinationKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/destination-kind.enum';
-import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/dist/run-artifact/dto/run-artifact.response.dto';
+import { DestinationKindENUM } from '@kineticflux/shared-dto/enums/destination-kind.enum';
+import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { ArtifactsTab } from '../ArtifactsTab';
 
 // ---------------------------------------------------------------------------

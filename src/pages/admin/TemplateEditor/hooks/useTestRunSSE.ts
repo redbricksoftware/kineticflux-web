@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useAuthStore } from '@/auth/authStore';
 
 export type SSEStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error';

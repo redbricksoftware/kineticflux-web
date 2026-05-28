@@ -12,8 +12,8 @@ import {
   type FlowConnectorAuthProfile,
   type AuthNodeTarget,
 } from './authProfiles';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { Node } from '@xyflow/react';
 
 describe('authProfiles helpers', () => {

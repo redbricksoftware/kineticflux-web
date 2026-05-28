@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from './useActiveOrgId';
 import { useAuthStore } from './authStore';
 import { IMPERSONATION_CURRENT_KEY } from '@/api/platform/useImpersonationCurrent';
-import type { ImpersonationCurrentDTO } from '@kineticflux/shared-dto/dist/platform/impersonationSession.dto';
+import type { ImpersonationCurrentDTO } from '@kineticflux/shared-dto/platform/impersonationSession.dto';
 
 const PRIMARY_ORG = 'org-primary';
 const URL_ORG = 'org-from-url';

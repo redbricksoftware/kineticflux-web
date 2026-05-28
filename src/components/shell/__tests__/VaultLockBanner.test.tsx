@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
 import { server } from '@/mocks/server';
 import { useAuthStore } from '@/auth/authStore';

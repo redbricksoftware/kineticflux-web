@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation, useSearchParams } from 'react-router';
-import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 
 function LocationProbe() {
   const loc = useLocation();

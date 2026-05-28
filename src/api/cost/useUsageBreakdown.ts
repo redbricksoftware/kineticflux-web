@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { UsageBreakdownResponseDTO } from '@kineticflux/shared-dto/dist/cost/usageBreakdown.dto';
+import type { UsageBreakdownResponseDTO } from '@kineticflux/shared-dto/cost/usageBreakdown.dto';
 
 export type BreakdownByAlias = 'vendor' | 'model' | 'flow';
 

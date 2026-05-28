@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Sparkles, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
-import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
+import { formatCostCeil2 } from '@kineticflux/shared-dto/utils/formatCost';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { postReset } from '@/api/assist';
 

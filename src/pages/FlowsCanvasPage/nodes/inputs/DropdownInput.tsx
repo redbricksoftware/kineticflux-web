@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { DropdownInputDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { DropdownInputDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { useDropdownOptions } from '@/api/components/useDropdownOptions';
 
 interface Props {

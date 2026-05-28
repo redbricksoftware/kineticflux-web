@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import { useInboundEdges } from '@/api/dependency-graph/useInboundEdges';
 import { useOutboundEdges } from '@/api/dependency-graph/useOutboundEdges';
 import type { FlowDependencyEdge } from '@/api/dependency-graph/index';

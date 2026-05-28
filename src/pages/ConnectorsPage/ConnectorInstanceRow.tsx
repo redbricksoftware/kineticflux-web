@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO, ConnectorInstanceUsageDTO } from '@/api/connectors';
-import { ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { UsageCell } from './UsageCell';
 
 interface ConnectorInstanceRowProps {

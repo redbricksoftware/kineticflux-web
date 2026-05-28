@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { ChevronDown, ChevronRight, Plug2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { resolveIcon } from '@/lib/resolveIcon';
 import { PaletteItem } from './PaletteItem';
 

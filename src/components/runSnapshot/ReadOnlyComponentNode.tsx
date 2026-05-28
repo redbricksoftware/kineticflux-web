@@ -2,8 +2,8 @@ import type { NodeProps } from '@xyflow/react';
 import { Handle, Position } from '@xyflow/react';
 import { AlertTriangle, Eye, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 import { cn } from '@/lib/utils';
 

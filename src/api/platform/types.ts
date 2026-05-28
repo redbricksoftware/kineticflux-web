@@ -8,4 +8,4 @@ export interface CursorPage<T> {
 
 // Re-export PlatformAuditLogDTO from the shared-dto subpath (per CLAUDE.md import
 // discipline — never the root barrel, which loads NestJS in the browser).
-export type { PlatformAuditLogDTO } from '@kineticflux/shared-dto/dist/platform/platformAuditLog.dto';
+export type { PlatformAuditLogDTO } from '@kineticflux/shared-dto/platform/platformAuditLog.dto';

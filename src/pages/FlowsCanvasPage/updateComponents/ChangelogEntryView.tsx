@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { ComponentChangelogEntry } from '@kineticflux/shared-dto/dist/components/component-changelog.dto';
+import type { ComponentChangelogEntry } from '@kineticflux/shared-dto/components/component-changelog.dto';
 import { AlertTriangle } from 'lucide-react';
 
 interface Props {

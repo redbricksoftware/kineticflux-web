@@ -1,21 +1,21 @@
-import type { CatalogConnectorDTO } from '@kineticflux/shared-dto/dist/connectors/connector.dto';
+import type { CatalogConnectorDTO } from '@kineticflux/shared-dto/connectors/connector.dto';
 import type {
   ConnectorInstanceRowDTO,
   CreateConnectorInstanceDTO,
   UpdateConnectorInstanceDTO,
-} from '@kineticflux/shared-dto/dist/connectors/connectorInstance.dto';
+} from '@kineticflux/shared-dto/connectors/connectorInstance.dto';
 import type {
   PreviewConnectorTestDTO,
   PreviewConnectorTestResultDTO,
-} from '@kineticflux/shared-dto/dist/connectors/connectorPreviewTest.dto';
+} from '@kineticflux/shared-dto/connectors/connectorPreviewTest.dto';
 import type {
   ConnectorInstanceUsageDTO,
   ConnectorInstanceUsageFlowDTO,
-} from '@kineticflux/shared-dto/dist/connectors/connectorInstanceUsage.dto';
-import type { CredentialSchemaDTO } from '@kineticflux/shared-dto/dist/connectors/credential-schema.dto';
+} from '@kineticflux/shared-dto/connectors/connectorInstanceUsage.dto';
+import type { CredentialSchemaDTO } from '@kineticflux/shared-dto/connectors/credential-schema.dto';
 import type {
   CredentialTestResponseDTO,
-} from '@kineticflux/shared-dto/dist/connectors/credential-test.dto';
+} from '@kineticflux/shared-dto/connectors/credential-test.dto';
 import { client } from '@/api/client';
 
 export type { CatalogConnectorDTO };

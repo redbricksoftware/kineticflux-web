@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ConnectorStatusRowDTO } from '@kineticflux/shared-dto/dist/dashboard/connectorStatusRow.dto';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ConnectorStatusRowDTO } from '@kineticflux/shared-dto/dashboard/connectorStatusRow.dto';
 import { client } from '@/api/client';
 
 export const connectorStatusKey = (orgId: string, range: TimeRangeENUM) =>

@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AssistOrgConfigViewDTO,
   UpdateAssistOrgConfigDTO,
-} from '@kineticflux/shared-dto/dist/assist/assistOrgConfig.entity';
+} from '@kineticflux/shared-dto/assist/assistOrgConfig.entity';
 import type {
   AssistPlatformConfigViewDTO,
   UpdateAssistPlatformConfigDTO,
-} from '@kineticflux/shared-dto/dist/assist/assistPlatformConfig.entity';
+} from '@kineticflux/shared-dto/assist/assistPlatformConfig.entity';
 import { client } from '@/api/client';
 
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;

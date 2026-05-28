@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {

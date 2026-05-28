@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 
 interface FilterPanelProps {
   value: NodeTypeENUM[];

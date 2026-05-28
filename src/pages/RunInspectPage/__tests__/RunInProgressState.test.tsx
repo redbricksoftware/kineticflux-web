@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { RunStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { RunInProgressState } from '../RunInProgressState';
 
 vi.mock('react-i18next', () => ({

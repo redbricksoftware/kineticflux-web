@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { EdgesWithNamesDTO } from './index';
-import type { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import type { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import { getInbound } from './index';
 
 export const inboundEdgesQueryKey = (orgId: string, targetType: NodeTypeENUM | undefined, targetId: string | undefined) =>

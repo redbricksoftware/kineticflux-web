@@ -7,5 +7,5 @@ export type {
   OutboundDlqRowDTO,
   VendorRowDTO,
   WebhookDeliverabilitySnapshotDTO,
-} from '@kineticflux/shared-dto/dist/health/webhookDeliverability.dto';
-export { WebhookDeliveryResultENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/health/webhookDeliverability.dto';
+export { WebhookDeliveryResultENUM } from '@kineticflux/shared-dto/enums/index';

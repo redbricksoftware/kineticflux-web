@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums/permission.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useSecretRefDependents } from '@/api/dependency-graph/useDependents';

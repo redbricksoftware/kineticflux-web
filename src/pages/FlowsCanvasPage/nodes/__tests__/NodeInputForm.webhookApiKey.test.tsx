@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { NodeInputForm } from '../NodeInputForm';
 import { WebhookSecretCacheProvider, useWebhookSecretCache } from '../../WebhookSecretCacheContext';
 

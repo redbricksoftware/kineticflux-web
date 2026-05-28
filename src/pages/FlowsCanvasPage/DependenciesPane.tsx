@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { EdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/edgeKind.enum';
-import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import { EdgeKindENUM } from '@kineticflux/shared-dto/enums/edgeKind.enum';
+import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import { useOutboundEdges } from '@/api/dependency-graph/useOutboundEdges';
 
 interface DependenciesPaneProps {

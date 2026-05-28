@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { UpdateConnectorInstanceDTO } from '@kineticflux/shared-dto/dist/connectors/connectorInstance.dto';
+import type { UpdateConnectorInstanceDTO } from '@kineticflux/shared-dto/connectors/connectorInstance.dto';
 import { updateConnectorInstanceForVendor } from '@/api/connectors';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 

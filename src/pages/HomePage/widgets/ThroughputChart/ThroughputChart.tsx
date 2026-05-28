@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ThroughputBucketDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardThroughput.dto';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ThroughputBucketDTO } from '@kineticflux/shared-dto/dashboard/dashboardThroughput.dto';
 import { useDashboardThroughput } from '@/api/dashboard/useDashboardThroughput';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 

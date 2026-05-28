@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { TopFlowsResponseDTO } from '@kineticflux/shared-dto/dist/cost/topFlows.dto';
+import type { TopFlowsResponseDTO } from '@kineticflux/shared-dto/cost/topFlows.dto';
 
 export function useTopFlowsByCost(orgId: string, from: string, to: string, limit: number, enabled = true) {
   return useQuery<TopFlowsResponseDTO>({

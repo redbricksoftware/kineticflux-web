@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
 import type {
   ProServiceQuoteSettingsRead,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/update-settings.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/update-settings.dto';
 import type {
   ComponentIntegrationMinutesRead,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/upsert-component-integration-minutes.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/upsert-component-integration-minutes.dto';
 
 export function ProServiceQuoteSettingsPage() {
   const { t } = useTranslation('admin');

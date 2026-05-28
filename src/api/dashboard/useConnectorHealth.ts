@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ConnectorHealthDTO } from '@kineticflux/shared-dto/dist/dashboard/connectorHealth.dto';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ConnectorHealthDTO } from '@kineticflux/shared-dto/dashboard/connectorHealth.dto';
 import { client } from '@/api/client';
 
 export const connectorHealthKey = (orgId: string, range: TimeRangeENUM) =>

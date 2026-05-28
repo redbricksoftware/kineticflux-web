@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import type { AiConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/ai-config.dto';
-import type { SchemaTreeDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-tree.dto';
+import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
+import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 const AI_MODELS = [
   { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },

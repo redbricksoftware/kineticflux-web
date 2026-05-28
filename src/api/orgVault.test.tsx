@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
 import { useVaultStatus, useInitializeVault, useVerifyToken, useLockVault, useRotateVault, useMigrateVault, useLockedOrgsForBanner } from './orgVault';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 
 function wrapper() {

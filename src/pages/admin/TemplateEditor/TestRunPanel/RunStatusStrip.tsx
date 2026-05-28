@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type { SSEStatus } from '../hooks/useTestRunSSE';
 
 interface Props {

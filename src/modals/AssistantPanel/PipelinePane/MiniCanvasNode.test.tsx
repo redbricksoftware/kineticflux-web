@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { MiniCanvasNode } from './MiniCanvasNode';
 import { PipelineRunContext, type PipelineRunContextValue } from './PipelineRunContext';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';

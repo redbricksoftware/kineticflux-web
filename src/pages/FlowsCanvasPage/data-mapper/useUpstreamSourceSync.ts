@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useParams } from 'react-router';
-import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/schema-config.dto';
+import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import { getLatestVertexOutput } from '@/api/flows';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useRunEventsContext } from '../runs/RunEventsContext';

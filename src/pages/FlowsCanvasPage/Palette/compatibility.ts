@@ -1,5 +1,5 @@
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { profileFromManifest, type CompatProfile } from '../handle-compat';
 
 function isCompatible(selectedProfile: CompatProfile, candidateProfile: CompatProfile): boolean {

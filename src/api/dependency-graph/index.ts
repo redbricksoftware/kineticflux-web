@@ -1,6 +1,6 @@
-import type { AtlasPageDTO, DependentFlowDTO, EdgesWithNamesDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO } from '@kineticflux/shared-dto/dist/dependency-graph/dependencyGraph.dto';
-import type { FlowDependencyEdge } from '@kineticflux/shared-dto/dist/dependency-graph/flowDependencyEdge.entity';
-import type { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import type { AtlasPageDTO, DependentFlowDTO, EdgesWithNamesDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO } from '@kineticflux/shared-dto/dependency-graph/dependencyGraph.dto';
+import type { FlowDependencyEdge } from '@kineticflux/shared-dto/dependency-graph/flowDependencyEdge.entity';
+import type { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import { client } from '@/api/client';
 
 export type { AtlasPageDTO, DependentFlowDTO, EdgesWithNamesDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO, FlowDependencyEdge };

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/dynamic-field.dto';
+import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 
 const LLM_MODELS = [
   { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },

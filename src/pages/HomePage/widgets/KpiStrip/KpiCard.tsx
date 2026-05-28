@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { KpiValueDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardKpis.dto';
+import type { KpiValueDTO } from '@kineticflux/shared-dto/dashboard/dashboardKpis.dto';
 import { cn } from '@/lib/utils';
 
 interface Props {

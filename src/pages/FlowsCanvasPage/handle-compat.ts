@@ -2,8 +2,8 @@ import type {
   ComponentManifestDTO,
   InputDefinitionDTO,
   OutputDefinitionDTO,
-} from '@kineticflux/shared-dto/dist/components/component.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
 /**
  * Per-input-type compatibility table for the per-input-handle-override

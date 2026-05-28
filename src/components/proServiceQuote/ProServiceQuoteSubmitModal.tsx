@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesApi } from '../../api/proServiceQuotes';
-import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/dist/pro-service-quote/dto/preview-pro-service-quote.dto';
+import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/pro-service-quote/dto/preview-pro-service-quote.dto';
 
 interface Props {
   open: boolean;

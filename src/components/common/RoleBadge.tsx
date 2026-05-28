@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
 
 export interface RoleBadgeProps {

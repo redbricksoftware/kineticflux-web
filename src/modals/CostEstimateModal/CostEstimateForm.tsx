@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type {
   CostEstimateVertexDTO,
   CostEstimateSampleSizesDTO,
-} from '@kineticflux/shared-dto/dist/cost/cost-estimate.dto';
+} from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 
 export interface CostEstimateFormSubmitArgs {
   sampleSizesByVertexId: Record<string, number>;

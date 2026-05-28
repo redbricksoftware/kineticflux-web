@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
+import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
 
 export interface FlowVersionsPage {

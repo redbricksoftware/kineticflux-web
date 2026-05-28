@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
 const baseViewport = { x: 0, y: 0, zoom: 1 };
 

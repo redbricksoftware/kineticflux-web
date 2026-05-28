@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { deriveLoopProgress } from './useLoopIterationProgress';
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 
 const BASE_TS = '2026-05-24T00:00:00.000Z';
 

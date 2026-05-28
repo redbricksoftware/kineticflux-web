@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Copy, Check, Play, Loader2 } from 'lucide-react';
-import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { StatusBadge } from '@/components/runs/StatusBadge';
 import { isTerminalRunStatus } from './useRunSnapshot';
 import { rerunRun } from '@/api/runs';

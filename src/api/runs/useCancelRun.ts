@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
-import type { RunStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import type { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { client } from '@/api/client';
 
 interface CancelRunResponse {

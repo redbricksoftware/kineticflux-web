@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plug, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useCatalog } from '@/api/connectors/useCatalog';

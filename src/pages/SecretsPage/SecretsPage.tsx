@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { SecretKindENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useSecretRefs, useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
 import { PageHeader } from '@/components/common/PageHeader';

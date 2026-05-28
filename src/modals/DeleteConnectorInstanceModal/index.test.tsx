@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { DependentFlowDTO } from '@/api/dependency-graph';
-import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums/permission.enum';
+import type { PermissionENUM } from '@kineticflux/shared-dto/enums/permission.enum';
 import { DeleteConnectorInstanceModal } from './index';
 
 // ── Module mocks ──────────────────────────────────────────────────────────────

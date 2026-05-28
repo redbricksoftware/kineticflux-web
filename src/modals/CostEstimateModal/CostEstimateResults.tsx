@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type {
   CostEstimateResponseDTO,
   CostEstimateSampleSizesDTO,
-} from '@kineticflux/shared-dto/dist/cost/cost-estimate.dto';
-import { formatCostCeil2 } from '@kineticflux/shared-dto/dist/shared/utils/formatCost';
+} from '@kineticflux/shared-dto/cost/cost-estimate.dto';
+import { formatCostCeil2 } from '@kineticflux/shared-dto/utils/formatCost';
 import { CostEstimator } from '@kineticflux/token-svc-ui';
 
 export interface CostEstimateResultsProps {

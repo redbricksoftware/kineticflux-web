@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Copy, ChevronDown, ChevronRight } from 'lucide-react';
-import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
-import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/dist/runs/flowRunVertexResult.dto';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
+import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useVertexPayload } from '@/api/runs/useVertexPayload';

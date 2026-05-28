@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Pencil, Plus, X } from 'lucide-react';
-import { CredentialTestStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 
 interface ConnectorInstanceComboboxProps {

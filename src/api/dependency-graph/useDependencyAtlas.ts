@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { AtlasPageDTO } from './index';
-import type { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import type { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import { getAtlas } from './index';
 
 export const dependencyAtlasQueryKey = (orgId: string, params: { nodeType?: NodeTypeENUM[]; cursor?: string }) =>

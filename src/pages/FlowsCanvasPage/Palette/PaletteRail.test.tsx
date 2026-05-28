@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import { PaletteRail } from './PaletteRail';
 import { RAIL_CATEGORIES } from './categories';
 

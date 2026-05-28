@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'; // useEffect kept for Escape key handler
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { PathStep } from '@kineticflux/shared-dto/dist/template-expressions/grammar';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { NodePickerList } from './NodePickerList';
 import { FieldTree } from './FieldTree';
 import { DefaultValueField } from './DefaultValueField';

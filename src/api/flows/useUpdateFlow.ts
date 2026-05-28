@@ -12,7 +12,7 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
-import type { UpdateFlowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { UpdateFlowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 import { client } from '@/api/client';
 import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';

@@ -1,4 +1,4 @@
-import type { PathStep } from '@kineticflux/shared-dto/dist/template-expressions/grammar';
+import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import { formatPathSteps } from '../templateHighlight';
 
 /** Escape single quotes in the default filter arg. */

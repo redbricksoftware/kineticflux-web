@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FlowComponentDriftDTO } from '@kineticflux/shared-dto/dist/components/component-drift.dto';
+import type { FlowComponentDriftDTO } from '@kineticflux/shared-dto/components/component-drift.dto';
 import { client } from '@/api/client';
 
 export const flowComponentDriftQueryKey = (orgId: string, flowId: string) =>

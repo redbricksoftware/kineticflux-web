@@ -4,8 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslatedManifest, useTranslatedManifests } from '../Palette/useTranslatedManifests';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';

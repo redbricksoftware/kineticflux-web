@@ -19,7 +19,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums/index';
 
 import { useAuthStore } from '@/auth/authStore';
 import { useListOrgs } from '@/api/organizations/useListOrgs';

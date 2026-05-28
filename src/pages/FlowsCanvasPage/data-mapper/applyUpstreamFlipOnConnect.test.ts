@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Connection, Node } from '@xyflow/react';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { applyUpstreamFlipOnConnect } from './applyUpstreamFlipOnConnect';
 import { EMPTY_DATA_MAPPER_CONFIG } from './defaults';
 

@@ -1,28 +1,28 @@
 import { client } from './client';
 import type {
   CreateProServiceQuoteDTO,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/create-pro-service-quote.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/create-pro-service-quote.dto';
 import type {
   PreviewProServiceQuoteDTO,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/preview-pro-service-quote.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/preview-pro-service-quote.dto';
 import type {
   ProServiceQuoteRead,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/pro-service-quote-read.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import type {
   UpdateOrgProServiceConfigDTO,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/update-org-pro-service-config.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/update-org-pro-service-config.dto';
 import type {
   UpdateProServiceQuoteDTO,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/update-pro-service-quote.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/update-pro-service-quote.dto';
 import type {
   UpdateProServiceQuoteSettingsDTO,
   ProServiceQuoteSettingsRead,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/update-settings.dto';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/update-settings.dto';
 import type {
   UpsertComponentIntegrationMinutesDTO,
   ComponentIntegrationMinutesRead,
-} from '@kineticflux/shared-dto/dist/pro-service-quote/dto/upsert-component-integration-minutes.dto';
-import type { QuoteStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/quote-status.enum';
+} from '@kineticflux/shared-dto/pro-service-quote/dto/upsert-component-integration-minutes.dto';
+import type { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 
 interface ListResponse {
   items: ProServiceQuoteRead[];

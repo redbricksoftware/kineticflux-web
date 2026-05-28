@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { CostEstimateForm } from './CostEstimateForm';
-import type { CostEstimateSampleSizesDTO, CostEstimateResponseDTO } from '@kineticflux/shared-dto/dist/cost/cost-estimate.dto';
+import type { CostEstimateSampleSizesDTO, CostEstimateResponseDTO } from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 
 beforeAll(() => {
   setupI18nForTests();

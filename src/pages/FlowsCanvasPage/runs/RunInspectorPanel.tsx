@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Edge, Node } from '@xyflow/react';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useRunError } from '@/api/runs/useRunError';
 import { useRunEventsContext } from './RunEventsContext';

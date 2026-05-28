@@ -1,4 +1,4 @@
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { client } from '@/api/client';
 
 export async function getComponents(orgId: string): Promise<ComponentManifestDTO[]> {

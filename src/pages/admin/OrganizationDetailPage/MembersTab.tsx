@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

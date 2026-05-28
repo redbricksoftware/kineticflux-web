@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { RunSnapshotToolbar } from '../RunSnapshotToolbar';
 
 vi.mock('@/auth/authStore', () => ({

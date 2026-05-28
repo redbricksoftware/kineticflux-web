@@ -13,7 +13,7 @@
  */
 import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
-import type { TriggerWithSecretDTO } from '@kineticflux/shared-dto/dist/triggers/triggerCreate.dto';
+import type { TriggerWithSecretDTO } from '@kineticflux/shared-dto/triggers/triggerCreate.dto';
 import { client } from '@/api/client';
 import { useWebhookSecretCacheOptional } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
 import { useAlertStore } from '@/stores/alertStore';

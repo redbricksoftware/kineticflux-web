@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { client } from '@/api/client';
-import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/dist/run-artifact/dto/run-artifact.response.dto';
+import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { useRunEvents } from '@/pages/FlowsCanvasPage/runs/useRunEvents';
 
 // ---------------------------------------------------------------------------

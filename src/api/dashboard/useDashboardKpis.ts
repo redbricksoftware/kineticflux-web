@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { DashboardKpisDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardKpis.dto';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { DashboardKpisDTO } from '@kineticflux/shared-dto/dashboard/dashboardKpis.dto';
 import { client } from '@/api/client';
 
 export const dashboardKpisKey = (orgId: string, range: TimeRangeENUM) =>

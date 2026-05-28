@@ -4,8 +4,8 @@
 // runs, SECRET fields hold plaintext. Keep this helper restricted to
 // snapshot data so resolved secrets cannot leak through this path.
 import type { Edge } from '@xyflow/react';
-import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
 const TRUNCATE_AT = 200;
 

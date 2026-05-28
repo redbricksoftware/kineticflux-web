@@ -10,9 +10,9 @@ import {
   type Edge,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { VertexResultStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRunVertexResult.enum';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/dist/runs/flowRunVertexResult.dto';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import {
   READ_ONLY_COMPONENT_NODE_TYPE,
   type ReadOnlyComponentNodeData,

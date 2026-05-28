@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { PlatformSearchListDTO } from '@kineticflux/shared-dto/dist/platform/platformSearch.dto';
+import type { PlatformSearchListDTO } from '@kineticflux/shared-dto/platform/platformSearch.dto';
 
 export function useGlobalSearch(q: string) {
   return useQuery<PlatformSearchListDTO>({

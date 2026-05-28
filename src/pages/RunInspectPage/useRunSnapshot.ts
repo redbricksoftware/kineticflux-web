@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { RunStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
-import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
-import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/dist/runs/flowRunVertexResult.dto';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import { useRun } from '@/api/runs/useRun';
 import { useVertexResults } from '@/api/runs/useVertexResults';
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ConnectorCategoryENUM, ConnectorStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ConnectorCategoryENUM, ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { CatalogConnectorDTO } from '@/api/connectors';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';

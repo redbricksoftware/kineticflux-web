@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
-import { RunTriggerENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import { RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 
 const TRIGGER_KEYS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.WEBHOOK]:       'trigger.webhook',

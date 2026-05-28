@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 
 interface Props {
   value: DataMapperConfigDTO;

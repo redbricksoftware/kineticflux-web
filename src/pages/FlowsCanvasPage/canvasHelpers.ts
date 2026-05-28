@@ -1,8 +1,8 @@
 import type { DragEvent } from 'react';
 import type { Connection, Edge, Node, ReactFlowInstance } from '@xyflow/react';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput } from './handle-compat';
 import { getLoopBodyVertexIds } from './loopHelpers';

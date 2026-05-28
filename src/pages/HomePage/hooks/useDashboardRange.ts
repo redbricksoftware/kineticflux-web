@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 
 const VALID_RANGES = new Set<string>(Object.values(TimeRangeENUM));
 

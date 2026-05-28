@@ -10,7 +10,7 @@
  * inserts the row on flow Save.
  */
 import { useQuery } from '@tanstack/react-query';
-import type { Trigger } from '@kineticflux/shared-dto/dist/triggers/trigger.entity';
+import type { Trigger } from '@kineticflux/shared-dto/triggers/trigger.entity';
 import { client } from '@/api/client';
 
 export const flowTriggersQueryKey = (orgId: string, flowId: string) =>

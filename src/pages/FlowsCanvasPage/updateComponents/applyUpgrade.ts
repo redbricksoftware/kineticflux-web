@@ -11,9 +11,9 @@
  * MIGRATORS_BY_COMPONENT_ID map and we'd consume it here.
  */
 import type { Node } from '@xyflow/react';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
 export interface ApplyUpgradeResult {
   node: Node<ComponentNodeData>;

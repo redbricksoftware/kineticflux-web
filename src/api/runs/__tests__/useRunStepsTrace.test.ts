@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type React from 'react';
 import { createElement } from 'react';
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { FlowRowDTO } from '@kineticflux/shared-dto/dist/runs/flow.entity';
+import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 
 interface UseFlowFiltersReturn {
   search: string;

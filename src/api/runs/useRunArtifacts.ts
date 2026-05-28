@@ -5,8 +5,8 @@ import {
   type UseQueryResult,
   type UseMutationResult,
 } from '@tanstack/react-query';
-import { DestinationKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/destination-kind.enum';
-import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/dist/run-artifact/dto/run-artifact.response.dto';
+import { DestinationKindENUM } from '@kineticflux/shared-dto/enums/destination-kind.enum';
+import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { client } from '@/api/client';
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { ErrorDetailsModal } from '../ErrorDetailsModal';
 import { useErrorModalStore } from '@/stores/errorModalStore';
 import { useAuthStore } from '@/auth/authStore';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ErrorConsoleEntry } from '@/stores/errorConsoleStore';
 
 function setPlatformAdmin(isAdmin: boolean) {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { DashboardAlertDTO } from '@kineticflux/shared-dto/dist/dashboard/dashboardAlert.dto';
+import type { DashboardAlertDTO } from '@kineticflux/shared-dto/dashboard/dashboardAlert.dto';
 import { client } from '@/api/client';
 
 export const dashboardAlertsKey = (orgId: string) =>

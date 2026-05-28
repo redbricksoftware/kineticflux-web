@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { AssistModeENUM } from '@kineticflux/shared-dto/dist/shared/enums/assistMode.enum';
+import { AssistModeENUM } from '@kineticflux/shared-dto/enums/assistMode.enum';
 
 const ORDERED: AssistModeENUM[] = [
   AssistModeENUM.PLATFORM_KEY,

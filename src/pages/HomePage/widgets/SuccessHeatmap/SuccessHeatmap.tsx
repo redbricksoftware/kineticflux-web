@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SuccessHeatmapCellDTO } from '@kineticflux/shared-dto/dist/dashboard/successHeatmap.dto';
+import type { SuccessHeatmapCellDTO } from '@kineticflux/shared-dto/dashboard/successHeatmap.dto';
 import { useSuccessHeatmap } from '@/api/dashboard/useSuccessHeatmap';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 import { cn } from '@/lib/utils';

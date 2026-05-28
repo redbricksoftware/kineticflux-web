@@ -7,4 +7,4 @@ export type {
   PlatformCostUsageSnapshotDTO,
   PlatformCostUsageKpiDTO,
   PlatformCostUsageOrgRowDTO,
-} from '@kineticflux/shared-dto/dist/cost/platformCostUsage.dto';
+} from '@kineticflux/shared-dto/cost/platformCostUsage.dto';

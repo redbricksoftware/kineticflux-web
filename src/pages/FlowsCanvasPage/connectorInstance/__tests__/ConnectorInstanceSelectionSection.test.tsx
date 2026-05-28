@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import {
   ConnectorCategoryENUM,
   ConnectorStatusENUM,
-} from '@kineticflux/shared-dto/dist/shared/enums';
+} from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { ConnectorInstanceSelectionSection } from '../ConnectorInstanceSelectionSection';
 

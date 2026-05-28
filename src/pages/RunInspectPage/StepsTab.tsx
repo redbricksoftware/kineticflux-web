@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useRunStepsTrace } from '@/api/runs/useRunStepsTrace';
 import { resolveRenderer } from './StepsTab/renderers/registry';
 // Ensure side-effect renderer registrations are applied.

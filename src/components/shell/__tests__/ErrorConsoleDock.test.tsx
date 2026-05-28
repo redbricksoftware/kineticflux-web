@@ -4,7 +4,7 @@ import { ErrorConsoleDock } from '../ErrorConsoleDock';
 import { useErrorConsoleDockStore } from '../errorConsoleDockStore';
 import { useErrorConsoleStore } from '@/stores/errorConsoleStore';
 import { useAuthStore } from '@/auth/authStore';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 
 function setPlatformAdmin(isAdmin: boolean) {
   useAuthStore.setState({

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ConnectorStatusENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ConnectorStatusENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { ConnectorInstanceCombobox } from '../ConnectorInstanceCombobox';
 

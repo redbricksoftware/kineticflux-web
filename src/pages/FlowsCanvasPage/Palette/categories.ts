@@ -1,5 +1,5 @@
 import { Zap, Plug2, Bot, GitBranch, FileOutput } from 'lucide-react';
-import { ComponentCategoryENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import type { LucideIcon } from 'lucide-react';
 
 export interface CategoryMeta {

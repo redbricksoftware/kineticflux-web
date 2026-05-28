@@ -1,4 +1,4 @@
-import type { ValidationError } from '@kineticflux/shared-dto/dist/validators/types';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 
 interface AxiosLikeError {
   response?: { data?: { message?: string; errors?: ValidationError[] } };

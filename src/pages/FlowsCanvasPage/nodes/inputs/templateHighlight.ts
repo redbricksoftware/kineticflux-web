@@ -1,5 +1,5 @@
-import { parseTemplate } from '@kineticflux/shared-dto/dist/template-expressions/parser';
-import type { PathStep } from '@kineticflux/shared-dto/dist/template-expressions/grammar';
+import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
+import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 
 export type DecodedSegment =
   | { kind: 'text'; text: string }

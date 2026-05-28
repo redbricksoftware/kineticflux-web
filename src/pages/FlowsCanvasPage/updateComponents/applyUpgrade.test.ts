@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { applyUpgrade } from './applyUpgrade';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { Node } from '@xyflow/react';
-import type { ComponentNodeData } from '@kineticflux/shared-dto/dist/components/component-node.dto';
+import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 
 const liveManifest: ComponentManifestDTO = {
   componentId: 'test.x',

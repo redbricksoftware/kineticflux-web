@@ -1,6 +1,6 @@
 import type { Node } from '@xyflow/react';
-import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
-import { ComponentCategoryENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { ComponentCategoryENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
 export interface FlowConnectorAuthProfile {
   profileId: string;

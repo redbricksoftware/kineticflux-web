@@ -5,7 +5,7 @@ import { estimateFlowCost } from './index';
 import type {
   CostEstimateRequestDTO,
   CostEstimateResponseDTO,
-} from '@kineticflux/shared-dto/dist/cost/cost-estimate.dto';
+} from '@kineticflux/shared-dto/cost/cost-estimate.dto';
 
 export interface EstimateArgs {
   orgId: string;

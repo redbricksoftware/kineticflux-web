@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { SuccessHeatmapDTO } from '@kineticflux/shared-dto/dist/dashboard/successHeatmap.dto';
+import type { SuccessHeatmapDTO } from '@kineticflux/shared-dto/dashboard/successHeatmap.dto';
 import { client } from '@/api/client';
 
 export const successHeatmapKey = (orgId: string) => ['dashboard', orgId, 'heatmap'] as const;

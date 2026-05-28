@@ -1,5 +1,5 @@
-import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/data-mapper-config.dto';
-import type { AiConfigDTO } from '@kineticflux/shared-dto/dist/components/data-mapper/ai-config.dto';
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 
 export const DEFAULT_AI_CONFIG: AiConfigDTO = {
   prompt: '',

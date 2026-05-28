@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { RunEvent } from '@kineticflux/shared-dto/dist/runs/runEvent.dto';
+import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 
 export interface LoopProgress {
   /** Count of started iterations seen so far. */

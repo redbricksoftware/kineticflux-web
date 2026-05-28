@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useConnectorHealth } from '@/api/dashboard/useConnectorHealth';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 

@@ -8,8 +8,8 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import dagre from 'dagre';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { useFlow } from '@/api/flows/useFlow';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { MiniCanvasNode, MINI_CANVAS_NODE_TYPE, type MiniCanvasNodeData } from './MiniCanvasNode';

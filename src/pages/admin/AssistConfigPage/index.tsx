@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AssistProviderENUM } from '@kineticflux/shared-dto/dist/shared/enums/assistProvider.enum';
+import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import {
   useAssistModels,
   useOllamaModels,

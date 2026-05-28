@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import {
   Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw,
 } from 'lucide-react';
-import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
-import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/dist/shared/enums/flowRun.enum';
-import { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 import { useListRuns } from '@/api/runs/useListRuns';

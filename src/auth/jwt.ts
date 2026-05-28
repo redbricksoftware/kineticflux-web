@@ -1,5 +1,5 @@
 import { decodeJwt } from 'jose';
-import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 
 // SECURITY: decodeJwt() does not verify the signature. The decoded payload is
 // used ONLY to render UI affordances (show/hide nav items, enable/disable

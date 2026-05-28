@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { TemplateDetailDTO } from '@kineticflux/shared-dto/dist/templates/template.entity';
+import type { TemplateDetailDTO } from '@kineticflux/shared-dto/templates/template.entity';
 
 export function useTemplateDetailQuery(templateId: string) {
   return useQuery({

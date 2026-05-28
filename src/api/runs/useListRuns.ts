@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FlowRun } from '@kineticflux/shared-dto/dist/runs/flowRun.entity';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { client } from '@/api/client';
 
 export const runsQueryKey = (orgId: string, limit?: number) =>

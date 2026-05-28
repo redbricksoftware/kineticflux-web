@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { SettingsTab } from '../tabs/SettingsTab';
-import type { PermissionENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 
 // ------------------------------------------------------------------
 // Mocks

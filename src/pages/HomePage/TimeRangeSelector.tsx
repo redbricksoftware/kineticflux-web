@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
+import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
 
 const OPTION_KEYS: ReadonlyArray<{ value: TimeRangeENUM; labelKey: string }> = [

@@ -3,7 +3,7 @@ import { client } from '../client';
 import type {
   OrgBudgetConfigDTO,
   UpdateOrgBudgetConfigDTO,
-} from '@kineticflux/shared-dto/dist/token-svc/budgetConfig.dto';
+} from '@kineticflux/shared-dto/token-svc/budgetConfig.dto';
 
 export function useOrgBudgetConfigForOrg(orgId: string) {
   return useQuery<OrgBudgetConfigDTO | null>({

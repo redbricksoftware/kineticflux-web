@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { EdgeKindENUM } from '@kineticflux/shared-dto/dist/shared/enums/edgeKind.enum';
-import { NodeTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums/nodeType.enum';
+import { EdgeKindENUM } from '@kineticflux/shared-dto/enums/edgeKind.enum';
+import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
 import type { EdgesWithNamesDTO, FlowDependencyEdge } from '@/api/dependency-graph/index';
 import { DependenciesPane } from './DependenciesPane';
 

@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import type React from 'react';
 import type { Edge } from '@xyflow/react';
-import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/dist/components/component-node.dto';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/dist/shared/enums';
-import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/dist/components/component.dto';
+import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
+import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { buildIsValidConnection, buildOnDrop, isInputActive, findEnclosingLoopId } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {

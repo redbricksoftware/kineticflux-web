@@ -16,8 +16,8 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useRotatePollingSecret } from '@/api/triggers';
 import { useFlow } from '@/api/flows/useFlow';
-import type { FlowGraph } from '@kineticflux/shared-dto/dist/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/dist/runs/flowVersion.entity';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 
 interface Props {
   orgId: string;
