@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useAuthStore } from '@/auth/authStore';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? '';
+// VITE_API_BASE_URL is the canonical base used by every other client
+// (client.ts, useRunEvents, usePipelineRun). The previous env key was a typo
+// that is never defined, so this resolved to '' in every environment — the
+// vault SSE stream silently targeted window.origin instead of svc.
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export interface VaultSSEEvent {
   type: string;
