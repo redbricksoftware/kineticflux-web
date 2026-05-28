@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(569)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(576)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -1022,6 +1022,10 @@
           Execute Query
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-redshift-execute-statement.component">
+          Execute Statement
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mixpanel-export-events.component">
           Export Events
         </a>
@@ -1180,6 +1184,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-docusign-get-envelope.component">
           Get Envelope
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-cvent-get-event.component">
+          Get Event
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-eventbrite-get-event.component">
@@ -1376,6 +1384,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-webflow-get-site.component">
           Get Site
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-redshift-get-statement-result.component">
+          Get Statement Result
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-chargebee-get-subscription.component">
@@ -1578,6 +1590,10 @@
           List Assignments
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-cvent-list-attendees.component">
+          List Attendees
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-eventbrite-list-attendees.component">
           List Attendees
         </a>
@@ -1778,6 +1794,10 @@
           List Data Extensions
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aws-redshift-list-databases.component">
+          List Databases
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-digitalocean-list-databases.component">
           List Databases
         </a>
@@ -1844,6 +1864,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-amplitude-list-event-types.component">
           List Event Types
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-cvent-list-events.component">
+          List Events
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-eventbrite-list-events.component">
@@ -2184,6 +2208,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoho-crm-list-records.component">
           List Records
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-cvent-list-registrations.component">
+          List Registrations
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-power-bi-list-reports.component">
@@ -14666,6 +14694,215 @@
   
 </section>
 
+<section id="component-aws-redshift-execute-statement.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Execute Statement</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Submit a SQL statement to Amazon Redshift via the Data API. Returns a statementId to poll for results.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>clusterIdentifier</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: clusterIdentifier</td>
+        </tr>
+        
+        <tr>
+          <td><code>workgroupName</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: workgroupName</td>
+        </tr>
+        
+        <tr>
+          <td><code>database</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: database</td>
+        </tr>
+        
+        <tr>
+          <td><code>dbUser</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: dbUser</td>
+        </tr>
+        
+        <tr>
+          <td><code>sql</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: sql</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>statementId</code></td>
+          <td><code>string</code></td>
+          <td>Output: statementId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Execute Statement</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>N-way switch (3+ branches)</td>
+        <td>❌ Two outputs (then/else) — chain for n-way</td>
+        <td>❌ Two outputs (true/false) only</td>
+        <td>✅ Switch node has dynamic output count</td>
+      </tr>
+      
+      <tr>
+        <td>AND/OR combinator across multiple conditions</td>
+        <td>❌ Single predicate — chain nodes for AND/OR</td>
+        <td>❌ Single comparison only</td>
+        <td>✅ Filter UI with combinator + many conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Operator vocabulary</td>
+        <td>✅ 7 operators (eq, neq, contains, gt, lt, in, exists)</td>
+        <td>✅ 10 operators incl. starts/ends with</td>
+        <td>✅ 20+ type-aware operators</td>
+      </tr>
+      
+      <tr>
+        <td>Regex operator</td>
+        <td>❌ Not supported</td>
+        <td>✅ `regex` operator (re.match)</td>
+        <td>✅ `matches regex` operator</td>
+      </tr>
+      
+      <tr>
+        <td>Case-sensitivity toggle</td>
+        <td>❌ Always case-sensitive</td>
+        <td>✅ `case_sensitive` toggle (default ON)</td>
+        <td>✅ `ignoreCase` option (default ON)</td>
+      </tr>
+      
+      <tr>
+        <td>Unselected branch marks downstream SKIPPED</td>
+        <td>✅ Engine conditional-output guard</td>
+        <td>✅ stop() + conditional exclusion</td>
+        <td>❌ Unwired branch silently drops items</td>
+      </tr>
+      
+      <tr>
+        <td>Payload forwarded unmodified</td>
+        <td>✅ Original payload on matching branch</td>
+        <td>❌ Separate true/false Message inputs forwarded</td>
+        <td>✅ Original item on matching branch</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item partition over an array</td>
+        <td>❌ One record in, one branch out (use Filter for arrays)</td>
+        <td>❌ Single message in</td>
+        <td>✅ Partitions all input items into true/false arrays</td>
+      </tr>
+      
+      <tr>
+        <td>Predicate is data, never code</td>
+        <td>✅ {field,operator,value} — fixed interpreter</td>
+        <td>✅ Declarative text comparison</td>
+        <td>❌ Conditions may embed JS expressions</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Blocks __proto__/constructor/prototype segments</td>
+        <td>❌ No nested-field traversal at all</td>
+        <td>❌ No explicit segment block</td>
+      </tr>
+      
+      <tr>
+        <td>Cycle / max-iteration guard for loop-back wiring</td>
+        <td>❌ DAG only — no cycles</td>
+        <td>✅ max_iterations + default_route breaks cycles</td>
+        <td>❌ DAG only — no cycles</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item error tolerance</td>
+        <td>❌ Errors fail the vertex</td>
+        <td>❌ Invalid regex silently evaluates false</td>
+        <td>✅ `continueOnFail` routes errors to false branch</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-mixpanel-export-events.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Export Events</h3>
@@ -18772,6 +19009,82 @@
           <td><code>completedDateTime</code></td>
           <td><code>string</code></td>
           <td>Output: completedDateTime</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-cvent-get-event.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Event</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve the full details of a single Cvent event by its ID.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>event</code></td>
+          <td><code>object</code></td>
+          <td>Output: event</td>
         </tr>
         
       </tbody>
@@ -24319,6 +24632,212 @@
   
 </section>
 
+<section id="component-aws-redshift-get-statement-result.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Statement Result</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Fetch the result rows of a completed Redshift Data API statement by its statementId.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>statementId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: statementId</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextToken</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: nextToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>records</code></td>
+          <td><code>object</code></td>
+          <td>Output: records</td>
+        </tr>
+        
+        <tr>
+          <td><code>columnMetadata</code></td>
+          <td><code>object</code></td>
+          <td>Output: columnMetadata</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalNumRows</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalNumRows</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Get Statement Result</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>N-way switch (3+ branches)</td>
+        <td>❌ Two outputs (then/else) — chain for n-way</td>
+        <td>❌ Two outputs (true/false) only</td>
+        <td>✅ Switch node has dynamic output count</td>
+      </tr>
+      
+      <tr>
+        <td>AND/OR combinator across multiple conditions</td>
+        <td>❌ Single predicate — chain nodes for AND/OR</td>
+        <td>❌ Single comparison only</td>
+        <td>✅ Filter UI with combinator + many conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Operator vocabulary</td>
+        <td>✅ 7 operators (eq, neq, contains, gt, lt, in, exists)</td>
+        <td>✅ 10 operators incl. starts/ends with</td>
+        <td>✅ 20+ type-aware operators</td>
+      </tr>
+      
+      <tr>
+        <td>Regex operator</td>
+        <td>❌ Not supported</td>
+        <td>✅ `regex` operator (re.match)</td>
+        <td>✅ `matches regex` operator</td>
+      </tr>
+      
+      <tr>
+        <td>Case-sensitivity toggle</td>
+        <td>❌ Always case-sensitive</td>
+        <td>✅ `case_sensitive` toggle (default ON)</td>
+        <td>✅ `ignoreCase` option (default ON)</td>
+      </tr>
+      
+      <tr>
+        <td>Unselected branch marks downstream SKIPPED</td>
+        <td>✅ Engine conditional-output guard</td>
+        <td>✅ stop() + conditional exclusion</td>
+        <td>❌ Unwired branch silently drops items</td>
+      </tr>
+      
+      <tr>
+        <td>Payload forwarded unmodified</td>
+        <td>✅ Original payload on matching branch</td>
+        <td>❌ Separate true/false Message inputs forwarded</td>
+        <td>✅ Original item on matching branch</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item partition over an array</td>
+        <td>❌ One record in, one branch out (use Filter for arrays)</td>
+        <td>❌ Single message in</td>
+        <td>✅ Partitions all input items into true/false arrays</td>
+      </tr>
+      
+      <tr>
+        <td>Predicate is data, never code</td>
+        <td>✅ {field,operator,value} — fixed interpreter</td>
+        <td>✅ Declarative text comparison</td>
+        <td>❌ Conditions may embed JS expressions</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Blocks __proto__/constructor/prototype segments</td>
+        <td>❌ No nested-field traversal at all</td>
+        <td>❌ No explicit segment block</td>
+      </tr>
+      
+      <tr>
+        <td>Cycle / max-iteration guard for loop-back wiring</td>
+        <td>❌ DAG only — no cycles</td>
+        <td>✅ max_iterations + default_route breaks cycles</td>
+        <td>❌ DAG only — no cycles</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item error tolerance</td>
+        <td>❌ Errors fail the vertex</td>
+        <td>❌ Invalid regex silently evaluates false</td>
+        <td>✅ `continueOnFail` routes errors to false branch</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-chargebee-get-subscription.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Subscription</h3>
@@ -29860,6 +30379,88 @@
   
 </section>
 
+<section id="component-cvent-list-attendees.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Attendees</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List attendees for a Cvent event. Supports cursor-based pagination.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>attendees</code></td>
+          <td><code>array</code></td>
+          <td>Output: attendees</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextCursor</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-eventbrite-list-attendees.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Attendees</h3>
@@ -34778,6 +35379,208 @@
   
 </section>
 
+<section id="component-aws-redshift-list-databases.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Databases</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all databases in an Amazon Redshift cluster or Serverless workgroup.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>clusterIdentifier</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: clusterIdentifier</td>
+        </tr>
+        
+        <tr>
+          <td><code>workgroupName</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: workgroupName</td>
+        </tr>
+        
+        <tr>
+          <td><code>database</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: database</td>
+        </tr>
+        
+        <tr>
+          <td><code>dbUser</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: dbUser</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>databases</code></td>
+          <td><code>object</code></td>
+          <td>Output: databases</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>List Databases</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>N-way switch (3+ branches)</td>
+        <td>❌ Two outputs (then/else) — chain for n-way</td>
+        <td>❌ Two outputs (true/false) only</td>
+        <td>✅ Switch node has dynamic output count</td>
+      </tr>
+      
+      <tr>
+        <td>AND/OR combinator across multiple conditions</td>
+        <td>❌ Single predicate — chain nodes for AND/OR</td>
+        <td>❌ Single comparison only</td>
+        <td>✅ Filter UI with combinator + many conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Operator vocabulary</td>
+        <td>✅ 7 operators (eq, neq, contains, gt, lt, in, exists)</td>
+        <td>✅ 10 operators incl. starts/ends with</td>
+        <td>✅ 20+ type-aware operators</td>
+      </tr>
+      
+      <tr>
+        <td>Regex operator</td>
+        <td>❌ Not supported</td>
+        <td>✅ `regex` operator (re.match)</td>
+        <td>✅ `matches regex` operator</td>
+      </tr>
+      
+      <tr>
+        <td>Case-sensitivity toggle</td>
+        <td>❌ Always case-sensitive</td>
+        <td>✅ `case_sensitive` toggle (default ON)</td>
+        <td>✅ `ignoreCase` option (default ON)</td>
+      </tr>
+      
+      <tr>
+        <td>Unselected branch marks downstream SKIPPED</td>
+        <td>✅ Engine conditional-output guard</td>
+        <td>✅ stop() + conditional exclusion</td>
+        <td>❌ Unwired branch silently drops items</td>
+      </tr>
+      
+      <tr>
+        <td>Payload forwarded unmodified</td>
+        <td>✅ Original payload on matching branch</td>
+        <td>❌ Separate true/false Message inputs forwarded</td>
+        <td>✅ Original item on matching branch</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item partition over an array</td>
+        <td>❌ One record in, one branch out (use Filter for arrays)</td>
+        <td>❌ Single message in</td>
+        <td>✅ Partitions all input items into true/false arrays</td>
+      </tr>
+      
+      <tr>
+        <td>Predicate is data, never code</td>
+        <td>✅ {field,operator,value} — fixed interpreter</td>
+        <td>✅ Declarative text comparison</td>
+        <td>❌ Conditions may embed JS expressions</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Blocks __proto__/constructor/prototype segments</td>
+        <td>❌ No nested-field traversal at all</td>
+        <td>❌ No explicit segment block</td>
+      </tr>
+      
+      <tr>
+        <td>Cycle / max-iteration guard for loop-back wiring</td>
+        <td>❌ DAG only — no cycles</td>
+        <td>✅ max_iterations + default_route breaks cycles</td>
+        <td>❌ DAG only — no cycles</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item error tolerance</td>
+        <td>❌ Errors fail the vertex</td>
+        <td>❌ Invalid regex silently evaluates false</td>
+        <td>✅ `continueOnFail` routes errors to false branch</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-digitalocean-list-databases.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Databases</h3>
@@ -36376,6 +37179,81 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-cvent-list-events.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Events</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List events from Cvent. Returns event records with status, dates, and identifiers. Supports cursor-based pagination.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>events</code></td>
+          <td><code>array</code></td>
+          <td>Output: events</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextCursor</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -43990,6 +44868,88 @@
           <td><code>records</code></td>
           <td><code>array</code></td>
           <td>Output: records</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-cvent-list-registrations.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Registrations</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List registrations for a Cvent event. Supports cursor-based pagination.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>registrations</code></td>
+          <td><code>array</code></td>
+          <td>Output: registrations</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextCursor</td>
         </tr>
         
       </tbody>
