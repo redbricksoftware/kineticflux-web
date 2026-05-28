@@ -10,8 +10,10 @@ import { createElement } from 'react';
 // ---------------------------------------------------------------------------
 
 // Mock fetchEventSource so useRunEvents doesn't open real connections
+const fetchEventSourceMock = vi.fn(() => new Promise<void>(() => {}));
 vi.mock('@microsoft/fetch-event-source', () => ({
-  fetchEventSource: vi.fn(() => new Promise(() => {})),
+  fetchEventSource: (...args: unknown[]) => fetchEventSourceMock(...(args as [])),
+  EventStreamContentType: 'text/event-stream',
 }));
 
 // Mock the axios client
@@ -218,6 +220,21 @@ describe('useRunStepsTrace', () => {
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(result.current.blocks).toHaveLength(1);
     expect(result.current.malformedLineCount).toBe(1);
+  });
+
+  it('does not open a second SSE when liveExpected=false (W27b)', async () => {
+    // RunInspectPage only mounts this hook after its terminal-status guard, so
+    // the run is always finished — no live SSE should be opened. The replay
+    // path still resolves (here: no trace artifact → unavailable).
+    vi.mocked(client.get).mockResolvedValueOnce({ data: [] });
+
+    const { result } = renderHook(
+      () => useRunStepsTrace('org-1', 'run-1', undefined, false),
+      { wrapper: makeWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.status).toBe('unavailable'));
+    expect(fetchEventSourceMock).not.toHaveBeenCalled();
   });
 
   it('filters blocks by vertexId when provided', async () => {

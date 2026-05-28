@@ -26,16 +26,28 @@ interface Props {
   flowRunId: string;
   /** When provided, pre-filters blocks to this vertex. User can toggle "show all". */
   selectedVertexId?: string | null;
+  /**
+   * Whether the viewed run might still be live. RunInspectPage only mounts this
+   * tab after its terminal-status guard, so it passes `false` to skip the
+   * (useless) second SSE subscription. Defaults to `true` for any future live
+   * caller. See useRunStepsTrace for the full rationale.
+   */
+  liveExpected?: boolean;
 }
 
 // ---------------------------------------------------------------------------
 // StepsTab
 // ---------------------------------------------------------------------------
 
-export const StepsTab: React.FC<Props> = ({ orgId, flowRunId, selectedVertexId }) => {
+export const StepsTab: React.FC<Props> = ({
+  orgId,
+  flowRunId,
+  selectedVertexId,
+  liveExpected = true,
+}) => {
   const { t } = useTranslation('runs');
   const { blocks, status, malformedLineCount, showAllVertices, toggleShowAll } =
-    useRunStepsTrace(orgId, flowRunId, selectedVertexId ?? undefined);
+    useRunStepsTrace(orgId, flowRunId, selectedVertexId ?? undefined, liveExpected);
 
   useEffect(() => {
     if (blocks.length > KNOWN_PERFORMANCE_THRESHOLD) {

@@ -219,6 +219,9 @@ export function RunSnapshotInspectorPanel({
             orgId={orgId}
             flowRunId={flowRunId}
             selectedVertexId={vertexResult.vertexId}
+            // This panel only renders behind RunInspectPage's terminal-status
+            // guard, so the run is always finished — no live SSE is needed.
+            liveExpected={false}
           />
         )}
 

@@ -40,19 +40,30 @@ type ReplayData = {
  *
  * The optional `vertexId` filters blocks to a single vertex; callers can
  * toggle this filter via the returned `toggleShowAll` / `showAllVertices` pair.
+ *
+ * `liveExpected` gates the live SSE subscription. RunInspectPage only mounts
+ * the consuming tab AFTER its `isTerminalRunStatus(flowRun.status)` guard, so a
+ * run viewed there is always finished — opening a second independent SSE just
+ * to immediately receive a stream-closed is pure waste (and a needless svc
+ * fanout subscriber). Pass `false` from terminal contexts to skip it; the
+ * replay artifact path covers everything. Defaults to `true` so any future
+ * live caller keeps the streaming behavior without opting in.
  */
 export function useRunStepsTrace(
   orgId: string,
   flowRunId: string,
   vertexId?: string,
+  liveExpected = true,
 ): StepsTraceResult {
   const [showAllVertices, setShowAllVertices] = useState(false);
 
   // Live path: subscribe to the SSE stream for the run. The RunInspectPage is
   // a separate page from the canvas, so we open an independent subscription
   // here. The SSE endpoint is the same as the canvas's; the svc fanout handles
-  // multiple subscribers.
-  const liveState = useRunEvents(orgId, flowRunId ?? null);
+  // multiple subscribers. Passing `null` for flowRunId when the run is not
+  // live-expected makes useRunEvents skip the connection entirely (it early-
+  // returns before constructing the AbortController + fetchEventSource).
+  const liveState = useRunEvents(orgId, liveExpected ? (flowRunId ?? null) : null);
   // 'running' = SSE confirmed the run is in progress.
   // 'idle' = SSE hasn't received an event yet — this is ambiguous (connecting, or finished run
   // that closed the stream). We treat it as NOT active so the replay path runs immediately,
