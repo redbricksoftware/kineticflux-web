@@ -60,7 +60,9 @@ export function useRunEvents(
   // making that effect depend on the seed (a seed change must not abort +
   // reconnect the live stream).
   const seedRef = useRef<string | null | undefined>(seedBuildingVertexId);
-  seedRef.current = seedBuildingVertexId;
+  useEffect(() => {
+    seedRef.current = seedBuildingVertexId;
+  }, [seedBuildingVertexId]);
 
   // Stream lifecycle: keyed ONLY on [orgId, flowRunId]. A change in
   // seedBuildingVertexId must not tear down and re-open the stream.
