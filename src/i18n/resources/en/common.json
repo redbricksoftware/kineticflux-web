@@ -64,6 +64,7 @@
   "time.daysAgo_one": "{{count}} day ago",
   "time.daysAgo_other": "{{count}} days ago",
   "form.requiredField": "This field is required",
+  "unsavedChanges.confirm": "You have unsaved changes. Leave without saving?",
   "table.noResults": "No results",
   "menu.userMenu": "User menu",
   "menu.profile": "Profile",

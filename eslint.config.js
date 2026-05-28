@@ -102,4 +102,24 @@ export default defineConfig([
       'i18next/no-literal-string': ['error', { markupOnly: true }],
     },
   },
+  {
+    // Extend the no-naked-strings sweep to the non-page layers that still emit
+    // user-facing copy: store-driven toasts/labels, hooks that render JSX or
+    // raise confirm() prompts, and api-layer error surfacing. `markupOnly: true`
+    // keeps this signal-only — it flags JSX text (and JSX-rendering hooks)
+    // without drowning in the legitimate non-UI literals these layers are full
+    // of (query keys, axios paths, Redis/stream key constants, enum strings).
+    // The unsaved-changes guard prompts were the motivating regression; those
+    // are now routed through i18n in the hook source itself.
+    files: [
+      'src/stores/**/*.{ts,tsx}',
+      'src/hooks/**/*.{ts,tsx}',
+      'src/api/**/*.{ts,tsx}',
+    ],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/__tests__/**'],
+    plugins: { i18next: i18nextPlugin },
+    rules: {
+      'i18next/no-literal-string': ['error', { markupOnly: true }],
+    },
+  },
 ]);

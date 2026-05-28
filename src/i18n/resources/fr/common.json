@@ -64,6 +64,7 @@
   "time.daysAgo_one": "il y a {{count}} jour",
   "time.daysAgo_other": "il y a {{count}} jours",
   "form.requiredField": "Ce champ est requis",
+  "unsavedChanges.confirm": "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
   "table.noResults": "Aucun résultat",
   "menu.userMenu": "Menu utilisateur",
   "menu.profile": "Profil",

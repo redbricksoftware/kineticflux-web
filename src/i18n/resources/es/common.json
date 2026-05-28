@@ -64,6 +64,7 @@
   "time.daysAgo_one": "hace {{count}} día",
   "time.daysAgo_other": "hace {{count}} días",
   "form.requiredField": "Este campo es obligatorio",
+  "unsavedChanges.confirm": "Tienes cambios sin guardar. ¿Salir sin guardar?",
   "table.noResults": "Sin resultados",
   "menu.userMenu": "Menú de usuario",
   "menu.profile": "Perfil",
