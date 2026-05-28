@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(529)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(537)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -760,6 +760,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-servicenow-create-incident.component">
           Create Incident
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbooks-create-invoice.component">
+          Create Invoice
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xero-create-invoice.component">
+          Create Invoice
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-issue.component">
@@ -1070,6 +1078,10 @@
           Get Contact
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xero-get-contact.component">
+          Get Contact
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-drift-get-conversation.component">
           Get Conversation
         </a>
@@ -1091,6 +1103,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-chartmogul-get-customer.component">
+          Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbooks-get-customer.component">
           Get Customer
         </a>
       
@@ -1626,6 +1642,10 @@
           List Contacts
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xero-list-contacts.component">
+          List Contacts
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoho-books-list-contacts.component">
           List Contacts
         </a>
@@ -1675,6 +1695,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-maxio-list-customers.component">
+          List Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbooks-list-customers.component">
           List Customers
         </a>
       
@@ -1819,6 +1843,14 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-maxio-list-invoices.component">
+          List Invoices
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbooks-list-invoices.component">
+          List Invoices
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-xero-list-invoices.component">
           List Invoices
         </a>
       
@@ -7873,6 +7905,172 @@
           <td><code>createdOn</code></td>
           <td><code>string</code></td>
           <td>Output: createdOn</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-quickbooks-create-invoice.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Invoice</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create an invoice in QuickBooks Online</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>customerId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: customerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>lineItems</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: lineItems</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>invoice</code></td>
+          <td><code>object</code></td>
+          <td>Output: invoice</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-xero-create-invoice.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Invoice</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new invoice in Xero</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>contactId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: contactId</td>
+        </tr>
+        
+        <tr>
+          <td><code>lineItems</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: lineItems</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>invoice</code></td>
+          <td><code>object</code></td>
+          <td>Output: invoice</td>
         </tr>
         
       </tbody>
@@ -15676,6 +15874,82 @@
   
 </section>
 
+<section id="component-xero-get-contact.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Contact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single Xero contact by its ID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>contactId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: contactId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contact</code></td>
+          <td><code>object</code></td>
+          <td>Output: contact</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-drift-get-conversation.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Conversation</h3>
@@ -16400,6 +16674,152 @@
           <td><code>currency</code></td>
           <td><code>string</code></td>
           <td>Output: currency</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Get Customer</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived)</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId}</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Email format validation pre-API</td>
+        <td>✅ Zod-enforced at input boundary</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
+      </tr>
+      
+      <tr>
+        <td>Nested address &amp; shipping objects</td>
+        <td>❌ Stuff into metadata, or use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ First-class line1/city/etc fields</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata (string-to-string)</td>
+        <td>✅ Free-form Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ adjustMetadata helper</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes</td>
+        <td>✅ StripeAuthError, RateLimitError, InvalidRequestError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>API-key redaction in errors</td>
+        <td>✅ sk_*_… stripped from all error strings</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+      <tr>
+        <td>Update existing customer</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ customer:update operation</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-quickbooks-get-customer.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Customer</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get a single customer by ID from QuickBooks Online</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>customerId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: customerId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>customer</code></td>
+          <td><code>object</code></td>
+          <td>Output: customer</td>
         </tr>
         
       </tbody>
@@ -30884,6 +31304,75 @@
   
 </section>
 
+<section id="component-xero-list-contacts.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Contacts</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Xero contacts with optional where clause filter</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contacts</code></td>
+          <td><code>array</code></td>
+          <td>Output: contacts</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-zoho-books-list-contacts.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Contacts</h3>
@@ -32315,6 +32804,145 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>List Customers</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived)</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId}</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Email format validation pre-API</td>
+        <td>✅ Zod-enforced at input boundary</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
+      </tr>
+      
+      <tr>
+        <td>Nested address &amp; shipping objects</td>
+        <td>❌ Stuff into metadata, or use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ First-class line1/city/etc fields</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata (string-to-string)</td>
+        <td>✅ Free-form Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ adjustMetadata helper</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes</td>
+        <td>✅ StripeAuthError, RateLimitError, InvalidRequestError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>API-key redaction in errors</td>
+        <td>✅ sk_*_… stripped from all error strings</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+      <tr>
+        <td>Update existing customer</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ customer:update operation</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-quickbooks-list-customers.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Customers</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List customers from QuickBooks Online</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>customers</code></td>
+          <td><code>array</code></td>
+          <td>Output: customers</td>
         </tr>
         
       </tbody>
@@ -35560,6 +36188,144 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-quickbooks-list-invoices.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Invoices</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List invoices from QuickBooks Online</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>invoices</code></td>
+          <td><code>array</code></td>
+          <td>Output: invoices</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-xero-list-invoices.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Invoices</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Xero invoices with optional where clause filter</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>invoices</code></td>
+          <td><code>array</code></td>
+          <td>Output: invoices</td>
         </tr>
         
       </tbody>
