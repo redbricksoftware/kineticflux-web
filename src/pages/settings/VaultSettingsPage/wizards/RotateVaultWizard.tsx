@@ -153,6 +153,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
               </span>
               <input
                 type="password"
+                autoComplete="new-password"
                 value={currentToken}
                 onChange={(e) => setCurrentToken(e.target.value)}
                 aria-label={t('wizard.rotate.step2.tokenLabel')}

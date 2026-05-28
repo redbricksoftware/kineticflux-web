@@ -82,6 +82,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
         ) : (
           <input
             type="password"
+            autoComplete="new-password"
             placeholder={t('canvas:secretPicker.valuePlaintext')}
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}

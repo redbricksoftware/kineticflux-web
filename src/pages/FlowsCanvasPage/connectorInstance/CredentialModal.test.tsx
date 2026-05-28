@@ -73,6 +73,23 @@ describe('CredentialModal handleTest', () => {
       expect(screen.getByText(/Invalid API key for region us-east-1/)).toBeInTheDocument(),
     );
   });
+
+  it('marks password fields with autoComplete="new-password" so browsers do not autofill saved logins', async () => {
+    render(
+      <CredentialModal
+        vendor="acme"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    );
+
+    const input = (await screen.findByLabelText(/API Key/i)) as HTMLInputElement;
+    // A connector secret is not the user's account password — autofilling a
+    // saved login here would leak the user's credential into a vendor field.
+    expect(input.getAttribute('autocomplete')).toBe('new-password');
+  });
 });
 
 // ------------------------------------------------------------------

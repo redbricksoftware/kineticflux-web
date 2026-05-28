@@ -107,6 +107,7 @@ export function ProServiceQuoteSettingsPage() {
               <div>
                 <input
                   type="password"
+                  autoComplete="new-password"
                   value={webhookSecret}
                   onChange={(e) => setWebhookSecret(e.target.value)}
                   placeholder="Leave blank to keep current"

@@ -248,6 +248,11 @@ function CredentialFieldInput({
       <Input
         id={inputId}
         type={inputType}
+        // These are vendor connector secrets, never the user's account login.
+        // "new-password" stops password managers from autofilling a saved login
+        // into the field (which would leak the user's credential to the vendor);
+        // "off" keeps non-secret connector fields out of unrelated autofill.
+        autoComplete={inputType === 'password' ? 'new-password' : 'off'}
         value={value}
         placeholder={editMode && isSecretField(field) ? secretEditPlaceholder : undefined}
         onChange={(e) => onChange(e.target.value)}

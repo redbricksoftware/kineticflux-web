@@ -57,6 +57,7 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
               <span className="text-sm font-medium">{t('wizard.resume.currentLabel')}</span>
               <input
                 type="password"
+                autoComplete="new-password"
                 value={currentToken}
                 onChange={(e) => setCurrentToken(e.target.value)}
                 aria-label={t('wizard.resume.currentLabel')}
@@ -67,6 +68,7 @@ export function ResumeRotationWizard({ open, orgId, onClose }: Props) {
               <span className="text-sm font-medium">{t('wizard.resume.newLabel')}</span>
               <input
                 type="password"
+                autoComplete="new-password"
                 value={newToken}
                 onChange={(e) => setNewToken(e.target.value)}
                 aria-label={t('wizard.resume.newLabel')}

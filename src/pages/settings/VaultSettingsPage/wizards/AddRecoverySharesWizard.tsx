@@ -88,6 +88,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
               </span>
               <input
                 type="password"
+                autoComplete="new-password"
                 value={orgToken}
                 onChange={(e) => {
                   setOrgToken(e.target.value);

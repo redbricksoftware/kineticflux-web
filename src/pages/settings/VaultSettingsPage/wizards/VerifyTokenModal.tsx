@@ -48,6 +48,7 @@ export function VerifyTokenModal({ open, orgId, onClose }: Props) {
             <input
               ref={inputRef}
               type="password"
+              autoComplete="new-password"
               autoFocus
               value={token}
               onChange={(e) => setToken(e.target.value)}
