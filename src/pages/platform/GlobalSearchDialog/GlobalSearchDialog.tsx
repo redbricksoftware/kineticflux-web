@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useGlobalSearch } from '@/api/platform/useGlobalSearch';
+import { reportError } from '@/lib/reportError';
 import type { PlatformSearchType } from '@kineticflux/shared-dto/platform/platformSearch.dto';
 
 interface GlobalSearchDialogProps {
@@ -92,6 +93,18 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
               role="option"
               aria-selected={false}
               onClick={() => {
+                // Open-redirect guard: search results must navigate within the
+                // app. Refuse absolute/external URLs (a poisoned result must not
+                // become a one-click redirect to an attacker origin).
+                if (!result.url.startsWith('/') || result.url.startsWith('//')) {
+                  reportError({
+                    id: `global-search-bad-url:${result.id}`,
+                    boundary: 'render',
+                    error: new Error(`Refusing non-relative GlobalSearch navigation: ${result.url}`),
+                    toast: false,
+                  });
+                  return;
+                }
                 navigate(result.url);
                 onClose();
               }}
