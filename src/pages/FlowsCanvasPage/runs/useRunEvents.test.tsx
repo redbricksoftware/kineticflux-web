@@ -203,6 +203,31 @@ describe('useRunEvents', () => {
     expect(result.current.vertexStatus.size).toBe(0);
   });
 
+  it('does not abort+reconnect the stream when seedBuildingVertexId changes', () => {
+    const { rerender } = renderHook(
+      ({ seed }: { seed: string }) => useRunEvents('org-1', 'fr-1', seed),
+      { initialProps: { seed: 'a' } },
+    );
+    const firstSignal = captured[0]!.init.signal;
+    expect(captured).toHaveLength(1);
+    rerender({ seed: 'b' });
+    // Same controller, no reconnect: still a single captured call and the
+    // original signal is not aborted.
+    expect(captured).toHaveLength(1);
+    expect(captured[0]!.init.signal).toBe(firstSignal);
+    expect(firstSignal!.aborted).toBe(false);
+  });
+
+  it('applies a new seed to vertexStatus without restarting the stream', () => {
+    const { result, rerender } = renderHook(
+      ({ seed }: { seed: string }) => useRunEvents('org-1', 'fr-1', seed),
+      { initialProps: { seed: 'a' } },
+    );
+    expect(result.current.vertexStatus.get('a')).toBe('building');
+    rerender({ seed: 'b' });
+    expect(result.current.vertexStatus.get('b')).toBe('building');
+  });
+
   it('records lastEventId from SSE frames', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;

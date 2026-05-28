@@ -56,7 +56,14 @@ export function useRunEvents(
   });
   const abortRef = useRef<AbortController | null>(null);
   const lastEventIdRef = useRef<string | null>(null);
+  // Latest seed, read by the stream-lifecycle effect at reset time WITHOUT
+  // making that effect depend on the seed (a seed change must not abort +
+  // reconnect the live stream).
+  const seedRef = useRef<string | null | undefined>(seedBuildingVertexId);
+  seedRef.current = seedBuildingVertexId;
 
+  // Stream lifecycle: keyed ONLY on [orgId, flowRunId]. A change in
+  // seedBuildingVertexId must not tear down and re-open the stream.
   useEffect(() => {
     // Reset on EVERY flowRunId transition (null→null, null→id, id→id', id→null).
     // Previously this only reset when going to null, so re-running a flow left
@@ -71,10 +78,11 @@ export function useRunEvents(
     // the yellow building border paints on click — without it, a fast partial
     // run can finish before SSE attaches, both events arrive in one TCP chunk,
     // and React 19 batches the setStates so the intermediate 'building' state
-    // never commits. Only honored when flowRunId is non-null.
+    // never commits. Only honored when flowRunId is non-null. Read from the ref
+    // so the seed at run-start is applied without keying this effect on it.
     const initialVertexStatus = new Map<string, VertexStatus>();
-    if (flowRunId && seedBuildingVertexId) {
-      initialVertexStatus.set(seedBuildingVertexId, 'building');
+    if (flowRunId && seedRef.current) {
+      initialVertexStatus.set(seedRef.current, 'building');
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({
@@ -231,7 +239,26 @@ export function useRunEvents(
     return () => {
       ctrl.abort();
     };
-  }, [orgId, flowRunId, seedBuildingVertexId]);
+  }, [orgId, flowRunId]);
+
+  // Seed application: keyed on [seedBuildingVertexId]. Paints the optimistic
+  // 'building' border for a newly-targeted vertex on already-received state
+  // WITHOUT restarting the stream. Only meaningful while a run is attached and
+  // the target has not yet had a real status delivered by SSE.
+  useEffect(() => {
+    if (!flowRunId || !seedBuildingVertexId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState((prev) => {
+      if (prev.vertexStatus.has(seedBuildingVertexId)) return prev;
+      const vertexStatus = new Map(prev.vertexStatus);
+      vertexStatus.set(seedBuildingVertexId, 'building');
+      return { ...prev, vertexStatus };
+    });
+    // flowRunId intentionally read but not a dep: the stream effect already
+    // re-seeds on a run change; this effect only reacts to seed changes within
+    // a live run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedBuildingVertexId]);
 
   return state;
 }
