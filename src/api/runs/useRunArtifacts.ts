@@ -8,6 +8,7 @@ import {
 import { DestinationKindENUM } from '@kineticflux/shared-dto/enums/destination-kind.enum';
 import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { client } from '@/api/client';
+import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 
 // ---------------------------------------------------------------------------
 // Query key factory
@@ -102,6 +103,9 @@ export function useDownloadArtifact(): UseMutationResult<
       );
       const artifact = res.data;
       if (isS3Artifact(artifact) && artifact.signedUrl) {
+        if (!isSafeSignedUrl(artifact.signedUrl)) {
+          throw new Error('unsafe signed URL');
+        }
         window.open(artifact.signedUrl, '_blank', 'noopener,noreferrer');
         return { kind: 'opened' as const };
       }

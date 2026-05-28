@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { client } from '@/api/client';
+import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
 import { useRunEvents } from '@/pages/FlowsCanvasPage/runs/useRunEvents';
 
@@ -87,7 +88,11 @@ export function useRunStepsTrace(
         return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
       }
 
-      // 4. Fetch JSONL and parse line-by-line.
+      // 4. Fetch JSONL and parse line-by-line. Reject anything but an https
+      // signed URL before touching the network (W18 / web-findings HIGH-1).
+      if (!isSafeSignedUrl(signedUrl)) {
+        return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
+      }
       const text = await fetch(signedUrl).then((r) => r.text());
       const lines = text.split('\n').filter((l) => l.trim().length > 0);
 

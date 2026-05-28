@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAlertStore } from '@/stores/alertStore';
+import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { useCredentialSchema } from './hooks/useCredentialSchema';
@@ -803,24 +804,6 @@ function CredentialModalSkeleton({ label }: { label: string }) {
       <div className="h-9 w-2/3 animate-pulse rounded bg-muted" />
     </div>
   );
-}
-
-// SECURITY (audit 2026-05-21 web-Vuln-3): scheme allowlist for the server-
-// supplied helpUrl. Allows: https://, http://, or a same-origin path that
-// starts with "/". Rejects: javascript:, data:, vbscript:, file:, or anything
-// the URL parser cannot resolve. Defense-in-depth — current connectors only
-// ship safe `/manual.html#…` paths, but a future connector that types its
-// helpUrl as `javascript:alert(1)` must not yield a one-click XSS.
-function isSafeHelpUrl(url: string): boolean {
-  if (typeof url !== 'string' || url.length === 0) return false;
-  // Path-relative URLs (e.g. "/manual.html#x") are same-origin and safe.
-  if (url.startsWith('/') && !url.startsWith('//')) return true;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
 }
 
 // Pulls a human-readable message from an axios/react-query error. Falls back

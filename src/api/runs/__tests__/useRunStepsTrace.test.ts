@@ -115,6 +115,38 @@ describe('useRunStepsTrace', () => {
     expect(result.current.blocks[0]!.block).toEqual({ type: 'text-delta', text: 'hello' });
   });
 
+  it('refuses a non-https signed URL and never fetches it (W18 guard)', async () => {
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: [
+        {
+          runArtifactId: 'trace-x',
+          filename: 'steps.jsonl',
+          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+          vertexId: 'run',
+          destinationKind: 'S3',
+          signedUrl: 'https://s3.example.com/signed',
+          sizeBytes: 200,
+          mimeType: 'application/x-ndjson',
+        },
+      ] }) // list artifacts
+      .mockResolvedValueOnce({ data: {
+        runArtifactId: 'trace-x',
+        // A tampered / downgraded URL — must be rejected before any network read.
+        signedUrl: 'http://evil.example.com/signed',
+        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+      } }); // single GET for signed URL
+
+    const fetchSpy = vi.fn();
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('unavailable'));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('increments malformedLineCount when JSONL has malformed lines', async () => {
     const block1 = makeTextBlock('good');
 
