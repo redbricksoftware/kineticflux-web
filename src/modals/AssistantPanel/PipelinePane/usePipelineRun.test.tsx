@@ -12,13 +12,28 @@ interface SseHooks {
   onmessage?: (ev: { event: string; data: string; id?: string }) => void;
 }
 const sseHooks: SseHooks = {};
+// Record the headers the wrapper seeds on each fetchEventSource invocation so a
+// test can assert the reconnect carries the LATEST Last-Event-ID (read live
+// from getLastEventId), not the snapshot captured at first connect.
+const fetchCalls: Array<{ headers?: Record<string, string> }> = [];
 
 vi.mock('@microsoft/fetch-event-source', () => ({
-  fetchEventSource: vi.fn(async (_url: string, opts: { onmessage?: (ev: unknown) => void }) => {
-    sseHooks.onmessage = opts.onmessage as SseHooks['onmessage'];
-    // Hold the promise open so consumers see the subscription as live.
-    return new Promise<void>(() => {});
-  }),
+  fetchEventSource: vi.fn(
+    async (
+      _url: string,
+      opts: {
+        onmessage?: (ev: unknown) => void;
+        headers?: Record<string, string>;
+      },
+    ) => {
+      sseHooks.onmessage = opts.onmessage as SseHooks['onmessage'];
+      // Snapshot the headers the wrapper seeded at connect time (includes
+      // Last-Event-ID read live from getLastEventId()).
+      fetchCalls.push({ headers: { ...opts.headers } });
+      // Hold the promise open so consumers see the subscription as live.
+      return new Promise<void>(() => {});
+    },
+  ),
   EventStreamContentType: 'text/event-stream',
 }));
 
@@ -55,6 +70,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 describe('usePipelineRun', () => {
   beforeEach(() => {
     sseHooks.onmessage = undefined;
+    fetchCalls.length = 0;
     runFlowMutate.mockReset();
     runFlowMutate.mockResolvedValue({ flowRunId: 'run-abc' });
     useAssistantStore.setState({
@@ -136,5 +152,28 @@ describe('usePipelineRun', () => {
     await waitFor(() => {
       expect(result.current.runStatus).toBe('succeeded');
     });
+  });
+
+  it('first connect carries no Last-Event-ID header (fresh cursor)', async () => {
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(fetchCalls).toHaveLength(1));
+    expect(fetchCalls[0]?.headers?.['Last-Event-ID']).toBeUndefined();
+  });
+
+  it('switching to a new run resets the cursor — no stale Last-Event-ID leaks across runs', async () => {
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
+    // Advance the cursor on the first run.
+    act(() => {
+      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.000Z' }, '5');
+    });
+    // Switch runs — the new stream must NOT resume from run-abc's id '5'.
+    act(() => {
+      useAssistantStore.setState({ testRunId: 'run-def' });
+    });
+    await waitFor(() => expect(fetchCalls).toHaveLength(2));
+    expect(fetchCalls[1]?.headers?.['Last-Event-ID']).toBeUndefined();
   });
 });

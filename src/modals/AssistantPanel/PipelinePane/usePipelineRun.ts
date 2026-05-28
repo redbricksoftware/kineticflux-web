@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunEvent, RunErrorSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
 import { useAssistantStore } from '@/stores/assistantStore';
@@ -49,6 +49,11 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
   const setTestRunId = useAssistantStore((s) => s.setTestRunId);
   const runFlow = useRunFlow(orgId, flowId);
   const [state, setState] = useState<State>(INITIAL);
+  // Latest delivered event id, held in a ref so the wrapper's getLastEventId()
+  // always resumes from the NEWEST cursor — including across a fresh effect run
+  // (a re-test of the same run) — rather than the snapshot captured at first
+  // connect. Mirrors useRunEvents' lastEventIdRef pattern.
+  const lastEventIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!testRunId) {
@@ -69,7 +74,8 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
 
     const ctrl = new AbortController();
     const url = `${sseBase}/organizations/${orgId}/runs/${testRunId}/events`;
-    let lastEventId: string | null = null;
+    // New run → fresh cursor. A prior run's id must not seed this stream.
+    lastEventIdRef.current = null;
 
     const handle = (parsed: RunEvent) => {
       setState((prev) => {
@@ -115,12 +121,12 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
         await authenticatedFetchEventSource(url, {
           signal: ctrl.signal,
           openWhenHidden: true,
-          getLastEventId: () => lastEventId,
+          getLastEventId: () => lastEventIdRef.current,
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
             try {
               const parsed = JSON.parse(ev.data) as RunEvent;
-              lastEventId = ev.id || lastEventId;
+              lastEventIdRef.current = ev.id || lastEventIdRef.current;
               handle(parsed);
             } catch {
               // ignore malformed frames
