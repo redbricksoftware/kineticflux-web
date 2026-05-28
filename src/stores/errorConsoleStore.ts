@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type ErrorBoundary = 'save' | 'load' | 'run' | 'http' | 'storage' | 'stream';
+export type ErrorBoundary = 'save' | 'load' | 'run' | 'http' | 'storage' | 'stream' | 'render';
 
 export interface ErrorConsoleEntry {
   /** Stable id used for dedup and mute. Examples: 'canvas.save', 'canvas.load', 'runs.start'. */

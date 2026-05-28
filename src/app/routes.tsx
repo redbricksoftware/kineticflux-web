@@ -42,6 +42,7 @@ import { ProServiceQuoteSettingsPage } from '@/pages/admin/settings/ProServiceQu
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { RunInspectPage } from '@/pages/RunInspectPage/RunInspectPage';
 import { AppShell } from '@/components/shell/AppShell';
+import { RouteErrorPage } from '@/app/RouteErrorPage';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 import { PlatformLayout } from '@/pages/platform/PlatformLayout/PlatformLayout';
@@ -69,7 +70,10 @@ export const router = createBrowserRouter(
       <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
-      <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+      {/* errorElement on the authenticated layout: a render throw in any child
+          page renders RouteErrorPage inside AppShell's Outlet, preserving the
+          app shell chrome instead of blanking the whole app (prod-review HIGH). */}
+      <Route element={<RequireAuth><AppShell /></RequireAuth>} errorElement={<RouteErrorPage />}>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<HomePage />} />
         {/* SECURITY (audit web-M6): client-side route guards as defense-in-
@@ -85,6 +89,7 @@ export const router = createBrowserRouter(
         />
         <Route
           path="/flows/:id"
+          errorElement={<RouteErrorPage />}
           element={
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <FlowsCanvasPage />
