@@ -26,6 +26,14 @@ import { useAuthStore } from '@/auth/authStore';
  *    and aborts it before installing its own.
  */
 
+// Mirrors useAssistStream's POST-stream error taxonomy: RetriableError tells
+// fetch-event-source to back off and reconnect (used for 401-after-refresh and
+// transient 5xx); FatalError stops the stream (non-retryable 4xx / proxy
+// misroute). Both are POST streams, so they cannot route through the GET-only
+// `authenticatedFetchEventSource` wrapper — the onopen handler is inlined here.
+class RetriableError extends Error {}
+class FatalError extends Error {}
+
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
 interface ToolResultEventData {
@@ -59,6 +67,18 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
       const token = useAuthStore.getState().accessToken;
       if (token) headers.Authorization = `Bearer ${token}`;
 
+      // The library snapshots headers once and reuses its private copy on
+      // retry, so a token refreshed in onopen would not reach the reconnect.
+      // Inject the live token at request time via a custom fetch — same
+      // technique as authenticatedFetchEventSource — so the 401-retry carries
+      // the fresh Bearer.
+      const authedFetch: typeof fetch = (input, init) => {
+        const live = useAuthStore.getState().accessToken;
+        const merged = new Headers(init?.headers);
+        if (live) merged.set('Authorization', `Bearer ${live}`);
+        return fetch(input, { ...init, headers: merged });
+      };
+
       const url = `${apiBase}/organizations/${orgId}/flows/${flowId}/component-assist/stream`;
 
       try {
@@ -68,6 +88,28 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
           body: JSON.stringify({ vertexId, userPrompt }),
           openWhenHidden: true,
           signal: controller.signal,
+          fetch: authedFetch,
+          async onopen(res) {
+            const contentType = res.headers.get('content-type') ?? '';
+            if (res.ok && contentType.startsWith('text/event-stream')) return;
+            if (res.status === 401) {
+              // Refresh the access token; throw RetriableError so the library
+              // reconnects with the fresh Bearer injected by authedFetch.
+              // Without this a 401 fell straight through to onerror and surfaced
+              // as a terminal STREAM_ERROR with no refresh attempt.
+              await useAuthStore.getState().refreshAccessToken();
+              throw new RetriableError('auth refreshed, retry');
+            }
+            // 200 OK with a non-event-stream body means the request hit the SPA
+            // shell (proxy misconfig) instead of svc — fatal, not a retry loop.
+            if (res.ok) {
+              throw new FatalError(`SSE wrong content-type: ${contentType || '(none)'}`);
+            }
+            if (res.status >= 400 && res.status < 500) {
+              throw new FatalError(`SSE rejected: ${res.status}`);
+            }
+            throw new RetriableError(`SSE non-OK: ${res.status}`);
+          },
           onmessage(ev) {
             if (!ev.event) return;
             if (ev.event === 'tool-result') {
@@ -93,13 +135,18 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
             // Self-aborted (rapid re-ask or popover close): swallow — whoever
             // aborted owns state from here on.
             if (controller.signal.aborted) return;
+            // RetriableError (401-after-refresh, transient 5xx): let the library
+            // back off and reconnect — do NOT surface a terminal STREAM_ERROR
+            // and do NOT rethrow (that would stop the stream).
+            if (err instanceof RetriableError) return;
             const s = useComponentAssistStore.getState();
             s.setStreaming(false);
             s.setError({
               code: 'STREAM_ERROR',
               message: err instanceof Error ? err.message : 'Stream failed',
             });
-            // Re-throwing tells fetchEventSource not to retry.
+            // Re-throwing tells fetchEventSource not to retry (FatalError and
+            // genuine transport failures terminate the stream).
             throw err;
           },
         });
