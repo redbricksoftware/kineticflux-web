@@ -191,7 +191,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-google" open>
-      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(15)</span></summary>
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(29)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
           Gmail Add Label
@@ -211,6 +211,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
           Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-ganalytics-get-metadata.component">
+          Analytics Get Metadata
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-ganalytics-run-report.component">
+          Analytics Run Report
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcal-create-event.component">
@@ -233,6 +241,42 @@
           Calendar Update Event
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gchat-create-message.component">
+          Chat Create Message
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gchat-list-messages.component">
+          Chat List Messages
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gchat-list-spaces.component">
+          Chat List Spaces
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcontacts-create-contact.component">
+          Contacts Create Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcontacts-get-contact.component">
+          Contacts Get Contact
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gcontacts-list-contacts.component">
+          Contacts List Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdocs-append-text.component">
+          Docs Append Text
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdocs-create-document.component">
+          Docs Create Document
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdocs-get-document.component">
+          Docs Get Document
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-create-folder.component">
           Drive Create Folder
         </a>
@@ -251,6 +295,18 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gdrive-upload-file.component">
           Drive Upload File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gslides-add-slide.component">
+          Slides Add Slide
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gslides-create-presentation.component">
+          Slides Create Presentation
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gslides-get-presentation.component">
+          Slides Get Presentation
         </a>
       
     </details>
@@ -3630,6 +3686,218 @@
   
 </section>
 
+<section id="component-ganalytics-get-metadata.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Analytics Get Metadata</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve the list of available dimensions and metrics for a GA4 property. Use this to discover valid API names before running a report.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>propertyId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: propertyId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>dimensions</code></td>
+          <td><code>object</code></td>
+          <td>Output: dimensions</td>
+        </tr>
+        
+        <tr>
+          <td><code>metrics</code></td>
+          <td><code>object</code></td>
+          <td>Output: metrics</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-ganalytics-run-report.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Analytics Run Report</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Run a GA4 Data API report for a Google Analytics property. Returns rows of dimension and metric values for the specified date range.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>propertyId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: propertyId</td>
+        </tr>
+        
+        <tr>
+          <td><code>startDate</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: startDate</td>
+        </tr>
+        
+        <tr>
+          <td><code>endDate</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: endDate</td>
+        </tr>
+        
+        <tr>
+          <td><code>metrics</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: metrics</td>
+        </tr>
+        
+        <tr>
+          <td><code>dimensions</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: dimensions</td>
+        </tr>
+        
+        <tr>
+          <td><code>limit</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: limit</td>
+        </tr>
+        
+        <tr>
+          <td><code>offset</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: offset</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>rows</code></td>
+          <td><code>object</code></td>
+          <td>Output: rows</td>
+        </tr>
+        
+        <tr>
+          <td><code>rowCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: rowCount</td>
+        </tr>
+        
+        <tr>
+          <td><code>metadata</code></td>
+          <td><code>object</code></td>
+          <td>Output: metadata</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-gcal-create-event.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Google Calendar Create Event</h3>
@@ -4231,6 +4499,1010 @@
           <td><code>htmlLink</code></td>
           <td><code>string</code></td>
           <td>Output: htmlLink</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gchat-create-message.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Chat Create Message</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Send a text message to a Google Chat space, direct message, or group conversation.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spaceName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spaceName</td>
+        </tr>
+        
+        <tr>
+          <td><code>text</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: text</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageName</code></td>
+          <td><code>string</code></td>
+          <td>Output: messageName</td>
+        </tr>
+        
+        <tr>
+          <td><code>createTime</code></td>
+          <td><code>string</code></td>
+          <td>Output: createTime</td>
+        </tr>
+        
+        <tr>
+          <td><code>text</code></td>
+          <td><code>string</code></td>
+          <td>Output: text</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Google Chat Create Message</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Model Selection</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>System Prompt</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Temperature Control</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Max Tokens Limit</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Streaming Output</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Conversation History / Memory</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-gchat-list-messages.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Chat List Messages</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List messages in a Google Chat space, including sender details and thread information.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>spaceName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: spaceName</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: pageSize</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageToken</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: pageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messages</code></td>
+          <td><code>object</code></td>
+          <td>Output: messages</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Google Chat List Messages</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Model Selection</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>System Prompt</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Temperature Control</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Max Tokens Limit</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Streaming Output</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Conversation History / Memory</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-gchat-list-spaces.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Chat List Spaces</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Google Chat spaces the authenticated user has access to, including direct messages, group conversations, and named rooms.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: pageSize</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageToken</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: pageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>spaces</code></td>
+          <td><code>object</code></td>
+          <td>Output: spaces</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Google Chat List Spaces</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Model Selection</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>System Prompt</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Temperature Control</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Max Tokens Limit</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Streaming Output</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Conversation History / Memory</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-gcontacts-create-contact.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Contacts Create Contact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new contact in Google Contacts with a name, optional email address, and optional phone number.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>givenName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: givenName</td>
+        </tr>
+        
+        <tr>
+          <td><code>familyName</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: familyName</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: email</td>
+        </tr>
+        
+        <tr>
+          <td><code>phone</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: phone</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contact</code></td>
+          <td><code>object</code></td>
+          <td>Output: contact</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcontacts-get-contact.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Contacts Get Contact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single Google Contact by its resource name (e.g., </p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>resourceName</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: resourceName</td>
+        </tr>
+        
+        <tr>
+          <td><code>personFields</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: personFields</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contact</code></td>
+          <td><code>object</code></td>
+          <td>Output: contact</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gcontacts-list-contacts.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Contacts List Contacts</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List contacts from the authenticated Google account, with optional field selection and pagination.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>personFields</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: personFields</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: pageSize</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageToken</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: pageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>contacts</code></td>
+          <td><code>object</code></td>
+          <td>Output: contacts</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalItems</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalItems</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gdocs-append-text.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Docs Append Text</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Append plain text to the end of an existing Google Doc using batchUpdate insertText at end-of-segment location.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>documentId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: documentId</td>
+        </tr>
+        
+        <tr>
+          <td><code>text</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: text</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>documentId</code></td>
+          <td><code>string</code></td>
+          <td>Output: documentId</td>
+        </tr>
+        
+        <tr>
+          <td><code>revisionsApplied</code></td>
+          <td><code>number</code></td>
+          <td>Output: revisionsApplied</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gdocs-create-document.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Docs Create Document</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Google Doc with the given title. Returns the document ID, title, and a direct edit URL.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>documentId</code></td>
+          <td><code>string</code></td>
+          <td>Output: documentId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Output: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>documentUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: documentUrl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gdocs-get-document.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Docs Get Document</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve content and metadata for a Google Doc by document ID. Returns the document ID, title, plain-text body, and revision ID.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>documentId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: documentId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>document</code></td>
+          <td><code>object</code></td>
+          <td>Output: document</td>
         </tr>
         
       </tbody>
@@ -5365,6 +6637,266 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-gslides-add-slide.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Slides Add Slide</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Add a new slide to an existing Google Slides presentation at a specified position with an optional layout.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>presentationId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: presentationId</td>
+        </tr>
+        
+        <tr>
+          <td><code>insertionIndex</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: insertionIndex</td>
+        </tr>
+        
+        <tr>
+          <td><code>layout</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: layout</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>slideObjectId</code></td>
+          <td><code>string</code></td>
+          <td>Output: slideObjectId</td>
+        </tr>
+        
+        <tr>
+          <td><code>presentationId</code></td>
+          <td><code>string</code></td>
+          <td>Output: presentationId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gslides-create-presentation.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Slides Create Presentation</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Google Slides presentation with the specified title.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>presentationId</code></td>
+          <td><code>string</code></td>
+          <td>Output: presentationId</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>Output: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>presentationUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: presentationUrl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gslides-get-presentation.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Slides Get Presentation</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve metadata and slide information for an existing Google Slides presentation.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>presentationId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: presentationId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>presentation</code></td>
+          <td><code>object</code></td>
+          <td>Output: presentation</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 </section>
