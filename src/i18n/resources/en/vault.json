@@ -109,6 +109,7 @@
   "oneTime.tokenLabel": "Organization vault token",
   "oneTime.copy": "Copy",
   "oneTime.copied": "Copied",
+  "oneTime.copyFailed": "Could not copy to clipboard. Select the value and copy it manually.",
   "oneTime.shares": "Recovery shares ({{threshold}}-of-{{total}})",
   "oneTime.download": "Download as .txt",
   "oneTime.checkboxLabel": "I have saved these values. I understand they cannot be retrieved again.",

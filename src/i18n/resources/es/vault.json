@@ -109,6 +109,7 @@
   "oneTime.tokenLabel": "Token de la bóveda de la organización",
   "oneTime.copy": "Copiar",
   "oneTime.copied": "Copiado",
+  "oneTime.copyFailed": "No se pudo copiar al portapapeles. Selecciona el valor y cópialo manualmente.",
   "oneTime.shares": "Partes de recuperación ({{threshold}}-de-{{total}})",
   "oneTime.download": "Descargar como .txt",
   "oneTime.checkboxLabel": "He guardado estos valores. Entiendo que no se podrán recuperar de nuevo.",

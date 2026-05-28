@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { useAlertStore } from '@/stores/alertStore';
 import { OneTimeSecretsDisplay } from './OneTimeSecretsDisplay';
 
 /** Wrap in a data router so useBlocker works in tests. */
@@ -11,6 +12,10 @@ function renderWithRouter(ui: React.ReactElement) {
 }
 
 describe('OneTimeSecretsDisplay', () => {
+  beforeEach(() => {
+    useAlertStore.setState({ alerts: [] });
+  });
+
   it('disables Done until checkbox is checked', async () => {
     const onDone = vi.fn();
     renderWithRouter(
@@ -41,6 +46,24 @@ describe('OneTimeSecretsDisplay', () => {
     const copy = screen.getByRole('button', { name: /copy/i });
     await userEvent.click(copy);
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ABC');
+  });
+
+  it('surfaces an error toast and does not mark the row copied when clipboard write rejects', async () => {
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    renderWithRouter(
+      <OneTimeSecretsDisplay token="ABC" shares={[]} totalShares={0} threshold={0} holderHints={[]} onDone={() => {}} />,
+    );
+    const copy = screen.getByRole('button', { name: /copy/i });
+    await userEvent.click(copy);
+
+    await waitFor(() => {
+      const alerts = useAlertStore.getState().alerts;
+      expect(alerts.some((a) => a.variant === 'error')).toBe(true);
+    });
+    // The button must NOT flip to "Copied" — the user was not falsely told it worked.
+    expect(screen.queryByRole('button', { name: /oneTime\.copied|copied/i })).toBeNull();
   });
 
   it('renders nothing when neither token nor shares are present', () => {

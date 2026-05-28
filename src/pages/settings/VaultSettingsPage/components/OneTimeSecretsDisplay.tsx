@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useAlertStore } from '@/stores/alertStore';
 
 interface Props {
   token?: string;
@@ -23,6 +24,7 @@ export function OneTimeSecretsDisplay({
   notice,
 }: Props) {
   const { t } = useTranslation('vault');
+  const pushAlert = useAlertStore((s) => s.push);
   const [confirmed, setConfirmed] = useState(false);
   const [copiedRow, setCopiedRow] = useState<string | null>(null);
   const hasSecrets = !!token || shares.length > 0;
@@ -51,7 +53,15 @@ export function OneTimeSecretsDisplay({
   if (!hasSecrets) return null;
 
   async function copy(value: string, key: string) {
-    await navigator.clipboard.writeText(value);
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      // Clipboard can reject (permission denied, insecure context). Surface a
+      // localized toast and leave copiedRow untouched so the user is not falsely
+      // told it copied before this one-shot reveal closes.
+      pushAlert({ variant: 'error', title: t('oneTime.copyFailed') });
+      return;
+    }
     setCopiedRow(key);
     setTimeout(() => setCopiedRow((c) => (c === key ? null : c)), 5000);
   }

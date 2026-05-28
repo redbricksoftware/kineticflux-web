@@ -108,6 +108,7 @@
   "oneTime.tokenLabel": "Jeton du coffre-fort de l'organisation",
   "oneTime.copy": "Copier",
   "oneTime.copied": "Copié",
+  "oneTime.copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement.",
   "oneTime.shares": "Parts de récupération ({{threshold}}-sur-{{total}})",
   "oneTime.download": "Télécharger en .txt",
   "oneTime.checkboxLabel": "J'ai enregistré ces valeurs. Je comprends qu'elles ne pourront plus être récupérées.",
