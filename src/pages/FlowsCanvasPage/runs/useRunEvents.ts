@@ -161,12 +161,20 @@ export function useRunEvents(
         } else if (parsed.type === 'run-finished') {
           nextRunStatus = RUN_STATUS_BY_FINISH[parsed.status];
         } else if (parsed.type === 'loop-iteration-started') {
-          const existing = nextLoopProgress.get(parsed.loopVertexId);
-          nextLoopProgress.set(parsed.loopVertexId, {
+          const existing = nextLoopProgress.get(parsed.loopVertexId) as
+            | (LoopIterationProgress & { _finishedCount?: number })
+            | undefined;
+          // Preserve the running finished tally — a new iteration starting must
+          // not zero out how many iterations have already completed, or the
+          // loop badge can never reach 'finished'.
+          const finishedCount = existing?._finishedCount ?? 0;
+          const entry: LoopIterationProgress & { _finishedCount: number } = {
             current: (existing?.current ?? 0) + 1,
             total: parsed.iterationTotal,
-            finished: false,
-          });
+            finished: finishedCount >= parsed.iterationTotal,
+            _finishedCount: finishedCount,
+          };
+          nextLoopProgress.set(parsed.loopVertexId, entry);
         } else if (parsed.type === 'loop-iteration-finished') {
           const existing = nextLoopProgress.get(parsed.loopVertexId);
           const current = existing?.current ?? 0;

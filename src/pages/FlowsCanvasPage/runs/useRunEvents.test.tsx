@@ -228,6 +228,22 @@ describe('useRunEvents', () => {
     expect(result.current.vertexStatus.get('b')).toBe('building');
   });
 
+  it('preserves loop _finishedCount across a later loop-iteration-started', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      // iteration 1 starts then finishes (finishedCount -> 1 of 2)
+      dispatch(call, 'loop-iteration-started', { type: 'loop-iteration-started', runId: 'fr-1', ts: 't', loopVertexId: 'L', iterationTotal: 2 });
+      dispatch(call, 'loop-iteration-finished', { type: 'loop-iteration-finished', runId: 'fr-1', ts: 't', loopVertexId: 'L', iterationTotal: 2 });
+      // iteration 2 starts — must NOT clobber the finishedCount=1 tally
+      dispatch(call, 'loop-iteration-started', { type: 'loop-iteration-started', runId: 'fr-1', ts: 't', loopVertexId: 'L', iterationTotal: 2 });
+      dispatch(call, 'loop-iteration-finished', { type: 'loop-iteration-finished', runId: 'fr-1', ts: 't', loopVertexId: 'L', iterationTotal: 2 });
+    });
+    const progress = result.current.loopProgress.get('L')!;
+    expect(progress.finished).toBe(true); // both iterations finished
+    expect(progress.current).toBe(2);
+  });
+
   it('records lastEventId from SSE frames', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
