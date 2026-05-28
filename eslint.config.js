@@ -37,6 +37,18 @@ export default defineConfig([
               message:
                 'KFHttpError imports NestJS — use IKFError or ConnectorError types instead.',
             },
+            {
+              name: '@kineticflux/runner',
+              message:
+                'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['@kineticflux/runner', '@kineticflux/runner/*'],
+              message:
+                'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
+            },
           ],
         },
       ],
