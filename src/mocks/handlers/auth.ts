@@ -1,6 +1,13 @@
 import { http, HttpResponse } from 'msw';
 import { findUserByEmail, findUserById, MOCK_PASSWORD } from '../fixtures/users';
 import { computeUserPermissions, signMockAccessToken, makeMockRefreshToken } from '../fixtures/jwt';
+// Type-only imports so handler response shapes can't silently drift from the
+// real DTOs (W28b). MUST be type-only and from the /dist/<subpath>/<file>
+// path — the root barrel pulls NestJS/TypeORM and crashes the browser.
+import type {
+  LoginResponseDTO,
+  UserAccessResponseDTO,
+} from '@kineticflux/shared-dto/dist/auth/auth.dto';
 
 const REFRESH_COOKIE = 'kf_refresh';
 const refreshSessions = new Map<string, { userId: string }>();
@@ -35,19 +42,20 @@ export const authHandlers = [
     const accessToken = await signMockAccessToken(user.userId, user.emailOrUserName);
     const refreshToken = makeMockRefreshToken();
     refreshSessions.set(refreshToken, { userId: user.userId });
-    return HttpResponse.json(
-      {
-        accessToken,
-        user: {
-          userId: user.userId,
-          emailOrUserName: user.emailOrUserName,
-          name: user.name,
-          preferredLanguage: user.preferredLanguage,
-          preferredTheme: user.preferredTheme,
-        },
+    const responseBody: LoginResponseDTO = {
+      accessToken,
+      user: {
+        userId: user.userId,
+        emailOrUserName: user.emailOrUserName,
+        name: user.name,
+        preferredLanguage: user.preferredLanguage,
+        preferredTheme: user.preferredTheme,
+        isAccountActive: user.isAccountActive,
       },
-      { headers: { 'Set-Cookie': setRefreshCookie(refreshToken) } },
-    );
+    };
+    return HttpResponse.json(responseBody, {
+      headers: { 'Set-Cookie': setRefreshCookie(refreshToken) },
+    });
   }),
 
   http.post('/auth/refresh_token', async ({ cookies }) => {
@@ -62,19 +70,20 @@ export const authHandlers = [
     const newRefresh = makeMockRefreshToken();
     refreshSessions.delete(refreshToken);
     refreshSessions.set(newRefresh, { userId: user.userId });
-    return HttpResponse.json(
-      {
-        accessToken,
-        user: {
-          userId: user.userId,
-          emailOrUserName: user.emailOrUserName,
-          name: user.name,
-          preferredLanguage: user.preferredLanguage,
-          preferredTheme: user.preferredTheme,
-        },
+    const responseBody: LoginResponseDTO = {
+      accessToken,
+      user: {
+        userId: user.userId,
+        emailOrUserName: user.emailOrUserName,
+        name: user.name,
+        preferredLanguage: user.preferredLanguage,
+        preferredTheme: user.preferredTheme,
+        isAccountActive: user.isAccountActive,
       },
-      { headers: { 'Set-Cookie': setRefreshCookie(newRefresh) } },
-    );
+    };
+    return HttpResponse.json(responseBody, {
+      headers: { 'Set-Cookie': setRefreshCookie(newRefresh) },
+    });
   }),
 
   http.post('/auth/logout', async ({ cookies }) => {
@@ -101,7 +110,10 @@ export const authHandlers = [
   http.get('/auth/useraccess', async ({ request }) => {
     const decoded = decodeBearer(request.headers.get('authorization'));
     if (!decoded) return HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    return HttpResponse.json({ userPermissions: computeUserPermissions(decoded.sub) });
+    const accessBody: UserAccessResponseDTO = {
+      userPermissions: computeUserPermissions(decoded.sub),
+    };
+    return HttpResponse.json(accessBody);
   }),
 
   http.post('/auth/update-profile', async ({ request }) => {
