@@ -178,10 +178,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   }, [flowId, setActiveFlow]);
 
   // Live-apply assist tool snapshots so per-tool mutations render on the
-  // canvas as they happen.
+  // canvas as they happen — but NOT while the user has in-flight edits.
+  // Unconditionally calling setNodes/setEdges here would clobber unsaved
+  // local edits (and discard an actively-edited node's config) the moment an
+  // assistant tool pushed a snapshot. We read `dirty` / `rightPanel` through
+  // refs so this effect stays keyed only on the snapshot — a dirty-flag flip
+  // must not retroactively apply a stale snapshot.
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
+  const liveApplyGateRef = useRef({ dirty, panelOpen: rightPanel !== null });
+  useEffect(() => {
+    liveApplyGateRef.current = { dirty, panelOpen: rightPanel !== null };
+  }, [dirty, rightPanel]);
   useEffect(() => {
     if (!latestFlowSnapshot) return;
+    // Skip live-apply while the user has unsaved edits or a node editor is open
+    // — preserving their in-flight work over the assistant's snapshot.
+    if (liveApplyGateRef.current.dirty || liveApplyGateRef.current.panelOpen) return;
     setNodes(latestFlowSnapshot.nodes as Node[]);
     setEdges(latestFlowSnapshot.edges as Edge[]);
   }, [latestFlowSnapshot, setNodes, setEdges]);

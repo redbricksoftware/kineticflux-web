@@ -3,6 +3,7 @@ import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
+import { useAssistantStore } from '@/stores/assistantStore';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
@@ -368,6 +369,9 @@ describe('FlowsCanvasPage', () => {
     vi.clearAllMocks();
     lastPaletteProps = null;
     updateFlowMutateAsync.mockResolvedValue({});
+    // Clear any assistant snapshot left over from a prior test so live-apply
+    // assertions start from a clean store.
+    useAssistantStore.getState().setLatestFlowSnapshot(null);
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
@@ -402,6 +406,31 @@ describe('FlowsCanvasPage', () => {
     // dirty and Save is enabled (labelled "Save", not "Saved").
     await waitFor(() => expect(btn).toBeEnabled());
     expect(btn).toHaveTextContent('Save');
+  });
+
+  it('does not clobber in-flight edits when an assistant snapshot arrives with a node editor open', async () => {
+    setPermissions(['FLOW_EDIT']);
+    // flowWithNode renders node n1 (selected: true → NodeEditorPanel open).
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    render(wrap(<FlowsCanvasPage />));
+    // Wait for the loaded node to render.
+    await screen.findByTestId('mock-node-n1');
+
+    // Push an assistant snapshot with a DIFFERENT node while the panel is open.
+    act(() => {
+      useAssistantStore.getState().setLatestFlowSnapshot({
+        nodes: [
+          { id: 'n-snap', type: 'component', position: { x: 50, y: 50 }, data: { componentId: 'test.snap' } },
+        ],
+        edges: [],
+        viewport: { x: 0, y: 0, zoom: 1 },
+      } as never);
+    });
+
+    // The live-apply must be skipped: the user's node survives and the
+    // snapshot's node is NOT applied over their in-flight edit.
+    await waitFor(() => expect(screen.getByTestId('mock-node-n1')).toBeInTheDocument());
+    expect(screen.queryByTestId('mock-node-n-snap')).toBeNull();
   });
 
   it('does not register a beforeunload handler when caller cannot edit', async () => {
