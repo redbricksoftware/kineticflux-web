@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(537)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(545)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -790,6 +790,10 @@
           Create Item
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoom-create-meeting.component">
+          Create Meeting
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-lever-create-note.component">
           Create Note
         </a>
@@ -820,6 +824,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-salesloft-create-person.component">
           Create Person
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linkedin-create-post.component">
+          Create Post
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bigcommerce-create-product.component">
@@ -1206,6 +1214,10 @@
           Get Job
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoom-get-meeting.component">
+          Get Meeting
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-twilio-get-message.component">
           Get Message
         </a>
@@ -1258,6 +1270,10 @@
           Get Pipeline
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linkedin-get-post.component">
+          Get Post
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bigcommerce-get-product.component">
           Get Product
         </a>
@@ -1280,6 +1296,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-yotpo-get-product-reviews.component">
           Get Product Reviews
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linkedin-get-profile.component">
+          Get Profile
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gitlab-get-project.component">
@@ -1902,6 +1922,10 @@
           List Lists
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoom-list-meetings.component">
+          List Meetings
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-list-members.component">
           List Members
         </a>
@@ -1998,6 +2022,10 @@
           List Posts
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linkedin-list-posts.component">
+          List Posts
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bigcommerce-list-products.component">
           List Products
         </a>
@@ -2068,6 +2096,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bitbucket-list-pull-requests.component">
           List Pull Requests
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoom-list-recordings.component">
+          List Recordings
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ironclad-list-records.component">
@@ -8553,6 +8585,89 @@
   
 </section>
 
+<section id="component-zoom-create-meeting.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Meeting</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Zoom meeting for the authenticated user</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>topic</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: topic</td>
+        </tr>
+        
+        <tr>
+          <td><code>startTime</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: startTime</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>meeting</code></td>
+          <td><code>object</code></td>
+          <td>Output: meeting</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-lever-create-note.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Create Note</h3>
@@ -9499,6 +9614,88 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-linkedin-create-post.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Post</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a LinkedIn post on behalf of the authenticated member</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>commentary</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: commentary</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>postUrn</code></td>
+          <td><code>string</code></td>
+          <td>Output: postUrn</td>
+        </tr>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -19567,6 +19764,82 @@
   
 </section>
 
+<section id="component-zoom-get-meeting.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Meeting</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get details of a specific Zoom meeting by ID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>meetingId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: meetingId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>meeting</code></td>
+          <td><code>object</code></td>
+          <td>Output: meeting</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-twilio-get-message.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Message</h3>
@@ -21182,6 +21455,82 @@
   
 </section>
 
+<section id="component-linkedin-get-post.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Post</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single LinkedIn post by its URN</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>postUrn</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: postUrn</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>post</code></td>
+          <td><code>object</code></td>
+          <td>Output: post</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-bigcommerce-get-product.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Product</h3>
@@ -21943,6 +22292,167 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-linkedin-get-profile.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Profile</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve the authenticated LinkedIn member profile via the OIDC userinfo endpoint</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>sub</code></td>
+          <td><code>string</code></td>
+          <td>Output: sub</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>Output: email</td>
+        </tr>
+        
+        <tr>
+          <td><code>given_name</code></td>
+          <td><code>string</code></td>
+          <td>Output: given_name</td>
+        </tr>
+        
+        <tr>
+          <td><code>family_name</code></td>
+          <td><code>string</code></td>
+          <td>Output: family_name</td>
+        </tr>
+        
+        <tr>
+          <td><code>locale</code></td>
+          <td><code>string</code></td>
+          <td>Output: locale</td>
+        </tr>
+        
+        <tr>
+          <td><code>picture</code></td>
+          <td><code>string</code></td>
+          <td>Output: picture</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Get Profile</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Text Content Input</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Binary / Base64 Content</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>MIME Type Selection</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Filename Override</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Emits File Handle for Downstream</td>
+        <td>✅</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -37306,6 +37816,93 @@
   
 </section>
 
+<section id="component-zoom-list-meetings.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Meetings</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Zoom meetings for the authenticated user</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>meetings</code></td>
+          <td><code>array</code></td>
+          <td>Output: meetings</td>
+        </tr>
+        
+        <tr>
+          <td><code>next_page_token</code></td>
+          <td><code>string</code></td>
+          <td>Output: next_page_token</td>
+        </tr>
+        
+        <tr>
+          <td><code>page_size</code></td>
+          <td><code>number</code></td>
+          <td>Output: page_size</td>
+        </tr>
+        
+        <tr>
+          <td><code>total_records</code></td>
+          <td><code>number</code></td>
+          <td>Output: total_records</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-mailchimp-list-members.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Members</h3>
@@ -39728,6 +40325,81 @@
   
 </section>
 
+<section id="component-linkedin-list-posts.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Posts</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List recent LinkedIn posts by the authenticated member</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>posts</code></td>
+          <td><code>array</code></td>
+          <td>Output: posts</td>
+        </tr>
+        
+        <tr>
+          <td><code>paging</code></td>
+          <td><code>object</code></td>
+          <td>Output: paging</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-bigcommerce-list-products.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Products</h3>
@@ -41361,6 +42033,87 @@
           <td><code>pullRequests</code></td>
           <td><code>array</code></td>
           <td>Output: pullRequests</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-zoom-list-recordings.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Recordings</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Zoom cloud recordings for the authenticated user</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>meetings</code></td>
+          <td><code>array</code></td>
+          <td>Output: meetings</td>
+        </tr>
+        
+        <tr>
+          <td><code>next_page_token</code></td>
+          <td><code>string</code></td>
+          <td>Output: next_page_token</td>
+        </tr>
+        
+        <tr>
+          <td><code>total_records</code></td>
+          <td><code>number</code></td>
+          <td>Output: total_records</td>
         </tr>
         
       </tbody>
