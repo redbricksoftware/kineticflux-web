@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useRunStepsTrace } from '@/api/runs/useRunStepsTrace';
@@ -10,12 +9,15 @@ import './StepsTab/renderers/index';
 // Constants
 // ---------------------------------------------------------------------------
 
-// Plain-render performance starts degrading above this threshold. Spec 5
-// deferred virtualization (no @tanstack/react-virtual dep yet); track as a
-// Phase 3 follow-up when Agent workloads start emitting traces this large.
-// TODO(spec-5-followup): install @tanstack/react-virtual and virtualize
-// BlockList when blocks.length > KNOWN_PERFORMANCE_THRESHOLD.
-const KNOWN_PERFORMANCE_THRESHOLD = 200;
+// Plain-render performance starts degrading above this many blocks. Virtualization
+// is a deferred Phase 3 follow-up (no @tanstack/react-virtual dep yet); until then
+// we HARD-CAP the rendered block count so an Agent run that emits tens of thousands
+// of content blocks can't lock the tab (or the whole page) by mounting that many
+// renderer components at once. The user is told how many are hidden and pointed at
+// the downloadable step-trace artifact for the full record.
+// TODO(spec-5-followup): install @tanstack/react-virtual, virtualize BlockList, and
+// remove this cap.
+const MAX_RENDERED_BLOCKS = 200;
 
 // ---------------------------------------------------------------------------
 // Props
@@ -48,12 +50,6 @@ export const StepsTab: React.FC<Props> = ({
   const { t } = useTranslation('runs');
   const { blocks, status, malformedLineCount, showAllVertices, toggleShowAll } =
     useRunStepsTrace(orgId, flowRunId, selectedVertexId ?? undefined, liveExpected);
-
-  useEffect(() => {
-    if (blocks.length > KNOWN_PERFORMANCE_THRESHOLD) {
-      console.warn(`StepsTab: rendering ${blocks.length} blocks unvirtualized — perf may degrade`);
-    }
-  }, [blocks.length]);
 
   // -----------------------------------------------------------------------
   // Status-driven states
@@ -94,6 +90,11 @@ export const StepsTab: React.FC<Props> = ({
   // -----------------------------------------------------------------------
 
   const effectiveVertexId = showAllVertices ? undefined : (selectedVertexId ?? undefined);
+
+  // Hard-cap the rendered blocks (no virtualization yet). When over the cap,
+  // render only the first N and surface a localized "showing first N of M" notice.
+  const isTruncated = blocks.length > MAX_RENDERED_BLOCKS;
+  const renderedBlocks = isTruncated ? blocks.slice(0, MAX_RENDERED_BLOCKS) : blocks;
 
   return (
     <div className="flex flex-col gap-2 px-3 py-2">
@@ -137,8 +138,15 @@ export const StepsTab: React.FC<Props> = ({
         </p>
       )}
 
-      {/* Block list — plain render; virtualize when Phase 3 ships */}
-      <BlockList blocks={blocks} />
+      {/* Truncation notice — hard cap until virtualization (Phase 3) ships */}
+      {isTruncated && (
+        <p role="status" className="text-xs text-amber-600">
+          {t('steps.truncated', { shown: MAX_RENDERED_BLOCKS, total: blocks.length })}
+        </p>
+      )}
+
+      {/* Block list — plain render, capped; virtualize when Phase 3 ships */}
+      <BlockList blocks={renderedBlocks} />
     </div>
   );
 };

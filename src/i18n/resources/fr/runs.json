@@ -187,6 +187,7 @@
   "steps.error.signedUrlMint": "Impossible de générer une URL signée pour le suivi des étapes.",
   "steps.error.fetchFailed": "Impossible de récupérer le suivi des étapes.",
   "steps.error.malformedLines": "⚠ {{count}} blocs n'ont pas pu être analysés",
+  "steps.truncated": "Affichage des {{shown}} premiers blocs sur {{total}}. Téléchargez l'artefact de trace d'étapes pour voir le reste.",
   "inspect.loopGroup.iterations": "{{count}} itérations",
   "inspect.loopGroup.allPassed": "Toutes réussies",
   "inspect.loopGroup.someFailed": "{{count}} échouées",
