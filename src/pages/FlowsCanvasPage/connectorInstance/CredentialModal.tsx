@@ -25,6 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAlertStore } from '@/stores/alertStore';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { useCredentialSchema } from './hooks/useCredentialSchema';
@@ -65,6 +66,11 @@ const SECRET_FIELD_TYPES: ReadonlySet<CredentialFieldDTO['type']> = new Set([
 
 // Field types that surface a file-upload affordance instead of a text input.
 const FILE_FIELD_TYPES: ReadonlySet<CredentialFieldDTO['type']> = new Set(['pem', 'file']);
+
+// Hard cap on uploaded credential files (PEM keys, service-account JSON, etc.).
+// These are small text artifacts; anything past this is almost certainly a
+// mis-selected file and reading it would block the UI / bloat the payload.
+const MAX_CREDENTIAL_FILE_BYTES = 256 * 1024; // 256 KB
 
 function isSecretField(field: CredentialFieldDTO): boolean {
   return SECRET_FIELD_TYPES.has(field.type);
@@ -108,6 +114,7 @@ function CredentialFieldInput({
   editMode,
 }: FieldInputProps) {
   const { t } = useTranslation('canvas');
+  const pushAlert = useAlertStore((s) => s.push);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const inputId = `cred-field-${field.key}`;
@@ -142,7 +149,25 @@ function CredentialFieldInput({
 
   if (isFileField(field)) {
     const onFile = async (file: File) => {
-      const text = await file.text();
+      // Cap before reading — an oversized (likely mis-selected) file should
+      // never hit file.text(), which would block the thread on a large buffer.
+      if (file.size > MAX_CREDENTIAL_FILE_BYTES) {
+        pushAlert({
+          variant: 'error',
+          title: t('auth.modal.fileTooLarge', { max: '256 KB' }),
+        });
+        return;
+      }
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        // A read failure (permissions, transient FS error) must surface a
+        // localized toast rather than reject unhandled and leave the field
+        // half-set. Filename is only committed after a successful read.
+        pushAlert({ variant: 'error', title: t('auth.modal.fileReadFailed') });
+        return;
+      }
       onChange(text);
       setFileName(file.name);
     };

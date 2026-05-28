@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { setupI18nForTests } from '@/i18n/testUtils';
+import { useAlertStore } from '@/stores/alertStore';
 import { CredentialModal } from './CredentialModal';
 
 setupI18nForTests();
@@ -71,5 +72,71 @@ describe('CredentialModal handleTest', () => {
     await waitFor(() =>
       expect(screen.getByText(/Invalid API key for region us-east-1/)).toBeInTheDocument(),
     );
+  });
+});
+
+// ------------------------------------------------------------------
+// File upload guard (W16). Override the schema to a single PEM field so the
+// file-upload affordance renders.
+// ------------------------------------------------------------------
+describe('CredentialModal file upload', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAlertStore.setState({ alerts: [] });
+    // Default the schema to a file-typed field for this block.
+    credentialSchema.fields = [
+      { key: 'cert', displayName: 'Certificate', type: 'pem', required: true } as never,
+    ];
+  });
+
+  const renderModal = () =>
+    render(
+      <CredentialModal
+        vendor="acme"
+        orgId="org-1"
+        mode="create"
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    );
+
+  const fileInput = () =>
+    document.getElementById('cred-field-cert') as HTMLInputElement;
+
+  it('rejects an oversized file with a localized toast and does not set the field', async () => {
+    renderModal();
+    await waitFor(() => expect(fileInput()).toBeTruthy());
+
+    // 300KB > 256KB cap. Stub `size` since jsdom derives it from content length.
+    const big = new File(['x'], 'big.pem', { type: 'application/x-pem-file' });
+    Object.defineProperty(big, 'size', { value: 300 * 1024 });
+    const textSpy = vi.spyOn(big, 'text');
+
+    fireEvent.change(fileInput(), { target: { files: [big] } });
+
+    await waitFor(() => {
+      const alerts = useAlertStore.getState().alerts;
+      expect(alerts.some((a) => a.variant === 'error' && /too large/i.test(a.title))).toBe(true);
+    });
+    // The oversized file must not have been read, and no filename chip renders.
+    expect(textSpy).not.toHaveBeenCalled();
+    expect(screen.queryByText('big.pem')).toBeNull();
+  });
+
+  it('catches a file.text() rejection with a localized toast and does not set the filename', async () => {
+    renderModal();
+    await waitFor(() => expect(fileInput()).toBeTruthy());
+
+    const f = new File(['cert-bytes'], 'cert.pem', { type: 'application/x-pem-file' });
+    Object.defineProperty(f, 'size', { value: 10 });
+    vi.spyOn(f, 'text').mockRejectedValue(new Error('read error'));
+
+    fireEvent.change(fileInput(), { target: { files: [f] } });
+
+    await waitFor(() => {
+      const alerts = useAlertStore.getState().alerts;
+      expect(alerts.some((a) => a.variant === 'error' && /could not read/i.test(a.title))).toBe(true);
+    });
+    expect(screen.queryByText('cert.pem')).toBeNull();
   });
 });

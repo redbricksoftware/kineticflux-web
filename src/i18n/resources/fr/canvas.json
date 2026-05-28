@@ -189,6 +189,8 @@
   "auth.modal.cancel": "Annuler",
   "auth.modal.replaceFile": "Remplacer",
   "auth.modal.uploadFile": "Téléverser un fichier",
+  "auth.modal.fileTooLarge": "Le fichier est trop volumineux (max. {{max}}). Choisissez un fichier plus petit.",
+  "auth.modal.fileReadFailed": "Impossible de lire ce fichier. Réessayez ou choisissez-en un autre.",
   "auth.modal.fileNone": "Aucun fichier sélectionné",
   "auth.modal.helpLinkLabel": "Aide pour les identifiants {{vendor}} (s'ouvre dans un nouvel onglet)",
   "auth.modal.secretEditPlaceholder": "Laisser vide pour conserver l'actuel",

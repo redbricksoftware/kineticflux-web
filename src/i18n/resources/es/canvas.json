@@ -189,6 +189,8 @@
   "auth.modal.cancel": "Cancelar",
   "auth.modal.replaceFile": "Reemplazar",
   "auth.modal.uploadFile": "Subir archivo",
+  "auth.modal.fileTooLarge": "El archivo es demasiado grande (máx. {{max}}). Elige un archivo más pequeño.",
+  "auth.modal.fileReadFailed": "No se pudo leer ese archivo. Inténtalo de nuevo o elige otro.",
   "auth.modal.fileNone": "Ningún archivo seleccionado",
   "auth.modal.helpLinkLabel": "Ayuda con credenciales de {{vendor}} (se abre en una pestaña nueva)",
   "auth.modal.secretEditPlaceholder": "Dejar en blanco para conservar el actual",
