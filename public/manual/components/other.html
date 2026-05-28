@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(561)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(569)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -596,6 +596,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linear-add-comment.component">
           Add Comment
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paylocity-add-employee.component">
+          Add Employee
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbase-add-record.component">
@@ -1163,6 +1167,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bamboohr-get-employee.component">
+          Get Employee
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paylocity-get-employee.component">
           Get Employee
         </a>
       
@@ -1766,6 +1774,10 @@
           List Customers
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sfmc-list-data-extensions.component">
+          List Data Extensions
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-digitalocean-list-databases.component">
           List Databases
         </a>
@@ -1815,6 +1827,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bamboohr-list-employees.component">
+          List Employees
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paylocity-list-employees.component">
           List Employees
         </a>
       
@@ -2004,6 +2020,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-list-objects.component">
           List Objects
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paylocity-list-open-positions.component">
+          List Open Positions
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-copper-list-opportunities.component">
@@ -2658,6 +2678,10 @@
           Send Teams Message
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sfmc-send-triggered-email.component">
+          Send Triggered Email
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sftp-delete.component">
           SFTP Delete
         </a>
@@ -2738,6 +2762,10 @@
           Trigger Campaign
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sfmc-trigger-journey.component">
+          Trigger Journey
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-trim.component">
           Trim Stream
         </a>
@@ -2808,6 +2836,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-upload-sharepoint-file.component">
           Upload SharePoint File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sfmc-upsert-data-extension-rows.component">
+          Upsert Data Extension Rows
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-iterable-upsert-user.component">
@@ -3111,6 +3143,82 @@
           <td><code>commentId</code></td>
           <td><code>string</code></td>
           <td>Output: commentId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paylocity-add-employee.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Add Employee</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Add a new employee to a Paylocity company. Provide an employee data object with the required fields.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>employeeData</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: employeeData</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>employee</code></td>
+          <td><code>object</code></td>
+          <td>Output: employee</td>
         </tr>
         
       </tbody>
@@ -18388,6 +18496,82 @@
           <td><code>status</code></td>
           <td><code>string</code></td>
           <td>Output: status</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paylocity-get-employee.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Employee</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single employee record from Paylocity by employee ID.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>employeeId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: employeeId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>employee</code></td>
+          <td><code>object</code></td>
+          <td>Output: employee</td>
         </tr>
         
       </tbody>
@@ -34507,6 +34691,93 @@
   
 </section>
 
+<section id="component-sfmc-list-data-extensions.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Data Extensions</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Data Extensions in your Salesforce Marketing Cloud account. Returns Data Extension metadata including external keys and names.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>dataExtensions</code></td>
+          <td><code>array</code></td>
+          <td>Output: dataExtensions</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>page</code></td>
+          <td><code>number</code></td>
+          <td>Output: page</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>Output: pageSize</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-digitalocean-list-databases.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Databases</h3>
@@ -35726,6 +35997,75 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paylocity-list-employees.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Employees</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List employees for a Paylocity company. Returns employee records with status, names, and identifiers.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>employees</code></td>
+          <td><code>array</code></td>
+          <td>Output: employees</td>
         </tr>
         
       </tbody>
@@ -39849,6 +40189,75 @@
           <td><code>prefixes</code></td>
           <td><code>array</code></td>
           <td>Output: prefixes</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paylocity-list-open-positions.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Open Positions</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List open positions for a Paylocity company. Returns job openings available for hiring.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>positions</code></td>
+          <td><code>array</code></td>
+          <td>Output: positions</td>
         </tr>
         
       </tbody>
@@ -55300,6 +55709,164 @@
   
 </section>
 
+<section id="component-sfmc-send-triggered-email.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Send Triggered Email</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Send a transactional triggered email via a Salesforce Marketing Cloud Triggered Send Definition. Uses the Messaging API to dispatch a single email immediately.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>externalKey</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: externalKey</td>
+        </tr>
+        
+        <tr>
+          <td><code>toAddress</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: toAddress</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>ok</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: ok</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>responseBody</code></td>
+          <td><code>object</code></td>
+          <td>Output: responseBody</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Send Triggered Email</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>SMTP Authentication</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>HTML / Plain-Text Body</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Attachments</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>CC / BCC Recipients</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Template / Variable Interpolation</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Multi-Provider (SMTP / SendGrid / SES)</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-bitly-shorten-url.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Shorten URL</h3>
@@ -56374,6 +56941,95 @@
           <td><code>requestId</code></td>
           <td><code>string</code></td>
           <td>Output: requestId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-sfmc-trigger-journey.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Trigger Journey</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Fire a Journey Builder entry event to inject a contact into a Salesforce Marketing Cloud Journey at the configured entry source.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>eventDefinitionKey</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: eventDefinitionKey</td>
+        </tr>
+        
+        <tr>
+          <td><code>contactKey</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: contactKey</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>ok</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: ok</td>
+        </tr>
+        
+        <tr>
+          <td><code>responseBody</code></td>
+          <td><code>object</code></td>
+          <td>Output: responseBody</td>
         </tr>
         
       </tbody>
@@ -58633,6 +59289,101 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-sfmc-upsert-data-extension-rows.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Upsert Data Extension Rows</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Asynchronously upsert (insert or update) rows into a Salesforce Marketing Cloud Data Extension by its external key. Returns a requestId for tracking the async operation.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>externalKey</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: externalKey</td>
+        </tr>
+        
+        <tr>
+          <td><code>rows</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: rows</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>requestId</code></td>
+          <td><code>string</code></td>
+          <td>Output: requestId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>rowCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: rowCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
