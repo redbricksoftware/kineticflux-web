@@ -196,14 +196,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // node still has `source.kind: 'sample'`. The on-connect auto-flip never
     // ran (it only fires on user-initiated wires), so backfill here. Safe by
     // the same `mappings.length === 0` guard the on-connect path uses.
-    // Stays in-memory only — does not mark the canvas dirty, so the migrated
-    // shape persists on the user's next explicit save.
-    const flippedNodes = applyUpstreamFlipOnLoad(graph.nodes as Node[], graph.edges as Edge[]);
+    // applyUpstreamFlipOnLoad returns the SAME nodes reference when nothing
+    // changed. When it DID flip a node's source.kind to 'upstream', the
+    // in-memory graph now diverges from what's persisted — mark the canvas
+    // dirty so an explicit Save writes the migrated shape. Leaving it clean
+    // risked Publish round-tripping the stale pre-migration graph.
+    const sourceNodes = graph.nodes as Node[];
+    const flippedNodes = applyUpstreamFlipOnLoad(sourceNodes, graph.edges as Edge[]);
+    const didFlip = flippedNodes !== sourceNodes;
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setInitialViewport(graph.viewport);
-    setDirty(false);
+    setDirty(didFlip);
   }, [flow, setNodes, setEdges]);
 
   useEffect(() => {

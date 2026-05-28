@@ -301,6 +301,52 @@ const flowWithAuthNode = {
   },
 };
 
+// A flow with a DataMapper whose `source` input is wired to an upstream vertex
+// but whose stored source.kind is still 'sample' and has no authored mappings —
+// the exact shape applyUpstreamFlipOnLoad migrates on load. After load the
+// in-memory graph diverges from the persisted graph, so the canvas must be
+// dirty (so an explicit Save persists the migrated 'upstream' shape).
+const emptyTree = { kind: 'object', optional: false, fields: {} };
+const flowEligibleForUpstreamFlip = {
+  ...emptyFlow,
+  draftVersion: {
+    flowVersionId: 'v1',
+    versionNumber: 1,
+    data: {
+      nodes: [
+        {
+          id: 'http-1',
+          type: 'component',
+          position: { x: 0, y: 0 },
+          data: { componentId: 'http.request' },
+        },
+        {
+          id: 'dm-1',
+          type: 'component',
+          position: { x: 200, y: 0 },
+          data: {
+            componentId: 'core.data-mapper',
+            config: {
+              mode: 'manual',
+              source: { kind: 'sample', data: null, inferred: emptyTree },
+              target: { kind: 'manual', inferred: emptyTree },
+              mappings: [],
+              dynamicFields: [],
+              outputMode: 'single',
+              errorMode: 'fail',
+              cacheMode: 'byHash',
+            },
+          },
+        },
+      ],
+      edges: [
+        { id: 'e1', source: 'http-1', sourceHandle: 'result', target: 'dm-1', targetHandle: 'source' },
+      ],
+      viewport: { x: 0, y: 0, zoom: 1 },
+    },
+  },
+};
+
 const wrap = (ui: React.ReactNode) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -345,6 +391,17 @@ describe('FlowsCanvasPage', () => {
     const btn = await screen.findByTestId('save-button');
     expect(btn).toBeDisabled();
     expect(btn).toHaveTextContent('Saved');
+  });
+
+  it('marks the canvas dirty when the on-load upstream flip mutates the graph', async () => {
+    setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowEligibleForUpstreamFlip);
+    render(wrap(<FlowsCanvasPage />));
+    const btn = await screen.findByTestId('save-button');
+    // The flip changed dm-1.source.kind 'sample' → 'upstream', so the graph is
+    // dirty and Save is enabled (labelled "Save", not "Saved").
+    await waitFor(() => expect(btn).toBeEnabled());
+    expect(btn).toHaveTextContent('Save');
   });
 
   it('does not register a beforeunload handler when caller cannot edit', async () => {
