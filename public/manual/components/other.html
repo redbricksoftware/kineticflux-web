@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(545)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(553)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -684,6 +684,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-serpapi-bing-search.component">
           Bing Search
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paypal-capture-order.component">
+          Capture Order
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-snowflake-copy-into.component">
@@ -804,6 +808,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-create-or-update-file.component">
           Create or Update File
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-marketo-create-lead.component">
+          Create or Update Lead
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paypal-create-order.component">
+          Create Order
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-woocommerce-create-order.component">
@@ -1238,6 +1250,10 @@
           Get Order
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paypal-get-order.component">
+          Get Order
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-shipstation-get-order.component">
           Get Order
         </a>
@@ -1582,6 +1598,10 @@
           List Campaigns
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-marketo-list-campaigns.component">
+          List Campaigns
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-greenhouse-list-candidates.component">
           List Candidates
         </a>
@@ -1596,6 +1616,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-workable-list-candidates.component">
           List Candidates
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paypal-list-captures.component">
+          List Captured Payments
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-youtube-list-channel-videos.component">
@@ -1908,6 +1932,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-workable-list-jobs.component">
           List Jobs
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-marketo-list-leads.component">
+          List Leads
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-unbounce-list-leads.component">
@@ -2672,6 +2700,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-deepgram-transcribe-url.component">
           Transcribe Audio from URL
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-marketo-trigger-campaign.component">
+          Trigger Campaign
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-redis-stream-trim.component">
@@ -5751,6 +5783,94 @@
           <td><code>totalResults</code></td>
           <td><code>number</code></td>
           <td>Output: totalResults</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paypal-capture-order.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Capture Order</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Capture funds on an approved PayPal order</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>orderId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: orderId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>result</code></td>
+          <td><code>object</code></td>
+          <td>Output: result</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>captureId</code></td>
+          <td><code>string</code></td>
+          <td>Output: captureId</td>
         </tr>
         
       </tbody>
@@ -9029,6 +9149,189 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-marketo-create-lead.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create or Update Lead</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Marketo lead or update an existing one (upsert by email). Returns the lead ID and status.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: email</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>leadId</code></td>
+          <td><code>number</code></td>
+          <td>Output: leadId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>result</code></td>
+          <td><code>object</code></td>
+          <td>Output: result</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paypal-create-order.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Order</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a PayPal checkout order</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>amount</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: amount</td>
+        </tr>
+        
+        <tr>
+          <td><code>currencyCode</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: currencyCode</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>order</code></td>
+          <td><code>object</code></td>
+          <td>Output: order</td>
+        </tr>
+        
+        <tr>
+          <td><code>orderId</code></td>
+          <td><code>string</code></td>
+          <td>Output: orderId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -20526,6 +20829,82 @@
   
 </section>
 
+<section id="component-paypal-get-order.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Order</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a PayPal order by its ID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>orderId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: orderId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>order</code></td>
+          <td><code>object</code></td>
+          <td>Output: order</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-shipstation-get-order.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Order</h3>
@@ -29801,6 +30180,81 @@
   
 </section>
 
+<section id="component-marketo-list-campaigns.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Campaigns</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List Smart Campaigns in your Marketo Engage instance. Optionally filter by active status.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>campaigns</code></td>
+          <td><code>array</code></td>
+          <td>Output: campaigns</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-greenhouse-list-candidates.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Candidates</h3>
@@ -30113,6 +30567,75 @@
           <td><code>hasNext</code></td>
           <td><code>boolean</code></td>
           <td>Output: hasNext</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-paypal-list-captures.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Captured Payments</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List recent captured payments from PayPal</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>captures</code></td>
+          <td><code>array</code></td>
+          <td>Output: captures</td>
         </tr>
         
       </tbody>
@@ -37553,6 +38076,88 @@
           <td><code>hasNext</code></td>
           <td><code>boolean</code></td>
           <td>Output: hasNext</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-marketo-list-leads.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Leads</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Look up Marketo leads by email address. Returns all fields for each matching lead.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>emails</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: emails</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>leads</code></td>
+          <td><code>array</code></td>
+          <td>Output: leads</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
         </tr>
         
       </tbody>
@@ -54837,6 +55442,95 @@
           <td><code>words</code></td>
           <td><code>array</code></td>
           <td>Output: words</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-marketo-trigger-campaign.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Trigger Campaign</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Trigger a Marketo Smart Campaign for one or more leads by lead ID. The campaign must be active and of type </p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>campaignId</code></td>
+          <td><code>number</code></td>
+          <td>Yes</td>
+          <td>Input parameter: campaignId</td>
+        </tr>
+        
+        <tr>
+          <td><code>leadIds</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: leadIds</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+        <tr>
+          <td><code>requestId</code></td>
+          <td><code>string</code></td>
+          <td>Output: requestId</td>
         </tr>
         
       </tbody>
