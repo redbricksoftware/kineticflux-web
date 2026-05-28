@@ -584,7 +584,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(553)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(561)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -838,6 +838,10 @@
           Create Person
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinterest-create-pin.component">
+          Create Pin
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-linkedin-create-post.component">
           Create Post
         </a>
@@ -1074,6 +1078,10 @@
           Get Board
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinterest-get-board.component">
+          Get Board
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aircall-get-call.component">
           Get Call
         </a>
@@ -1168,6 +1176,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-eventbrite-get-event.component">
           Get Event
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ringcentral-get-extension.component">
+          Get Extension
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-github-get-file.component">
@@ -1574,12 +1586,20 @@
           List Boards
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinterest-list-boards.component">
+          List Boards
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-trello-list-boards.component">
           List Boards
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-salesloft-list-cadences.component">
           List Cadences
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ringcentral-list-call-log.component">
+          List Call Log
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aircall-list-calls.component">
@@ -1962,6 +1982,10 @@
           List Merge Requests
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ringcentral-list-messages.component">
+          List Messages
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-twilio-list-messages.component">
           List Messages
         </a>
@@ -2036,6 +2060,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-salesloft-list-people.component">
           List People
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-pinterest-list-pins-on-board.component">
+          List Pins on Board
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-circleci-list-pipelines.component">
@@ -2616,6 +2644,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-telegram-send-photo.component">
           Send Photo
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ringcentral-send-sms.component">
+          Send SMS
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-twilio-send-sms.component">
@@ -9920,6 +9952,116 @@
   
 </section>
 
+<section id="component-pinterest-create-pin.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Pin</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new Pin on a Pinterest board from an image URL</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>boardId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: boardId</td>
+        </tr>
+        
+        <tr>
+          <td><code>imageUrl</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: imageUrl</td>
+        </tr>
+        
+        <tr>
+          <td><code>title</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: title</td>
+        </tr>
+        
+        <tr>
+          <td><code>description</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: description</td>
+        </tr>
+        
+        <tr>
+          <td><code>link</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: link</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>pinId</code></td>
+          <td><code>string</code></td>
+          <td>Output: pinId</td>
+        </tr>
+        
+        <tr>
+          <td><code>pinUrl</code></td>
+          <td><code>string</code></td>
+          <td>Output: pinUrl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-linkedin-create-post.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Create Post</h3>
@@ -15741,6 +15883,82 @@
   
 </section>
 
+<section id="component-pinterest-get-board.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Board</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single Pinterest board by its ID</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>boardId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: boardId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>board</code></td>
+          <td><code>object</code></td>
+          <td>Output: board</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-aircall-get-call.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get Call</h3>
@@ -18488,6 +18706,75 @@
           <td><code>capacity</code></td>
           <td><code>number</code></td>
           <td>Output: capacity</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-ringcentral-get-extension.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Extension</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get details for a RingCentral extension. Defaults to the currently authenticated extension (~).</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>extension</code></td>
+          <td><code>object</code></td>
+          <td>Output: extension</td>
         </tr>
         
       </tbody>
@@ -29710,6 +29997,95 @@
   
 </section>
 
+<section id="component-pinterest-list-boards.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Boards</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List the authenticated user\</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: pageSize</td>
+        </tr>
+        
+        <tr>
+          <td><code>bookmark</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: bookmark</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>object</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>bookmark</code></td>
+          <td><code>string</code></td>
+          <td>Output: bookmark</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-trello-list-boards.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Boards</h3>
@@ -29844,6 +30220,81 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-ringcentral-list-call-log.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Call Log</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List recent call log records for the authenticated RingCentral extension</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>records</code></td>
+          <td><code>array</code></td>
+          <td>Output: records</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalCount</td>
         </tr>
         
       </tbody>
@@ -38771,6 +39222,144 @@
   
 </section>
 
+<section id="component-ringcentral-list-messages.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Messages</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List messages from the RingCentral message store (SMS, VoiceMail, or Fax)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>records</code></td>
+          <td><code>array</code></td>
+          <td>Output: records</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>List Messages</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>List messages with filter</td>
+        <td>✅ users.messages.list</td>
+        <td>✅ GmailLoader (label IDs)</td>
+        <td>✅ message:getAll</td>
+      </tr>
+      
+      <tr>
+        <td>Gmail search syntax (q param)</td>
+        <td>✅ Native Gmail q</td>
+        <td>❌ N/A</td>
+        <td>✅ q + convenience filters</td>
+      </tr>
+      
+      <tr>
+        <td>Label-ID filter</td>
+        <td>✅ Comma-separated CSV</td>
+        <td>✅ Comma-separated</td>
+        <td>✅ Multi-select labelIds</td>
+      </tr>
+      
+      <tr>
+        <td>Cursor pagination (pageToken)</td>
+        <td>✅ nextPageToken in/out</td>
+        <td>❌ maxResults only</td>
+        <td>✅ Auto-paginate option</td>
+      </tr>
+      
+      <tr>
+        <td>Convenience filters (sender / read / date)</td>
+        <td>❌ Raw q only</td>
+        <td>❌ N/A</td>
+        <td>✅ Built-in convenience filters</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes (Auth / RateLimit / API)</td>
+        <td>✅ Auth / RateLimit / base</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-twilio-list-messages.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Messages</h3>
@@ -40611,6 +41200,102 @@
           <td><code>totalCount</code></td>
           <td><code>number</code></td>
           <td>Output: totalCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-pinterest-list-pins-on-board.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Pins on Board</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List pins on a specific Pinterest board</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>boardId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: boardId</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: pageSize</td>
+        </tr>
+        
+        <tr>
+          <td><code>bookmark</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: bookmark</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>items</code></td>
+          <td><code>object</code></td>
+          <td>Output: items</td>
+        </tr>
+        
+        <tr>
+          <td><code>bookmark</code></td>
+          <td><code>string</code></td>
+          <td>Output: bookmark</td>
         </tr>
         
       </tbody>
@@ -54206,6 +54891,164 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-ringcentral-send-sms.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Send SMS</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Send an SMS message via RingCentral</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>fromPhoneNumber</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: fromPhoneNumber</td>
+        </tr>
+        
+        <tr>
+          <td><code>toPhoneNumber</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: toPhoneNumber</td>
+        </tr>
+        
+        <tr>
+          <td><code>text</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: text</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>messageId</code></td>
+          <td><code>string</code></td>
+          <td>Output: messageId</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+        <tr>
+          <td><code>message</code></td>
+          <td><code>object</code></td>
+          <td>Output: message</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Send SMS</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Provider Authentication (Twilio / Plivo)</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>Send to Phone Number</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+        <td>✅</td>
+      </tr>
+      
+      <tr>
+        <td>E.164 Number Validation</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Unicode / GSM Encoding</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Delivery Status Callback</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+        <td>✅</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
