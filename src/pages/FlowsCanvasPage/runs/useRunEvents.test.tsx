@@ -18,6 +18,9 @@ vi.mock('@microsoft/fetch-event-source', () => ({
     captured.push({ url, init });
     return new Promise(() => {});
   }),
+  // The shared SSE wrapper imports this constant; the mock must export it or
+  // the wrapper's module evaluation yields an undefined Accept header.
+  EventStreamContentType: 'text/event-stream',
 }));
 
 vi.mock('@/auth/authStore', () => ({

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchEventSource } from '@microsoft/fetch-event-source';
 import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
-import { useAuthStore } from '@/auth/authStore';
+import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
 import type { RunStatus, VertexStatus } from './runStatus';
 
@@ -39,9 +38,6 @@ const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCE
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 const sseBase = (import.meta.env.VITE_SSE_GATEWAY_URL as string | undefined) || apiBase;
-
-class RetriableError extends Error {}
-class FatalError extends Error {}
 
 export function useRunEvents(
   orgId: string,
@@ -204,25 +200,14 @@ export function useRunEvents(
 
     const start = async () => {
       try {
-        await fetchEventSource(url, {
+        // The shared wrapper refreshes the access token on 401 and mutates the
+        // headers object in place so the retry carries the fresh Bearer (the
+        // old inline path re-snapshotted a stale token and 401-looped). It also
+        // re-reads getLastEventId() on every reconnect so we resume from the
+        // newest event, not the cursor captured at first connect.
+        await authenticatedFetchEventSource(url, {
           signal: ctrl.signal,
-          // Keep the stream open when the tab loses focus — runs may complete
-          // while the user looks elsewhere; native EventSource does this too.
-          openWhenHidden: true,
-          headers: buildHeaders(lastEventIdRef.current),
-          async onopen(res) {
-            if (res.ok && res.headers.get('content-type')?.startsWith('text/event-stream')) return;
-            if (res.status === 401) {
-              // Trigger token refresh; throw RetriableError so library reconnects
-              // with the fresh Authorization header from buildHeaders().
-              await useAuthStore.getState().refreshAccessToken();
-              throw new RetriableError(`auth refreshed, retry`);
-            }
-            if (res.status >= 400 && res.status < 500) {
-              throw new FatalError(`SSE rejected: ${res.status}`);
-            }
-            throw new RetriableError(`SSE non-OK: ${res.status}`);
-          },
+          getLastEventId: () => lastEventIdRef.current,
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
             try {
@@ -249,12 +234,4 @@ export function useRunEvents(
   }, [orgId, flowRunId, seedBuildingVertexId]);
 
   return state;
-}
-
-function buildHeaders(lastEventId: string | null): Record<string, string> {
-  const headers: Record<string, string> = { Accept: 'text/event-stream' };
-  const token = useAuthStore.getState().accessToken;
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (lastEventId) headers['Last-Event-ID'] = lastEventId;
-  return headers;
 }
