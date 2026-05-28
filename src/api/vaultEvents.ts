@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useAuthStore } from '@/auth/authStore';
+import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
 
 // VITE_API_BASE_URL is the canonical base used by every other client
 // (client.ts, useRunEvents, usePipelineRun). The previous env key was a typo
@@ -16,36 +16,71 @@ export interface VaultSSEEvent {
 
 export type VaultEventHandler = (event: VaultSSEEvent) => void;
 
+// svc emits these named events on the vault stream. We dispatch by the SSE
+// `event:` line and tag the parsed payload with the matching `type`.
+const VAULT_EVENT_TYPES = new Set<string>([
+  'rotation.started', 'rotation.progress', 'rotation.completed', 'rotation.failed',
+  'migration.started', 'migration.progress', 'migration.completed', 'migration.failed',
+  'vault.locked', 'vault.unlocked', 'shares.replaced',
+]);
+
+/**
+ * Subscribe to the vault operations SSE stream for an org.
+ *
+ * Uses `authenticatedFetchEventSource` (not native `EventSource`) because svc's
+ * VaultEventsController requires Bearer auth: native EventSource with
+ * `withCredentials` only sends cookies, and the refresh cookie is path-scoped
+ * to `/auth`, so the stream 401'd silently and RotateVaultWizard hung. The
+ * wrapper injects the live access token on every (re)connect and refreshes on
+ * 401, and reconnects on a clean close so the long-lived stream survives.
+ */
 export function useVaultEventSource(
   orgId: string,
   enabled: boolean,
   onEvent: VaultEventHandler,
 ) {
-  const accessToken = useAuthStore((s) => s.accessToken);
   const onEventRef = useRef(onEvent);
-  onEventRef.current = onEvent;
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
 
   useEffect(() => {
-    if (!enabled || !orgId || !accessToken) return;
+    if (!enabled || !orgId) return;
 
+    const ctrl = new AbortController();
     const url = `${API_BASE}/organizations/${orgId}/vault/events`;
-    const es = new EventSource(url, { withCredentials: true });
 
-    const eventTypes = [
-      'rotation.started', 'rotation.progress', 'rotation.completed', 'rotation.failed',
-      'migration.started', 'migration.progress', 'migration.completed', 'migration.failed',
-      'vault.locked', 'vault.unlocked', 'shares.replaced',
-    ];
+    const start = async () => {
+      try {
+        await authenticatedFetchEventSource(url, {
+          signal: ctrl.signal,
+          // Long-lived operations stream: a clean close mid-rotation should
+          // reconnect, not resolve and stop delivering progress events.
+          reconnectOnClose: true,
+          onmessage(ev) {
+            if (!ev.event || !ev.data || !VAULT_EVENT_TYPES.has(ev.event)) return;
+            try {
+              const data = JSON.parse(ev.data) as VaultSSEEvent;
+              onEventRef.current({ ...data, type: ev.event });
+            } catch {
+              // ignore malformed events
+            }
+          },
+          onerror(err) {
+            // FatalError (dead session / non-retryable): stop. Anything else:
+            // let the wrapper/library back off and reconnect.
+            if (err instanceof FatalError) throw err;
+          },
+        });
+      } catch {
+        // FatalError or aborted — drop silently; the wizard surfaces its own
+        // terminal state from the *.completed / *.failed events it received.
+      }
+    };
+    void start();
 
-    for (const type of eventTypes) {
-      es.addEventListener(type, (e: MessageEvent) => {
-        try {
-          const data = JSON.parse(e.data) as VaultSSEEvent;
-          onEventRef.current({ ...data, type });
-        } catch { /* ignore malformed events */ }
-      });
-    }
-
-    return () => { es.close(); };
-  }, [orgId, enabled, accessToken]);
+    return () => {
+      ctrl.abort();
+    };
+  }, [orgId, enabled]);
 }
