@@ -115,6 +115,42 @@ describe('useRunStepsTrace', () => {
     expect(result.current.blocks[0]!.block).toEqual({ type: 'text-delta', text: 'hello' });
   });
 
+  it('passes react-query AbortSignal to the replay fetch (W19)', async () => {
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: [
+        {
+          runArtifactId: 'trace-sig',
+          filename: 'steps.jsonl',
+          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+          vertexId: 'run',
+          destinationKind: 'S3',
+          signedUrl: 'https://s3.example.com/signed',
+          sizeBytes: 200,
+          mimeType: 'application/x-ndjson',
+        },
+      ] })
+      .mockResolvedValueOnce({ data: {
+        runArtifactId: 'trace-sig',
+        signedUrl: 'https://s3.example.com/signed-fresh',
+        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+      } });
+
+    const fetchSpy = vi.fn().mockResolvedValueOnce({
+      text: () => Promise.resolve(JSON.stringify(makeTextBlock('x')) + '\n'),
+    });
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('replay'));
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://s3.example.com/signed-fresh',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
   it('refuses a non-https signed URL and never fetches it (W18 guard)', async () => {
     vi.mocked(client.get)
       .mockResolvedValueOnce({ data: [

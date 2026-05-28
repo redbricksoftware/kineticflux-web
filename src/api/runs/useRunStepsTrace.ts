@@ -64,7 +64,7 @@ export function useRunStepsTrace(
     queryKey: ['runStepsTrace', orgId, flowRunId],
     enabled: Boolean(orgId && flowRunId) && !isActive,
     staleTime: 15 * 60 * 1000, // 15 min — signed URLs have typical 15-min TTL
-    queryFn: async (): Promise<ReplayData> => {
+    queryFn: async ({ signal }): Promise<ReplayData> => {
       // 1. List artifacts for the run.
       const listRes = await client.get<RunArtifactResponseDTO[]>(
         `/organizations/${orgId}/runs/${flowRunId}/artifacts`,
@@ -93,7 +93,9 @@ export function useRunStepsTrace(
       if (!isSafeSignedUrl(signedUrl)) {
         return { blocks: [], malformedLineCount: 0, status: 'unavailable' };
       }
-      const text = await fetch(signedUrl).then((r) => r.text());
+      // Thread react-query's AbortSignal so unmounting / re-keying mid-download
+      // cancels the in-flight read instead of leaking it (W19).
+      const text = await fetch(signedUrl, { signal }).then((r) => r.text());
       const lines = text.split('\n').filter((l) => l.trim().length > 0);
 
       const blocks: VertexContentBlockEvent[] = [];
