@@ -39,6 +39,13 @@ export interface AuthStore {
   login(input: { emailOrUserName: string; password: string }): Promise<void>;
   logout(): Promise<void>;
   refreshAccessToken(): Promise<string>;
+  /**
+   * Adopt an access token that another tab obtained via /auth/refresh_token and
+   * broadcast over the cross-tab channel. Lets follower tabs skip their own
+   * refresh round-trip (and avoid racing the cookie rotation) while keeping the
+   * in-memory token current. Decodes for permissions; keeps the existing user.
+   */
+  applyBroadcastAccessToken(accessToken: string): void;
   hasPermission(orgId: string | null, perm: PermissionENUM): boolean;
   rehydrate(): Promise<void>;
   setDbUnavailable(v: boolean): void;
@@ -134,6 +141,10 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         refreshPromise = null;
       });
       return refreshPromise;
+    },
+
+    applyBroadcastAccessToken(accessToken) {
+      applyAccessToken(accessToken, get().user);
     },
 
     hasPermission(orgId, perm) {

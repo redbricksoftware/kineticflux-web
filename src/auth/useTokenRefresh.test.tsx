@@ -1,0 +1,81 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { useAuthStore } from './authStore';
+import { useTokenRefresh } from './useTokenRefresh';
+
+// Build a token whose payload carries a controllable `exp` (seconds).
+function tokenWithExp(expSeconds: number): string {
+  const enc = (o: unknown) =>
+    btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const header = enc({ alg: 'HS256', typ: 'JWT' });
+  const payload = enc({
+    sub: 'u1',
+    username: 'u1@acme.com',
+    iat: Math.floor(Date.now() / 1000),
+    exp: expSeconds,
+    userPermissions: [],
+  });
+  return `${header}.${payload}.${enc('sig')}`;
+}
+
+const refreshAccessToken = vi.fn().mockResolvedValue('new-token');
+const logout = vi.fn().mockResolvedValue(undefined);
+const applyBroadcastAccessToken = vi.fn();
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  useAuthStore.setState({
+    accessToken: tokenWithExp(Math.floor(Date.now() / 1000) + 600), // 10 min out
+    refreshAccessToken,
+    logout,
+    applyBroadcastAccessToken,
+  } as never);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('useTokenRefresh', () => {
+  it('schedules the refresh at exp - 60s plus a bounded random jitter', () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    // Math.random()=1 → maximum jitter (15s).
+    const randSpy = vi.spyOn(Math, 'random').mockReturnValue(1);
+
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    useAuthStore.setState({ accessToken: tokenWithExp(exp) } as never);
+
+    renderHook(() => useTokenRefresh());
+
+    // base = (exp*1000 - now) - 60_000 ; jitter = random()*15_000.
+    const base = exp * 1000 - Date.now() - 60_000;
+    const scheduled = setTimeoutSpy.mock.calls
+      .map((c) => c[1] as number)
+      .find((d) => d >= base);
+    expect(scheduled).toBeDefined();
+    expect(scheduled!).toBe(base + 15_000);
+
+    randSpy.mockRestore();
+    setTimeoutSpy.mockRestore();
+  });
+
+  it('a follower tab adopts a broadcast token and does not run its own refresh', async () => {
+    // BroadcastChannel delivery is a macrotask — use real timers for this case.
+    vi.useRealTimers();
+    // A long-lived token so the follower's own timer never fires during the test.
+    useAuthStore.setState({
+      accessToken: tokenWithExp(Math.floor(Date.now() / 1000) + 3600),
+    } as never);
+
+    const bc = new BroadcastChannel('kf-auth');
+    renderHook(() => useTokenRefresh());
+
+    bc.postMessage({ type: 'kf-auth-refreshed', accessToken: 'leader-token' });
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(applyBroadcastAccessToken).toHaveBeenCalledWith('leader-token');
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+    bc.close();
+  });
+});
