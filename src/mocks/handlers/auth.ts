@@ -2,12 +2,13 @@ import { http, HttpResponse } from 'msw';
 import { findUserByEmail, findUserById, MOCK_PASSWORD } from '../fixtures/users';
 import { computeUserPermissions, signMockAccessToken, makeMockRefreshToken } from '../fixtures/jwt';
 // Type-only imports so handler response shapes can't silently drift from the
-// real DTOs (W28b). MUST be type-only and from the /dist/<subpath>/<file>
-// path — the root barrel pulls NestJS/TypeORM and crashes the browser.
+// real DTOs (W28b). MUST be type-only and use the public exports-map subpath
+// (NOT the root barrel — it pulls NestJS/TypeORM and crashes the browser; and
+// NOT a /dist/ path — the exports field is a closed list that rejects it).
 import type {
   LoginResponseDTO,
   UserAccessResponseDTO,
-} from '@kineticflux/shared-dto/dist/auth/auth.dto';
+} from '@kineticflux/shared-dto/auth/auth.dto';
 
 const REFRESH_COOKIE = 'kf_refresh';
 const refreshSessions = new Map<string, { userId: string }>();
