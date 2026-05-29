@@ -40,31 +40,44 @@ describe('ResetPasswordPage', () => {
   it('shows mismatch error when passwords do not match', async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.type(screen.getByLabelText(/^new password$/i), 'password123');
-    await user.type(screen.getByLabelText(/confirm new password/i), 'differentPass');
+    await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'a-different-passphrase-77');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     await waitFor(() => {
       expect(screen.getByText(/passwords don't match/i)).toBeInTheDocument();
     });
   });
 
-  it('shows too short error when password is under 8 chars', async () => {
+  it('shows too short error when password is under 12 chars', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(screen.getByLabelText(/^new password$/i), 'short');
     await user.type(screen.getByLabelText(/confirm new password/i), 'short');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     await waitFor(() => {
-      expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
+      expect(screen.getByText(/at least 12 characters/i)).toBeInTheDocument();
     });
+    expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows too weak error for a 12+ char but guessable password', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/^new password$/i), 'password1234');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'password1234');
+    await user.click(screen.getByRole('button', { name: /update password/i }));
+    await waitFor(() => {
+      expect(screen.getAllByText(/too easy to guess/i).length).toBeGreaterThan(0);
+    });
+    expect(postSpy).not.toHaveBeenCalled();
   });
 
   it('navigates to /login on success', async () => {
     postSpy.mockResolvedValueOnce({ status: 204, data: undefined });
     const user = userEvent.setup();
     renderPage();
-    await user.type(screen.getByLabelText(/^new password$/i), 'newpassword1');
-    await user.type(screen.getByLabelText(/confirm new password/i), 'newpassword1');
+    await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     await waitFor(() => {
       expect(navigateMock).toHaveBeenCalledWith('/login', { replace: true });
@@ -75,8 +88,8 @@ describe('ResetPasswordPage', () => {
     postSpy.mockRejectedValueOnce({ response: { status: 400, data: { message: 'Token expired' } } });
     const user = userEvent.setup();
     renderPage();
-    await user.type(screen.getByLabelText(/^new password$/i), 'newpassword1');
-    await user.type(screen.getByLabelText(/confirm new password/i), 'newpassword1');
+    await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument();

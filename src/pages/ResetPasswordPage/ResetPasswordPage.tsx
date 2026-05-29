@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
 import { useAlertStore } from '@/stores/alertStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  PasswordStrengthField,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MIN_SCORE,
+} from '@/components/ui/PasswordStrengthField';
 
 interface FormValues {
   newPassword: string;
@@ -19,17 +24,23 @@ export function ResetPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const [serverError, setServerError] = useState<string | null>(null);
+  const [pwTooWeak, setPwTooWeak] = useState(false);
   const push = useAlertStore((s) => s.push);
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     formState: { isSubmitting, errors },
-  } = useForm<FormValues>();
+  } = useForm<FormValues>({ defaultValues: { newPassword: '', confirmPassword: '' } });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
+    if (pwTooWeak) {
+      setServerError(t('auth:resetPassword.errorTooWeak'));
+      return;
+    }
     try {
       await client.post('/auth/password-reset/confirm', { token, newPassword: values.newPassword });
       push({ variant: 'success', title: t('auth:resetPassword.success') });
@@ -62,20 +73,33 @@ export function ResetPasswordPage() {
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <Label htmlFor="newPassword">{t('auth:resetPassword.newPasswordLabel')}</Label>
-            <Input
-              id="newPassword"
-              type="password"
-              autoComplete="new-password"
-              {...register('newPassword', {
+            <Controller
+              control={control}
+              name="newPassword"
+              rules={{
                 required: t('auth:login.errorRequired'),
-                minLength: {
-                  value: 8,
-                  message: t('auth:resetPassword.errorTooShort'),
+                validate: (v) => {
+                  if (v.length < PASSWORD_MIN_LENGTH) return t('auth:resetPassword.errorTooShort');
+                  return true;
                 },
-              })}
+              }}
+              render={({ field }) => (
+                <PasswordStrengthField
+                  inputId="newPassword"
+                  ariaLabel={t('auth:resetPassword.newPasswordLabel')}
+                  value={field.value}
+                  onChange={(value, validity) => {
+                    field.onChange(value);
+                    setPwTooWeak(value.length >= PASSWORD_MIN_LENGTH && validity.score < PASSWORD_MIN_SCORE);
+                  }}
+                />
+              )}
             />
             {errors.newPassword && (
               <div className="text-xs text-destructive">{errors.newPassword.message}</div>
+            )}
+            {!errors.newPassword && pwTooWeak && (
+              <div className="text-xs text-destructive">{t('auth:resetPassword.errorTooWeak')}</div>
             )}
           </div>
           <div className="space-y-1.5">

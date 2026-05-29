@@ -155,5 +155,12 @@
   "orgSwitcher.loading": "Loading organizations…",
   "orgSwitcher.error": "Couldn't load organizations.",
   "table.selectRow": "Select row",
-  "pagination.zero": "No results"
+  "pagination.zero": "No results",
+  "passwordStrength.hint": "{{len}} characters · strength: {{strength}}",
+  "passwordStrength.strength.0": "very weak",
+  "passwordStrength.strength.1": "weak",
+  "passwordStrength.strength.2": "fair",
+  "passwordStrength.strength.3": "good",
+  "passwordStrength.strength.4": "strong",
+  "passwordStrength.meterLabel": "Password strength"
 }

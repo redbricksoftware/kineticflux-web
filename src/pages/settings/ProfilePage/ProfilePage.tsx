@@ -11,6 +11,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import {
+  PasswordStrengthField,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MIN_SCORE,
+} from '@/components/ui/PasswordStrengthField';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
@@ -48,6 +53,7 @@ export function ProfilePage() {
   }, [profile, profileForm]);
 
   const [pwError, setPwError] = useState<string | null>(null);
+  const [pwScore, setPwScore] = useState(0);
 
   const onSaveProfile = profileForm.handleSubmit(async (values) => {
     await updateProfile.mutateAsync(values);
@@ -62,8 +68,12 @@ export function ProfilePage() {
       setPwError(t('password.error.mismatch'));
       return;
     }
-    if (values.newPassword.length < 8) {
+    if (values.newPassword.length < PASSWORD_MIN_LENGTH) {
       setPwError(t('password.error.tooShort'));
+      return;
+    }
+    if (pwScore < PASSWORD_MIN_SCORE) {
+      setPwError(t('password.error.tooWeak'));
       return;
     }
     try {
@@ -149,11 +159,25 @@ export function ProfilePage() {
             <Separator />
             <div className="space-y-1.5">
               <Label htmlFor="newPassword">{t('password.field.new')}</Label>
-              <Input
-                id="newPassword"
-                type="password"
-                autoComplete="new-password"
-                {...passwordForm.register('newPassword', { required: 'Required' })}
+              <Controller
+                control={passwordForm.control}
+                name="newPassword"
+                rules={{ required: 'Required' }}
+                render={({ field }) => (
+                  <PasswordStrengthField
+                    inputId="newPassword"
+                    ariaLabel={t('password.field.new')}
+                    value={field.value ?? ''}
+                    userInputs={[
+                      profile?.user.emailOrUserName ?? '',
+                      profile?.user.name ?? '',
+                    ]}
+                    onChange={(value, validity) => {
+                      field.onChange(value);
+                      setPwScore(validity.score);
+                    }}
+                  />
+                )}
               />
             </div>
             <div className="space-y-1.5">

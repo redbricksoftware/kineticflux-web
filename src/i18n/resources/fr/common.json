@@ -147,5 +147,12 @@
   "orgSwitcher.loading": "Chargement des organisations…",
   "orgSwitcher.error": "Impossible de charger les organisations.",
   "table.selectRow": "Sélectionner la ligne",
-  "pagination.zero": "Aucun résultat"
+  "pagination.zero": "Aucun résultat",
+  "passwordStrength.hint": "{{len}} caractères · robustesse : {{strength}}",
+  "passwordStrength.strength.0": "très faible",
+  "passwordStrength.strength.1": "faible",
+  "passwordStrength.strength.2": "moyenne",
+  "passwordStrength.strength.3": "bonne",
+  "passwordStrength.strength.4": "forte",
+  "passwordStrength.meterLabel": "Robustesse du mot de passe"
 }
