@@ -25,13 +25,14 @@ const STATUS_DOT: Record<ConnectionStatus, string> = {
   revoked: 'bg-gray-600',
 };
 
-const STATUS_BADGE: Record<
-  string,
-  { bg: string; text: string; key: string }
-> = {
+type StatusBadge = { bg: string; text: string; key: string };
+
+const REVOKED_BADGE: StatusBadge = { bg: 'bg-gray-800', text: 'text-gray-400', key: 'agents.status.revoked' };
+
+const STATUS_BADGE: Record<string, StatusBadge> = {
   ACTIVE: { bg: 'bg-green-950', text: 'text-green-400', key: 'agents.status.active' },
   PENDING_REGISTRATION: { bg: 'bg-amber-950', text: 'text-amber-400', key: 'agents.status.pending' },
-  REVOKED: { bg: 'bg-gray-800', text: 'text-gray-400', key: 'agents.status.revoked' },
+  REVOKED: REVOKED_BADGE,
 };
 
 export function AgentCard({
@@ -45,7 +46,7 @@ export function AgentCard({
   const { t } = useTranslation('settings');
   const has = useAuthStore((s) => s.hasPermission);
   const connectionStatus = getConnectionStatus(agent);
-  const badge = STATUS_BADGE[agent.status] ?? STATUS_BADGE.REVOKED;
+  const badge = STATUS_BADGE[agent.status] ?? REVOKED_BADGE;
   const isRevoked = agent.status === 'REVOKED';
   const isPending = agent.status === 'PENDING_REGISTRATION';
 

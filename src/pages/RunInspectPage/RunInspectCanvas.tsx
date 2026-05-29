@@ -219,7 +219,7 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
           nodeColor={(n) => {
             // LoopGroupNode color based on aggregateStatus
             if (n.type === LOOP_GROUP_NODE_TYPE) {
-              const data = n.data as LoopGroupNodeData;
+              const data = n.data as unknown as LoopGroupNodeData;
               if (data.aggregateStatus === 'passed') return '#10b981';
               if (data.aggregateStatus === 'failed') return '#ef4444';
               return '#71717a';

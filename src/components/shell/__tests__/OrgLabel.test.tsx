@@ -4,8 +4,11 @@ import { MemoryRouter } from 'react-router';
 import { I18nextProvider } from 'react-i18next';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { i18nForTests } from '@/i18n/testUtils';
+import { setupI18nForTests } from '@/i18n/testUtils';
+import i18nInstance from '@/i18n';
 import { OrgLabel } from '../OrgLabel';
+
+setupI18nForTests();
 
 const mockNavigate = vi.fn();
 vi.mock('react-router', async () => {
@@ -49,7 +52,7 @@ function renderOrgLabel() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <I18nextProvider i18n={i18nForTests}>
+      <I18nextProvider i18n={i18nInstance}>
         <MemoryRouter>
           <OrgLabel />
         </MemoryRouter>

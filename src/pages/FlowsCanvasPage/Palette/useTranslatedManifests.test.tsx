@@ -58,18 +58,18 @@ describe('translateManifest', () => {
 
   it('translates input labels and info', () => {
     const result = translateManifest(baseManifest, t);
-    expect(result.inputs[0].displayName).toBe('Condition (fr)');
-    expect((result.inputs[0] as { info?: string }).info).toBe("L'expression du prédicat.");
+    expect(result.inputs[0]!.displayName).toBe('Condition (fr)');
+    expect((result.inputs[0] as { info?: string } | undefined)?.info).toBe("L'expression du prédicat.");
   });
 
   it('falls back to English for untranslated inputs', () => {
     const result = translateManifest(baseManifest, t);
-    expect(result.inputs[1].displayName).toBe('Case Sensitive');
+    expect(result.inputs[1]!.displayName).toBe('Case Sensitive');
   });
 
   it('translates output labels', () => {
     const result = translateManifest(baseManifest, t);
-    expect(result.outputs[0].displayName).toBe('Filtrés');
+    expect(result.outputs[0]!.displayName).toBe('Filtrés');
   });
 
   it('preserves non-string fields unchanged', () => {
@@ -78,8 +78,8 @@ describe('translateManifest', () => {
     expect(result.vendor).toBe('core');
     expect(result.category).toBe(ComponentCategoryENUM.LOGIC);
     expect(result.version).toBe(1);
-    expect(result.inputs[0].type).toBe(InputTypeENUM.STRING);
-    expect(result.inputs[0].required).toBe(true);
+    expect(result.inputs[0]!.type).toBe(InputTypeENUM.STRING);
+    expect(result.inputs[0]!.required).toBe(true);
   });
 
   it('does not translate AI-facing fields', () => {
@@ -91,6 +91,6 @@ describe('translateManifest', () => {
 
   it('handles undefined info gracefully', () => {
     const result = translateManifest(baseManifest, t);
-    expect((result.inputs[1] as { info?: string }).info).toBeUndefined();
+    expect((result.inputs[1] as { info?: string } | undefined)?.info).toBeUndefined();
   });
 });

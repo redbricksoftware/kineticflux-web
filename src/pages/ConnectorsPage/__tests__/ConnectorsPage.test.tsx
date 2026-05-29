@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { ConnectorEnvironmentENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import type { CatalogConnectorDTO } from '@/api/connectors';
 
@@ -124,6 +125,10 @@ function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): Connect
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdBy: null,
+    environment: ConnectorEnvironmentENUM.PRODUCTION,
+    lastTestStatus: null,
+    lastTestedAt: null,
+    metadata: null,
     ...overrides,
   };
 }

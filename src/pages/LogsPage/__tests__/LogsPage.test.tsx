@@ -94,7 +94,7 @@ describe('LogsPage', () => {
 
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row').slice(1); // skip header
-    fireEvent.click(rows[0]);
+    fireEvent.click(rows[0]!);
 
     // Default sort is enqueuedAt DESC; run-bbb is newer so it's the first row.
     expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');

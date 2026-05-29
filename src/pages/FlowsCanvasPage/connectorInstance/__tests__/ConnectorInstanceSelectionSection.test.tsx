@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import {
   ConnectorCategoryENUM,
+  ConnectorEnvironmentENUM,
   ConnectorStatusENUM,
 } from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
@@ -67,6 +68,10 @@ function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): Connect
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdBy: null,
+    environment: ConnectorEnvironmentENUM.PRODUCTION,
+    lastTestStatus: null,
+    lastTestedAt: null,
+    metadata: null,
     ...overrides,
   };
 }
@@ -416,7 +421,7 @@ describe('ConnectorInstanceSelectionSection', () => {
       // Open the second combobox and pick its inline create.
       const combos = screen.getAllByRole('combobox');
       expect(combos).toHaveLength(2);
-      fireEvent.focus(combos[1]);
+      fireEvent.focus(combos[1]!);
       fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-create'));
       expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
       expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/new adp connection/i);
@@ -542,7 +547,7 @@ describe('ConnectorInstanceSelectionSection', () => {
       // Default mode — should be one combobox with edit pencil.
       const combos = screen.getAllByRole('combobox');
       expect(combos).toHaveLength(1);
-      fireEvent.focus(combos[0]);
+      fireEvent.focus(combos[0]!);
       fireEvent.mouseDown(screen.getByTestId('connector-instance-combobox-edit-ci-1'));
       expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
       expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/edit adp connection: prod adp/i);
@@ -567,11 +572,11 @@ describe('ConnectorInstanceSelectionSection', () => {
       fireEvent.click(screen.getByTestId('connector-instance-split-toggle'));
       const combos = screen.getAllByRole('combobox');
       expect(combos).toHaveLength(2);
-      fireEvent.focus(combos[1]);
+      fireEvent.focus(combos[1]!);
       // Both rows render an edit pencil for ci-1; clicking either opens edit.
       const pencils = screen.getAllByTestId('connector-instance-combobox-edit-ci-1');
       expect(pencils.length).toBeGreaterThanOrEqual(1);
-      fireEvent.mouseDown(pencils[pencils.length - 1]);
+      fireEvent.mouseDown(pencils[pencils.length - 1]!);
       expect(screen.getByTestId('cred-modal-mock')).toBeInTheDocument();
       expect(screen.getByTestId('cred-modal-title')).toHaveTextContent(/edit adp connection: prod adp/i);
     });

@@ -126,7 +126,7 @@ describe('NodeEditorPanel', () => {
     renderPanel(
       {
         flowRunId: 'fr-1',
-        sseError: { errorType: 'BoomError', message: 'kaboom' },
+        sseError: { errorType: 'BoomError', code: null, message: 'kaboom', retryable: false, userMessage: null },
         initialTab: 'output',
       },
       ctx,

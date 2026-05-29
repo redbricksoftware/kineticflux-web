@@ -1,22 +1,5 @@
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 
-interface AxiosLikeError {
-  response?: { data?: { message?: string; errors?: ValidationError[] } };
-  message?: string;
-}
-
-const MAX_LISTED = 5;
-
-function formatFlowSaveError(err: unknown): string {
-  const ax = err as AxiosLikeError;
-  const data = ax?.response?.data;
-  const top = data?.message ?? ax?.message ?? 'Save failed';
-  if (!data?.errors?.length) return top;
-  const listed = data.errors.slice(0, MAX_LISTED).map(formatValidationError).join('; ');
-  const more = data.errors.length > MAX_LISTED ? ` (+${data.errors.length - MAX_LISTED} more)` : '';
-  return `${top}: ${listed}${more}`;
-}
-
 function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id;
 }
@@ -61,5 +44,29 @@ export function formatValidationError(e: ValidationError): string {
       return `node ${shortId(e.nodeId)}: secret '${shortId(e.secretRefId)}' inactive`;
     case 'SECRET_VAULT_MISSING':
       return `node ${shortId(e.nodeId)}: vault missing for secret '${shortId(e.secretRefId)}'`;
+    case 'TEMPLATE_PARSE_ERROR':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' template parse error at ${e.offset}: ${e.message}`;
+    case 'TEMPLATE_UNKNOWN_NODE_REF':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' references unknown node ${shortId(e.referencedNodeId)}`;
+    case 'TEMPLATE_UNREACHABLE_NODE':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' references unreachable node ${shortId(e.referencedNodeId)}`;
+    case 'TEMPLATE_UNKNOWN_PATH':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' path '${e.path}' not found on node ${shortId(e.referencedNodeId)}`;
+    case 'TEMPLATE_DATA_JSON_INVALID':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' invalid JSON — ${e.message}`;
+    case 'TEMPLATE_PATH_UNRESOLVED':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' path '${e.path}' on node ${shortId(e.referencedNodeId)} did not resolve`;
+    case 'TEMPLATE_OBJECT_IN_STRING':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' path '${e.path}' on node ${shortId(e.referencedNodeId)} is ${e.actualType}, not a string`;
+    case 'TEMPLATE_JSON_PARSE_AFTER_RESOLVE':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' invalid JSON after resolve — ${e.message}`;
+    case 'TEMPLATE_LOOP_REF_OUTSIDE_BODY':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' loop reference used outside a loop body`;
+    case 'TEMPLATE_LOOP_PARENT_OVERFLOW':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' loop parent depth ${e.parentCount} exceeds nesting depth ${e.nestingDepth}`;
+    case 'TEMPLATE_LOOP_UNKNOWN_FIELD':
+      return `node ${shortId(e.nodeId)}: '${e.inputName}' unknown loop field '${e.fieldName}'`;
+    case 'EMPTY_GRAPH':
+      return `flow has no runnable nodes (${e.reason})`;
   }
 }

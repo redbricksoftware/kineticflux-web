@@ -38,7 +38,7 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
       const { flowRunId } = await rerunRun(orgId, run.flowRunId);
       navigate(`/organizations/${orgId}/runs/${flowRunId}/inspect`);
     } catch (err) {
-      reportError({ id: 'rerun-run', error: err });
+      reportError({ id: 'rerun-run', boundary: 'run', error: err });
       setRerunning(false);
     }
   }

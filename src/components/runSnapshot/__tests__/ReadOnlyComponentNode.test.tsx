@@ -42,9 +42,10 @@ function renderNode({ id = 'v1', data }: RenderProps) {
         selected={false}
         isConnectable={false}
         zIndex={0}
-        xPos={0}
-        yPos={0}
+        positionAbsoluteX={0}
+        positionAbsoluteY={0}
         dragging={false}
+        draggable={false}
         deletable={false}
         selectable={false}
       />

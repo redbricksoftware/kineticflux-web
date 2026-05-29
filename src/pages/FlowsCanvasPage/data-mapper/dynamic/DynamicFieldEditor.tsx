@@ -17,7 +17,6 @@ interface DynamicFieldEditorProps {
 }
 
 const EMPTY_TEMPLATE = { tokens: [] };
-const EMPTY_JS = { source: 'return value;' };
 const EMPTY_LLM = {
   prompt: '',
   bindings: [] as string[],

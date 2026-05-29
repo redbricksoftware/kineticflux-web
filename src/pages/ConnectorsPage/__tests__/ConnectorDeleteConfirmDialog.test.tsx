@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { ConnectorInstanceRowDTO, ConnectorInstanceUsageDTO } from '@/api/connectors';
-import { ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
+import { ConnectorStatusENUM, ConnectorEnvironmentENUM } from '@kineticflux/shared-dto/enums/index';
 import { ConnectorDeleteConfirmDialog } from '../ConnectorDeleteConfirmDialog';
 
 function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): ConnectorInstanceRowDTO {
@@ -22,6 +22,10 @@ function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): Connect
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdBy: null,
+    environment: ConnectorEnvironmentENUM.PRODUCTION,
+    lastTestStatus: null,
+    lastTestedAt: null,
+    metadata: null,
     ...overrides,
   };
 }

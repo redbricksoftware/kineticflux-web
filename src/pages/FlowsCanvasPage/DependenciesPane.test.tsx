@@ -11,8 +11,7 @@ import { DependenciesPane } from './DependenciesPane';
 // ── Mock hooks ────────────────────────────────────────────────────────────────
 
 const mockUseOutboundEdges = vi.fn<
-  [string, NodeTypeENUM | undefined, string | undefined],
-  UseQueryResult<EdgesWithNamesDTO, Error>
+  (orgId: string, sourceType: NodeTypeENUM | undefined, sourceId: string | undefined) => UseQueryResult<EdgesWithNamesDTO, Error>
 >();
 
 vi.mock('@/api/dependency-graph/useOutboundEdges', () => ({
@@ -67,7 +66,7 @@ function emptyResult(): UseQueryResult<EdgesWithNamesDTO, Error> {
     isPaused: false,
     refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
     promise: Promise.resolve(envelope),
-  };
+  } as unknown as UseQueryResult<EdgesWithNamesDTO, Error>;
 }
 
 function withData(
@@ -75,7 +74,7 @@ function withData(
   nodeNames: Record<string, string | null> = {},
 ): UseQueryResult<EdgesWithNamesDTO, Error> {
   const envelope: EdgesWithNamesDTO = { edges, nodeNames };
-  return { ...emptyResult(), data: envelope, promise: Promise.resolve(envelope) };
+  return { ...emptyResult(), data: envelope, promise: Promise.resolve(envelope) } as unknown as UseQueryResult<EdgesWithNamesDTO, Error>;
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {

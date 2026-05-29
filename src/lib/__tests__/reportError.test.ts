@@ -52,13 +52,13 @@ describe('reportError', () => {
   it('fires a toast by default', () => {
     reportError({ id: 'canvas.save', boundary: 'save', error: new Error('boom') });
     expect(useAlertStore.getState().alerts).toHaveLength(1);
-    expect(useAlertStore.getState().alerts[0].variant).toBe('error');
-    expect(useAlertStore.getState().alerts[0].ttl).toBeNull();
+    expect(useAlertStore.getState().alerts[0]!.variant).toBe('error');
+    expect(useAlertStore.getState().alerts[0]!.ttl).toBeNull();
   });
 
   it('toast.action opens the details modal with the captured entry', () => {
     reportError({ id: 'canvas.save', boundary: 'save', error: new Error('boom') });
-    const alert = useAlertStore.getState().alerts[0];
+    const alert = useAlertStore.getState().alerts[0]!;
     alert.action?.onClick();
     const modalEntry = useErrorModalStore.getState().entry;
     expect(modalEntry?.id).toBe('canvas.save');
@@ -84,8 +84,8 @@ describe('reportError', () => {
       error: new Error('boom'),
       summaryOverride: 'Custom summary',
     });
-    expect(useAlertStore.getState().alerts[0].title).toBe('Custom summary');
-    expect(useErrorConsoleStore.getState().entries[0].summary).toBe('Custom summary');
+    expect(useAlertStore.getState().alerts[0]!.title).toBe('Custom summary');
+    expect(useErrorConsoleStore.getState().entries[0]!.summary).toBe('Custom summary');
   });
 
   // W28a — the user-visible summary (toast title + console summary) must never

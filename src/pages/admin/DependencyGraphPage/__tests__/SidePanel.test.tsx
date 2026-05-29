@@ -4,20 +4,21 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
+import { EdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { EdgesWithNamesDTO, FlowDependencyEdge } from '@/api/dependency-graph/index';
 import { SidePanel } from '../SidePanel';
 
 // ── Mock hooks ────────────────────────────────────────────────────────────────
 
-const mockUseInboundEdges = vi.fn<[string, NodeTypeENUM | undefined, string | undefined], UseQueryResult<EdgesWithNamesDTO, Error>>();
-const mockUseOutboundEdges = vi.fn<[string, NodeTypeENUM | undefined, string | undefined], UseQueryResult<EdgesWithNamesDTO, Error>>();
+const mockUseInboundEdges = vi.fn<(id: string, nodeType: NodeTypeENUM | undefined, label: string | undefined) => UseQueryResult<EdgesWithNamesDTO, Error>>();
+const mockUseOutboundEdges = vi.fn<(id: string, nodeType: NodeTypeENUM | undefined, label: string | undefined) => UseQueryResult<EdgesWithNamesDTO, Error>>();
 
 vi.mock('@/api/dependency-graph/useInboundEdges', () => ({
-  useInboundEdges: (...args: [string, NodeTypeENUM | undefined, string | undefined]) => mockUseInboundEdges(...args),
+  useInboundEdges: (id: string, nodeType: NodeTypeENUM | undefined, label: string | undefined) => mockUseInboundEdges(id, nodeType, label),
 }));
 
 vi.mock('@/api/dependency-graph/useOutboundEdges', () => ({
-  useOutboundEdges: (...args: [string, NodeTypeENUM | undefined, string | undefined]) => mockUseOutboundEdges(...args),
+  useOutboundEdges: (id: string, nodeType: NodeTypeENUM | undefined, label: string | undefined) => mockUseOutboundEdges(id, nodeType, label),
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -31,7 +32,10 @@ function makeEdge(overrides: Partial<FlowDependencyEdge> = {}): FlowDependencyEd
     sourceFlowVersionId: 'v1',
     targetType: NodeTypeENUM.CONNECTOR_INSTANCE,
     targetId: 'ci-xyz',
-    kind: 'FLOW_USES_CONNECTOR_INSTANCE' as FlowDependencyEdge['kind'],
+    edgeKind: EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE,
+    sourceVertexId: null,
+    sourceLocation: { vertexId: '', inputName: '', componentName: '', componentVersion: 1 },
+    computedAt: new Date(0),
     ...overrides,
   } as FlowDependencyEdge;
 }
@@ -62,6 +66,7 @@ function emptyResult(): UseQueryResult<EdgesWithNamesDTO, Error> {
     isFetchedAfterMount: true,
     isInitialLoading: false,
     isPaused: false,
+    isEnabled: true,
     refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
     promise: Promise.resolve(envelope),
   };
@@ -69,7 +74,34 @@ function emptyResult(): UseQueryResult<EdgesWithNamesDTO, Error> {
 
 function withData(edges: FlowDependencyEdge[], nodeNames: Record<string, string | null> = {}): UseQueryResult<EdgesWithNamesDTO, Error> {
   const envelope: EdgesWithNamesDTO = { edges, nodeNames };
-  return { ...emptyResult(), data: envelope, promise: Promise.resolve(envelope) };
+  return {
+    data: envelope,
+    isLoading: false,
+    error: null,
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+    status: 'success',
+    fetchStatus: 'idle',
+    isFetching: false,
+    isRefetching: false,
+    isLoadingError: false,
+    isRefetchError: false,
+    isStale: false,
+    isPlaceholderData: false,
+    dataUpdatedAt: 0,
+    errorUpdatedAt: 0,
+    failureCount: 0,
+    failureReason: null,
+    errorUpdateCount: 0,
+    isFetched: true,
+    isFetchedAfterMount: true,
+    isInitialLoading: false,
+    isPaused: false,
+    isEnabled: true,
+    refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
+    promise: Promise.resolve(envelope),
+  };
 }
 
 function wrapper({ children }: { children: React.ReactNode }) {

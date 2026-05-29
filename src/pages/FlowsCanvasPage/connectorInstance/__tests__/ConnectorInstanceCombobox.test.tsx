@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ConnectorStatusENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
+import { ConnectorEnvironmentENUM, ConnectorStatusENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { ConnectorInstanceCombobox } from '../ConnectorInstanceCombobox';
 
@@ -22,6 +22,10 @@ function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): Connect
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdBy: null,
+    environment: ConnectorEnvironmentENUM.PRODUCTION,
+    lastTestStatus: null,
+    lastTestedAt: null,
+    metadata: null,
     ...overrides,
   };
 }

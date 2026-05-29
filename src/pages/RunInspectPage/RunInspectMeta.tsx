@@ -10,6 +10,7 @@ const TRIGGER_KEYS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.MANUAL_RERUN]:  'trigger.manualRerun',
   [RunTriggerENUM.MCP]:           'trigger.mcp',
   [RunTriggerENUM.TEMPLATE_TEST]: 'trigger.templateTest',
+  [RunTriggerENUM.POLLING]:       'trigger.polling',
 };
 
 function formatTime(date: Date | string | null | undefined): string {

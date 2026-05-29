@@ -58,7 +58,7 @@ describe('RunInspectorPanel', () => {
         nodeData={{ url: 'https://x' }}
         manifest={manifest}
         edges={[]}
-        sseError={{ errorType: 'TimeoutError', message: 'Read timeout after 30s' }}
+        sseError={{ errorType: 'TimeoutError', code: null, message: 'Read timeout after 30s', retryable: false, userMessage: null }}
         outputSummary={undefined}
       />
     ));
@@ -83,7 +83,7 @@ describe('RunInspectorPanel', () => {
         nodeData={{ url: 'https://x' }}
         manifest={manifest}
         edges={[]}
-        sseError={{ errorType: 'X', message: 'Y' }}
+        sseError={{ errorType: 'X', code: null, message: 'Y', retryable: false, userMessage: null }}
         outputSummary={undefined}
       />
     ));
@@ -242,7 +242,7 @@ describe('RunInspectorPanel', () => {
         nodeData={{}}
         manifest={manifestWithUpstream}
         edges={edges}
-        sseError={{ errorType: 'X', message: 'Y' }}
+        sseError={{ errorType: 'X', code: null, message: 'Y', retryable: false, userMessage: null }}
         outputSummary={undefined}
       />
     ));
@@ -277,7 +277,7 @@ describe('RunInspectorPanel', () => {
         nodeData={{ url: 'https://x' }}
         manifest={manifest}
         edges={[]}
-        sseError={{ errorType: 'ComponentExecutionError', message: 'boom' }}
+        sseError={{ errorType: 'ComponentExecutionError', code: null, message: 'boom', retryable: false, userMessage: null }}
         outputSummary={undefined}
       />
     ));

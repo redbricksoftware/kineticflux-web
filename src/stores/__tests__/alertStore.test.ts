@@ -31,7 +31,7 @@ describe('alertStore', () => {
       ttl: null,
       action: { label: 'Show details', onClick },
     });
-    const alert = useAlertStore.getState().alerts[0];
+    const alert = useAlertStore.getState().alerts[0]!;
     expect(alert.action?.label).toBe('Show details');
     alert.action?.onClick();
     expect(onClick).toHaveBeenCalledOnce();

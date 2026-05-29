@@ -40,8 +40,8 @@ describe('errorConsoleStore', () => {
     pushEntry('canvas.save', t0 + DEDUP_WINDOW_MS - 1);
     const entries = useErrorConsoleStore.getState().entries;
     expect(entries).toHaveLength(1);
-    expect(entries[0].count).toBe(2);
-    expect(entries[0].at).toBe(t0 + DEDUP_WINDOW_MS - 1);
+    expect(entries[0]!.count).toBe(2);
+    expect(entries[0]!.at).toBe(t0 + DEDUP_WINDOW_MS - 1);
   });
 
   it('treats entries outside DEDUP_WINDOW_MS as new', () => {

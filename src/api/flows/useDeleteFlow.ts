@@ -16,6 +16,7 @@ export function useDeleteFlow(orgId: string, flowId: string) {
       // touching the detail cache while the canvas is still mounted forces
       // a refetch that hits a guaranteed 404 (the flow is, by definition,
       // gone). React Query will GC the orphan entry on unmount.
+      void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
     },
   });
 }

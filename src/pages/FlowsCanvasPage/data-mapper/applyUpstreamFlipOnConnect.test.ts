@@ -123,7 +123,7 @@ describe('applyUpstreamFlipOnConnect', () => {
         kind: 'upstream',
         vertexId: 'agent-old',
         outputName: 'response',
-        inferred: { kind: 'object', optional: false, fields: { x: { kind: 'string', optional: false } } },
+        inferred: { kind: 'object', optional: false, fields: { x: { kind: 'scalar', scalarType: 'string', optional: false } } },
         data: { x: 1 },
         capturedFromRunId: 'fr-old',
         capturedAt: '2026-05-01T00:00:00.000Z',

@@ -6,6 +6,7 @@ import {
   ConnectorCategoryENUM,
   ConnectorStatusENUM,
   ConnectorAuthTypeENUM,
+  ConnectorEnvironmentENUM,
 } from '@kineticflux/shared-dto/enums/index';
 
 // Mock CredentialModal so we can assert wiring (vendor, mode, existingInstance,
@@ -154,6 +155,10 @@ function makeInstance(overrides: Partial<ConnectorInstanceRowDTO> = {}): Connect
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdBy: null,
+    environment: ConnectorEnvironmentENUM.PRODUCTION,
+    lastTestStatus: null,
+    lastTestedAt: null,
+    metadata: null,
     ...overrides,
   };
 }

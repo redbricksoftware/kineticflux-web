@@ -2,15 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { hasUnconfiguredAuth } from './hasUnconfiguredAuth';
 
 interface FakeSection {
-  vendor: string;
   profiles: ReadonlyArray<{ profileId: string; fields?: Record<string, string> }>;
-  authFields: ReadonlyArray<{ fieldKey: string; label: string }>;
+  authFields: ReadonlyArray<{ fieldKey: string }>;
 }
 
 const sec = (fields: Record<string, string>, authFields: string[] = ['token']): FakeSection => ({
-  vendor: 'v',
   profiles: [{ profileId: 'p1', fields }],
-  authFields: authFields.map((fieldKey) => ({ fieldKey, label: fieldKey })),
+  authFields: authFields.map((fieldKey) => ({ fieldKey })),
 });
 
 describe('hasUnconfiguredAuth', () => {
@@ -19,7 +17,7 @@ describe('hasUnconfiguredAuth', () => {
   });
 
   it('returns true when a section has no profiles', () => {
-    expect(hasUnconfiguredAuth([{ vendor: 'v', profiles: [], authFields: [{ fieldKey: 'token', label: 'Token' }] }])).toBe(true);
+    expect(hasUnconfiguredAuth([{ profiles: [], authFields: [{ fieldKey: 'token' }] }])).toBe(true);
   });
 
   it('returns true when a profile has a required field with empty value', () => {

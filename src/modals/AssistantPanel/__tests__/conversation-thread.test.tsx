@@ -113,8 +113,8 @@ describe('ConversationThread tool grouping', () => {
     const { container } = renderThread();
     const groups = container.querySelectorAll('[data-testid="assist-tool-group"]');
     expect(groups.length).toBe(1);
-    expect(groups[0].textContent).toContain('3 tool calls');
-    const pairs = groups[0].querySelectorAll('[data-testid="assist-tool-pair"]');
+    expect(groups[0]!.textContent).toContain('3 tool calls');
+    const pairs = groups[0]!.querySelectorAll('[data-testid="assist-tool-pair"]');
     expect(pairs.length).toBe(3);
   });
 
@@ -143,8 +143,8 @@ describe('ConversationThread tool grouping', () => {
     const { container } = renderThread();
     const groups = container.querySelectorAll('[data-testid="assist-tool-group"]');
     expect(groups.length).toBe(2);
-    expect(groups[0].textContent).toContain('1 tool call');
-    expect(groups[1].textContent).toContain('2 tool calls');
+    expect(groups[0]!.textContent).toContain('1 tool call');
+    expect(groups[1]!.textContent).toContain('2 tool calls');
   });
 
   it('shows pending pulse for an unresolved tool-call (no matching result yet)', () => {
@@ -156,7 +156,7 @@ describe('ConversationThread tool grouping', () => {
     const groups = container.querySelectorAll('[data-testid="assist-tool-group"]');
     expect(groups.length).toBe(1);
     // No Check icon (no result yet) — animate-ping pulse is rendered instead.
-    expect(groups[0].querySelector('.animate-ping')).not.toBeNull();
+    expect(groups[0]!.querySelector('.animate-ping')).not.toBeNull();
   });
 });
 

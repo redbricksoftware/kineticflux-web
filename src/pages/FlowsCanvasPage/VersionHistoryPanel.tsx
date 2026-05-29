@@ -105,7 +105,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isAct
         >
           {t('versions.preview')}
         </button>
-        {canPublish && !isPublished && (
+        {canPublish && !isPublished && !readOnly && (
           <button
             type="button"
             data-testid={`version-revert-${version.flowVersionId}`}

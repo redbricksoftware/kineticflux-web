@@ -56,7 +56,7 @@ export function parseCidrLines(text: string): {
   const rawLines = text.split('\n');
   const entries: Array<{ line: number; value: string }> = [];
   for (let i = 0; i < rawLines.length; i++) {
-    const trimmed = rawLines[i].trim();
+    const trimmed = (rawLines[i] ?? '').trim();
     if (trimmed) entries.push({ line: i + 1, value: trimmed });
   }
 

@@ -34,6 +34,7 @@ export function applyUpstreamFlipOnConnect(
   const targetIdx = nodes.findIndex((n) => n.id === conn.target);
   if (targetIdx < 0) return nodes;
   const target = nodes[targetIdx];
+  if (!target) return nodes;
   const data = target.data as ComponentNodeData | undefined;
   if (!data || data.componentId !== DATA_MAPPER_COMPONENT_ID) return nodes;
   const config = data.config as DataMapperConfigDTO | undefined;

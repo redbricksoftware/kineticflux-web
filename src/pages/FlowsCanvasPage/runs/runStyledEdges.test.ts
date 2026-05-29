@@ -39,8 +39,8 @@ describe('applyRunStyledEdges', () => {
     const edges = [edge('e1', 'a', 'b'), edge('e2', 'b', 'c')];
     const out = applyRunStyledEdges(edges, new Map());
     expect(out.map((e) => e.id)).toEqual(['e1', 'e2']);
-    expect(out[0].source).toBe('a');
-    expect(out[0].target).toBe('b');
+    expect(out[0]!.source).toBe('a');
+    expect(out[0]!.target).toBe('b');
   });
 
   it('colors each edge by its target vertex status', () => {
@@ -51,14 +51,14 @@ describe('applyRunStyledEdges', () => {
       ['d', 'pending' as const],
     ]);
     const out = applyRunStyledEdges(edges, status);
-    expect(out[0].style).toMatchObject({ stroke: '#10b981' });
-    expect(out[1].style).toMatchObject({ stroke: '#ef4444' });
-    expect(out[2].style).toEqual({});
+    expect(out[0]!.style).toMatchObject({ stroke: '#10b981' });
+    expect(out[1]!.style).toMatchObject({ stroke: '#ef4444' });
+    expect(out[2]!.style).toEqual({});
   });
 
   it('preserves and overlays existing edge style — run-state wins over static color', () => {
     const edges = [edge('e1', 'a', 'b', { style: { stroke: '#000000', strokeWidth: 1, opacity: 0.5 } })];
     const out = applyRunStyledEdges(edges, new Map([['b', 'built']]));
-    expect(out[0].style).toMatchObject({ stroke: '#10b981', strokeWidth: 2, opacity: 0.5 });
+    expect(out[0]!.style).toMatchObject({ stroke: '#10b981', strokeWidth: 2, opacity: 0.5 });
   });
 });

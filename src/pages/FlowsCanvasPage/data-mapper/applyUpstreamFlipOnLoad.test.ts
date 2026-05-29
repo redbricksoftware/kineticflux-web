@@ -70,7 +70,7 @@ describe('applyUpstreamFlipOnLoad', () => {
         kind: 'upstream',
         vertexId: 'agent-1',
         outputName: 'response',
-        inferred: { kind: 'object', optional: false, fields: { x: { kind: 'string', optional: false } } },
+        inferred: { kind: 'object', optional: false, fields: { x: { kind: 'scalar', scalarType: 'string', optional: false } } },
         data: { x: 'cached' },
         capturedFromRunId: 'fr-1',
         capturedAt: '2026-05-15T12:00:00.000Z',

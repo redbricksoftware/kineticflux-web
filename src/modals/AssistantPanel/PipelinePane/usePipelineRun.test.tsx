@@ -105,14 +105,14 @@ describe('usePipelineRun', () => {
     // Drive a start/build pair for vertex v-1
     await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
     act(() => {
-      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.000Z' });
+      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.000Z', category: 'terminal' });
     });
     await waitFor(() => {
       expect(result.current.vertexStatus.get('v-1')).toBe('building');
     });
 
     act(() => {
-      pushEvent({ type: 'vertex-built', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.250Z' }, '2');
+      pushEvent({ type: 'vertex-built', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.250Z', category: 'terminal' }, '2');
     });
     await waitFor(() => {
       expect(result.current.vertexStatus.get('v-1')).toBe('built');
@@ -130,14 +130,18 @@ describe('usePipelineRun', () => {
         runId: 'run-abc',
         vertexId: 'v-2',
         ts: '2026-05-15T10:00:00.000Z',
-        error: { errorType: 'HTTPError', message: 'oops' },
+        category: 'terminal',
+        error: { errorType: 'HTTPError', code: null, message: 'oops', retryable: false, userMessage: null },
       });
     });
     await waitFor(() => {
       expect(result.current.vertexStatus.get('v-2')).toBe('failed');
       expect(result.current.vertexError.get('v-2')).toEqual({
         errorType: 'HTTPError',
+        code: null,
         message: 'oops',
+        retryable: false,
+        userMessage: null,
       });
     });
   });
@@ -147,7 +151,7 @@ describe('usePipelineRun', () => {
     const { result } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
     await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
     act(() => {
-      pushEvent({ type: 'run-finished', runId: 'run-abc', ts: '2026-05-15T10:00:01.000Z', status: 'SUCCEEDED' });
+      pushEvent({ type: 'run-finished', runId: 'run-abc', ts: '2026-05-15T10:00:01.000Z', status: 'SUCCEEDED', category: 'terminal' });
     });
     await waitFor(() => {
       expect(result.current.runStatus).toBe('succeeded');
@@ -167,7 +171,7 @@ describe('usePipelineRun', () => {
     await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
     // Advance the cursor on the first run.
     act(() => {
-      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.000Z' }, '5');
+      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.000Z', category: 'terminal' }, '5');
     });
     // Switch runs — the new stream must NOT resume from run-abc's id '5'.
     act(() => {

@@ -27,6 +27,8 @@ const mockFlow: Flow = {
   lockedAt: null,
   isEphemeralTestRun: false,
   flowFailureContact: null,
+  webhookUrl: null,
+  webhookSecretRefId: null,
   proServiceQuoteActive: false,
   deletedAt: null,
   deletedByUserId: null,

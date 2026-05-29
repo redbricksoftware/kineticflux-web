@@ -83,7 +83,7 @@ export function FieldTree({
     if (selectedPath.length !== steps.length) return false;
     return steps.every((step, i) => {
       const sp = selectedPath[i];
-      return sp?.kind === 'prop' && sp.name === step.name;
+      return sp?.kind === 'prop' && step.kind === 'prop' && sp.name === step.name;
     });
   };
 

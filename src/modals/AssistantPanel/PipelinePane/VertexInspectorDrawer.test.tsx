@@ -114,7 +114,7 @@ describe('VertexInspectorDrawer', () => {
   it('shows the Error tab when the vertex failed and the Ask Assist button', () => {
     renderDrawer(
       'failed',
-      { vertexError: new Map([['v-1', { errorType: 'HTTPError', message: 'connect ECONNREFUSED' }]]) },
+      { vertexError: new Map([['v-1', { errorType: 'HTTPError', code: null, message: 'connect ECONNREFUSED', retryable: false, userMessage: null }]]) },
     );
     expect(screen.getByRole('tab', { name: /error/i })).toBeInTheDocument();
     expect(screen.getByTestId('ask-assist-to-fix')).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('VertexInspectorDrawer', () => {
   it('Ask Assist button writes a templated message to composerDraft (no auto-send)', async () => {
     renderDrawer(
       'failed',
-      { vertexError: new Map([['v-1', { errorType: 'HTTPError', message: 'connect ECONNREFUSED' }]]) },
+      { vertexError: new Map([['v-1', { errorType: 'HTTPError', code: null, message: 'connect ECONNREFUSED', retryable: false, userMessage: null }]]) },
     );
     await userEvent.click(screen.getByTestId('ask-assist-to-fix'));
     await waitFor(() => {

@@ -54,9 +54,9 @@ describe('useAuthenticatedSSE', () => {
       useAuthenticatedSSE({ url: '/platform/health/events', onEvent: () => {} }),
     );
     await waitFor(() => expect(captured.length).toBe(1));
-    expect(captured[0].url).toBe('/platform/health/events');
-    expect(captured[0].init.headers?.Authorization).toBe('Bearer initial-token');
-    expect(captured[0].init.headers?.Accept).toBe('text/event-stream');
+    expect(captured[0]!.url).toBe('/platform/health/events');
+    expect(captured[0]!.init.headers?.Authorization).toBe('Bearer initial-token');
+    expect(captured[0]!.init.headers?.Accept).toBe('text/event-stream');
   });
 
   it('reports connected status once onopen returns a valid event-stream response', async () => {
@@ -64,7 +64,7 @@ describe('useAuthenticatedSSE', () => {
       useAuthenticatedSSE({ url: '/platform/health/events', onEvent: () => {} }),
     );
     await waitFor(() => expect(captured.length).toBe(1));
-    await captured[0].init.onopen!(eventStreamResponse(200));
+    await captured[0]!.init.onopen!(eventStreamResponse(200));
     await waitFor(() => expect(result.current.status).toBe('connected'));
   });
 
@@ -73,7 +73,7 @@ describe('useAuthenticatedSSE', () => {
       useAuthenticatedSSE({ url: '/platform/health/events', onEvent: () => {} }),
     );
     await waitFor(() => expect(captured.length).toBe(1));
-    await expect(captured[0].init.onopen!({
+    await expect(captured[0]!.init.onopen!({
       ok: false,
       status: 401,
       headers: { get: () => null },
@@ -87,7 +87,7 @@ describe('useAuthenticatedSSE', () => {
       useAuthenticatedSSE({ url: '/platform/health/events', onEvent }),
     );
     await waitFor(() => expect(captured.length).toBe(1));
-    captured[0].init.onmessage!({ event: 'transition', data: '{"x":1}' });
+    captured[0]!.init.onmessage!({ event: 'transition', data: '{"x":1}' });
     expect(onEvent).toHaveBeenCalledWith('transition', '{"x":1}');
   });
 

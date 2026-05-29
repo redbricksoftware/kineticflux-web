@@ -27,6 +27,7 @@
   "trigger.webhook": "Webhook",
   "trigger.api": "API",
   "trigger.mcp": "MCP",
+  "trigger.polling": "Sondage",
   "trigger.templateTest": "Test de modèle",
   "inspect.meta.runId": "ID d'exécution",
   "inspect.meta.startedAt": "Démarré",

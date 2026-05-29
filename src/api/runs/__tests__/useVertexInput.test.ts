@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useVertexInput } from '../useVertexInput';
+import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -38,7 +39,7 @@ describe('useVertexInput', () => {
           orgId: 'o',
           flowRunId: 'r',
           vertexId: 'v',
-          status: 'BUILT',
+          status: 'built',
           enabled: true,
         }),
       { wrapper },
@@ -112,7 +113,7 @@ describe('useVertexInput', () => {
           orgId: 'o',
           flowRunId: 'r',
           vertexId: 'v',
-          status: 'FAILED',
+          status: 'failed',
           enabled: true,
         }),
       { wrapper },
@@ -133,16 +134,16 @@ describe('useVertexInput', () => {
           orgId: 'o',
           flowRunId: 'r',
           vertexId: 'v',
-          status: status as 'BUILT',
+          status: status as VertexStatus,
           enabled: true,
         }),
-      { wrapper, initialProps: { status: 'BUILT' } },
+      { wrapper, initialProps: { status: 'built' } },
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const firstCallCount = vi.mocked(client.get).mock.calls.length;
 
-    rerender({ status: 'FAILED' });
+    rerender({ status: 'failed' });
 
     await waitFor(() =>
       expect(vi.mocked(client.get).mock.calls.length).toBeGreaterThan(firstCallCount),

@@ -47,8 +47,8 @@ export function CreateAgentModal({ open, onClose, orgId, onCreated }: Props) {
 
   const handleSubmit = () => {
     const parsed = parseCidrLines(ipText);
-    if (parsed.errors.length > 0) {
-      const first = parsed.errors[0];
+    const first = parsed.errors[0];
+    if (first) {
       setCidrError(t('agents.form.ipAllowlistError', { line: first.line, value: first.value }));
       return;
     }

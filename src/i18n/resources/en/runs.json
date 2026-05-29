@@ -20,6 +20,7 @@
   "trigger.webhook": "Webhook",
   "trigger.api": "API",
   "trigger.mcp": "MCP",
+  "trigger.polling": "Polling",
   "trigger.templateTest": "Template test",
   "list.noMatch": "No runs match the current filters.",
   "list.column.cost": "Cost",

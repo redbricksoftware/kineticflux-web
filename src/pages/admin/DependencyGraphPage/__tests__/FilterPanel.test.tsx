@@ -17,7 +17,10 @@ describe('<FilterPanel />', () => {
         onChange={vi.fn()}
       />,
     );
-    const [flow, ci, sr] = screen.getAllByRole('checkbox');
+    const checkboxes = screen.getAllByRole('checkbox');
+    const flow = checkboxes[0]!;
+    const ci = checkboxes[1]!;
+    const sr = checkboxes[2]!;
     expect(flow).toBeChecked();
     expect(ci).toBeChecked();
     expect(sr).not.toBeChecked();
@@ -27,7 +30,7 @@ describe('<FilterPanel />', () => {
     const onChange = vi.fn();
     render(<FilterPanel value={[NodeTypeENUM.FLOW]} onChange={onChange} />);
 
-    const [, ci] = screen.getAllByRole('checkbox');
+    const ci = screen.getAllByRole('checkbox')[1]!;
     fireEvent.click(ci);
 
     expect(onChange).toHaveBeenCalledWith([
@@ -45,7 +48,7 @@ describe('<FilterPanel />', () => {
       />,
     );
 
-    const [flow] = screen.getAllByRole('checkbox');
+    const flow = screen.getAllByRole('checkbox')[0]!;
     fireEvent.click(flow);
 
     expect(onChange).toHaveBeenCalledWith([

@@ -340,7 +340,7 @@ describe('buildOnDrop', () => {
     expect(edges[0]!.targetHandle).toBe('bodyResult');
 
     // Version stamped from manifest
-    const loopNodeData = loopNode!.data as { componentVersion: number };
+    const loopNodeData = loopNode!.data as unknown as { componentVersion: number };
     expect(loopNodeData.componentVersion).toBe(2);
 
     expect(setDirty).toHaveBeenCalledWith(true);

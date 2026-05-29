@@ -250,7 +250,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
-    const [orgArg, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [orgArg, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(orgArg).toBe('org-1');
     expect(bodyArg).toMatchObject({
       connectorId: 'conn-adp',
@@ -287,7 +287,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
-    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0]!;
     // No full rotation — credsJson must NOT be present
     expect(patchArg).not.toHaveProperty('credsJson');
     // Non-secret field is sent as a partial patch
@@ -320,7 +320,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
-    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(patchArg).toHaveProperty('credsJson');
     expect(patchArg.credsJson).toEqual({ clientId: 'newcid', clientSecret: 'newsec' });
   });
@@ -424,7 +424,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
-    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0]!;
     // Neither field sent when user typed nothing in the credential grid
     expect(patchArg).not.toHaveProperty('credsJson');
     expect(patchArg).not.toHaveProperty('credsJsonPatch');
@@ -496,7 +496,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
-    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0]!;
     // No credential fields changed → neither credsJson nor credsJsonPatch should be present.
     expect(patchArg).not.toHaveProperty('credsJson');
     expect(patchArg).not.toHaveProperty('credsJsonPatch');
@@ -554,7 +554,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
-    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock.calls[0]!;
     // Secret was typed → full rotation: credsJson present (not credsJsonPatch).
     expect(patchArg).toHaveProperty('credsJson');
     expect(patchArg.credsJson).toMatchObject({
@@ -771,7 +771,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
-    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(bodyArg.credsJson).toMatchObject({
       host: 'sftp.example.com',
       username: 'user',
@@ -848,7 +848,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
-    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(bodyArg.credsJson.port).toBe(2222);
     expect(typeof bodyArg.credsJson.port).toBe('number');
     // Non-number fields stay as strings
@@ -884,7 +884,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
 
     await waitFor(() => expect(testCredentials).toHaveBeenCalledTimes(1));
-    const [, , fieldsArg] = (testCredentials as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , fieldsArg] = (testCredentials as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(fieldsArg.port).toBe(22);
     expect(typeof fieldsArg.port).toBe('number');
     expect(fieldsArg.host).toBe('sftp.example.com');
@@ -930,7 +930,7 @@ describe('CredentialModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(createConnectorInstance).toHaveBeenCalledTimes(1));
-    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, bodyArg] = (createConnectorInstance as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(bodyArg.credsJson).not.toHaveProperty('port');
   });
 
@@ -1401,7 +1401,7 @@ describe('CredentialModal', () => {
         expect(testCredentialsForInstance).toHaveBeenCalledTimes(1);
       });
       const [orgArg, vendorArg, instanceIdArg, fieldsArg] =
-        (testCredentialsForInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+        (testCredentialsForInstance as ReturnType<typeof vi.fn>).mock.calls[0]!;
       expect(orgArg).toBe('org-1');
       expect(vendorArg).toBe('adp');
       expect(instanceIdArg).toBe('inst-1');
@@ -1440,7 +1440,7 @@ describe('CredentialModal', () => {
 
       await waitFor(() => expect(testCredentialsForInstance).toHaveBeenCalledTimes(1));
       const [, , , fieldsArg] =
-        (testCredentialsForInstance as ReturnType<typeof vi.fn>).mock.calls[0];
+        (testCredentialsForInstance as ReturnType<typeof vi.fn>).mock.calls[0]!;
       // Typed secret is in the patch; stored clientId comes from vault (not in patch)
       expect(fieldsArg).toHaveProperty('clientSecret', 'new-secret');
       // clientId is prefilled from metadata → it shows in the form but if unchanged

@@ -46,7 +46,7 @@ function parseTemplate(text: string): TemplateTokenDTO[] {
     if (match.index > lastIndex) {
       tokens.push({ kind: 'literal', value: text.slice(lastIndex, match.index) });
     }
-    tokens.push({ kind: 'fieldRef', path: match[1].trim() });
+    tokens.push({ kind: 'fieldRef', path: (match[1] ?? '').trim() });
     lastIndex = match.index + match[0].length;
   }
   if (lastIndex < text.length) {

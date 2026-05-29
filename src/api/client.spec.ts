@@ -189,8 +189,8 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     ).rejects.toBeDefined();
     const alerts = useAlertStore.getState().alerts;
     expect(alerts).toHaveLength(1);
-    expect(alerts[0].variant).toBe('error');
-    expect(alerts[0].title).toBe(i18n.t('runs:errors.budgetExceeded.title'));
+    expect(alerts[0]!.variant).toBe('error');
+    expect(alerts[0]!.title).toBe(i18n.t('runs:errors.budgetExceeded.title'));
   });
 
   it('does NOT fire the budget alert on other 422 errors', async () => {

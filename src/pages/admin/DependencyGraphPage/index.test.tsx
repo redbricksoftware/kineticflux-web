@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import type { UseQueryResult, UseMutationResult } from '@tanstack/react-query';
 import type { Node, Edge } from '@xyflow/react';
 import type { AtlasPageDTO, ReconcileResultDTO } from '@/api/dependency-graph/index';
-import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { PermissionENUM, NodeTypeENUM, EdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { DependencyGraphPage } from './index';
 
 // Track the last ReactFlow props for assertion
@@ -65,10 +65,10 @@ vi.mock('@/stores/alertStore', () => ({
 
 // ── API hook mocks ────────────────────────────────────────────────────────────
 
-const mockUseDependencyAtlas = vi.fn<[string], UseQueryResult<AtlasPageDTO, Error>>();
+const mockUseDependencyAtlas = vi.fn<(orgId: string) => UseQueryResult<AtlasPageDTO, Error>>();
 
 vi.mock('@/api/dependency-graph/useDependencyAtlas', () => ({
-  useDependencyAtlas: (...args: [string]) => mockUseDependencyAtlas(...args),
+  useDependencyAtlas: (orgId: string) => mockUseDependencyAtlas(orgId),
 }));
 
 const mockReconcileMutate = vi.fn();
@@ -115,6 +115,7 @@ const defaultQueryResult: UseQueryResult<AtlasPageDTO, Error> = {
   isFetchedAfterMount: true,
   isInitialLoading: false,
   isPaused: false,
+  isEnabled: true,
   refetch: vi.fn() as UseQueryResult<AtlasPageDTO, Error>['refetch'],
   promise: Promise.resolve({ nodes: [], edges: [], nextCursor: null }),
 };
@@ -171,15 +172,35 @@ describe('DependencyGraphPage', () => {
   });
 
   it('renders the error message when useDependencyAtlas returns an error', () => {
+    const networkErr = new Error('network');
     mockUseDependencyAtlas.mockReturnValue({
-      ...defaultQueryResult,
       data: undefined,
       isLoading: false,
-      error: new Error('network'),
+      error: networkErr,
       isError: true,
+      isPending: false,
+      isLoadingError: true,
+      isRefetchError: false,
       isSuccess: false,
+      isPlaceholderData: false,
       status: 'error',
-    });
+      fetchStatus: 'idle',
+      isFetching: false,
+      isRefetching: false,
+      isStale: false,
+      dataUpdatedAt: 0,
+      errorUpdatedAt: 0,
+      failureCount: 1,
+      failureReason: networkErr,
+      errorUpdateCount: 1,
+      isFetched: true,
+      isFetchedAfterMount: true,
+      isInitialLoading: false,
+      isPaused: false,
+      isEnabled: true,
+      refetch: vi.fn() as UseQueryResult<AtlasPageDTO, Error>['refetch'],
+      promise: Promise.resolve(undefined) as unknown as Promise<AtlasPageDTO>,
+    } as UseQueryResult<AtlasPageDTO, Error>);
     render(<DependencyGraphPage />, { wrapper });
     expect(
       screen.getByText('Failed to load the dependency graph. Try again.'),
@@ -191,17 +212,17 @@ describe('DependencyGraphPage', () => {
       ...defaultQueryResult,
       data: {
         nodes: [
-          { id: 'flow-1', type: 'FLOW', name: 'Flow One' },
-          { id: 'ci-1', type: 'CONNECTOR_INSTANCE', name: 'My Connector' },
-          { id: 'sr-1', type: 'SECRET_REF', name: null },
+          { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
+          { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: 'My Connector' },
+          { id: 'sr-1', type: NodeTypeENUM.SECRET_REF, name: null },
         ],
         edges: [
-          { id: 'e1', source: 'flow-1', target: 'ci-1', kind: 'FLOW_USES_CONNECTOR_INSTANCE' },
-          { id: 'e2', source: 'flow-1', target: 'sr-1', kind: 'FLOW_USES_SECRET_REF' },
+          { id: 'e1', source: 'flow-1', target: 'ci-1', kind: EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE },
+          { id: 'e2', source: 'flow-1', target: 'sr-1', kind: EdgeKindENUM.FLOW_USES_SECRET_REF },
         ],
         nextCursor: null,
       },
-    });
+    } as UseQueryResult<AtlasPageDTO, Error>);
     render(<DependencyGraphPage />, { wrapper });
 
     // 3 nodes, 2 edges passed to ReactFlow
@@ -220,17 +241,17 @@ describe('DependencyGraphPage', () => {
       ...defaultQueryResult,
       data: {
         nodes: [
-          { id: 'flow-1', type: 'FLOW', name: 'Flow One' },
-          { id: 'ci-1', type: 'CONNECTOR_INSTANCE', name: 'My Connector' },
-          { id: 'sr-1', type: 'SECRET_REF', name: null },
+          { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
+          { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: 'My Connector' },
+          { id: 'sr-1', type: NodeTypeENUM.SECRET_REF, name: null },
         ],
         edges: [
-          { id: 'e1', source: 'flow-1', target: 'ci-1', kind: 'FLOW_USES_CONNECTOR_INSTANCE' },
-          { id: 'e2', source: 'flow-1', target: 'sr-1', kind: 'FLOW_USES_SECRET_REF' },
+          { id: 'e1', source: 'flow-1', target: 'ci-1', kind: EdgeKindENUM.FLOW_USES_CONNECTOR_INSTANCE },
+          { id: 'e2', source: 'flow-1', target: 'sr-1', kind: EdgeKindENUM.FLOW_USES_SECRET_REF },
         ],
         nextCursor: null,
       },
-    });
+    } as UseQueryResult<AtlasPageDTO, Error>);
     render(<DependencyGraphPage />, { wrapper });
 
     const e1 = lastReactFlowEdges.find((e) => e.id === 'e1');
@@ -248,14 +269,14 @@ describe('DependencyGraphPage', () => {
       ...defaultQueryResult,
       data: {
         nodes: [
-          { id: 'flow-1', type: 'FLOW', name: 'Flow One' },
-          { id: 'ci-1', type: 'CONNECTOR_INSTANCE', name: null },
-          { id: 'sr-1', type: 'SECRET_REF', name: 'My Secret' },
+          { id: 'flow-1', type: NodeTypeENUM.FLOW, name: 'Flow One' },
+          { id: 'ci-1', type: NodeTypeENUM.CONNECTOR_INSTANCE, name: null },
+          { id: 'sr-1', type: NodeTypeENUM.SECRET_REF, name: 'My Secret' },
         ],
         edges: [],
         nextCursor: null,
       },
-    });
+    } as UseQueryResult<AtlasPageDTO, Error>);
     render(<DependencyGraphPage />, { wrapper });
 
     const flowNode = lastReactFlowNodes.find((n) => n.id === 'flow-1');

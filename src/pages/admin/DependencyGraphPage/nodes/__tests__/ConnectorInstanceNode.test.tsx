@@ -3,28 +3,29 @@ import { render, screen } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { ConnectorInstanceNode } from '../ConnectorInstanceNode';
 
-interface NodeData {
+type NodeData = Record<string, unknown> & {
   label: string;
   name: string | null;
   id: string;
   nodeType: string;
-}
+};
 
 function renderNode(data: NodeData) {
   return render(
     <ReactFlowProvider>
       <ConnectorInstanceNode
-        id={data.id}
+        id={data.id as string}
         type="connectorInstanceNode"
-        data={data as never}
+        data={data}
         selected={false}
         isConnectable={false}
         zIndex={0}
-        xPos={0}
-        yPos={0}
+        positionAbsoluteX={0}
+        positionAbsoluteY={0}
         dragging={false}
         deletable={false}
         selectable={false}
+        draggable={false}
       />
     </ReactFlowProvider>,
   );

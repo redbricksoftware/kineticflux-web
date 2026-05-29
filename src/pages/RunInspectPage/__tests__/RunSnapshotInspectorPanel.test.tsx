@@ -129,8 +129,10 @@ describe('RunSnapshotInspectorPanel', () => {
           status: VertexResultStatusENUM.FAILED,
           error: {
             errorType: 'ComponentExecError',
+            code: null,
             message: 'boom',
             retryable: false,
+            userMessage: null,
           },
         })}
         displayName="Logger"
