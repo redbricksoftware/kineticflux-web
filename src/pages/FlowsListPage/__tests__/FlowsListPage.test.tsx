@@ -75,11 +75,22 @@ vi.mock('@/auth/authStore', () => ({
       { organizationId: 'org-1', permissions: perms as unknown as PermissionENUM[] },
     ];
   },
+  // Platform-only membership (organizationId === null) — used to reproduce the
+  // "no active org" case where useActiveOrgId resolves to '' for a super admin.
+  __setPlatformOnlyPermissions: (perms: string[]) => {
+    authState.userPermissions = [
+      { organizationId: null, permissions: perms as unknown as PermissionENUM[] },
+    ];
+  },
 }));
 
 import * as authMock from '@/auth/authStore';
 const setPermissions = (perms: string[]) =>
   (authMock as unknown as { __setPermissions: (p: string[]) => void }).__setPermissions(perms);
+const setPlatformOnlyPermissions = (perms: string[]) =>
+  (authMock as unknown as { __setPlatformOnlyPermissions: (p: string[]) => void }).__setPlatformOnlyPermissions(
+    perms,
+  );
 
 // ── Component under test ──────────────────────────────────────────────────────
 
@@ -278,5 +289,43 @@ describe('FlowsListPage', () => {
       </QueryClientProvider>,
     );
     expect(screen.queryByRole('heading', { name: /^templates$/i, level: 1 })).not.toBeInTheDocument();
+  });
+
+  // No active org (platform/super admin without impersonation) — orgId === ''.
+  // Creating a flow needs an org, so the action must be blocked, not silently dead.
+  describe('when there is no active organization', () => {
+    beforeEach(() => {
+      // FLOW_EDIT granted at the platform level (organizationId: null) so the
+      // button still renders, but useActiveOrgId resolves to '' (no org membership).
+      setPlatformOnlyPermissions(['FLOW_READ', 'FLOW_EDIT']);
+    });
+
+    it('disables the New Flow button and explains why', () => {
+      renderPage();
+      const btn = screen.getByRole('button', { name: /new flow/i });
+      expect(btn).toBeDisabled();
+      expect(screen.getByText(/select.*organization/i)).toBeInTheDocument();
+    });
+
+    it('does not open the catalog via ?new=1 when no org is active', () => {
+      render(
+        <QueryClientProvider client={makeQC()}>
+          <MemoryRouter initialEntries={['/flows?new=1']}>
+            <FlowsListPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(
+        screen.queryByRole('heading', { name: /^templates$/i, level: 1 }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('does not open the catalog when the disabled New Flow button is clicked', () => {
+      renderPage();
+      fireEvent.click(screen.getByRole('button', { name: /new flow/i }));
+      expect(
+        screen.queryByRole('heading', { name: /^templates$/i, level: 1 }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

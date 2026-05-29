@@ -12,6 +12,10 @@ import { FlowRow } from './FlowRow';
 export function FlowsListPage() {
   const { t } = useTranslation(['flows', 'common']);
   const orgId = useActiveOrgId() ?? '';
+  // No active org (e.g. a platform/super admin not impersonating any org). Flows
+  // are org-scoped, so creation is impossible without one — block it rather than
+  // letting the modal silently no-op on an empty orgId.
+  const hasOrg = orgId.length > 0;
   const hasPermission = useAuthStore((s) => s.hasPermission);
 
   const canEdit = hasPermission(orgId, PermissionENUM.FLOW_EDIT);
@@ -26,7 +30,7 @@ export function FlowsListPage() {
   const newParam = searchParams.get('new');
   useEffect(() => {
     if (newParam !== '1') return;
-    if (canEdit) {
+    if (canEdit && hasOrg) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCatalogOpen(true);
     }
@@ -38,7 +42,7 @@ export function FlowsListPage() {
       },
       { replace: true },
     );
-  }, [newParam, canEdit, setSearchParams]);
+  }, [newParam, canEdit, hasOrg, setSearchParams]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -48,7 +52,9 @@ export function FlowsListPage() {
           <button
             type="button"
             onClick={() => setCatalogOpen(true)}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            disabled={!hasOrg}
+            title={hasOrg ? undefined : t('flows:list.newFlowNoOrgHint')}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary"
           >
             + {t('flows:list.newFlow')}
           </button>
@@ -75,23 +81,27 @@ export function FlowsListPage() {
         </label>
       </div>
 
-      {isLoading && (
+      {!hasOrg && (
+        <p className="text-sm text-muted-foreground">{t('flows:list.noOrgHint')}</p>
+      )}
+
+      {hasOrg && isLoading && (
         <p className="text-sm text-muted-foreground">{t('common:status.loading')}</p>
       )}
 
-      {!isLoading && error && (
+      {hasOrg && !isLoading && error && (
         <div role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">
           {t('common:home.failedToLoadFlows')}
         </div>
       )}
 
-      {!isLoading && !error && filtered.length === 0 && (
+      {hasOrg && !isLoading && !error && filtered.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {canEdit ? t('common:home.noFlowsHint') : t('common:home.noFlowsShort')}
         </p>
       )}
 
-      {!isLoading && !error && filtered.length > 0 && (
+      {hasOrg && !isLoading && !error && filtered.length > 0 && (
         <div className="flex flex-col gap-2">
           {filtered.map((row) => (
             <FlowRow key={row.flowId} row={row} canEdit={canEdit} canDelete={canDelete} />

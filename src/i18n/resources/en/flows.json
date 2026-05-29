@@ -1,6 +1,8 @@
 {
   "page.title": "Flows",
   "list.newFlow": "New flow",
+  "list.newFlowNoOrgHint": "Select an organization first",
+  "list.noOrgHint": "Select or impersonate an organization to create and view flows.",
   "list.search.placeholder": "Search flows…",
   "list.column.actions": "Actions",
   "row.menu.editInfo": "Edit info",
