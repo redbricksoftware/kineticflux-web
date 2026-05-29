@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useZendeskOauthStatus, useZendeskOauthStart } from '@/api/connectors/useZendeskOauth';
+import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
 
 interface ConnectWithZendeskButtonProps {
@@ -87,6 +88,14 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
     setError(null);
     try {
       const { authorizeUrl } = await startMutation.mutateAsync(subdomain);
+      // Defense-in-depth: validate the scheme before opening the URL.
+      // A compromised or misconfigured svc returning javascript:/http:/data:
+      // must not be opened in a new browsing context.
+      // Audit ref: 2026-05-29-web-findings.md HIGH-1.
+      if (!isSafeSignedUrl(authorizeUrl)) {
+        setError(t('settings:connectors.form.zendesk.oauth.unsafeUrl'));
+        return;
+      }
       // Open a centered popup. If the browser blocks it, fall back to
       // opening in a new tab — the postMessage flow works either way.
       const w = 600;

@@ -185,4 +185,56 @@ describe('ConnectWithZendeskButton', () => {
     expect(onConnected).not.toHaveBeenCalled();
     expect(screen.queryByTestId('connect-with-zendesk-error')).not.toBeInTheDocument();
   });
+
+  // ---- Audit ref: web-findings.md HIGH-1 (G17) — https-only guard ----
+
+  it('does NOT call window.open when authorizeUrl is a javascript: scheme', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'javascript:alert(1)' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<ConnectWithZendeskButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-zendesk-button')).toBeInTheDocument());
+    fireEvent.change(screen.getByTestId('zendesk-subdomain-input'), { target: { value: 'acmedev' } });
+    fireEvent.click(screen.getByTestId('connect-with-zendesk-button'));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('connect-with-zendesk-error')).toBeInTheDocument(),
+    );
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('does NOT call window.open when authorizeUrl is http (cleartext downgrade)', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'http://acmedev.zendesk.com/x' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<ConnectWithZendeskButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-zendesk-button')).toBeInTheDocument());
+    fireEvent.change(screen.getByTestId('zendesk-subdomain-input'), { target: { value: 'acmedev' } });
+    fireEvent.click(screen.getByTestId('connect-with-zendesk-button'));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('connect-with-zendesk-error')).toBeInTheDocument(),
+    );
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('still opens the popup for a valid https authorizeUrl', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'https://acmedev.zendesk.com/oauth/authorizations/new?stub' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as unknown as Window);
+
+    renderWithClient(<ConnectWithZendeskButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-zendesk-button')).toBeInTheDocument());
+    fireEvent.change(screen.getByTestId('zendesk-subdomain-input'), { target: { value: 'acmedev' } });
+    fireEvent.click(screen.getByTestId('connect-with-zendesk-button'));
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith(
+      'https://acmedev.zendesk.com/oauth/authorizations/new?stub',
+      'kf-zendesk-oauth',
+      expect.stringContaining('width='),
+    ));
+    expect(screen.queryByTestId('connect-with-zendesk-error')).not.toBeInTheDocument();
+  });
 });

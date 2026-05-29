@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGoogleOauthStatus, useStartGoogleOauth } from '@/api/connectors/useGoogleOauth';
+import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
 
 interface SignInWithGoogleButtonProps {
@@ -67,6 +68,14 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
     setError(null);
     try {
       const { authorizeUrl } = await startMutation.mutateAsync();
+      // Defense-in-depth: validate the scheme before opening the URL.
+      // A compromised or misconfigured svc returning javascript:/http:/data:
+      // must not be opened in a new browsing context.
+      // Audit ref: 2026-05-29-web-findings.md HIGH-1.
+      if (!isSafeSignedUrl(authorizeUrl)) {
+        setError(t('settings:connectors.form.google.oauth.unsafeUrl'));
+        return;
+      }
       const w = 600;
       const h = 720;
       const left = window.screenX + (window.outerWidth - w) / 2;

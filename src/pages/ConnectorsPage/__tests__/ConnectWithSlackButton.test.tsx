@@ -123,4 +123,53 @@ describe('ConnectWithSlackButton', () => {
     expect(onConnected).not.toHaveBeenCalled();
     expect(screen.queryByTestId('connect-with-slack-error')).not.toBeInTheDocument();
   });
+
+  // ---- Audit ref: web-findings.md HIGH-1 (G17) — https-only guard ----
+
+  it('does NOT call window.open when authorizeUrl is a javascript: scheme', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'javascript:alert(1)' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('connect-with-slack-button'));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('connect-with-slack-error')).toBeInTheDocument(),
+    );
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('does NOT call window.open when authorizeUrl is http (cleartext downgrade)', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'http://slack.com/x' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('connect-with-slack-button'));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('connect-with-slack-error')).toBeInTheDocument(),
+    );
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('still opens the popup for a valid https authorizeUrl', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'https://slack.com/oauth/v2/authorize?stub' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as unknown as Window);
+
+    renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('connect-with-slack-button'));
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith(
+      'https://slack.com/oauth/v2/authorize?stub',
+      'kf-slack-oauth',
+      expect.stringContaining('width='),
+    ));
+    expect(screen.queryByTestId('connect-with-slack-error')).not.toBeInTheDocument();
+  });
 });

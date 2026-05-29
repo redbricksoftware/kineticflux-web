@@ -122,4 +122,53 @@ describe('SignInWithGoogleButton', () => {
     expect(onConnected).not.toHaveBeenCalled();
     expect(screen.queryByTestId('sign-in-with-google-error')).not.toBeInTheDocument();
   });
+
+  // ---- Audit ref: web-findings.md HIGH-1 (G17) — https-only guard ----
+
+  it('does NOT call window.open when authorizeUrl is a javascript: scheme', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'javascript:alert(1)' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sign-in-with-google-button'));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('sign-in-with-google-error')).toBeInTheDocument(),
+    );
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('does NOT call window.open when authorizeUrl is http (cleartext downgrade)', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'http://accounts.google.com/x' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sign-in-with-google-button'));
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('sign-in-with-google-error')).toBeInTheDocument(),
+    );
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
+  it('still opens the popup for a valid https authorizeUrl', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    mockStart.mockResolvedValue({ authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth?stub' });
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as unknown as Window);
+
+    renderWithClient(<SignInWithGoogleButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('sign-in-with-google-button')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('sign-in-with-google-button'));
+
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith(
+      'https://accounts.google.com/o/oauth2/v2/auth?stub',
+      'kf-google-oauth',
+      expect.stringContaining('width='),
+    ));
+    expect(screen.queryByTestId('sign-in-with-google-error')).not.toBeInTheDocument();
+  });
 });
