@@ -125,6 +125,10 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
 export function SecretsPage() {
   const { t } = useTranslation(['settings', 'common']);
   const orgId = useActiveOrgId() ?? '';
+  // No active org (e.g. a platform/super admin not impersonating any org).
+  // Secrets are org-scoped — block creation rather than silently no-oping
+  // on an empty orgId. Mirrors the FlowsListPage pattern.
+  const hasOrg = orgId.length > 0;
   const { data: secrets, isLoading } = useSecretRefs(orgId);
 
   const [addOpen, setAddOpen] = useState(false);
@@ -136,7 +140,12 @@ export function SecretsPage() {
         title={t('settings:secrets.page.title')}
         subtitle={t('settings:secrets.page.description')}
         action={
-          <Button onClick={() => setAddOpen(true)} size="sm">
+          <Button
+            onClick={() => setAddOpen(true)}
+            size="sm"
+            disabled={!hasOrg}
+            title={hasOrg ? undefined : t('settings:secrets.create.noOrgHint')}
+          >
             <Plus size={14} className="mr-1.5" />
             {t('settings:secrets.list.newSecret')}
           </Button>
