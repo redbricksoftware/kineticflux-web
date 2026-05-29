@@ -70,10 +70,12 @@ export const router = createBrowserRouter(
       <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
-      {/* errorElement on the authenticated layout: a render throw in any child
-          page renders RouteErrorPage inside AppShell's Outlet, preserving the
-          app shell chrome instead of blanking the whole app (prod-review HIGH). */}
-      <Route element={<RequireAuth><AppShell /></RequireAuth>} errorElement={<RouteErrorPage />}>
+      <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+        {/* Pathless layout route carrying errorElement so a render throw in any
+            child page renders RouteErrorPage inside AppShell's Outlet, preserving
+            the app shell chrome instead of replacing AppShell itself (prod-review
+            HIGH). errorElement on the AppShell route would blank the whole shell. */}
+        <Route errorElement={<RouteErrorPage />}>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<HomePage />} />
         {/* SECURITY (audit web-M6): client-side route guards as defense-in-
@@ -253,6 +255,7 @@ export const router = createBrowserRouter(
             </RequirePermission>
           }
         />
+        </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Route>,
