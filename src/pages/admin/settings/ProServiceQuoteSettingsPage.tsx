@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
 import type {
@@ -8,33 +9,45 @@ import type {
   ComponentIntegrationMinutesRead,
 } from '@kineticflux/shared-dto/pro-service-quote/dto/upsert-component-integration-minutes.dto';
 
+const SETTINGS_QUERY_KEY = ['proServiceQuoteSettings'];
+
 export function ProServiceQuoteSettingsPage() {
   const { t } = useTranslation('admin');
-  const [settings, setSettings] = useState<ProServiceQuoteSettingsRead | null>(null);
+  const queryClient = useQueryClient();
   const [rateLow, setRateLow] = useState('');
   const [rateHigh, setRateHigh] = useState('');
   const [webhookUrl, setWebhookUrl] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
   const [testResult, setTestResult] = useState<string | null>(null);
-  const [components, setComponents] = useState<ComponentIntegrationMinutesRead[]>([]);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
-  const refresh = async () => {
-    const [s, m] = await Promise.all([
-      proServiceQuotesAdminApi.getSettings(),
-      proServiceQuotesAdminApi.listMinutes(),
-    ]);
-    setSettings(s);
-    setRateLow(s.defaultRateLowPerHour ?? '');
-    setRateHigh(s.defaultRateHighPerHour ?? '');
-    setWebhookUrl(s.webhookUrl ?? '');
-    setComponents(m.items);
-  };
+  const { data } = useQuery({
+    queryKey: SETTINGS_QUERY_KEY,
+    queryFn: async () => {
+      const [s, m] = await Promise.all([
+        proServiceQuotesAdminApi.getSettings(),
+        proServiceQuotesAdminApi.listMinutes(),
+      ]);
+      return { settings: s, components: m.items };
+    },
+  });
+  const settings = data?.settings ?? null;
+  const components: ComponentIntegrationMinutesRead[] = data?.components ?? [];
 
-  useEffect(() => {
-    refresh();
-  }, []);
+  // Populate the editable fields from the fetched settings (adjust during
+  // render): re-syncs whenever settings is a new reference (incl. after a save
+  // invalidates the query) and converges. Sentinel starts undefined so a
+  // cache hit on first render still syncs.
+  const [syncedSettings, setSyncedSettings] = useState<
+    ProServiceQuoteSettingsRead | undefined
+  >(undefined);
+  if (settings && settings !== syncedSettings) {
+    setSyncedSettings(settings);
+    setRateLow(settings.defaultRateLowPerHour ?? '');
+    setRateHigh(settings.defaultRateHighPerHour ?? '');
+    setWebhookUrl(settings.webhookUrl ?? '');
+  }
 
   const saveSettings = async () => {
     setSaving(true);
@@ -46,7 +59,7 @@ export function ProServiceQuoteSettingsPage() {
         webhookSecret: webhookSecret || undefined,
       });
       setWebhookSecret('');
-      await refresh();
+      await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
     } finally {
       setSaving(false);
     }

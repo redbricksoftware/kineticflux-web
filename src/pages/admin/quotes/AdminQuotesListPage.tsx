@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
@@ -14,18 +15,14 @@ const STATUS_CHIPS: Array<{ label: string; value: QuoteStatusENUM | undefined }>
 
 export function AdminQuotesListPage() {
   const { t } = useTranslation('admin');
-  const [items, setItems] = useState<ProServiceQuoteRead[]>([]);
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
   const [orgFilter, setOrgFilter] = useState<string>('');
-  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    setLoading(true);
-    proServiceQuotesAdminApi
-      .list({ status, orgId: orgFilter || undefined })
-      .then((r) => setItems(r.items))
-      .finally(() => setLoading(false));
-  }, [status, orgFilter]);
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ['proServiceQuotes', 'admin', status, orgFilter || undefined],
+    queryFn: () => proServiceQuotesAdminApi.list({ status, orgId: orgFilter || undefined }),
+  });
+  const items: ProServiceQuoteRead[] = data?.items ?? [];
 
   return (
     <div className="p-6">

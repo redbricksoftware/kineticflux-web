@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesApi } from '../../api/proServiceQuotes';
 import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/pro-service-quote/dto/preview-pro-service-quote.dto';
@@ -19,22 +20,34 @@ export function ProServiceQuoteSubmitModal({
   onSubmitted,
 }: Props) {
   const { t } = useTranslation('runs');
-  const [preview, setPreview] = useState<PreviewProServiceQuoteDTO | null>(null);
   const [headline, setHeadline] = useState('');
   const [narrative, setNarrative] = useState('');
   const [orgNotes, setOrgNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    setError(null);
-    proServiceQuotesApi.preview(orgId, flowId).then((p) => {
-      setPreview(p);
-      setHeadline(p.headlineSummary);
-      setNarrative(p.narrative);
-    });
-  }, [open, orgId, flowId]);
+  const { data: preview = null } = useQuery({
+    queryKey: ['proServiceQuotePreview', orgId, flowId],
+    queryFn: () => proServiceQuotesApi.preview(orgId, flowId),
+    enabled: open,
+  });
+
+  // Populate the editable fields from the fetched preview, and clear any stale
+  // submit error when the modal opens — both via adjust-during-render rather
+  // than an effect. Sentinels start undefined/false so a cache hit still syncs.
+  const [syncedPreview, setSyncedPreview] = useState<
+    PreviewProServiceQuoteDTO | undefined
+  >(undefined);
+  if (preview && preview !== syncedPreview) {
+    setSyncedPreview(preview);
+    setHeadline(preview.headlineSummary);
+    setNarrative(preview.narrative);
+  }
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setError(null);
+  }
 
   if (!open) return null;
   if (!preview) return <div role="dialog" aria-label={t('proServiceQuote.modal.loadingAriaLabel')}>{t('proServiceQuote.modal.loading')}</div>;

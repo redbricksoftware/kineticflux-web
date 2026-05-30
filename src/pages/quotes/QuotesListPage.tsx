@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesApi } from '@/api/proServiceQuotes';
@@ -17,18 +18,14 @@ const STATUS_CHIPS: StatusChip[] = [
 export function QuotesListPage() {
   const { t } = useTranslation('runs');
   const orgId = useActiveOrgId();
-  const [items, setItems] = useState<ProServiceQuoteRead[]>([]);
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!orgId) return;
-    setLoading(true);
-    proServiceQuotesApi
-      .list(orgId, { status })
-      .then((r) => setItems(r.items))
-      .finally(() => setLoading(false));
-  }, [orgId, status]);
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ['proServiceQuotes', orgId, status],
+    queryFn: () => proServiceQuotesApi.list(orgId!, { status }),
+    enabled: !!orgId,
+  });
+  const items: ProServiceQuoteRead[] = data?.items ?? [];
 
   return (
     <div className="p-6">
