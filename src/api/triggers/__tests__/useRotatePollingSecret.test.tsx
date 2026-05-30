@@ -3,7 +3,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useRotatePollingSecret } from '../useRotatePollingSecret';
-import { WebhookSecretCacheProvider, useWebhookSecretCache } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
+import { WebhookSecretCacheProvider } from '@/pages/FlowsCanvasPage/WebhookSecretCacheProvider';
+import { useWebhookSecretCache } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
 import { client } from '@/api/client';
 import { useAlertStore } from '@/stores/alertStore';
 

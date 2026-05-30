@@ -53,7 +53,7 @@ import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTr
 import { PublishButton } from './PublishButton';
 import { PublishFailedContext } from './publishFailedContext';
 import { LockToggle } from './LockToggle';
-import { WebhookSecretCacheProvider } from './WebhookSecretCacheContext';
+import { WebhookSecretCacheProvider } from './WebhookSecretCacheProvider';
 import {
   deriveConnectorInstanceTargets,
   groupConnectorInstanceTargetsByVendor,

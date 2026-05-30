@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { WebhookSecretCacheProvider, useWebhookSecretCache } from '../WebhookSecretCacheContext';
+import { WebhookSecretCacheProvider } from '../WebhookSecretCacheProvider';
+import { useWebhookSecretCache } from '../WebhookSecretCacheContext';
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <WebhookSecretCacheProvider>{children}</WebhookSecretCacheProvider>

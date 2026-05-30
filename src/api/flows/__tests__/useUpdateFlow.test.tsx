@@ -3,7 +3,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useUpdateFlow } from '../useUpdateFlow';
-import { WebhookSecretCacheProvider, useWebhookSecretCache } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
+import { WebhookSecretCacheProvider } from '@/pages/FlowsCanvasPage/WebhookSecretCacheProvider';
+import { useWebhookSecretCache } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
 import { client } from '@/api/client';
 
 vi.mock('@/api/client', () => ({
