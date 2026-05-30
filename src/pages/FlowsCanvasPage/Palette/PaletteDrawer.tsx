@@ -39,6 +39,19 @@ export function PaletteDrawer({
   // Per-section collapse state; all expanded by default.
   const [collapsed, setCollapsed] = useState<Partial<Record<ComponentCategoryENUM, boolean>>>({});
 
+  // Track the previous compatibleIds reference for adjust-during-render auto-collapse.
+  // Init undefined (not the current value) so the auto-collapse still runs on the
+  // first render when the drawer mounts with a compatibility filter already active
+  // (drag-from-handle), matching the original [compatibleIds] effect's mount run.
+  const [prevCompatibleIds, setPrevCompatibleIds] = useState<typeof compatibleIds | undefined>(
+    undefined,
+  );
+  // Track the previous scrollToCategory for adjust-during-render expand (init
+  // undefined so a mount-with-scrollToCategory still expands the target section).
+  const [prevScrollToCategory, setPrevScrollToCategory] = useState<
+    typeof scrollToCategory | undefined
+  >(undefined);
+
   const toggleSection = (key: ComponentCategoryENUM) => {
     setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -92,20 +105,32 @@ export function PaletteDrawer({
   }, [filtered]);
 
   // Auto-collapse sections with zero compatible items when compatibility filter is active.
-  useEffect(() => {
-    if (compatibleIds === null) return;
-    const updates: Partial<Record<ComponentCategoryENUM, boolean>> = {};
-    for (const section of DRAWER_SECTIONS) {
-      const items = grouped.get(section.key);
-      if (!items || items.length === 0) {
-        updates[section.key] = true;
+  // Adjust-during-render: detect compatibleIds reference change and derive collapsed updates.
+  if (compatibleIds !== prevCompatibleIds) {
+    setPrevCompatibleIds(compatibleIds);
+    if (compatibleIds !== null) {
+      const updates: Partial<Record<ComponentCategoryENUM, boolean>> = {};
+      for (const section of DRAWER_SECTIONS) {
+        const items = grouped.get(section.key);
+        if (!items || items.length === 0) {
+          updates[section.key] = true;
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        setCollapsed((prev) => ({ ...prev, ...updates }));
       }
     }
-    if (Object.keys(updates).length > 0) {
-      setCollapsed((prev) => ({ ...prev, ...updates }));
+  }
+
+  // Expand the targeted section when scrollToCategory changes (adjust-during-render).
+  // The DOM scroll is a side-effect that stays in useEffect below.
+  if (scrollToCategory !== prevScrollToCategory) {
+    setPrevScrollToCategory(scrollToCategory);
+    if (scrollToCategory) {
+      const sectionKey = resolveSection(scrollToCategory);
+      setCollapsed((prev) => ({ ...prev, [sectionKey]: false }));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compatibleIds]);
+  }
 
   // Scroll to the targeted section when scrollToCategory changes.
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -117,8 +142,6 @@ export function PaletteDrawer({
     if (el && scrollAreaRef.current && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    // Expand the section if it's collapsed.
-    setCollapsed((prev) => ({ ...prev, [sectionKey]: false }));
   }, [scrollToCategory]);
 
   const hasAnyResults = filtered.length > 0;
@@ -223,18 +246,19 @@ export function PaletteDrawer({
   );
 }
 
+/** Module-level constant — CATEGORY_META is stable, no need to recompute per render. */
+const KNOWN_CATEGORY_KEYS = new Set(CATEGORY_META.map((c) => c.key));
+
 /** Renders an "Other" section for manifests whose category isn't in DRAWER_SECTIONS. */
 function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<ComponentManifestDTO> }) {
   const { t } = useTranslation('canvas');
   const [collapsed, setCollapsed] = useState(false);
-  const knownKeys = new Set(CATEGORY_META.map((c) => c.key));
 
   const others = useMemo(
     () =>
       manifests
-        .filter((m) => !knownKeys.has(m.category))
+        .filter((m) => !KNOWN_CATEGORY_KEYS.has(m.category))
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [manifests],
   );
 

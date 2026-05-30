@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams } from 'react-router';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import { getLatestVertexOutput } from '@/api/flows';
@@ -30,11 +30,14 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
   const runEvents = useRunEventsContext();
 
   // Stable callback into the latest props so the effect doesn't refire on
-  // every parent render.
+  // every parent render. Update in useLayoutEffect (synchronous, before paint)
+  // so any effect that fires in the same commit sees the latest values.
   const onResolvedRef = useRef(onResolved);
-  onResolvedRef.current = onResolved;
   const sourceRef = useRef(source);
-  sourceRef.current = source;
+  useLayoutEffect(() => {
+    onResolvedRef.current = onResolved;
+    sourceRef.current = source;
+  });
 
   const fetchNow = useCallback(async (): Promise<void> => {
     const s = sourceRef.current;

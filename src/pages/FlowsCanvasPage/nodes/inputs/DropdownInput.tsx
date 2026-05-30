@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DropdownInputDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -66,10 +66,14 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
   // Stable refs for the onChange/onNormalize callbacks so the auto-correction
   // effect doesn't re-fire on every render (the inline closures from
   // renderInput are recreated each time NodeInputForm maps over inputs).
+  // Updated in useLayoutEffect (synchronous, before paint) so the effect below
+  // always reads the latest callback without being in its dependency array.
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
   const onNormalizeRef = useRef(onNormalize);
-  onNormalizeRef.current = onNormalize;
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+    onNormalizeRef.current = onNormalize;
+  });
 
   // If the current value isn't in the options list, reset to the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections

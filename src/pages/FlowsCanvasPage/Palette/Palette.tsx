@@ -45,6 +45,11 @@ export function Palette({
   const [activeCategory, setActiveCategory] = useState<ComponentCategoryENUM | null>(null);
   const [scrollTarget, setScrollTarget] = useState<ComponentCategoryENUM | null>(null);
 
+  // Track previous isOpen to detect the closed transition (adjust-during-render).
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  // Track previous selectedNodes reference to detect selection changes (adjust-during-render).
+  const [prevSelectedNodes, setPrevSelectedNodes] = useState(selectedNodes);
+
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const orgId = useActiveOrgId() ?? '';
@@ -55,11 +60,11 @@ export function Palette({
     [manifests, t],
   );
 
-  // Reset manual override whenever the underlying selection changes.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  // Reset manual override whenever the underlying selection changes (adjust-during-render).
+  if (selectedNodes !== prevSelectedNodes) {
+    setPrevSelectedNodes(selectedNodes);
     setManualOverride(false);
-  }, [selectedNodes]);
+  }
 
   const fallbackManifestsById = useMemo(
     () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
@@ -100,9 +105,12 @@ export function Palette({
 
   // If parent flips isOpen false externally (e.g. user opened auth panel),
   // reset the active category so a later `/` reopen doesn't replay it.
-  useEffect(() => {
+  // Adjust-during-render: track the previous isOpen value and reset
+  // activeCategory synchronously in render when the palette transitions to closed.
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
     if (!isOpen) setActiveCategory(null);
-  }, [isOpen]);
+  }
 
   // Reset scrollTarget after it has been consumed by PaletteDrawer.
   useEffect(() => {

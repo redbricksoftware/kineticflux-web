@@ -44,6 +44,8 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
+  // Track prev {query, open} to reset highlight to 0 when either changes (adjust-during-render).
+  const [prevHighlightKey, setPrevHighlightKey] = useState<{ query: string; open: boolean }>({ query, open });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listboxRef = useRef<HTMLUListElement | null>(null);
@@ -61,11 +63,12 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
     return instances.filter((i) => i.name.toLowerCase().includes(q));
   }, [instances, query]);
 
-  // Reset highlight when the filtered list changes so the first match is always
-  // pre-selected.
-  useEffect(() => {
+  // Reset highlight when query or open changes so the first match is always
+  // pre-selected (adjust-during-render).
+  if (query !== prevHighlightKey.query || open !== prevHighlightKey.open) {
+    setPrevHighlightKey({ query, open });
     setHighlight(0);
-  }, [query, open]);
+  }
 
   // Close on click outside. The listbox lives in a portal so we must also
   // ignore mousedowns that originate inside it (target not contained by the
@@ -84,11 +87,10 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
 
   // Position the portaled listbox under the input. Recomputes on open and on
   // ancestor scroll/resize so it stays anchored as the auth panel scrolls.
+  // When closed, we skip the measurement; the portal is already gated on
+  // `open && listboxRect` so stale rect state is never rendered.
   useLayoutEffect(() => {
-    if (!open) {
-      setListboxRect(null);
-      return;
-    }
+    if (!open) return;
     const update = () => {
       const rect = containerRef.current?.getBoundingClientRect();
       if (rect) {

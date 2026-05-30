@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, Paperclip } from 'lucide-react';
 import {
@@ -328,6 +328,16 @@ export function CredentialModal({
   // Field values keyed by CredentialFieldDTO.key.
   // In edit mode secret fields START empty (the user can leave them blank to keep existing).
   const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  // Sentinels for adjust-during-render prefill detection. They MUST start
+  // undefined (not the current value): the schema comes from react-query and is
+  // present on the very first render on a cache hit (reopening the modal for an
+  // already-fetched vendor), so initializing to `schema` would skip the prefill
+  // entirely — leaving edit-mode fields blank and regressing the bug #23
+  // dirty-diff baseline. Starting undefined forces the first render that has a
+  // schema to prefill; the inner guards keep it a once-per-load operation.
+  const [prevPrefillSchema, setPrevPrefillSchema] = useState<typeof schema>(undefined);
+  const [prevPrefillInstance, setPrevPrefillInstance] =
+    useState<typeof existingInstance>(undefined);
 
   // Snapshot of non-secret field values as they were when the modal was opened in
   // edit mode (i.e. after prefill from existingInstance.metadata). Used by handleSave
@@ -336,7 +346,9 @@ export function CredentialModal({
   // user touched it. Without this, a Name-only edit would send the full non-secret
   // cred payload (e.g. authMode for SFTP), which svc correctly treats as a
   // discriminator touch and forces full SecretRef rotation (bug #23).
-  const initialNonSecretCoercedRef = useRef<Record<string, string | number> | null>(null);
+  // Stored as state (set once at prefill time) rather than a ref so it can be
+  // written safely inside the adjust-during-render block.
+  const [initialNonSecretCoerced, setInitialNonSecretCoerced] = useState<Record<string, string | number> | null>(null);
 
   // Last test result persisted across renders so it rides along on Save.
   const [lastTestStatus, setLastTestStatus] = useState<CredentialTestStatusENUM | null>(null);
@@ -348,11 +360,14 @@ export function CredentialModal({
 
   // Edit mode: pre-populate non-secret fields from existingInstance.metadata once the
   // schema has loaded. Secret fields start blank ("leave blank to keep existing").
-  // Guard: only run when fieldValues is still empty (first render) to avoid
-  // overwriting user input on re-renders.
+  // Guard: only run when fieldValues is still empty to avoid overwriting user input.
+  //
+  // Adjust-during-render: detect when schema or existingInstance changes and apply
+  // the prefill synchronously. Reading fieldValues directly during render means we
+  // always see the current value — no stale-closure risk, no "re-run on keystroke".
   //
   // After setting the prefilled values, we also capture their coerced form in
-  // initialNonSecretCoercedRef so handleSave can diff against them (bug #23 fix).
+  // initialNonSecretCoerced so handleSave can diff against them (bug #23 fix).
   //
   // NOTE — authMode prefill limitation (select-type discriminator fields):
   // For vendors like SFTP, authMode is stored in vaultJson (not metadata) because
@@ -362,36 +377,37 @@ export function CredentialModal({
   // This is a known limitation for v1; a future improvement would be to mirror
   // non-secret select fields into metadata in svc's splitCredsJson, similar to how
   // host/port/fingerprint are mirrored for SFTP.
-  useEffect(() => {
-    if (!isEdit || !schema || !existingInstance?.metadata) return;
-    if (Object.keys(fieldValues).length > 0) return; // user already typed something
-    const metadata = existingInstance.metadata as Record<string, unknown>;
-    const prefill: Record<string, string> = {};
-    for (const f of schema.fields) {
-      if (isSecretField(f)) continue; // never prefill secret fields
-      const v = metadata[f.key];
-      if (typeof v === 'string' && v.length > 0) {
-        prefill[f.key] = v;
-      } else if (typeof v === 'number') {
-        // Numeric metadata values (e.g. port) are stored as numbers; round-trip them
-        // through string form so fieldValues stays Record<string, string>.
-        prefill[f.key] = String(v);
+  if (schema !== prevPrefillSchema || existingInstance !== prevPrefillInstance) {
+    setPrevPrefillSchema(schema);
+    setPrevPrefillInstance(existingInstance);
+    if (isEdit && schema && existingInstance?.metadata && Object.keys(fieldValues).length === 0) {
+      const metadata = existingInstance.metadata as Record<string, unknown>;
+      const prefill: Record<string, string> = {};
+      for (const f of schema.fields) {
+        if (isSecretField(f)) continue; // never prefill secret fields
+        const v = metadata[f.key];
+        if (typeof v === 'string' && v.length > 0) {
+          prefill[f.key] = v;
+        } else if (typeof v === 'number') {
+          // Numeric metadata values (e.g. port) are stored as numbers; round-trip them
+          // through string form so fieldValues stays Record<string, string>.
+          prefill[f.key] = String(v);
+        }
+      }
+      if (Object.keys(prefill).length > 0) {
+        setFieldValues(prefill);
+        // Snapshot the coerced form of the prefilled values so handleSave can diff
+        // against them. Run through coerceFieldValuesForApi so the comparison is
+        // type-stable (e.g. port "22" string → 22 number matches the coerced patch).
+        const nonSecretFields = schema.fields.filter((f) => !isSecretField(f));
+        setInitialNonSecretCoerced(coerceFieldValuesForApi(nonSecretFields, prefill));
+      } else {
+        // No prefill data — treat initial state as empty so every user-typed value
+        // is treated as a change.
+        setInitialNonSecretCoerced({});
       }
     }
-    if (Object.keys(prefill).length > 0) {
-      setFieldValues(prefill);
-      // Snapshot the coerced form of the prefilled values so handleSave can diff
-      // against them. Run through coerceFieldValuesForApi so the comparison is
-      // type-stable (e.g. port "22" string → 22 number matches the coerced patch).
-      const nonSecretFields = schema.fields.filter((f) => !isSecretField(f));
-      initialNonSecretCoercedRef.current = coerceFieldValuesForApi(nonSecretFields, prefill);
-    } else {
-      // No prefill data — treat initial state as empty so every user-typed value
-      // is treated as a change.
-      initialNonSecretCoercedRef.current = {};
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- fieldValues intentionally excluded — adding it would re-run on every keystroke, defeating the "first render only" guard.
-  }, [schema, isEdit, existingInstance]);
+  }
 
   const connectorId = useMemo(() => {
     if (existingInstance?.connectorId) return existingInstance.connectorId;
@@ -505,7 +521,7 @@ export function CredentialModal({
         // Number coercion flows through coerceFieldValuesForApi (same as before).
         const nonSecretVisibleFields = visibleFields.filter((f) => !isSecretField(f));
         const nonSecretInputs = coerceFieldValuesForApi(nonSecretVisibleFields, fieldValues);
-        const initialSnapshot = initialNonSecretCoercedRef.current;
+        const initialSnapshot = initialNonSecretCoerced;
         const dirtyInputs = initialSnapshot === null
           ? nonSecretInputs // no snapshot means we never prefilled — send everything
           : Object.fromEntries(
