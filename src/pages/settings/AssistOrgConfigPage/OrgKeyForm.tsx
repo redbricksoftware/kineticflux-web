@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
@@ -29,11 +29,15 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
   const isOllama = provider === AssistProviderENUM.OLLAMA;
   const ollamaModels = useOrgOllamaModels(orgId, baseUrl, isOllama);
 
-  useEffect(() => {
+  // Sync form fields from the `initial` prop (adjust during render, not an
+  // effect): re-syncs whenever `initial` is a new reference and converges.
+  const [syncedInitial, setSyncedInitial] = useState(initial);
+  if (initial !== syncedInitial) {
+    setSyncedInitial(initial);
     setProvider((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC);
     setModelId(initial.modelId ?? '');
     setBaseUrl(initial.baseUrl ?? 'http://localhost:11434');
-  }, [initial]);
+  }
 
   const dirty =
     provider !== ((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC) ||

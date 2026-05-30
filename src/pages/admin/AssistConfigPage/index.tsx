@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import {
@@ -27,13 +27,16 @@ export function AssistConfigPage() {
   const isOllama = provider === AssistProviderENUM.OLLAMA;
   const ollamaModels = useOllamaModels(baseUrl, isOllama);
 
-  useEffect(() => {
-    if (cfg.data) {
-      setProvider(cfg.data.provider ?? AssistProviderENUM.ANTHROPIC);
-      setModelId(cfg.data.modelId ?? '');
-      setBaseUrl(cfg.data.baseUrl ?? 'http://localhost:11434');
-    }
-  }, [cfg.data]);
+  // Sync the editable fields from the loaded config (adjust during render, not
+  // an effect): re-syncs whenever cfg.data is a new reference and converges
+  // once syncedCfg === cfg.data.
+  const [syncedCfg, setSyncedCfg] = useState<typeof cfg.data>(undefined);
+  if (cfg.data && cfg.data !== syncedCfg) {
+    setSyncedCfg(cfg.data);
+    setProvider(cfg.data.provider ?? AssistProviderENUM.ANTHROPIC);
+    setModelId(cfg.data.modelId ?? '');
+    setBaseUrl(cfg.data.baseUrl ?? 'http://localhost:11434');
+  }
 
   if (cfg.isLoading || models.isLoading) return <div className="p-6 text-sm text-muted-fg">{t('assist.loading')}</div>;
   if (cfg.isError) return <div className="p-6 text-sm text-destructive">{t('assist.failedToLoad')}</div>;

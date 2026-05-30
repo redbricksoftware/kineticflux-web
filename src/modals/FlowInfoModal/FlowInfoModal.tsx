@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { useUpdateFlowInfo } from '@/api/flows/useUpdateFlowInfo';
@@ -131,10 +131,14 @@ interface ModalProps extends FlowInfoFormProps {
 export function FlowInfoModal({ open, onClose, ...formProps }: ModalProps) {
   const { t } = useTranslation('flows');
   const [resetKey, setResetKey] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
 
-  useEffect(() => {
+  // Bump the reset key when the modal transitions open (adjust during render
+  // rather than in an effect) so the form remounts with fresh values.
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setResetKey((k) => k + 1);
-  }, [open]);
+  }
 
   if (!open) return null;
 

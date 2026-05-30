@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LookupCombobox } from '@/components/common/LookupCombobox';
 import { useStartImpersonation } from '@/api/platform/useStartImpersonation';
@@ -99,50 +99,65 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
   const [error, setError] = useState<string | null>(null);
   const start = useStartImpersonation();
 
-  useEffect(() => {
-    if (!props.open) return;
-    setSelectedUser(
-      props.prefilledUser
-        ? {
-            id: props.prefilledUser.userId,
-            primary: props.prefilledUser.name && props.prefilledUser.name !== props.prefilledUser.emailOrUserName
-              ? `${props.prefilledUser.name} (${props.prefilledUser.emailOrUserName})`
-              : props.prefilledUser.emailOrUserName,
-            secondary: props.prefilledUser.primaryOrgName ?? null,
-            raw: props.prefilledUser,
-          }
-        : null,
-    );
-    setSelectedOrg(
-      props.prefilledOrg
-        ? {
-            id: props.prefilledOrg.organizationId,
-            primary: props.prefilledOrg.name,
-            secondary: props.prefilledOrg.externalOrgId,
-            raw: props.prefilledOrg,
-          }
-        : null,
-    );
-    setReason('');
-    setRawUserId('');
-    setRawOrgId('');
-    setError(null);
-    setAdvancedOpen(false);
-  }, [props.open, props.prefilledUser, props.prefilledOrg]);
-
-  // When a user is picked and no org has been chosen yet, auto-fill from their primary org.
-  useEffect(() => {
-    if (!selectedUser || selectedOrg) return;
-    const u = selectedUser.raw;
-    if (u.primaryOrgId && u.primaryOrgName) {
-      setSelectedOrg({
-        id: u.primaryOrgId,
-        primary: u.primaryOrgName,
-        secondary: null,
-        raw: { organizationId: u.primaryOrgId, name: u.primaryOrgName, externalOrgId: null },
-      });
+  // Reset the form when it (re)opens or the prefill changes. Adjust during
+  // render (not an effect): tracking the last-synced inputs makes it converge.
+  const [synced, setSynced] = useState<{
+    open: boolean;
+    user: typeof props.prefilledUser;
+    org: typeof props.prefilledOrg;
+  } | null>(null);
+  if (
+    !synced ||
+    props.open !== synced.open ||
+    props.prefilledUser !== synced.user ||
+    props.prefilledOrg !== synced.org
+  ) {
+    setSynced({ open: props.open, user: props.prefilledUser, org: props.prefilledOrg });
+    if (props.open) {
+      setSelectedUser(
+        props.prefilledUser
+          ? {
+              id: props.prefilledUser.userId,
+              primary: props.prefilledUser.name && props.prefilledUser.name !== props.prefilledUser.emailOrUserName
+                ? `${props.prefilledUser.name} (${props.prefilledUser.emailOrUserName})`
+                : props.prefilledUser.emailOrUserName,
+              secondary: props.prefilledUser.primaryOrgName ?? null,
+              raw: props.prefilledUser,
+            }
+          : null,
+      );
+      setSelectedOrg(
+        props.prefilledOrg
+          ? {
+              id: props.prefilledOrg.organizationId,
+              primary: props.prefilledOrg.name,
+              secondary: props.prefilledOrg.externalOrgId,
+              raw: props.prefilledOrg,
+            }
+          : null,
+      );
+      setReason('');
+      setRawUserId('');
+      setRawOrgId('');
+      setError(null);
+      setAdvancedOpen(false);
     }
-  }, [selectedUser, selectedOrg]);
+  }
+
+  // When a user is picked and no org is chosen yet, auto-fill from their primary
+  // org (derive during render). Converges once selectedOrg is set.
+  if (selectedUser && !selectedOrg && selectedUser.raw.primaryOrgId && selectedUser.raw.primaryOrgName) {
+    setSelectedOrg({
+      id: selectedUser.raw.primaryOrgId,
+      primary: selectedUser.raw.primaryOrgName,
+      secondary: null,
+      raw: {
+        organizationId: selectedUser.raw.primaryOrgId,
+        name: selectedUser.raw.primaryOrgName,
+        externalOrgId: null,
+      },
+    });
+  }
 
   // When a user with multiple memberships is selected, surface their membership list so the operator can confirm/switch.
   const memberships = useLookupUserMemberships(

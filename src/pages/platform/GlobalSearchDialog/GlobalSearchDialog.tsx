@@ -27,13 +27,18 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) {
-      inputRef.current?.focus();
-    } else {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  // Clear the query when the dialog closes (adjust during render, not an effect).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
       setQ('');
       setDebounced('');
     }
-  }, [open]);
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(q), 250);

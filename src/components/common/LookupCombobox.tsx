@@ -74,9 +74,12 @@ export function LookupCombobox<T extends LookupComboboxItem>(props: LookupCombob
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  useEffect(() => {
-    if (highlight >= items.length) setHighlight(0);
-  }, [items.length, highlight]);
+  // Clamp the highlighted index when the list shrinks. Adjust during render
+  // (React's documented alternative to a layout effect) so we never paint a
+  // stale out-of-range index; converges once highlight is 0.
+  if (highlight >= items.length && highlight !== 0) {
+    setHighlight(0);
+  }
 
   function commit(item: T) {
     onSelect(item);
