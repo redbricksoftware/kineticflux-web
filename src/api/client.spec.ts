@@ -136,10 +136,18 @@ describe('client response interceptor — refresh failure handling', () => {
   });
 });
 
-async function runRequestInterceptor(initial: any): Promise<any> {
+// Minimal request-config shape the interceptor reads/writes in these tests.
+type ReqConfig = { method?: string; url?: string; headers: Record<string, unknown> };
+
+async function runRequestInterceptor(initial: Partial<ReqConfig>): Promise<ReqConfig> {
   // Walk client.interceptors.request to find our registered handler chain.
-  const handlers = (client.interceptors.request as any).handlers as Array<{ fulfilled: (cfg: any) => Promise<any> | any } | null>;
-  let cfg = { headers: {}, ...initial };
+  // `.handlers` is axios internal state, not on the public type — narrow via unknown.
+  const handlers = (
+    client.interceptors.request as unknown as {
+      handlers: Array<{ fulfilled: (cfg: ReqConfig) => ReqConfig | Promise<ReqConfig> } | null>;
+    }
+  ).handlers;
+  let cfg: ReqConfig = { headers: {}, ...initial };
   for (const h of handlers) {
     if (h) cfg = await h.fulfilled(cfg);
   }

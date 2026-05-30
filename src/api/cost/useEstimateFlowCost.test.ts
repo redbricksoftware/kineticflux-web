@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -37,7 +38,7 @@ describe('useEstimateFlowCost', () => {
     await act(async () => {
       result.current.mutate({
         orgId: 'org', flowId: 'flow',
-        body: { flowData: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } as any, sampleSizesByVertexId: {} },
+        body: { flowData: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } as FlowGraph, sampleSizesByVertexId: {} },
       });
     });
     await waitFor(() => expect(result.current.data?.total.expectedUsd).toBe('0.000000'));
@@ -58,7 +59,7 @@ describe('useEstimateFlowCost', () => {
     await act(async () => {
       result.current.mutate({
         orgId: 'org', flowId: 'flow',
-        body: { flowData: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } as any, sampleSizesByVertexId: {} },
+        body: { flowData: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } } as FlowGraph, sampleSizesByVertexId: {} },
       });
     });
     await waitFor(() => expect(result.current.missingSampleVertexIds).toEqual(['v1']));

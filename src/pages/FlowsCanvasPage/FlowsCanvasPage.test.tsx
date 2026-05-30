@@ -6,6 +6,7 @@ import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
@@ -159,7 +160,7 @@ const authManifest = {
       displayName: 'Authentication',
       required: true,
       auth: { scope: 'connector', fieldKey: 'botToken' },
-    } as any,
+    } as InputDefinitionDTO,
     { type: InputTypeENUM.STRING, name: 'channel', displayName: 'Channel' },
   ],
   outputs: [],

@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { NodeInputForm } from './NodeInputForm';
 
 function withQueryClient(ui: ReactElement) {
@@ -73,7 +73,7 @@ describe('NodeInputForm', () => {
               displayName: 'Authentication',
               required: true,
               auth: { scope: 'connector', fieldKey: 'botToken' },
-            } as any,
+            } as InputDefinitionDTO,
             { type: InputTypeENUM.STRING, name: 'channel', displayName: 'Channel', required: true },
           ],
         }}
@@ -101,7 +101,7 @@ describe('NodeInputForm', () => {
           required: true,
           dependsOn: ['provider'],
           activeWhen: { provider: 'anthropic' },
-        } as any,
+        } as InputDefinitionDTO,
         {
           type: InputTypeENUM.CONNECTOR_INSTANCE,
           name: 'openaiCredential',
@@ -110,7 +110,7 @@ describe('NodeInputForm', () => {
           required: true,
           dependsOn: ['provider'],
           activeWhen: { provider: 'openai' },
-        } as any,
+        } as InputDefinitionDTO,
       ],
     };
 

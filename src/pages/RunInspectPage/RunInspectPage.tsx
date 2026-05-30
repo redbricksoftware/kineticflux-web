@@ -105,7 +105,10 @@ export function RunInspectPage() {
   const flowDeleted = flows !== undefined && matchedFlow === undefined;
   const flowName = matchedFlow?.name ?? flowRun.flowId;
 
-  const flowVersionNumber = (flowRun as any)?.flowVersionNumber as number | undefined;
+  // flowVersionNumber is not on the FlowRun DTO type; read it defensively as an
+  // optional field rather than widening the whole object to `any`.
+  const flowVersionNumber = (flowRun as { flowVersionNumber?: number })
+    .flowVersionNumber;
   const flowVersionId = flowRun?.flowVersionId ?? undefined;
 
   const allVersions = versionsData?.pages?.flatMap((p) => p.items) ?? [];

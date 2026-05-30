@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,12 +16,19 @@ vi.mock('@/auth/authStore', () => ({
   useAuthStore: vi.fn(),
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const api = vi.mocked(await import('@/api/assistConfig')) as any;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mocks = api;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const auth = vi.mocked(await import('@/auth/authStore')) as any;
+// The hooks are vi.fn()s (see vi.mock factories above). Type them as loose
+// `Mock`s so mockReturnValue can take partial hook results without `any`.
+const assistApi = await import('@/api/assistConfig');
+const authMod = await import('@/auth/authStore');
+const mocks = {
+  useOrgAssistConfig: assistApi.useOrgAssistConfig as unknown as Mock,
+  useUpdateOrgAssistConfig: assistApi.useUpdateOrgAssistConfig as unknown as Mock,
+  useOrgOllamaModels: assistApi.useOrgOllamaModels as unknown as Mock,
+  useAssistModels: assistApi.useAssistModels as unknown as Mock,
+};
+const auth = {
+  useAuthStore: authMod.useAuthStore as unknown as Mock,
+};
 
 function wrap(orgId = 'org-1') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -13,7 +13,7 @@ import {
   type AuthNodeTarget,
 } from './authProfiles';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { Node } from '@xyflow/react';
 
 describe('authProfiles helpers', () => {
@@ -107,20 +107,20 @@ describe('authProfiles helpers', () => {
           name: 'client_id',
           displayName: 'Client ID',
           auth: { scope: 'connector', fieldKey: 'client_id' },
-        } as any,
+        } as InputDefinitionDTO,
         {
           type: InputTypeENUM.SECRET,
           name: 'client_secret',
           displayName: 'Client Secret',
           auth: { scope: 'connector', fieldKey: 'client_secret' },
-        } as any,
+        } as InputDefinitionDTO,
         {
           type: InputTypeENUM.SECRET_FILE,
           name: 'private_key_pem',
           displayName: 'Private Key',
           fileTypes: ['pem'],
           auth: { scope: 'connector', fieldKey: 'private_key_pem' },
-        } as any,
+        } as InputDefinitionDTO,
       ],
       outputs: [],
     };
@@ -194,7 +194,7 @@ describe('authProfiles helpers', () => {
           displayName: 'Workspace Token',
           required: true,
           auth: { scope: 'connector', fieldKey: 'workspaceToken' },
-        } as any,
+        } as InputDefinitionDTO,
       ],
       outputs: [],
     };

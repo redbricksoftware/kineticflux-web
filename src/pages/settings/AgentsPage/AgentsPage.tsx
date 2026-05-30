@@ -32,6 +32,9 @@ type ConfirmAction = {
   agentId: string;
 };
 
+/** Axios-style error shape we read off failed mutations (status + message). */
+type ApiError = { response?: { status?: number }; message?: string };
+
 export function AgentsPage() {
   const { t } = useTranslation('settings');
   const orgId = useActiveOrgId() ?? '';
@@ -55,12 +58,13 @@ export function AgentsPage() {
   const handleRegenerate = (agentId: string) => {
     regenerateMutation.mutate(agentId, {
       onSuccess: (data) => setOttData(data),
-      onError: (err: any) => {
-        const status = err?.response?.status;
+      onError: (err: unknown) => {
+        const e = err as ApiError;
+        const status = e.response?.status;
         if (status === 400 || status === 409) {
           pushAlert({ variant: 'error', title: t('agents.error.regenerateWrongStatus') });
         } else {
-          pushAlert({ variant: 'error', title: err?.message ?? 'Failed to regenerate token' });
+          pushAlert({ variant: 'error', title: e.message ?? 'Failed to regenerate token' });
         }
       },
     });
@@ -73,18 +77,21 @@ export function AgentsPage() {
     if (type === 'revoke') {
       revokeMutation.mutate(agentId, {
         onSuccess: () => setConfirmAction(null),
-        onError: (err: any) =>
-          pushAlert({ variant: 'error', title: err?.message ?? 'Failed to revoke agent' }),
+        onError: (err: unknown) =>
+          pushAlert({
+            variant: 'error',
+            title: (err as ApiError).message ?? 'Failed to revoke agent',
+          }),
       });
     } else if (type === 'delete') {
       deleteMutation.mutate(agentId, {
         onSuccess: () => setConfirmAction(null),
-        onError: (err: any) => {
-          const status = err?.response?.status;
-          if (status === 409) {
+        onError: (err: unknown) => {
+          const e = err as ApiError;
+          if (e.response?.status === 409) {
             pushAlert({ variant: 'error', title: t('agents.error.inUse') });
           } else {
-            pushAlert({ variant: 'error', title: err?.message ?? 'Failed to delete agent' });
+            pushAlert({ variant: 'error', title: e.message ?? 'Failed to delete agent' });
           }
           setConfirmAction(null);
         },
@@ -95,8 +102,11 @@ export function AgentsPage() {
           setConfirmAction(null);
           setRotateResult(data.sessionToken);
         },
-        onError: (err: any) =>
-          pushAlert({ variant: 'error', title: err?.message ?? 'Failed to rotate token' }),
+        onError: (err: unknown) =>
+          pushAlert({
+            variant: 'error',
+            title: (err as ApiError).message ?? 'Failed to rotate token',
+          }),
       });
     }
   };

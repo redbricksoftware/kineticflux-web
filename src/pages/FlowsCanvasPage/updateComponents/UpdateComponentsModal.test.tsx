@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { FlowComponentDriftDTO } from '@kineticflux/shared-dto/components/component-drift.dto';
 import { UpdateComponentsModal } from './UpdateComponentsModal';
 
 const manifestX: ComponentManifestDTO = {
@@ -44,7 +45,7 @@ vi.mock('@xyflow/react', async () => {
   };
 });
 
-const drift = {
+const drift: FlowComponentDriftDTO = {
   flowVersionId: 'fv',
   computedAt: 'now',
   drift: [
@@ -72,7 +73,7 @@ function wrap() {
 
 describe('UpdateComponentsModal', () => {
   it('renders the drift row and the changelog detail', () => {
-    render(<UpdateComponentsModal drift={drift as any} onClose={() => {}} />, {
+    render(<UpdateComponentsModal drift={drift} onClose={() => {}} />, {
       wrapper: wrap(),
     });
     expect(screen.getByRole('dialog', { name: /update components/i })).toBeInTheDocument();
@@ -82,7 +83,7 @@ describe('UpdateComponentsModal', () => {
 
   it('calls onClose on Cancel', () => {
     const onClose = vi.fn();
-    render(<UpdateComponentsModal drift={drift as any} onClose={onClose} />, {
+    render(<UpdateComponentsModal drift={drift} onClose={onClose} />, {
       wrapper: wrap(),
     });
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
@@ -91,7 +92,7 @@ describe('UpdateComponentsModal', () => {
 
   it('calls onClose on the close (X) button', () => {
     const onClose = vi.fn();
-    render(<UpdateComponentsModal drift={drift as any} onClose={onClose} />, {
+    render(<UpdateComponentsModal drift={drift} onClose={onClose} />, {
       wrapper: wrap(),
     });
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
@@ -100,7 +101,7 @@ describe('UpdateComponentsModal', () => {
 
   it('shows "all up to date" when drift is empty', () => {
     render(
-      <UpdateComponentsModal drift={{ ...drift, drift: [] } as any} onClose={() => {}} />,
+      <UpdateComponentsModal drift={{ ...drift, drift: [] }} onClose={() => {}} />,
       { wrapper: wrap() },
     );
     expect(screen.getByText(/all components up to date/i)).toBeInTheDocument();
@@ -109,7 +110,7 @@ describe('UpdateComponentsModal', () => {
   it('calls onUpgraded when upgrading a vertex', () => {
     const onUpgraded = vi.fn();
     render(
-      <UpdateComponentsModal drift={drift as any} onClose={() => {}} onUpgraded={onUpgraded} />,
+      <UpdateComponentsModal drift={drift} onClose={() => {}} onUpgraded={onUpgraded} />,
       { wrapper: wrap() },
     );
     fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));

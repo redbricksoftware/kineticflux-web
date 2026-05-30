@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CostEstimateView } from './CostEstimateModal';
 import * as useEstimateFlowCostModule from '@/api/cost/useEstimateFlowCost';
+import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+
+type EstimateHookResult = ReturnType<typeof useEstimateFlowCostModule.useEstimateFlowCost>;
 
 vi.mock('@/api/cost/useEstimateFlowCost', () => ({
   useEstimateFlowCost: vi.fn(() => ({
@@ -55,7 +58,7 @@ const noopFlow = {
   ],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
-} as any;
+} as FlowGraph;
 
 function wrapper({ children }: { children: React.ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -110,7 +113,7 @@ describe('CostEstimateView', () => {
       missingSampleVertexIds: [],
       isPending: false,
       error: undefined,
-    } as any);
+    } as unknown as EstimateHookResult);
 
     render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
 
@@ -125,7 +128,7 @@ describe('CostEstimateView', () => {
       missingSampleVertexIds: ['trigger_v1'],
       isPending: false,
       error: undefined,
-    } as any);
+    } as unknown as EstimateHookResult);
 
     render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
 
@@ -157,7 +160,7 @@ describe('CostEstimateView', () => {
       missingSampleVertexIds: [],
       isPending: false,
       error: undefined,
-    } as any);
+    } as unknown as EstimateHookResult);
 
     render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     const stub = screen.getByTestId('cost-estimator-stub');
@@ -192,7 +195,7 @@ describe('CostEstimateView', () => {
       missingSampleVertexIds: [],
       isPending: false,
       error: undefined,
-    } as any);
+    } as unknown as EstimateHookResult);
 
     render(<CostEstimateView orgId="o1" flowId="f1" flowData={noopFlow} />, { wrapper });
     expect(screen.getAllByTestId('cost-estimator-stub')).toHaveLength(1);

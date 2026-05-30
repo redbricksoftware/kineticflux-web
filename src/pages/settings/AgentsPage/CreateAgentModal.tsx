@@ -66,12 +66,12 @@ export function CreateAgentModal({ open, onClose, orgId, onCreated }: Props) {
           onClose();
           onCreated(data);
         },
-        onError: (err: any) => {
-          const status = err?.response?.status;
-          if (status === 409) {
+        onError: (err: unknown) => {
+          const e = err as { response?: { status?: number }; message?: string };
+          if (e.response?.status === 409) {
             pushAlert({ variant: 'error', title: t('agents.error.onePerOrg') });
           } else {
-            pushAlert({ variant: 'error', title: err?.message ?? 'Failed to create agent' });
+            pushAlert({ variant: 'error', title: e.message ?? 'Failed to create agent' });
           }
         },
       },
