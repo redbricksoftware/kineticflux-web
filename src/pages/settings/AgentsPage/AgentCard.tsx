@@ -92,7 +92,7 @@ export function AgentCard({
             <span>{connectionLine()}</span>
             {agent.lastConnectedFromIp && !isPending && (
               <span>
-                IP:{' '}
+                {t('agents.card.ipLabel')}{' '}
                 <code className="rounded bg-muted px-1.5 py-0.5 text-purple-400">
                   {agent.lastConnectedFromIp}
                 </code>

@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   open: boolean;
@@ -29,6 +30,7 @@ export function ConfirmActionModal({
   variant = 'destructive',
   isPending = false,
 }: Props) {
+  const { t } = useTranslation('common');
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="sm:max-w-md">
@@ -38,7 +40,7 @@ export function ConfirmActionModal({
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
+            {t('actions.cancel')}
           </Button>
           <Button
             variant={variant}

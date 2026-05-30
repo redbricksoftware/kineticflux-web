@@ -88,10 +88,10 @@ export function DynamicFieldEditor({
       {/* Tabs */}
       <div className="flex border-b border-zinc-200 dark:border-zinc-700 px-4">
         <button type="button" className={tabClass('template')} onClick={() => handleKindChange('template')}>
-          Template
+          {t('dataMapper.dynamicField.tabTemplate')}
         </button>
         <button type="button" className={tabClass('js')} onClick={() => handleKindChange('js')}>
-          JavaScript
+          {t('dataMapper.dynamicField.tabJavaScript')}
         </button>
         <button type="button" className={tabClass('llm')} onClick={() => handleKindChange('llm')}>
           {t('dataMapper.dynamicAiBadge')}

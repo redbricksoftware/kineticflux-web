@@ -251,6 +251,10 @@
       "ipAllowlistError": "Invalid CIDR notation on line {{line}}: {{value}}",
       "submit": "Create Agent",
       "cancel": "Cancel"
+    },
+    "warningIcon": "⚠️",
+    "card": {
+      "ipLabel": "IP:"
     }
   }
 }

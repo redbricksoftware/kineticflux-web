@@ -40,6 +40,7 @@ interface ResultRowProps {
 }
 
 function ResultRow({ result, onClick }: ResultRowProps) {
+  const { t } = useTranslation('runs');
   const dotClass = STATUS_DOT_CLASS[result.status] ?? 'bg-zinc-300';
   return (
     <button
@@ -53,7 +54,9 @@ function ResultRow({ result, onClick }: ResultRowProps) {
       />
       <span className="flex-1 truncate font-medium text-fg">{result.componentId}</span>
       {result.durationMs != null && (
-        <span className="shrink-0 text-[10px] text-muted-fg">{result.durationMs}ms</span>
+        <span className="shrink-0 text-[10px] text-muted-fg">
+          {t('inspect.iterationDrawer.durationMs', { ms: result.durationMs })}
+        </span>
       )}
     </button>
   );

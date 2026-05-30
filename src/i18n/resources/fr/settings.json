@@ -180,5 +180,11 @@
   "usage.dashboard.topFlows.runCount_one": "{{count}} exécution",
   "usage.dashboard.topFlows.runCount_other": "{{count}} exécutions",
   "usage.dashboard.viewRawEvents": "Voir les événements bruts",
-  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}"
+  "usage.dashboard.topFlows.flowStats": "{{cost}} · {{pct}}% · {{runCount}}",
+  "agents": {
+    "warningIcon": "⚠️",
+    "card": {
+      "ipLabel": "IP :"
+    }
+  }
 }

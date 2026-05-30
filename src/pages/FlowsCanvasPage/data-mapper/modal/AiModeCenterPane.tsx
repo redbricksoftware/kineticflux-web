@@ -103,7 +103,7 @@ export function AiModeCenterPane({
       <div className="border-t border-zinc-200 dark:border-zinc-700 flex flex-col">
         <div className="flex items-center justify-between px-4 py-2">
           <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 uppercase tracking-wide">
-            Preview
+            {t('dataMapper.aiMode.previewLabel')}
           </span>
           {onRunPreview && (
             <button

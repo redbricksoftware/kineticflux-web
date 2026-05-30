@@ -195,5 +195,6 @@
   "inspect.meta.thisRun": "this run",
   "rerunAllFailed.button": "Reiniciar todos los fallidos",
   "rerunAllFailed.success": "Reinicio en cola: {{accepted}} aceptados, {{rejected}} rechazados.",
-  "rerunAllFailed.error": "Error al reiniciar. Intente de nuevo."
+  "rerunAllFailed.error": "Error al reiniciar. Intente de nuevo.",
+  "inspect.iterationDrawer.durationMs": "{{ms}}ms"
 }

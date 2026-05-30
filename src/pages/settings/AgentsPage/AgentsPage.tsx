@@ -244,7 +244,7 @@ function SessionTokenRevealModal({
 
         <div className="rounded-lg border border-amber-700 bg-amber-950/50 p-3">
           <p className="text-sm text-amber-300">
-            ⚠️ {t('agents.rotate.warning')}
+            {t('agents.warningIcon')} {t('agents.rotate.warning')}
           </p>
         </div>
 

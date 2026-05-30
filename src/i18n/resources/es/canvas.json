@@ -402,5 +402,8 @@
   "updateComponents.versionArrow": "v{{from}} → v{{to}}",
   "versions.thisRun": "← esta ejecución",
   "run.logs.title": "Registros",
-  "run.logs.empty": "Sin entradas de registro."
+  "run.logs.empty": "Sin entradas de registro.",
+  "dataMapper.dynamicField.tabTemplate": "Plantilla",
+  "dataMapper.dynamicField.tabJavaScript": "JavaScript",
+  "dataMapper.aiMode.previewLabel": "Vista previa"
 }

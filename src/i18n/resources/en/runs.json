@@ -213,5 +213,6 @@
   "snapshotInspector.payloadNotCaptured": "Payload not captured for this run.",
   "snapshotInspector.payloadInProgress": "Run in progress — data available after vertex completes.",
   "snapshotInspector.iteration.label": "Iteration",
-  "snapshotInspector.iteration.of": "of {{total}}"
+  "snapshotInspector.iteration.of": "of {{total}}",
+  "inspect.iterationDrawer.durationMs": "{{ms}}ms"
 }

@@ -86,7 +86,7 @@ export function OttRevealModal({ open, onClose, data }: Props) {
 
         <div className="rounded-lg border border-amber-700 bg-amber-950/50 p-3">
           <p className="text-sm text-amber-300">
-            ⚠️ <strong>{t('agents.ott.warning')}</strong>
+            {t('agents.warningIcon')} <strong>{t('agents.ott.warning')}</strong>
           </p>
         </div>
 

@@ -419,5 +419,8 @@
   "settings.tab.runHistory.unsavedDialog.description": "You have unsaved changes to this flow. Save before viewing the run, or discard your changes.",
   "settings.tab.runHistory.unsavedDialog.cancel": "Cancel",
   "settings.tab.runHistory.unsavedDialog.discard": "Discard & View",
-  "settings.tab.runHistory.unsavedDialog.save": "Save & View"
+  "settings.tab.runHistory.unsavedDialog.save": "Save & View",
+  "dataMapper.dynamicField.tabTemplate": "Template",
+  "dataMapper.dynamicField.tabJavaScript": "JavaScript",
+  "dataMapper.aiMode.previewLabel": "Preview"
 }

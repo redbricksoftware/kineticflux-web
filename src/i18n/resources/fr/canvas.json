@@ -418,5 +418,8 @@
   "settings.tab.runHistory.unsavedDialog.description": "Vous avez des modifications non enregistrées dans ce flux. Enregistrez avant de consulter l'exécution, ou ignorez vos modifications.",
   "settings.tab.runHistory.unsavedDialog.cancel": "Annuler",
   "settings.tab.runHistory.unsavedDialog.discard": "Ignorer et voir",
-  "settings.tab.runHistory.unsavedDialog.save": "Enregistrer et voir"
+  "settings.tab.runHistory.unsavedDialog.save": "Enregistrer et voir",
+  "dataMapper.dynamicField.tabTemplate": "Modèle",
+  "dataMapper.dynamicField.tabJavaScript": "JavaScript",
+  "dataMapper.aiMode.previewLabel": "Aperçu"
 }
