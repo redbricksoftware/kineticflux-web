@@ -1,28 +1,30 @@
-import js from '@eslint/js';
-import globals from 'globals';
-import reactHooks from 'eslint-plugin-react-hooks';
-import reactRefresh from 'eslint-plugin-react-refresh';
-import tseslint from 'typescript-eslint';
+import react from '@kineticflux/eslint-config/react';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import i18nextPlugin from 'eslint-plugin-i18next';
 
+// The shared `react` preset provides: js.recommended + typescript-eslint
+// recommended + react-hooks (flat) + react-refresh (vite) + browser globals +
+// JSX + the shared no-explicit-any / no-unused-vars rules. Everything below is
+// web-LOCAL (import boundaries, the orgId guard, and the i18next sweeps).
 export default defineConfig([
-  globalIgnores(['dist', 'node_modules', 'public/mockServiceWorker.js']),
+  globalIgnores([
+    'dist',
+    'node_modules',
+    'public/mockServiceWorker.js',
+    // Generated artifacts (the old config scoped rules to **/*.{ts,tsx} so these
+    // were never linted; the shared preset applies globally, so ignore them
+    // explicitly). public/manual/** is docs:generate output; the rest are
+    // Playwright/coverage report bundles.
+    'public/manual',
+    'playwright-report',
+    'playwright-report-live',
+    'test-results',
+    'coverage',
+  ]),
+  ...react,
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      ...tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      ecmaVersion: 2022,
-      globals: globals.browser,
-      parserOptions: { ecmaFeatures: { jsx: true } },
-    },
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'no-restricted-imports': [
         'error',
         {
