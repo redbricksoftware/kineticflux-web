@@ -6,7 +6,7 @@ export function DriftHeatmapPage() {
   const { t } = useTranslation('platform');
   const { data, isLoading, isError, hasNextPage, fetchNextPage, isFetchingNextPage } = useDrift();
 
-  const rows = data?.pages.flatMap((p) => p.items) ?? [];
+  const rows = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
   const grouped = useMemo(() => {
     const m = new Map<string, { name: string; externalOrgId: string | null; rows: PlatformDriftRow[] }>();
     for (const r of rows) {

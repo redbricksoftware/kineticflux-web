@@ -8,7 +8,7 @@ export function ImpersonationBanner() {
   const { t } = useTranslation('platform');
   const { data } = useImpersonationCurrent();
   const end = useEndImpersonation();
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [, forceTick] = useState(0);
 
   useEffect(() => {

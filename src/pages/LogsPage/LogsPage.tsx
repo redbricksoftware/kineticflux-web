@@ -99,6 +99,13 @@ function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {
 type SortKey = 'enqueuedAt' | 'status' | 'triggeredBy';
 type SortDir = 'asc' | 'desc';
 
+// Module-scope so it isn't re-created on every LogsPage render
+// (react-hooks/static-components). Reads sort state via props.
+function SortIcon({ col, sort }: { col: SortKey; sort: { key: SortKey; dir: SortDir } }) {
+  if (sort.key !== col) return null;
+  return sort.dir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
+}
+
 export function LogsPage() {
   const { t } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
@@ -256,11 +263,6 @@ export function LogsPage() {
     setSort((s) => s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' });
   }
 
-  function SortIcon({ col }: { col: SortKey }) {
-    if (sort.key !== col) return null;
-    return sort.dir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
-  }
-
   const hasActiveFilters = filterStatuses.size > 0 || filterTrigger || filterFlowId || search;
 
   return (
@@ -388,19 +390,19 @@ export function LogsPage() {
                     className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
                     onClick={() => toggleSort('enqueuedAt')}
                   >
-                    <span className="flex items-center gap-1">{t('common:label.created')} <SortIcon col="enqueuedAt" /></span>
+                    <span className="flex items-center gap-1">{t('common:label.created')} <SortIcon col="enqueuedAt" sort={sort} /></span>
                   </th>
                   <th
                     className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
                     onClick={() => toggleSort('status')}
                   >
-                    <span className="flex items-center gap-1">{t('runs:list.column.status')} <SortIcon col="status" /></span>
+                    <span className="flex items-center gap-1">{t('runs:list.column.status')} <SortIcon col="status" sort={sort} /></span>
                   </th>
                   <th
                     className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
                     onClick={() => toggleSort('triggeredBy')}
                   >
-                    <span className="flex items-center gap-1">{t('runs:list.column.trigger')} <SortIcon col="triggeredBy" /></span>
+                    <span className="flex items-center gap-1">{t('runs:list.column.trigger')} <SortIcon col="triggeredBy" sort={sort} /></span>
                   </th>
                   <th className="px-4 py-2.5">{t('runs:list.column.cost')}</th>
                   <th className="px-4 py-2.5 text-right">{t('runs:list.column.duration')}</th>

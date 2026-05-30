@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -31,11 +31,15 @@ export function EditMetadataDialog({ row, onClose, onSave, onDelete, isSaving, i
   const [summary, setSummary] = useState(row?.aiSummary ?? '');
   const [notes, setNotes] = useState(row?.aiSystemPromptNotes ?? '');
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  // Reset the fields when the user switches to a different row (Radix Dialog
+  // doesn't remount on a key change). Adjust during render rather than in an
+  // effect; the sentinel starts at the current id so it only resets on change.
+  const [syncedId, setSyncedId] = useState(row?.componentId);
+  if (row?.componentId !== syncedId) {
+    setSyncedId(row?.componentId);
     setSummary(row?.aiSummary ?? '');
     setNotes(row?.aiSystemPromptNotes ?? '');
-  }, [row?.componentId]);
+  }
 
   if (!row) return null;
 

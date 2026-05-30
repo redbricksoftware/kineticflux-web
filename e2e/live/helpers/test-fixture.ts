@@ -8,7 +8,7 @@ import { test as base, expect } from '@playwright/test';
 // (~1s/test) but reliable.
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     const password = process.env.KF_TEST_PASSWORD;
     if (!password) {
       throw new Error('KF_TEST_PASSWORD env var required for live e2e tests.');
@@ -23,7 +23,7 @@ export const test = base.extend({
       timeout: 15_000,
     });
 
-    await use(page);
+    await provide(page);
   },
 });
 

@@ -35,17 +35,20 @@ export function ErrorConsoleDock() {
   const selectedId = useErrorConsoleDockStore((s) => s.selectedEntryId);
   const setSelected = useErrorConsoleDockStore((s) => s.setSelected);
   const [copied, setCopied] = useState(false);
-  const [, forceTick] = useState(0);
+  // `now` drives the relative-age labels; read it in render instead of calling
+  // the impure Date.now() during render (react-hooks/purity). Date.now() is
+  // confined to the lazy initializer + the interval callback below.
+  const [now, setNow] = useState(() => Date.now());
 
   // Hydrate session-muted ids on first admin render.
   useEffect(() => {
     if (isPlatformAdmin) hydrateMutedFromSession();
   }, [isPlatformAdmin]);
 
-  // Re-render every 15s so "age" labels stay current while the panel is open.
+  // Refresh "now" every 15s so "age" labels stay current while the panel is open.
   useEffect(() => {
     if (!open) return;
-    const interval = window.setInterval(() => forceTick((n) => n + 1), 15_000);
+    const interval = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(interval);
   }, [open]);
 
@@ -103,7 +106,7 @@ export function ErrorConsoleDock() {
                       >
                         <span className="font-mono">{entry.id}</span>
                         <span className="opacity-70">
-                          [{entry.boundary}] {'·'} {formatAge(Date.now(), entry.at, t)}
+                          [{entry.boundary}] {'·'} {formatAge(now, entry.at, t)}
                           {entry.count > 1 ? t('console.repeatCount', { count: entry.count }) : ''}
                         </span>
                       </button>
