@@ -62,7 +62,7 @@ export function applyUpgrade(
 
   // 1. Split into reserved keys and input values.
   const reserved: Record<string, unknown> = {};
-  let inputs: Record<string, unknown> = {};
+  const inputs: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(oldData)) {
     if (RESERVED_KEYS.has(k)) reserved[k] = v;
     else inputs[k] = v;

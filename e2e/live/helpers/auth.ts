@@ -39,7 +39,6 @@ export function decodeOrgId(accessToken: string): string {
  * it — the ID is hardcoded from the decoded JWT rather than re-fetching the
  * token each time (which would exhaust the single-use refresh token).
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function getOrgId(_page?: Page): Promise<string> {
   return KNOWN_ORG_ID;
 }

@@ -17,7 +17,6 @@ export function Providers({ children }: { children: ReactNode }) {
           // routing 5xx errors through console.error keeps parity with the
           // pre-token-svc behavior. Replace with a real toast call when the
           // host's toast hook lands (tracked under web/ Toaster work).
-          // eslint-disable-next-line no-console
           console.error('[token-svc]', err);
         },
       }),
@@ -28,7 +27,6 @@ export function Providers({ children }: { children: ReactNode }) {
     () =>
       buildEvalSvcConfig({
         onError: (err) => {
-          // eslint-disable-next-line no-console
           console.error('[eval-svc]', err);
         },
       }),
