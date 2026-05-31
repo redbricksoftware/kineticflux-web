@@ -158,6 +158,8 @@
   "proServiceQuote.modal.submit": "Enviar solicitud",
   "proServiceQuote.modal.errorAlreadyPending": "Ya tienes una solicitud pendiente para este flujo.",
   "proServiceQuote.modal.errorGeneric": "Error al enviar. Por favor, inténtalo de nuevo.",
+  "proServiceQuote.modal.previewError": "No se pudo cargar la estimación. Por favor, cierra e inténtalo de nuevo.",
+  "proServiceQuote.modal.close": "Cerrar",
   "proServiceQuote.suggestion.title": "¿Necesitas ayuda?",
   "proServiceQuote.suggestion.requestButton": "Solicitar cotización",
   "steps.tab.label": "Pasos",

@@ -157,6 +157,8 @@
   "proServiceQuote.modal.submit": "Submit request",
   "proServiceQuote.modal.errorAlreadyPending": "You already have a pending request for this flow.",
   "proServiceQuote.modal.errorGeneric": "Submission failed. Please try again.",
+  "proServiceQuote.modal.previewError": "Could not load the estimate. Please close and try again.",
+  "proServiceQuote.modal.close": "Close",
   "proServiceQuote.suggestion.title": "Need a hand?",
   "proServiceQuote.suggestion.requestButton": "Request quote",
   "steps.tab.label": "Steps",

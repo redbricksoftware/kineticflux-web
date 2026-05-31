@@ -26,7 +26,10 @@ export function ProServiceQuoteSubmitModal({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: preview = null } = useQuery({
+  const {
+    data: preview = null,
+    isError: previewFailed,
+  } = useQuery({
     queryKey: ['proServiceQuotePreview', orgId, flowId],
     queryFn: () => proServiceQuotesApi.preview(orgId, flowId),
     enabled: open,
@@ -50,6 +53,29 @@ export function ProServiceQuoteSubmitModal({
   }
 
   if (!open) return null;
+  if (previewFailed) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('proServiceQuote.modal.title')}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+      >
+        <div className="bg-white rounded-lg p-6 max-w-md w-full">
+          <p className="text-red-600 mb-4">{t('proServiceQuote.modal.previewError')}</p>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 border rounded"
+            >
+              {t('proServiceQuote.modal.close')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!preview) return <div role="dialog" aria-label={t('proServiceQuote.modal.loadingAriaLabel')}>{t('proServiceQuote.modal.loading')}</div>;
 
   const onSubmit = async () => {

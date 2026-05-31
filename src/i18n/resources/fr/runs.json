@@ -158,6 +158,8 @@
   "proServiceQuote.modal.submit": "Soumettre la demande",
   "proServiceQuote.modal.errorAlreadyPending": "Vous avez déjà une demande en attente pour ce flux.",
   "proServiceQuote.modal.errorGeneric": "Échec de la soumission. Veuillez réessayer.",
+  "proServiceQuote.modal.previewError": "Impossible de charger l'estimation. Veuillez fermer et réessayer.",
+  "proServiceQuote.modal.close": "Fermer",
   "proServiceQuote.suggestion.title": "Besoin d'aide ?",
   "proServiceQuote.suggestion.requestButton": "Demander un devis",
   "steps.tab.label": "Étapes",
