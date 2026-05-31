@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
+import type * as XyflowReact from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -20,7 +21,7 @@ const mockEdges = vi.fn<() => Edge[]>(() => []);
 const mockNodes = vi.fn<() => Node[]>(() => []);
 
 vi.mock('@xyflow/react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@xyflow/react')>();
+  const actual = await importOriginal<typeof XyflowReact>();
   return {
     ...actual,
     useEdges: () => mockEdges(),

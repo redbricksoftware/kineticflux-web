@@ -1,4 +1,5 @@
-import axios, { AxiosError, AxiosRequestConfig } from 'axios';
+import type { AxiosError, AxiosRequestConfig } from 'axios';
+import axios from 'axios';
 import { useAuthStore } from '@/auth/authStore';
 import { getCachedElevationReason, setCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { promptElevationReason } from '@/auth/impersonation/elevationPrompt';

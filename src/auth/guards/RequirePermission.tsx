@@ -1,6 +1,6 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';

@@ -3,7 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RunButton } from './RunButton';
 import { RunEventsContext } from './runs/RunEventsContext';
-import type { RunStatus } from './runs/runStatus';
+import type { RunStatus, VertexStatus } from './runs/runStatus';
 
 // ------------------------------------------------------------------
 // Mock @/api/client — intercept POST requests in tests
@@ -26,7 +26,7 @@ const postMock = (clientModule as unknown as { __postMock: ReturnType<typeof vi.
 function makeRunStatus(runStatus: RunStatus) {
   return {
     runStatus,
-    vertexStatus: new Map<string, import('./runs/runStatus').VertexStatus>(),
+    vertexStatus: new Map<string, VertexStatus>(),
     vertexErrors: new Map(),
     vertexOutputSummaries: new Map(),
     lastEventId: null,

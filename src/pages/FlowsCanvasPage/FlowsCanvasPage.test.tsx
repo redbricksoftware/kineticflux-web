@@ -7,6 +7,7 @@ import { useAssistantStore } from '@/stores/assistantStore';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type * as CanvasHelpers from './canvasHelpers';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
@@ -207,7 +208,7 @@ vi.mock('@/api/flows/useUpdateFlow', () => ({
 // Mock canvasHelpers
 // ------------------------------------------------------------------
 vi.mock('./canvasHelpers', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./canvasHelpers')>();
+  const actual = await importOriginal<typeof CanvasHelpers>();
   return {
     ...actual,
     buildIsValidConnection: vi.fn(() => () => true),

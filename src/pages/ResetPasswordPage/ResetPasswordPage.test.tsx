@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import type * as ReactRouter from 'react-router';
 import { ResetPasswordPage } from './ResetPasswordPage';
 
 import { client } from '@/api/client';
@@ -9,7 +10,7 @@ const postSpy = vi.spyOn(client, 'post');
 
 const navigateMock = vi.fn();
 vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router')>();
+  const actual = await importOriginal<typeof ReactRouter>();
   return {
     ...actual,
     useNavigate: () => navigateMock,

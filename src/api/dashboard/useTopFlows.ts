@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { TopFlowsRowDTO } from '@kineticflux/shared-dto/dashboard/topFlowsRow.dto';
 import { client } from '@/api/client';
 

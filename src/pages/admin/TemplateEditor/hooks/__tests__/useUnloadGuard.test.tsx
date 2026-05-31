@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import i18n from 'i18next';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { useUnloadGuard } from '../useUnloadGuard';
+import type * as ReactRouter from 'react-router';
 
 // useBlocker requires a data router context — mock it out so we can test the
 // beforeunload wiring and the blocked-confirm prompt in isolation.
@@ -10,7 +11,7 @@ const proceed = vi.fn();
 const reset = vi.fn();
 let blockerState: 'unblocked' | 'blocked' = 'unblocked';
 vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router')>();
+  const actual = await importOriginal<typeof ReactRouter>();
   return {
     ...actual,
     useBlocker: vi.fn(() => ({ state: blockerState, proceed, reset })),

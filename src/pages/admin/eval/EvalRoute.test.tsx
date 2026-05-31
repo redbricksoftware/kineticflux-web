@@ -3,10 +3,11 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { EvalRoute } from './EvalRoute';
+import type * as EvalSvcUi from '@kineticflux/eval-svc-ui';
 
 // Mock EvalAdminConsole so we're not pulling in the full eval-svc-ui tree.
 vi.mock('@kineticflux/eval-svc-ui', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@kineticflux/eval-svc-ui')>();
+  const actual = await importOriginal<typeof EvalSvcUi>();
   return {
     ...actual,
     EvalAdminConsole: () => <div data-testid="eval-admin-console" />,

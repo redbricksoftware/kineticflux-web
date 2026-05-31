@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AssistVertexButton } from './AssistVertexButton';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
+import type * as XyflowReact from '@xyflow/react';
 
 // useActiveOrgId uses react-router hooks; mock at module level so no Router
 // wrapper is needed in these unit tests.
@@ -12,7 +13,7 @@ vi.mock('@/auth/useActiveOrgId', () => ({
 
 // useReactFlow requires ReactFlowProvider; mock to avoid provider boilerplate.
 vi.mock('@xyflow/react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@xyflow/react')>();
+  const actual = await importOriginal<typeof XyflowReact>();
   return {
     ...actual,
     useReactFlow: vi.fn().mockReturnValue({

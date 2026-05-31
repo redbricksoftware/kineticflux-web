@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Node } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useComponentManifests } from './useComponentManifests';
 import { translateManifest } from './useTranslatedManifests';

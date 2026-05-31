@@ -5,9 +5,7 @@ import * as api from '../../../../api/assist';
 
 vi.mock('../../../../api/assist', async () => {
   const real =
-    await vi.importActual<typeof import('../../../../api/assist')>(
-      '../../../../api/assist',
-    );
+    await vi.importActual<typeof api>('../../../../api/assist');
   return { ...real, postSecretFromForm: vi.fn() };
 });
 

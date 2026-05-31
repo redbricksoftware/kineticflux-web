@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import type { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { cn } from '@/lib/utils';
 import { STATUS_STYLES, STATUS_KEY } from './statusLabels';
 

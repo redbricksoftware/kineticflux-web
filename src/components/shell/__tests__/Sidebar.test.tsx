@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import type * as ReactRouter from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { Sidebar } from '../Sidebar';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router', async () => {
-  const actual = await vi.importActual<typeof import('react-router')>('react-router');
+  const actual = await vi.importActual<typeof ReactRouter>('react-router');
   return { ...actual, useNavigate: () => mockNavigate };
 });
 

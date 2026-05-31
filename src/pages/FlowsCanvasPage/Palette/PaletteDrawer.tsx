@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef, createElement } from 'react';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import { PaletteItem } from './PaletteItem';
 import { CATEGORY_META, DRAWER_SECTIONS } from './categories';
 import { groupBySectionRows } from './groupBySectionRows';

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEventLogStream, UseEventLogStreamFilters, StreamStatus } from '../../../api/platform/useEventLogStream';
+import type { UseEventLogStreamFilters, StreamStatus } from '../../../api/platform/useEventLogStream';
+import { useEventLogStream } from '../../../api/platform/useEventLogStream';
 
 function capitalizeFirst(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
+import type * as XyflowReact from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -28,7 +29,7 @@ vi.mock('../Palette/useTranslatedManifests', () => ({
 }));
 
 vi.mock('@xyflow/react', async () => {
-  const actual = await vi.importActual<typeof import('@xyflow/react')>('@xyflow/react');
+  const actual = await vi.importActual<typeof XyflowReact>('@xyflow/react');
   return {
     ...actual,
     useReactFlow: () => ({

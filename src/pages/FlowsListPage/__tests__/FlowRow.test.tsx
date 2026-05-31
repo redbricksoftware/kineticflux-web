@@ -2,13 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
+import type * as ReactRouter from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 
 // ── Router mock ───────────────────────────────────────────────────────────────
 
 const mockNavigate = vi.fn();
 vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router')>();
+  const actual = await importOriginal<typeof ReactRouter>();
   return {
     ...actual,
     useNavigate: () => mockNavigate,

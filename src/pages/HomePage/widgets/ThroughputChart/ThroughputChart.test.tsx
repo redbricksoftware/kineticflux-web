@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type * as Recharts from 'recharts';
 
 vi.mock('@/api/client', () => ({
   client: { get: vi.fn() },
@@ -11,7 +12,7 @@ vi.mock('@/api/client', () => ({
 // so the chart never renders SVG. Mock ResponsiveContainer with a fixed-size
 // wrapper for tests.
 vi.mock('recharts', async () => {
-  const actual = await vi.importActual<typeof import('recharts')>('recharts');
+  const actual = await vi.importActual<typeof Recharts>('recharts');
   return {
     ...actual,
     ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (

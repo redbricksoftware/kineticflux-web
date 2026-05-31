@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { KeyRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import { RAIL_CATEGORIES, type CategoryMeta } from './categories';
 
 interface Props {

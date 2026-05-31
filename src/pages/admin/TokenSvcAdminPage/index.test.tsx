@@ -3,9 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TokenSvcAdminPage } from './index';
+import type * as TokenSvcUi from '@kineticflux/token-svc-ui';
 
 vi.mock('@kineticflux/token-svc-ui', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@kineticflux/token-svc-ui')>();
+  const actual = await importOriginal<typeof TokenSvcUi>();
   return {
     ...actual,
     AdminConsole: ({ basePath }: { basePath: string }) => (

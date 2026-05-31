@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type * as ReactQuery from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { VersionHistoryView } from '../VersionHistoryPanel';
 
@@ -43,7 +44,7 @@ vi.mock('@/stores/alertStore', () => ({
 
 // useQueryClient is called unconditionally at render time
 vi.mock('@tanstack/react-query', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@tanstack/react-query')>();
+  const actual = await importOriginal<typeof ReactQuery>();
   return {
     ...actual,
     useQueryClient: () => ({ invalidateQueries: vi.fn() }),

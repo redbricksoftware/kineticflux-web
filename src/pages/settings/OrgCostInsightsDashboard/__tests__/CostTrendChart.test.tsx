@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import type * as Recharts from 'recharts';
 
 vi.mock('@/api/cost/useDailyUsageRollups', () => ({ useDailyUsageRollups: vi.fn() }));
 vi.mock('@/api/budget', () => ({ useOrgBudgetConfigForOrg: vi.fn() }));
@@ -7,7 +8,7 @@ vi.mock('@/api/budget', () => ({ useOrgBudgetConfigForOrg: vi.fn() }));
 // Recharts ResponsiveContainer needs a real DOMRect; jsdom returns 0×0.
 // Override with a fixed-size div so the chart renders.
 vi.mock('recharts', async () => {
-  const actual = await vi.importActual<typeof import('recharts')>('recharts');
+  const actual = await vi.importActual<typeof Recharts>('recharts');
   return {
     ...actual,
     ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (

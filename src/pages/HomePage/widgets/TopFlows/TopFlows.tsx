@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTopFlows } from '@/api/dashboard/useTopFlows';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
 
