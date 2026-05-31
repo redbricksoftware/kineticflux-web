@@ -41,19 +41,19 @@ export function useRunArtifacts(
         `/organizations/${orgId}/runs/${flowRunId}/artifacts`,
       );
       // Backend returns bare array (confirmed via listForRun signature).
+      // Always cache the FULL unfiltered list — the cache key does NOT encode
+      // vertexId, so filtering here would taint the shared entry for any other
+      // caller selecting a different vertex (see web-api-auth-state.md HIGH).
       const rows: RunArtifactResponseDTO[] = Array.isArray(res.data)
         ? res.data
         : [];
-      if (options?.vertexId) {
-        return rows.filter((r) => r.vertexId === options.vertexId);
-      }
       return rows;
     },
     enabled,
     staleTime: 30_000,
-    // Select-filtering by vertexId is done inside queryFn so we keep a single
-    // cache entry per (orgId, flowRunId) regardless of vertex selection.
-    // The component re-filters from that single cache on vertexId change.
+    // Per-vertex filtering is done ONLY in `select` (in-memory), so the cache
+    // entry per (orgId, flowRunId) stays complete and every caller — regardless
+    // of its vertexId — re-filters the same full list correctly.
     select: options?.vertexId
       ? (rows) => rows.filter((r) => r.vertexId === options.vertexId)
       : undefined,
