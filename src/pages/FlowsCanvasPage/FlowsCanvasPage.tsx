@@ -326,7 +326,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setDirty(true);
   };
 
-  const handleSave = async () => {
+  // Wrapped in useCallback with a full deps array so the Cmd+S keyboard effect
+  // (keyed on this callback) always re-binds when the lock state changes. A
+  // plain function with a manually-pinned effect deps array captured stale
+  // isLockedByOther / lockedByUserId, sending a doomed PATCH and rendering the
+  // wrong lock owner in the error toast.
+  const handleSave = useCallback(async () => {
     if (!rfInstance) return;
     // Block save when locked by another user (server will 409 anyway but UX pre-flight)
     if (isLockedByOther) {
@@ -353,7 +358,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         reportError({ id: 'canvas.save', boundary: 'save', error: err });
       }
     }
-  };
+  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push]);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {
@@ -366,7 +371,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setDirty(false);
   }, [flow, setNodes, setEdges]);
 
-  // Cmd+S / Ctrl+S keyboard shortcut to save
+  // Cmd+S / Ctrl+S keyboard shortcut to save. Keyed on handleSave so the
+  // bound listener always closes over the freshest lock state — handleSave is
+  // a useCallback that re-creates when isLockedByOther / lockedByUserId change.
   useEffect(() => {
     if (!canEdit || isReadOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -377,8 +384,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canEdit, isReadOnly, rfInstance, patch]);
+  }, [canEdit, isReadOnly, handleSave]);
 
   const instanceTargets = useMemo(
     () => deriveConnectorInstanceTargets(nodes, manifestsById),

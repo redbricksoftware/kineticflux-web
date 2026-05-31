@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { useAlertStore } from '@/stores/alertStore';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -197,11 +198,16 @@ vi.mock('./Palette/useComponentManifests', () => ({
 }));
 
 const updateFlowMutateAsync = vi.fn().mockResolvedValue({});
+// Stable object identity across renders, mirroring react-query's useMutation
+// result (which is referentially stable while its internal state is unchanged).
+// An unstable `patch` reference would make the Cmd+S keydown effect re-run on
+// every render, masking the stale-closure regression the keyboard test guards.
+const updateFlowResult = {
+  mutateAsync: updateFlowMutateAsync,
+  isPending: false,
+};
 vi.mock('@/api/flows/useUpdateFlow', () => ({
-  useUpdateFlow: () => ({
-    mutateAsync: updateFlowMutateAsync,
-    isPending: false,
-  }),
+  useUpdateFlow: () => updateFlowResult,
 }));
 
 // ------------------------------------------------------------------
@@ -430,6 +436,8 @@ describe('FlowsCanvasPage', () => {
     // Clear any assistant snapshot left over from a prior test so live-apply
     // assertions start from a clean store.
     useAssistantStore.getState().setLatestFlowSnapshot(null);
+    // Reset toasts so the Cmd+S lock-toast assertions don't see bleed-through.
+    useAlertStore.setState({ alerts: [] });
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
@@ -737,6 +745,67 @@ describe('FlowsCanvasPage', () => {
 
       await waitFor(() => expect(getFlow).toHaveBeenCalled());
       expect(screen.queryByTestId('save-button')).toBeNull();
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Cmd+S keyboard shortcut — fresh lock state (no stale closure)
+  // ------------------------------------------------------------------
+  describe('Cmd+S keyboard shortcut', () => {
+    it('uses fresh lock state in the save toast after a lock owner is learned post-mount', async () => {
+      setPermissions(['FLOW_EDIT']);
+      // Mount unlocked: the keyboard handler registers (isReadOnly === false)
+      // and lockedByUserId is null.
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+      // The server already holds the lock for someone else; the save PATCH 409s.
+      const lockErr = { response: { data: { code: 'FLOW_LOCKED' } } };
+      updateFlowMutateAsync.mockRejectedValue(lockErr);
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('save-button');
+
+      // A refetch learns the current lock owner. isLocked stays false so the
+      // canvas keeps the Save affordance + keyboard handler (isReadOnly false)
+      // while lockedByUserId changes from null → 'late-locker'. With the stale
+      // closure bug the keydown effect (deps omit lockedByUserId) never re-ran,
+      // so the catch-branch toast showed the stale null → 'another user'.
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...emptyFlow,
+        isLocked: false,
+        lockedByUserId: 'late-locker',
+      });
+      await act(async () => {
+        await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });
+      });
+
+      // Fire Cmd+S — the registered handler must observe the FRESH lock owner.
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        // let the rejected PATCH settle so the catch-branch toast pushes
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      await waitFor(() =>
+        expect(
+          useAlertStore.getState().alerts.some((a) =>
+            a.title.includes('late-locker'),
+          ),
+        ).toBe(true),
+      );
+      // The stale fallback string must NOT appear.
+      expect(
+        useAlertStore.getState().alerts.some((a) => a.title.includes('another user')),
+      ).toBe(false);
     });
   });
 });
