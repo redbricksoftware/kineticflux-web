@@ -29,6 +29,24 @@ export interface RunEventsState {
   logs: LogEntry[];
 }
 
+/**
+ * Hard caps on the SSE-driven accumulator arrays. A long LLM run can stream
+ * thousands of `log` and `vertex-content-block` events; without a bound the
+ * arrays grow unbounded, ballooning heap and re-render-storming every
+ * RunEventsContext consumer (each append is also an O(n) spread). Both arrays
+ * are kept as drop-oldest ring buffers: once at capacity, the oldest entry is
+ * shed as a new one arrives. `MAX_CONTENT_BLOCKS` is the higher cap because
+ * live LLM streaming emits one block per token-delta. The svc already caps
+ * server-side logs (it emits `log_truncated`); this is the browser-side mirror.
+ */
+export const MAX_LOG_ENTRIES = 2000;
+export const MAX_CONTENT_BLOCKS = 5000;
+
+/** Append to a drop-oldest ring buffer: shed the oldest entry once at `max`. */
+function appendCapped<T>(arr: readonly T[], entry: T, max: number): T[] {
+  return arr.length >= max ? [...arr.slice(1), entry] : [...arr, entry];
+}
+
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
   SUCCEEDED: 'succeeded',
   FAILED: 'failed',
@@ -116,7 +134,8 @@ export function useRunEvents(
         if (parsed.type === 'vertex-content-block') {
           return {
             ...prev,
-            contentBlocks: [...prev.contentBlocks, parsed],
+            // Drop-oldest ring buffer — see MAX_CONTENT_BLOCKS.
+            contentBlocks: appendCapped(prev.contentBlocks, parsed, MAX_CONTENT_BLOCKS),
             lastEventId: evId ?? prev.lastEventId,
           };
         }
@@ -132,7 +151,8 @@ export function useRunEvents(
           };
           return {
             ...prev,
-            logs: [...prev.logs, entry],
+            // Drop-oldest ring buffer — see MAX_LOG_ENTRIES.
+            logs: appendCapped(prev.logs, entry, MAX_LOG_ENTRIES),
             lastEventId: evId ?? prev.lastEventId,
           };
         }
@@ -146,7 +166,8 @@ export function useRunEvents(
           };
           return {
             ...prev,
-            logs: [...prev.logs, entry],
+            // Drop-oldest ring buffer — see MAX_LOG_ENTRIES.
+            logs: appendCapped(prev.logs, entry, MAX_LOG_ENTRIES),
             lastEventId: evId ?? prev.lastEventId,
           };
         }

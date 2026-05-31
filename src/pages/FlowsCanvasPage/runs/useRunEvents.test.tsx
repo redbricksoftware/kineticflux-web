@@ -29,7 +29,7 @@ vi.mock('@/auth/authStore', () => ({
   },
 }));
 
-import { useRunEvents } from './useRunEvents';
+import { useRunEvents, MAX_LOG_ENTRIES, MAX_CONTENT_BLOCKS } from './useRunEvents';
 
 beforeEach(() => {
   captured.length = 0;
@@ -242,6 +242,50 @@ describe('useRunEvents', () => {
     const progress = result.current.loopProgress.get('L')!;
     expect(progress.finished).toBe(true); // both iterations finished
     expect(progress.current).toBe(2);
+  });
+
+  it('caps logs[] at MAX_LOG_ENTRIES and drops the oldest (ring buffer)', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    const overflow = MAX_LOG_ENTRIES + 50;
+    act(() => {
+      for (let i = 0; i < overflow; i++) {
+        dispatch(call, 'log', {
+          type: 'log',
+          runId: 'fr-1',
+          vertexId: 'v1',
+          level: 'info',
+          message: `m${i}`,
+          ts: i,
+        });
+      }
+    });
+    expect(result.current.logs).toHaveLength(MAX_LOG_ENTRIES);
+    // Oldest entries dropped: the first retained entry is the (overflow-MAX)th
+    // message; the last is the newest.
+    expect(result.current.logs[0]!.message).toBe(`m${overflow - MAX_LOG_ENTRIES}`);
+    expect(result.current.logs[MAX_LOG_ENTRIES - 1]!.message).toBe(`m${overflow - 1}`);
+  });
+
+  it('caps contentBlocks[] at MAX_CONTENT_BLOCKS and drops the oldest (ring buffer)', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    const overflow = MAX_CONTENT_BLOCKS + 100;
+    act(() => {
+      for (let i = 0; i < overflow; i++) {
+        dispatch(call, 'vertex-content-block', {
+          type: 'vertex-content-block',
+          category: 'content',
+          runId: 'fr-1',
+          vertexId: 'v1',
+          ts: String(i),
+          block: { type: 'text-delta', text: `t${i}` },
+        });
+      }
+    });
+    expect(result.current.contentBlocks).toHaveLength(MAX_CONTENT_BLOCKS);
+    expect(result.current.contentBlocks[0]!.ts).toBe(String(overflow - MAX_CONTENT_BLOCKS));
+    expect(result.current.contentBlocks[MAX_CONTENT_BLOCKS - 1]!.ts).toBe(String(overflow - 1));
   });
 
   it('records lastEventId from SSE frames', () => {
