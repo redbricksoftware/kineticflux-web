@@ -1,50 +1,77 @@
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useState } from 'react';
+import { useParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
-import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { QuoteCloseReasonENUM } from '@kineticflux/shared-dto/enums/quote-close-reason.enum';
+import { useAlertStore } from '@/stores/alertStore';
+import {
+  useAdminProServiceQuote,
+  usePatchAdminProServiceQuote,
+} from '@/api/proServiceQuotes/useProServiceQuotes';
 
 export function AdminQuoteDetailPage() {
   const { t } = useTranslation('admin');
   const { id } = useParams<{ id: string }>();
-  const [quote, setQuote] = useState<ProServiceQuoteRead | null>(null);
+
+  const { data: quote, isLoading, isError } = useAdminProServiceQuote(id);
+  const patchQuote = usePatchAdminProServiceQuote();
+
+  // Seed the editable admin-notes textarea from the loaded quote without a
+  // set-state-in-effect. The sentinel starts undefined so the first
+  // mount-with-data sync is not skipped (see adjust-state-during-render note).
   const [adminNotes, setAdminNotes] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [syncedFor, setSyncedFor] = useState<string | undefined>(undefined);
+  if (quote && syncedFor !== quote.id) {
+    setSyncedFor(quote.id);
+    setAdminNotes(quote.adminNotes ?? '');
+  }
 
-  useEffect(() => {
+  const transition = (status: QuoteStatusENUM, closeReason?: QuoteCloseReasonENUM) => {
     if (!id) return;
-    proServiceQuotesAdminApi.get(id).then((q) => {
-      setQuote(q);
-      setAdminNotes(q.adminNotes ?? '');
-    });
-  }, [id]);
-
-  const transition = async (
-    status: QuoteStatusENUM,
-    closeReason?: QuoteCloseReasonENUM,
-  ) => {
-    if (!id) return;
-    const updated = await proServiceQuotesAdminApi.patch(id, {
-      status,
-      ...(closeReason ? { closeReason } : {}),
-    });
-    setQuote(updated);
+    patchQuote.mutate(
+      { id, body: { status, ...(closeReason ? { closeReason } : {}) } },
+      {
+        onError: () => {
+          useAlertStore.getState().push({
+            variant: 'error',
+            title: t('quotes.detail.transitionError'),
+          });
+        },
+      },
+    );
   };
 
-  const saveAdminNotes = async () => {
+  const saveAdminNotes = () => {
     if (!id) return;
-    setSaving(true);
-    try {
-      const updated = await proServiceQuotesAdminApi.patch(id, { adminNotes });
-      setQuote(updated);
-    } finally {
-      setSaving(false);
-    }
+    patchQuote.mutate(
+      { id, body: { adminNotes } },
+      {
+        onError: () => {
+          useAlertStore.getState().push({
+            variant: 'error',
+            title: t('quotes.detail.saveNotesError'),
+          });
+        },
+      },
+    );
   };
 
-  if (!quote) return <div className="p-6 text-gray-500">{t('quotes.detail.loading')}</div>;
+  if (isLoading) {
+    return <div className="p-6 text-gray-500">{t('quotes.detail.loading')}</div>;
+  }
+
+  if (isError || !quote) {
+    return (
+      <div className="p-6">
+        <p className="text-sm text-red-500">{t('quotes.detail.error')}</p>
+        <Link to="/admin/quotes" className="mt-2 inline-block text-sm text-blue-600 hover:underline">
+          {t('quotes.detail.back')}
+        </Link>
+      </div>
+    );
+  }
+
+  const saving = patchQuote.isPending;
 
   return (
     <div className="p-6 max-w-3xl">
@@ -70,6 +97,7 @@ export function AdminQuoteDetailPage() {
         {quote.status === QuoteStatusENUM.OPEN && (
           <button
             onClick={() => transition(QuoteStatusENUM.IN_PROGRESS)}
+            disabled={saving}
             className="px-3 py-1 border rounded text-sm hover:bg-gray-50"
           >
             {t('quotes.detail.markInProgress')}
@@ -81,6 +109,7 @@ export function AdminQuoteDetailPage() {
               const val = e.target.value as QuoteCloseReasonENUM;
               if (val) transition(QuoteStatusENUM.CLOSED, val);
             }}
+            disabled={saving}
             defaultValue=""
             className="px-3 py-1 border rounded text-sm"
           >

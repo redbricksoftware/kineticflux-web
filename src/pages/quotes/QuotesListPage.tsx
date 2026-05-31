@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { proServiceQuotesApi } from '@/api/proServiceQuotes';
 import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useProServiceQuotes } from '@/api/proServiceQuotes/useProServiceQuotes';
 
 type StatusChip = { labelKey: string; value: QuoteStatusENUM | undefined };
 const STATUS_CHIPS: StatusChip[] = [
@@ -20,12 +19,8 @@ export function QuotesListPage() {
   const orgId = useActiveOrgId();
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
 
-  const { data, isLoading: loading } = useQuery({
-    queryKey: ['proServiceQuotes', orgId, status],
-    queryFn: () => proServiceQuotesApi.list(orgId!, { status }),
-    enabled: !!orgId,
-  });
-  const items: ProServiceQuoteRead[] = data?.items ?? [];
+  const { data, isLoading: loading, isError } = useProServiceQuotes(orgId, status);
+  const items: ProServiceQuoteRead[] = data ?? [];
 
   return (
     <div className="p-6">
@@ -43,7 +38,9 @@ export function QuotesListPage() {
           </button>
         ))}
       </div>
-      {loading ? (
+      {isError ? (
+        <p className="text-sm text-red-500">{t('quotes.list.error')}</p>
+      ) : loading ? (
         <p className="text-gray-500">{t('quotes.list.loading')}</p>
       ) : items.length === 0 ? (
         <p className="text-gray-500">{t('quotes.list.noQuotes')}</p>

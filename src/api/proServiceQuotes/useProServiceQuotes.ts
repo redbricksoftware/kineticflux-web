@@ -1,0 +1,144 @@
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type UseQueryResult,
+  type UseMutationResult,
+} from '@tanstack/react-query';
+import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
+import type { UpdateProServiceQuoteDTO } from '@kineticflux/shared-dto/pro-service-quote/dto/update-pro-service-quote.dto';
+import type { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
+import { proServiceQuotesApi, proServiceQuotesAdminApi } from '@/api/proServiceQuotes';
+
+// ---------------------------------------------------------------------------
+// Query key factories
+// ---------------------------------------------------------------------------
+export const proServiceQuotesQueryKey = (
+  orgId: string | null | undefined,
+  status: QuoteStatusENUM | undefined,
+) => ['proServiceQuotes', orgId, status] as const;
+
+export const proServiceQuoteDetailQueryKey = (
+  orgId: string | null | undefined,
+  id: string | undefined,
+) => ['proServiceQuotes', orgId, 'detail', id] as const;
+
+export const proServiceQuotesAdminQueryKey = (
+  status: QuoteStatusENUM | undefined,
+  orgId: string | null | undefined,
+) => ['proServiceQuotes', 'admin', status, orgId] as const;
+
+export const proServiceQuoteAdminDetailQueryKey = (id: string | undefined) =>
+  ['proServiceQuotes', 'admin', 'detail', id] as const;
+
+// ---------------------------------------------------------------------------
+// Org-scoped queries
+// ---------------------------------------------------------------------------
+export function useProServiceQuotes(
+  orgId: string | null | undefined,
+  status: QuoteStatusENUM | undefined,
+): UseQueryResult<ProServiceQuoteRead[], Error> {
+  return useQuery({
+    queryKey: proServiceQuotesQueryKey(orgId, status),
+    queryFn: async () => {
+      const res = await proServiceQuotesApi.list(orgId!, { status });
+      return res.items;
+    },
+    enabled: Boolean(orgId),
+  });
+}
+
+export function useProServiceQuote(
+  orgId: string | null | undefined,
+  id: string | undefined,
+): UseQueryResult<ProServiceQuoteRead, Error> {
+  return useQuery({
+    queryKey: proServiceQuoteDetailQueryKey(orgId, id),
+    queryFn: () => proServiceQuotesApi.get(orgId!, id!),
+    enabled: Boolean(orgId && id),
+  });
+}
+
+export interface PatchProServiceQuoteVars {
+  orgId: string;
+  id: string;
+  body: UpdateProServiceQuoteDTO;
+}
+
+export function usePatchProServiceQuote(): UseMutationResult<
+  ProServiceQuoteRead,
+  Error,
+  PatchProServiceQuoteVars
+> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ orgId, id, body }: PatchProServiceQuoteVars) =>
+      proServiceQuotesApi.patch(orgId, id, body),
+    onSuccess: (updated, { orgId, id }) => {
+      qc.setQueryData(proServiceQuoteDetailQueryKey(orgId, id), updated);
+      void qc.invalidateQueries({
+        queryKey: ['proServiceQuotes', orgId],
+      });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Admin queries
+// ---------------------------------------------------------------------------
+export function useAdminProServiceQuotes(
+  status: QuoteStatusENUM | undefined,
+  orgId: string | null | undefined,
+): UseQueryResult<ProServiceQuoteRead[], Error> {
+  return useQuery({
+    queryKey: proServiceQuotesAdminQueryKey(status, orgId),
+    queryFn: async () => {
+      const res = await proServiceQuotesAdminApi.list({
+        status,
+        orgId: orgId ?? undefined,
+      });
+      return res.items;
+    },
+  });
+}
+
+export function useAdminProServiceQuote(
+  id: string | undefined,
+): UseQueryResult<ProServiceQuoteRead, Error> {
+  return useQuery({
+    queryKey: proServiceQuoteAdminDetailQueryKey(id),
+    queryFn: () => proServiceQuotesAdminApi.get(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export interface PatchAdminProServiceQuoteVars {
+  id: string;
+  body: UpdateProServiceQuoteDTO;
+}
+
+export function usePatchAdminProServiceQuote(): UseMutationResult<
+  ProServiceQuoteRead,
+  Error,
+  PatchAdminProServiceQuoteVars
+> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: PatchAdminProServiceQuoteVars) =>
+      proServiceQuotesAdminApi.patch(id, body),
+    onSuccess: (updated, { id }) => {
+      qc.setQueryData(proServiceQuoteAdminDetailQueryKey(id), updated);
+      void qc.invalidateQueries({
+        queryKey: ['proServiceQuotes', 'admin'],
+      });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// HTTP status extraction helper (axios error shape)
+// ---------------------------------------------------------------------------
+export function httpStatusOf(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null | undefined)
+    ?.response?.status;
+}

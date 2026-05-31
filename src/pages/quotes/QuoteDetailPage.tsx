@@ -1,42 +1,60 @@
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { proServiceQuotesApi } from '@/api/proServiceQuotes';
-import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
+import { useAlertStore } from '@/stores/alertStore';
+import {
+  useProServiceQuote,
+  usePatchProServiceQuote,
+  httpStatusOf,
+} from '@/api/proServiceQuotes/useProServiceQuotes';
 
 export function QuoteDetailPage() {
   const { t } = useTranslation('runs');
   const orgId = useActiveOrgId();
   const userId = useAuthStore((s) => s.user?.userId);
   const { id } = useParams<{ id: string }>();
-  const [quote, setQuote] = useState<ProServiceQuoteRead | null>(null);
-  const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    if (!orgId || !id) return;
-    proServiceQuotesApi.get(orgId, id).then(setQuote);
-  }, [orgId, id]);
+  const { data: quote, isLoading, isError, error } = useProServiceQuote(orgId, id);
+  const patchQuote = usePatchProServiceQuote();
 
-  const onCancel = async () => {
+  const onCancel = () => {
     if (!orgId || !id) return;
-    setCancelling(true);
-    try {
-      const updated = await proServiceQuotesApi.patch(orgId, id, {
-        status: QuoteStatusENUM.CLOSED,
-      });
-      setQuote(updated);
-    } finally {
-      setCancelling(false);
-    }
+    patchQuote.mutate(
+      { orgId, id, body: { status: QuoteStatusENUM.CLOSED } },
+      {
+        onError: () => {
+          useAlertStore.getState().push({
+            variant: 'error',
+            title: t('quotes.detail.cancelError'),
+          });
+        },
+      },
+    );
   };
 
-  if (!quote) return <div className="p-6 text-gray-500">{t('quotes.detail.loading')}</div>;
+  if (isLoading) {
+    return <div className="p-6 text-gray-500">{t('quotes.detail.loading')}</div>;
+  }
+
+  if (isError || !quote) {
+    const notFound = httpStatusOf(error) === 404;
+    return (
+      <div className="p-6">
+        <p className="text-sm text-red-500">
+          {notFound ? t('quotes.detail.notFound') : t('quotes.detail.error')}
+        </p>
+        <Link to="/quotes" className="mt-2 inline-block text-sm text-blue-600 hover:underline">
+          {t('quotes.detail.back')}
+        </Link>
+      </div>
+    );
+  }
 
   const canCancel =
     quote.status === QuoteStatusENUM.OPEN && quote.requesterUserId === userId;
+  const cancelling = patchQuote.isPending;
 
   return (
     <div className="p-6 max-w-3xl">
