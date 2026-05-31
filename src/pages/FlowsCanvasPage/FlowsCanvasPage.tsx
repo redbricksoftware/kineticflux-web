@@ -239,7 +239,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInitialViewport(graph.viewport);
+    setInitialViewport(graph.viewport ?? null);
     setDirty(didFlip);
     // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
     // which fires when the loaded targets become derivable (after manifests
