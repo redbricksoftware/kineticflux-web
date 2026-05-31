@@ -16,6 +16,7 @@ const baseRow: TemplateRowDTO = {
   categories: [],
   createdBy: null,
   createdAt: new Date('2025-01-01'),
+  lockVersion: 1,
   updatedBy: null,
   updatedAt: new Date('2025-01-01'),
   aiSummary: null,

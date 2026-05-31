@@ -52,7 +52,7 @@ vi.mock('@/api/templates/useUpdateTemplate', () => ({
   }),
 }));
 
-const mockTemplatesList: { templateId: string; name: string; description: string | null; updatedAt: Date }[] = [];
+const mockTemplatesList: { templateId: string; name: string; description: string | null; updatedAt: Date; lockVersion: number }[] = [];
 
 vi.mock('@/api/templates/useListTemplates', () => ({
   useListTemplates: () => ({
@@ -256,6 +256,7 @@ describe('SaveAsTemplateModal', () => {
       name: 'Existing Template',
       description: 'Conflict description',
       updatedAt: new Date('2026-01-01T00:00:00Z'),
+      lockVersion: 5,
     };
     mockTemplatesList.push(conflict);
 
@@ -290,6 +291,7 @@ describe('SaveAsTemplateModal', () => {
       name: 'Existing Template',
       description: null,
       updatedAt: new Date('2026-01-01T00:00:00Z'),
+      lockVersion: 7,
     };
     mockTemplatesList.push(conflict);
 
@@ -317,8 +319,15 @@ describe('SaveAsTemplateModal', () => {
     });
 
     expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
-    const updateArg = mockUpdateMutate.mock.calls[0]![0] as { templateId: string };
+    const updateArg = mockUpdateMutate.mock.calls[0]![0] as {
+      templateId: string;
+      body: { lockVersion: number };
+    };
     expect(updateArg.templateId).toBe('t-conflict');
+    // Must forward the REAL optimistic-lock version from the conflicting row,
+    // not the hardcoded 0 that never matches TypeORM's @VersionColumn (>=1) and
+    // always produced a 409 TEMPLATE_STALE.
+    expect(updateArg.body.lockVersion).toBe(7);
   });
 
   // ── Test 7: Scope radio only when eligible for BOTH ───────────────────────

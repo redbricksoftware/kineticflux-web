@@ -161,7 +161,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
           gradient: dto.gradient,
           blankedFields: dto.blankedFields,
           categoryIds: dto.categoryIds,
-          lockVersion: 0,
+          lockVersion: conflict.lockVersion,
         },
       });
       pushAlert({ variant: 'success', title: t('saveAsTemplate.successUpdated', { name: dto.name }) });
