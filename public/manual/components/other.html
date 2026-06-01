@@ -596,7 +596,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(604)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(612)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -978,6 +978,10 @@
           Create User
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-onelogin-create-user.component">
+          Create User
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-csv-parser">
           CSV Parser
         </a>
@@ -1116,6 +1120,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zuora-get-account.component">
           Get Account
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-adroll-get-advertisable.component">
+          Get Advertisable
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zerobounce-get-api-usage.component">
@@ -1522,6 +1530,10 @@
           Get User
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-onelogin-get-user.component">
+          Get User
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-amplitude-get-user-activity.component">
           Get User Activity
         </a>
@@ -1634,6 +1646,10 @@
           List Activities
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-adroll-list-advertisables.component">
+          List Advertisables
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-greenhouse-list-applications.component">
           List Applications
         </a>
@@ -1656,6 +1672,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-eventbrite-list-attendees.component">
           List Attendees
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-adroll-list-segments.component">
+          List Audience Segments
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-list-audiences.component">
@@ -1688,6 +1708,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-aircall-list-calls.component">
           List Calls
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-adroll-list-campaigns.component">
+          List Campaigns
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-campaign-monitor-list-campaigns.component">
@@ -2322,6 +2346,10 @@
           List Reviews
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-onelogin-list-roles.component">
+          List Roles
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-coda-list-rows.component">
           List Rows
         </a>
@@ -2519,6 +2547,10 @@
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-okta-list-users.component">
+          List Users
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-onelogin-list-users.component">
           List Users
         </a>
       
@@ -13983,6 +14015,82 @@
   
 </section>
 
+<section id="component-onelogin-create-user.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create User</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new user in OneLogin. Requires at least an email address.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>email</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: email</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>user</code></td>
+          <td><code>object</code></td>
+          <td>Output: user</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-elasticsearch-delete-document.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Delete Document</h3>
@@ -16966,6 +17074,105 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-adroll-get-advertisable.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Advertisable</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get details for a specific AdRoll advertisable (account) including name, currency, and timezone</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>advertisable</code></td>
+          <td><code>object</code></td>
+          <td>Output: advertisable</td>
+        </tr>
+        
+        <tr>
+          <td><code>eid</code></td>
+          <td><code>string</code></td>
+          <td>Output: eid</td>
+        </tr>
+        
+        <tr>
+          <td><code>name</code></td>
+          <td><code>string</code></td>
+          <td>Output: name</td>
+        </tr>
+        
+        <tr>
+          <td><code>currency</code></td>
+          <td><code>string</code></td>
+          <td>Output: currency</td>
+        </tr>
+        
+        <tr>
+          <td><code>timezone</code></td>
+          <td><code>string</code></td>
+          <td>Output: timezone</td>
+        </tr>
+        
+        <tr>
+          <td><code>status</code></td>
+          <td><code>string</code></td>
+          <td>Output: status</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -28614,6 +28821,145 @@
   
 </section>
 
+<section id="component-onelogin-get-user.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get User</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Get detailed information about a specific OneLogin user by their user ID.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>userId</code></td>
+          <td><code>number</code></td>
+          <td>Yes</td>
+          <td>Input parameter: userId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>user</code></td>
+          <td><code>object</code></td>
+          <td>Output: user</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Get User</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Lookup user by ID (users.info)</td>
+        <td>✅ users.info via @slack/web-api</td>
+        <td>❌ No native LangChain Slack user-lookup tool</td>
+        <td>✅ User → info operation</td>
+      </tr>
+      
+      <tr>
+        <td>Normalized output (id / realName / email / isBot)</td>
+        <td>✅ {id,realName,email?,isBot} projection</td>
+        <td>❌ N/A</td>
+        <td>❌ Raw Slack user object</td>
+      </tr>
+      
+      <tr>
+        <td>Email field surfaced (with scope)</td>
+        <td>✅ email projected (needs users:read.email)</td>
+        <td>❌ N/A</td>
+        <td>❌ In raw response; not explicitly surfaced</td>
+      </tr>
+      
+      <tr>
+        <td>isBot flag for filter-out-bots</td>
+        <td>✅ isBot explicit on output</td>
+        <td>❌ N/A</td>
+        <td>❌ In raw response</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-retry on rate-limit (429)</td>
+        <td>✅ WebClient retryConfig: 3 retries</td>
+        <td>❌ N/A</td>
+        <td>✅ maxRetries=3</td>
+      </tr>
+      
+      <tr>
+        <td>Token redaction in error messages</td>
+        <td>✅ xoxb-/xoxp-/xapp- stripped</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-amplitude-get-user-activity.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Get User Activity</h3>
@@ -31479,6 +31825,81 @@
   
 </section>
 
+<section id="component-adroll-list-advertisables.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Advertisables</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all AdRoll advertisable accounts (campaigns, audiences, and ads are scoped to an advertisable)</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>advertisables</code></td>
+          <td><code>array</code></td>
+          <td>Output: advertisables</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-greenhouse-list-applications.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Applications</h3>
@@ -32034,6 +32455,81 @@
           <td><code>totalCount</code></td>
           <td><code>number</code></td>
           <td>Output: totalCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-adroll-list-segments.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Audience Segments</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all audience segments (retargeting, CRM, and URL audiences) for an AdRoll advertisable</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>segments</code></td>
+          <td><code>array</code></td>
+          <td>Output: segments</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
         </tr>
         
       </tbody>
@@ -32668,6 +33164,81 @@
           <td><code>perPage</code></td>
           <td><code>number</code></td>
           <td>Output: perPage</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-adroll-list-campaigns.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Campaigns</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all campaigns for an AdRoll advertisable account</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>campaigns</code></td>
+          <td><code>array</code></td>
+          <td>Output: campaigns</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
         </tr>
         
       </tbody>
@@ -47552,6 +48123,81 @@
   
 </section>
 
+<section id="component-onelogin-list-roles.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Roles</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List roles defined in your OneLogin directory. Supports optional filtering by role name.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>roles</code></td>
+          <td><code>array</code></td>
+          <td>Output: roles</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-coda-list-rows.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Rows</h3>
@@ -52062,6 +52708,81 @@
 
   <div class="component-description">
     <p>List users in your Okta directory with optional search and filter</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>users</code></td>
+          <td><code>array</code></td>
+          <td>Output: users</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-onelogin-list-users.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Users</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List users in your OneLogin directory. Returns an array of user objects with optional search filtering.</p>
   </div>
   
   
