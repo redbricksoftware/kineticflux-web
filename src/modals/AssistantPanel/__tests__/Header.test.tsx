@@ -67,9 +67,10 @@ describe('Header', () => {
   });
 
   it('shows formatted cost when totalCostUsd > 0', () => {
+    // formatCostCeil2 rounds up to the nearest cent: 0.0042 → $0.01
     useAssistantStore.setState({ totalCostUsd: 0.0042 });
     render(<Header orgId="org-1" flowId="flow-1" />);
-    expect(screen.getByText('Cost: $0.0042')).toBeInTheDocument();
+    expect(screen.getByText('Cost: $0.01')).toBeInTheDocument();
   });
 
   it('formats cost >= $1 to 2 decimal places', () => {
