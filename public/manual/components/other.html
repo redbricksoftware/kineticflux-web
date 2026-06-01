@@ -596,7 +596,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(596)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(604)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -612,6 +612,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-paylocity-add-employee.component">
           Add Employee
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ldap-add-entry.component">
+          Add LDAP Entry
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbase-add-record.component">
@@ -1000,6 +1004,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-dropbox-delete.component">
           Delete File or Folder
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ldap-delete-entry.component">
+          Delete LDAP Entry
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-gcs-delete-object.component">
@@ -2090,6 +2098,10 @@
           List Messages
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-anaplan-list-models.component">
+          List Models
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-deepgram-list-models.component">
           List Models
         </a>
@@ -2530,6 +2542,10 @@
           List Workflows
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-anaplan-list-workspaces.component">
+          List Workspaces
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-power-bi-list-workspaces.component">
           List Workspaces
         </a>
@@ -2564,6 +2580,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-merge">
           Merge
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ldap-modify-entry.component">
+          Modify LDAP Entry
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-m365-move-email.component">
@@ -2666,8 +2686,16 @@
           Rerank Documents
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-anaplan-run-export-action.component">
+          Run Export Action
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-newrelic-run-nrql-query.component">
           Run NRQL Query
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-anaplan-run-process.component">
+          Run Process
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-bigquery-query.component">
@@ -2728,6 +2756,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-search-issues.component">
           Search Issues
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-ldap-search.component">
+          Search LDAP Directory
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sugarcrm-search-records.component">
@@ -3339,6 +3371,95 @@
           <td><code>employee</code></td>
           <td><code>object</code></td>
           <td>Output: employee</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-ldap-add-entry.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Add LDAP Entry</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new entry in the LDAP directory</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>dn</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: dn</td>
+        </tr>
+        
+        <tr>
+          <td><code>attributes</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: attributes</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+        <tr>
+          <td><code>dn</code></td>
+          <td><code>string</code></td>
+          <td>Output: dn</td>
         </tr>
         
       </tbody>
@@ -14230,6 +14351,88 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-ldap-delete-entry.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Delete LDAP Entry</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Delete an entry from the LDAP directory</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>dn</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: dn</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+        <tr>
+          <td><code>dn</code></td>
+          <td><code>string</code></td>
+          <td>Output: dn</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
@@ -42276,6 +42479,75 @@
   
 </section>
 
+<section id="component-anaplan-list-models.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Models</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all Anaplan models. Optionally scope to a specific workspace by providing a Workspace ID.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>models</code></td>
+          <td><code>array</code></td>
+          <td>Output: models</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-deepgram-list-models.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Models</h3>
@@ -52427,6 +52699,75 @@
   
 </section>
 
+<section id="component-anaplan-list-workspaces.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Workspaces</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all Anaplan workspaces accessible to the authenticated account.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>workspaces</code></td>
+          <td><code>array</code></td>
+          <td>Output: workspaces</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-power-bi-list-workspaces.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Workspaces</h3>
@@ -52767,6 +53108,200 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-ldap-modify-entry.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Modify LDAP Entry</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Modify attributes of an existing LDAP directory entry</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>dn</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: dn</td>
+        </tr>
+        
+        <tr>
+          <td><code>changes</code></td>
+          <td><code>array</code></td>
+          <td>Yes</td>
+          <td>Input parameter: changes</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>success</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: success</td>
+        </tr>
+        
+        <tr>
+          <td><code>dn</code></td>
+          <td><code>string</code></td>
+          <td>Output: dn</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Modify LDAP Entry</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>N-way switch (3+ branches)</td>
+        <td>❌ Two outputs (then/else) — chain for n-way</td>
+        <td>❌ Two outputs (true/false) only</td>
+        <td>✅ Switch node has dynamic output count</td>
+      </tr>
+      
+      <tr>
+        <td>AND/OR combinator across multiple conditions</td>
+        <td>❌ Single predicate — chain nodes for AND/OR</td>
+        <td>❌ Single comparison only</td>
+        <td>✅ Filter UI with combinator + many conditions</td>
+      </tr>
+      
+      <tr>
+        <td>Operator vocabulary</td>
+        <td>✅ 7 operators (eq, neq, contains, gt, lt, in, exists)</td>
+        <td>✅ 10 operators incl. starts/ends with</td>
+        <td>✅ 20+ type-aware operators</td>
+      </tr>
+      
+      <tr>
+        <td>Regex operator</td>
+        <td>❌ Not supported</td>
+        <td>✅ `regex` operator (re.match)</td>
+        <td>✅ `matches regex` operator</td>
+      </tr>
+      
+      <tr>
+        <td>Case-sensitivity toggle</td>
+        <td>❌ Always case-sensitive</td>
+        <td>✅ `case_sensitive` toggle (default ON)</td>
+        <td>✅ `ignoreCase` option (default ON)</td>
+      </tr>
+      
+      <tr>
+        <td>Unselected branch marks downstream SKIPPED</td>
+        <td>✅ Engine conditional-output guard</td>
+        <td>✅ stop() + conditional exclusion</td>
+        <td>❌ Unwired branch silently drops items</td>
+      </tr>
+      
+      <tr>
+        <td>Payload forwarded unmodified</td>
+        <td>✅ Original payload on matching branch</td>
+        <td>❌ Separate true/false Message inputs forwarded</td>
+        <td>✅ Original item on matching branch</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item partition over an array</td>
+        <td>❌ One record in, one branch out (use Filter for arrays)</td>
+        <td>❌ Single message in</td>
+        <td>✅ Partitions all input items into true/false arrays</td>
+      </tr>
+      
+      <tr>
+        <td>Predicate is data, never code</td>
+        <td>✅ {field,operator,value} — fixed interpreter</td>
+        <td>✅ Declarative text comparison</td>
+        <td>❌ Conditions may embed JS expressions</td>
+      </tr>
+      
+      <tr>
+        <td>Prototype-pollution-safe path traversal</td>
+        <td>✅ Blocks __proto__/constructor/prototype segments</td>
+        <td>❌ No nested-field traversal at all</td>
+        <td>❌ No explicit segment block</td>
+      </tr>
+      
+      <tr>
+        <td>Cycle / max-iteration guard for loop-back wiring</td>
+        <td>❌ DAG only — no cycles</td>
+        <td>✅ max_iterations + default_route breaks cycles</td>
+        <td>❌ DAG only — no cycles</td>
+      </tr>
+      
+      <tr>
+        <td>Per-item error tolerance</td>
+        <td>❌ Errors fail the vertex</td>
+        <td>❌ Invalid regex silently evaluates false</td>
+        <td>✅ `continueOnFail` routes errors to false branch</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -55475,6 +56010,157 @@
   
 </section>
 
+<section id="component-anaplan-run-export-action.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Run Export Action</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Trigger an Anaplan export action in a model. Provide either an Export ID or Export Name to identify the export. Returns the task ID and initial state.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>workspaceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: workspaceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>modelId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: modelId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>taskId</code></td>
+          <td><code>string</code></td>
+          <td>Output: taskId</td>
+        </tr>
+        
+        <tr>
+          <td><code>taskState</code></td>
+          <td><code>string</code></td>
+          <td>Output: taskState</td>
+        </tr>
+        
+        <tr>
+          <td><code>exportId</code></td>
+          <td><code>string</code></td>
+          <td>Output: exportId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Run Export Action</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Writes file via destination adapter</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Records durable artifact metadata row</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Retention / expiry tracking</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Presigned-URL retrieval from run history</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+      <tr>
+        <td>Pairs with any FileHandle producer</td>
+        <td>✅</td>
+        <td>❌ Not supported</td>
+        <td>❌ Not supported</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-newrelic-run-nrql-query.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Run NRQL Query</h3>
@@ -55541,6 +56227,102 @@
           <td><code>results</code></td>
           <td><code>array</code></td>
           <td>Output: results</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-anaplan-run-process.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Run Process</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Trigger an Anaplan process (a named sequence of actions) in a model. Returns the task ID and initial state. Use the task ID to poll for completion.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>workspaceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: workspaceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>modelId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: modelId</td>
+        </tr>
+        
+        <tr>
+          <td><code>processId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: processId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>taskId</code></td>
+          <td><code>string</code></td>
+          <td>Output: taskId</td>
+        </tr>
+        
+        <tr>
+          <td><code>taskState</code></td>
+          <td><code>string</code></td>
+          <td>Output: taskState</td>
         </tr>
         
       </tbody>
@@ -57132,6 +57914,88 @@
           <td><code>total</code></td>
           <td><code>number</code></td>
           <td>Output: total</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-ldap-search.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Search LDAP Directory</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Search for entries in an LDAP directory using a filter</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>baseDN</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: baseDN</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>entries</code></td>
+          <td><code>array</code></td>
+          <td>Output: entries</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
         </tr>
         
       </tbody>
