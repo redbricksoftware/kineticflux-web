@@ -100,8 +100,14 @@ vi.mock('../Palette/useTranslatedManifests', () => ({
 }));
 
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: (sel: (s: { userPermissions: { organizationId: string | null }[] }) => unknown) =>
-    sel({ userPermissions: [{ organizationId: 'org-1' }] }),
+  useAuthStore: (sel: (s: {
+    userPermissions: { organizationId: string | null }[];
+    hasPermission: (orgId: string | null, perm: string) => boolean;
+  }) => unknown) =>
+    sel({
+      userPermissions: [{ organizationId: 'org-1' }],
+      hasPermission: () => true,
+    }),
 }));
 
 // useFlowComponentDrift is called by useIsOutdated inside ComponentNode.

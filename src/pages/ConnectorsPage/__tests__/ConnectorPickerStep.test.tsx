@@ -112,7 +112,7 @@ describe('ConnectorPickerStep', () => {
     render(<ConnectorPickerStep catalog={fullCatalog} value="" onChange={vi.fn()} />);
     expect(screen.getByRole('heading', { name: /communications/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /storage/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /hr.*payroll/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /hris/i })).toBeInTheDocument();
   });
 
   it('filters cards by the search input (case-insensitive)', () => {
