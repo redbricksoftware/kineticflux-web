@@ -191,7 +191,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-google">
-      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(29)</span></summary>
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(32)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
           Gmail Add Label
@@ -211,6 +211,18 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
           Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gads-list-accessible-customers.component">
+          Ads List Accessible Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gads-list-campaigns.component">
+          Ads List Campaigns
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gads-search.component">
+          Ads Search (GAQL)
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-ganalytics-get-metadata.component">
@@ -584,7 +596,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(584)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(588)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -1160,6 +1172,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbooks-get-customer.component">
           Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-get-dataset.component">
+          Get Dataset
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-postmark-get-delivery-stats.component">
@@ -1826,6 +1842,10 @@
           List Databases
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-list-datasets.component">
+          List Datasets
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-power-bi-list-datasets.component">
           List Datasets
         </a>
@@ -2458,6 +2478,10 @@
           List Users
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-list-users.component">
+          List Users
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jumpcloud-list-users.component">
           List Users
         </a>
@@ -2572,6 +2596,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-query-database.component">
           Query Database
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-query-dataset.component">
+          Query Dataset
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbase-query-records.component">
@@ -18551,6 +18579,187 @@
         <td>❌ Not in v1; use HTTP Request</td>
         <td>❌ N/A</td>
         <td>✅ customer:update operation</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-domo-get-dataset.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Dataset</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve full metadata for a single Domo dataset by its ID, including schema, row count, and update history.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>datasetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: datasetId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>dataset</code></td>
+          <td><code>object</code></td>
+          <td>Output: dataset</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Get Dataset</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Visual Field-by-Field Mapping</td>
+        <td>✅ Side-by-side panes in modal — source-JSONPath → target-JSONPath per line</td>
+        <td>❌ Per-action input lists, no mapping surface</td>
+        <td>✅ Manual mode in Edit Fields — one row per field</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-Seed Source Schema from Upstream Run Output</td>
+        <td>✅ Modal pulls latest SUCCEEDED upstream output; refreshes on open + new run</td>
+        <td>❌ No equivalent — components see prior Data at runtime only</td>
+        <td>❌ Pinned items in expression editor — not a persisted source schema</td>
+      </tr>
+      
+      <tr>
+        <td>OpenAPI / Swagger Schema Import</td>
+        <td>✅ Paste OpenAPI doc, pick path + method + status</td>
+        <td>❌ Not in DataOperations</td>
+        <td>❌ Not in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Paste-Sample Schema Inference</td>
+        <td>✅ Paste a JSON sample; KF infers SchemaTreeDTO</td>
+        <td>❌ No paste-sample schema inference</td>
+        <td>❌ No persisted sample-as-schema artifact</td>
+      </tr>
+      
+      <tr>
+        <td>Per-Field Transform Pipeline (Built-in Ops)</td>
+        <td>✅ Chain TRIM/LOWER/IF_BLANK/PARSE_DATE/REGEX_REPLACE per line</td>
+        <td>❌ One op per component, not chained per field</td>
+        <td>❌ Single expression per field; no chained pipeline pills</td>
+      </tr>
+      
+      <tr>
+        <td>Sandboxed JS Transform per Field</td>
+        <td>✅ Per-line js transform in fresh isolated-vm (100ms / 8MB)</td>
+        <td>❌ Per-field JS not exposed; Python Code Tool is a separate component</td>
+        <td>✅ Expression engine evaluates {{...}}; Code node is the heavier escape hatch</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit Type Coercion (string ↔ number ↔ bool ↔ date)</td>
+        <td>✅ PARSE_NUMBER + PARSE_DATE + FORMAT_DATE; bool/object via JS</td>
+        <td>❌ No first-class type coercion in DataOperations</td>
+        <td>✅ Per-row Type dropdown built into Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable Per-Mapping Error Mode + Fallback Payload</td>
+        <td>✅ errorMode = fail | emitEmpty | fallback (with payload)</td>
+        <td>❌ No structured error-mode contract</td>
+        <td>❌ Workflow-level continue-on-fail; no per-node payload</td>
+      </tr>
+      
+      <tr>
+        <td>Output Schema Validation</td>
+        <td>✅ Output walked against target SchemaTreeDTO; errors route through errorMode</td>
+        <td>❌ No per-component output schema validation</td>
+        <td>❌ No built-in output validation in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Array-of-Object Item-Wise Mapping</td>
+        <td>✅ Input array triggers per-record loop; outputMode controls shape</td>
+        <td>✅ Accepts Data | list[Data] and applies op to each</td>
+        <td>✅ Per-item by default (execution model)</td>
+      </tr>
+      
+      <tr>
+        <td>Content-Addressable Output Cache</td>
+        <td>❌ cacheMode DTO field defined; runtime cache not yet implemented</td>
+        <td>❌ No per-component content-hash cache</td>
+        <td>❌ No per-node content-hash cache</td>
+      </tr>
+      
+      <tr>
+        <td>JQ / Query-Language Selection</td>
+        <td>❌ Minimal JSONPath subset only (dotted keys + indices)</td>
+        <td>✅ JQ Expression action backed by jq library</td>
+        <td>❌ No JQ; own expression dialect</td>
       </tr>
       
     </tbody>
@@ -35089,6 +35298,13 @@
           <td>Input parameter: connectorInstanceId</td>
         </tr>
         
+        <tr>
+          <td><code>limit</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: limit</td>
+        </tr>
+        
       </tbody>
     </table>
   </div>
@@ -35117,6 +35333,18 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>hasNextPage</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: hasNextPage</td>
+        </tr>
+        
+        <tr>
+          <td><code>endCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: endCursor</td>
         </tr>
         
       </tbody>
@@ -36406,6 +36634,180 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-domo-list-datasets.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Datasets</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List datasets in your Domo instance. Returns dataset metadata including name, rows, columns, and last updated timestamps. Supports offset-based pagination.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>datasets</code></td>
+          <td><code>array</code></td>
+          <td>Output: datasets</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>List Datasets</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Visual Field-by-Field Mapping</td>
+        <td>✅ Side-by-side panes in modal — source-JSONPath → target-JSONPath per line</td>
+        <td>❌ Per-action input lists, no mapping surface</td>
+        <td>✅ Manual mode in Edit Fields — one row per field</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-Seed Source Schema from Upstream Run Output</td>
+        <td>✅ Modal pulls latest SUCCEEDED upstream output; refreshes on open + new run</td>
+        <td>❌ No equivalent — components see prior Data at runtime only</td>
+        <td>❌ Pinned items in expression editor — not a persisted source schema</td>
+      </tr>
+      
+      <tr>
+        <td>OpenAPI / Swagger Schema Import</td>
+        <td>✅ Paste OpenAPI doc, pick path + method + status</td>
+        <td>❌ Not in DataOperations</td>
+        <td>❌ Not in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Paste-Sample Schema Inference</td>
+        <td>✅ Paste a JSON sample; KF infers SchemaTreeDTO</td>
+        <td>❌ No paste-sample schema inference</td>
+        <td>❌ No persisted sample-as-schema artifact</td>
+      </tr>
+      
+      <tr>
+        <td>Per-Field Transform Pipeline (Built-in Ops)</td>
+        <td>✅ Chain TRIM/LOWER/IF_BLANK/PARSE_DATE/REGEX_REPLACE per line</td>
+        <td>❌ One op per component, not chained per field</td>
+        <td>❌ Single expression per field; no chained pipeline pills</td>
+      </tr>
+      
+      <tr>
+        <td>Sandboxed JS Transform per Field</td>
+        <td>✅ Per-line js transform in fresh isolated-vm (100ms / 8MB)</td>
+        <td>❌ Per-field JS not exposed; Python Code Tool is a separate component</td>
+        <td>✅ Expression engine evaluates {{...}}; Code node is the heavier escape hatch</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit Type Coercion (string ↔ number ↔ bool ↔ date)</td>
+        <td>✅ PARSE_NUMBER + PARSE_DATE + FORMAT_DATE; bool/object via JS</td>
+        <td>❌ No first-class type coercion in DataOperations</td>
+        <td>✅ Per-row Type dropdown built into Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable Per-Mapping Error Mode + Fallback Payload</td>
+        <td>✅ errorMode = fail | emitEmpty | fallback (with payload)</td>
+        <td>❌ No structured error-mode contract</td>
+        <td>❌ Workflow-level continue-on-fail; no per-node payload</td>
+      </tr>
+      
+      <tr>
+        <td>Output Schema Validation</td>
+        <td>✅ Output walked against target SchemaTreeDTO; errors route through errorMode</td>
+        <td>❌ No per-component output schema validation</td>
+        <td>❌ No built-in output validation in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Array-of-Object Item-Wise Mapping</td>
+        <td>✅ Input array triggers per-record loop; outputMode controls shape</td>
+        <td>✅ Accepts Data | list[Data] and applies op to each</td>
+        <td>✅ Per-item by default (execution model)</td>
+      </tr>
+      
+      <tr>
+        <td>Content-Addressable Output Cache</td>
+        <td>❌ cacheMode DTO field defined; runtime cache not yet implemented</td>
+        <td>❌ No per-component content-hash cache</td>
+        <td>❌ No per-node content-hash cache</td>
+      </tr>
+      
+      <tr>
+        <td>JQ / Query-Language Selection</td>
+        <td>❌ Minimal JSONPath subset only (dotted keys + indices)</td>
+        <td>✅ JQ Expression action backed by jq library</td>
+        <td>❌ No JQ; own expression dialect</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -47619,6 +48021,13 @@
           <td>Input parameter: topicArn</td>
         </tr>
         
+        <tr>
+          <td><code>maxItems</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxItems</td>
+        </tr>
+        
       </tbody>
     </table>
   </div>
@@ -47647,6 +48056,12 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextToken</td>
         </tr>
         
       </tbody>
@@ -50329,6 +50744,13 @@
           <td>Input parameter: connectorInstanceId</td>
         </tr>
         
+        <tr>
+          <td><code>maxItems</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxItems</td>
+        </tr>
+        
       </tbody>
     </table>
   </div>
@@ -50357,6 +50779,12 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextToken</td>
         </tr>
         
       </tbody>
@@ -50615,6 +51043,75 @@
 
   <div class="component-description">
     <p>List users in the Auth0 tenant</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>users</code></td>
+          <td><code>array</code></td>
+          <td>Output: users</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-domo-list-users.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Users</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List users in your Domo instance. Returns user records including name, email, role, and account status. Supports offset-based pagination.</p>
   </div>
   
   
@@ -53183,6 +53680,206 @@
   </div>
   
 
+  
+</section>
+
+<section id="component-domo-query-dataset.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Query Dataset</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Execute a SQL query against a Domo dataset and return the results. Use standard SQL SELECT syntax with the table name matching the dataset.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>datasetId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: datasetId</td>
+        </tr>
+        
+        <tr>
+          <td><code>sql</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: sql</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>columns</code></td>
+          <td><code>array</code></td>
+          <td>Output: columns</td>
+        </tr>
+        
+        <tr>
+          <td><code>rows</code></td>
+          <td><code>array</code></td>
+          <td>Output: rows</td>
+        </tr>
+        
+        <tr>
+          <td><code>numRows</code></td>
+          <td><code>number</code></td>
+          <td>Output: numRows</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Query Dataset</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Visual Field-by-Field Mapping</td>
+        <td>✅ Side-by-side panes in modal — source-JSONPath → target-JSONPath per line</td>
+        <td>❌ Per-action input lists, no mapping surface</td>
+        <td>✅ Manual mode in Edit Fields — one row per field</td>
+      </tr>
+      
+      <tr>
+        <td>Auto-Seed Source Schema from Upstream Run Output</td>
+        <td>✅ Modal pulls latest SUCCEEDED upstream output; refreshes on open + new run</td>
+        <td>❌ No equivalent — components see prior Data at runtime only</td>
+        <td>❌ Pinned items in expression editor — not a persisted source schema</td>
+      </tr>
+      
+      <tr>
+        <td>OpenAPI / Swagger Schema Import</td>
+        <td>✅ Paste OpenAPI doc, pick path + method + status</td>
+        <td>❌ Not in DataOperations</td>
+        <td>❌ Not in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Paste-Sample Schema Inference</td>
+        <td>✅ Paste a JSON sample; KF infers SchemaTreeDTO</td>
+        <td>❌ No paste-sample schema inference</td>
+        <td>❌ No persisted sample-as-schema artifact</td>
+      </tr>
+      
+      <tr>
+        <td>Per-Field Transform Pipeline (Built-in Ops)</td>
+        <td>✅ Chain TRIM/LOWER/IF_BLANK/PARSE_DATE/REGEX_REPLACE per line</td>
+        <td>❌ One op per component, not chained per field</td>
+        <td>❌ Single expression per field; no chained pipeline pills</td>
+      </tr>
+      
+      <tr>
+        <td>Sandboxed JS Transform per Field</td>
+        <td>✅ Per-line js transform in fresh isolated-vm (100ms / 8MB)</td>
+        <td>❌ Per-field JS not exposed; Python Code Tool is a separate component</td>
+        <td>✅ Expression engine evaluates {{...}}; Code node is the heavier escape hatch</td>
+      </tr>
+      
+      <tr>
+        <td>Explicit Type Coercion (string ↔ number ↔ bool ↔ date)</td>
+        <td>✅ PARSE_NUMBER + PARSE_DATE + FORMAT_DATE; bool/object via JS</td>
+        <td>❌ No first-class type coercion in DataOperations</td>
+        <td>✅ Per-row Type dropdown built into Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable Per-Mapping Error Mode + Fallback Payload</td>
+        <td>✅ errorMode = fail | emitEmpty | fallback (with payload)</td>
+        <td>❌ No structured error-mode contract</td>
+        <td>❌ Workflow-level continue-on-fail; no per-node payload</td>
+      </tr>
+      
+      <tr>
+        <td>Output Schema Validation</td>
+        <td>✅ Output walked against target SchemaTreeDTO; errors route through errorMode</td>
+        <td>❌ No per-component output schema validation</td>
+        <td>❌ No built-in output validation in Set/Edit Fields</td>
+      </tr>
+      
+      <tr>
+        <td>Array-of-Object Item-Wise Mapping</td>
+        <td>✅ Input array triggers per-record loop; outputMode controls shape</td>
+        <td>✅ Accepts Data | list[Data] and applies op to each</td>
+        <td>✅ Per-item by default (execution model)</td>
+      </tr>
+      
+      <tr>
+        <td>Content-Addressable Output Cache</td>
+        <td>❌ cacheMode DTO field defined; runtime cache not yet implemented</td>
+        <td>❌ No per-component content-hash cache</td>
+        <td>❌ No per-node content-hash cache</td>
+      </tr>
+      
+      <tr>
+        <td>JQ / Query-Language Selection</td>
+        <td>❌ Minimal JSONPath subset only (dotted keys + indices)</td>
+        <td>✅ JQ Expression action backed by jq library</td>
+        <td>❌ No JQ; own expression dialect</td>
+      </tr>
+      
+    </tbody>
+  </table>
   
 </section>
 
@@ -55822,6 +56519,13 @@
           <td>Input parameter: maxAmount</td>
         </tr>
         
+        <tr>
+          <td><code>limit</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: limit</td>
+        </tr>
+        
       </tbody>
     </table>
   </div>
@@ -55850,6 +56554,18 @@
           <td><code>count</code></td>
           <td><code>number</code></td>
           <td>Output: count</td>
+        </tr>
+        
+        <tr>
+          <td><code>hasNextPage</code></td>
+          <td><code>boolean</code></td>
+          <td>Output: hasNextPage</td>
+        </tr>
+        
+        <tr>
+          <td><code>endCursor</code></td>
+          <td><code>string</code></td>
+          <td>Output: endCursor</td>
         </tr>
         
       </tbody>

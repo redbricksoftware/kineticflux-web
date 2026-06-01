@@ -191,7 +191,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-google" open>
-      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(29)</span></summary>
+      <summary class="nav-vendor-label">Google (Gmail + Drive) <span class="nav-vendor-count">(32)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-add-label.component">
           Gmail Add Label
@@ -211,6 +211,18 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gmail-send-email.component">
           Gmail Send Email
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gads-list-accessible-customers.component">
+          Ads List Accessible Customers
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gads-list-campaigns.component">
+          Ads List Campaigns
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-gads-search.component">
+          Ads Search (GAQL)
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/google.html#component-ganalytics-get-metadata.component">
@@ -584,7 +596,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other">
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(584)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(588)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -1160,6 +1172,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbooks-get-customer.component">
           Get Customer
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-get-dataset.component">
+          Get Dataset
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-postmark-get-delivery-stats.component">
@@ -1826,6 +1842,10 @@
           List Databases
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-list-datasets.component">
+          List Datasets
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-power-bi-list-datasets.component">
           List Datasets
         </a>
@@ -2458,6 +2478,10 @@
           List Users
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-list-users.component">
+          List Users
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jumpcloud-list-users.component">
           List Users
         </a>
@@ -2572,6 +2596,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-notion-query-database.component">
           Query Database
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-domo-query-dataset.component">
+          Query Dataset
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-quickbase-query-records.component">
@@ -4047,6 +4075,349 @@
       
     </tbody>
   </table>
+  
+</section>
+
+<section id="component-gads-list-accessible-customers.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Ads List Accessible Customers</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all Google Ads customer (account) resource names accessible with the connected Google account. Use this as a discovery step to find the customer IDs you need for other Google Ads actions.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>resourceNames</code></td>
+          <td><code>object</code></td>
+          <td>Output: resourceNames</td>
+        </tr>
+        
+        <tr>
+          <td><code>count</code></td>
+          <td><code>number</code></td>
+          <td>Output: count</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Google Ads List Accessible Customers</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Idempotency-Key (auto-derived)</td>
+        <td>✅ Auto: ${flowRunId}:${vertexId}</td>
+        <td>❌ No native Stripe component</td>
+        <td>❌ Not exposed</td>
+      </tr>
+      
+      <tr>
+        <td>Email format validation pre-API</td>
+        <td>✅ Zod-enforced at input boundary</td>
+        <td>❌ N/A</td>
+        <td>❌ No validation</td>
+      </tr>
+      
+      <tr>
+        <td>Nested address &amp; shipping objects</td>
+        <td>❌ Stuff into metadata, or use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ First-class line1/city/etc fields</td>
+      </tr>
+      
+      <tr>
+        <td>Metadata (string-to-string)</td>
+        <td>✅ Free-form Record&lt;string,string&gt;</td>
+        <td>❌ N/A</td>
+        <td>✅ adjustMetadata helper</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes</td>
+        <td>✅ StripeAuthError, RateLimitError, InvalidRequestError</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+      <tr>
+        <td>API-key redaction in errors</td>
+        <td>✅ sk_*_… stripped from all error strings</td>
+        <td>❌ N/A</td>
+        <td>❌ No redaction</td>
+      </tr>
+      
+      <tr>
+        <td>Update existing customer</td>
+        <td>❌ Not in v1; use HTTP Request</td>
+        <td>❌ N/A</td>
+        <td>✅ customer:update operation</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-gads-list-campaigns.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Ads List Campaigns</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List all campaigns in a Google Ads customer account. Returns campaign ID, name, and status for every campaign. For advanced filtering or custom fields, use gads-search with GAQL instead.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>customerId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: customerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>loginCustomerId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: loginCustomerId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>campaigns</code></td>
+          <td><code>object</code></td>
+          <td>Output: campaigns</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalResultsCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalResultsCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-gads-search.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Google Ads Search (GAQL)</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Execute a Google Ads Query Language (GAQL) query against a Google Ads customer account. Returns all matching rows from the Google Ads API search endpoint.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>customerId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: customerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: query</td>
+        </tr>
+        
+        <tr>
+          <td><code>loginCustomerId</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: loginCustomerId</td>
+        </tr>
+        
+        <tr>
+          <td><code>pageSize</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: pageSize</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>object</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalResultsCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalResultsCount</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextPageToken</code></td>
+          <td><code>string</code></td>
+          <td>Output: nextPageToken</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
   
 </section>
 
