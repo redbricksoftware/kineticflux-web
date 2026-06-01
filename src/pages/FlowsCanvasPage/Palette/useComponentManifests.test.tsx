@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -20,9 +21,18 @@ vi.mock('@/api/components', () => ({
 }));
 
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: <T,>(sel: (s: { userPermissions: { organizationId: string | null }[] }) => T) =>
-    sel({ userPermissions: [{ organizationId: 'org-1' }] }),
+  useAuthStore: <T,>(sel: (s: {
+    userPermissions: { organizationId: string | null }[];
+    hasPermission: (orgId: string | null, perm: string) => boolean;
+  }) => T) =>
+    sel({
+      userPermissions: [{ organizationId: 'org-1' }],
+      hasPermission: () => false,
+    }),
 }));
+// Mock useActiveOrgId so useManifest/useManifests see a stable orgId without
+// requiring a full router + impersonation query chain.
+vi.mock('@/auth/useActiveOrgId', () => ({ useActiveOrgId: () => 'org-1' }));
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

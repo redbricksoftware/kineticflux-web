@@ -47,6 +47,9 @@ vi.mock('@/stores/assistantStore', () => ({
 const mockNavigate = vi.fn();
 vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
+  // useActiveOrgId (called by the modal) needs these hooks from react-router.
+  useParams: () => ({}),
+  useLocation: () => ({ pathname: '/flows' }),
 }));
 
 // ── API client mock ───────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { Sidebar } from '../Sidebar';
 
@@ -40,6 +41,19 @@ vi.mock('@/api/flows/useListFlows', () => ({
   useListFlows: () => ({ data: [] }),
 }));
 
+function renderSidebar() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Use /flows so useActiveOrgId treats the path as org-scoped and resolves
+  // the primary org from authStore (org-1 from the mock permissions).
+  return render(
+    <MemoryRouter initialEntries={['/flows']}>
+      <QueryClientProvider client={qc}>
+        <Sidebar />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
 describe('Sidebar', () => {
   beforeEach(() => {
     setAuth({ permissions: [PermissionENUM.FLOW_EDIT], isPlatformAdmin: false });
@@ -47,21 +61,13 @@ describe('Sidebar', () => {
   });
 
   it('navigates to /flows?new=1 when New Flow is clicked', () => {
-    render(
-      <MemoryRouter>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+    renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: /new flow/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/flows?new=1');
   });
 
   it('shows the org "Token usage" link when user is an org member', () => {
-    render(
-      <MemoryRouter>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+    renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: /settings/i }));
     const link = screen.getByRole('link', { name: /token usage/i });
     expect(link.getAttribute('href')).toBe('/organizations/org-1/settings/usage');
@@ -69,11 +75,7 @@ describe('Sidebar', () => {
 
   it('shows the "Token-svc admin" link only to platform admins', () => {
     setAuth({ isPlatformAdmin: true });
-    render(
-      <MemoryRouter>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+    renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: /^admin$/i }));
     const link = screen.getByRole('link', { name: /token-svc admin/i });
     expect(link.getAttribute('href')).toBe('/admin/token-svc');
@@ -81,11 +83,7 @@ describe('Sidebar', () => {
 
   it('hides the "Token-svc admin" link from non-admins', () => {
     // Default beforeEach state has isPlatformAdmin=false.
-    render(
-      <MemoryRouter>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+    renderSidebar();
     // Admin section is gated by isAdmin — the link must not render.
     expect(screen.queryByRole('link', { name: /token-svc admin/i })).toBeNull();
   });

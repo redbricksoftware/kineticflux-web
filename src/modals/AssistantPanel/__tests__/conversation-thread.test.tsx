@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConversationThread } from '../conversation-thread';
 import { useAssistantStore } from '../../../stores/assistantStore';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../../api/assist/types';
@@ -46,9 +47,12 @@ function mockScrollable(el: HTMLElement) {
 }
 
 function renderThread() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MemoryRouter>
-      <ConversationThread orgId="org-1" flowId="flow-1" />
+      <QueryClientProvider client={qc}>
+        <ConversationThread orgId="org-1" flowId="flow-1" />
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 }

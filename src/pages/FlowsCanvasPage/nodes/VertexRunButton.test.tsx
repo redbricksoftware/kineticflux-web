@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import type { ReactNode } from 'react';
@@ -10,7 +11,11 @@ import { RunEventsContext } from '../runs/RunEventsContext';
 import type { RunEventsState } from '../runs/useRunEvents';
 
 vi.mock('@/auth/authStore', () => {
-  const state = { userPermissions: [{ organizationId: 'org-1' }], accessToken: null as string | null };
+  const state = {
+    userPermissions: [{ organizationId: 'org-1' }],
+    accessToken: null as string | null,
+    hasPermission: () => false,
+  };
   const useAuthStore = (sel: (s: typeof state) => unknown) => sel(state);
   useAuthStore.getState = () => state;
   return { useAuthStore };
@@ -47,13 +52,18 @@ function wrap(
   return {
     value,
     ...render(
-      <QueryClientProvider client={qc}>
-        <RunEventsContext.Provider value={events}>
-          <CanvasRunControlsContext.Provider value={value}>
-            {ui}
-          </CanvasRunControlsContext.Provider>
-        </RunEventsContext.Provider>
-      </QueryClientProvider>,
+      // Use /flows so useActiveOrgId treats the path as org-scoped and
+      // resolves primaryOrgId = 'org-1', avoiding an empty-string orgId in
+      // the POST URL.
+      <MemoryRouter initialEntries={['/flows/flow-1']}>
+        <QueryClientProvider client={qc}>
+          <RunEventsContext.Provider value={events}>
+            <CanvasRunControlsContext.Provider value={value}>
+              {ui}
+            </CanvasRunControlsContext.Provider>
+          </RunEventsContext.Provider>
+        </QueryClientProvider>
+      </MemoryRouter>,
     ),
   };
 }

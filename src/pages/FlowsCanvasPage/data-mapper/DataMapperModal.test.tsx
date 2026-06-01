@@ -1,5 +1,8 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { DataMapperModal } from './DataMapperModal';
 
@@ -42,23 +45,32 @@ const initialWithMappings: DataMapperConfigDTO = {
   ],
 };
 
+function wrapper({ children }: { children: ReactNode }) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    </MemoryRouter>
+  );
+}
+
 describe('DataMapperModal', () => {
   it('renders source + target panes when open', () => {
-    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />);
+    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
     expect(screen.getByText('Data Mapper')).toBeInTheDocument();
     // Both panes have a "Schema" tab trigger
     expect(screen.getAllByText('Schema').length).toBeGreaterThanOrEqual(2);
   });
 
   it('Save button is disabled when nothing changed', () => {
-    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />);
+    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
     expect(screen.getByTestId('modal-save')).toBeDisabled();
   });
 
   it('emits the new config on Save after a target schema edit', () => {
     const onSave = vi.fn();
     const onOpenChange = vi.fn();
-    render(<DataMapperModal open initial={initial} onOpenChange={onOpenChange} onSave={onSave} />);
+    render(<DataMapperModal open initial={initial} onOpenChange={onOpenChange} onSave={onSave} />, { wrapper });
     // Add a target field to make the modal dirty
     fireEvent.click(screen.getByText(/Add field/));
     expect(screen.getByTestId('modal-save')).not.toBeDisabled();
@@ -79,7 +91,7 @@ describe('DataMapperModal', () => {
   });
 
   it('opens TransformEditor when a line is clicked', async () => {
-    render(<DataMapperModal open initial={initialWithMappings} onOpenChange={() => {}} onSave={() => {}} />);
+    render(<DataMapperModal open initial={initialWithMappings} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
     fireEvent.click(screen.getAllByTestId('pillchain-empty')[0]!);
     expect(screen.getByText('Built-in')).toBeInTheDocument();
   });
@@ -93,6 +105,7 @@ describe('DataMapperModal', () => {
         onSave={() => {}}
         wiredUpstream={{ vertexId: 'agent-1', outputName: 'response' }}
       />,
+      { wrapper },
     );
     expect(screen.getByTestId('source-reset-to-upstream')).toBeInTheDocument();
   });
@@ -105,6 +118,7 @@ describe('DataMapperModal', () => {
         onOpenChange={() => {}}
         onSave={() => {}}
       />,
+      { wrapper },
     );
     expect(screen.queryByTestId('source-reset-to-upstream')).not.toBeInTheDocument();
   });
@@ -119,6 +133,7 @@ describe('DataMapperModal', () => {
         onSave={onSave}
         wiredUpstream={{ vertexId: 'agent-1', outputName: 'response' }}
       />,
+      { wrapper },
     );
     fireEvent.click(screen.getByTestId('source-reset-to-upstream'));
     // After click, the modal becomes dirty so Save activates; clicking Save

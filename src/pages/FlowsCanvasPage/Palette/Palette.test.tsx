@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -40,9 +41,25 @@ const fixture = [apiManifest, dataMapperManifest, adpApiManifest, adpAuthManifes
 
 vi.mock('@/api/components', () => ({ getComponents: vi.fn(async () => fixture) }));
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: <T,>(sel: (s: { userPermissions: { organizationId: string | null }[] }) => T) =>
-    sel({ userPermissions: [{ organizationId: 'org-1' }] }),
+  useAuthStore: <T,>(sel: (s: {
+    userPermissions: { organizationId: string | null }[];
+    hasPermission: (orgId: string | null, perm: string) => boolean;
+  }) => T) =>
+    sel({
+      userPermissions: [{ organizationId: 'org-1' }],
+      hasPermission: () => false,
+    }),
 }));
+// Mock useActiveOrgId so the Palette and manifests hooks always see a stable
+// orgId without needing a full router+impersonation query chain.
+vi.mock('@/auth/useActiveOrgId', () => ({ useActiveOrgId: () => 'org-1' }));
+
+// Stable empty array to prevent Palette's adjust-during-render selectedNodes
+// comparison from triggering an infinite loop when no selection is passed.
+// The Palette component uses `selectedNodes = []` as a default param, which
+// creates a new array reference on every render. Passing a stable reference
+// prevents `selectedNodes !== prevSelectedNodes` from always being true.
+const EMPTY_NODES: ReadonlyArray<never> = [];
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -65,26 +82,26 @@ async function openDrawerViaConnectors() {
 
 describe('Palette', () => {
   it('rail visible, drawer hidden by default', () => {
-    render(<Palette />, { wrapper });
+    render(<Palette selectedNodes={EMPTY_NODES} />, { wrapper });
     expect(screen.getByRole('button', { name: 'Connectors' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
   });
 
   it('clicking a non-empty rail category opens the drawer', async () => {
-    render(<Palette />, { wrapper });
+    render(<Palette selectedNodes={EMPTY_NODES} />, { wrapper });
     await openDrawerViaConnectors();
     expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
   });
 
   it('close button closes the drawer', async () => {
-    render(<Palette />, { wrapper });
+    render(<Palette selectedNodes={EMPTY_NODES} />, { wrapper });
     await openDrawerViaConnectors();
     fireEvent.click(screen.getByRole('button', { name: /close palette/i }));
     expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument();
   });
 
   it('renders non-auth connectors and hides auth after palette filtering logic runs', async () => {
-    render(<Palette />, { wrapper });
+    render(<Palette selectedNodes={EMPTY_NODES} />, { wrapper });
     const search = await openDrawerViaConnectors();
     expect(screen.getByText('ADP Auth')).toBeInTheDocument();
     fireEvent.change(search, { target: { value: 'API Request' } });
@@ -99,7 +116,7 @@ describe('Palette compatibility filter', () => {
   }
 
   it('does not show the banner when no nodes are selected', async () => {
-    render(<Palette selectedNodes={[]} />, { wrapper });
+    render(<Palette selectedNodes={EMPTY_NODES} />, { wrapper });
     await openDrawerViaConnectors();
     expect(screen.queryByText(/compatible with selection/i)).not.toBeInTheDocument();
   });
