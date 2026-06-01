@@ -5,9 +5,35 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import type { VaultSSEEvent, VaultEventHandler } from '@/api/vaultEvents';
 import { RotateVaultWizard } from './RotateVaultWizard';
 
+// Mock useVaultEventSource so the RotationProgressView SSE subscription does
+// not make a real network request. Tests that exercise the commit path can call
+// emitRotationCompleted() to drive the wizard forward without a live stream.
+const capturedHandlers: VaultEventHandler[] = [];
+vi.mock('@/api/vaultEvents', () => ({
+  useVaultEventSource: (
+    _orgId: string,
+    enabled: boolean,
+    onEvent: VaultEventHandler,
+  ) => {
+    if (enabled) capturedHandlers.push(onEvent);
+  },
+}));
+
+function emitRotationCompleted(operationId: string, extra?: Partial<VaultSSEEvent>) {
+  const event: VaultSSEEvent = {
+    type: 'rotation.completed',
+    operationId,
+    timestamp: new Date().toISOString(),
+    ...extra,
+  };
+  capturedHandlers.forEach((h) => h(event));
+}
+
 function renderWiz(onClose = vi.fn()) {
+  capturedHandlers.length = 0;
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter([
     { path: '/', element: <RotateVaultWizard open orgId="org-A" onClose={onClose} /> },
@@ -67,14 +93,10 @@ describe('RotateVaultWizard', () => {
     let commitCalled = false;
     server.use(
       http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+      // Commit now returns RotateCommitAcceptedResponse: { operationId }.
       http.post('/organizations/:orgId/vault/rotate/commit', () => {
         commitCalled = true;
-        return HttpResponse.json({
-          orgVaultId: 'mv',
-          organizationId: 'org-A',
-          kekVersion: 2,
-          rotatedAt: '2026-05-20T00:00:00Z',
-        });
+        return HttpResponse.json({ operationId: 'mock-commit-op-1' });
       }),
     );
     const onClose = vi.fn();
@@ -91,7 +113,14 @@ describe('RotateVaultWizard', () => {
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(doneBtn);
 
+    // Commit POST should have fired.
     await waitFor(() => expect(commitCalled).toBe(true));
+
+    // RotationProgressView is now visible (step 7). Emit the SSE completion
+    // event with no shares so the wizard calls onClose directly.
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    emitRotationCompleted('mock-commit-op-1');
+
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 

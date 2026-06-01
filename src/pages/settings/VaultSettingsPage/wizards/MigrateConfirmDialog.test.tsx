@@ -1,11 +1,47 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { VaultSSEEvent, VaultEventHandler } from '@/api/vaultEvents';
 import { MigrateConfirmDialog } from './MigrateConfirmDialog';
+
+// Mock useVaultEventSource so the MigrationProgressView SSE subscription does
+// not make a real network request. Tests can call emitMigrationCompleted() to
+// drive the wizard forward without a live stream.
+const capturedHandlers: VaultEventHandler[] = [];
+vi.mock('@/api/vaultEvents', () => ({
+  useVaultEventSource: (
+    _orgId: string,
+    enabled: boolean,
+    onEvent: VaultEventHandler,
+  ) => {
+    if (enabled) capturedHandlers.push(onEvent);
+  },
+}));
+
+function emitMigrationCompleted(operationId: string) {
+  const event: VaultSSEEvent = {
+    type: 'migration.completed',
+    operationId,
+    timestamp: new Date().toISOString(),
+  };
+  capturedHandlers.forEach((h) => h(event));
+}
+
+const FIXED_OPERATION_ID = 'mock-migrate-op-test';
 
 describe('MigrateConfirmDialog', () => {
   it('confirms then calls onClose', async () => {
+    capturedHandlers.length = 0;
+    // Override the global migrate handler to return a fixed operationId so we
+    // can drive the SSE completion event with the exact same ID.
+    server.use(
+      http.post('/organizations/:orgId/vault/migrate', () =>
+        HttpResponse.json({ operationId: FIXED_OPERATION_ID }, { status: 202 }),
+      ),
+    );
     const onClose = vi.fn();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -14,14 +50,22 @@ describe('MigrateConfirmDialog', () => {
       </QueryClientProvider>,
     );
     // The title key is `wizard.migrate.title` with interpolation `{{count}}`.
-    // In tests where i18n has no resources, it'll display as the key string.
-    // Either the literal "4" or the unresolved key should appear.
+    // i18next renders the count via the interpolation: "4".
     expect(screen.getByText(/4|wizard\.migrate\.title/i)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /wizard\.migrate\.cta|^migrate$/i }));
+    // Wait for MigrationProgressView to mount and register its event handler.
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    emitMigrationCompleted(FIXED_OPERATION_ID);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it('invalidates both vault and secret-refs queries on success', async () => {
+    capturedHandlers.length = 0;
+    server.use(
+      http.post('/organizations/:orgId/vault/migrate', () =>
+        HttpResponse.json({ operationId: FIXED_OPERATION_ID }, { status: 202 }),
+      ),
+    );
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
     const onClose = vi.fn();
@@ -31,9 +75,12 @@ describe('MigrateConfirmDialog', () => {
       </QueryClientProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: /wizard\.migrate\.cta|^migrate$/i }));
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    emitMigrationCompleted(FIXED_OPERATION_ID);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+    // Component code uses camelCase 'secretRefs' for the query key.
     const keys = invalidateSpy.mock.calls.map(c => (c[0] as { queryKey?: unknown })?.queryKey);
     expect(keys).toContainEqual(['vault', 'org-A']);
-    expect(keys).toContainEqual(['secret-refs', 'org-A']);
+    expect(keys).toContainEqual(['secretRefs', 'org-A']);
   });
 });
