@@ -133,4 +133,21 @@ export const authHandlers = [
     }
     return new HttpResponse(null, { status: 204 });
   }),
+
+  // Platform impersonation status — used by useImpersonationCurrent (called from
+  // useActiveOrgId which is used by many components). Returns no active session
+  // so the org-resolution logic falls through to the user's primary org.
+  http.get('/platform/impersonate/current', () =>
+    HttpResponse.json({ session: null }),
+  ),
+
+  // Vault operations SSE stream — used by RotationProgressView and
+  // MigrationProgressView. Returns a valid text/event-stream 200 response with
+  // an empty body so MSW does not throw "no matching handler". Test files that
+  // need SSE completion events should add their own server.use() handler on top.
+  http.get('/organizations/:orgId/vault/events', () =>
+    new HttpResponse(new ReadableStream(), {
+      headers: { 'Content-Type': 'text/event-stream' },
+    }),
+  ),
 ];
