@@ -596,7 +596,7 @@
     </details>
   
     <details class="nav-vendor-group" data-vendor="components-other" open>
-      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(588)</span></summary>
+      <summary class="nav-vendor-label">Other Components <span class="nav-vendor-count">(596)</span></summary>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-mailchimp-add-subscriber.component">
           Add / Update Subscriber
@@ -898,6 +898,10 @@
           Create Pull Request
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sugarcrm-create-record.component">
+          Create Record
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoho-crm-create-record.component">
           Create Record
         </a>
@@ -1036,6 +1040,14 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-clearbit-enrich-company.component">
           Enrich Company
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoominfo-enrich-company.component">
+          Enrich Company
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoominfo-enrich-contact.component">
+          Enrich Contact
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-clearbit-enrich-person.component">
@@ -1392,6 +1404,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-shipstation-get-rates.component">
           Get Rates
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sugarcrm-get-record.component">
+          Get Record
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoho-crm-get-record.component">
@@ -2254,6 +2270,10 @@
           List Records
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sugarcrm-list-records.component">
+          List Records
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoho-crm-list-records.component">
           List Records
         </a>
@@ -2678,7 +2698,15 @@
           Search
         </a>
       
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoominfo-search-companies.component">
+          Search Companies
+        </a>
+      
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-intercom-search-contacts.component">
+          Search Contacts
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoominfo-search-contacts.component">
           Search Contacts
         </a>
       
@@ -2700,6 +2728,10 @@
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-jira-search-issues.component">
           Search Issues
+        </a>
+      
+        <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-sugarcrm-search-records.component">
+          Search Records
         </a>
       
         <a class="nav-link nav-sub nav-vendor-child" href="/manual/components/other.html#component-zoho-crm-search-records.component">
@@ -11557,6 +11589,152 @@
   
 </section>
 
+<section id="component-sugarcrm-create-record.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Create Record</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Create a new record in a SugarCRM module (Accounts, Contacts, Leads, Opportunities, etc.).</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>module</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: module</td>
+        </tr>
+        
+        <tr>
+          <td><code>fields</code></td>
+          <td><code>object</code></td>
+          <td>Yes</td>
+          <td>Input parameter: fields</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>record</code></td>
+          <td><code>object</code></td>
+          <td>Output: record</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Create Record</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Create record on any sObject</td>
+        <td>✅ Generic sobject + fields map</td>
+        <td>❌ No native Salesforce component</td>
+        <td>✅ Per-resource typed Create (Account/Lead/Contact/Case/CustomObject)</td>
+      </tr>
+      
+      <tr>
+        <td>Typed per-sObject field UI</td>
+        <td>❌ Free-form fields object</td>
+        <td>❌ N/A</td>
+        <td>✅ Dropdowns from describe()</td>
+      </tr>
+      
+      <tr>
+        <td>Works for custom *__c sObjects without preconfiguration</td>
+        <td>✅ Any sobject string</td>
+        <td>❌ N/A</td>
+        <td>✅ CustomObject resource</td>
+      </tr>
+      
+      <tr>
+        <td>loginUrl SSRF allowlist (salesforce.com only)</td>
+        <td>✅ HTTPS *.salesforce.com only</td>
+        <td>❌ N/A</td>
+        <td>❌ No host validation</td>
+      </tr>
+      
+      <tr>
+        <td>OAuth2 / JWT auth</td>
+        <td>❌ SOAP userpass + security token only</td>
+        <td>❌ N/A</td>
+        <td>✅ OAuth2 (default) or salesforceJwtApi</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + session-token redaction</td>
+        <td>✅ SalesforceError/AuthError; redactSalesforceToken</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
 <section id="component-zoho-crm-create-record.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Create Record</h3>
@@ -15107,6 +15285,156 @@
           <td><code>annualRevenue</code></td>
           <td><code>number</code></td>
           <td>Output: annualRevenue</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-zoominfo-enrich-company.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Enrich Company</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Enrich a company record using ZoomInfo. Provide at least one match field (company name, website domain, or stock ticker) to identify the company. Returns enriched firmographic data.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>array</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalResults</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalResults</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-zoominfo-enrich-contact.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Enrich Contact</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Enrich a contact record using ZoomInfo. Provide at least one match field (email, name, or company) to identify the person. Returns enriched contact data.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>array</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalResults</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalResults</td>
         </tr>
         
       </tbody>
@@ -24752,6 +25080,96 @@
           <td><code>rates</code></td>
           <td><code>array</code></td>
           <td>Output: rates</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-sugarcrm-get-record.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Get Record</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Retrieve a single SugarCRM record by module and ID (Accounts, Contacts, Leads, etc.).</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>module</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: module</td>
+        </tr>
+        
+        <tr>
+          <td><code>id</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: id</td>
+        </tr>
+        
+        <tr>
+          <td><code>fields</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: fields</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>record</code></td>
+          <td><code>object</code></td>
+          <td>Output: record</td>
         </tr>
         
       </tbody>
@@ -46013,6 +46431,115 @@
   
 </section>
 
+<section id="component-sugarcrm-list-records.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>List Records</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>List records from a SugarCRM module (Accounts, Contacts, Leads, Opportunities, etc.).</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>module</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: module</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxNum</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxNum</td>
+        </tr>
+        
+        <tr>
+          <td><code>offset</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: offset</td>
+        </tr>
+        
+        <tr>
+          <td><code>fields</code></td>
+          <td><code>string</code></td>
+          <td>No</td>
+          <td>Input parameter: fields</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>records</code></td>
+          <td><code>object</code></td>
+          <td>Output: records</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalCount</td>
+        </tr>
+        
+        <tr>
+          <td><code>nextOffset</code></td>
+          <td><code>number</code></td>
+          <td>Output: nextOffset</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-zoho-crm-list-records.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>List Records</h3>
@@ -55782,6 +56309,93 @@
   
 </section>
 
+<section id="component-zoominfo-search-companies.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Search Companies</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Search ZoomInfo for companies matching the given criteria. Filter by name, industry, location, employee count, and revenue range. Returns paginated results.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>array</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalResults</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalResults</td>
+        </tr>
+        
+        <tr>
+          <td><code>currentPage</code></td>
+          <td><code>number</code></td>
+          <td>Output: currentPage</td>
+        </tr>
+        
+        <tr>
+          <td><code>rpp</code></td>
+          <td><code>number</code></td>
+          <td>Output: rpp</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
 <section id="component-intercom-search-contacts.component" class="component-doc" data-status="implemented">
   <div class="component-header">
     <h3>Search Contacts</h3>
@@ -55868,6 +56482,156 @@
           <td><code>totalCount</code></td>
           <td><code>number</code></td>
           <td>Output: totalCount</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <h4>Comparison: KineticFlux vs Langflow vs n8n</h4>
+  <p>
+    The table below compares KineticFlux's <code>Search Contacts</code> component against the
+    equivalent in the Langflow fork and n8n.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>KineticFlux</th>
+        <th>Langflow (fork)</th>
+        <th>n8n</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td>Free-text contact search (v3)</td>
+        <td>✅ POST /crm/v3/objects/contacts/search</td>
+        <td>❌ No native HubSpot component</td>
+        <td>✅ Same endpoint</td>
+      </tr>
+      
+      <tr>
+        <td>filterGroups + filters + operators</td>
+        <td>❌ Free-text only — filterGroups: []</td>
+        <td>❌ N/A</td>
+        <td>✅ Up to 3 filterGroups + EQ/NEQ/GT/...</td>
+      </tr>
+      
+      <tr>
+        <td>Configurable sort order</td>
+        <td>❌ sorts: [] — server default order</td>
+        <td>❌ N/A</td>
+        <td>✅ sortBy + direction</td>
+      </tr>
+      
+      <tr>
+        <td>Default property projection</td>
+        <td>✅ email/firstname/lastname/phone/company</td>
+        <td>❌ N/A</td>
+        <td>❌ User-supplied list</td>
+      </tr>
+      
+      <tr>
+        <td>Total match count returned</td>
+        <td>✅ total across all pages</td>
+        <td>❌ N/A</td>
+        <td>✅ Same</td>
+      </tr>
+      
+      <tr>
+        <td>Typed error classes + token redaction</td>
+        <td>✅ Auth/RateLimit/base; PAT redacted</td>
+        <td>❌ N/A</td>
+        <td>❌ Generic NodeApiError</td>
+      </tr>
+      
+    </tbody>
+  </table>
+  
+</section>
+
+<section id="component-zoominfo-search-contacts.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Search Contacts</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Search ZoomInfo for contacts matching the given criteria. Filter by company, job title, department, management level, and location. Returns paginated results.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>results</code></td>
+          <td><code>array</code></td>
+          <td>Output: results</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalResults</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalResults</td>
+        </tr>
+        
+        <tr>
+          <td><code>currentPage</code></td>
+          <td><code>number</code></td>
+          <td>Output: currentPage</td>
+        </tr>
+        
+        <tr>
+          <td><code>rpp</code></td>
+          <td><code>number</code></td>
+          <td>Output: rpp</td>
         </tr>
         
       </tbody>
@@ -56368,6 +57132,102 @@
           <td><code>total</code></td>
           <td><code>number</code></td>
           <td>Output: total</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+</section>
+
+<section id="component-sugarcrm-search-records.component" class="component-doc" data-status="implemented">
+  <div class="component-header">
+    <h3>Search Records</h3>
+    <span class="status-badge status-implemented">
+      Implemented
+    </span>
+  </div>
+
+  <div class="component-category">
+    <strong>Category:</strong> connector
+  </div>
+
+  <div class="component-description">
+    <p>Search for records in a SugarCRM module using a full-text query string.</p>
+  </div>
+  
+  
+  <div class="component-inputs">
+    <h4>Input Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Required</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>connectorInstanceId</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: connectorInstanceId</td>
+        </tr>
+        
+        <tr>
+          <td><code>module</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: module</td>
+        </tr>
+        
+        <tr>
+          <td><code>query</code></td>
+          <td><code>string</code></td>
+          <td>Yes</td>
+          <td>Input parameter: query</td>
+        </tr>
+        
+        <tr>
+          <td><code>maxNum</code></td>
+          <td><code>number</code></td>
+          <td>No</td>
+          <td>Input parameter: maxNum</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="component-outputs">
+    <h4>Output Handles</h4>
+    <table class="io-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><code>records</code></td>
+          <td><code>object</code></td>
+          <td>Output: records</td>
+        </tr>
+        
+        <tr>
+          <td><code>totalCount</code></td>
+          <td><code>number</code></td>
+          <td>Output: totalCount</td>
         </tr>
         
       </tbody>
