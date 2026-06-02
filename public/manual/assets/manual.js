@@ -177,66 +177,109 @@
     return scored.slice(0, 8).map((s) => s.entry);
   }
 
-  function initSearch() {
-    const input = document.getElementById('nav-search');
-    if (!input) return;
+  // ─── Theme ──────────────────────────────────────────────────
+  const THEME_KEY = 'kf_manual_theme';
+  function resolveTheme(stored, prefersDark) {
+    if (stored === 'dark' || stored === 'light') return stored;
+    return prefersDark ? 'dark' : 'light';
+  }
+  function applyTheme(theme) {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }
+  function initTheme() {
+    const btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      const next = isDark ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, next); } catch (_e) {}
+      applyTheme(next);
+    });
+  }
 
-    // Wrap the search input in a role="search" landmark if not already wrapped.
-    const wrapper = input.parentElement;
-    if (wrapper && wrapper.getAttribute('role') !== 'search') {
-      const searchRegion = document.createElement('div');
-      searchRegion.setAttribute('role', 'search');
-      searchRegion.setAttribute('aria-label', 'Search the manual');
-      wrapper.insertBefore(searchRegion, input);
-      searchRegion.appendChild(input);
-    }
+  // ─── Right-rail scroll-spy ──────────────────────────────────
+  function pickActiveToc(visible) {
+    if (!visible || visible.length === 0) return null;
+    return visible.slice().sort((a, b) => b.ratio - a.ratio)[0].id;
+  }
+  function initScrollSpy() {
+    const links = Array.from(document.querySelectorAll('[data-toc-link]'));
+    if (links.length === 0 || typeof IntersectionObserver === 'undefined') return;
+    const ratios = {};
+    const setActive = () => {
+      const id = pickActiveToc(Object.keys(ratios).map((id) => ({ id, ratio: ratios[id] })).filter((e) => e.ratio > 0));
+      links.forEach((l) => l.toggleAttribute('data-active', l.getAttribute('href') === '#' + id));
+    };
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { ratios[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
+      setActive();
+    }, { rootMargin: '0px 0px -60% 0px', threshold: [0, 0.25, 0.5, 1] });
+    links.forEach((l) => { const t = document.getElementById(l.getAttribute('href').slice(1)); if (t) obs.observe(t); });
+  }
 
-    // Add accessible label to the search input if missing.
-    if (!input.getAttribute('aria-label') && !input.getAttribute('aria-labelledby')) {
-      input.setAttribute('aria-label', 'Search the manual');
-    }
-
-    const out = document.createElement('div');
-    out.id = 'nav-search-results';
-    out.setAttribute('aria-live', 'polite');
-    out.setAttribute('aria-label', 'Search results');
-    input.parentElement.appendChild(out);
-
-    function render(results) {
-      out.innerHTML = '';
-      results.forEach((r) => {
-        const a = document.createElement('a');
-        a.href = r.url;
-        a.className = 'search-result';
-        a.textContent = r.title;
-        out.appendChild(a);
+  // ─── Copy buttons on code blocks ────────────────────────────
+  function initCopyButtons() {
+    document.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('[data-copy]')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-copy', '');
+      btn.className = 'absolute right-2 top-2 rounded border border-white/20 px-2 py-0.5 text-xs text-zinc-300 hover:bg-white/10';
+      btn.textContent = 'Copy';
+      pre.classList.add('relative');
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code') || pre;
+        try { await navigator.clipboard.writeText(code.textContent || ''); btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = 'Copy'), 1500); } catch (_e) {}
       });
-    }
+      pre.appendChild(btn);
+    });
+  }
+
+  function initSearch() {
+    const dialog = document.getElementById('search-dialog');
+    const input = document.getElementById('search-input');
+    const out = document.getElementById('search-results');
+    const openBtn = document.getElementById('search-button');
+    if (!dialog || !input || !out) return;
+
+    const open = () => { dialog.hidden = false; input.value = ''; out.innerHTML = ''; input.focus(); };
+    const close = () => { dialog.hidden = true; };
+
+    if (openBtn) openBtn.addEventListener('click', open);
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+      if (e.key === 'Escape' && !dialog.hidden) close();
+    });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
 
     input.addEventListener('input', async () => {
       const q = input.value;
-      if (!q.trim()) {
-        out.innerHTML = '';
-        return;
-      }
+      if (!q.trim()) { out.innerHTML = ''; return; }
       try {
         const idx = await loadIndex();
-        render(rankSearch(idx, q));
-      } catch (e) {
         out.innerHTML = '';
-      }
+        rankSearch(idx, q).forEach((r) => {
+          const a = document.createElement('a');
+          a.href = r.url; a.className = 'search-result block rounded px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/5';
+          a.textContent = r.title;
+          out.appendChild(a);
+        });
+      } catch (_e) { out.innerHTML = ''; }
     });
   }
 
   // Expose for unit tests.
   if (typeof window !== 'undefined') {
-    window.__manualTestHooks__ = { rankSearch };
+    window.__manualTestHooks__ = { rankSearch, resolveTheme, pickActiveToc };
   }
 
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('DOMContentLoaded', () => {
       initNav();
+      initTheme();
       initSearch();
+      initScrollSpy();
+      initCopyButtons();
     });
   }
 })();
