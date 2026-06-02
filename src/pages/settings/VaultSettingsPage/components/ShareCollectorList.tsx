@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Input, SecondaryButton } from '@/components/ui';
 
 interface Props {
   minShares: number;
@@ -27,15 +28,15 @@ export function ShareCollectorList({ minShares, maxShares, value, onChange }: Pr
           <div className="text-xs font-medium text-zinc-600">
             {t('wizard.recover.step2.shareLabel', { i: i + 1 })}
           </div>
-          <input
+          <Input
             type="text"
             value={share}
             onChange={(e) => setShare(i, e.target.value)}
-            className="mt-1 w-full rounded border border-zinc-300 px-2 py-1 font-mono text-xs"
+            className="mt-1 w-full font-mono text-xs"
           />
         </label>
       ))}
-      <button
+      <SecondaryButton
         type="button"
         aria-label="Add another share"
         disabled={value.length >= maxShares}
@@ -43,7 +44,7 @@ export function ShareCollectorList({ minShares, maxShares, value, onChange }: Pr
         className="text-xs text-blue-600 disabled:text-zinc-400"
       >
         {t('wizard.recover.step2.addShare')}
-      </button>
+      </SecondaryButton>
       {value.filter(Boolean).length < minShares && (
         <div className="text-xs text-zinc-500">{t('wizard.recover.step2.minShares')}</div>
       )}

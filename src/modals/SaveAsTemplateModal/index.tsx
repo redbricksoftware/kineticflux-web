@@ -2,16 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PermissionENUM, TemplateScopeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslation } from 'react-i18next';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+  FormDialog,
+  SaveButton,
+  CancelButton,
+  Banner,
+  Input,
+  Textarea,
+  Field,
+  Label,
+} from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useCreateTemplate } from '@/api/templates/useCreateTemplate';
@@ -179,10 +178,9 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     <>
       <div className="space-y-4">
         {/* Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="template-name">{t('saveAsTemplate.nameRequired')}</Label>
+        <Field>
+          <Label>{t('saveAsTemplate.nameRequired')}</Label>
           <Input
-            id="template-name"
             ref={nameRef}
             placeholder={t('saveAsTemplate.namePlaceholder')}
             maxLength={255}
@@ -199,20 +197,19 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
               {nameError}
             </p>
           )}
-        </div>
+        </Field>
 
         {/* Description */}
-        <div className="space-y-1.5">
-          <Label htmlFor="template-description">{t('saveAsTemplate.descriptionLabel')}</Label>
+        <Field>
+          <Label>{t('saveAsTemplate.descriptionLabel')}</Label>
           <Textarea
-            id="template-description"
             placeholder={t('saveAsTemplate.descriptionPlaceholder')}
             rows={3}
             maxLength={1000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-        </div>
+        </Field>
 
         {/* Scope radio — only when eligible for BOTH */}
         {eligibleForBoth && (
@@ -220,6 +217,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
             <legend className="text-sm font-medium">{t('saveAsTemplate.scopeLabel')}</legend>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 text-sm">
+                {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
                 <input
                   type="radio"
                   name="template-scope"
@@ -230,6 +228,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
                 {t('saveAsTemplate.scopePlatform')}
               </label>
               <label className="flex items-center gap-2 text-sm">
+                {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
                 <input
                   type="radio"
                   name="template-scope"
@@ -245,20 +244,21 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
         {/* No eligible scope warning */}
         {noEligibleScope && (
-          <div role="alert" className="rounded-md bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
+          <Banner intent="warning" role="alert">
             {t('saveAsTemplate.noPermission')}
-          </div>
+          </Banner>
         )}
 
         {/* Categories chip picker */}
         {categories.length > 0 && (
           <div className="space-y-1.5">
-            <Label>{t('saveAsTemplate.categoriesLabel')}</Label>
+            <p className="text-sm font-medium">{t('saveAsTemplate.categoriesLabel')}</p>
             <div className="flex flex-wrap gap-2" role="group" aria-label={t('saveAsTemplate.categoriesLabel')}>
               {categories.map((cat) => {
                 const palette = CATEGORY_PALETTE[cat.color] ?? { bg: 'bg-muted', text: 'text-fg' };
                 const selected = selectedCategoryIds.includes(cat.categoryId);
                 return (
+                  // eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle chip (category multi-select); no Catalyst intent equivalent
                   <button
                     key={cat.categoryId}
                     type="button"
@@ -284,13 +284,13 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
         {/* Icon picker */}
         <div className="space-y-1.5">
-          <Label>{t('saveAsTemplate.iconLabel')}</Label>
+          <p className="text-sm font-medium">{t('saveAsTemplate.iconLabel')}</p>
           <IconPickerField value={icon} onChange={setIcon} />
         </div>
 
         {/* Gradient picker */}
         <div className="space-y-1.5">
-          <Label>{t('saveAsTemplate.colorLabel')}</Label>
+          <p className="text-sm font-medium">{t('saveAsTemplate.colorLabel')}</p>
           <GradientPickerField value={gradient} onChange={setGradient} />
         </div>
 
@@ -306,17 +306,17 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
       <div className="flex justify-end gap-2 pt-4">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
+          <CancelButton type="button" onClick={onCancel} disabled={submitting}>
             {t('create.cancel')}
-          </Button>
+          </CancelButton>
         )}
-        <Button
+        <SaveButton
           type="button"
           onClick={() => void handleSubmit()}
           disabled={saveDisabled}
         >
           {submitting ? t('saveAsTemplate.saving') : t('saveAsTemplate.submit')}
-        </Button>
+        </SaveButton>
       </div>
 
       {/* Overwrite confirm dialog */}
@@ -348,24 +348,23 @@ export interface SaveAsTemplateModalProps {
 
 export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModalProps) {
   const { t } = useTranslation('flows');
-  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t('saveAsTemplate.title')}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t('saveAsTemplate.dialogDescription', 'Save the current flow as a reusable template. Credentials are stripped by default.')}
-          </DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('saveAsTemplate.title')}
+      description={t('saveAsTemplate.dialogDescription', 'Save the current flow as a reusable template. Credentials are stripped by default.')}
+      footer={null}
+      size="xl"
+    >
+      {open ? (
         <SaveAsTemplateForm
           key="open"
           flow={flow}
           onCancel={onClose}
           onSaved={onClose}
         />
-      </DialogContent>
-    </Dialog>
+      ) : null}
+    </FormDialog>
   );
 }
-

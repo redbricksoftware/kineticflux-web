@@ -3,16 +3,15 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+  FormDialog,
+  CancelButton,
+  SaveButton,
+  Input,
+  Field,
+  Label,
+  ErrorMessage,
+  Banner,
+} from '@/components/ui';
 import { useAddUser } from '@/api/admin-users/useAddUser';
 import { useAlertStore } from '@/stores/alertStore';
 
@@ -74,71 +73,73 @@ function AddUserModalInner({ open, onOpenChange }: AddUserModalProps) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('users.addUser.title')}</DialogTitle>
-          <DialogDescription>
-            {t('users.addUser.description')}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="emailOrUserName">{t('users.addUser.emailOrUsernameLabel')}</Label>
-            <Input
-              id="emailOrUserName"
-              autoComplete="off"
-              {...register('emailOrUserName', { required: t('common:form.requiredField') })}
-            />
-            {formState.errors.emailOrUserName && (
-              <p className="text-xs text-red-700">{formState.errors.emailOrUserName.message}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="add-user-name">{t('users.addUser.nameLabel')}</Label>
-            <Input
-              id="add-user-name"
-              autoComplete="off"
-              {...register('name', { required: t('common:form.requiredField') })}
-            />
-            {formState.errors.name && (
-              <p className="text-xs text-red-700">{formState.errors.name.message}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="temporaryPassword">{t('users.addUser.tempPasswordLabel')}</Label>
-            <Input
-              id="temporaryPassword"
-              type="password"
-              autoComplete="new-password"
-              {...register('temporaryPassword', { required: t('common:form.requiredField'), minLength: 8 })}
-            />
-            {formState.errors.temporaryPassword && (
-              <p className="text-xs text-red-700">
-                {formState.errors.temporaryPassword.message ?? t('common:form.requiredField')}
-              </p>
-            )}
-          </div>
-          {serverError && (
-            <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-              {serverError}
-            </div>
+    <FormDialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={t('users.addUser.title')}
+      description={t('users.addUser.description')}
+      size="lg"
+      footer={
+        <>
+          <CancelButton
+            type="button"
+            onClick={() => onOpenChange(false)}
+            disabled={addUser.isPending}
+          >
+            {t('common:actions.cancel')}
+          </CancelButton>
+          <SaveButton form="add-user-form" disabled={addUser.isPending}>
+            {addUser.isPending ? t('users.addUser.creating') : t('users.addUser.createButton')}
+          </SaveButton>
+        </>
+      }
+    >
+      <form id="add-user-form" onSubmit={onSubmit} className="space-y-4">
+        <Field>
+          <Label htmlFor="emailOrUserName">{t('users.addUser.emailOrUsernameLabel')}</Label>
+          <Input
+            id="emailOrUserName"
+            autoComplete="off"
+            invalid={!!formState.errors.emailOrUserName}
+            {...register('emailOrUserName', { required: t('common:form.requiredField') })}
+          />
+          {formState.errors.emailOrUserName && (
+            <ErrorMessage>{formState.errors.emailOrUserName.message}</ErrorMessage>
           )}
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={addUser.isPending}
-            >
-              {t('common:actions.cancel')}
-            </Button>
-            <Button type="submit" disabled={addUser.isPending}>
-              {addUser.isPending ? t('users.addUser.creating') : t('users.addUser.createButton')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </Field>
+        <Field>
+          <Label htmlFor="add-user-name">{t('users.addUser.nameLabel')}</Label>
+          <Input
+            id="add-user-name"
+            autoComplete="off"
+            invalid={!!formState.errors.name}
+            {...register('name', { required: t('common:form.requiredField') })}
+          />
+          {formState.errors.name && (
+            <ErrorMessage>{formState.errors.name.message}</ErrorMessage>
+          )}
+        </Field>
+        <Field>
+          <Label htmlFor="temporaryPassword">{t('users.addUser.tempPasswordLabel')}</Label>
+          <Input
+            id="temporaryPassword"
+            type="password"
+            autoComplete="new-password"
+            invalid={!!formState.errors.temporaryPassword}
+            {...register('temporaryPassword', { required: t('common:form.requiredField'), minLength: 8 })}
+          />
+          {formState.errors.temporaryPassword && (
+            <ErrorMessage>
+              {formState.errors.temporaryPassword.message ?? t('common:form.requiredField')}
+            </ErrorMessage>
+          )}
+        </Field>
+        {serverError && (
+          <div role="alert">
+            <Banner intent="danger">{serverError}</Banner>
+          </div>
+        )}
+      </form>
+    </FormDialog>
   );
 }

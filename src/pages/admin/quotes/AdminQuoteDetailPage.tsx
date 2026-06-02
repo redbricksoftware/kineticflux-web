@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { QuoteCloseReasonENUM } from '@kineticflux/shared-dto/enums/quote-close-reason.enum';
@@ -8,6 +8,20 @@ import {
   useAdminProServiceQuote,
   usePatchAdminProServiceQuote,
 } from '@/api/proServiceQuotes/useProServiceQuotes';
+import {
+  PageHeader,
+  PrimaryButton,
+  SaveButton,
+  AppLink,
+  Select,
+  Textarea,
+  Field,
+  Label,
+  LoadingState,
+  ErrorState,
+  Heading,
+  Text,
+} from '@/components/ui';
 
 export function AdminQuoteDetailPage() {
   const { t } = useTranslation('admin');
@@ -57,16 +71,16 @@ export function AdminQuoteDetailPage() {
   };
 
   if (isLoading) {
-    return <div className="p-6 text-gray-500">{t('quotes.detail.loading')}</div>;
+    return <LoadingState label={t('quotes.detail.loading')} />;
   }
 
   if (isError || !quote) {
     return (
       <div className="p-6">
-        <p className="text-sm text-red-500">{t('quotes.detail.error')}</p>
-        <Link to="/admin/quotes" className="mt-2 inline-block text-sm text-blue-600 hover:underline">
+        <ErrorState title={t('quotes.detail.error')} />
+        <AppLink href="/admin/quotes" className="mt-2 inline-block text-sm">
           {t('quotes.detail.back')}
-        </Link>
+        </AppLink>
       </div>
     );
   }
@@ -75,66 +89,69 @@ export function AdminQuoteDetailPage() {
 
   return (
     <div className="p-6 max-w-3xl">
-      <h1 className="text-2xl font-semibold mb-1">{quote.headlineSummary}</h1>
-      <p className="text-sm text-gray-600 mb-1">
+      <PageHeader title={quote.headlineSummary} />
+      <Text className="mb-1">
         {t('quotes.detail.status')} <strong>{quote.status}</strong>
-      </p>
-      <p className="text-sm text-gray-600 mb-4">
+      </Text>
+      <Text className="mb-4">
         {t('quotes.detail.org')} {quote.organizationId}
         {quote.organizationName ? ` (${quote.organizationName})` : ''}
-      </p>
-      <p className="mb-4">
+      </Text>
+      <Text className="mb-4">
         {t('quotes.detail.estimate')}{' '}
         <strong>
           {t('quotes.detail.estimateRange', { low: quote.estimatedMinutesLow, high: quote.estimatedMinutesHigh })}
         </strong>
-      </p>
-      <h2 className="font-semibold mt-4 mb-1">{t('quotes.detail.narrative')}</h2>
+      </Text>
+      <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.narrative')}</Heading>
       <pre className="whitespace-pre-wrap text-sm mb-4 bg-gray-50 p-3 rounded">
         {quote.narrative}
       </pre>
       <div className="flex flex-wrap gap-2 mb-4">
         {quote.status === QuoteStatusENUM.OPEN && (
-          <button
+          <PrimaryButton
+            type="button"
             onClick={() => transition(QuoteStatusENUM.IN_PROGRESS)}
             disabled={saving}
-            className="px-3 py-1 border rounded text-sm hover:bg-gray-50"
           >
             {t('quotes.detail.markInProgress')}
-          </button>
+          </PrimaryButton>
         )}
         {quote.status !== QuoteStatusENUM.CLOSED && (
-          <select
+          <Select
             onChange={(e) => {
               const val = e.target.value as QuoteCloseReasonENUM;
               if (val) transition(QuoteStatusENUM.CLOSED, val);
             }}
             disabled={saving}
             defaultValue=""
-            className="px-3 py-1 border rounded text-sm"
           >
             <option value="" disabled>
               {t('quotes.detail.closeAs')}
             </option>
             <option value={QuoteCloseReasonENUM.RESOLVED}>{t('quotes.detail.closeResolved')}</option>
             <option value={QuoteCloseReasonENUM.REJECTED_BY_ADMIN}>{t('quotes.detail.closeRejected')}</option>
-          </select>
+          </Select>
         )}
       </div>
-      <h2 className="font-semibold mt-4 mb-1">{t('quotes.detail.adminNotes')}</h2>
-      <textarea
-        value={adminNotes}
-        onChange={(e) => setAdminNotes(e.target.value)}
-        rows={4}
-        className="w-full border rounded px-2 py-1 text-sm"
-      />
-      <button
+      <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.adminNotes')}</Heading>
+      <Field>
+        <Label htmlFor="admin-notes" className="sr-only">{t('quotes.detail.adminNotes')}</Label>
+        <Textarea
+          id="admin-notes"
+          value={adminNotes}
+          onChange={(e) => setAdminNotes(e.target.value)}
+          rows={4}
+        />
+      </Field>
+      <SaveButton
+        type="button"
+        className="mt-2"
         onClick={saveAdminNotes}
         disabled={saving}
-        className="mt-2 px-3 py-1 border rounded text-sm hover:bg-gray-50"
       >
         {saving ? t('quotes.detail.saving') : t('quotes.detail.saveAdminNotes')}
-      </button>
+      </SaveButton>
     </div>
   );
 }

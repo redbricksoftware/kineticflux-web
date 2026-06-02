@@ -5,6 +5,24 @@ import { formatDateOnly } from '@/i18n/formatters';
 import { useAllFlows, type AllFlowsFilters, type PlatformFlowRow } from '@/api/platform/useAllFlows';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import {
+  PageHeader,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+  SecondaryButton,
+  StatusBadge,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  Field,
+  Label,
+  Input,
+  Select,
+} from '@/components/ui';
+import {
   StartImpersonationForm,
   type ImpersonationTargetOrg,
   type ImpersonationTargetUser,
@@ -28,8 +46,8 @@ export function FlowsInventoryPage() {
     isFetchingNextPage,
   } = useAllFlows(filters);
 
-  if (isLoading) return <div className="text-sm text-muted-fg">{t('common.loading')}</div>;
-  if (isError) return <div className="text-sm text-red-600">{t('common.error')}</div>;
+  if (isLoading) return <LoadingState label={t('common.loading')} />;
+  if (isError) return <ErrorState title={t('common.error')} />;
 
   const rows = data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -79,64 +97,72 @@ export function FlowsInventoryPage() {
   }
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">{t('flows.title')}</h1>
+    <div className="space-y-4">
+      <PageHeader title={t('flows.title')} />
 
       {/* Filter row */}
       <div className="flex flex-wrap gap-2">
-        <input
-          type="text"
-          placeholder={t('flows.filter.search')}
-          className="rounded border px-3 py-1 text-sm"
-          onChange={(e) => handleSearch(e.target.value)}
-          aria-label={t('flows.filter.search')}
-        />
-        <input
-          type="text"
-          placeholder={t('flows.filter.org')}
-          className="rounded border px-3 py-1 text-sm"
-          onChange={(e) => handleOrgFilter(e.target.value)}
-          aria-label={t('flows.filter.org')}
-        />
-        <input
-          type="text"
-          placeholder={t('flows.filter.vendor')}
-          className="rounded border px-3 py-1 text-sm"
-          onChange={(e) => handleVendorFilter(e.target.value)}
-          aria-label={t('flows.filter.vendor')}
-        />
-        <select
-          className="rounded border px-3 py-1 text-sm"
-          onChange={handleActiveToggle}
-          aria-label={t('flows.filter.status')}
-          defaultValue=""
-        >
-          <option value="">{t('flows.filter.status')}</option>
-          <option value="true">{t('flows.row.active')}</option>
-          <option value="false">{t('flows.row.inactive')}</option>
-        </select>
+        <Field className="w-full sm:w-44">
+          <Label className="sr-only">{t('flows.filter.search')}</Label>
+          <Input
+            type="text"
+            placeholder={t('flows.filter.search')}
+            onChange={(e) => handleSearch(e.target.value)}
+            aria-label={t('flows.filter.search')}
+          />
+        </Field>
+        <Field className="w-full sm:w-44">
+          <Label className="sr-only">{t('flows.filter.org')}</Label>
+          <Input
+            type="text"
+            placeholder={t('flows.filter.org')}
+            onChange={(e) => handleOrgFilter(e.target.value)}
+            aria-label={t('flows.filter.org')}
+          />
+        </Field>
+        <Field className="w-full sm:w-44">
+          <Label className="sr-only">{t('flows.filter.vendor')}</Label>
+          <Input
+            type="text"
+            placeholder={t('flows.filter.vendor')}
+            onChange={(e) => handleVendorFilter(e.target.value)}
+            aria-label={t('flows.filter.vendor')}
+          />
+        </Field>
+        <Field className="w-full sm:w-44">
+          <Label className="sr-only">{t('flows.filter.status')}</Label>
+          <Select
+            onChange={handleActiveToggle}
+            aria-label={t('flows.filter.status')}
+            defaultValue=""
+          >
+            <option value="">{t('flows.filter.status')}</option>
+            <option value="true">{t('flows.row.active')}</option>
+            <option value="false">{t('flows.row.inactive')}</option>
+          </Select>
+        </Field>
       </div>
 
       {/* Content */}
       {rows.length === 0 ? (
-        <div className="text-sm text-muted-fg">{t('flows.empty')}</div>
+        <EmptyState title={t('flows.empty')} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs font-medium uppercase text-muted-fg">
-                <th className="py-2 pr-4">{t('flows.row.organizationHeader')}</th>
-                <th className="py-2 pr-4">{t('flows.row.flowHeader')}</th>
-                <th className="py-2 pr-4">{t('flows.row.statusHeader')}</th>
-                <th className="py-2 pr-4">{t('flows.row.lastRun')}</th>
-                <th className="py-2 pr-4 text-right">{t('flows.row.actionsHeader')}</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('flows.row.organizationHeader')}</TableHeader>
+                <TableHeader>{t('flows.row.flowHeader')}</TableHeader>
+                <TableHeader>{t('flows.row.statusHeader')}</TableHeader>
+                <TableHeader>{t('flows.row.lastRun')}</TableHeader>
+                <TableHeader className="text-right">{t('flows.row.actionsHeader')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {rows.map((row) => (
-                <tr
+                <TableRow
                   key={`${row.organizationId}-${row.flowId}`}
-                  className="cursor-pointer border-b hover:bg-muted/50"
+                  className="cursor-pointer"
                   onClick={() => handleRowClick(row)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -148,34 +174,27 @@ export function FlowsInventoryPage() {
                   role="button"
                   aria-label={`${row.organizationName} — ${row.name}`}
                 >
-                  <td className="py-2 pr-4">
+                  <TableCell>
                     <div className="font-medium">{row.organizationName}</div>
                     {row.externalOrgId && (
-                      <div className="text-xs text-muted-fg">{row.externalOrgId}</div>
+                      <div className="text-xs text-zinc-500">{row.externalOrgId}</div>
                     )}
-                  </td>
-                  <td className="py-2 pr-4">{row.name}</td>
-                  <td className="py-2 pr-4">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                        row.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
+                  </TableCell>
+                  <TableCell>{row.name}</TableCell>
+                  <TableCell>
+                    <StatusBadge intent={row.isActive ? 'success' : 'neutral'}>
                       {row.isActive ? t('flows.row.active') : t('flows.row.inactive')}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-4 text-muted-fg">
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell className="text-zinc-500">
                     {formatDateOnly(row.lastRunAt)}
                     {row.lastRunStatus && (
                       <span className="ml-1 text-xs">({row.lastRunStatus})</span>
                     )}
-                  </td>
-                  <td className="py-2 pr-4 text-right">
-                    <button
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <SecondaryButton
                       type="button"
-                      className="rounded border px-2 py-0.5 text-xs hover:bg-amber-50 disabled:opacity-50"
                       disabled={!!currentSession}
                       title={currentSession ? t('impersonation.startForm.alreadyActive') : t('flows.row.impersonateHint')}
                       onClick={(e) => {
@@ -184,23 +203,23 @@ export function FlowsInventoryPage() {
                       }}
                     >
                       {t('flows.row.impersonate')}
-                    </button>
-                  </td>
-                </tr>
+                    </SecondaryButton>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {hasNextPage && (
-        <button
+        <SecondaryButton
+          type="button"
           onClick={() => void fetchNextPage()}
           disabled={isFetchingNextPage}
-          className="rounded border px-3 py-1 text-sm disabled:opacity-50"
         >
           {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </button>
+        </SecondaryButton>
       )}
 
       <StartImpersonationForm

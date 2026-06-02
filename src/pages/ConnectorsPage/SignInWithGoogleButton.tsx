@@ -93,6 +93,7 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
 
   return (
     <div className="flex flex-col gap-2">
+      {/* eslint-disable-next-line no-restricted-syntax -- vendor brand button: Google-spec multi-color logo + white bg must stay raw */}
       <button
         type="button"
         onClick={onClick}

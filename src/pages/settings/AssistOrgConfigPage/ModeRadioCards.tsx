@@ -45,6 +45,7 @@ export function ModeRadioCards({ current, selected, onSelect, isPlatformAdmin }:
         const disabled = ascent && !isPlatformAdmin;
         const isSelected = selected === mode;
         return (
+          // eslint-disable-next-line no-restricted-syntax -- selectable card with disabled state; no Catalyst intent equivalent for mode-selection cards
           <button
             type="button"
             key={mode}

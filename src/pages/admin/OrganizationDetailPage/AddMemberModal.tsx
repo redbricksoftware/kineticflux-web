@@ -2,16 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RoleENUM } from '@kineticflux/shared-dto/enums/index';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+  FormDialog,
+  CancelButton,
+  PrimaryButton,
+  Input,
+  Select,
+  Field,
+  Label,
+  Banner,
+} from '@/components/ui';
 import { useListUsers } from '@/api/admin-users/useListUsers';
 import { useAddMember } from '@/api/memberships/useAddMember';
 import { useAlertStore } from '@/stores/alertStore';
@@ -77,89 +76,88 @@ function AddMemberModalInner({ orgId, open, onOpenChange }: AddMemberModalProps)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('members.addMember')}</DialogTitle>
-          <DialogDescription>
-            {t('members.addMember.description')}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="member-search">{t('members.userLabel')}</Label>
-            <Input
-              id="member-search"
-              autoComplete="off"
-              placeholder={t('members.searchPlaceholder')}
-              value={selectedUser ? selectedUser.emailOrUserName : searchInput}
-              onChange={(e) => {
-                setSelectedUser(null);
-                setSearchInput(e.target.value);
-              }}
-            />
-            {!selectedUser && debouncedSearch && candidates.length > 0 && (
-              <ul className="max-h-48 overflow-y-auto rounded-md border border-border bg-bg">
-                {candidates.map((u) => (
-                  <li key={u.userId}>
-                    <button
-                      type="button"
-                      className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
-                      onClick={() => {
-                        setSelectedUser(u);
-                        setSearchInput('');
-                      }}
-                    >
-                      <span className="font-medium text-fg">{u.name}</span>
-                      <span className="text-xs text-muted-fg">{u.emailOrUserName}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!selectedUser && debouncedSearch && candidates.length === 0 && (
-              <p className="text-xs text-muted-fg">{t('members.noUsersMatch')}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="member-role">{t('members.roleLabel')}</Label>
-            <select
-              id="member-role"
-              className="h-9 w-full rounded-md border border-input bg-bg px-2 text-sm"
-              value={role}
-              onChange={(e) => setRole(e.target.value as RoleENUM)}
-            >
-              {ORG_ROLE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {serverError && (
-            <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-              {serverError}
-            </div>
-          )}
-        </div>
-        <DialogFooter className="gap-2">
-          <Button
+    <FormDialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={t('members.addMember')}
+      description={t('members.addMember.description')}
+      size="lg"
+      footer={
+        <>
+          <CancelButton
             type="button"
-            variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={addMember.isPending}
           >
             {t('common:actions.cancel')}
-          </Button>
-          <Button
+          </CancelButton>
+          <PrimaryButton
             type="button"
             onClick={() => void onSubmit()}
             disabled={addMember.isPending || !selectedUser}
           >
             {addMember.isPending ? t('members.adding') : t('members.addMember')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </PrimaryButton>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field>
+          <Label htmlFor="member-search">{t('members.userLabel')}</Label>
+          <Input
+            id="member-search"
+            autoComplete="off"
+            placeholder={t('members.searchPlaceholder')}
+            value={selectedUser ? selectedUser.emailOrUserName : searchInput}
+            onChange={(e) => {
+              setSelectedUser(null);
+              setSearchInput(e.target.value);
+            }}
+          />
+          {!selectedUser && debouncedSearch && candidates.length > 0 && (
+            <ul className="max-h-48 overflow-y-auto rounded-md border border-border bg-bg">
+              {candidates.map((u) => (
+                <li key={u.userId}>
+                  {/* eslint-disable-next-line no-restricted-syntax -- listbox option item (role="option" equivalent); no Catalyst intent equivalent for inline picker rows */}
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
+                    onClick={() => {
+                      setSelectedUser(u);
+                      setSearchInput('');
+                    }}
+                  >
+                    <span className="font-medium text-fg">{u.name}</span>
+                    <span className="text-xs text-muted-fg">{u.emailOrUserName}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!selectedUser && debouncedSearch && candidates.length === 0 && (
+            <p className="text-xs text-muted-fg">{t('members.noUsersMatch')}</p>
+          )}
+        </Field>
+        <Field>
+          <Label htmlFor="member-role">{t('members.roleLabel')}</Label>
+          <Select
+            id="member-role"
+            value={role}
+            onChange={(e) => setRole(e.target.value as RoleENUM)}
+          >
+            {ORG_ROLE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {serverError && (
+          <div role="alert">
+            <Banner intent="danger">{serverError}</Banner>
+          </div>
+        )}
+      </div>
+    </FormDialog>
   );
 }

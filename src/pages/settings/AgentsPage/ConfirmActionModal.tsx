@@ -1,13 +1,5 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
+import { DangerConfirmDialog, ConfirmDialog } from '@/components/ui';
 
 interface Props {
   open: boolean;
@@ -31,26 +23,17 @@ export function ConfirmActionModal({
   isPending = false,
 }: Props) {
   const { t } = useTranslation('common');
+  const DialogComponent = variant === 'destructive' ? DangerConfirmDialog : ConfirmDialog;
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{body}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
-            {t('actions.cancel')}
-          </Button>
-          <Button
-            variant={variant}
-            onClick={onConfirm}
-            disabled={isPending}
-          >
-            {isPending ? '...' : confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <DialogComponent
+      open={open}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={title}
+      description={body}
+      confirmLabel={confirmLabel}
+      cancelLabel={t('actions.cancel')}
+      busy={isPending}
+    />
   );
 }

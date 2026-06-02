@@ -36,6 +36,7 @@ export function AssistToggleButton() {
     : (reason ? (COPY[reason] ?? t('assist.unavailable')) : t('assist.unavailable'));
 
   return (
+    // eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle with available/unavailable/open 3-way className; no intent toggle variant exists
     <button
       type="button"
       aria-pressed={isOpen}

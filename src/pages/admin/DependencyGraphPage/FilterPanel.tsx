@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
+import { Checkbox } from '@/components/ui';
 
 interface FilterPanelProps {
   value: NodeTypeENUM[];
@@ -23,24 +24,21 @@ export function FilterPanel({ value, onChange }: FilterPanelProps) {
         {t('dependencyGraph.filters.nodeType')}
       </h2>
       <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={value.includes(NodeTypeENUM.FLOW)}
           onChange={() => toggle(NodeTypeENUM.FLOW)}
         />
         {t('dependencyGraph.filters.flow')}
       </label>
       <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={value.includes(NodeTypeENUM.CONNECTOR_INSTANCE)}
           onChange={() => toggle(NodeTypeENUM.CONNECTOR_INSTANCE)}
         />
         {t('dependencyGraph.filters.connectorInstance')}
       </label>
       <label className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={value.includes(NodeTypeENUM.SECRET_REF)}
           onChange={() => toggle(NodeTypeENUM.SECRET_REF)}
         />

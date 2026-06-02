@@ -21,6 +21,7 @@ export function TimeRangeSelector({ value, onChange }: Props) {
       {OPTION_KEYS.map((opt) => {
         const active = value === opt.value;
         return (
+          // eslint-disable-next-line no-restricted-syntax -- aria-pressed/role="radio" segmented control; no intent-button covers a styled radio-group pill
           <button
             key={opt.value}
             type="button"

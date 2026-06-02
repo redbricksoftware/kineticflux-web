@@ -7,6 +7,16 @@ import {
   useLookupUserMemberships,
   useLookupUsers,
 } from '@/api/platform/usePlatformLookup';
+import {
+  FormDialog,
+  PrimaryButton,
+  CancelButton,
+  Field,
+  Label,
+  Input,
+  Textarea,
+  Banner,
+} from '@/components/ui';
 
 export interface ImpersonationTargetUser {
   userId: string;
@@ -171,8 +181,6 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
   const reasonValid = reason.length >= 10 && reason.length <= 500;
   const canSubmit = userValid && orgValid && reasonValid && !start.isPending;
 
-  if (!props.open) return null;
-
   async function onSubmit() {
     setError(null);
     try {
@@ -193,131 +201,151 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center" onClick={props.onClose}>
-      <div className="bg-white max-w-lg w-full rounded-lg shadow-xl p-6" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-semibold mb-2">{t('impersonation.startForm.title')}</h2>
-        <p className="text-sm text-gray-600 mb-4">{t('impersonation.startForm.intro')}</p>
+    <FormDialog
+      open={props.open}
+      onClose={props.onClose}
+      title={t('impersonation.startForm.title')}
+      description={t('impersonation.startForm.intro')}
+      size="lg"
+      footer={
+        <>
+          <CancelButton onClick={props.onClose}>
+            {t('impersonation.start.cancel')}
+          </CancelButton>
+          <PrimaryButton
+            type="button"
+            disabled={!canSubmit}
+            onClick={onSubmit}
+          >
+            {t('impersonation.start.submit')}
+          </PrimaryButton>
+        </>
+      }
+    >
+      {!advancedOpen && (
+        <>
+          <div className="mb-3">
+            <LookupCombobox<UserComboItem>
+              label={t('impersonation.startForm.userPickerLabel')}
+              placeholder={t('impersonation.startForm.userPickerPlaceholder')}
+              value={selectedUser}
+              onSelect={(u) => {
+                setSelectedUser(u);
+                // Clearing the user also clears any auto-derived org so the form resets cleanly.
+                if (!u) setSelectedOrg(null);
+              }}
+              useQuery={useUserComboQuery}
+              disabled={start.isPending}
+            />
+          </div>
 
-        {!advancedOpen && (
-          <>
-            <div className="mb-3">
-              <LookupCombobox<UserComboItem>
-                label={t('impersonation.startForm.userPickerLabel')}
-                placeholder={t('impersonation.startForm.userPickerPlaceholder')}
-                value={selectedUser}
-                onSelect={(u) => {
-                  setSelectedUser(u);
-                  // Clearing the user also clears any auto-derived org so the form resets cleanly.
-                  if (!u) setSelectedOrg(null);
-                }}
-                useQuery={useUserComboQuery}
-                disabled={start.isPending}
-              />
-            </div>
+          <div className="mb-1">
+            <LookupCombobox<OrgComboItem>
+              label={t('impersonation.startForm.orgPickerLabel')}
+              placeholder={t('impersonation.startForm.orgPickerPlaceholder')}
+              value={selectedOrg}
+              onSelect={setSelectedOrg}
+              useQuery={useOrgComboQuery}
+              disabled={start.isPending}
+            />
+          </div>
 
-            <div className="mb-1">
-              <LookupCombobox<OrgComboItem>
-                label={t('impersonation.startForm.orgPickerLabel')}
-                placeholder={t('impersonation.startForm.orgPickerPlaceholder')}
-                value={selectedOrg}
-                onSelect={setSelectedOrg}
-                useQuery={useOrgComboQuery}
-                disabled={start.isPending}
-              />
-            </div>
-
-            {selectedUser && selectedUser.raw.orgMembershipCount > 1 && memberships.data && memberships.data.items.length > 0 && (
-              <div className="mb-3 text-xs text-gray-600">
-                <div className="font-medium text-gray-700 mb-1">
-                  {t('impersonation.startForm.userMembershipsHeader', { count: selectedUser.raw.orgMembershipCount })}
-                </div>
-                <ul className="flex flex-wrap gap-1">
-                  {memberships.data.items.map((m) => (
-                    <li key={m.organizationId}>
-                      <button
-                        type="button"
-                        className={`px-2 py-0.5 rounded border ${selectedOrg?.raw.organizationId === m.organizationId ? 'bg-amber-100 border-amber-400' : 'bg-white hover:bg-gray-50'}`}
-                        onClick={() =>
-                          setSelectedOrg({
-                            id: m.organizationId,
-                            primary: m.name,
-                            secondary: m.externalOrgId,
-                            raw: { organizationId: m.organizationId, name: m.name, externalOrgId: m.externalOrgId },
-                          })
-                        }
-                      >
-                        {m.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+          {selectedUser && selectedUser.raw.orgMembershipCount > 1 && memberships.data && memberships.data.items.length > 0 && (
+            <div className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
+              <div className="font-medium text-zinc-700 mb-1 dark:text-zinc-300">
+                {t('impersonation.startForm.userMembershipsHeader', { count: selectedUser.raw.orgMembershipCount })}
               </div>
-            )}
+              <ul className="flex flex-wrap gap-1">
+                {memberships.data.items.map((m) => (
+                  <li key={m.organizationId}>
+                    {/* Raw <button> kept: aria-pressed toggle chip — no intent button maps to selected/unselected chip pattern. */}
+                    {/* eslint-disable-next-line no-restricted-syntax */}
+                    <button
+                      type="button"
+                      aria-pressed={selectedOrg?.raw.organizationId === m.organizationId}
+                      className={`px-2 py-0.5 rounded border ${selectedOrg?.raw.organizationId === m.organizationId ? 'bg-amber-100 border-amber-400 dark:bg-amber-900/30 dark:border-amber-600' : 'bg-white hover:bg-zinc-50 dark:bg-zinc-900 dark:hover:bg-zinc-800'}`}
+                      onClick={() =>
+                        setSelectedOrg({
+                          id: m.organizationId,
+                          primary: m.name,
+                          secondary: m.externalOrgId,
+                          raw: { organizationId: m.organizationId, name: m.name, externalOrgId: m.externalOrgId },
+                        })
+                      }
+                    >
+                      {m.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
-            <button
-              type="button"
-              className="text-xs text-blue-600 hover:underline mb-3"
-              onClick={() => setAdvancedOpen(true)}
-            >
-              {t('impersonation.startForm.advancedToggleOpen')}
-            </button>
-          </>
-        )}
+          {/* Raw <button> kept: inline text-link toggle with no destructive/primary intent — CancelButton would wrongly imply dismiss. */}
+          {/* eslint-disable-next-line no-restricted-syntax */}
+          <button
+            type="button"
+            className="text-xs text-blue-600 hover:underline mb-3 dark:text-blue-400"
+            onClick={() => setAdvancedOpen(true)}
+          >
+            {t('impersonation.startForm.advancedToggleOpen')}
+          </button>
+        </>
+      )}
 
-        {advancedOpen && (
-          <>
-            <label className="block text-sm font-medium mb-1">{t('impersonation.startForm.targetUserIdLabel')}</label>
-            <input
-              className={`w-full border rounded px-2 py-1 text-sm font-mono mb-3 ${rawUserId && !userValid ? 'border-red-500' : ''}`}
+      {advancedOpen && (
+        <>
+          <Field>
+            <Label>{t('impersonation.startForm.targetUserIdLabel')}</Label>
+            <Input
+              className={rawUserId && !userValid ? 'border-red-500' : ''}
               placeholder="00000000-0000-0000-0000-000000000000"
               value={rawUserId}
               onChange={(e) => setRawUserId(e.target.value)}
+              invalid={!!(rawUserId && !userValid)}
             />
+          </Field>
 
-            <label className="block text-sm font-medium mb-1">{t('impersonation.startForm.targetOrgIdLabel')}</label>
-            <input
-              className={`w-full border rounded px-2 py-1 text-sm font-mono mb-3 ${rawOrgId && !orgValid ? 'border-red-500' : ''}`}
+          <Field className="mt-3">
+            <Label>{t('impersonation.startForm.targetOrgIdLabel')}</Label>
+            <Input
+              className={rawOrgId && !orgValid ? 'border-red-500' : ''}
               placeholder="00000000-0000-0000-0000-000000000000"
               value={rawOrgId}
               onChange={(e) => setRawOrgId(e.target.value)}
+              invalid={!!(rawOrgId && !orgValid)}
             />
+          </Field>
 
-            <button
-              type="button"
-              className="text-xs text-blue-600 hover:underline mb-3"
-              onClick={() => setAdvancedOpen(false)}
-            >
-              {t('impersonation.startForm.advancedToggleClose')}
-            </button>
-          </>
-        )}
+          {/* Raw <button> kept: inline text-link toggle — same pattern as advancedToggleOpen above. */}
+          {/* eslint-disable-next-line no-restricted-syntax */}
+          <button
+            type="button"
+            className="text-xs text-blue-600 hover:underline mb-3 mt-2 dark:text-blue-400"
+            onClick={() => setAdvancedOpen(false)}
+          >
+            {t('impersonation.startForm.advancedToggleClose')}
+          </button>
+        </>
+      )}
 
-        <label className="block text-sm font-medium mb-1">{t('impersonation.start.reasonLabel')}</label>
-        <textarea
-          className="w-full border rounded p-2 text-sm mb-1"
+      <Field className="mt-3">
+        <Label>{t('impersonation.start.reasonLabel')}</Label>
+        <Textarea
           placeholder={t('impersonation.start.reasonPlaceholder')}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           rows={3}
           maxLength={500}
         />
-        <div className="text-xs text-gray-500 mb-4">{reason.length}/500</div>
+        <div className="text-xs text-zinc-500 mt-1">{reason.length}/500</div>
+      </Field>
 
-        {error && <div className="text-sm text-red-600 mb-3">{error}</div>}
-
-        <div className="flex justify-end gap-2">
-          <button className="px-3 py-1 border rounded" onClick={props.onClose}>
-            {t('impersonation.start.cancel')}
-          </button>
-          <button
-            className="px-3 py-1 rounded bg-amber-600 text-white disabled:bg-gray-300"
-            disabled={!canSubmit}
-            onClick={onSubmit}
-          >
-            {t('impersonation.start.submit')}
-          </button>
-        </div>
-      </div>
-    </div>
+      {error && (
+        <Banner intent="danger" role="alert" className="mt-3">
+          {error}
+        </Banner>
+      )}
+    </FormDialog>
   );
 }

@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
+import { LoadingState, ErrorState, AppLink } from '@/components/ui';
 import { RunInspectHeader } from './RunInspectHeader';
 import { RunInspectMeta } from './RunInspectMeta';
 import { RunInspectCanvas } from './RunInspectCanvas';
@@ -16,42 +17,33 @@ import { useRunSnapshot, isTerminalRunStatus } from './useRunSnapshot';
 
 const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
 
-function LoadingState() {
-  const { t } = useTranslation('runs');
-  return (
-    <div className="flex h-full items-center justify-center">
-      <p className="text-sm text-muted-fg">{t('inspect.loadingRun')}</p>
-    </div>
-  );
-}
-
-interface ErrorStateProps {
+interface ErrorStatePageProps {
   orgId: string;
   statusCode?: number;
 }
 
-function ErrorState({ orgId: _orgId, statusCode }: ErrorStateProps) {
+function ErrorStatePage({ orgId: _orgId, statusCode }: ErrorStatePageProps) {
   const { t } = useTranslation('runs');
   if (statusCode === 403) {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="text-sm text-muted-fg">{t('inspect.noAccess')}</p>
+        <ErrorState title={t('inspect.noAccess')} />
       </div>
     );
   }
   if (statusCode === 404) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2">
-        <p className="text-sm text-muted-fg">{t('inspect.notFound')}</p>
-        <Link to={`/logs`} className="text-xs text-primary hover:underline">
-          {t('inspect.backToLogs')}
-        </Link>
+        <ErrorState
+          title={t('inspect.notFound')}
+          action={<AppLink href="/logs">{t('inspect.backToLogs')}</AppLink>}
+        />
       </div>
     );
   }
   return (
     <div className="flex h-full items-center justify-center">
-      <p className="text-sm text-red-500">{t('inspect.failedToLoadSnapshot')}</p>
+      <ErrorState title={t('inspect.failedToLoadSnapshot')} />
     </div>
   );
 }
@@ -67,6 +59,7 @@ function EmptyGraphState() {
 
 export function RunInspectPage() {
   const { orgId = '', flowRunId = '' } = useParams<{ orgId: string; flowRunId: string }>();
+  const { t } = useTranslation('runs');
 
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
@@ -92,14 +85,20 @@ export function RunInspectPage() {
     [vertexResults],
   );
 
-  if (isLoading) return <LoadingState />;
+  if (isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <LoadingState label={t('inspect.loadingRun')} />
+      </div>
+    );
+  }
 
   if (error) {
     const statusCode = (error as { response?: { status?: number } }).response?.status;
-    return <ErrorState orgId={orgId} statusCode={statusCode} />;
+    return <ErrorStatePage orgId={orgId} statusCode={statusCode} />;
   }
 
-  if (!flowRun) return <ErrorState orgId={orgId} statusCode={404} />;
+  if (!flowRun) return <ErrorStatePage orgId={orgId} statusCode={404} />;
 
   const matchedFlow = flows?.find((f) => f.flowId === flowRun.flowId);
   const flowDeleted = flows !== undefined && matchedFlow === undefined;

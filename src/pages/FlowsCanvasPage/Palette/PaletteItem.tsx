@@ -23,6 +23,7 @@ export function PaletteItem({ manifest, stripVendorPrefix }: Props) {
   const iconCmp = resolveIcon(manifest.icon);
 
   return (
+    // eslint-disable-next-line no-restricted-syntax -- drag source with draggable/onDragStart xyflow wiring; intent buttons cannot carry DnD attributes
     <button
       type="button"
       draggable

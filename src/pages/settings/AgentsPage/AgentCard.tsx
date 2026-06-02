@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { SecondaryButton, DeleteButton } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { AgentResponseDto } from '@/api/agents';
@@ -20,14 +20,14 @@ interface Props {
 
 const STATUS_DOT: Record<ConnectionStatus, string> = {
   connected: 'bg-green-400 shadow-[0_0_6px_theme(colors.green.400)]',
-  disconnected: 'bg-gray-500',
+  disconnected: 'bg-zinc-500',
   pending: 'bg-amber-400',
-  revoked: 'bg-gray-600',
+  revoked: 'bg-zinc-600',
 };
 
 type StatusBadge = { bg: string; text: string; key: string };
 
-const REVOKED_BADGE: StatusBadge = { bg: 'bg-gray-800', text: 'text-gray-400', key: 'agents.status.revoked' };
+const REVOKED_BADGE: StatusBadge = { bg: 'bg-zinc-800', text: 'text-zinc-400', key: 'agents.status.revoked' };
 
 const STATUS_BADGE: Record<string, StatusBadge> = {
   ACTIVE: { bg: 'bg-green-950', text: 'text-green-400', key: 'agents.status.active' },
@@ -64,7 +64,7 @@ export function AgentCard({
 
   const borderClass = isPending
     ? 'border-amber-700 bg-gradient-to-r from-amber-950/30 to-transparent'
-    : 'border-border';
+    : 'border-zinc-200 dark:border-zinc-700';
 
   return (
     <div
@@ -85,15 +85,15 @@ export function AgentCard({
           </div>
 
           {agent.description && (
-            <p className="mb-2 text-xs text-muted-fg">{agent.description}</p>
+            <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">{agent.description}</p>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-fg">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
             <span>{connectionLine()}</span>
             {agent.lastConnectedFromIp && !isPending && (
               <span>
                 {t('agents.card.ipLabel')}{' '}
-                <code className="rounded bg-muted px-1.5 py-0.5 text-purple-400">
+                <code className="rounded bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 text-purple-700 dark:text-purple-400">
                   {agent.lastConnectedFromIp}
                 </code>
               </span>
@@ -108,7 +108,7 @@ export function AgentCard({
               {agent.egressIpAllowlist.map((cidr) => (
                 <span
                   key={cidr}
-                  className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-indigo-400"
+                  className="rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-mono text-xs text-indigo-700 dark:text-indigo-400"
                 >
                   {cidr}
                 </span>
@@ -119,42 +119,33 @@ export function AgentCard({
 
         <div className="ml-4 flex shrink-0 gap-2">
           {isPending && canUpdate && (
-            <Button
-              variant="outline"
-              size="sm"
+            <SecondaryButton
               onClick={() => onRegenerate(agent.agentId)}
             >
               {t('agents.actions.regenerate')}
-            </Button>
+            </SecondaryButton>
           )}
           {agent.status === 'ACTIVE' && canUpdate && (
             <>
-              <Button
-                variant="outline"
-                size="sm"
+              <SecondaryButton
                 onClick={() => onRotate(agent.agentId)}
               >
                 {t('agents.actions.rotate')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-amber-700 text-amber-400 hover:bg-amber-950"
+              </SecondaryButton>
+              <SecondaryButton
+                className="border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950"
                 onClick={() => onRevoke(agent.agentId)}
               >
                 {t('agents.actions.revoke')}
-              </Button>
+              </SecondaryButton>
             </>
           )}
           {canDelete && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-red-700 text-red-400 hover:bg-red-950"
+            <DeleteButton
               onClick={() => onDelete(agent.agentId)}
             >
               {t('agents.actions.delete')}
-            </Button>
+            </DeleteButton>
           )}
         </div>
       </div>

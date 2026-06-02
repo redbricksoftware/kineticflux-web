@@ -9,6 +9,7 @@ import { useVertexPayload } from '@/api/runs/useVertexPayload';
 import { cn } from '@/lib/utils';
 import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
+import { IconButton } from '@/components/ui';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
 
@@ -36,14 +37,13 @@ function JsonView({ value }: { value: unknown }) {
       <pre className="max-h-72 overflow-auto rounded bg-muted/40 p-2 font-mono text-[11px] leading-tight">
         {text}
       </pre>
-      <button
-        type="button"
+      <IconButton
         onClick={() => void navigator.clipboard.writeText(text)}
         aria-label="Copy"
-        className="absolute right-1 top-1 rounded p-1 text-muted-fg opacity-0 transition group-hover:opacity-100 hover:bg-muted hover:text-fg"
+        className="absolute right-1 top-1 opacity-0 transition group-hover:opacity-100"
       >
-        <Copy size={12} />
-      </button>
+        <Copy data-slot="icon" size={12} />
+      </IconButton>
     </div>
   );
 }
@@ -60,6 +60,7 @@ function Section({
   const [open, setOpen] = useState(defaultOpen ?? true);
   return (
     <section aria-label={title} className="border-b border-border last:border-b-0">
+      {/* eslint-disable-next-line no-restricted-syntax -- disclosure toggle: w-full flex row layout for collapsible section header conflicts with Catalyst button sizing; no intent-button maps to this pattern */}
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -165,14 +166,13 @@ export function RunSnapshotInspectorPanel({
             </p>
           )}
         </div>
-        <button
-          type="button"
+        <IconButton
           aria-label={t('snapshotInspector.close')}
           onClick={onClose}
-          className="ml-2 shrink-0 text-muted-fg hover:text-fg"
+          className="ml-2 shrink-0"
         >
-          <X size={14} />
-        </button>
+          <X data-slot="icon" size={14} />
+        </IconButton>
       </header>
 
       {/* Tab bar */}
@@ -181,6 +181,7 @@ export function RunSnapshotInspectorPanel({
         className="flex border-b border-border"
       >
         {(['details', 'steps', 'artifacts'] as TabId[]).map((tab) => (
+          // eslint-disable-next-line no-restricted-syntax -- role="tab" inside tablist; no intent-button maps to a native ARIA tab element
           <button
             key={tab}
             type="button"
@@ -275,6 +276,7 @@ export function RunSnapshotInspectorPanel({
                   {t('snapshotInspector.iteration.label')}
                 </span>
                 {Array.from({ length: iterationTotal }, (_, i) => (
+                  // eslint-disable-next-line no-restricted-syntax -- aria-pressed iteration-selector pill; no intent-button covers a numbered pill selector
                   <button
                     key={i}
                     type="button"

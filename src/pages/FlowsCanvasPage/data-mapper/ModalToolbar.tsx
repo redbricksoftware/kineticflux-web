@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { IconButton, SecondaryButton } from '@/components/ui';
 
 interface Props {
   recordCount: number;        // 1 if source is a single record
@@ -19,35 +20,33 @@ export function ModalToolbar({
       {hasMultipleRecords && (
         <div className="ml-auto flex items-center gap-1">
           <span>{t('dataMapper.toolbar.record')}</span>
-          <button
+          <IconButton
             type="button"
             onClick={() => onRecordIndexChange(Math.max(0, recordIndex - 1))}
             disabled={recordIndex === 0}
-            className="border border-input bg-card-bg px-1.5 py-0.5 rounded disabled:opacity-40"
             aria-label={t('dataMapper.toolbar.prevRecord')}
           >
-            <ChevronLeft size={11} />
-          </button>
+            <ChevronLeft data-slot="icon" size={11} />
+          </IconButton>
           <span className="tabular-nums">{t('dataMapper.toolbar.recordCount', { current: recordIndex + 1, total: recordCount })}</span>
-          <button
+          <IconButton
             type="button"
             onClick={() => onRecordIndexChange(Math.min(recordCount - 1, recordIndex + 1))}
             disabled={recordIndex >= recordCount - 1}
-            className="border border-input bg-card-bg px-1.5 py-0.5 rounded disabled:opacity-40"
             aria-label={t('dataMapper.toolbar.nextRecord')}
           >
-            <ChevronRight size={11} />
-          </button>
+            <ChevronRight data-slot="icon" size={11} />
+          </IconButton>
         </div>
       )}
-      <button
+      <SecondaryButton
         type="button"
         onClick={onTogglePreview}
-        className={`${hasMultipleRecords ? '' : 'ml-auto'} border border-input bg-card-bg px-2 py-0.5 rounded`}
+        className={hasMultipleRecords ? '' : 'ml-auto'}
         data-testid="toolbar-preview-toggle"
       >
         {previewOpen ? t('dataMapper.toolbar.preview.hide') : t('dataMapper.toolbar.preview.show')}
-      </button>
+      </SecondaryButton>
     </div>
   );
 }

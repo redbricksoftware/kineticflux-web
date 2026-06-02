@@ -1,6 +1,6 @@
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { SaveButton, SecondaryButton, CancelButton } from '@/components/ui';
 import { TemplateEditorBanner } from './TemplateEditorBanner';
 
 interface Props {
@@ -17,6 +17,7 @@ interface Props {
 
 export function TemplateEditorToolbar(props: Props) {
   const { t } = useTranslation('admin');
+  const navigate = useNavigate();
   const status = props.saving
     ? t('templateEditor.status.saving')
     : props.dirty
@@ -31,26 +32,23 @@ export function TemplateEditorToolbar(props: Props) {
       />
       <div className="ml-auto flex items-center gap-2">
         <span className="text-xs text-zinc-500">{status}</span>
-        <Button variant="link" size="sm" asChild>
-          <Link to="/admin/templates">{t('templateEditor.cancel')}</Link>
-        </Button>
-        <Button
+        <CancelButton type="button" onClick={() => void navigate('/admin/templates')}>
+          {t('templateEditor.cancel')}
+        </CancelButton>
+        <SecondaryButton
           type="button"
-          variant="outline"
-          size="sm"
           disabled={!props.canTestRun || props.testRunInFlight}
           onClick={props.onTestRunClick}
         >
           {props.testRunInFlight ? t('templateEditor.testRunning') : t('templateEditor.testRun')}
-        </Button>
-        <Button
+        </SecondaryButton>
+        <SaveButton
           type="button"
-          size="sm"
           disabled={!props.dirty || props.saving}
           onClick={props.onSaveClick}
         >
           {t('templateEditor.save')}
-        </Button>
+        </SaveButton>
       </div>
     </div>
   );

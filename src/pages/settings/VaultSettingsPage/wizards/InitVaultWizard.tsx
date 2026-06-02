@@ -1,7 +1,14 @@
 // web/src/pages/settings/VaultSettingsPage/wizards/InitVaultWizard.tsx
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  PrimaryButton,
+  SecondaryButton,
+  CancelButton,
+  Banner,
+  Checkbox,
+} from '@/components/ui';
 import { useInitializeVault, type InitVaultBody, type InitVaultResponse } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
@@ -74,51 +81,74 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
   const backLabel = t('wizard.common.back');
   const cancelLabel = t('wizard.common.cancel');
 
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('wizard.init.title')}</DialogTitle>
-        </DialogHeader>
-
-        {topError && (
-          <div
-            role="alert"
-            className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900"
+  // Step 5 has no footer (OneTimeSecretsDisplay manages its own Done button)
+  const footer = step === 5 ? <></> : (
+    <>
+      {step === 1 && (
+        <>
+          <CancelButton onClick={onClose}>{cancelLabel}</CancelButton>
+          <PrimaryButton onClick={() => setStep(2)}>{continueLabel}</PrimaryButton>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <SecondaryButton onClick={() => setStep(1)}>{backLabel}</SecondaryButton>
+          <PrimaryButton
+            disabled={tokenSource === 'supplied' && !tokenValidity.valid}
+            onClick={() => setStep(3)}
           >
+            {continueLabel}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <SecondaryButton onClick={() => setStep(2)}>{backLabel}</SecondaryButton>
+          <PrimaryButton onClick={() => setStep(4)}>{continueLabel}</PrimaryButton>
+        </>
+      )}
+      {step === 4 && (
+        <>
+          <SecondaryButton onClick={() => setStep(3)}>{backLabel}</SecondaryButton>
+          <PrimaryButton
+            disabled={init.isPending}
+            onClick={() => { void submit(); }}
+          >
+            {t('wizard.init.cta.initialize')}
+          </PrimaryButton>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <FormDialog
+      open={open}
+      onClose={close}
+      title={t('wizard.init.title')}
+      footer={footer}
+    >
+      <div className="space-y-3">
+        {topError && (
+          <Banner intent="danger">
             {topError}
-          </div>
+          </Banner>
         )}
 
         {/* Step 1 — Intro */}
         {step === 1 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.init.step1.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.init.step1.title')}</p>
             <p className="text-sm">{t('wizard.init.step1.body')}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {cancelLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {continueLabel}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {/* Step 2 — Token source */}
         {step === 2 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.init.step2.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.init.step2.title')}</p>
             <label className="flex items-center gap-2 text-sm">
+              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
               <input
                 type="radio"
                 name="tokenSource"
@@ -128,6 +158,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
               {t('wizard.init.step2.useGenerated')}
             </label>
             <label className="flex items-center gap-2 text-sm">
+              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
               <input
                 type="radio"
                 name="tokenSource"
@@ -146,69 +177,34 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
                 }}
               />
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {backLabel}
-              </button>
-              <button
-                type="button"
-                disabled={tokenSource === 'supplied' && !tokenValidity.valid}
-                onClick={() => setStep(3)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {continueLabel}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {/* Step 3 — Recovery */}
         {step === 3 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.init.step3.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.init.step3.title')}</p>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={recoveryEnabled}
-                aria-checked={recoveryEnabled}
-                onChange={(e) => setRecoveryEnabled(e.target.checked)}
+                onChange={(checked) => setRecoveryEnabled(checked)}
               />
               {t('wizard.init.step3.toggle')}
             </label>
             {recoveryEnabled ? (
               <RecoveryShareConfigForm value={recovery} onChange={setRecovery} />
             ) : (
-              <div className="rounded border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-900">
+              <Banner intent="warning">
                 {t('wizard.init.step3.warning')}
-              </div>
+              </Banner>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {backLabel}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(4)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {continueLabel}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {/* Step 4 — Confirm */}
         {step === 4 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.init.step4.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.init.step4.title')}</p>
             <ul className="list-disc space-y-1 pl-5 text-sm">
               <li>
                 {tokenSource === 'generated'
@@ -225,26 +221,9 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
               </li>
             </ul>
             {init.isPending && (
-              <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">{t('wizard.common.dontClose')}</div>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {backLabel}
-              </button>
-              <button
-                type="button"
-                disabled={init.isPending}
-                onClick={() => { void submit(); }}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.init.cta.initialize')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {/* Step 5 — Strict ceremony (one-time secrets) */}
@@ -261,7 +240,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
             }}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

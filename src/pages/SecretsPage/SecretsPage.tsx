@@ -1,22 +1,23 @@
 import { useState } from 'react';
-import { KeyRound, Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useSecretRefs, useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
 import { DeleteSecretRefModal } from '@/modals/DeleteSecretRefModal';
 import { formatDateOnly } from '@/i18n/formatters';
+import {
+  PageHeader,
+  PrimaryButton,
+  SaveButton,
+  CancelButton,
+  IconButton,
+  FormDialog,
+  Field,
+  Label,
+  Input,
+  Select,
+} from '@/components/ui';
 
 const KIND_TRANSLATION_KEYS: Record<SecretKindENUM, string> = {
   [SecretKindENUM.API_KEY]: 'secrets.kind.apiKey',
@@ -64,61 +65,61 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('settings:secrets.create.title')}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="secret-name">{t('settings:secrets.create.nameLabel')}</Label>
-            <Input
-              id="secret-name"
-              placeholder={t('settings:secrets.create.namePlaceholder')}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="secret-kind">{t('settings:secrets.list.column.kind')}</Label>
-            <select
-              id="secret-kind"
-              value={kind}
-              onChange={(e) => setKind(e.target.value as SecretKindENUM)}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {Object.values(SecretKindENUM).map((k) => (
-                <option key={k} value={k}>{t(`settings:${KIND_TRANSLATION_KEYS[k]}`)}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="secret-value">{t('settings:secrets.create.valueLabel')}</Label>
-            <Input
-              id="secret-value"
-              type="password"
-              placeholder={t('settings:secrets.create.valuePlaceholder')}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              autoComplete="new-password"
-              spellCheck={false}
-            />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              {t('common:actions.cancel')}
-            </Button>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? t('common:actions.saving') : t('common:actions.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={handleClose}
+      title={t('settings:secrets.create.title')}
+      footer={
+        <>
+          <CancelButton onClick={handleClose}>
+            {t('common:actions.cancel')}
+          </CancelButton>
+          <SaveButton type="submit" disabled={create.isPending} form="add-secret-form">
+            {create.isPending ? t('common:actions.saving') : t('common:actions.save')}
+          </SaveButton>
+        </>
+      }
+    >
+      <form id="add-secret-form" onSubmit={(e) => { void handleSubmit(e); }} className="flex flex-col gap-4">
+        <Field>
+          <Label htmlFor="secret-name">{t('settings:secrets.create.nameLabel')}</Label>
+          <Input
+            id="secret-name"
+            placeholder={t('settings:secrets.create.namePlaceholder')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Field>
+        <Field>
+          <Label htmlFor="secret-kind">{t('settings:secrets.list.column.kind')}</Label>
+          <Select
+            id="secret-kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as SecretKindENUM)}
+          >
+            {Object.values(SecretKindENUM).map((k) => (
+              <option key={k} value={k}>{t(`settings:${KIND_TRANSLATION_KEYS[k]}`)}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field>
+          <Label htmlFor="secret-value">{t('settings:secrets.create.valueLabel')}</Label>
+          <Input
+            id="secret-value"
+            type="password"
+            placeholder={t('settings:secrets.create.valuePlaceholder')}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            autoComplete="new-password"
+            spellCheck={false}
+          />
+        </Field>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </form>
+    </FormDialog>
   );
 }
 
@@ -138,17 +139,15 @@ export function SecretsPage() {
     <div>
       <PageHeader
         title={t('settings:secrets.page.title')}
-        subtitle={t('settings:secrets.page.description')}
-        action={
-          <Button
+        description={t('settings:secrets.page.description')}
+        actions={
+          <PrimaryButton
             onClick={() => setAddOpen(true)}
-            size="sm"
             disabled={!hasOrg}
             title={hasOrg ? undefined : t('settings:secrets.create.noOrgHint')}
           >
-            <Plus size={14} className="mr-1.5" />
             {t('settings:secrets.list.newSecret')}
-          </Button>
+          </PrimaryButton>
         }
       />
 
@@ -158,7 +157,6 @@ export function SecretsPage() {
 
       {!isLoading && (!secrets || secrets.length === 0) && (
         <div className="mt-12 flex flex-col items-center gap-3 text-muted-foreground">
-          <KeyRound size={32} strokeWidth={1.5} />
           <p className="text-sm">{t('settings:secrets.list.empty.description')}</p>
         </div>
       )}
@@ -185,14 +183,12 @@ export function SecretsPage() {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{formatDateOnly(s.createdAt as string | null)}</td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
+                    <IconButton
                       aria-label={t('common:actions.delete') + ' ' + s.name}
                       onClick={() => setDeleteTarget({ secretRefId: s.secretRefId, name: s.name })}
-                      className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <Trash2 size={14} />
-                    </button>
+                      <Trash2 data-slot="icon" size={14} />
+                    </IconButton>
                   </td>
                 </tr>
               ))}

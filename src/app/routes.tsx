@@ -62,6 +62,7 @@ import { PlatformWebhookDeliverabilityPage } from '@/pages/platform/PlatformWebh
 import { PlatformConnectorVendorHealthPage } from '@/pages/platform/PlatformConnectorVendorHealthPage/PlatformConnectorVendorHealthPage';
 import { PlatformCostUsagePage } from '@/pages/platform/PlatformCostUsagePage/PlatformCostUsagePage';
 import { DeletedFlowsPage } from '@/pages/platform/DeletedFlowsPage/DeletedFlowsPage';
+import { ComponentGalleryPage } from '@/pages/dev/ComponentGalleryPage';
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -78,6 +79,8 @@ export const router = createBrowserRouter(
         <Route errorElement={<RouteErrorPage />}>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<HomePage />} />
+        {/* Dev-only QA surface — any authenticated user can view */}
+        <Route path="/dev/components" element={<ComponentGalleryPage />} />
         {/* SECURITY (audit web-M6): client-side route guards as defense-in-
             depth alongside the svc-side @RequirePermissions guards. Server
             remains the source of truth — these only hide the page shell. */}

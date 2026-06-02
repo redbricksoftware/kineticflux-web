@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  PrimaryButton,
+  SecondaryButton,
+  CancelButton,
+  Banner,
+  Input,
+  Field,
+  Label,
+} from '@/components/ui';
 import {
   useRotateVaultPreview,
   useRotateVaultCommit,
@@ -108,87 +117,87 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     onClose();
   }
 
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('wizard.rotate.title')}</DialogTitle>
-        </DialogHeader>
+  // Steps 6, 7, 8: one-time secrets or SSE-driven — footer managed by child or empty
+  const hasOwnFooter = step === 6 || step === 7 || step === 8;
 
-        {topError && (
-          <div className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-            {topError}
-          </div>
-        )}
+  const footer = hasOwnFooter ? <></> : (
+    <>
+      {step === 1 && (
+        <>
+          <CancelButton onClick={onClose}>{t('wizard.common.cancel')}</CancelButton>
+          <PrimaryButton onClick={() => setStep(2)}>{t('wizard.common.continue')}</PrimaryButton>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <SecondaryButton onClick={() => setStep(1)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton disabled={currentToken.length === 0} onClick={() => setStep(3)}>
+            {t('wizard.common.continue')}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <SecondaryButton onClick={() => setStep(2)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton
+            disabled={newSource === 'supplied' && !newValidity.valid}
+            onClick={() => setStep(4)}
+          >
+            {t('wizard.common.continue')}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 4 && (
+        <>
+          <SecondaryButton onClick={() => setStep(3)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton onClick={runPreview}>{t('wizard.rotate.cta.rotate')}</PrimaryButton>
+        </>
+      )}
+      {step === 5 && <></>}
+      {'commit-failed' === step && (
+        <PrimaryButton onClick={onClose}>{t('wizard.common.done')}</PrimaryButton>
+      )}
+    </>
+  );
+
+  return (
+    <FormDialog open={open} onClose={close} title={t('wizard.rotate.title')} footer={footer}>
+      <div className="space-y-3">
+        {topError && <Banner intent="danger">{topError}</Banner>}
 
         {step === 1 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.rotate.step1.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.rotate.step1.title')}</p>
             <p className="text-sm">{t('wizard.rotate.step1.body')}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 2 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.rotate.step2.title')}</h3>
-            <label className="block">
-              <span className="text-sm font-medium">
-                {t('wizard.rotate.step2.tokenLabel')}
-              </span>
-              <input
+          <>
+            <p className="text-sm font-semibold">{t('wizard.rotate.step2.title')}</p>
+            <Field>
+              <Label>{t('wizard.rotate.step2.tokenLabel')}</Label>
+              <Input
                 type="password"
                 autoComplete="new-password"
                 value={currentToken}
                 onChange={(e) => setCurrentToken(e.target.value)}
                 aria-label={t('wizard.rotate.step2.tokenLabel')}
-                className="mt-1 w-full rounded border border-zinc-300 px-3 py-2 font-mono text-sm"
               />
-            </label>
+            </Field>
             {currentError && (
-              <div className="text-xs text-red-600">
+              <div className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.common.errors.canaryMismatch')}
               </div>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                disabled={currentToken.length === 0}
-                onClick={() => setStep(3)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 3 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.rotate.step3.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.rotate.step3.title')}</p>
             <label className="flex items-center gap-2 text-sm">
+              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
               <input
                 type="radio"
                 checked={newSource === 'generated'}
@@ -197,6 +206,7 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
               {t('wizard.rotate.step3.useGenerated')}
             </label>
             <label className="flex items-center gap-2 text-sm">
+              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
               <input
                 type="radio"
                 checked={newSource === 'supplied'}
@@ -213,53 +223,20 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
                 }}
               />
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                disabled={newSource === 'supplied' && !newValidity.valid}
-                onClick={() => setStep(4)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 4 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.rotate.step4.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.rotate.step4.title')}</p>
             <p className="text-sm">{t('wizard.rotate.step4.warning')}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                onClick={runPreview}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.rotate.cta.rotate')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 5 && (
           <div className="space-y-3 py-6 text-center">
             <div className="text-sm">{t('wizard.rotate.step5.body')}</div>
-            <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400">{t('wizard.common.dontClose')}</div>
           </div>
         )}
 
@@ -308,23 +285,12 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
           />
         )}
 
-        {step === 'commit-failed' && (
-          <div className="space-y-3">
-            <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
-              {t('wizard.rotate.terminal.incomplete')}
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.common.done')}
-              </button>
-            </div>
-          </div>
+        {'commit-failed' === step && (
+          <Banner intent="danger">
+            {t('wizard.rotate.terminal.incomplete')}
+          </Banner>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

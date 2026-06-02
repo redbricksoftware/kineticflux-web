@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { SecondaryButton } from '@/components/ui';
 
 export interface PaginationProps {
   page: number;
@@ -48,15 +47,13 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
         {t('pagination.showing', { start, end, total })}
       </span>
       <div className="flex items-center gap-1">
-        <Button
+        <SecondaryButton
           type="button"
-          variant="outline"
-          size="sm"
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
         >
           {t('pagination.previous')}
-        </Button>
+        </SecondaryButton>
         {pages.map((p, idx) =>
           p === 'ellipsis' ? (
             <span key={`e-${idx}`} className="px-2 text-xs text-muted-fg" aria-hidden="true">
@@ -67,27 +64,24 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
               key={p}
               type="button"
               onClick={() => onPageChange(p)}
-              className={cn(
-                'h-8 min-w-8 rounded-md px-2 text-xs',
+              className={
                 p === page
-                  ? 'bg-primary text-primary-fg'
-                  : 'border border-border bg-bg text-fg hover:bg-muted',
-              )}
+                  ? 'h-8 min-w-8 rounded-md px-2 text-xs bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
+                  : 'h-8 min-w-8 rounded-md px-2 text-xs border border-zinc-950/10 text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5'
+              }
               aria-current={p === page ? 'page' : undefined}
             >
               {p}
             </button>
           ),
         )}
-        <Button
+        <SecondaryButton
           type="button"
-          variant="outline"
-          size="sm"
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
         >
           {t('pagination.next')}
-        </Button>
+        </SecondaryButton>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import { AlertTriangle, X } from 'lucide-react';
 import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
+import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
 
 interface Props {
   drift: FlowComponentDriftDTO;
@@ -67,13 +68,13 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
       <div className="bg-card-bg w-[900px] max-h-[80vh] rounded-md shadow-xl flex flex-col">
         <header className="flex items-center justify-between p-4 border-b">
           <h2 className="text-lg font-semibold">{t('updateComponents.title')}</h2>
-          <button
+          <IconButton
+            type="button"
             onClick={onClose}
             aria-label={t('updateComponents.close')}
-            className="p-1 hover:bg-muted rounded"
           >
             <X size={16} />
-          </button>
+          </IconButton>
         </header>
 
         {remaining.length === 0 ? (
@@ -89,6 +90,7 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
             >
               {remaining.map((row) => (
                 <li key={row.vertexId}>
+                  {/* eslint-disable-next-line no-restricted-syntax -- aria-selected option inside role="listbox"; must remain native button to carry aria-selected (rule d) */}
                   <button
                     type="button"
                     onClick={() => setSelectedId(row.vertexId)}
@@ -121,13 +123,13 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
                   {selected.entries.map((e) => (
                     <ChangelogEntryView key={e.version} entry={e} />
                   ))}
-                  <button
+                  <PrimaryButton
                     type="button"
                     onClick={() => upgradeOne(selected)}
-                    className="mt-3 px-3 py-1.5 rounded bg-primary text-primary-foreground text-sm"
+                    className="mt-3"
                   >
                     {t('updateComponents.upgradeThis')}
-                  </button>
+                  </PrimaryButton>
                 </>
               )}
             </div>
@@ -135,21 +137,19 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
         )}
 
         <footer className="flex items-center justify-end gap-2 p-3 border-t">
-          <button
+          <CancelButton
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 text-sm"
           >
             {t('updateComponents.cancel')}
-          </button>
-          <button
+          </CancelButton>
+          <PrimaryButton
             type="button"
             onClick={upgradeAll}
             disabled={remaining.length === 0}
-            className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-sm disabled:opacity-50"
           >
             {t('updateComponents.upgradeAll')}
-          </button>
+          </PrimaryButton>
         </footer>
       </div>
     </div>

@@ -4,6 +4,17 @@ import { OrgVaultStatusENUM, PermissionENUM } from '@kineticflux/shared-dto/enum
 import { useVaultStatus, useLockVault } from '@/api/orgVault';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
+import {
+  PrimaryButton,
+  SecondaryButton,
+  StatusBadge,
+  LoadingState,
+  DescriptionList,
+  DescriptionTerm,
+  DescriptionDetails,
+  Heading,
+  Text,
+} from '@/components/ui';
 import { VaultStatusBanner } from './components/VaultStatusBanner';
 import { InitVaultWizard } from './wizards/InitVaultWizard';
 import { VerifyTokenModal } from './wizards/VerifyTokenModal';
@@ -29,11 +40,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   const [active, setActive] = useState<ActiveModal>(null);
 
   if (status.isLoading || !status.data) {
-    return (
-      <div className="rounded border border-zinc-200 p-4 animate-pulse">
-        <div className="h-4 w-1/3 bg-zinc-100" />
-      </div>
-    );
+    return <LoadingState label="Loading..." />;
   }
 
   const v = status.data;
@@ -51,130 +58,98 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
     }
   }
 
+  let statusIntent: React.ComponentProps<typeof StatusBadge>['intent'];
   let statusLabel: string;
-  let statusClass: string;
   if (isStranded) {
     statusLabel = t('status.stranded');
-    statusClass = 'bg-red-100 text-red-800';
+    statusIntent = 'danger';
   } else if (isInterrupted) {
     statusLabel = t('status.rotationInterrupted');
-    statusClass = 'bg-red-100 text-red-800';
+    statusIntent = 'danger';
   } else if (isLocked) {
     statusLabel = t('status.locked');
-    statusClass = 'bg-amber-100 text-amber-800';
+    statusIntent = 'warning';
   } else if (isActive) {
     statusLabel = t('status.active');
-    statusClass = 'bg-green-100 text-green-800';
+    statusIntent = 'success';
   } else {
     statusLabel = t('status.uninitialized');
-    statusClass = 'bg-zinc-100 text-zinc-700';
+    statusIntent = 'neutral';
   }
 
   return (
-    <section className="rounded border border-zinc-200 bg-white p-4 space-y-4">
+    <section className="rounded border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 space-y-4">
       <header className="flex items-start justify-between">
         <div>
-          <h2 className="text-base font-semibold">{t('page.title')}</h2>
-          <p className="text-xs text-zinc-500">{t('page.description')}</p>
+          <Heading level={2} className="text-base font-semibold">{t('page.title')}</Heading>
+          <Text className="text-xs">{t('page.description')}</Text>
         </div>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${statusClass}`}>
-          {statusLabel}
-        </span>
+        <StatusBadge intent={statusIntent}>{statusLabel}</StatusBadge>
       </header>
 
       <VaultStatusBanner view={v} />
 
-      <dl className="grid grid-cols-[140px_1fr] gap-y-1 text-sm">
-        <dt className="text-zinc-500">{t('metadata.kekVersion')}</dt>
-        <dd className="font-mono text-xs">{v.kekVersion != null ? `v${v.kekVersion}` : t('metadata.kekVersion.none')}</dd>
-        <dt className="text-zinc-500">{t('metadata.migration')}</dt>
-        <dd className="font-mono text-xs">
+      <DescriptionList>
+        <DescriptionTerm>{t('metadata.kekVersion')}</DescriptionTerm>
+        <DescriptionDetails className="font-mono text-xs">{v.kekVersion != null ? `v${v.kekVersion}` : t('metadata.kekVersion.none')}</DescriptionDetails>
+        <DescriptionTerm>{t('metadata.migration')}</DescriptionTerm>
+        <DescriptionDetails className="font-mono text-xs">
           {v.migrationPending
             ? t('metadata.migration.pending', { count: v.migrationPendingCount })
             : t('metadata.migration.complete')}
-        </dd>
-      </dl>
+        </DescriptionDetails>
+      </DescriptionList>
 
       {canManage && !isStranded && (
         <div className="flex flex-wrap gap-2">
           {v.status === OrgVaultStatusENUM.UNINITIALIZED && (
-            <button
-              type="button"
+            <PrimaryButton
               disabled={!!initializeBlockedReason}
               title={initializeBlockedReason}
               onClick={() => setActive('init')}
-              className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
             >
               {t('card.cta.initialize')}
-            </button>
+            </PrimaryButton>
           )}
           {isLocked && (
-            <button
-              type="button"
-              onClick={() => setActive('verify')}
-              className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-            >
+            <PrimaryButton onClick={() => setActive('verify')}>
               {t('card.cta.verify')}
-            </button>
+            </PrimaryButton>
           )}
           {isInterrupted && (
-            <button
-              type="button"
-              onClick={() => setActive('resume')}
-              className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-            >
+            <PrimaryButton onClick={() => setActive('resume')}>
               {t('card.cta.resume')}
-            </button>
+            </PrimaryButton>
           )}
           {v.migrationPending && !isLocked && !isInterrupted && (
-            <button
-              type="button"
-              onClick={() => setActive('migrate')}
-              className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-            >
+            <PrimaryButton onClick={() => setActive('migrate')}>
               {t('card.cta.migrate')}
-            </button>
+            </PrimaryButton>
           )}
           {isActive && !isLocked && !isInterrupted && (
             <>
-              <button
-                type="button"
-                onClick={() => setActive('rotate')}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
+              <SecondaryButton onClick={() => setActive('rotate')}>
                 {t('card.cta.rotate')}
-              </button>
-              <button
-                type="button"
-                onClick={onLock}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
+              </SecondaryButton>
+              <SecondaryButton onClick={onLock}>
                 {t('card.cta.lock')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActive('recovery-shares')}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
+              </SecondaryButton>
+              <SecondaryButton onClick={() => setActive('recovery-shares')}>
                 {t('card.cta.recoveryShares')}
-              </button>
+              </SecondaryButton>
             </>
           )}
         </div>
       )}
 
       {canManage && isActive && !isStranded && (
-        <details className="text-xs text-zinc-600">
+        <details className="text-xs text-zinc-600 dark:text-zinc-400">
           <summary className="cursor-pointer">{t('card.disclosure.lostToken')}</summary>
           <div className="mt-2 space-y-2">
             <p>{t('card.disclosure.lostToken.body')}</p>
-            <button
-              type="button"
-              onClick={() => setActive('recover')}
-              className="rounded border border-zinc-300 px-3 py-1 text-xs"
-            >
+            <SecondaryButton onClick={() => setActive('recover')}>
               {t('card.disclosure.lostToken.cta')}
-            </button>
+            </SecondaryButton>
           </div>
         </details>
       )}

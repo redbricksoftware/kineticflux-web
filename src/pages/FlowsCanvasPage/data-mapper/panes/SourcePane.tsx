@@ -1,6 +1,7 @@
-import * as Tabs from '@radix-ui/react-tabs';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
+import { Tabs, TabList, Tab, TabPanels, TabPanel, SecondaryButton, IconButton, CancelButton } from '@/components/ui';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import { SchemaTree } from './SchemaTree';
 import { SampleJson } from './SampleJson';
@@ -49,6 +50,7 @@ export function SourcePane({
   onAddDynamicField,
 }: Props) {
   const { t } = useTranslation('canvas');
+  const [selectedTab, setSelectedTab] = useState(0);
   const sampleData =
     source.kind === 'sample'
       ? source.data
@@ -62,93 +64,88 @@ export function SourcePane({
     source.inferred.kind === 'object' ? Object.keys(source.inferred.fields).length : 0;
 
   return (
-    <Tabs.Root defaultValue="schema" className="flex flex-col h-full overflow-hidden">
-      <div className="flex items-center justify-between px-2 py-1.5 bg-card-bg border-b border-border">
-        <Tabs.List className="flex gap-1">
-          <Tabs.Trigger
-            value="schema"
-            className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-fg data-[state=active]:text-bg text-muted-fg"
-          >{t('dataMapper.source.schema')}</Tabs.Trigger>
-          <Tabs.Trigger
-            value="sample"
-            className="text-[10px] px-2 py-1 rounded data-[state=active]:bg-fg data-[state=active]:text-bg text-muted-fg"
-          >{t('dataMapper.source.sample')}</Tabs.Trigger>
-        </Tabs.List>
-        <div className="flex gap-1">
-          {onResetToUpstream && source.kind !== 'upstream' && (
-            <button
-              type="button"
-              onClick={onResetToUpstream}
-              className="text-[10px] px-2 py-1 border border-indigo-300 text-indigo-700 rounded hover:bg-indigo-50"
-              data-testid="source-reset-to-upstream"
-              title={t('dataMapper.source.resetToUpstreamTitle')}
-            >
-              {t('dataMapper.source.resetToUpstream')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenPasteSample}
-            className="text-[10px] px-2 py-1 border border-input rounded hover:bg-muted"
-            data-testid="source-paste-sample"
-          >
-            {t('dataMapper.source.pasteSample')}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSwagger}
-            className="text-[10px] px-2 py-1 border border-input rounded hover:bg-muted"
-            data-testid="source-import-swagger"
-          >
-            {t('dataMapper.source.importOpenapi')}
-          </button>
-        </div>
-      </div>
-      {source.kind === 'upstream' ? (
-        <UpstreamBanner
-          source={source}
-          fieldCount={fieldCount}
-          onRefresh={onRefreshUpstream}
-        />
-      ) : (
-        <div className="text-[10px] text-muted-fg px-2.5 py-1 bg-muted border-b border-border">
-          {t('dataMapper.source.fieldCount', { count: fieldCount })} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
-        </div>
-      )}
-      <Tabs.Content value="schema" className="flex-1 overflow-auto">
-        <SchemaTree schema={source.inferred} side="source" values={asValueRecord(currentRecord)} />
-        {dynamicFields?.filter((f) => f.scope === (scope ?? '$')).map((f) => (
-          <div
-            key={f.id}
-            className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-800"
-            onClick={() => onDynamicFieldClick?.(f.id)}
-          >
-            <span className="rounded bg-purple-100 px-1 text-[10px] font-bold text-purple-700 dark:bg-purple-900 dark:text-purple-300">
-              {t('dataMapper.dynamicBadge')}
-            </span>
-            {f.kind === 'llm' && (
-              <span className="rounded bg-pink-100 px-1 text-[10px] font-bold text-pink-700 dark:bg-pink-900 dark:text-pink-300">
-                {t('dataMapper.dynamicAiBadge')}
-              </span>
+    <div className="flex flex-col h-full overflow-hidden">
+      <Tabs selectedIndex={selectedTab} onChange={setSelectedTab}>
+        <div className="flex items-center justify-between px-2 py-1.5 bg-card-bg border-b border-border">
+          <TabList className="flex gap-1">
+            <Tab>{t('dataMapper.source.schema')}</Tab>
+            <Tab>{t('dataMapper.source.sample')}</Tab>
+          </TabList>
+          <div className="flex gap-1">
+            {onResetToUpstream && source.kind !== 'upstream' && (
+              <SecondaryButton
+                type="button"
+                onClick={onResetToUpstream}
+                data-testid="source-reset-to-upstream"
+                title={t('dataMapper.source.resetToUpstreamTitle')}
+              >
+                {t('dataMapper.source.resetToUpstream')}
+              </SecondaryButton>
             )}
-            <span className="text-sm">{f.name}</span>
-            <span className="text-xs text-zinc-400">: {f.outputType}</span>
+            <SecondaryButton
+              type="button"
+              onClick={onOpenPasteSample}
+              data-testid="source-paste-sample"
+            >
+              {t('dataMapper.source.pasteSample')}
+            </SecondaryButton>
+            <SecondaryButton
+              type="button"
+              onClick={onOpenSwagger}
+              data-testid="source-import-swagger"
+            >
+              {t('dataMapper.source.importOpenapi')}
+            </SecondaryButton>
           </div>
-        ))}
-        {onAddDynamicField && (
-          <button
-            type="button"
-            className="mt-1 flex items-center gap-1 px-3 py-1 text-xs text-purple-600 hover:text-purple-800 dark:text-purple-400"
-            onClick={onAddDynamicField}
-          >
-            {t('dataMapper.dynamicAdd')}
-          </button>
+        </div>
+        {source.kind === 'upstream' ? (
+          <UpstreamBanner
+            source={source}
+            fieldCount={fieldCount}
+            onRefresh={onRefreshUpstream}
+          />
+        ) : (
+          <div className="text-[10px] text-muted-fg px-2.5 py-1 bg-muted border-b border-border">
+            {t('dataMapper.source.fieldCount', { count: fieldCount })} · {source.kind === 'sample' ? 'paste-sample inferred' : source.kind}
+          </div>
         )}
-      </Tabs.Content>
-      <Tabs.Content value="sample" className="flex-1 overflow-auto">
-        <SampleJson data={currentRecord} side="source" />
-      </Tabs.Content>
-    </Tabs.Root>
+        <TabPanels className="flex-1 overflow-auto mt-0">
+          <TabPanel className="flex-1 overflow-auto">
+            <SchemaTree schema={source.inferred} side="source" values={asValueRecord(currentRecord)} />
+            {dynamicFields?.filter((f) => f.scope === (scope ?? '$')).map((f) => (
+              <div
+                key={f.id}
+                className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                onClick={() => onDynamicFieldClick?.(f.id)}
+              >
+                <span className="rounded bg-purple-100 px-1 text-[10px] font-bold text-purple-700 dark:bg-purple-900 dark:text-purple-300">
+                  {t('dataMapper.dynamicBadge')}
+                </span>
+                {f.kind === 'llm' && (
+                  <span className="rounded bg-pink-100 px-1 text-[10px] font-bold text-pink-700 dark:bg-pink-900 dark:text-pink-300">
+                    {t('dataMapper.dynamicAiBadge')}
+                  </span>
+                )}
+                <span className="text-sm">{f.name}</span>
+                <span className="text-xs text-zinc-400">: {f.outputType}</span>
+              </div>
+            ))}
+            {onAddDynamicField && (
+              <CancelButton
+                type="button"
+                className="mt-1 text-xs text-purple-600 hover:text-purple-800 dark:text-purple-400"
+                onClick={onAddDynamicField}
+              >
+                {t('dataMapper.dynamicAdd')}
+              </CancelButton>
+            )}
+          </TabPanel>
+          <TabPanel className="flex-1 overflow-auto">
+            <SampleJson data={currentRecord} side="source" />
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
+    </div>
   );
 }
 
@@ -178,16 +175,15 @@ function UpstreamBanner({ source, fieldCount, onRefresh }: UpstreamBannerProps) 
             })}
       </span>
       {onRefresh && (
-        <button
+        <IconButton
           type="button"
           onClick={() => void onRefresh()}
-          className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 border border-indigo-200 rounded hover:bg-indigo-100"
           data-testid="source-refresh-upstream"
           title={t('dataMapper.source.upstreamRefresh')}
           aria-label={t('dataMapper.source.upstreamRefresh')}
         >
-          <RefreshCw className="w-3 h-3" aria-hidden="true" />
-        </button>
+          <RefreshCw data-slot="icon" className="w-3 h-3" aria-hidden="true" />
+        </IconButton>
       )}
     </div>
   );

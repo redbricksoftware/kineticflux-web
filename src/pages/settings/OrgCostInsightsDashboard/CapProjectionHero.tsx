@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useOrgBudgetConfigForOrg } from '@/api/budget';
+import { Subheading, Text } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
 
@@ -62,41 +63,41 @@ export function CapProjectionHero({ orgId, from, to }: Props) {
   }, [rollups, from, to, budget]);
 
   return (
-    <section className="rounded-lg border bg-card p-4">
-      <h2 className="text-sm font-medium text-muted-foreground">
+    <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+      <Subheading className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
         {t('usage.dashboard.projection.title')}
-      </h2>
+      </Subheading>
       {summary.kind === 'noUsage' && (
-        <p className="mt-1 text-lg">{t('usage.dashboard.projection.subtitle.noUsage')}</p>
+        <Text className="mt-1 text-lg">{t('usage.dashboard.projection.subtitle.noUsage')}</Text>
       )}
       {summary.kind === 'tooEarly' && (
-        <p className="mt-1 text-lg">
+        <Text className="mt-1 text-lg">
           {t('usage.dashboard.projection.subtitle.tooEarly', { spent: formatUsd(summary.spent) })}
-        </p>
+        </Text>
       )}
       {summary.kind === 'noCap' && (
-        <p className="mt-1 text-lg">
+        <Text className="mt-1 text-lg">
           {t('usage.dashboard.projection.subtitle.noCap', { spent: formatUsd(summary.spent) })}
-        </p>
+        </Text>
       )}
       {summary.kind === 'onTrack' && (
-        <p className="mt-1 text-lg">
+        <Text className="mt-1 text-lg">
           {t('usage.dashboard.projection.subtitle.onTrack', {
             spent: formatUsd(summary.spent),
             cap: formatUsd(summary.capCents),
             pct: summary.pct,
           })}
-        </p>
+        </Text>
       )}
       {summary.kind === 'crosses' && (
-        <p className="mt-1 text-lg">
+        <Text className="mt-1 text-lg">
           {t('usage.dashboard.projection.subtitle.crosses', {
             projected: formatUsd(summary.projected),
             cap: formatUsd(summary.capCents),
             pct: summary.pct,
             date: formatShortDate(summary.crossDate),
           })}
-        </p>
+        </Text>
       )}
     </section>
   );

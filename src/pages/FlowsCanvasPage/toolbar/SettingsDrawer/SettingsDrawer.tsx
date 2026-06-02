@@ -1,12 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Dialog, DialogTitle, DialogBody } from '@/components/ui';
+import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { InfoTab } from './tabs/InfoTab';
 import { SettingsTab } from './tabs/SettingsTab';
@@ -40,107 +35,99 @@ export interface SettingsDrawerProps {
   onDiscard?: () => void;
 }
 
-type TabKey = 'info' | 'settings' | 'history' | 'cost' | 'runs';
-
 export function SettingsDrawer(props: SettingsDrawerProps) {
   const { t } = useTranslation('canvas');
   const { open, onClose, hasCostBearing } = props;
   const mode = props.mode ?? 'edit';
   const isSnapshot = mode === 'snapshot';
-  const [activeTab, setActiveTab] = useState<TabKey>(isSnapshot ? 'history' : 'info');
+
+  // Build the ordered tab list for this mode, then use index-based Tabs.
+  const tabs = isSnapshot
+    ? (['history', 'cost'] as const)
+    : (['info', 'settings', 'history', 'cost', 'runs'] as const);
+  const defaultIdx = isSnapshot ? 0 : 0; // history=0 for snapshot, info=0 for edit
+  const [activeIdx, setActiveIdx] = useState(defaultIdx);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent
-        className="max-w-[480px] sm:max-w-[480px] h-[80vh] sm:rounded-l-lg sm:rounded-r-none translate-x-0 right-0 left-auto top-[10vh] translate-y-0 p-0 gap-0 flex flex-col"
-        aria-label={t('settings.ariaLabel')}
-      >
-        <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle>{t('settings.title')}</DialogTitle>
-        </DialogHeader>
-
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => setActiveTab(v as TabKey)}
-          className="flex flex-1 flex-col min-h-0"
-        >
-          <TabsList className="px-4">
-            {!isSnapshot && <TabsTrigger value="info">{t('settings.tab.info')}</TabsTrigger>}
-            {!isSnapshot && <TabsTrigger value="settings">{t('settings.tab.settings')}</TabsTrigger>}
-            <TabsTrigger value="history">{t('settings.tab.history')}</TabsTrigger>
-            <TabsTrigger
-              value="cost"
-              aria-disabled={!hasCostBearing}
-              title={hasCostBearing ? undefined : t('settings.tab.cost.disabled')}
-            >
-              {t('settings.tab.cost')}
-            </TabsTrigger>
-            {!isSnapshot && (
-              <TabsTrigger value="runs">{t('settings.tab.runHistory')}</TabsTrigger>
+    <Dialog open={open} onClose={onClose} size="lg">
+      <DialogTitle>{t('settings.title')}</DialogTitle>
+      <DialogBody className="p-0 flex flex-col min-h-0">
+        <Tabs selectedIndex={activeIdx} onChange={setActiveIdx} className="flex flex-1 flex-col min-h-0">
+          <TabList className="px-4">
+            {tabs.includes('info' as never) && <Tab>{t('settings.tab.info')}</Tab>}
+            {tabs.includes('settings' as never) && <Tab>{t('settings.tab.settings')}</Tab>}
+            {tabs.includes('history' as never) && <Tab>{t('settings.tab.history')}</Tab>}
+            {tabs.includes('cost' as never) && (
+              <Tab aria-disabled={!hasCostBearing}>
+                <span title={hasCostBearing ? undefined : t('settings.tab.cost.disabled')}>
+                  {t('settings.tab.cost')}
+                </span>
+              </Tab>
             )}
-          </TabsList>
+            {tabs.includes('runs' as never) && <Tab>{t('settings.tab.runHistory')}</Tab>}
+          </TabList>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">
-            {!isSnapshot && (
-              <TabsContent value="info">
-                <InfoTab
-                  organizationId={props.organizationId}
-                  flowId={props.flowId}
-                  initialName={props.flow.name}
-                  initialDescription={props.flow.description}
-                  initialIcon={props.flow.icon}
-                  initialGradient={props.flow.gradient}
-                />
-              </TabsContent>
-            )}
-            {!isSnapshot && (
-              <TabsContent value="settings">
-                <SettingsTab
-                  organizationId={props.organizationId}
-                  flowId={props.flowId}
-                  flowName={props.flow.name}
-                  flowFailureContact={props.flowFailureContact}
-                />
-              </TabsContent>
-            )}
-            <TabsContent value="history">
-              <HistoryTab
-                orgId={props.organizationId}
-                flowId={props.flowId}
-                publishedVersionId={props.publishedVersionId}
-                draftVersionId={props.draftVersionId}
-                canPublish={props.canPublish}
-                readOnly={isSnapshot}
-                activeVersionId={props.activeVersionId}
-              />
-            </TabsContent>
-            <TabsContent value="cost">
-              {props.hasCostBearing ? (
-                <CostTab
-                  orgId={props.organizationId}
-                  flowId={props.flowId}
-                  flowData={props.flowDataForEstimate}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t('settings.noCostBearing')}
-                </p>
-              )}
-            </TabsContent>
-            {!isSnapshot && (
-              <TabsContent value="runs">
-                <RunHistoryTab
-                  orgId={props.organizationId}
-                  flowId={props.flowId}
-                  dirty={props.dirty ?? false}
-                  onSave={props.onSave ?? (() => Promise.resolve())}
-                  onDiscard={props.onDiscard ?? (() => undefined)}
-                />
-              </TabsContent>
-            )}
+            <TabPanels>
+              {tabs.map((tab) => (
+                <TabPanel key={tab}>
+                  {tab === 'info' && (
+                    <InfoTab
+                      organizationId={props.organizationId}
+                      flowId={props.flowId}
+                      initialName={props.flow.name}
+                      initialDescription={props.flow.description}
+                      initialIcon={props.flow.icon}
+                      initialGradient={props.flow.gradient}
+                    />
+                  )}
+                  {tab === 'settings' && (
+                    <SettingsTab
+                      organizationId={props.organizationId}
+                      flowId={props.flowId}
+                      flowName={props.flow.name}
+                      flowFailureContact={props.flowFailureContact}
+                    />
+                  )}
+                  {tab === 'history' && (
+                    <HistoryTab
+                      orgId={props.organizationId}
+                      flowId={props.flowId}
+                      publishedVersionId={props.publishedVersionId}
+                      draftVersionId={props.draftVersionId}
+                      canPublish={props.canPublish}
+                      readOnly={isSnapshot}
+                      activeVersionId={props.activeVersionId}
+                    />
+                  )}
+                  {tab === 'cost' && (
+                    props.hasCostBearing ? (
+                      <CostTab
+                        orgId={props.organizationId}
+                        flowId={props.flowId}
+                        flowData={props.flowDataForEstimate}
+                      />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {t('settings.noCostBearing')}
+                      </p>
+                    )
+                  )}
+                  {tab === 'runs' && (
+                    <RunHistoryTab
+                      orgId={props.organizationId}
+                      flowId={props.flowId}
+                      dirty={props.dirty ?? false}
+                      onSave={props.onSave ?? (() => Promise.resolve())}
+                      onDiscard={props.onDiscard ?? (() => undefined)}
+                    />
+                  )}
+                </TabPanel>
+              ))}
+            </TabPanels>
           </div>
         </Tabs>
-      </DialogContent>
+      </DialogBody>
     </Dialog>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useLockedOrgsForBanner } from '@/api/orgVault';
 import { VerifyTokenModal } from '@/pages/settings/VaultSettingsPage/wizards/VerifyTokenModal';
+import { PrimaryButton } from '@/components/ui';
 
 export function VaultLockBanner() {
   const { t } = useTranslation('vault');
@@ -37,29 +38,27 @@ export function VaultLockBanner() {
           </span>
         )}
         {orgs.length === 1 && orgs[0] ? (
-          <button
+          <PrimaryButton
             type="button"
             onClick={() => setActiveOrgId(orgs[0]!.orgId)}
-            className="rounded bg-zinc-900 px-3 py-1 text-xs text-white"
           >
             {t('globalBanner.cta')}
-          </button>
+          </PrimaryButton>
         ) : (
           <div className="relative">
-            <button
+            <PrimaryButton
               type="button"
               onClick={() => setPickerOpen((v) => !v)}
-              className="rounded bg-zinc-900 px-3 py-1 text-xs text-white"
             >
               {t('globalBanner.cta')}
-            </button>
+            </PrimaryButton>
             {pickerOpen && (
-              <ul className="absolute right-0 mt-1 rounded border border-zinc-200 bg-white text-xs shadow z-50 min-w-[12rem]">
+              <ul className="absolute right-0 mt-1 rounded-lg border border-zinc-950/10 bg-white text-xs shadow-lg z-50 min-w-[12rem] dark:border-white/10 dark:bg-zinc-900">
                 {orgs.map((o) => (
                   <li key={o.orgId}>
                     <button
                       type="button"
-                      className="block w-full px-3 py-2 text-left hover:bg-zinc-50"
+                      className="block w-full px-3 py-2 text-left text-zinc-950 hover:bg-zinc-50 dark:text-white dark:hover:bg-zinc-800"
                       onClick={() => {
                         setActiveOrgId(o.orgId);
                         setPickerOpen(false);

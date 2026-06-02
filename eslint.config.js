@@ -136,4 +136,86 @@ export default defineConfig([
       'i18next/no-literal-string': ['error', { markupOnly: true }],
     },
   },
+  {
+    // Intent-layer guardrails (ERROR level — enforced after the Catalyst UI
+    // migration, 2026-06-01). Every page/modal raw element is either migrated to
+    // the intent layer or annotated with an `eslint-disable-next-line
+    // no-restricted-syntax -- <reason>` for legitimately-raw cases (vendor brand
+    // buttons, aria-pressed toggles/segmented controls, RHF-bound native
+    // radio/checkbox, ARIA role=menuitem/option, hidden file inputs, xyflow node
+    // visuals). See docs/superpowers/specs/2026-06-01-web-catalyst-ui-migration-design.md.
+    //
+    // Pages and modals must import UI primitives from the intent layer
+    // (@/components/ui) rather than reaching into raw Catalyst or Headless UI.
+    // Raw form elements (button, input, select, textarea) must use their
+    // intent-layer wrappers instead.
+    //
+    // NOTE: this block's `no-restricted-syntax` REPLACES the global block's for
+    // pages/modals (ESLint flat-config last-match-wins per rule), so the bug-#40
+    // orgId-guard selector is re-included here as the first entry to preserve it.
+    //
+    // Exclusions:
+    //   - Test files (no intent-layer requirement)
+    //   - Canvas node subtrees that legitimately keep bespoke raw elements
+    //   - Dev gallery (experimental/dev-only)
+    files: ['src/pages/**/*.{ts,tsx}', 'src/modals/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.test.{ts,tsx}',
+      '**/*.spec.{ts,tsx}',
+      '**/__tests__/**',
+      // Canvas node subtrees keep bespoke raw elements intentionally.
+      'src/pages/FlowsCanvasPage/nodes/**',
+      'src/pages/FlowsCanvasPage/data-mapper/nodes/**',
+      // Dev gallery — experimental, not user-facing.
+      'src/pages/dev/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@headlessui/react',
+              message:
+                "Import UI from '@/components/ui' (the intent layer), not Catalyst/Headless UI directly.",
+            },
+          ],
+          patterns: [
+            {
+              group: ['@/components/catalyst/*'],
+              message:
+                "Import UI from '@/components/ui' (the intent layer), not Catalyst/Headless UI directly.",
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          // Preserved from the global block (bug #40) — see note above.
+          selector:
+            "CallExpression[callee.type='MemberExpression'][callee.property.name='find'][callee.object.property.name='userPermissions']",
+          message:
+            'Do not read primary orgId from JWT userPermissions directly — it ignores active impersonation sessions and produces cross-org 403s. Use `useActiveOrgId()` from `@/auth/useActiveOrgId` instead.',
+        },
+        {
+          selector: "JSXOpeningElement[name.name='button']",
+          message:
+            "Use an intent button (SaveButton/CancelButton/DeleteButton/IconButton/etc.) from '@/components/ui'.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='input']",
+          message: "Use TextField/Input from '@/components/ui'.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: "Use SelectField/Select from '@/components/ui'.",
+        },
+        {
+          selector: "JSXOpeningElement[name.name='textarea']",
+          message: "Use TextareaField/Textarea from '@/components/ui'.",
+        },
+      ],
+    },
+  },
 ]);

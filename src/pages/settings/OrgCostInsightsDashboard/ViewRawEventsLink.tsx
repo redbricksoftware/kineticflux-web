@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { AppLink } from '@/components/ui';
 
 export function ViewRawEventsLink() {
   const { t } = useTranslation('settings');
@@ -8,8 +9,8 @@ export function ViewRawEventsLink() {
     ? `/organizations/${orgId}/settings/usage/raw`
     : '/settings/usage/raw';
   return (
-    <Link to={to} className="text-xs text-primary underline">
+    <AppLink href={to} className="text-xs">
       {t('usage.dashboard.viewRawEvents')}
-    </Link>
+    </AppLink>
   );
 }

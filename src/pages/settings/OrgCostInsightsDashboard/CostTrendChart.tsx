@@ -14,6 +14,7 @@ import {
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useOrgBudgetConfigForOrg } from '@/api/budget';
 import { findAnomalies } from '@/lib/anomalyDetection';
+import { Subheading, Text } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
 
@@ -77,16 +78,16 @@ export function CostTrendChart({ orgId, from, to }: Props) {
 
   if (chartData.length === 0) {
     return (
-      <section className="rounded-lg border bg-card p-4">
-        <h3 className="text-sm font-medium">{t('usage.dashboard.chart.title')}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{t('usage.dashboard.chart.empty')}</p>
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium">{t('usage.dashboard.chart.title')}</Subheading>
+        <Text className="mt-2 text-sm">{t('usage.dashboard.chart.empty')}</Text>
       </section>
     );
   }
 
   return (
-    <section className="rounded-lg border bg-card p-4">
-      <h3 className="text-sm font-medium">{t('usage.dashboard.chart.title')}</h3>
+    <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+      <Subheading className="text-sm font-medium">{t('usage.dashboard.chart.title')}</Subheading>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData}>

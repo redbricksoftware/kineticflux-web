@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
+import { PageHeader, Text } from '@/components/ui';
 import { DashboardGrid } from './DashboardGrid';
 import { RefreshedStamp } from './RefreshedStamp';
 import { TimeRangeSelector } from './TimeRangeSelector';
@@ -26,7 +27,7 @@ export function HomePage() {
   if (!orgId) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <p className="text-sm text-muted-fg">{t('home.selectOrg', { defaultValue: 'Select an organization to see the dashboard.' })}</p>
+        <Text>{t('home.selectOrg', { defaultValue: 'Select an organization to see the dashboard.' })}</Text>
       </div>
     );
   }
@@ -34,21 +35,23 @@ export function HomePage() {
   if (!hasDashboardView) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <h1 className="mb-1 text-lg font-semibold text-fg">{t('nav.dashboard')}</h1>
-        <p className="text-sm text-muted-fg">{t('home.askAdmin', { defaultValue: 'Ask your admin to enable dashboard access.' })}</p>
+        <PageHeader title={t('nav.dashboard')} />
+        <Text>{t('home.askAdmin', { defaultValue: 'Ask your admin to enable dashboard access.' })}</Text>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-fg">{t('nav.home')}</h1>
-        <div className="flex items-center gap-3">
-          <RefreshedStamp />
-          <TimeRangeSelector value={range} onChange={setRange} />
-        </div>
-      </header>
+      <PageHeader
+        title={t('nav.home')}
+        actions={
+          <div className="flex items-center gap-3">
+            <RefreshedStamp />
+            <TimeRangeSelector value={range} onChange={setRange} />
+          </div>
+        }
+      />
 
       <DashboardGrid
         kpiStrip={<KpiStrip orgId={orgId} range={range} />}

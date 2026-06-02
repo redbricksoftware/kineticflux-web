@@ -34,6 +34,7 @@ export function VendorRow({
 
   return (
     <>
+      {/* eslint-disable-next-line no-restricted-syntax -- vendor-group collapse toggle with aria-expanded; collapses/expands a group of palette items; no intent toggle variant exists */}
       <button
         type="button"
         onClick={onToggle}

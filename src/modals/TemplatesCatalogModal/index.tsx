@@ -10,7 +10,7 @@ import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { flowsQueryKey } from '@/api/flows/useListFlows';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogTitle, DialogDescription, IconButton } from '@/components/ui';
 import { Sidebar } from './Sidebar';
 import { GetStartedContent } from './GetStartedContent';
 import { AllTemplatesContent } from './AllTemplatesContent';
@@ -167,14 +167,13 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
         <h1 className="text-base font-semibold text-foreground">
           {step === 1 ? t('templates.modal.title') : t('templates.modal.flowDetails')}
         </h1>
-        <button
+        <IconButton
           type="button"
           aria-label={t('templates.modal.closeDialog')}
           onClick={onClose}
-          className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <X size={18} aria-hidden="true" />
-        </button>
+          <X size={18} data-slot="icon" aria-hidden="true" />
+        </IconButton>
       </div>
 
       {step === 1 ? (
@@ -209,18 +208,15 @@ export function TemplatesCatalogModal({ open, onClose }: TemplatesCatalogModalPr
   const { t } = useTranslation('flows');
   if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
-      <DialogContent
-        className="flex flex-col p-0 max-w-5xl h-[80vh] overflow-hidden [&>button]:hidden"
-        aria-describedby={undefined}
-      >
-        {/* Visually hidden title satisfies Radix a11y requirement; visible title is in the header */}
-        <DialogTitle className="sr-only">{t('templates.modal.catalogTitle')}</DialogTitle>
-        <DialogDescription className="sr-only">
-          {t('templates.modal.catalogDescription')}
-        </DialogDescription>
+    <Dialog open={open} onClose={onClose} size="5xl">
+      {/* Visually hidden title satisfies Radix a11y requirement; visible title is in the header */}
+      <DialogTitle className="sr-only">{t('templates.modal.catalogTitle')}</DialogTitle>
+      <DialogDescription className="sr-only">
+        {t('templates.modal.catalogDescription')}
+      </DialogDescription>
+      <div className="flex flex-col p-0 h-[80vh] overflow-hidden">
         <TemplatesCatalogModalInner key="open" onClose={onClose} />
-      </DialogContent>
+      </div>
     </Dialog>
   );
 }

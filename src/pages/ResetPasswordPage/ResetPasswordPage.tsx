@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
 import { useAlertStore } from '@/stores/alertStore';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  TextField,
+  SaveButton,
+  AppLink,
+  Banner,
+} from '@/components/ui';
 import {
   PasswordStrengthField,
   PASSWORD_MIN_LENGTH,
@@ -28,7 +31,6 @@ export function ResetPasswordPage() {
   const push = useAlertStore((s) => s.push);
 
   const {
-    register,
     control,
     handleSubmit,
     watch,
@@ -72,7 +74,6 @@ export function ResetPasswordPage() {
         </div>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <div className="space-y-1.5">
-            <Label htmlFor="newPassword">{t('auth:resetPassword.newPasswordLabel')}</Label>
             <Controller
               control={control}
               name="newPassword"
@@ -102,34 +103,32 @@ export function ResetPasswordPage() {
               <div className="text-xs text-destructive">{t('auth:resetPassword.errorTooWeak')}</div>
             )}
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="confirmPassword">{t('auth:resetPassword.confirmPasswordLabel')}</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              {...register('confirmPassword', {
-                required: t('auth:login.errorRequired'),
-                validate: (v) =>
-                  v === watch('newPassword') || t('auth:resetPassword.errorMismatch'),
-              })}
-            />
-            {errors.confirmPassword && (
-              <div className="text-xs text-destructive">{errors.confirmPassword.message}</div>
-            )}
-          </div>
+          <TextField
+            control={control}
+            name="confirmPassword"
+            label={t('auth:resetPassword.confirmPasswordLabel')}
+            type="password"
+            autoComplete="new-password"
+            rules={{
+              required: t('auth:login.errorRequired'),
+              validate: (v) =>
+                v === watch('newPassword') || t('auth:resetPassword.errorMismatch'),
+            }}
+          />
           {serverError && (
-            <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-              {serverError}
+            <div role="alert">
+              <Banner intent="danger">
+                {serverError}
+              </Banner>
             </div>
           )}
-          <Button type="submit" className="w-full" disabled={isSubmitting || !token}>
+          <SaveButton className="w-full" disabled={isSubmitting || !token}>
             {isSubmitting ? t('auth:resetPassword.submitting') : t('auth:resetPassword.submit')}
-          </Button>
+          </SaveButton>
           <div className="text-center">
-            <Link to="/login" className="text-xs text-muted-fg hover:text-fg hover:underline">
+            <AppLink href="/login" className="text-xs text-muted-fg hover:text-fg">
               {t('auth:resetPassword.backToLogin')}
-            </Link>
+            </AppLink>
           </div>
         </form>
       </div>

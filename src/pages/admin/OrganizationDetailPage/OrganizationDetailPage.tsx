@@ -1,12 +1,21 @@
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Tabs,
+  TabList,
+  Tab,
+  TabPanels,
+  TabPanel,
+  StatusBadge,
+  AppLink,
+} from '@/components/ui';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { SettingsTab } from './SettingsTab';
 import { MembersTab } from './MembersTab';
 import { VaultAdminTab } from './VaultAdminTab';
 
-type TabValue = 'settings' | 'members' | 'vault';
+const TAB_VALUES = ['settings', 'members', 'vault'] as const;
+type TabValue = (typeof TAB_VALUES)[number];
 
 function isTabValue(s: string | null): s is TabValue {
   return s === 'settings' || s === 'members' || s === 'vault';
@@ -17,11 +26,13 @@ export function OrganizationDetailPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TabValue = isTabValue(searchParams.get('tab')) ? (searchParams.get('tab') as TabValue) : 'settings';
+  const selectedIndex = TAB_VALUES.indexOf(tab);
 
   const { data: org, isLoading, isError } = useGetOrg(orgId);
 
-  function changeTab(next: string) {
-    if (!isTabValue(next)) return;
+  function changeTab(index: number) {
+    const next = TAB_VALUES[index];
+    if (!next) return;
     const sp = new URLSearchParams(searchParams);
     sp.set('tab', next);
     setSearchParams(sp, { replace: true });
@@ -33,9 +44,9 @@ export function OrganizationDetailPage() {
   if (isError || !org || !orgId) {
     return (
       <div className="space-y-4 p-6">
-        <Link to="/admin/organizations" className="text-sm text-muted-fg hover:text-fg">
+        <AppLink href="/admin/organizations">
           {t('orgDetail.backToOrgs')}
-        </Link>
+        </AppLink>
         <p className="text-sm text-muted-fg">{t('orgDetail.couldNotLoad')}</p>
       </div>
     );
@@ -44,44 +55,40 @@ export function OrganizationDetailPage() {
   return (
     <div className="space-y-6 p-6">
       <nav className="text-xs text-muted-fg">
-        <Link to="/admin/organizations" className="hover:text-fg">
+        <AppLink href="/admin/organizations">
           {t('organizations.page.title')}
-        </Link>
+        </AppLink>
         <span className="mx-1">/</span>
         <span className="text-fg">{org.name}</span>
       </nav>
 
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold tracking-tight text-fg">{org.name}</h1>
-        <span
-          className={
-            org.isActive
-              ? 'inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200'
-              : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
-          }
-        >
+        <StatusBadge intent={org.isActive ? 'success' : 'neutral'}>
           {org.isActive ? t('orgDetail.status.active') : t('orgDetail.status.inactive')}
-        </span>
+        </StatusBadge>
         <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-fg">
           {org.slug}
         </code>
       </div>
 
-      <Tabs value={tab} onValueChange={changeTab}>
-        <TabsList>
-          <TabsTrigger value="settings">{t('orgDetail.tab.settings')}</TabsTrigger>
-          <TabsTrigger value="members">{t('orgDetail.tab.members')}</TabsTrigger>
-          <TabsTrigger value="vault">{t('orgDetail.tab.vault')}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="settings">
-          <SettingsTab orgId={orgId} />
-        </TabsContent>
-        <TabsContent value="members">
-          <MembersTab orgId={orgId} />
-        </TabsContent>
-        <TabsContent value="vault">
-          <VaultAdminTab />
-        </TabsContent>
+      <Tabs selectedIndex={selectedIndex} onChange={changeTab}>
+        <TabList>
+          <Tab>{t('orgDetail.tab.settings')}</Tab>
+          <Tab>{t('orgDetail.tab.members')}</Tab>
+          <Tab>{t('orgDetail.tab.vault')}</Tab>
+        </TabList>
+        <TabPanels>
+          <TabPanel>
+            <SettingsTab orgId={orgId} />
+          </TabPanel>
+          <TabPanel>
+            <MembersTab orgId={orgId} />
+          </TabPanel>
+          <TabPanel>
+            <VaultAdminTab />
+          </TabPanel>
+        </TabPanels>
       </Tabs>
     </div>
   );

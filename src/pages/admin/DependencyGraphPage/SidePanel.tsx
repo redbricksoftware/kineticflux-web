@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { NodeTypeENUM } from '@kineticflux/shared-dto/enums/nodeType.enum';
+import { AppLink } from '@/components/ui';
 import { useInboundEdges } from '@/api/dependency-graph/useInboundEdges';
 import { useOutboundEdges } from '@/api/dependency-graph/useOutboundEdges';
 import type { FlowDependencyEdge } from '@/api/dependency-graph/index';
@@ -62,12 +62,12 @@ function EdgeList({
     <ul className="space-y-1">
       {edges.map((e) => (
         <li key={e.flowDependencyEdgeId}>
-          <Link
+          <AppLink
             className="text-blue-600 hover:underline text-sm truncate block max-w-full"
-            to={deepLinkFor(orgId, e.sourceType as NodeTypeENUM, e.sourceId)}
+            href={deepLinkFor(orgId, e.sourceType as NodeTypeENUM, e.sourceId)}
           >
             {nameOf(e.sourceId)}
-          </Link>
+          </AppLink>
         </li>
       ))}
     </ul>
@@ -92,12 +92,12 @@ function OutboundList({
     <ul className="space-y-1">
       {edges.map((e) => (
         <li key={e.flowDependencyEdgeId}>
-          <Link
+          <AppLink
             className="text-blue-600 hover:underline text-sm truncate block max-w-full"
-            to={deepLinkFor(orgId, e.targetType as NodeTypeENUM, e.targetId)}
+            href={deepLinkFor(orgId, e.targetType as NodeTypeENUM, e.targetId)}
           >
             {nameOf(e.targetId)}
-          </Link>
+          </AppLink>
         </li>
       ))}
     </ul>

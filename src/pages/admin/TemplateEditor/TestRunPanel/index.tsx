@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton, CancelButton } from '@/components/ui';
 import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
 import { useStartTemplateTestRunMutation } from '../api/useStartTemplateTestRunMutation';
 import { useTestRunSSE } from '../hooks/useTestRunSSE';
@@ -38,17 +38,16 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
     <aside className="w-80 border-l border-zinc-200 p-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">{t('templateEditor.testRunPanel.title')}</h3>
-        <Button type="button" variant="link" size="sm" onClick={onClose}>
+        <CancelButton type="button" onClick={onClose}>
           {t('templateEditor.testRunPanel.close')}
-        </Button>
+        </CancelButton>
       </div>
       <div className="mt-2">
         <OrgContextPicker options={runFlowOrgs} value={orgId} onChange={setOrgId} />
       </div>
-      <Button
+      <PrimaryButton
         type="button"
         className="mt-2 w-full"
-        size="sm"
         disabled={!orgId || startMutation.isPending || !!runId}
         onClick={start}
       >
@@ -57,7 +56,7 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
           : runId
             ? t('templateEditor.testRunPanel.running')
             : t('templateEditor.testRunPanel.startButton')}
-      </Button>
+      </PrimaryButton>
       {runId && (
         <div className="mt-3">
           <RunStatusStrip

@@ -8,6 +8,15 @@ import type {
 } from '@kineticflux/shared-dto/assist/assistOrgConfig.entity';
 import { useAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
 import { formatPricePerMTok } from '@/i18n/formatters';
+import {
+  SaveButton,
+  SecondaryButton,
+  Select,
+  Input,
+  Field,
+  Label,
+  Banner,
+} from '@/components/ui';
 
 interface Props {
   initial: AssistOrgConfigViewDTO;
@@ -61,16 +70,15 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
       className="space-y-4"
     >
       {!initial.hasApiKey && !isOllama && (
-        <div className="rounded-md bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2 text-sm">
+        <Banner intent="warning">
           {t('assist.orgConfig.form.noKeyWarning')}
-        </div>
+        </Banner>
       )}
 
-      <label className="block">
-        <span className="text-sm font-medium">{t('assist.orgConfig.form.provider')}</span>
-        <select
+      <Field>
+        <Label>{t('assist.orgConfig.form.provider')}</Label>
+        <Select
           data-testid="provider-select"
-          className="mt-1 w-full border rounded px-2 py-1.5"
           value={provider}
           onChange={(e) => {
             setProvider(e.target.value as AssistProviderENUM);
@@ -79,29 +87,27 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
         >
           <option value={AssistProviderENUM.ANTHROPIC}>{t('assist.orgConfig.form.provider.anthropic')}</option>
           <option value={AssistProviderENUM.OLLAMA}>{t('assist.orgConfig.form.provider.ollama')}</option>
-        </select>
-      </label>
+        </Select>
+      </Field>
 
       {isOllama && (
-        <label className="block">
-          <span className="text-sm font-medium">{t('assist.orgConfig.form.ollamaBaseUrl')}</span>
-          <input
+        <Field>
+          <Label>{t('assist.orgConfig.form.ollamaBaseUrl')}</Label>
+          <Input
             type="text"
             data-testid="baseurl-input"
-            className="mt-1 w-full border rounded px-2 py-1.5"
             value={baseUrl}
             onChange={(e) => { setBaseUrl(e.target.value); setModelId(''); }}
             placeholder="http://localhost:11434"
           />
-        </label>
+        </Field>
       )}
 
-      <label className="block">
-        <span className="text-sm font-medium">{t('assist.orgConfig.form.model')}</span>
+      <Field>
+        <Label>{t('assist.orgConfig.form.model')}</Label>
         {isOllama ? (
-          <select
+          <Select
             data-testid="model-select"
-            className="mt-1 w-full border rounded px-2 py-1.5"
             value={modelId}
             onChange={(e) => setModelId(e.target.value)}
           >
@@ -115,11 +121,10 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
             {ollamaModels.data?.map((m) => (
               <option key={m} value={m}>{m}</option>
             ))}
-          </select>
+          </Select>
         ) : (
-          <select
+          <Select
             data-testid="model-select"
-            className="mt-1 w-full border rounded px-2 py-1.5"
             value={modelId}
             onChange={(e) => setModelId(e.target.value)}
           >
@@ -133,35 +138,33 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
                 })}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-      </label>
+      </Field>
 
       {!isOllama && (
-        <label className="block">
-          <span className="text-sm font-medium">{t('assist.orgConfig.form.apiKey')}</span>
+        <Field>
+          <Label>{t('assist.orgConfig.form.apiKey')}</Label>
           {initial.hasApiKey && !rotating ? (
             <div className="mt-1 flex items-center gap-2">
-              <input
-                className="flex-1 border rounded px-2 py-1.5"
+              <Input
                 value="••••••••••"
                 readOnly
                 aria-label={t('assist.orgConfig.form.apiKey.masked')}
+                className="flex-1"
               />
-              <button
+              <SecondaryButton
                 type="button"
                 onClick={() => setRotating(true)}
-                className="text-sm underline"
               >
                 {t('assist.orgConfig.form.apiKey.rotate')}
-              </button>
+              </SecondaryButton>
             </div>
           ) : (
-            <input
+            <Input
               type="password"
               autoComplete="off"
               data-testid="apikey-input"
-              className="mt-1 w-full border rounded px-2 py-1.5"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={initial.hasApiKey
@@ -169,16 +172,12 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
                 : t('assist.orgConfig.form.apiKey.placeholder')}
             />
           )}
-        </label>
+        </Field>
       )}
 
-      <button
-        type="submit"
-        disabled={!dirty}
-        className="rounded-md bg-zinc-900 text-white px-4 py-2 disabled:opacity-50"
-      >
+      <SaveButton disabled={!dirty}>
         {t('assist.orgConfig.form.save')}
-      </button>
+      </SaveButton>
     </form>
   );
 }

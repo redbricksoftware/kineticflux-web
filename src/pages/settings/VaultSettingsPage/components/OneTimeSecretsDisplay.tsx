@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useBlocker } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAlertStore } from '@/stores/alertStore';
+import { CancelButton, SecondaryButton, PrimaryButton, Checkbox } from '@/components/ui';
 
 interface Props {
   token?: string;
@@ -103,13 +104,13 @@ export function OneTimeSecretsDisplay({
         <div className="rounded border border-zinc-200 p-3">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">{t('oneTime.tokenLabel')}</span>
-            <button
+            <CancelButton
               type="button"
               onClick={() => copy(token, 'token')}
               className="text-xs text-blue-600"
             >
               {copiedRow === 'token' ? t('oneTime.copied') : t('oneTime.copy')}
-            </button>
+            </CancelButton>
           </div>
           <pre className="mt-2 break-all rounded bg-zinc-50 p-2 font-mono text-xs">{token}</pre>
         </div>
@@ -121,13 +122,13 @@ export function OneTimeSecretsDisplay({
             <span className="text-sm font-medium">
               {t('oneTime.shares', { threshold, total: totalShares })}
             </span>
-            <button
+            <CancelButton
               type="button"
               onClick={copyAll}
               className="text-xs text-blue-600"
             >
               {copiedRow === 'all' ? t('oneTime.copied') : t('oneTime.copy')}
-            </button>
+            </CancelButton>
           </div>
           {/* All shares in a single block — easier to drag-select + copy in one
               motion than 5 separate boxes. Each labelled inline with index +
@@ -139,13 +140,13 @@ export function OneTimeSecretsDisplay({
 }).join('')}
           </pre>
           <div className="flex">
-            <button
+            <SecondaryButton
               type="button"
               onClick={downloadTxt}
               className="rounded border border-zinc-300 px-3 py-1 text-xs"
             >
               {t('oneTime.download')}
-            </button>
+            </SecondaryButton>
           </div>
         </div>
       )}
@@ -157,17 +158,16 @@ export function OneTimeSecretsDisplay({
       )}
 
       <label className="flex items-start gap-2 pt-2 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
+          onChange={(checked) => setConfirmed(checked)}
           className="mt-1"
         />
         <span>{t('oneTime.checkboxLabel')}</span>
       </label>
 
       <div className="flex justify-end">
-        <button
+        <PrimaryButton
           type="button"
           disabled={!confirmed}
           aria-disabled={!confirmed}
@@ -175,7 +175,7 @@ export function OneTimeSecretsDisplay({
           className="rounded bg-zinc-900 px-4 py-2 text-sm text-white disabled:bg-zinc-300"
         >
           {t('wizard.common.done')}
-        </button>
+        </PrimaryButton>
       </div>
     </div>
   );

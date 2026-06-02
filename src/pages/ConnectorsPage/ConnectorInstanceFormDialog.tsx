@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CatalogConnectorDTO, ConnectorInstanceRowDTO } from '@/api/connectors';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogTitle,
+  DialogBody,
+  DialogActions,
+  CancelButton,
+  PrimaryButton,
+} from '@/components/ui';
 import { CredentialModal } from '@/pages/FlowsCanvasPage/connectorInstance/CredentialModal';
 import { ConnectorPickerStep } from './ConnectorPickerStep';
 import { ConnectWithSlackButton } from './ConnectWithSlackButton';
@@ -80,105 +86,97 @@ export function ConnectorInstanceFormDialog({
       : null;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="flex flex-col gap-0 p-0 overflow-hidden max-w-lg">
-        <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
-          <DialogTitle>
-            {isEdit ? t('settings:connectors.form.editTitle') : t('settings:connectors.addConnector')}
-          </DialogTitle>
-        </DialogHeader>
+    <Dialog open={open} onClose={handleClose}>
+      <DialogTitle>
+        {isEdit ? t('settings:connectors.form.editTitle') : t('settings:connectors.addConnector')}
+      </DialogTitle>
 
-        <div data-testid="dialog-body" className="flex-1 overflow-y-auto px-6 py-4">
-          {/* CREATE — picker step (shown before modal mounts). */}
-          {!isEdit && !pickerComplete && (
-            <ConnectorPickerStep
-              catalog={catalog}
-              value={connectorId}
-              onChange={setConnectorId}
-            />
-          )}
-
-          {/* CREATE — OAuth shortcut section. Rendered above the credential
-              form when the picked vendor supports a one-click OAuth path
-              (slack / google / zendesk, add mode only). Each button's
-              postMessage handler invalidates the React Query cache; we
-              close the dialog here so the parent page reflects the newly-
-              created instance. If the deployment hasn't configured the
-              corresponding *_CLIENT_ID/SECRET the button hides itself —
-              the user can still fall through to the credential form
-              below. */}
-          {!isEdit && pickerComplete && selectedConnector?.vendor === 'slack' && (
-            <div className="mb-4 rounded-md border border-border p-4">
-              <ConnectWithSlackButton
-                orgId={orgId}
-                onConnected={(_instanceId, _workspaceName) => {
-                  handleClose();
-                }}
-              />
-            </div>
-          )}
-
-          {!isEdit && pickerComplete && selectedConnector?.vendor === 'google' && (
-            <div className="mb-4 rounded-md border border-border p-4">
-              <SignInWithGoogleButton
-                orgId={orgId}
-                onConnected={(_instanceId, _accountEmail) => {
-                  handleClose();
-                }}
-              />
-            </div>
-          )}
-
-          {!isEdit && pickerComplete && selectedConnector?.vendor === 'zendesk' && (
-            <div className="mb-4 rounded-md border border-border p-4">
-              <ConnectWithZendeskButton
-                orgId={orgId}
-                onConnected={(_instanceId, _subdomain) => {
-                  handleClose();
-                }}
-              />
-            </div>
-          )}
-
-          {/* CREATE — modal body for the picked vendor. EDIT — modal body for the
-              existing instance. CredentialModal renders its own footer (test
-              + save + cancel) and we hide the outer dialog footer in this case. */}
-          {vendor && (
-            <CredentialModal
-              vendor={vendor}
-              orgId={orgId}
-              mode={isEdit ? 'edit' : 'create'}
-              existingInstance={isEdit ? (editing ?? undefined) : undefined}
-              onClose={handleClose}
-              onSaved={(inst) => {
-                onSaved(inst);
-              }}
-              noDialogShell
-              hideHeader
-            />
-          )}
-        </div>
-
-        {/* Footer is only rendered for the picker step. Once CredentialModal
-            mounts it owns its own footer (Cancel + Save + Test). */}
+      <DialogBody data-testid="dialog-body">
+        {/* CREATE — picker step (shown before modal mounts). */}
         {!isEdit && !pickerComplete && (
-          <div
-            data-testid="dialog-footer"
-            className="shrink-0 border-t border-border px-6 py-3 flex justify-end gap-2"
-          >
-            <Button type="button" variant="outline" onClick={handleClose}>
-              {t('common:actions.cancel')}
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setPickerComplete(true)}
-              disabled={!connectorId}
-            >
-              {t('common:actions.next')}
-            </Button>
+          <ConnectorPickerStep
+            catalog={catalog}
+            value={connectorId}
+            onChange={setConnectorId}
+          />
+        )}
+
+        {/* CREATE — OAuth shortcut section. Rendered above the credential
+            form when the picked vendor supports a one-click OAuth path
+            (slack / google / zendesk, add mode only). Each button's
+            postMessage handler invalidates the React Query cache; we
+            close the dialog here so the parent page reflects the newly-
+            created instance. If the deployment hasn't configured the
+            corresponding *_CLIENT_ID/SECRET the button hides itself —
+            the user can still fall through to the credential form
+            below. */}
+        {!isEdit && pickerComplete && selectedConnector?.vendor === 'slack' && (
+          <div className="mb-4 rounded-md border border-border p-4">
+            <ConnectWithSlackButton
+              orgId={orgId}
+              onConnected={(_instanceId, _workspaceName) => {
+                handleClose();
+              }}
+            />
           </div>
         )}
-      </DialogContent>
+
+        {!isEdit && pickerComplete && selectedConnector?.vendor === 'google' && (
+          <div className="mb-4 rounded-md border border-border p-4">
+            <SignInWithGoogleButton
+              orgId={orgId}
+              onConnected={(_instanceId, _accountEmail) => {
+                handleClose();
+              }}
+            />
+          </div>
+        )}
+
+        {!isEdit && pickerComplete && selectedConnector?.vendor === 'zendesk' && (
+          <div className="mb-4 rounded-md border border-border p-4">
+            <ConnectWithZendeskButton
+              orgId={orgId}
+              onConnected={(_instanceId, _subdomain) => {
+                handleClose();
+              }}
+            />
+          </div>
+        )}
+
+        {/* CREATE — modal body for the picked vendor. EDIT — modal body for the
+            existing instance. CredentialModal renders its own footer (test
+            + save + cancel) and we hide the outer dialog footer in this case. */}
+        {vendor && (
+          <CredentialModal
+            vendor={vendor}
+            orgId={orgId}
+            mode={isEdit ? 'edit' : 'create'}
+            existingInstance={isEdit ? (editing ?? undefined) : undefined}
+            onClose={handleClose}
+            onSaved={(inst) => {
+              onSaved(inst);
+            }}
+            noDialogShell
+            hideHeader
+          />
+        )}
+      </DialogBody>
+
+      {/* Footer is only rendered for the picker step. Once CredentialModal
+          mounts it owns its own footer (Cancel + Save + Test). */}
+      {!isEdit && !pickerComplete && (
+        <DialogActions data-testid="dialog-footer">
+          <CancelButton onClick={handleClose}>
+            {t('common:actions.cancel')}
+          </CancelButton>
+          <PrimaryButton
+            onClick={() => setPickerComplete(true)}
+            disabled={!connectorId}
+          >
+            {t('common:actions.next')}
+          </PrimaryButton>
+        </DialogActions>
+      )}
     </Dialog>
   );
 }

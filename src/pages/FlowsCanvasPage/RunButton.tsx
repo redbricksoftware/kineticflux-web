@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunEventsContext } from './runs/RunEventsContext';
 
@@ -88,56 +80,38 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
 
   return (
     <>
-      <button
+      <PrimaryButton
         type="button"
         data-testid="run-button"
         disabled={disabled}
         title={title}
         onClick={() => void handleClick()}
-        className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
       >
-        <Play size={12} /> {t('canvas.run')}
-      </button>
+        <Play data-slot="icon" size={12} /> {t('canvas.run')}
+      </PrimaryButton>
 
-      {dialogOpen && (
-        <Dialog open onOpenChange={(isOpen) => { if (!isOpen) setDialogOpen(false); }}>
-          <DialogContent
-            className="max-w-sm [&>button]:hidden"
-            aria-describedby={undefined}
-            role="dialog"
-            aria-label={t('canvas.testRun.ariaLabel')}
-          >
-            <DialogHeader>
-              <DialogTitle>{t('canvas.testRun.unsavedTitle')}</DialogTitle>
-              <DialogDescription>
-                {t('canvas.testRun.unsavedBody')}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-              >
-                {t('canvas.testRun.cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void handleRunAnyway()}
-              >
-                {t('canvas.testRun.testLastSave')}
-              </Button>
-              <Button
-                type="button"
-                onClick={() => void handleSaveAndRun()}
-              >
-                {t('canvas.testRun.saveAndRun')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <FormDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={t('canvas.testRun.unsavedTitle')}
+        description={t('canvas.testRun.unsavedBody')}
+        size="sm"
+        footer={
+          <>
+            <CancelButton type="button" onClick={() => setDialogOpen(false)}>
+              {t('canvas.testRun.cancel')}
+            </CancelButton>
+            <SecondaryButton type="button" onClick={() => void handleRunAnyway()}>
+              {t('canvas.testRun.testLastSave')}
+            </SecondaryButton>
+            <PrimaryButton type="button" onClick={() => void handleSaveAndRun()}>
+              {t('canvas.testRun.saveAndRun')}
+            </PrimaryButton>
+          </>
+        }
+      >
+        <span />
+      </FormDialog>
     </>
   );
 }

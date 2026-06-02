@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AppLink } from '@/components/ui';
 import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import type { SSEStatus } from '../hooks/useTestRunSSE';
 
@@ -28,12 +29,12 @@ export function RunStatusStrip({ status, events, orgId, runId }: Props) {
         {last ? `${last.type} @ ${last.ts}` : '—'}
       </div>
       {terminal && orgId && runId && (
-        <a
+        <AppLink
           href={`/organizations/${encodeURIComponent(orgId)}/runs/${encodeURIComponent(runId)}/inspect`}
           className="mt-1 block text-emerald-700 underline"
         >
           {t('templateEditor.runStatus.viewLogs')}
-        </a>
+        </AppLink>
       )}
     </div>
   );

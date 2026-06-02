@@ -3,6 +3,7 @@ import { Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRunEventsContext } from './runs/RunEventsContext';
 import { cancelRun } from '@/api/runs';
+import { DeleteButton } from '@/components/ui';
 
 interface StopButtonProps {
   activeFlowRunId: string | null;
@@ -17,7 +18,7 @@ export function StopButton({ activeFlowRunId, orgId }: StopButtonProps) {
   if (!activeFlowRunId || runStatus !== 'running') return null;
 
   return (
-    <button
+    <DeleteButton
       type="button"
       onClick={async () => {
         setPending(true);
@@ -36,9 +37,8 @@ export function StopButton({ activeFlowRunId, orgId }: StopButtonProps) {
       disabled={pending}
       data-testid="stop-button"
       aria-label={t('stop.ariaLabel')}
-      className="inline-flex items-center gap-1 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
     >
       <Square size={12} /> {t('stop.label')}
-    </button>
+    </DeleteButton>
   );
 }

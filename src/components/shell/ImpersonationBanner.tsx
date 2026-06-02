@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { useEndImpersonation } from '@/api/platform/useEndImpersonation';
 import { getCachedElevationReason, subscribeElevationCache, clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
+import { SecondaryButton } from '@/components/ui';
 
 export function ImpersonationBanner() {
   const { t } = useTranslation('platform');
@@ -42,9 +43,13 @@ export function ImpersonationBanner() {
       </span>
       <span className="text-amber-900/80 truncate">{t('impersonation.banner.reason', { reason: data.session.reason })}</span>
       <span className="ml-auto whitespace-nowrap">{t('impersonation.banner.remaining', { minutes: remainingMin })}</span>
-      <button onClick={onEnd} className="border border-amber-700 px-2 py-1 rounded text-amber-900 hover:bg-amber-200">
+      <SecondaryButton
+        type="button"
+        onClick={onEnd}
+        className="border-amber-700 text-amber-900"
+      >
         {t('impersonation.banner.endNow')}
-      </button>
+      </SecondaryButton>
       {cachedElev && (
         <div className="basis-full text-xs text-amber-900/70 italic">
           {t('impersonation.banner.elevationActive', {

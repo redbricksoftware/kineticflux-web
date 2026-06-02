@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDrift, type PlatformDriftRow } from '@/api/platform/useDrift';
+import {
+  PageHeader,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+  SecondaryButton,
+} from '@/components/ui';
 
 export function DriftHeatmapPage() {
   const { t } = useTranslation('platform');
@@ -17,22 +24,22 @@ export function DriftHeatmapPage() {
     return Array.from(m.entries());
   }, [rows]);
 
-  if (isLoading) return <div className="text-sm text-muted-fg">{t('common.loading')}</div>;
-  if (isError) return <div className="text-sm text-red-600">{t('common.error')}</div>;
+  if (isLoading) return <LoadingState label={t('common.loading')} />;
+  if (isError) return <ErrorState title={t('common.error')} />;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('drift.title')}</h1>
+      <PageHeader title={t('drift.title')} />
       {grouped.length === 0 ? (
-        <div className="text-sm text-muted-fg">{t('drift.empty')}</div>
+        <EmptyState title={t('drift.empty')} />
       ) : (
         <div className="space-y-3">
           {grouped.map(([orgId, info]) => (
-            <details key={orgId} open className="rounded border p-3">
+            <details key={orgId} open className="rounded border border-zinc-200 p-3 dark:border-white/10">
               <summary className="cursor-pointer text-sm font-medium">
                 {info.name}
                 {info.externalOrgId && (
-                  <span className="ml-2 text-xs text-muted-fg">({info.externalOrgId})</span>
+                  <span className="ml-2 text-xs text-zinc-500">({info.externalOrgId})</span>
                 )}
               </summary>
               <ul className="mt-2 space-y-1 text-sm">
@@ -44,7 +51,7 @@ export function DriftHeatmapPage() {
                     </span>
                     <span className="text-xs">
                       {t('drift.row.currentVs', { cur: r.currentVersion, latest: r.latestVersion })}
-                      <span className="ml-2 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
+                      <span className="ml-2 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-900/30 dark:text-amber-100">
                         {t('drift.row.versionsBehind', { n: r.versionsBehind })}
                       </span>
                     </span>
@@ -56,13 +63,13 @@ export function DriftHeatmapPage() {
         </div>
       )}
       {hasNextPage && (
-        <button
+        <SecondaryButton
+          type="button"
           onClick={() => fetchNextPage()}
           disabled={isFetchingNextPage}
-          className="rounded border px-3 py-1 text-sm"
         >
           {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </button>
+        </SecondaryButton>
       )}
     </div>
   );

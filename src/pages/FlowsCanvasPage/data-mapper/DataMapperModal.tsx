@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as Dialog from '@radix-ui/react-dialog';
+import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton } from '@/components/ui';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
@@ -191,144 +191,144 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleAttemptClose}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/50 z-40" />
-        <Dialog.Content className="fixed inset-6 bg-card-bg rounded-md shadow-2xl z-50 flex flex-col overflow-hidden">
-          <Dialog.Description className="sr-only">
-            {t('dataMapper.description')}
-          </Dialog.Description>
-          <header className="flex items-center justify-between px-4 py-2 bg-fg text-bg">
-            <Dialog.Title className="text-sm font-medium">{resolvedTitle}</Dialog.Title>
-            <div className="flex items-center gap-3">
-              <ModeToggle mode={cfg.draft.mode} onChange={cfg.setMode} />
-              <button
-                type="button"
-                onClick={() => handleAttemptClose(false)}
-                className="text-xs px-3 py-1 bg-white/10 rounded"
-              >
-                {t('dataMapper.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={!cfg.isDirty}
-                className="text-xs px-3 py-1 bg-indigo-500 disabled:opacity-50 rounded"
-                data-testid="modal-save"
-              >
-                {cfg.isDirty ? t('dataMapper.save') : t('dataMapper.saved')}
-              </button>
-            </div>
-          </header>
-
-          <ModalToolbar
-            recordCount={recordCount}
-            recordIndex={recordIndex}
-            onRecordIndexChange={setRecordIndex}
-            previewOpen={previewOpen}
-            onTogglePreview={() => setPreviewOpen((o) => !o)}
-          />
-
-          <ScopeBreadcrumb scope={scope} onNavigate={setScope} />
-
-          <div className="flex-1 grid grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-muted">
-            <div ref={sourcePaneRef} className="border-r border-border overflow-hidden flex flex-col">
-              <SourcePane
-                source={cfg.draft.source}
-                recordIndex={recordIndex}
-                onOpenPasteSample={() => setPasteOpen(true)}
-                onOpenSwagger={() => setSwaggerOpen(true)}
-                onRefreshUpstream={cfg.draft.source.kind === 'upstream' ? upstream.refresh : undefined}
-                onResetToUpstream={wiredUpstream ? handleResetToUpstream : undefined}
-                scope={scope}
-                dynamicFields={cfg.draft.dynamicFields}
-                onDynamicFieldClick={(id) => setEditingDynamicId(id)}
-                onAddDynamicField={() => {
-                  const id = crypto.randomUUID();
-                  cfg.addDynamicField({
-                    id,
-                    name: `field_${cfg.draft.dynamicFields.length + 1}`,
-                    scope,
-                    outputType: 'string',
-                    kind: 'template',
-                    template: { tokens: [] },
-                  });
-                  setEditingDynamicId(id);
-                }}
-              />
-            </div>
-            {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}
-            <div className="relative bg-card-bg">
-              {cfg.draft.mode === 'ai' ? (
-                <AiModeCenterPane
-                  ai={cfg.draft.ai ?? DEFAULT_AI_CONFIG}
-                  targetSchema={cfg.draft.target.inferred}
-                  onChange={cfg.setAiConfig}
-                />
-              ) : (
-                <MappingCanvas
-                  sourcePaneRef={sourcePaneRef}
-                  targetPaneRef={targetPaneRef}
-                  mappings={cfg.draft.mappings}
-                  onCreateMapping={handleCreateMapping}
-                  onRemoveMapping={handleRemoveMapping}
-                  onOpenTransformEditor={setEditingMappingId}
-                />
-              )}
-            </div>
-            <div ref={targetPaneRef} className="border-l border-border overflow-hidden flex flex-col">
-              <TargetPane
-                target={cfg.draft.target}
-                computedOutput={computedOutput}
-                onSchemaChange={(next: SchemaTreeDTO) => cfg.setTarget({ kind: 'manual', inferred: next })}
-              />
-            </div>
+    <Dialog
+      open={open}
+      onClose={handleAttemptClose}
+      className="!max-w-none !w-auto !rounded-none !p-0 inset-6 fixed"
+    >
+      <DialogDescription className="sr-only">
+        {t('dataMapper.description')}
+      </DialogDescription>
+      <DialogBody className="!p-0 flex flex-col h-full overflow-hidden">
+        <header className="flex items-center justify-between px-4 py-2 bg-fg text-bg">
+          <DialogTitle className="text-sm font-medium">{resolvedTitle}</DialogTitle>
+          <div className="flex items-center gap-3">
+            <ModeToggle mode={cfg.draft.mode} onChange={cfg.setMode} />
+            <CancelButton
+              type="button"
+              onClick={() => handleAttemptClose(false)}
+              className="text-xs"
+            >
+              {t('dataMapper.cancel')}
+            </CancelButton>
+            <SaveButton
+              type="button"
+              onClick={handleSave}
+              disabled={!cfg.isDirty}
+              data-testid="modal-save"
+            >
+              {cfg.isDirty ? t('dataMapper.save') : t('dataMapper.saved')}
+            </SaveButton>
           </div>
+        </header>
 
-          {previewOpen && (
-            <PreviewPane
-              inputRecord={currentRecord}
-              outputRecord={computedOutput}
+        <ModalToolbar
+          recordCount={recordCount}
+          recordIndex={recordIndex}
+          onRecordIndexChange={setRecordIndex}
+          previewOpen={previewOpen}
+          onTogglePreview={() => setPreviewOpen((o) => !o)}
+        />
+
+        <ScopeBreadcrumb scope={scope} onNavigate={setScope} />
+
+        <div className="flex-1 grid grid-cols-[1.1fr_1fr_1.1fr] overflow-hidden bg-muted">
+          <div ref={sourcePaneRef} className="border-r border-border overflow-hidden flex flex-col">
+            <SourcePane
+              source={cfg.draft.source}
               recordIndex={recordIndex}
+              onOpenPasteSample={() => setPasteOpen(true)}
+              onOpenSwagger={() => setSwaggerOpen(true)}
+              onRefreshUpstream={cfg.draft.source.kind === 'upstream' ? upstream.refresh : undefined}
+              onResetToUpstream={wiredUpstream ? handleResetToUpstream : undefined}
+              scope={scope}
+              dynamicFields={cfg.draft.dynamicFields}
+              onDynamicFieldClick={(id) => setEditingDynamicId(id)}
+              onAddDynamicField={() => {
+                const id = crypto.randomUUID();
+                cfg.addDynamicField({
+                  id,
+                  name: `field_${cfg.draft.dynamicFields.length + 1}`,
+                  scope,
+                  outputType: 'string',
+                  kind: 'template',
+                  template: { tokens: [] },
+                });
+                setEditingDynamicId(id);
+              }}
             />
-          )}
-
-          {editingDynamicId && (() => {
-            const field = cfg.draft.dynamicFields.find((f) => f.id === editingDynamicId);
-            if (!field) return null;
-            return (
-              <DynamicFieldEditor
-                field={field}
-                sourceSchema={cfg.draft.source.inferred}
-                onChange={(id, patch) => cfg.updateDynamicField(id, patch)}
-                onClose={() => setEditingDynamicId(null)}
+          </div>
+          {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}
+          <div className="relative bg-card-bg">
+            {cfg.draft.mode === 'ai' ? (
+              <AiModeCenterPane
+                ai={cfg.draft.ai ?? DEFAULT_AI_CONFIG}
+                targetSchema={cfg.draft.target.inferred}
+                onChange={cfg.setAiConfig}
               />
-            );
-          })()}
+            ) : (
+              <MappingCanvas
+                sourcePaneRef={sourcePaneRef}
+                targetPaneRef={targetPaneRef}
+                mappings={cfg.draft.mappings}
+                onCreateMapping={handleCreateMapping}
+                onRemoveMapping={handleRemoveMapping}
+                onOpenTransformEditor={setEditingMappingId}
+              />
+            )}
+          </div>
+          <div ref={targetPaneRef} className="border-l border-border overflow-hidden flex flex-col">
+            <TargetPane
+              target={cfg.draft.target}
+              computedOutput={computedOutput}
+              onSchemaChange={(next: SchemaTreeDTO) => cfg.setTarget({ kind: 'manual', inferred: next })}
+            />
+          </div>
+        </div>
 
-          <PasteSampleDialog
-            open={pasteOpen}
-            onOpenChange={setPasteOpen}
-            onAccept={cfg.setSource}
+        {previewOpen && (
+          <PreviewPane
+            inputRecord={currentRecord}
+            outputRecord={computedOutput}
+            recordIndex={recordIndex}
           />
+        )}
 
-          <SwaggerImportDialog
-            open={swaggerOpen}
-            onOpenChange={setSwaggerOpen}
-            onAccept={cfg.setSource}
-          />
+        {editingDynamicId && (() => {
+          const field = cfg.draft.dynamicFields.find((f) => f.id === editingDynamicId);
+          if (!field) return null;
+          return (
+            <DynamicFieldEditor
+              field={field}
+              sourceSchema={cfg.draft.source.inferred}
+              onChange={(id, patch) => cfg.updateDynamicField(id, patch)}
+              onClose={() => setEditingDynamicId(null)}
+            />
+          );
+        })()}
 
-          <TransformEditor
-            open={editingMapping !== null}
-            onClose={() => setEditingMappingId(null)}
-            mapping={editingMapping}
-            initialValue={editingInitialValue}
-            recordSource={currentRecord}
-            onChangeTransforms={handleChangeTransforms}
-          />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <PasteSampleDialog
+          open={pasteOpen}
+          onOpenChange={setPasteOpen}
+          onAccept={cfg.setSource}
+        />
+
+        <SwaggerImportDialog
+          open={swaggerOpen}
+          onOpenChange={setSwaggerOpen}
+          onAccept={cfg.setSource}
+        />
+
+        <TransformEditor
+          open={editingMapping !== null}
+          onClose={() => setEditingMappingId(null)}
+          mapping={editingMapping}
+          initialValue={editingInitialValue}
+          recordSource={currentRecord}
+          onChangeTransforms={handleChangeTransforms}
+        />
+      </DialogBody>
+    </Dialog>
   );
 }
 

@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Button, type ButtonProps } from '@/components/ui/button';
 import {
+  CancelButton,
+  PrimaryButton,
+  DeleteButton,
   Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+  DialogDescription,
+  DialogBody,
+  DialogActions,
+} from '@/components/ui';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -16,7 +17,8 @@ export interface ConfirmDialogProps {
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  confirmVariant?: ButtonProps['variant'];
+  /** 'destructive' maps to the red DeleteButton; all others use PrimaryButton. */
+  confirmVariant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
 }
@@ -37,34 +39,31 @@ export function ConfirmDialog({
   const confirm = confirmLabel ?? t('actions.confirm');
   const working = t('status.loading');
 
+  const Confirm = confirmVariant === 'destructive' ? DeleteButton : PrimaryButton;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
-            {cancel}
-          </Button>
-          <Button
-            type="button"
-            variant={confirmVariant}
-            onClick={() => {
-              void onConfirm();
-            }}
-            disabled={isPending}
-          >
-            {isPending ? working : confirm}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+    <Dialog open={open} onClose={() => onOpenChange(false)}>
+      <DialogTitle>{title}</DialogTitle>
+      {description && <DialogDescription>{description}</DialogDescription>}
+      <DialogBody />
+      <DialogActions>
+        <CancelButton
+          type="button"
+          onClick={() => onOpenChange(false)}
+          disabled={isPending}
+        >
+          {cancel}
+        </CancelButton>
+        <Confirm
+          type="button"
+          onClick={() => {
+            void onConfirm();
+          }}
+          disabled={isPending}
+        >
+          {isPending ? working : confirm}
+        </Confirm>
+      </DialogActions>
     </Dialog>
   );
 }

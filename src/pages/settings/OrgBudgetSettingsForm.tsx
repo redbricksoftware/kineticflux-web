@@ -3,6 +3,15 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useOrgBudgetConfigForOrg, useUpdateOrgBudgetConfigForOrg } from '../../api/budget';
 import type { UpdateOrgBudgetConfigDTO } from '@kineticflux/shared-dto/token-svc/budgetConfig.dto';
+import {
+  SaveButton,
+  Input,
+  Field,
+  Label,
+  ErrorMessage,
+  Section,
+} from '@/components/ui';
+import { Text } from '@/components/ui';
 
 interface FormValues {
   dailyWarningCents: string;
@@ -115,14 +124,14 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
 
   if (isLoading) {
     return (
-      <section className="rounded border border-border p-4">
-        <div className="h-5 w-24 animate-pulse rounded bg-muted" />
-        <div className="mt-1 h-4 w-64 animate-pulse rounded bg-muted" />
+      <section className="rounded border border-zinc-200 dark:border-zinc-700 p-4">
+        <div className="h-5 w-24 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
+        <div className="mt-1 h-4 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
         <div className="mt-3 space-y-3">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="grid grid-cols-2 gap-3">
-              <div className="h-12 animate-pulse rounded bg-muted" />
-              <div className="h-12 animate-pulse rounded bg-muted" />
+              <div className="h-12 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
+              <div className="h-12 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
             </div>
           ))}
         </div>
@@ -131,29 +140,26 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
   }
 
   return (
-    <section className="rounded border border-border p-4">
-      <h3 className="text-base font-semibold">{t('settings:usage.budget.form.title')}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t('settings:usage.budget.form.subtitle')}
-      </p>
+    <Section title={t('settings:usage.budget.form.title')}>
+      <Text className="mb-3">{t('settings:usage.budget.form.subtitle')}</Text>
       <form onSubmit={handleSubmit(onSubmit)} className="mt-3 space-y-3">
         {PERIODS.map((p: Period) => (
           <div key={p} className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${p}-warning`} className="text-xs">
+            <Field>
+              <Label htmlFor={`${p}-warning`} className="text-xs">
                 {t(`settings:usage.budget.form.${p}`)} —{' '}
                 {t('settings:usage.budget.form.warningLabel')}
-              </label>
-              <input
+              </Label>
+              <Input
                 id={`${p}-warning`}
                 type="number"
                 min={0}
                 aria-label={`${t(`settings:usage.budget.form.${p}`)} ${t('settings:usage.budget.form.warningLabel')}`}
+                invalid={!!errors[`${p}WarningCents` as keyof FormValues]}
                 {...register(`${p}WarningCents` as keyof FormValues, p === 'yearly' ? { validate: yearlyValidate } : undefined)}
-                className="w-full rounded border px-2 py-1 text-sm"
               />
               {errors[`${p}WarningCents` as keyof FormValues] && (
-                <p className="text-xs text-red-500">
+                <ErrorMessage>
                   {
                     (
                       errors[`${p}WarningCents` as keyof FormValues] as {
@@ -161,24 +167,24 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
                       }
                     )?.message
                   }
-                </p>
+                </ErrorMessage>
               )}
-            </div>
-            <div>
-              <label htmlFor={`${p}-cutoff`} className="text-xs">
+            </Field>
+            <Field>
+              <Label htmlFor={`${p}-cutoff`} className="text-xs">
                 {t(`settings:usage.budget.form.${p}`)} —{' '}
                 {t('settings:usage.budget.form.cutoffLabel')}
-              </label>
-              <input
+              </Label>
+              <Input
                 id={`${p}-cutoff`}
                 type="number"
                 min={0}
                 aria-label={`${t(`settings:usage.budget.form.${p}`)} ${t('settings:usage.budget.form.cutoffLabel')}`}
+                invalid={!!errors[`${p}CutoffCents` as keyof FormValues]}
                 {...register(`${p}CutoffCents` as keyof FormValues, p === 'yearly' ? { validate: yearlyValidate } : undefined)}
-                className="w-full rounded border px-2 py-1 text-sm"
               />
               {errors[`${p}CutoffCents` as keyof FormValues] && (
-                <p className="text-xs text-red-500">
+                <ErrorMessage>
                   {
                     (
                       errors[`${p}CutoffCents` as keyof FormValues] as {
@@ -186,29 +192,25 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
                       }
                     )?.message
                   }
-                </p>
+                </ErrorMessage>
               )}
-            </div>
+            </Field>
           </div>
         ))}
-        <p className="text-xs text-muted-foreground">
+        <Text className="text-xs">
           {t('settings:usage.budget.form.centsHint')}
-        </p>
+        </Text>
         <div className="flex items-center gap-2">
-          <button
-            type="submit"
-            disabled={update.isPending}
-            className="rounded bg-primary px-3 py-1 text-sm text-primary-foreground disabled:opacity-50"
-          >
+          <SaveButton disabled={update.isPending}>
             {t('settings:usage.budget.form.save')}
-          </button>
+          </SaveButton>
           {update.isSuccess && (
-            <span className="text-xs text-green-600">
+            <span className="text-xs text-green-600 dark:text-green-400">
               {t('settings:usage.budget.form.saved')}
             </span>
           )}
         </div>
       </form>
-    </section>
+    </Section>
   );
 }

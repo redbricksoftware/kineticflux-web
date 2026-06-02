@@ -71,6 +71,7 @@ export function LoopGroupNode({ data }: NodeProps & { data: LoopGroupNodeData })
   };
 
   return (
+    // eslint-disable-next-line no-restricted-syntax -- xyflow graph node visual: must stay raw to preserve pointer-events-auto, ring focus, and ReactFlow node-renderer contract
     <button
       type="button"
       onClick={handleClick}

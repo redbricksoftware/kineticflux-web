@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { Lock, LockOpen, LockKeyhole } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { DangerConfirmDialog } from '@/components/ui';
 import { useLockFlow, useUnlockFlow } from '@/api/flows/useFlowLock';
 import { useAlertStore } from '@/stores/alertStore';
 
@@ -125,6 +117,7 @@ export function LockToggle({
 
   return (
     <>
+      {/* eslint-disable-next-line no-restricted-syntax -- multi-state toggle pill (unlocked/mine/other); className switches across 3 states with no single intent variant */}
       <button
         type="button"
         data-testid="lock-toggle"
@@ -139,33 +132,19 @@ export function LockToggle({
         <Icon className="h-4 w-4" />
       </button>
 
-      {forceConfirmOpen && (
-        <Dialog open onOpenChange={(open) => { if (!open) setForceConfirmOpen(false); }}>
-          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('lock.ariaLabel')}>
-            <DialogHeader>
-              <DialogTitle>{t('lock.forceUnlockTitle')}</DialogTitle>
-              <DialogDescription>
-                {t('lock.forceUnlockBody', {
-                  who: lockedByUserId ?? 'Someone',
-                  when: lockedAtStr ? t('lock.forceUnlockLockedAt', { when: lockedAtStr }) : '',
-                })}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button variant="outline" onClick={() => setForceConfirmOpen(false)}>
-                {t('lock.forceUnlockCancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => void handleForceUnlock()}
-                disabled={unlock.isPending}
-              >
-                {t('lock.forceUnlockSubmit')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <DangerConfirmDialog
+        open={forceConfirmOpen}
+        onClose={() => setForceConfirmOpen(false)}
+        onConfirm={() => void handleForceUnlock()}
+        title={t('lock.forceUnlockTitle')}
+        description={t('lock.forceUnlockBody', {
+          who: lockedByUserId ?? 'Someone',
+          when: lockedAtStr ? t('lock.forceUnlockLockedAt', { when: lockedAtStr }) : '',
+        })}
+        confirmLabel={t('lock.forceUnlockSubmit')}
+        cancelLabel={t('lock.forceUnlockCancel')}
+        busy={unlock.isPending}
+      />
     </>
   );
 }

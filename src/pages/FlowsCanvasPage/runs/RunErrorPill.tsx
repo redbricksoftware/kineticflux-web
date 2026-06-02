@@ -19,6 +19,7 @@ export function RunErrorPill({ orgId, flowRunId, onJumpToVertex }: Props) {
   const label = runStatus === 'failed' ? t('run.failed') : t('run.timedOut');
   return (
     <>
+      {/* eslint-disable-next-line no-restricted-syntax -- state-machine pill whose className switches across run statuses (failed=red/timed_out=orange); no intent variant covers this multi-color run-status pill */}
       <button
         type="button"
         data-testid="run-error-pill"

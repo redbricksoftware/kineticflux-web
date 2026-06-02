@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ConnectorCategoryENUM, ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { CatalogConnectorDTO } from '@/api/connectors';
+import { Input, InputGroup } from '@/components/ui';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
@@ -58,22 +59,17 @@ export function ConnectorPickerStep({ catalog, value, onChange }: ConnectorPicke
   return (
     <TooltipProvider delayDuration={150}>
       <div className="flex flex-col gap-4">
-        <div className="relative">
-          <Search
-            size={14}
-            aria-hidden="true"
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg"
-          />
-          <input
+        <InputGroup>
+          <Search data-slot="icon" size={14} aria-hidden="true" />
+          <Input
             type="search"
             role="searchbox"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('settings:connectors.form.searchPlaceholder')}
             aria-label={t('settings:connectors.form.searchPlaceholder')}
-            className="w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
+        </InputGroup>
 
         {isEmpty && (
           <p className="text-sm text-muted-fg py-6 text-center">
@@ -116,6 +112,7 @@ function ConnectorCard({ connector, selected, onSelect }: ConnectorCardProps) {
   const initial = connector.displayName.charAt(0).toUpperCase();
 
   const card = (
+    // eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle card: no intent-button maps to a grid tile selector with custom layout
     <button
       type="button"
       aria-label={connector.displayName}

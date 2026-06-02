@@ -6,6 +6,7 @@ import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useAuthStore } from '@/auth/authStore';
 import { ProServiceQuoteSubmitModal } from '@/components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { SettingsDrawer } from '@/pages/FlowsCanvasPage/toolbar/SettingsDrawer/SettingsDrawer';
+import { SecondaryButton, IconButton } from '@/components/ui';
 
 export interface RunSnapshotToolbarProps {
   orgId: string;
@@ -31,25 +32,21 @@ export function RunSnapshotToolbar(props: RunSnapshotToolbarProps) {
   return (
     <div className="flex items-center justify-end gap-2 border-b border-border bg-card-bg px-4 py-2">
       {showProService && (
-        <button
-          type="button"
+        <SecondaryButton
           aria-label={t('snapshotToolbar.requestProServices')}
           data-testid="run-snapshot-request-pro-services"
           onClick={() => setProOpen(true)}
-          className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
         >
           {t('snapshotToolbar.requestProServices')}
-        </button>
+        </SecondaryButton>
       )}
-      <button
-        type="button"
+      <IconButton
         aria-label={t('snapshotToolbar.settings')}
         data-testid="run-snapshot-settings"
         onClick={() => setSettingsOpen(true)}
-        className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
       >
-        <Settings size={14} />
-      </button>
+        <Settings data-slot="icon" size={14} />
+      </IconButton>
 
       {showProService && (
         <ProServiceQuoteSubmitModal

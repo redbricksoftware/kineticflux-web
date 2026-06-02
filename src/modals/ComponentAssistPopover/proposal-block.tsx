@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { PrimaryButton, CancelButton } from '@/components/ui';
 
 interface Props {
   vertexId: string;
@@ -63,20 +64,18 @@ export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
         {JSON.stringify(proposal.patch, null, 2)}
       </pre>
       <div className="flex gap-2">
-        <button
+        <PrimaryButton
           type="button"
           onClick={onApply}
-          className="rounded border px-2 py-1 text-sm"
         >
           {t('popover.apply')}
-        </button>
-        <button
+        </PrimaryButton>
+        <CancelButton
           type="button"
           onClick={close}
-          className="rounded border px-2 py-1 text-sm"
         >
           {t('popover.dismiss')}
-        </button>
+        </CancelButton>
       </div>
     </div>
   );

@@ -1,52 +1,70 @@
-import * as React from 'react';
-import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { cn } from '@/lib/utils';
+import {
+  TabGroup,
+  TabList as HList,
+  Tab as HTab,
+  TabPanels as HPanels,
+  TabPanel as HPanel,
+} from '@headlessui/react'
+import clsx from 'clsx'
+import type { ComponentProps } from 'react'
 
-export const Tabs = TabsPrimitive.Root;
+export const Tabs = ({
+  value: _value,
+  onValueChange: _onValueChange,
+  ...props
+}: ComponentProps<typeof TabGroup> & {
+  /** @deprecated Radix-compat: use selectedIndex/onChange instead */
+  value?: string
+  /** @deprecated Radix-compat: use onChange instead */
+  onValueChange?: (value: string) => void
+}) => <TabGroup {...props} />
 
-export const TabsList = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      'inline-flex h-10 items-center justify-start gap-1 border-b border-border bg-bg p-0',
-      className,
-    )}
+export const TabList = (props: ComponentProps<typeof HList>) => (
+  <HList
+    className="flex gap-1 border-b border-zinc-950/10 dark:border-white/10"
     {...props}
   />
-));
-TabsList.displayName = TabsPrimitive.List.displayName;
+)
 
-export const TabsTrigger = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      'inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-muted-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
-      'hover:text-fg',
-      'data-[state=active]:text-fg data-[state=active]:border-b-2 data-[state=active]:border-primary -mb-px',
+export const Tab = ({ className, ...p }: ComponentProps<typeof HTab>) => (
+  <HTab
+    className={clsx(
+      '-mb-px border-b-2 border-transparent px-3 py-1.5 text-sm font-medium text-zinc-500',
+      'data-hover:text-zinc-950 dark:text-zinc-400 dark:data-hover:text-white',
+      'data-selected:border-green-600 data-selected:text-zinc-950 dark:data-selected:text-white',
+      'focus:outline-none',
       className,
     )}
-    {...props}
+    {...p}
   />
-));
-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
+)
 
-export const TabsContent = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
-    className={cn(
-      'mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-      className,
-    )}
-    {...props}
-  />
-));
-TabsContent.displayName = TabsPrimitive.Content.displayName;
+export const TabPanels = (props: ComponentProps<typeof HPanels>) => (
+  <HPanels className="mt-4" {...props} />
+)
+
+export const TabPanel = (props: ComponentProps<typeof HPanel>) => <HPanel {...props} />
+
+// ── Backward-compat aliases for pages not yet migrated to Phase-1 lanes ──
+// These match the old Radix tabs API shape so typecheck passes until each lane
+// migrates the call sites to the new Headless UI names.
+/** @deprecated Use TabList instead (Phase-1 migration) */
+export const TabsList = TabList
+
+/** @deprecated Use Tab instead (Phase-1 migration) */
+export const TabsTrigger = ({
+  value: _value,
+  className,
+  ...p
+}: // Accept all button attributes so aria-* and data-* pass typecheck; strip
+// Radix-specific `value` prop which Headless UI Tab doesn't accept.
+React.ButtonHTMLAttributes<HTMLButtonElement> & { value?: string; className?: string }) => (
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  <Tab className={className} {...(p as any)} />
+)
+
+/** @deprecated Use TabPanel instead (Phase-1 migration) */
+export const TabsContent = ({
+  value: _value,
+  ...p
+}: ComponentProps<typeof HPanel> & { value?: string }) => <TabPanel {...p} />

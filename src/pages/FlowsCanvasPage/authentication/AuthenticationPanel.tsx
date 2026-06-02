@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SecretPicker } from '@/components/SecretPicker/SecretPicker';
 import type { FlowConnectorAuthProfile } from './authProfiles';
 import { getConnectorLabel } from './authProfiles';
+import { SecondaryButton, IconButton, Input, Select } from '@/components/ui';
 
 interface ConnectorAuthSection {
   vendor: string;
@@ -50,15 +51,14 @@ export function AuthenticationPanel({
           <section key={section.vendor} className="rounded-md border border-border bg-background">
             <div className="flex items-center justify-between border-b border-border px-3 py-2">
               <p className="text-sm font-medium">{getConnectorLabel(section.vendor)}</p>
-              <button
+              <SecondaryButton
                 type="button"
-                className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs disabled:opacity-50"
                 onClick={() => onSplitProfile(section.vendor)}
                 disabled={readOnly}
               >
                 <Split size={12} />
                 {t('auth.split')}
-              </button>
+              </SecondaryButton>
             </div>
 
             <div className="space-y-2 p-2">
@@ -69,10 +69,10 @@ export function AuthenticationPanel({
                   <div key={profile.profileId} className="rounded border border-border p-2">
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="flex-1">
-                        <input
+                        <Input
                           type="text"
                           aria-label={t('auth.profileAriaLabel', { name: profile.name })}
-                          className="w-full rounded border border-input bg-background px-2 py-1 text-xs"
+                          className="w-full px-2 py-1 text-xs"
                           value={draftName}
                           onChange={(e) =>
                             setDraftNames((prev) => ({ ...prev, [profile.profileId]: e.target.value }))
@@ -95,16 +95,15 @@ export function AuthenticationPanel({
                         </p>
                       </div>
                       {canRemove && (
-                        <button
+                        <IconButton
                           type="button"
-                          className="rounded border border-border p-1 text-muted-fg hover:text-fg disabled:opacity-50"
                           onClick={() => onRemoveSplitProfile(profile.profileId)}
                           disabled={readOnly}
                           aria-label={t('auth.removeProfile', { name: profile.name })}
                           title={t('auth.removeSplitTooltip')}
                         >
                           <Trash2 size={12} />
-                        </button>
+                        </IconButton>
                       )}
                     </div>
                     <div className="space-y-2">
@@ -127,15 +126,14 @@ export function AuthenticationPanel({
                 );
               })}
               {section.profiles.length === 0 && (
-                <button
+                <SecondaryButton
                   type="button"
-                  className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs"
                   onClick={() => onSplitProfile(section.vendor)}
                   disabled={readOnly}
                 >
                   <Plus size={12} />
                   {t('auth.addProfile')}
-                </button>
+                </SecondaryButton>
               )}
             </div>
             {section.nodes.length > 0 && (
@@ -144,8 +142,7 @@ export function AuthenticationPanel({
                 {section.nodes.map((nodeRow) => (
                   <div key={nodeRow.nodeId} className="flex items-center gap-2">
                     <span className="flex-1 text-xs text-fg truncate">{nodeRow.label}</span>
-                    <select
-                      className="rounded border border-input bg-background px-2 py-1 text-xs"
+                    <Select
                       value={nodeRow.assignedProfileId}
                       disabled={readOnly}
                       onChange={(e) => onAssignNodeProfile(section.vendor, nodeRow.nodeId, e.target.value)}
@@ -155,7 +152,7 @@ export function AuthenticationPanel({
                           {profile.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 ))}
               </div>

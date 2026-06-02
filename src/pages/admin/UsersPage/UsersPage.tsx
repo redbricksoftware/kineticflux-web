@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { PageHeader } from '@/components/common/PageHeader';
-import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { Pagination } from '@/components/common/Pagination';
-import { RoleBadge } from '@/components/common/RoleBadge';
+import {
+  Input,
+  Select,
+  Avatar,
+  AvatarFallback,
+  PageHeader,
+  DataTable,
+  type DataTableColumn,
+  TablePagination,
+  PrimaryButton,
+  RoleBadge,
+  StatusBadge,
+} from '@/components/ui';
 import { useListUsers } from '@/api/admin-users/useListUsers';
 import type {
   AdminUserSummary,
@@ -92,13 +98,15 @@ export function UsersPage() {
   );
   const { data, isLoading, isError } = useListUsers(queryParams);
 
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
   const columns: DataTableColumn<AdminUserSummary>[] = [
     {
       key: 'name',
       label: t('users.column.name'),
       render: (u) => (
         <div className="flex items-center gap-2">
-          <Avatar className="h-8 w-8">
+          <Avatar className="size-8">
             <AvatarFallback>{initials(u.name)}</AvatarFallback>
           </Avatar>
           <span className="font-medium text-fg">{u.name}</span>
@@ -110,15 +118,9 @@ export function UsersPage() {
       key: 'status',
       label: t('users.column.status'),
       render: (u) => (
-        <span
-          className={
-            u.isAccountActive
-              ? 'inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200'
-              : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
-          }
-        >
+        <StatusBadge intent={u.isAccountActive ? 'success' : 'neutral'}>
           {u.isAccountActive ? t('users.status.active') : t('users.status.inactive')}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -137,43 +139,46 @@ export function UsersPage() {
     <div className="space-y-6 p-6">
       <PageHeader
         title={t('users.page.title')}
-        subtitle={t('users.pageSubtitle')}
-        action={
-          <Button type="button" onClick={() => setAddOpen(true)}>
+        description={t('users.pageSubtitle')}
+        actions={
+          <PrimaryButton type="button" onClick={() => setAddOpen(true)}>
             {t('users.addUserButton')}
-          </Button>
+          </PrimaryButton>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          aria-label={t('users.searchAriaLabel')}
-          placeholder={t('users.searchPlaceholder')}
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          className="w-64"
-        />
-        <select
-          aria-label={t('users.statusFilterAriaLabel')}
-          className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
-          value={status ?? ''}
-          onChange={(e) => changeStatus((e.target.value || undefined) as UserStatusFilter)}
-        >
-          <option value="">{t('users.allStatuses')}</option>
-          <option value="active">{t('users.statusActive')}</option>
-          <option value="inactive">{t('users.statusInactive')}</option>
-        </select>
-        <select
-          aria-label={t('users.platformRoleFilterAriaLabel')}
-          className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
-          value={platformRole ?? ''}
-          onChange={(e) => changePlatformRole((e.target.value || undefined) as PlatformRoleFilter)}
-        >
-          <option value="">{t('users.allPlatformRoles')}</option>
-          <option value="PLATFORM_ADMIN">{t('users.platformAdmin')}</option>
-          <option value="SUPER_ADMIN">{t('users.superAdmin')}</option>
-          <option value="NONE">{t('users.none')}</option>
-        </select>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="w-full sm:w-64">
+          <Input
+            aria-label={t('users.searchAriaLabel')}
+            placeholder={t('users.searchPlaceholder')}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+        </div>
+        <div className="w-full sm:w-44">
+          <Select
+            aria-label={t('users.statusFilterAriaLabel')}
+            value={status ?? ''}
+            onChange={(e) => changeStatus((e.target.value || undefined) as UserStatusFilter)}
+          >
+            <option value="">{t('users.allStatuses')}</option>
+            <option value="active">{t('users.statusActive')}</option>
+            <option value="inactive">{t('users.statusInactive')}</option>
+          </Select>
+        </div>
+        <div className="w-full sm:w-56">
+          <Select
+            aria-label={t('users.platformRoleFilterAriaLabel')}
+            value={platformRole ?? ''}
+            onChange={(e) => changePlatformRole((e.target.value || undefined) as PlatformRoleFilter)}
+          >
+            <option value="">{t('users.allPlatformRoles')}</option>
+            <option value="PLATFORM_ADMIN">{t('users.platformAdmin')}</option>
+            <option value="SUPER_ADMIN">{t('users.superAdmin')}</option>
+            <option value="NONE">{t('users.none')}</option>
+          </Select>
+        </div>
       </div>
 
       {isError ? (
@@ -191,11 +196,10 @@ export function UsersPage() {
         />
       )}
 
-      {data && (
-        <Pagination
+      {data && totalPages > 1 && (
+        <TablePagination
           page={data.page}
-          pageSize={data.pageSize}
-          total={data.total}
+          totalPages={totalPages}
           onPageChange={setPage}
         />
       )}

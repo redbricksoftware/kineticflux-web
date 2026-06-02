@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { SecondaryButton } from '@/components/ui';
 import type { LogEntry } from './useRunEvents';
 
 interface LogPanelProps {
@@ -34,14 +35,14 @@ export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
 
   return (
     <div className="absolute bottom-0 left-0 right-0 z-10 border-t border-border bg-background shadow-lg">
-      <button
+      <SecondaryButton
         type="button"
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium hover:bg-muted"
       >
         {expanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         {t('run.logs.title')} ({filtered.length})
-      </button>
+      </SecondaryButton>
       {expanded && (
         <div className="max-h-48 overflow-y-auto bg-background p-2 font-mono text-xs">
           {filtered.length === 0 && (

@@ -4,6 +4,7 @@ import { zxcvbnAsync, zxcvbnOptions } from '@zxcvbn-ts/core';
 import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ui';
 
 zxcvbnOptions.setOptions({
   translations: zxcvbnEn.translations,
@@ -63,10 +64,9 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
 
   return (
     <div className="space-y-2">
-      <input
+      <Input
         id={inputId}
         type="text"
-        role="textbox"
         aria-label={ariaLabel ?? t('wizard.init.step2.tokenLabel')}
         autoComplete="off"
         spellCheck={false}
@@ -77,7 +77,7 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
           // synchronous validity uses the prior score; the effect above re-fires once zxcvbn re-scores
           onChange(next, { valid: next.length >= 32 && score >= 4, length: next.length, score });
         }}
-        className="w-full rounded border border-zinc-300 px-3 py-2 font-mono text-sm"
+        className="w-full font-mono"
       />
       <div className="text-xs text-zinc-600">
         {t('wizard.init.step2.tokenHint', {

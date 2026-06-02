@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trash2, ChevronUp, ChevronDown, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { IconButton, DeleteButton, SecondaryButton, CancelButton, Input } from '@/components/ui';
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
@@ -72,9 +73,9 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
               <span className="font-mono text-fg">JS</span>
             )}
             <div className="ml-auto flex items-center gap-1 text-muted-fg">
-              <button onClick={() => moveStep(idx, -1)} aria-label={t('dataMapper.transform.builtin.moveUp')} disabled={idx === 0}><ChevronUp size={11} /></button>
-              <button onClick={() => moveStep(idx, 1)} aria-label={t('dataMapper.transform.builtin.moveDown')} disabled={idx === steps.length - 1}><ChevronDown size={11} /></button>
-              <button onClick={() => removeStep(idx)} aria-label={t('dataMapper.transform.builtin.removeStep', { index: idx + 1 })}><Trash2 size={11} /></button>
+              <IconButton type="button" onClick={() => moveStep(idx, -1)} aria-label={t('dataMapper.transform.builtin.moveUp')} disabled={idx === 0}><ChevronUp data-slot="icon" size={11} /></IconButton>
+              <IconButton type="button" onClick={() => moveStep(idx, 1)} aria-label={t('dataMapper.transform.builtin.moveDown')} disabled={idx === steps.length - 1}><ChevronDown data-slot="icon" size={11} /></IconButton>
+              <DeleteButton type="button" onClick={() => removeStep(idx)} aria-label={t('dataMapper.transform.builtin.removeStep', { index: idx + 1 })}><Trash2 data-slot="icon" size={11} /></DeleteButton>
             </div>
           </div>
         ))}
@@ -82,21 +83,22 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
           <div className="border border-border rounded p-1.5">
             <div className="grid grid-cols-3 gap-1">
               {Object.values(BuiltinOpENUM).map(op => (
-                <button
+                <SecondaryButton
                   key={op}
+                  type="button"
                   onClick={() => addOp(op)}
-                  className="text-[10px] px-2 py-1 bg-card-bg border border-border rounded hover:bg-muted text-fg"
-                >{op}</button>
+                  className="text-[10px]"
+                >{op}</SecondaryButton>
               ))}
             </div>
             <div className="text-right mt-1">
-              <button onClick={() => setPicker(false)} className="text-[10px] text-muted-fg">{t('dataMapper.transform.builtin.cancel')}</button>
+              <CancelButton type="button" onClick={() => setPicker(false)}>{t('dataMapper.transform.builtin.cancel')}</CancelButton>
             </div>
           </div>
         ) : (
-          <button onClick={() => setPicker(true)} className="self-start text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1 mt-1">
-            <Plus size={11} /> {t('dataMapper.transform.builtin.addStep')}
-          </button>
+          <CancelButton type="button" onClick={() => setPicker(true)} className="self-start text-[11px] mt-1">
+            <Plus data-slot="icon" size={11} /> {t('dataMapper.transform.builtin.addStep')}
+          </CancelButton>
         )}
       </div>
 
@@ -151,10 +153,10 @@ function ArgInput({ label, value, onChange }: { label: string; value: string; on
   return (
     <span className="inline-flex items-center gap-1">
       <span className="text-muted-fg text-[10px]">{label}=</span>
-      <input
+      <Input
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="text-[10px] font-mono px-1 py-0.5 border border-input bg-card-bg text-fg rounded w-24"
+        className="text-[10px] font-mono w-24"
       />
     </span>
   );

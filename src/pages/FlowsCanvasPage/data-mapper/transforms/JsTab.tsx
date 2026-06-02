@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { CancelButton, DeleteButton, Textarea } from '@/components/ui';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 
 interface Props {
@@ -38,22 +39,23 @@ export function JsTab({ steps, onChange }: Props) {
         <div key={idx} className="border border-border rounded">
           <div className="flex items-center justify-between px-2 py-1 bg-muted text-[10px]">
             <span className="text-muted-fg">{t('dataMapper.transform.js.step', { index: idx + 1 })}</span>
-            <button onClick={() => removeStep(idx)} className="text-muted-fg hover:text-red-500 dark:hover:text-red-400 text-[10px]">{t('dataMapper.transform.js.remove')}</button>
+            <DeleteButton type="button" onClick={() => removeStep(idx)}>{t('dataMapper.transform.js.remove')}</DeleteButton>
           </div>
-          <textarea
+          <Textarea
             value={step.source}
             onChange={e => setSource(idx, e.target.value)}
-            className="w-full h-32 font-mono text-[11px] p-2 bg-card-bg text-fg outline-none"
+            className="h-32 font-mono text-[11px]"
             placeholder="return value.toUpperCase();"
             spellCheck={false}
             data-testid={`js-step-${idx}`}
+            resizable={false}
           />
         </div>
       ))}
-      <button
+      <CancelButton
+        type="button"
         onClick={addStep}
-        className="text-[11px] text-indigo-600 hover:text-indigo-800"
-      >{t('dataMapper.transform.js.addStep')}</button>
+      >{t('dataMapper.transform.js.addStep')}</CancelButton>
     </div>
   );
 }

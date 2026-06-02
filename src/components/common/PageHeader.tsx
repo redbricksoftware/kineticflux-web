@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { Heading } from '@/components/catalyst/heading';
+import { Text } from '@/components/catalyst/text';
+import { Divider } from '@/components/catalyst/divider';
 
 export interface PageHeaderProps {
   title: string;
@@ -8,12 +11,15 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted-fg">{subtitle}</p>}
+    <div className="mb-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <Heading>{title}</Heading>
+          {subtitle && <Text className="mt-1">{subtitle}</Text>}
+        </div>
+        {action && <div className="flex items-center gap-2">{action}</div>}
       </div>
-      {action && <div className="flex items-center gap-2">{action}</div>}
+      <Divider className="mt-4" />
     </div>
   );
 }

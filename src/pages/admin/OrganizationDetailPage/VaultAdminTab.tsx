@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { VaultSettingsCard } from '@/pages/settings/VaultSettingsPage/VaultSettingsCard';
 import { useAdminLockVault } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
+import { DeleteButton, SecondaryButton } from '@/components/ui';
 
 export function VaultAdminTab() {
   const { orgId = '' } = useParams<{ orgId: string }>();
@@ -29,30 +30,28 @@ export function VaultAdminTab() {
         <h3 className="text-sm font-semibold text-red-900">{t('admin.lock.title')}</h3>
         <p className="text-xs text-red-800">{t('admin.lock.description')}</p>
         {!confirming ? (
-          <button
+          <SecondaryButton
             type="button"
             onClick={() => setConfirming(true)}
-            className="rounded border border-red-300 bg-white px-3 py-1 text-sm text-red-700"
+            className="border-red-300 text-red-700"
           >
             {t('admin.lock.cta')}
-          </button>
+          </SecondaryButton>
         ) : (
           <div className="flex items-center gap-2">
-            <button
+            <DeleteButton
               type="button"
-              onClick={handleLock}
+              onClick={() => void handleLock()}
               disabled={adminLock.isPending}
-              className="rounded bg-red-600 px-3 py-1 text-sm text-white disabled:bg-red-300"
             >
               {t('admin.lock.confirm')}
-            </button>
-            <button
+            </DeleteButton>
+            <SecondaryButton
               type="button"
               onClick={() => setConfirming(false)}
-              className="rounded border border-zinc-300 px-3 py-1 text-sm"
             >
               {t('wizard.common.cancel')}
-            </button>
+            </SecondaryButton>
           </div>
         )}
       </section>

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useZendeskOauthStatus, useZendeskOauthStart } from '@/api/connectors/useZendeskOauth';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
+import { Input } from '@/components/ui';
 
 interface ConnectWithZendeskButtonProps {
   orgId: string;
@@ -122,16 +123,16 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
         >
           {t('settings:connectors.form.zendesk.oauth.subdomainLabel')}
         </label>
-        <input
+        <Input
           id="zendesk-subdomain"
           type="text"
           value={subdomain}
           onChange={(e) => setSubdomain(e.target.value.toLowerCase())}
           placeholder={t('settings:connectors.form.zendesk.oauth.subdomainPlaceholder')}
-          className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
           data-testid="zendesk-subdomain-input"
           autoComplete="off"
           spellCheck={false}
+          invalid={subdomainTouched && !isSubdomainValid}
         />
         <p className="text-[11px] text-muted-fg">
           {t('settings:connectors.form.zendesk.oauth.subdomainHelper')}
@@ -146,6 +147,7 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
           </p>
         )}
       </div>
+      {/* eslint-disable-next-line no-restricted-syntax -- vendor brand button: Zendesk-spec colors + SVG logo must stay raw */}
       <button
         type="button"
         onClick={onClick}

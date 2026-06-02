@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { CancelButton, PrimaryButton } from '@/components/ui';
 
 export interface ActionBarProps {
   selectedKey: string | null;
@@ -19,17 +19,17 @@ export function ActionBar({
 
   return (
     <div className="flex items-center justify-end gap-2 border-t border-border bg-background px-4 py-3">
-      <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
+      <CancelButton type="button" onClick={onCancel} disabled={submitting}>
         {t('actions.cancel')}
-      </Button>
-      <Button
+      </CancelButton>
+      <PrimaryButton
         type="button"
         onClick={onContinue}
         disabled={disabled}
         aria-disabled={disabled}
       >
         {t('actions.continue')}
-      </Button>
+      </PrimaryButton>
     </div>
   );
 }

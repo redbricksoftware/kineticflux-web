@@ -6,11 +6,13 @@ import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useChangePassword } from '@/api/auth/useChangePassword';
 import { useAlertStore } from '@/stores/alertStore';
 import { useThemeStore, type ThemePref } from '@/stores/themeStore';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import {
+  SaveButton,
+  Input,
+  Field,
+  Label,
+  Divider,
+} from '@/components/ui';
 import {
   PasswordStrengthField,
   PASSWORD_MIN_LENGTH,
@@ -18,6 +20,8 @@ import {
 } from '@/components/ui/PasswordStrengthField';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import { PageHeader, Section } from '@/components/ui';
+import { Text } from '@/components/ui';
 
 interface ProfileForm {
   name: string;
@@ -89,117 +93,109 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t('profile.page.title')}</h1>
-        <p className="mt-1 text-sm text-muted-fg">{t('profile.page.description')}</p>
-      </div>
+      <PageHeader
+        title={t('profile.page.title')}
+        description={t('profile.page.description')}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('profile.card.title')}</CardTitle>
-          <CardDescription>{t('profile.card.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSaveProfile} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">{t('profile.field.email')}</Label>
-              <Input id="email" value={profile?.user.emailOrUserName ?? ''} disabled readOnly />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="name">{t('profile.field.name')}</Label>
-              <Input id="name" {...profileForm.register('name', { required: 'Required' })} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="lang">{t('profile.field.preferredLanguage')}</Label>
-                <LanguageSwitcher />
+      <Section title={t('profile.card.title')}>
+        <Text className="mb-4">{t('profile.card.description')}</Text>
+        <form onSubmit={onSaveProfile} className="space-y-4">
+          <Field>
+            <Label htmlFor="email">{t('profile.field.email')}</Label>
+            <Input id="email" value={profile?.user.emailOrUserName ?? ''} disabled readOnly />
+          </Field>
+          <Field>
+            <Label htmlFor="name">{t('profile.field.name')}</Label>
+            <Input id="name" {...profileForm.register('name', { required: 'Required' })} />
+          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field>
+              <Label htmlFor="lang">{t('profile.field.preferredLanguage')}</Label>
+              <LanguageSwitcher />
+            </Field>
+            <Field>
+              <Label>{t('profile.field.theme')}</Label>
+              <div className="pt-1">
+                <Controller
+                  control={profileForm.control}
+                  name="preferredTheme"
+                  render={({ field }) => (
+                    <ThemeToggle
+                      value={field.value as ThemePref}
+                      onChange={(pref) => {
+                        field.onChange(pref);
+                        setPref(pref);
+                      }}
+                    />
+                  )}
+                />
               </div>
-              <div className="space-y-1.5">
-                <Label>{t('profile.field.theme')}</Label>
-                <div className="pt-1">
-                  <Controller
-                    control={profileForm.control}
-                    name="preferredTheme"
-                    render={({ field }) => (
-                      <ThemeToggle
-                        value={field.value as ThemePref}
-                        onChange={(pref) => {
-                          field.onChange(pref);
-                          setPref(pref);
-                        }}
-                      />
-                    )}
-                  />
-                </div>
-              </div>
-            </div>
-            <Button type="submit" disabled={updateProfile.isPending || !profileForm.formState.isDirty}>
-              {updateProfile.isPending ? t('profile.actions.saving') : t('profile.actions.save')}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+            </Field>
+          </div>
+          <SaveButton disabled={updateProfile.isPending || !profileForm.formState.isDirty}>
+            {updateProfile.isPending ? t('profile.actions.saving') : t('profile.actions.save')}
+          </SaveButton>
+        </form>
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('password.card.title')}</CardTitle>
-          <CardDescription>{t('password.card.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onChangePassword} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="oldPassword">{t('password.field.current')}</Label>
-              <Input
-                id="oldPassword"
-                type="password"
-                autoComplete="current-password"
-                {...passwordForm.register('oldPassword', { required: 'Required' })}
-              />
+      <Divider />
+
+      <Section title={t('password.card.title')}>
+        <Text className="mb-4">{t('password.card.description')}</Text>
+        <form onSubmit={onChangePassword} className="space-y-4">
+          <Field>
+            <Label htmlFor="oldPassword">{t('password.field.current')}</Label>
+            <Input
+              id="oldPassword"
+              type="password"
+              autoComplete="current-password"
+              {...passwordForm.register('oldPassword', { required: 'Required' })}
+            />
+          </Field>
+          <Divider />
+          <Field>
+            <Label htmlFor="newPassword">{t('password.field.new')}</Label>
+            <Controller
+              control={passwordForm.control}
+              name="newPassword"
+              rules={{ required: 'Required' }}
+              render={({ field }) => (
+                <PasswordStrengthField
+                  inputId="newPassword"
+                  ariaLabel={t('password.field.new')}
+                  value={field.value ?? ''}
+                  userInputs={[
+                    profile?.user.emailOrUserName ?? '',
+                    profile?.user.name ?? '',
+                  ]}
+                  onChange={(value, validity) => {
+                    field.onChange(value);
+                    setPwScore(validity.score);
+                  }}
+                />
+              )}
+            />
+          </Field>
+          <Field>
+            <Label htmlFor="confirmPassword">{t('password.field.confirm')}</Label>
+            <Input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              {...passwordForm.register('confirmPassword', { required: 'Required' })}
+            />
+          </Field>
+          {pwError && (
+            <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
+              {pwError}
             </div>
-            <Separator />
-            <div className="space-y-1.5">
-              <Label htmlFor="newPassword">{t('password.field.new')}</Label>
-              <Controller
-                control={passwordForm.control}
-                name="newPassword"
-                rules={{ required: 'Required' }}
-                render={({ field }) => (
-                  <PasswordStrengthField
-                    inputId="newPassword"
-                    ariaLabel={t('password.field.new')}
-                    value={field.value ?? ''}
-                    userInputs={[
-                      profile?.user.emailOrUserName ?? '',
-                      profile?.user.name ?? '',
-                    ]}
-                    onChange={(value, validity) => {
-                      field.onChange(value);
-                      setPwScore(validity.score);
-                    }}
-                  />
-                )}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="confirmPassword">{t('password.field.confirm')}</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                {...passwordForm.register('confirmPassword', { required: 'Required' })}
-              />
-            </div>
-            {pwError && (
-              <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-                {pwError}
-              </div>
-            )}
-            <Button type="submit" disabled={changePassword.isPending}>
-              {changePassword.isPending ? t('password.actions.changing') : t('password.actions.change')}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          )}
+          <SaveButton disabled={changePassword.isPending}>
+            {changePassword.isPending ? t('password.actions.changing') : t('password.actions.change')}
+          </SaveButton>
+        </form>
+      </Section>
     </div>
   );
 }

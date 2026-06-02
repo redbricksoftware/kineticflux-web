@@ -14,6 +14,7 @@ interface BlankFlowCardProps {
 export function BlankFlowCard({ selected, onSelect }: BlankFlowCardProps) {
   const { t } = useTranslation('flows');
   return (
+    // eslint-disable-next-line no-restricted-syntax -- aria-pressed selectable card; no Catalyst intent equivalent
     <button
       type="button"
       data-testid="template-card-blank"

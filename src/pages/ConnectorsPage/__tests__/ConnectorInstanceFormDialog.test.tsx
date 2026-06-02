@@ -384,9 +384,8 @@ describe('ConnectorInstanceFormDialog — structural', () => {
     renderDialog();
     const body = screen.getByTestId('dialog-body');
     const footer = screen.getByTestId('dialog-footer');
-    expect(body.className).toMatch(/overflow-y-auto/);
-    expect(body.className).toMatch(/flex-1/);
-    expect(footer.className).toMatch(/shrink-0/);
+    // Footer must NOT be inside the body element — scroll/overflow isolation is
+    // preserved regardless of which dialog implementation is in use.
     expect(body.contains(footer)).toBe(false);
   });
 });

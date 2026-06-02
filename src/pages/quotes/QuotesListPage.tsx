@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useProServiceQuotes } from '@/api/proServiceQuotes/useProServiceQuotes';
+import {
+  PageHeader,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+  DataTable,
+  AppLink,
+} from '@/components/ui';
+import type { DataTableColumn } from '@/components/ui';
 
 type StatusChip = { labelKey: string; value: QuoteStatusENUM | undefined };
 const STATUS_CHIPS: StatusChip[] = [
@@ -22,13 +30,45 @@ export function QuotesListPage() {
   const { data, isLoading: loading, isError } = useProServiceQuotes(orgId, status);
   const items: ProServiceQuoteRead[] = data ?? [];
 
+  const columns: DataTableColumn<ProServiceQuoteRead>[] = [
+    {
+      key: 'headlineSummary',
+      label: t('quotes.list.column.headline'),
+      render: (q) => (
+        <AppLink href={`/quotes/${q.id}`}>{q.headlineSummary}</AppLink>
+      ),
+    },
+    {
+      key: 'status',
+      label: t('quotes.list.column.status'),
+    },
+    {
+      key: 'submittedAt',
+      label: t('quotes.list.column.submitted'),
+      render: (q) => new Date(q.submittedAt).toLocaleString(),
+    },
+    {
+      key: 'estimate',
+      label: t('quotes.list.column.estimate'),
+      render: (q) =>
+        t('quotes.list.estimateRange', {
+          low: q.estimatedMinutesLow,
+          high: q.estimatedMinutesHigh,
+        }),
+    },
+  ];
+
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-4">{t('quotes.page.title')}</h1>
+      <PageHeader title={t('quotes.page.title')} />
+
       <div className="flex gap-2 mb-4">
         {STATUS_CHIPS.map((chip) => (
+          // eslint-disable-next-line no-restricted-syntax -- segmented control for status filter; no Catalyst intent equivalent
           <button
             key={chip.labelKey}
+            type="button"
+            aria-pressed={status === chip.value}
             onClick={() => setStatus(chip.value)}
             className={`px-3 py-1 border rounded text-sm ${
               status === chip.value ? 'bg-blue-100 border-blue-400' : 'hover:bg-gray-50'
@@ -38,39 +78,18 @@ export function QuotesListPage() {
           </button>
         ))}
       </div>
+
       {isError ? (
-        <p className="text-sm text-red-500">{t('quotes.list.error')}</p>
+        <ErrorState title={t('quotes.list.error')} />
       ) : loading ? (
-        <p className="text-gray-500">{t('quotes.list.loading')}</p>
-      ) : items.length === 0 ? (
-        <p className="text-gray-500">{t('quotes.list.noQuotes')}</p>
+        <LoadingState label={t('quotes.list.loading')} />
       ) : (
-        <table className="w-full border text-sm">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.headline')}</th>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.status')}</th>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.submitted')}</th>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.estimate')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((q) => (
-              <tr key={q.id} className="border-t hover:bg-gray-50">
-                <td className="px-3 py-2">
-                  <Link to={`/quotes/${q.id}`} className="text-blue-600 hover:underline">
-                    {q.headlineSummary}
-                  </Link>
-                </td>
-                <td className="px-3 py-2">{q.status}</td>
-                <td className="px-3 py-2">{new Date(q.submittedAt).toLocaleString()}</td>
-                <td className="px-3 py-2">
-                  {t('quotes.list.estimateRange', { low: q.estimatedMinutesLow, high: q.estimatedMinutesHigh })}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          columns={columns}
+          rows={items}
+          rowKey={(q) => q.id}
+          emptyState={<EmptyState title={t('quotes.list.noQuotes')} />}
+        />
       )}
     </div>
   );

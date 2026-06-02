@@ -156,6 +156,7 @@
   "rotate.pollingKey.confirmTitle": "Régénérer la clé d'interrogation ?",
   "rotate.pollingKey.confirmBody": "L'ancienne clé cesse de fonctionner immédiatement. Tout système déjà configuré avec la clé d'interrogation actuelle devra être mis à jour.",
   "rotate.confirmLabel": "Régénérer",
+  "rotate.cancelLabel": "Annuler",
   "stop.ariaLabel": "Arrêter l'exécution",
   "stop.label": "Arrêter",
   "auth.nodeCount_one": "{{count}} nœud",

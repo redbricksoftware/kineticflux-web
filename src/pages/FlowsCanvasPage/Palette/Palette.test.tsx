@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';

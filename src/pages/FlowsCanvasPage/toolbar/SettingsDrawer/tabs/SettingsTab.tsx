@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Input,
+  Field,
+  CancelButton,
+  PrimaryButton,
+  DeleteButton,
+} from '@/components/ui';
 import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
 import { useDeleteFlow } from '@/api/flows/useDeleteFlow';
 import { useAlertStore } from '@/stores/alertStore';
@@ -72,8 +76,8 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
         <strong>{t('settings.tab.settings.emailWarning')}</strong>
       </p>
 
-      <div className="space-y-2">
-        <Label htmlFor="flow-failure-contact">{t('settings.tab.settings.failureContact.label')}</Label>
+      <Field>
+        <label htmlFor="flow-failure-contact" className="text-sm font-medium">{t('settings.tab.settings.failureContact.label')}</label>
         <Input
           id="flow-failure-contact"
           type="email"
@@ -84,15 +88,15 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
         <p className="text-xs text-muted-fg">
           {t('settings.tab.settings.failureContact.hint')}
         </p>
-      </div>
+      </Field>
 
       <div className="flex justify-end gap-2 pt-2">
-        <Button variant="ghost" type="button" onClick={() => setValue('')}>
+        <CancelButton type="button" onClick={() => setValue('')}>
           {t('settings.tab.settings.clear')}
-        </Button>
-        <Button type="button" onClick={() => void onSave()} disabled={updateFlow.isPending}>
+        </CancelButton>
+        <PrimaryButton type="button" onClick={() => void onSave()} disabled={updateFlow.isPending}>
           {t('settings.tab.settings.save')}
-        </Button>
+        </PrimaryButton>
       </div>
 
       {canDelete && (
@@ -107,9 +111,9 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
             {t('settings.tab.settings.dangerZone.deleteBody')}
           </p>
           <div className="flex justify-end pt-1">
-            <Button variant="destructive" type="button" onClick={() => setDeleteOpen(true)}>
+            <DeleteButton type="button" onClick={() => setDeleteOpen(true)}>
               {t('settings.tab.settings.dangerZone.deleteButton')}
-            </Button>
+            </DeleteButton>
           </div>
         </div>
       )}

@@ -16,15 +16,16 @@ import type {
 } from '@/api/connectors';
 import {
   Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+  DialogDescription,
+  DialogBody,
+  DialogActions,
+  Input,
+  Select,
+  PrimaryButton,
+  SecondaryButton,
+  CancelButton,
+} from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
 import { useCatalog } from '@/api/connectors/useCatalog';
@@ -126,16 +127,15 @@ function CredentialFieldInput({
     if (!field.options || field.options.length === 0) return null;
     return (
       <div className="flex flex-col gap-1">
-        <Label htmlFor={inputId}>
+        <label htmlFor={inputId} className="text-sm font-medium">
           {field.displayName}
           {field.required ? ' *' : ''}
-        </Label>
+        </label>
         {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
-        <select
+        <Select
           id={inputId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
         >
           <option value="">{t('auth.modal.selectPrompt')}</option>
           {field.options.map((opt) => (
@@ -143,7 +143,7 @@ function CredentialFieldInput({
               {opt.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     );
   }
@@ -174,11 +174,12 @@ function CredentialFieldInput({
     };
     return (
       <div className="flex flex-col gap-1">
-        <Label htmlFor={inputId}>
+        <label htmlFor={inputId} className="text-sm font-medium">
           {field.displayName}
           {field.required ? ' *' : ''}
-        </Label>
+        </label>
         {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
+        {/* eslint-disable-next-line no-restricted-syntax -- hidden file input; no intent file-upload component exists */}
         <input
           ref={fileInputRef}
           id={inputId}
@@ -195,10 +196,8 @@ function CredentialFieldInput({
           <div className="flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs">
             <Paperclip size={12} aria-hidden="true" />
             <span className="truncate">{fileName}</span>
-            <Button
+            <SecondaryButton
               type="button"
-              variant="outline"
-              size="sm"
               className="ml-auto"
               onClick={() => {
                 setFileName(null);
@@ -206,7 +205,7 @@ function CredentialFieldInput({
               }}
             >
               {t('auth.modal.replaceFile')}
-            </Button>
+            </SecondaryButton>
           </div>
         ) : (
           <div className="flex items-center gap-2 text-xs text-muted-fg">
@@ -215,15 +214,13 @@ function CredentialFieldInput({
                 ? secretEditPlaceholder
                 : t('auth.modal.fileNone')}
             </span>
-            <Button
+            <SecondaryButton
               type="button"
-              variant="outline"
-              size="sm"
               onClick={() => fileInputRef.current?.click()}
             >
               <Paperclip size={12} aria-hidden="true" />
               {t('auth.modal.uploadFile')}
-            </Button>
+            </SecondaryButton>
           </div>
         )}
       </div>
@@ -241,10 +238,10 @@ function CredentialFieldInput({
 
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={inputId}>
+      <label htmlFor={inputId} className="text-sm font-medium">
         {field.displayName}
         {field.required ? ' *' : ''}
-      </Label>
+      </label>
       {field.info ? <p className="text-xs text-muted-fg">{field.info}</p> : null}
       <Input
         id={inputId}
@@ -608,20 +605,16 @@ export function CredentialModal({
       );
     }
     return (
-      <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            {requiredBy ? (
-              <DialogDescription>
-                {t('auth.modal.requiredBy', { components: requiredBy })}
-              </DialogDescription>
-            ) : (
-              <DialogDescription className="sr-only">{title}</DialogDescription>
-            )}
-          </DialogHeader>
-          {skeleton}
-        </DialogContent>
+      <Dialog open onClose={onClose}>
+        <DialogTitle>{title}</DialogTitle>
+        {requiredBy ? (
+          <DialogDescription>
+            {t('auth.modal.requiredBy', { components: requiredBy })}
+          </DialogDescription>
+        ) : (
+          <DialogDescription className="sr-only">{title}</DialogDescription>
+        )}
+        <DialogBody>{skeleton}</DialogBody>
       </Dialog>
     );
   }
@@ -652,7 +645,7 @@ export function CredentialModal({
   const body = (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="cred-modal-name">{t('auth.modal.field.name')} *</Label>
+        <label htmlFor="cred-modal-name" className="text-sm font-medium">{t('auth.modal.field.name')} *</label>
         <Input
           id="cred-modal-name"
           type="text"
@@ -662,12 +655,11 @@ export function CredentialModal({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor="cred-modal-env">{t('auth.modal.field.environment')}</Label>
-        <select
+        <label htmlFor="cred-modal-env" className="text-sm font-medium">{t('auth.modal.field.environment')}</label>
+        <Select
           id="cred-modal-env"
           value={environment}
           onChange={(e) => setEnvironment(e.target.value as ConnectorEnvironmentENUM)}
-          className="h-9 rounded-md border border-input bg-bg px-3 py-1 text-sm"
         >
           <option value={ConnectorEnvironmentENUM.PRODUCTION}>
             {t('auth.modal.field.environmentProduction')}
@@ -675,7 +667,7 @@ export function CredentialModal({
           <option value={ConnectorEnvironmentENUM.SANDBOX}>
             {t('auth.modal.field.environmentSandbox')}
           </option>
-        </select>
+        </Select>
       </div>
 
       {schema?.fields
@@ -707,14 +699,13 @@ export function CredentialModal({
     <>
       <div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">
         {schema?.testable ? (
-          <Button
+          <SecondaryButton
             type="button"
-            variant="outline"
             disabled={testDisabled}
             onClick={handleTest}
           >
             {testMut.isPending ? t('auth.modal.testing') : t('auth.modal.test')}
-          </Button>
+          </SecondaryButton>
         ) : null}
         {lastTestStatus === CredentialTestStatusENUM.VERIFIED ? (
           <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
@@ -740,12 +731,12 @@ export function CredentialModal({
             {extractSaveErrorMessage(createMut.error ?? updateMut.error)}
           </span>
         ) : null}
-        <Button type="button" variant="outline" onClick={onClose}>
+        <CancelButton type="button" onClick={onClose}>
           {t('auth.modal.cancel')}
-        </Button>
-        <Button type="button" disabled={saveDisabled} onClick={handleSave}>
+        </CancelButton>
+        <PrimaryButton type="button" disabled={saveDisabled} onClick={handleSave}>
           {t('auth.modal.save')}
-        </Button>
+        </PrimaryButton>
       </div>
     </>
   );
@@ -776,26 +767,20 @@ export function CredentialModal({
   }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span>{title}</span>
-            {helpIcon}
-          </DialogTitle>
-          {requiredBy ? (
-            <DialogDescription>
-              {t('auth.modal.requiredBy', { components: requiredBy })}
-            </DialogDescription>
-          ) : (
-            <DialogDescription className="sr-only">{title}</DialogDescription>
-          )}
-        </DialogHeader>
-
-        {body}
-
-        <DialogFooter className="!justify-between flex-wrap gap-2">{footerInner}</DialogFooter>
-      </DialogContent>
+    <Dialog open onClose={onClose}>
+      <DialogTitle className="flex items-center gap-2">
+        <span>{title}</span>
+        {helpIcon}
+      </DialogTitle>
+      {requiredBy ? (
+        <DialogDescription>
+          {t('auth.modal.requiredBy', { components: requiredBy })}
+        </DialogDescription>
+      ) : (
+        <DialogDescription className="sr-only">{title}</DialogDescription>
+      )}
+      <DialogBody>{body}</DialogBody>
+      <DialogActions className="!justify-between flex-wrap gap-2">{footerInner}</DialogActions>
     </Dialog>
   );
 }

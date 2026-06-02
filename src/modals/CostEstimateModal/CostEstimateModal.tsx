@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useEstimateFlowCost } from '@/api/cost/useEstimateFlowCost';
 import { useFlowSampleSizes } from '@/api/cost/useFlowSampleSizes';
+import { Banner } from '@/components/ui';
 import { CostEstimateForm } from './CostEstimateForm';
 import type { CostEstimateFormSubmitArgs } from './CostEstimateForm';
 import { CostEstimateResults } from './CostEstimateResults';
@@ -69,19 +70,19 @@ export function CostEstimateView({ orgId, flowId, flowData }: CostEstimateViewPr
       )}
 
       {!isPending && missingSampleVertexIds.length > 0 && (
-        <div role="alert" className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <Banner intent="warning" role="alert">
           {t('costEstimate.missingSampleData', {
             vertices: missingSampleVertexIds
               .map((id) => vertexLabelById[id] ?? id)
               .join(', '),
           })}
-        </div>
+        </Banner>
       )}
 
       {!isPending && error != null && missingSampleVertexIds.length === 0 && (
-        <div role="alert" className="rounded border border-red-500/40 bg-red-500/10 p-3 text-sm">
+        <Banner intent="danger" role="alert">
           {t('costEstimate.estimateError')}
-        </div>
+        </Banner>
       )}
 
       {!isPending && data != null && (

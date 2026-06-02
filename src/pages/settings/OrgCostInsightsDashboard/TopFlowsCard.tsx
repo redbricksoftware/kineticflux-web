@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTopFlowsByCost } from '@/api/cost/useTopFlowsByCost';
+import { Subheading, Text } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
 
@@ -20,25 +21,25 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
 
   if (isError) {
     return (
-      <section className="rounded-lg border bg-card p-4">
-        <h3 className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</h3>
-        <p className="mt-2 text-xs text-amber-600">{t('usage.dashboard.topFlows.error')}</p>
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
+        <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">{t('usage.dashboard.topFlows.error')}</Text>
       </section>
     );
   }
 
   if (totals.items.length === 0) {
     return (
-      <section className="rounded-lg border bg-card p-4">
-        <h3 className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{t('usage.dashboard.topFlows.empty')}</p>
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
+        <Text className="mt-2 text-sm">{t('usage.dashboard.topFlows.empty')}</Text>
       </section>
     );
   }
 
   return (
-    <section className="rounded-lg border bg-card p-4">
-      <h3 className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</h3>
+    <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+      <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
       <ol className="mt-2 space-y-1 text-sm">
         {totals.items.map((item) => {
           const cents = Number(item.totalCostCents);
@@ -48,13 +49,13 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
               <span className="flex-1 truncate">
                 {item.flowName ?? t('usage.dashboard.topFlows.deletedFlowFallback')}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <Text className="text-xs">
                 {t('usage.dashboard.topFlows.flowStats', {
                   cost: formatUsd(cents),
                   pct,
                   runCount: t('usage.dashboard.topFlows.runCount', { count: Number(item.runCount) }),
                 })}
-              </span>
+              </Text>
             </li>
           );
         })}

@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
+import {
+  FormDialog,
+  SaveButton,
+  CancelButton,
+  Input,
+  Textarea,
+  Field,
+  Label,
+} from '@/components/ui';
 import IconPickerField from '@/components/common/IconPickerField';
 import GradientPickerField from '@/components/common/GradientPickerField';
 import type { TemplateRowDTO, PatchTemplateDTO, CategoryRowDTO } from '@/api/templates/types';
@@ -69,7 +73,7 @@ function EditTemplateForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      <Field>
         <Label htmlFor="edit-template-name">{t('templates.editDialog.nameLabel')}</Label>
         <Input
           id="edit-template-name"
@@ -78,9 +82,9 @@ function EditTemplateForm({
           maxLength={255}
           required
         />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1">
+      <Field>
         <Label htmlFor="edit-template-description">{t('templates.editDialog.descLabel')}</Label>
         <Textarea
           id="edit-template-description"
@@ -89,17 +93,17 @@ function EditTemplateForm({
           rows={3}
           placeholder={t('templates.editDialog.descPlaceholder')}
         />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1">
+      <Field>
         <Label>{t('templates.editDialog.iconLabel')}</Label>
         <IconPickerField value={icon} onChange={setIcon} />
-      </div>
+      </Field>
 
-      <div className="flex flex-col gap-1">
+      <Field>
         <Label>{t('templates.editDialog.colorLabel')}</Label>
         <GradientPickerField value={gradient} onChange={setGradient} />
-      </div>
+      </Field>
 
       {categories.length > 0 && (
         <div className="flex flex-col gap-1">
@@ -109,6 +113,7 @@ function EditTemplateForm({
               const palette = CATEGORY_PALETTE[cat.color] ?? { bg: 'bg-slate-100', text: 'text-slate-700' };
               const selected = selectedCategoryIds.includes(cat.categoryId);
               return (
+                // eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle chip (category multi-select); no Catalyst intent equivalent
                 <button
                   key={cat.categoryId}
                   type="button"
@@ -133,7 +138,7 @@ function EditTemplateForm({
         <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           {t('templates.editDialog.aiMetadataLabel')}
         </span>
-        <div className="flex flex-col gap-1">
+        <Field>
           <Label htmlFor="edit-template-ai-summary">{t('templates.editDialog.aiSummaryLabel')}</Label>
           <Textarea
             id="edit-template-ai-summary"
@@ -142,8 +147,8 @@ function EditTemplateForm({
             rows={2}
             placeholder={t('templates.editDialog.aiSummaryPlaceholder')}
           />
-        </div>
-        <div className="flex flex-col gap-1">
+        </Field>
+        <Field>
           <Label htmlFor="edit-template-ai-usage-notes">{t('templates.editDialog.aiUsageNotesLabel')}</Label>
           <Textarea
             id="edit-template-ai-usage-notes"
@@ -152,15 +157,15 @@ function EditTemplateForm({
             rows={3}
             placeholder={t('templates.editDialog.aiUsageNotesPlaceholder')}
           />
-        </div>
+        </Field>
       </div>
 
-      <DialogFooter className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>{t('common:actions.cancel')}</Button>
-        <Button type="submit" disabled={isSaving}>
+      <div className="flex justify-end gap-2">
+        <CancelButton type="button" onClick={onClose}>{t('common:actions.cancel')}</CancelButton>
+        <SaveButton type="submit" disabled={isSaving}>
           {isSaving ? t('templates.editDialog.saving') : t('common:actions.save')}
-        </Button>
-      </DialogFooter>
+        </SaveButton>
+      </div>
     </form>
   );
 }
@@ -168,25 +173,24 @@ function EditTemplateForm({
 export function EditTemplateDialog({ row, categories, onClose, onSave, isSaving }: Props) {
   const { t } = useTranslation('admin');
   return (
-    <Dialog open={row !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t('templates.editDialog.title')}</DialogTitle>
-          <DialogDescription className="text-xs text-muted-fg">
-            {row ? row.templateId : t('templates.editDialog.title')}
-          </DialogDescription>
-        </DialogHeader>
-        {row && (
-          <EditTemplateForm
-            key={row.templateId}
-            row={row}
-            categories={categories}
-            onClose={onClose}
-            onSave={onSave}
-            isSaving={isSaving}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={row !== null}
+      onClose={onClose}
+      title={t('templates.editDialog.title')}
+      description={row ? row.templateId : t('templates.editDialog.title')}
+      footer={null}
+      size="lg"
+    >
+      {row && (
+        <EditTemplateForm
+          key={row.templateId}
+          row={row}
+          categories={categories}
+          onClose={onClose}
+          onSave={onSave}
+          isSaving={isSaving}
+        />
+      )}
+    </FormDialog>
   );
 }

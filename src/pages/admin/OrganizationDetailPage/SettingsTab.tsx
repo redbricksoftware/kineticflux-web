@@ -4,16 +4,18 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { KeyboardEvent } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+  Input,
+  Label,
+  Field,
+  Fieldset,
+  FieldGroup,
+  SaveButton,
+  SecondaryButton,
+  DeleteButton,
+  PrimaryButton,
+  IconButton,
+} from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { useUpdateOrg } from '@/api/organizations/useUpdateOrg';
@@ -144,33 +146,38 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('orgSettings.title')}</CardTitle>
-          <CardDescription>{t('orgSettings.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      {/* ── General settings card ── */}
+      <div className="rounded-lg border border-border bg-bg shadow-sm">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-none tracking-tight">{t('orgSettings.title')}</h3>
+          <p className="mt-1 text-sm text-muted-fg">{t('orgSettings.description')}</p>
+        </div>
+        <div className="p-6 pt-0">
           <form onSubmit={onSave} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="org-name">{t('orgSettings.nameLabel')}</Label>
-              <Input id="org-name" {...register('name', { required: t('common:form.requiredField') })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="org-slug">{t('orgSettings.slugLabel')}</Label>
-              <Input
-                id="org-slug"
-                className="font-mono"
-                {...register('slug', { required: t('common:form.requiredField') })}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="org-external-id">{t('orgSettings.externalOrgId.label')}</Label>
-              <Input
-                id="org-external-id"
-                {...register('externalOrgId', { maxLength: 128 })}
-              />
-              <p className="text-xs text-muted-fg">{t('orgSettings.externalOrgId.help')}</p>
-            </div>
+            <Fieldset>
+              <FieldGroup>
+                <Field>
+                  <Label htmlFor="org-name">{t('orgSettings.nameLabel')}</Label>
+                  <Input id="org-name" {...register('name', { required: t('common:form.requiredField') })} />
+                </Field>
+                <Field>
+                  <Label htmlFor="org-slug">{t('orgSettings.slugLabel')}</Label>
+                  <Input
+                    id="org-slug"
+                    className="font-mono"
+                    {...register('slug', { required: t('common:form.requiredField') })}
+                  />
+                </Field>
+                <Field>
+                  <Label htmlFor="org-external-id">{t('orgSettings.externalOrgId.label')}</Label>
+                  <Input
+                    id="org-external-id"
+                    {...register('externalOrgId', { maxLength: 128 })}
+                  />
+                  <p className="text-xs text-muted-fg">{t('orgSettings.externalOrgId.help')}</p>
+                </Field>
+              </FieldGroup>
+            </Fieldset>
             <div className="flex items-center justify-between rounded-md border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-fg">{t('orgSettings.activeLabel')}</p>
@@ -180,6 +187,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
                     : t('orgSettings.activeOff')}
                 </p>
               </div>
+              {/* eslint-disable-next-line no-restricted-syntax -- RHF register() bound checkbox; Headless UI Checkbox onChange(boolean) is incompatible with RHF register()'s event handler */}
               <input
                 type="checkbox"
                 aria-label={t('orgSettings.activeAriaLabel')}
@@ -187,25 +195,23 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
                 {...register('isActive')}
               />
             </div>
-            <Button
+            <SaveButton
               type="submit"
               disabled={updateOrg.isPending || !formState.isDirty}
             >
               {updateOrg.isPending ? t('orgSettings.saving') : t('orgSettings.saveChanges')}
-            </Button>
+            </SaveButton>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* ── Failure notifications card ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('orgSettings.failureNotif.title')}</CardTitle>
-          <CardDescription>
-            {t('orgSettings.failureNotif.description')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <div className="rounded-lg border border-border bg-bg shadow-sm">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-none tracking-tight">{t('orgSettings.failureNotif.title')}</h3>
+          <p className="mt-1 text-sm text-muted-fg">{t('orgSettings.failureNotif.description')}</p>
+        </div>
+        <div className="space-y-4 p-6 pt-0">
           <div className="flex flex-wrap gap-1.5">
             {contacts.length === 0 && (
               <span className="text-sm text-muted-fg">
@@ -218,14 +224,14 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
                 className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs"
               >
                 {c}
-                <button
+                <IconButton
                   type="button"
                   aria-label={t('orgSettings.failureNotif.removeAriaLabel', { email: c })}
                   onClick={() => removeContact(c)}
                   className="text-muted-fg hover:text-fg"
                 >
                   ×
-                </button>
+                </IconButton>
               </span>
             ))}
           </div>
@@ -236,35 +242,32 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               onKeyDown={onContactKeyDown}
               placeholder={t('orgSettings.failureNotif.addPlaceholder')}
             />
-            <Button type="button" variant="outline" onClick={addContact}>
+            <SecondaryButton type="button" onClick={addContact}>
               {t('orgSettings.failureNotif.addButton')}
-            </Button>
+            </SecondaryButton>
           </div>
-          <Button type="button" onClick={() => void saveContacts()} disabled={updateOrg.isPending}>
+          <PrimaryButton type="button" onClick={() => void saveContacts()} disabled={updateOrg.isPending}>
             {t('orgSettings.failureNotif.saveButton')}
-          </Button>
-        </CardContent>
-      </Card>
+          </PrimaryButton>
+        </div>
+      </div>
 
       {canDelete && (
-        <Card className="border-red-200">
-          <CardHeader>
-            <CardTitle className="text-red-900">{t('orgSettings.dangerZone.title')}</CardTitle>
-            <CardDescription>
-              {t('orgSettings.dangerZone.description')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
+        <div className="rounded-lg border border-red-200 bg-bg shadow-sm">
+          <div className="p-6">
+            <h3 className="text-lg font-semibold leading-none tracking-tight text-red-900">{t('orgSettings.dangerZone.title')}</h3>
+            <p className="mt-1 text-sm text-muted-fg">{t('orgSettings.dangerZone.description')}</p>
+          </div>
+          <div className="p-6 pt-0">
+            <DeleteButton
               type="button"
-              variant="destructive"
               onClick={() => setConfirmOpen(true)}
               disabled={deleteOrg.isPending}
             >
               {t('orgSettings.dangerZone.deleteButton')}
-            </Button>
-          </CardContent>
-        </Card>
+            </DeleteButton>
+          </div>
+        </div>
       )}
 
       <ConfirmDialog

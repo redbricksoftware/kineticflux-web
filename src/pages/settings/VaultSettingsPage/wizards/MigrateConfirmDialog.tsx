@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  PrimaryButton,
+  CancelButton,
+  Banner,
+} from '@/components/ui';
 import { useMigrateVault } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
 import { MigrationProgressView } from '../components/MigrationProgressView';
@@ -49,18 +54,38 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
     if (!v && step !== 'progress') onClose();
   }
 
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('wizard.migrate.title', { count: pendingCount })}</DialogTitle>
-        </DialogHeader>
+  const footer = (
+    <>
+      {step === 'confirm' && (
+        <>
+          <CancelButton disabled={migrate.isPending} onClick={onClose}>
+            {t('wizard.common.cancel')}
+          </CancelButton>
+          <PrimaryButton disabled={migrate.isPending} onClick={submit}>
+            {t('wizard.migrate.cta')}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 'progress' && <></>}
+      {step === 'failed' && (
+        <PrimaryButton onClick={onClose}>{t('wizard.common.done')}</PrimaryButton>
+      )}
+    </>
+  );
 
+  return (
+    <FormDialog
+      open={open}
+      onClose={() => handleOpenChange(false)}
+      title={t('wizard.migrate.title', { count: pendingCount })}
+      footer={footer}
+    >
+      <div className="space-y-3">
         {step === 'confirm' && (
           <>
             <p className="text-sm">{t('wizard.migrate.body')}</p>
             {migrate.isPending && (
-              <div className="flex items-center gap-2 py-3 text-sm text-zinc-600">
+              <div className="flex items-center gap-2 py-3 text-sm text-zinc-600 dark:text-zinc-400">
                 <span
                   className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900"
                   aria-label="Migrating"
@@ -69,24 +94,6 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
                 <span>{t('wizard.common.dontClose')}</span>
               </div>
             )}
-            <div className="flex justify-end gap-2 pt-3">
-              <button
-                type="button"
-                disabled={migrate.isPending}
-                onClick={onClose}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.cancel')}
-              </button>
-              <button
-                type="button"
-                disabled={migrate.isPending}
-                onClick={submit}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.migrate.cta')}
-              </button>
-            </div>
           </>
         )}
 
@@ -100,22 +107,11 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
         )}
 
         {step === 'failed' && (
-          <div className="space-y-3">
-            <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">
-              {failedError ?? t('wizard.common.unexpectedError')}
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.common.done')}
-              </button>
-            </div>
-          </div>
+          <Banner intent="danger">
+            {failedError ?? t('wizard.common.unexpectedError')}
+          </Banner>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

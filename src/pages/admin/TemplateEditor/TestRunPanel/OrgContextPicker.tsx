@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Select, Field, Label } from '@/components/ui';
 
 interface OrgOption {
   orgId: string;
@@ -22,10 +23,9 @@ export function OrgContextPicker({ options, value, onChange }: Props) {
     );
   }
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span>{t('templateEditor.orgPicker.label')}</span>
-      <select
-        className="rounded border border-zinc-300 p-1 text-sm"
+    <Field>
+      <Label>{t('templateEditor.orgPicker.label')}</Label>
+      <Select
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -34,7 +34,7 @@ export function OrgContextPicker({ options, value, onChange }: Props) {
             {o.orgName}
           </option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </Field>
   );
 }

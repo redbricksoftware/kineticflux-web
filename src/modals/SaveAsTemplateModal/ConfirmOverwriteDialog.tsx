@@ -1,13 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -60,42 +52,24 @@ export function ConfirmOverwriteDialog({
 }: ConfirmOverwriteDialogProps) {
   const { t } = useTranslation('flows');
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel(); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('saveAsTemplate.overwriteTitle')}</DialogTitle>
-          <DialogDescription asChild>
-            <div className="space-y-2 text-sm text-muted-fg">
-              <p>
-                <span className="font-semibold text-fg">{templateName}</span>
-              </p>
-              {description && <p>{description}</p>}
-              <p>{t('saveAsTemplate.overwriteLastUpdated', { when: formatRelativeTime(updatedAt) })}</p>
-              <p>
-                {t('saveAsTemplate.overwriteBody2')}
-              </p>
-            </div>
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            disabled={submitting}
-          >
-            {t('create.cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={submitting}
-          >
-            {submitting ? t('saveAsTemplate.overwriting') : t('saveAsTemplate.overwrite')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onClose={onCancel}
+      onConfirm={onConfirm}
+      title={t('saveAsTemplate.overwriteTitle')}
+      description={
+        <div className="space-y-2 text-sm">
+          <p>
+            <span className="font-semibold">{templateName}</span>
+          </p>
+          {description && <p>{description}</p>}
+          <p>{t('saveAsTemplate.overwriteLastUpdated', { when: formatRelativeTime(updatedAt) })}</p>
+          <p>{t('saveAsTemplate.overwriteBody2')}</p>
+        </div>
+      }
+      confirmLabel={submitting ? t('saveAsTemplate.overwriting') : t('saveAsTemplate.overwrite')}
+      cancelLabel={t('create.cancel')}
+      busy={submitting}
+    />
   );
 }

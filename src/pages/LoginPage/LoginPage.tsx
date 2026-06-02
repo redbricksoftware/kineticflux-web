@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  TextField,
+  SaveButton,
+  AppLink,
+  Banner,
+  Field,
+  Label,
+  ErrorMessage,
+  Input,
+} from '@/components/ui';
 
 interface FormValues {
   emailOrUserName: string;
@@ -20,6 +27,7 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const {
+    control,
     register,
     handleSubmit,
     formState: { isSubmitting, errors },
@@ -52,20 +60,16 @@ export function LoginPage() {
           {t('auth:login.subtitle')}
         </div>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <Label htmlFor="emailOrUserName">{t('auth:login.emailOrUsernameLabel')}</Label>
-            <Input
-              id="emailOrUserName"
-              type="text"
-              autoComplete="username"
-              {...register('emailOrUserName', { required: t('auth:login.errorRequired') })}
-            />
-            {errors.emailOrUserName && (
-              <div className="text-xs text-destructive">{errors.emailOrUserName.message}</div>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="password">{t('auth:login.passwordLabel')}</Label>
+          <TextField
+            control={control}
+            name="emailOrUserName"
+            label={t('auth:login.emailOrUsernameLabel')}
+            type="text"
+            autoComplete="username"
+            rules={{ required: t('auth:login.errorRequired') }}
+          />
+          <Field>
+            <Label>{t('auth:login.passwordLabel')}</Label>
             <div className="relative">
               <Input
                 id="password"
@@ -73,6 +77,7 @@ export function LoginPage() {
                 autoComplete="current-password"
                 {...register('password', { required: t('auth:login.errorRequired') })}
               />
+              {/* eslint-disable-next-line no-restricted-syntax -- inline password-reveal toggle overlaid inside the input; an intent button forces `relative` + button padding, breaking the absolute text overlay */}
               <button
                 type="button"
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-fg hover:text-fg"
@@ -81,23 +86,23 @@ export function LoginPage() {
                 {showPassword ? t('auth:login.passwordHide') : t('auth:login.passwordShow')}
               </button>
             </div>
-            {errors.password && (
-              <div className="text-xs text-destructive">{errors.password.message}</div>
-            )}
+            {errors.password ? (
+              <ErrorMessage>{errors.password.message}</ErrorMessage>
+            ) : null}
             <div className="text-right">
-              <Link to="/auth/forgot-password" className="text-xs text-muted-fg hover:text-fg hover:underline">
+              <AppLink href="/auth/forgot-password" className="text-xs text-muted-fg hover:text-fg">
                 {t('auth:login.forgotPasswordLink')}
-              </Link>
+              </AppLink>
             </div>
-          </div>
+          </Field>
           {serverError && (
-            <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
+            <Banner intent="danger">
               {serverError}
-            </div>
+            </Banner>
           )}
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <SaveButton className="w-full" disabled={isSubmitting}>
             {isSubmitting ? t('auth:login.submitting') : t('auth:login.submit')}
-          </Button>
+          </SaveButton>
         </form>
       </div>
     </div>

@@ -157,6 +157,7 @@
   "rotate.pollingKey.confirmTitle": "Rotate Polling Key?",
   "rotate.pollingKey.confirmBody": "The old key stops working immediately. Any system already configured with the current polling key will need to be updated.",
   "rotate.confirmLabel": "Rotate",
+  "rotate.cancelLabel": "Cancel",
   "stop.ariaLabel": "Stop run",
   "stop.label": "Stop",
   "auth.nodeCount_one": "{{count}} node",

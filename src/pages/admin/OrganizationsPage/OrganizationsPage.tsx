@@ -2,11 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/common/PageHeader';
-import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { Pagination } from '@/components/common/Pagination';
+import {
+  Input,
+  Select,
+  PageHeader,
+  DataTable,
+  type DataTableColumn,
+  TablePagination,
+  PrimaryButton,
+  StatusBadge,
+} from '@/components/ui';
 import { useListOrgs } from '@/api/organizations/useListOrgs';
 import type {
   ListOrgsParams,
@@ -101,15 +106,9 @@ export function OrganizationsPage() {
       key: 'status',
       label: t('orgs.column.status'),
       render: (o) => (
-        <span
-          className={
-            o.isActive
-              ? 'inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200'
-              : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
-          }
-        >
+        <StatusBadge intent={o.isActive ? 'success' : 'neutral'}>
           {o.isActive ? t('orgs.status.active') : t('orgs.status.inactive')}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -119,16 +118,18 @@ export function OrganizationsPage() {
     },
   ];
 
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
   return (
     <div className="space-y-6 p-6">
       <PageHeader
         title={t('organizations.page.title')}
-        subtitle={t('orgs.pageSubtitle')}
-        action={
+        description={t('orgs.pageSubtitle')}
+        actions={
           canCreate ? (
-            <Button type="button" onClick={() => setCreateOpen(true)}>
+            <PrimaryButton type="button" onClick={() => setCreateOpen(true)}>
               {t('orgs.createButton')}
-            </Button>
+            </PrimaryButton>
           ) : undefined
         }
       />
@@ -139,18 +140,18 @@ export function OrganizationsPage() {
           placeholder={t('orgs.searchPlaceholder')}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="w-64"
+          className="sm:max-w-xs"
         />
-        <select
+        <Select
+          className="sm:max-w-[12rem]"
           aria-label={t('orgs.activeFilterAriaLabel')}
-          className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
           value={isActive ?? ''}
           onChange={(e) => changeIsActive((e.target.value || undefined) as OrgActiveFilter)}
         >
           <option value="">{t('orgs.all')}</option>
           <option value="true">{t('orgs.active')}</option>
           <option value="false">{t('orgs.inactive')}</option>
-        </select>
+        </Select>
       </div>
 
       {isError ? (
@@ -168,11 +169,10 @@ export function OrganizationsPage() {
         />
       )}
 
-      {data && (
-        <Pagination
+      {data && totalPages > 1 && (
+        <TablePagination
           page={data.page}
-          pageSize={data.pageSize}
-          total={data.total}
+          totalPages={totalPages}
           onPageChange={setPage}
         />
       )}

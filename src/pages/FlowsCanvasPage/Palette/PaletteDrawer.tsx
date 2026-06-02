@@ -7,6 +7,7 @@ import { PaletteItem } from './PaletteItem';
 import { CATEGORY_META, DRAWER_SECTIONS } from './categories';
 import { groupBySectionRows } from './groupBySectionRows';
 import { VendorRow } from './VendorRow';
+import { Input, IconButton, CancelButton } from '@/components/ui';
 
 interface Props {
   manifests: ReadonlyArray<ComponentManifestDTO>;
@@ -150,7 +151,7 @@ export function PaletteDrawer({
     <div className="w-[280px] border-r border-border bg-card-bg text-fg flex flex-col overflow-hidden">
       {/* Header: search + close button */}
       <div className="relative border-b border-border bg-card-bg sticky top-0 z-10">
-        <input
+        <Input
           ref={inputRef}
           type="search"
           placeholder={t('palette.search.placeholder.short')}
@@ -158,27 +159,23 @@ export function PaletteDrawer({
           onChange={(e) => setSearch(e.target.value)}
           className="w-full px-3 py-2 pr-8 text-xs bg-card-bg text-fg outline-none placeholder:text-muted-fg"
         />
-        <button
-          type="button"
-          aria-label={t('palette.closePalette')}
-          onClick={onClose}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-fg hover:text-fg"
-        >
-          <X size={14} />
-        </button>
+        <span className="absolute right-2 top-1/2 -translate-y-1/2">
+          <IconButton type="button" aria-label={t('palette.closePalette')} onClick={onClose}>
+            <X size={14} />
+          </IconButton>
+        </span>
       </div>
 
       {/* Compatibility banner */}
       {compatibleIds !== null && (
         <div className="flex items-center justify-between bg-amber-50 border-b border-amber-100 px-3 py-1.5 text-xs dark:bg-amber-950 dark:border-amber-900">
           <span className="text-muted-fg dark:text-amber-200">{t('palette.compatible')}</span>
-          <button
+          <CancelButton
             type="button"
             onClick={onShowAll}
-            className="font-medium text-blue-700 hover:underline dark:text-blue-400"
           >
             {t('palette.showAll')}
-          </button>
+          </CancelButton>
         </div>
       )}
 
@@ -201,6 +198,7 @@ export function PaletteDrawer({
           return (
             <section key={section.key} id={`palette-section-${section.key}`}>
               {/* Section header */}
+              {/* eslint-disable-next-line no-restricted-syntax -- collapse-toggle for a palette section; aria-pressed group-header; no intent toggle variant exists */}
               <button
                 type="button"
                 onClick={() => toggleSection(section.key)}
@@ -266,6 +264,7 @@ function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<Compon
 
   return (
     <section id="palette-section-other">
+      {/* eslint-disable-next-line no-restricted-syntax -- collapse-toggle for a palette section; aria-pressed group-header; no intent toggle variant exists */}
       <button
         type="button"
         onClick={() => setCollapsed((v) => !v)}

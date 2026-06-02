@@ -108,6 +108,7 @@ export const StepsTab: React.FC<Props> = ({
         <div className="flex items-center gap-2">
           {/* Toggle button — only shown when a vertex is selected */}
           {selectedVertexId && (
+            // eslint-disable-next-line no-restricted-syntax -- text-link style toggle (underline/hover:no-underline); CancelButton (plain) does not produce an underlined text link
             <button
               type="button"
               onClick={toggleShowAll}

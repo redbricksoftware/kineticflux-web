@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plug, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
@@ -8,8 +8,13 @@ import { useCatalog } from '@/api/connectors/useCatalog';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { useConnectorUsage } from '@/api/connectors/useConnectorUsage';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Button } from '@/components/ui/button';
+import {
+  PageHeader,
+  PrimaryButton,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+} from '@/components/ui';
 import { ConnectorInstanceRow } from './ConnectorInstanceRow';
 import { ConnectorInstanceFormDialog } from './ConnectorInstanceFormDialog';
 import { DeleteConnectorInstanceModal } from '@/modals/DeleteConnectorInstanceModal';
@@ -59,40 +64,37 @@ export function ConnectorsPage() {
     <div>
       <PageHeader
         title={t('settings:connectors.page.title')}
-        subtitle={t('settings:connectors.page.description')}
-        action={
+        description={t('settings:connectors.page.description')}
+        actions={
           canManage ? (
-            <Button onClick={handleAddClick} size="sm">
+            <PrimaryButton onClick={handleAddClick}>
               <Plus size={14} className="mr-1.5" />
               {t('settings:connectors.addConnector')}
-            </Button>
+            </PrimaryButton>
           ) : undefined
         }
       />
 
       {isLoading && (
-        <p className="text-sm text-muted-foreground mt-6">{t('common:status.loading')}</p>
+        <LoadingState label={t('common:status.loading')} />
       )}
 
       {!isLoading && isError && (
-        <p className="text-sm text-destructive mt-6">
-          {t('settings:connectors.errorLoad')}
-        </p>
+        <ErrorState title={t('settings:connectors.errorLoad')} />
       )}
 
       {!isLoading && !isError && (!instances || instances.length === 0) && (
-        <div className="mt-12 flex flex-col items-center gap-3 text-muted-foreground">
-          <Plug size={32} strokeWidth={1.5} />
-          <p className="text-sm text-center max-w-sm">
-            {t('settings:connectors.empty.description')}
-          </p>
-          {canManage && (
-            <Button onClick={handleAddClick} variant="outline" size="sm" className="mt-2">
-              <Plus size={14} className="mr-1.5" />
-              {t('settings:connectors.addConnector')}
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          title={t('settings:connectors.empty.description')}
+          action={
+            canManage ? (
+              <PrimaryButton onClick={handleAddClick}>
+                <Plus size={14} className="mr-1.5" />
+                {t('settings:connectors.addConnector')}
+              </PrimaryButton>
+            ) : undefined
+          }
+        />
       )}
 
       {instances && instances.length > 0 && (

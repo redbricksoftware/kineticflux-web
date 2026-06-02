@@ -39,6 +39,7 @@ export const UnknownHintFallback: React.FC<ContentBlockRendererProps> = ({ block
       <pre className="text-xs font-mono mt-1 rounded bg-muted/40 p-1.5 max-h-40 overflow-auto">
         {JSON.stringify(block.payload, null, 2)}
       </pre>
+      {/* eslint-disable-next-line no-restricted-syntax -- text-link style copy action (underline/hover:no-underline); CancelButton (plain) does not produce an underlined text link */}
       <button
         type="button"
         onClick={handleCopy}

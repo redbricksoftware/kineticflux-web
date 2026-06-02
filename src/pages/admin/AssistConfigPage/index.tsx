@@ -8,7 +8,13 @@ import {
   useUpdatePlatformAssistConfig,
 } from '@/api/assistConfig';
 import { useAlertStore } from '@/stores/alertStore';
-import { PageHeader } from '@/components/common/PageHeader';
+import {
+  PageHeader,
+  Input,
+  Select,
+  SaveButton,
+  SecondaryButton,
+} from '@/components/ui';
 import { formatPricePerMTok } from '@/i18n/formatters';
 
 export function AssistConfigPage() {
@@ -52,7 +58,7 @@ export function AssistConfigPage() {
     <div className="flex flex-col gap-6 p-6">
       <PageHeader
         title={t('assist.title')}
-        subtitle={t('assist.subtitle')}
+        description={t('assist.subtitle')}
       />
 
       <form
@@ -76,9 +82,9 @@ export function AssistConfigPage() {
       >
         <label className="block">
           <span className="text-sm font-medium text-fg">{t('assist.providerLabel')}</span>
-          <select
+          <Select
             data-testid="provider-select"
-            className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+            className="mt-1"
             value={provider}
             onChange={(e) => {
               setProvider(e.target.value as AssistProviderENUM);
@@ -90,16 +96,16 @@ export function AssistConfigPage() {
             {/* eslint-disable-next-line i18next/no-literal-string */}
             <option value={AssistProviderENUM.ANTHROPIC}>Anthropic</option>
             <option value={AssistProviderENUM.OLLAMA}>{t('assist.providerOllamaLocal')}</option>
-          </select>
+          </Select>
         </label>
 
         {isOllama && (
           <label className="block">
             <span className="text-sm font-medium text-fg">{t('assist.ollamaBaseUrlLabel')}</span>
-            <input
+            <Input
               type="text"
               data-testid="baseurl-input"
-              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+              className="mt-1"
               value={baseUrl}
               onChange={(e) => { setBaseUrl(e.target.value); setModelId(''); }}
               placeholder="http://localhost:11434"
@@ -110,9 +116,9 @@ export function AssistConfigPage() {
         <label className="block">
           <span className="text-sm font-medium text-fg">{t('assist.modelLabel')}</span>
           {isOllama ? (
-            <select
+            <Select
               data-testid="model-select"
-              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+              className="mt-1"
               value={modelId}
               onChange={(e) => setModelId(e.target.value)}
             >
@@ -126,11 +132,11 @@ export function AssistConfigPage() {
               {ollamaModels.data?.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
-            </select>
+            </Select>
           ) : (
-            <select
+            <Select
               data-testid="model-select"
-              className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+              className="mt-1"
               value={modelId}
               onChange={(e) => setModelId(e.target.value)}
             >
@@ -144,7 +150,7 @@ export function AssistConfigPage() {
                   })}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </label>
 
@@ -153,26 +159,25 @@ export function AssistConfigPage() {
             <span className="text-sm font-medium text-fg">{t('assist.apiKeyLabel')}</span>
             {hasKey && !rotating ? (
               <div className="mt-1 flex items-center gap-2">
-                <input
-                  className="flex-1 rounded border border-border bg-bg px-2 py-1.5 text-sm text-muted-fg"
+                <Input
+                  className="flex-1"
                   value="••••••••••"
                   readOnly
                   aria-label={t('assist.apiKeyMaskedAriaLabel')}
                 />
-                <button
+                <SecondaryButton
                   type="button"
                   onClick={() => setRotating(true)}
-                  className="text-sm underline text-fg hover:text-muted-fg"
                 >
                   {t('assist.rotateKey')}
-                </button>
+                </SecondaryButton>
               </div>
             ) : (
-              <input
+              <Input
                 type="password"
                 autoComplete="off"
                 data-testid="apikey-input"
-                className="mt-1 w-full rounded border border-border bg-bg px-2 py-1.5 text-sm text-fg"
+                className="mt-1"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={hasKey ? t('assist.apiKeyNewPlaceholder') : 'sk-ant-...'}
@@ -182,13 +187,12 @@ export function AssistConfigPage() {
           </div>
         )}
 
-        <button
+        <SaveButton
           type="submit"
           disabled={!dirty || update.isPending}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
         >
           {update.isPending ? t('assist.saving') : t('common:actions.save')}
-        </button>
+        </SaveButton>
       </form>
     </div>
   );

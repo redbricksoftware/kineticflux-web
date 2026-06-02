@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CancelButton, Checkbox } from '@/components/ui';
 import type { FieldRow } from './scanFields';
 
 export interface ExpandedStripPanelProps {
@@ -48,8 +49,8 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
       </summary>
 
       <div className="mt-3 flex gap-2">
-        <button type="button" className="text-xs underline" onClick={blankAll}>{t('saveAsTemplate.stripPanel.blankAll')}</button>
-        <button type="button" className="text-xs underline" onClick={keepAll}>{t('saveAsTemplate.stripPanel.keepAll')}</button>
+        <CancelButton type="button" className="text-xs underline" onClick={blankAll}>{t('saveAsTemplate.stripPanel.blankAll')}</CancelButton>
+        <CancelButton type="button" className="text-xs underline" onClick={keepAll}>{t('saveAsTemplate.stripPanel.keepAll')}</CancelButton>
       </div>
 
       <ul className="mt-3 space-y-3">
@@ -68,8 +69,7 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
                     </>
                   ) : (
                     <label className="flex w-full items-center gap-2">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         aria-label={r.fieldDisplayName}
                         checked={blankedSet.has(key(r))}
                         onChange={() => toggle(r)}

@@ -8,6 +8,25 @@ import type {
 import type {
   ComponentIntegrationMinutesRead,
 } from '@kineticflux/shared-dto/pro-service-quote/dto/upsert-component-integration-minutes.dto';
+import {
+  PageHeader,
+  Section,
+  SaveButton,
+  SecondaryButton,
+  Input,
+  Field,
+  Label,
+  Description,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  EmptyState,
+  LoadingState,
+  Text,
+} from '@/components/ui';
 
 const SETTINGS_QUERY_KEY = ['proServiceQuoteSettings'];
 
@@ -78,112 +97,105 @@ export function ProServiceQuoteSettingsPage() {
     }
   };
 
-  if (!settings) return <div className="p-6 text-gray-500">{t('quoteSettings.loading')}</div>;
+  if (!settings) return <LoadingState label={t('quoteSettings.loading')} />;
 
   return (
     <div className="p-6 max-w-3xl space-y-8">
-      <h1 className="text-2xl font-semibold">{t('quoteSettings.page.title')}</h1>
+      <PageHeader title={t('quoteSettings.page.title')} />
 
-      <section>
-        <h2 className="text-lg font-semibold mb-3">{t('quoteSettings.singletonConfig.title')}</h2>
+      <Section title={t('quoteSettings.singletonConfig.title')}>
         <div className="space-y-3">
-          <label className="flex items-center gap-2">
-            <span className="text-sm font-medium w-40">{t('quoteSettings.rateLowLabel')}</span>
-            <input
+          <Field>
+            <Label htmlFor="rate-low">{t('quoteSettings.rateLowLabel')}</Label>
+            <Input
+              id="rate-low"
               value={rateLow}
               onChange={(e) => setRateLow(e.target.value)}
               placeholder="e.g. 150.00"
-              className="border rounded px-2 py-1 text-sm"
             />
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="text-sm font-medium w-40">{t('quoteSettings.rateHighLabel')}</span>
-            <input
+          </Field>
+          <Field>
+            <Label htmlFor="rate-high">{t('quoteSettings.rateHighLabel')}</Label>
+            <Input
+              id="rate-high"
               value={rateHigh}
               onChange={(e) => setRateHigh(e.target.value)}
               placeholder="e.g. 250.00"
-              className="border rounded px-2 py-1 text-sm"
             />
-          </label>
-          <label className="flex items-center gap-2">
-            <span className="text-sm font-medium w-40">{t('quoteSettings.webhookUrlLabel')}</span>
-            <input
+          </Field>
+          <Field>
+            <Label htmlFor="webhook-url">{t('quoteSettings.webhookUrlLabel')}</Label>
+            <Input
+              id="webhook-url"
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="https://…"
-              className="border rounded px-2 py-1 text-sm w-80"
+              className="w-80"
             />
-          </label>
-          <div>
-            <label className="flex items-start gap-2">
-              <span className="text-sm font-medium w-40 pt-1">{t('quoteSettings.webhookSecretLabel')}</span>
-              <div>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={webhookSecret}
-                  onChange={(e) => setWebhookSecret(e.target.value)}
-                  placeholder="Leave blank to keep current"
-                  className="border rounded px-2 py-1 text-sm"
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  {t('quoteSettings.webhookSecretHelp')}
-                </p>
-              </div>
-            </label>
-            <p className="text-sm text-gray-600 mt-1 ml-40 pl-2">
-              {t('quoteSettings.hasSecret')}{' '}
-              <strong>{settings.hasWebhookSecret ? t('quoteSettings.hasSecretYes') : t('quoteSettings.hasSecretNo')}</strong>
-            </p>
-          </div>
+          </Field>
+          <Field>
+            <Label htmlFor="webhook-secret">{t('quoteSettings.webhookSecretLabel')}</Label>
+            <Input
+              id="webhook-secret"
+              type="password"
+              autoComplete="new-password"
+              value={webhookSecret}
+              onChange={(e) => setWebhookSecret(e.target.value)}
+              placeholder="Leave blank to keep current"
+            />
+            <Description>{t('quoteSettings.webhookSecretHelp')}</Description>
+          </Field>
+          <Text className="text-sm">
+            {t('quoteSettings.hasSecret')}{' '}
+            <strong>{settings.hasWebhookSecret ? t('quoteSettings.hasSecretYes') : t('quoteSettings.hasSecretNo')}</strong>
+          </Text>
         </div>
         <div className="flex items-center gap-3 mt-4">
-          <button
-            onClick={saveSettings}
+          <SaveButton
+            type="button"
+            onClick={() => void saveSettings()}
             disabled={saving}
-            className="px-4 py-1.5 border rounded text-sm hover:bg-gray-50"
           >
             {saving ? t('quoteSettings.saving') : t('quoteSettings.save')}
-          </button>
-          <button
-            onClick={sendTest}
+          </SaveButton>
+          <SecondaryButton
+            type="button"
+            onClick={() => void sendTest()}
             disabled={!settings.hasWebhookSecret || testing}
-            className="px-4 py-1.5 border rounded text-sm hover:bg-gray-50 disabled:opacity-40"
           >
             {t('quoteSettings.sendTestWebhook')}
-          </button>
-          {testResult && <span className="text-sm">{testResult}</span>}
+          </SecondaryButton>
+          {testResult && <Text className="text-sm">{testResult}</Text>}
         </div>
-      </section>
+      </Section>
 
-      <section>
-        <h2 className="text-lg font-semibold mb-3">{t('quoteSettings.componentMinutes.title')}</h2>
+      <Section title={t('quoteSettings.componentMinutes.title')}>
         {components.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('quoteSettings.componentMinutes.empty')}</p>
+          <EmptyState title={t('quoteSettings.componentMinutes.empty')} />
         ) : (
-          <table className="w-full border text-sm">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="text-left px-3 py-2">{t('quoteSettings.componentMinutes.column.component')}</th>
-                <th className="text-left px-3 py-2">{t('quoteSettings.componentMinutes.column.low')}</th>
-                <th className="text-left px-3 py-2">{t('quoteSettings.componentMinutes.column.high')}</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('quoteSettings.componentMinutes.column.component')}</TableHeader>
+                <TableHeader>{t('quoteSettings.componentMinutes.column.low')}</TableHeader>
+                <TableHeader>{t('quoteSettings.componentMinutes.column.high')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {components.map((c) => (
-                <tr key={c.componentName} className="border-t">
-                  <td className="px-3 py-2">{c.componentName}</td>
-                  <td className="px-3 py-2">{c.minutesLow}</td>
-                  <td className="px-3 py-2">{c.minutesHigh}</td>
-                </tr>
+                <TableRow key={c.componentName}>
+                  <TableCell>{c.componentName}</TableCell>
+                  <TableCell>{c.minutesLow}</TableCell>
+                  <TableCell>{c.minutesHigh}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
-        <p className="text-xs text-gray-500 mt-2">
+        <Text className="text-xs mt-2">
           {t('quoteSettings.componentMinutes.apiNote')}
-        </p>
-      </section>
+        </Text>
+      </Section>
     </div>
   );
 }

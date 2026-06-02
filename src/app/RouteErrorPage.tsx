@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useRouteError } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { reportError } from '@/lib/reportError';
+import { SecondaryButton, Heading, Text } from '@/components/ui';
 
 /**
  * Route-level error boundary. Wired as `errorElement` on the authenticated
@@ -27,15 +28,15 @@ export function RouteErrorPage() {
       role="alert"
       className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
     >
-      <h1 className="text-xl font-semibold">{t('route.title')}</h1>
-      <p className="max-w-prose text-sm text-muted-fg">{t('route.body')}</p>
-      <button
+      <Heading>{t('route.title')}</Heading>
+      <Text className="max-w-prose">{t('route.body')}</Text>
+      <SecondaryButton
         type="button"
+        className="mt-2"
         onClick={() => window.location.reload()}
-        className="mt-2 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
       >
         {t('route.reload')}
-      </button>
+      </SecondaryButton>
     </div>
   );
 }

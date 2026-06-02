@@ -2,6 +2,22 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useFailedRuns, type RunsWindow, type PlatformFailedRunRow } from '@/api/platform/useFailedRuns';
+import {
+  PageHeader,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+  SecondaryButton,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  Select,
+  Field,
+  Label,
+} from '@/components/ui';
 
 function formatDuration(startedAt: string, finishedAt: string | null): string {
   if (!finishedAt) return '—';
@@ -31,8 +47,8 @@ interface FailedRunRowProps {
 function FailedRunRow({ row, onClick }: FailedRunRowProps) {
   const { t } = useTranslation('platform');
   return (
-    <tr
-      className="cursor-pointer border-b last:border-0 hover:bg-muted/30"
+    <TableRow
+      className="cursor-pointer"
       onClick={onClick}
       tabIndex={0}
       role="button"
@@ -43,28 +59,28 @@ function FailedRunRow({ row, onClick }: FailedRunRowProps) {
         }
       }}
     >
-      <td className="px-4 py-2 tabular-nums text-muted-foreground whitespace-nowrap">
+      <TableCell className="tabular-nums whitespace-nowrap">
         {formatWhen(row.startedAt)}
-      </td>
-      <td className="px-4 py-2">
+      </TableCell>
+      <TableCell>
         <span className="font-medium">{row.organizationName}</span>
         {row.externalOrgId && (
-          <span className="ml-2 text-xs text-muted-foreground">({row.externalOrgId})</span>
+          <span className="ml-2 text-xs text-zinc-500">({row.externalOrgId})</span>
         )}
-      </td>
-      <td className="px-4 py-2">{row.flowName}</td>
-      <td
-        className="max-w-[420px] truncate px-4 py-2 text-red-700"
+      </TableCell>
+      <TableCell>{row.flowName}</TableCell>
+      <TableCell
+        className="max-w-[420px] truncate text-red-700 dark:text-red-400"
         title={row.error?.message ?? ''}
       >
         {row.error?.message ?? (
-          <span className="text-gray-400">{t('failedRunsV2.noErrorMessage')}</span>
+          <span className="text-zinc-400">{t('failedRunsV2.noErrorMessage')}</span>
         )}
-      </td>
-      <td className="px-4 py-2 tabular-nums text-right">
+      </TableCell>
+      <TableCell className="tabular-nums text-right">
         {formatDuration(row.startedAt, row.finishedAt)}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -77,40 +93,44 @@ export function FailedRunsPage() {
 
   const rows = data?.pages.flatMap((p) => p.items) ?? [];
 
-  if (isLoading) return <div className="text-sm text-muted-foreground">{t('common.loading')}</div>;
-  if (isError) return <div className="text-sm text-red-600">{t('common.error')}</div>;
+  if (isLoading) return <LoadingState label={t('common.loading')} />;
+  if (isError) return <ErrorState title={t('common.error')} />;
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('failedRuns.title')}</h1>
-        <select
-          value={selectedWindow}
-          onChange={(e) => setSelectedWindow(e.target.value as RunsWindow)}
-          className="rounded border px-2 py-1 text-sm"
-          aria-label={t('failedRuns.title')}
-        >
-          <option value="24h">{t('dashboard.window.24h')}</option>
-          <option value="7d">{t('dashboard.window.7d')}</option>
-          <option value="30d">{t('dashboard.window.30d')}</option>
-        </select>
-      </header>
+      <PageHeader
+        title={t('failedRuns.title')}
+        actions={
+          <Field className="w-40">
+            <Label className="sr-only">{t('failedRuns.title')}</Label>
+            <Select
+              value={selectedWindow}
+              onChange={(e) => setSelectedWindow(e.target.value as RunsWindow)}
+              aria-label={t('failedRuns.title')}
+            >
+              <option value="24h">{t('dashboard.window.24h')}</option>
+              <option value="7d">{t('dashboard.window.7d')}</option>
+              <option value="30d">{t('dashboard.window.30d')}</option>
+            </Select>
+          </Field>
+        }
+      />
 
       {rows.length === 0 ? (
-        <div className="text-sm text-muted-foreground">{t('failedRuns.empty')}</div>
+        <EmptyState title={t('failedRuns.empty')} />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="px-4 py-2 font-medium">{t('failedRuns.row.ranAt')}</th>
-                <th className="px-4 py-2 font-medium">{t('flows.filter.org')}</th>
-                <th className="px-4 py-2 font-medium">{t('nav.flows')}</th>
-                <th className="px-4 py-2 font-medium">{t('failedRunsV2.errorColumn')}</th>
-                <th className="px-4 py-2 text-right font-medium">{t('failedRuns.row.duration')}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('failedRuns.row.ranAt')}</TableHeader>
+                <TableHeader>{t('flows.filter.org')}</TableHeader>
+                <TableHeader>{t('nav.flows')}</TableHeader>
+                <TableHeader>{t('failedRunsV2.errorColumn')}</TableHeader>
+                <TableHeader className="text-right">{t('failedRuns.row.duration')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {rows.map((row) => (
                 <FailedRunRow
                   key={row.flowRunId}
@@ -122,20 +142,19 @@ export function FailedRunsPage() {
                   }
                 />
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {hasNextPage && (
-        <button
+        <SecondaryButton
           type="button"
           onClick={() => void fetchNextPage()}
           disabled={isFetchingNextPage}
-          className="rounded border px-3 py-1 text-sm disabled:opacity-50"
         >
           {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </button>
+        </SecondaryButton>
       )}
     </div>
   );

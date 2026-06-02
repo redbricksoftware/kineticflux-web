@@ -7,15 +7,12 @@ import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useSecretRefDependents } from '@/api/dependency-graph/useDependents';
 import { useDeleteSecretRef } from '@/api/secret-refs/useSecretRefs';
-import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  FormDialog,
+  CancelButton,
+  DeleteButton,
+  Input,
+} from '@/components/ui';
 
 export interface DeleteSecretRefModalTarget {
   secretRefId: string;
@@ -72,96 +69,132 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
     );
   }
 
-  function renderBody() {
-    if (isLoading) {
-      return (
+  // ── Loading state ────────────────────────────────────────────────────────────
+
+  if (isLoading) {
+    return (
+      <FormDialog
+        open={open}
+        onClose={handleClose}
+        title={t('settings:secrets.delete.title')}
+        footer={null}
+      >
         <div className="flex items-center justify-center py-6" aria-label={t('common:status.loading')}>
           <span className="animate-spin h-5 w-5 rounded-full border-2 border-border border-t-foreground" aria-hidden="true" />
         </div>
-      );
-    }
+      </FormDialog>
+    );
+  }
 
-    // Branch 1 — no dependents
-    if (!hasDependents) {
-      return (
-        <>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Trash2 size={18} aria-hidden="true" className="text-destructive" />
-              {t('settings:secrets.delete.title')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('settings:secrets.delete.confirm', { name: target.name })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={handleClose} disabled={deleteMutation.isPending}>
+  // ── Branch 1 — no dependents ─────────────────────────────────────────────────
+
+  if (!hasDependents) {
+    return (
+      <FormDialog
+        open={open}
+        onClose={handleClose}
+        title={
+          <span className="flex items-center gap-2">
+            <Trash2 size={18} aria-hidden="true" className="text-destructive" />
+            {t('settings:secrets.delete.title')}
+          </span>
+        }
+        description={t('settings:secrets.delete.confirm', { name: target.name })}
+        footer={
+          <>
+            <CancelButton type="button" onClick={handleClose} disabled={deleteMutation.isPending}>
               {t('common:actions.cancel')}
-            </Button>
-            <Button
+            </CancelButton>
+            <DeleteButton
               type="button"
-              variant="destructive"
               onClick={handleStandardDelete}
               disabled={deleteMutation.isPending}
             >
               {deleteMutation.isPending ? t('common:actions.deleting') : t('common:actions.delete')}
-            </Button>
-          </DialogFooter>
-        </>
-      );
-    }
+            </DeleteButton>
+          </>
+        }
+        size="md"
+      >
+        <div />
+      </FormDialog>
+    );
+  }
 
-    // Branch 2 — dependents exist, user is NOT admin
-    if (!canAdmin) {
-      return (
-        <>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle size={18} aria-hidden="true" className="text-amber-500" />
-              {t('admin:dependencyGraph.dependents.blockedTitle')}
-            </DialogTitle>
-            <DialogDescription>
-              {t('admin:dependencyGraph.dependents.blocked', { count: deps.length })}
-            </DialogDescription>
-          </DialogHeader>
-          <ul className="ml-1 mt-2 flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
-            {deps.map((d) => (
-              <li key={`${d.flowId}-${d.vertexId}`}>
-                <Link
-                  to={`/flows/${d.flowId}`}
-                  className="text-primary underline-offset-4 hover:underline"
-                  onClick={handleClose}
-                >
-                  {t('admin:dependencyGraph.dependents.perFlow', {
-                    componentName: d.componentName,
-                    flowId: d.flowId,
-                  })}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              {t('common:actions.close')}
-            </Button>
-          </DialogFooter>
-        </>
-      );
-    }
+  // ── Branch 2 — dependents exist, user is NOT admin ────────────────────────────
 
-    // Branch 3 — dependents exist, user IS admin
+  if (!canAdmin) {
     return (
+      <FormDialog
+        open={open}
+        onClose={handleClose}
+        title={
+          <span className="flex items-center gap-2">
+            <AlertTriangle size={18} aria-hidden="true" className="text-amber-500" />
+            {t('admin:dependencyGraph.dependents.blockedTitle')}
+          </span>
+        }
+        description={t('admin:dependencyGraph.dependents.blocked', { count: deps.length })}
+        footer={
+          <CancelButton type="button" onClick={handleClose}>
+            {t('common:actions.close')}
+          </CancelButton>
+        }
+        size="md"
+      >
+        <ul className="ml-1 flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
+          {deps.map((d) => (
+            <li key={`${d.flowId}-${d.vertexId}`}>
+              <Link
+                to={`/flows/${d.flowId}`}
+                className="text-primary underline-offset-4 hover:underline"
+                onClick={handleClose}
+              >
+                {t('admin:dependencyGraph.dependents.perFlow', {
+                  componentName: d.componentName,
+                  flowId: d.flowId,
+                })}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </FormDialog>
+    );
+  }
+
+  // ── Branch 3 — dependents exist, user IS admin ────────────────────────────────
+
+  return (
+    <FormDialog
+      open={open}
+      onClose={handleClose}
+      title={
+        <span className="flex items-center gap-2">
+          <AlertTriangle size={18} aria-hidden="true" className="text-destructive" />
+          {t('admin:dependencyGraph.dependents.forceTitle', { name: target.name })}
+        </span>
+      }
+      description={t('admin:dependencyGraph.dependents.forceDescription', { count: deps.length })}
+      footer={
+        <>
+          <CancelButton type="button" onClick={handleClose} disabled={deleteMutation.isPending}>
+            {t('common:actions.cancel')}
+          </CancelButton>
+          <DeleteButton
+            type="button"
+            onClick={handleForceDelete}
+            disabled={typedName !== target.name || deleteMutation.isPending}
+          >
+            {deleteMutation.isPending
+              ? t('common:actions.deleting')
+              : t('admin:dependencyGraph.dependents.forceDeleteButton', { count: deps.length })}
+          </DeleteButton>
+        </>
+      }
+      size="md"
+    >
       <>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle size={18} aria-hidden="true" className="text-destructive" />
-            {t('admin:dependencyGraph.dependents.forceTitle', { name: target.name })}
-          </DialogTitle>
-          <DialogDescription>
-            {t('admin:dependencyGraph.dependents.forceDescription', { count: deps.length })}
-          </DialogDescription>
-        </DialogHeader>
-        <ul className="ml-1 mt-2 flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
+        <ul className="ml-1 flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
           {deps.map((d) => (
             <li key={`${d.flowId}-${d.vertexId}`}>
               <Link
@@ -178,43 +211,19 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
           ))}
         </ul>
         <div className="mt-4 flex flex-col gap-1.5">
-          <label htmlFor="confirm-secret-name" className="text-sm font-medium text-foreground">
+          <label htmlFor="confirm-secret-name" className="text-sm font-medium">
             {t('admin:dependencyGraph.dependents.confirmType')}
           </label>
-          <input
+          <Input
             id="confirm-secret-name"
             type="text"
             value={typedName}
             onChange={(e) => { setTypedName(e.target.value); }}
             placeholder={target.name}
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             aria-label={t('admin:dependencyGraph.dependents.confirmType')}
           />
         </div>
-        <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={handleClose} disabled={deleteMutation.isPending}>
-            {t('common:actions.cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={handleForceDelete}
-            disabled={typedName !== target.name || deleteMutation.isPending}
-          >
-            {deleteMutation.isPending
-              ? t('common:actions.deleting')
-              : t('admin:dependencyGraph.dependents.forceDeleteButton', { count: deps.length })}
-          </Button>
-        </DialogFooter>
       </>
-    );
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        {renderBody()}
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

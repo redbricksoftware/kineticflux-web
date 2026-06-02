@@ -16,6 +16,7 @@ export function BreakdownPills({ active, onChange }: Props) {
   return (
     <div className="mt-2 flex gap-2">
       {options.map((o) => (
+        // eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented toggle group; no Catalyst intent equivalent
         <button
           key={o.key}
           type="button"

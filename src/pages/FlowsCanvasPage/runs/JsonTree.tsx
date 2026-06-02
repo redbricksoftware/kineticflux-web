@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
+import { IconButton } from '@/components/ui';
 
 interface Props {
   value: unknown;
@@ -14,14 +15,13 @@ export function JsonTree({ value, rootLabel = 'root' }: Props) {
     <div className="font-mono text-xs">
       <div className="flex items-center justify-between mb-1">
         <span className="text-[10px] uppercase tracking-wide text-muted-fg">{rootLabel}</span>
-        <button
+        <IconButton
           type="button"
           onClick={handleCopyAll}
           aria-label="Copy root"
-          className="text-muted-fg hover:text-fg"
         >
           <Copy size={12} />
-        </button>
+        </IconButton>
       </div>
       <Node value={value} keyName={null} />
     </div>
@@ -63,14 +63,13 @@ function Branch({
   return (
     <div className="pl-3">
       <div className="flex items-baseline gap-1">
-        <button
+        <IconButton
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={`${open ? 'Collapse' : 'Expand'} ${keyName ?? 'root'}`}
-          className="text-muted-fg hover:text-fg"
         >
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-        </button>
+        </IconButton>
         {keyName !== null && <span className="text-fg">{keyName}</span>}
         {keyName !== null && <span className="text-muted-fg">:</span>}
         <span className="text-muted-fg">{open_b}</span>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, ChevronDown, ChevronRight, Play, AlertTriangle, Loader2 } from 'lucide-react';
 import { usePipelineRunContext } from './PipelineRunContext';
+import { PrimaryButton, SecondaryButton, Banner, Textarea } from '@/components/ui';
 
 function isValidJson(s: string): boolean {
   if (!s.trim()) return false;
@@ -41,35 +42,33 @@ export function TestHeader() {
   return (
     <div className="border-b border-border bg-card-bg">
       <div className="flex items-center gap-2 px-3 py-2">
-        <button
+        <PrimaryButton
           type="button"
           data-testid="pipeline-test-button"
           onClick={() => void onTest()}
           disabled={disabled}
-          className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {run.isInFlight ? (
             <>
-              <Loader2 size={12} className="animate-spin" />
+              <Loader2 size={12} className="animate-spin" aria-hidden="true" />
               {t('pipeline.header.running')}
             </>
           ) : (
             <>
-              <Play size={12} />
+              <Play size={12} aria-hidden="true" />
               {t('pipeline.header.test')}
             </>
           )}
-        </button>
+        </PrimaryButton>
 
-        <button
+        <SecondaryButton
           type="button"
           onClick={() => setAccordionOpen((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-fg hover:bg-muted"
           aria-expanded={accordionOpen}
         >
-          {accordionOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+          {accordionOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
           {t('pipeline.header.inputs')}
-        </button>
+        </SecondaryButton>
 
         <div className="ml-auto flex items-center gap-1 text-xs">
           {!run.isInFlight && run.runStatus === 'succeeded' && (
@@ -90,13 +89,13 @@ export function TestHeader() {
           <label className="text-[10px] uppercase tracking-wide text-muted-fg" htmlFor="pipeline-inputs">
             {t('pipeline.inputs.label')}
           </label>
-          <textarea
+          <Textarea
             id="pipeline-inputs"
             data-testid="pipeline-inputs-textarea"
             value={inputs}
             onChange={(e) => setInputs(e.target.value)}
             spellCheck={false}
-            className="mt-1 w-full rounded border border-border bg-card-bg px-2 py-1 font-mono text-xs"
+            className="mt-1 font-mono text-xs"
             rows={4}
           />
           {!inputsValid && (
@@ -108,9 +107,9 @@ export function TestHeader() {
       )}
 
       {postError && (
-        <div role="alert" className="border-t border-red-200 bg-red-50 px-3 py-1.5 text-[11px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <Banner intent="danger" role="alert" className="rounded-none border-x-0 border-b-0 border-t">
           {postError}
-        </div>
+        </Banner>
       )}
     </div>
   );

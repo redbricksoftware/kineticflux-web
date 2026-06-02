@@ -2,7 +2,24 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDeletedFlows, useRestoreFlow, type DeletedFlowRow } from '@/api/platform/useDeletedFlows';
 import { useLookupOrgs } from '@/api/platform/usePlatformLookup';
-import { useAlertStore } from '@/stores/alertStore';
+import {
+  PageHeader,
+  LoadingState,
+  EmptyState,
+  PrimaryButton,
+  CancelButton,
+  Banner,
+  Field,
+  Label,
+  Input,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  useToast,
+} from '@/components/ui';
 
 function formatRelativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -29,32 +46,33 @@ function OrgSelector({ value, onChange }: OrgSelectorProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor="deleted-flows-org" className="text-sm font-medium">
-        {t('deletedFlows.orgSelectorLabel')}
-      </label>
-      <input
-        id="deleted-flows-org"
-        type="text"
-        value={q}
-        placeholder={t('deletedFlows.orgSelectorPlaceholder')}
-        className="rounded border px-3 py-1 text-sm w-64"
-        onChange={(e) => setQ(e.target.value)}
-        aria-label={t('deletedFlows.orgSelectorLabel')}
-      />
+      <Field>
+        <Label htmlFor="deleted-flows-org">{t('deletedFlows.orgSelectorLabel')}</Label>
+        <Input
+          id="deleted-flows-org"
+          type="text"
+          value={q}
+          placeholder={t('deletedFlows.orgSelectorPlaceholder')}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label={t('deletedFlows.orgSelectorLabel')}
+        />
+      </Field>
       {isFetching && (
-        <span className="text-xs text-muted-fg">{t('deletedFlows.searching')}</span>
+        <span className="text-xs text-zinc-500">{t('deletedFlows.searching')}</span>
       )}
       {results && results.items.length > 0 && q.trim().length >= 2 && !value && (
         <ul
-          className="absolute z-10 mt-1 max-h-48 w-64 overflow-auto rounded-md border bg-card-bg shadow-sm text-sm"
+          className="absolute z-10 mt-1 max-h-48 w-64 overflow-auto rounded-md border border-zinc-200 bg-white shadow-sm text-sm dark:border-white/10 dark:bg-zinc-900"
           role="listbox"
           aria-label={t('deletedFlows.orgSelectorLabel')}
         >
           {results.items.map((org) => (
             <li key={org.organizationId}>
+              {/* Raw <button> kept: custom listbox option with internal layout — no intent button maps to role="option" in a dropdown. */}
+              {/* eslint-disable-next-line no-restricted-syntax */}
               <button
                 type="button"
-                className="w-full px-3 py-2 text-left hover:bg-muted"
+                className="w-full px-3 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 onClick={() => {
                   onChange(org.organizationId);
                   setQ(org.name);
@@ -62,7 +80,7 @@ function OrgSelector({ value, onChange }: OrgSelectorProps) {
               >
                 <span className="font-medium">{org.name}</span>
                 {org.externalOrgId && (
-                  <span className="ml-2 text-xs text-muted-fg">({org.externalOrgId})</span>
+                  <span className="ml-2 text-xs text-zinc-500">({org.externalOrgId})</span>
                 )}
               </button>
             </li>
@@ -79,7 +97,7 @@ interface RestoreButtonProps {
 
 function RestoreButton({ row }: RestoreButtonProps) {
   const { t } = useTranslation('admin');
-  const push = useAlertStore((s) => s.push);
+  const toast = useToast();
   const restore = useRestoreFlow();
 
   function handleRestore() {
@@ -87,29 +105,27 @@ function RestoreButton({ row }: RestoreButtonProps) {
       { orgId: row.organizationId, flowId: row.flowId },
       {
         onSuccess: () => {
-          push({ variant: 'success', title: t('deletedFlows.restoreSuccess', { name: row.name }) });
+          toast.success(t('deletedFlows.restoreSuccess', { name: row.name }));
         },
         onError: (err) => {
-          push({
-            variant: 'error',
-            title: t('deletedFlows.restoreError'),
-            description: err instanceof Error ? err.message : undefined,
-          });
+          toast.error(
+            t('deletedFlows.restoreError'),
+            err instanceof Error ? err.message : undefined,
+          );
         },
       },
     );
   }
 
   return (
-    <button
+    <PrimaryButton
       type="button"
-      className="rounded border px-2 py-0.5 text-xs hover:bg-green-50 disabled:opacity-50"
       disabled={restore.isPending}
       onClick={handleRestore}
       aria-label={t('deletedFlows.restoreAriaLabel', { name: row.name })}
     >
       {restore.isPending ? t('deletedFlows.restoring') : t('deletedFlows.restore')}
-    </button>
+    </PrimaryButton>
   );
 }
 
@@ -130,9 +146,11 @@ export function DeletedFlowsPage() {
   }
 
   return (
-    <div className="space-y-4 p-4">
-      <h1 className="text-2xl font-semibold">{t('deletedFlows.pageTitle')}</h1>
-      <p className="text-sm text-muted-fg">{t('deletedFlows.pageSubtitle')}</p>
+    <div className="space-y-4">
+      <PageHeader
+        title={t('deletedFlows.pageTitle')}
+        description={t('deletedFlows.pageSubtitle')}
+      />
 
       <div className="relative flex flex-wrap items-center gap-3">
         <OrgSelector
@@ -141,73 +159,63 @@ export function DeletedFlowsPage() {
           onChange={handleOrgChange}
         />
         {selectedOrgId && (
-          <button
-            type="button"
-            className="text-xs text-muted-fg hover:text-fg underline"
-            onClick={handleClearOrg}
-          >
+          <CancelButton type="button" onClick={handleClearOrg}>
             {t('deletedFlows.clearOrg')}
-          </button>
+          </CancelButton>
         )}
       </div>
 
       {!selectedOrgId && (
-        <div className="rounded-lg border bg-muted/30 px-6 py-10 text-center text-sm text-muted-fg">
-          {t('deletedFlows.selectOrgPrompt')}
-        </div>
+        <EmptyState title={t('deletedFlows.selectOrgPrompt')} />
       )}
 
-      {selectedOrgId && isLoading && (
-        <div className="text-sm text-muted-fg">{t('deletedFlows.loading')}</div>
-      )}
+      {selectedOrgId && isLoading && <LoadingState label={t('deletedFlows.loading')} />}
 
       {selectedOrgId && isError && (
-        <div className="text-sm text-red-600">{t('deletedFlows.loadError')}</div>
+        <Banner intent="danger" role="alert">{t('deletedFlows.loadError')}</Banner>
       )}
 
       {selectedOrgId && !isLoading && !isError && rows?.length === 0 && (
-        <div className="rounded-lg border bg-muted/30 px-6 py-10 text-center text-sm text-muted-fg">
-          {t('deletedFlows.empty')}
-        </div>
+        <EmptyState title={t('deletedFlows.empty')} />
       )}
 
       {selectedOrgId && !isLoading && !isError && rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-fg">
-                <th className="px-4 py-2 font-medium">{t('deletedFlows.column.name')}</th>
-                <th className="px-4 py-2 font-medium">{t('deletedFlows.column.organization')}</th>
-                <th className="px-4 py-2 font-medium">{t('deletedFlows.column.deletedAt')}</th>
-                <th className="px-4 py-2 font-medium">{t('deletedFlows.column.deletedBy')}</th>
-                <th className="px-4 py-2 text-right font-medium">{t('deletedFlows.column.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('deletedFlows.column.name')}</TableHeader>
+                <TableHeader>{t('deletedFlows.column.organization')}</TableHeader>
+                <TableHeader>{t('deletedFlows.column.deletedAt')}</TableHeader>
+                <TableHeader>{t('deletedFlows.column.deletedBy')}</TableHeader>
+                <TableHeader className="text-right">{t('deletedFlows.column.actions')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {rows.map((row) => (
-                <tr key={row.flowId} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="px-4 py-2 font-medium">{row.name}</td>
-                  <td className="px-4 py-2">
+                <TableRow key={row.flowId}>
+                  <TableCell className="font-medium">{row.name}</TableCell>
+                  <TableCell>
                     <span>{row.organizationName}</span>
                     {row.externalOrgId && (
-                      <span className="ml-2 text-xs text-muted-fg">({row.externalOrgId})</span>
+                      <span className="ml-2 text-xs text-zinc-500">({row.externalOrgId})</span>
                     )}
-                  </td>
-                  <td className="px-4 py-2 tabular-nums text-muted-fg" title={row.deletedAt}>
+                  </TableCell>
+                  <TableCell className="tabular-nums text-zinc-500" title={row.deletedAt}>
                     {formatRelativeTime(row.deletedAt)}
-                  </td>
-                  <td className="px-4 py-2 text-muted-fg">
+                  </TableCell>
+                  <TableCell className="text-zinc-500">
                     {row.deletedByEmail ?? (
-                      <span className="italic text-muted-fg">{t('deletedFlows.unknownActor')}</span>
+                      <span className="italic text-zinc-500">{t('deletedFlows.unknownActor')}</span>
                     )}
-                  </td>
-                  <td className="px-4 py-2 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <RestoreButton row={row} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

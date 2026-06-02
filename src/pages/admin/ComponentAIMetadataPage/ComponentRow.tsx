@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { SecondaryButton } from '@/components/ui';
 import {
   ComponentAIMetadataSourceENUM,
   type ComponentAIMetadataRowDTO,
@@ -44,12 +44,12 @@ export function ComponentRow({ row, onEdit }: Props) {
         </div>
       </div>
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => onEdit(row)}>
+        <SecondaryButton onClick={() => onEdit(row)}>
           {row.summarySource === ComponentAIMetadataSourceENUM.DB ||
           row.notesSource === ComponentAIMetadataSourceENUM.DB
             ? t('common:actions.edit')
             : t('common:actions.add')}
-        </Button>
+        </SecondaryButton>
       </div>
     </div>
   );

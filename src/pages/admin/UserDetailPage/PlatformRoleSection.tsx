@@ -1,25 +1,18 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  SecondaryButton,
+  CancelButton,
+  PrimaryButton,
+  FormDialog,
+  Field,
+  Label,
+  Select,
+  Banner,
+  RoleBadge,
+} from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { RoleBadge } from '@/components/common/RoleBadge';
 import { useGrantPlatformRole } from '@/api/admin-users/useGrantPlatformRole';
 import { useRevokePlatformRole } from '@/api/admin-users/useRevokePlatformRole';
 import { useAuthStore } from '@/auth/authStore';
@@ -84,17 +77,17 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
   }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between space-y-0">
+    <div className="rounded-lg border border-border bg-bg shadow-sm">
+      <div className="flex flex-row items-start justify-between space-y-0 p-6">
         <div>
-          <CardTitle>{t('userDetail.platformRoles.title')}</CardTitle>
-          <CardDescription>{t('userDetail.platformRoles.description')}</CardDescription>
+          <h3 className="text-lg font-semibold leading-none tracking-tight">{t('userDetail.platformRoles.title')}</h3>
+          <p className="mt-1 text-sm text-muted-fg">{t('userDetail.platformRoles.description')}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setGrantOpen(true)}>
+        <SecondaryButton type="button" onClick={() => setGrantOpen(true)}>
           {t('userDetail.platformRoles.grantButton')}
-        </Button>
-      </CardHeader>
-      <CardContent>
+        </SecondaryButton>
+      </div>
+      <div className="p-6 pt-0">
         {platformMemberships.length === 0 ? (
           <p className="text-sm text-muted-fg">{t('userDetail.platformRoles.none')}</p>
         ) : (
@@ -109,10 +102,8 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
                       {t('userDetail.platformRoles.grantedOn', { date: formatDateOnly(m.createdAt) })}
                     </span>
                   </div>
-                  <Button
+                  <SecondaryButton
                     type="button"
-                    variant="ghost"
-                    size="sm"
                     onClick={() => setRevokeTarget(m)}
                     disabled={!canRevoke}
                     title={canRevoke
@@ -120,66 +111,64 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
                       : t('userDetail.platformRoles.revokeDisabledTitle')}
                   >
                     {t('userDetail.platformRoles.revoke')}
-                  </Button>
+                  </SecondaryButton>
                 </li>
               );
             })}
           </ul>
         )}
-      </CardContent>
+      </div>
 
-      <Dialog open={grantOpen} onOpenChange={(o) => { setGrantOpen(o); if (!o) setGrantError(null); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('userDetail.grantRole.title')}</DialogTitle>
-            <DialogDescription>
-              {t('userDetail.grantRole.description')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="grant-role">{t('userDetail.grantRole.roleLabel')}</Label>
-              <select
-                id="grant-role"
-                className="h-9 w-full rounded-md border border-input bg-bg px-2 text-sm"
-                value={grantRole}
-                onChange={(e) =>
-                  setGrantRole(e.target.value as RoleENUM.PLATFORM_ADMIN | RoleENUM.SUPER_ADMIN)
-                }
-              >
-                <option value={RoleENUM.PLATFORM_ADMIN}>{t('userDetail.grantRole.platformAdmin')}</option>
-                <option value={RoleENUM.SUPER_ADMIN} disabled={!callerIsSuper}>
-                  {!callerIsSuper
-                    ? t('userDetail.grantRole.superAdminRequires')
-                    : t('userDetail.grantRole.superAdmin')}
-                </option>
-              </select>
-            </div>
-            {grantError && (
-              <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-                {grantError}
-              </div>
-            )}
-          </div>
-          <DialogFooter className="gap-2">
-            <Button
+      <FormDialog
+        open={grantOpen}
+        onClose={() => { setGrantOpen(false); setGrantError(null); }}
+        title={t('userDetail.grantRole.title')}
+        description={t('userDetail.grantRole.description')}
+        size="md"
+        footer={
+          <>
+            <CancelButton
               type="button"
-              variant="outline"
               onClick={() => setGrantOpen(false)}
               disabled={grantMutation.isPending}
             >
               {t('common:actions.cancel')}
-            </Button>
-            <Button
+            </CancelButton>
+            <PrimaryButton
               type="button"
               onClick={() => void onGrant()}
               disabled={grantMutation.isPending}
             >
               {grantMutation.isPending ? t('userDetail.grantRole.granting') : t('userDetail.grantRole.submit')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </PrimaryButton>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Field>
+            <Label htmlFor="grant-role">{t('userDetail.grantRole.roleLabel')}</Label>
+            <Select
+              id="grant-role"
+              value={grantRole}
+              onChange={(e) =>
+                setGrantRole(e.target.value as RoleENUM.PLATFORM_ADMIN | RoleENUM.SUPER_ADMIN)
+              }
+            >
+              <option value={RoleENUM.PLATFORM_ADMIN}>{t('userDetail.grantRole.platformAdmin')}</option>
+              <option value={RoleENUM.SUPER_ADMIN} disabled={!callerIsSuper}>
+                {!callerIsSuper
+                  ? t('userDetail.grantRole.superAdminRequires')
+                  : t('userDetail.grantRole.superAdmin')}
+              </option>
+            </Select>
+          </Field>
+          {grantError && (
+            <div role="alert">
+              <Banner intent="danger">{grantError}</Banner>
+            </div>
+          )}
+        </div>
+      </FormDialog>
 
       <ConfirmDialog
         open={revokeTarget !== null}
@@ -197,6 +186,6 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
         onConfirm={onRevoke}
         isPending={revokeMutation.isPending}
       />
-    </Card>
+    </div>
   );
 }

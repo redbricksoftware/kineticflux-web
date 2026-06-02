@@ -3,16 +3,15 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+  FormDialog,
+  SaveButton,
+  CancelButton,
+  Input,
+  Field,
+  Label,
+  ErrorMessage,
+  Banner,
+} from '@/components/ui';
 import { useCreateOrg } from '@/api/organizations/useCreateOrg';
 import { useAlertStore } from '@/stores/alertStore';
 
@@ -74,54 +73,58 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('organizations.create.title')}</DialogTitle>
-          <DialogDescription>
-            {t('orgs.create.description')}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="org-name">{t('orgs.create.nameLabel')}</Label>
-            <Input id="org-name" autoComplete="off" {...register('name', { required: t('common:form.requiredField') })} />
-            {formState.errors.name && (
-              <p className="text-xs text-red-700">{formState.errors.name.message}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="org-slug">{t('orgs.create.slugLabel')}</Label>
-            <Input
-              id="org-slug"
-              autoComplete="off"
-              placeholder={t('orgs.create.slugPlaceholder')}
-              {...register('slug')}
-            />
-            {formState.errors.slug && (
-              <p className="text-xs text-red-700">{formState.errors.slug.message}</p>
-            )}
-          </div>
-          {serverError && (
-            <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-              {serverError}
-            </div>
+    <FormDialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={t('organizations.create.title')}
+      description={t('orgs.create.description')}
+      size="lg"
+      footer={
+        <>
+          <CancelButton
+            type="button"
+            onClick={() => onOpenChange(false)}
+            disabled={createOrg.isPending}
+          >
+            {t('common:actions.cancel')}
+          </CancelButton>
+          <SaveButton form="create-org-form" disabled={createOrg.isPending}>
+            {createOrg.isPending ? t('orgs.create.creating') : t('orgs.create.createButton')}
+          </SaveButton>
+        </>
+      }
+    >
+      <form id="create-org-form" onSubmit={onSubmit} className="space-y-4">
+        <Field>
+          <Label htmlFor="org-name">{t('orgs.create.nameLabel')}</Label>
+          <Input
+            id="org-name"
+            autoComplete="off"
+            invalid={!!formState.errors.name}
+            {...register('name', { required: t('common:form.requiredField') })}
+          />
+          {formState.errors.name && (
+            <ErrorMessage>{formState.errors.name.message}</ErrorMessage>
           )}
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={createOrg.isPending}
-            >
-              {t('common:actions.cancel')}
-            </Button>
-            <Button type="submit" disabled={createOrg.isPending}>
-              {createOrg.isPending ? t('orgs.create.creating') : t('orgs.create.createButton')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </Field>
+        <Field>
+          <Label htmlFor="org-slug">{t('orgs.create.slugLabel')}</Label>
+          <Input
+            id="org-slug"
+            autoComplete="off"
+            placeholder={t('orgs.create.slugPlaceholder')}
+            {...register('slug')}
+          />
+          {formState.errors.slug && (
+            <ErrorMessage>{formState.errors.slug.message}</ErrorMessage>
+          )}
+        </Field>
+        {serverError && (
+          <div role="alert">
+            <Banner intent="danger">{serverError}</Banner>
+          </div>
+        )}
+      </form>
+    </FormDialog>
   );
 }

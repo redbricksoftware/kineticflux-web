@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  TextField,
+  SaveButton,
+  AppLink,
+  Banner,
+} from '@/components/ui';
 
 interface FormValues {
   emailOrUserName: string;
@@ -16,9 +18,9 @@ export function ForgotPasswordPage() {
   const [succeeded, setSucceeded] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
-    register,
+    control,
     handleSubmit,
-    formState: { isSubmitting, errors },
+    formState: { isSubmitting },
   } = useForm<FormValues>();
 
   const onSubmit = handleSubmit(async (values) => {
@@ -45,9 +47,9 @@ export function ForgotPasswordPage() {
           <div className="space-y-4">
             <p className="text-center text-sm text-muted-fg">{t('auth:forgotPassword.success')}</p>
             <div className="text-center">
-              <Link to="/login" className="text-xs text-primary hover:underline">
+              <AppLink href="/login">
                 {t('auth:forgotPassword.backToLogin')}
-              </Link>
+              </AppLink>
             </div>
           </div>
         ) : (
@@ -56,30 +58,28 @@ export function ForgotPasswordPage() {
               {t('auth:forgotPassword.subtitle')}
             </div>
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="emailOrUserName">{t('auth:forgotPassword.emailLabel')}</Label>
-                <Input
-                  id="emailOrUserName"
-                  type="email"
-                  autoComplete="email"
-                  {...register('emailOrUserName', { required: t('auth:login.errorRequired') })}
-                />
-                {errors.emailOrUserName && (
-                  <div className="text-xs text-destructive">{errors.emailOrUserName.message}</div>
-                )}
-              </div>
+              <TextField
+                control={control}
+                name="emailOrUserName"
+                label={t('auth:forgotPassword.emailLabel')}
+                type="email"
+                autoComplete="email"
+                rules={{ required: t('auth:login.errorRequired') }}
+              />
               {serverError && (
-                <div role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-900">
-                  {serverError}
+                <div role="alert">
+                  <Banner intent="danger">
+                    {serverError}
+                  </Banner>
                 </div>
               )}
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              <SaveButton className="w-full" disabled={isSubmitting}>
                 {isSubmitting ? t('auth:forgotPassword.submitting') : t('auth:forgotPassword.submit')}
-              </Button>
+              </SaveButton>
               <div className="text-center">
-                <Link to="/login" className="text-xs text-muted-fg hover:text-fg hover:underline">
+                <AppLink href="/login" className="text-xs text-muted-fg hover:text-fg">
                   {t('auth:forgotPassword.backToLogin')}
-                </Link>
+                </AppLink>
               </div>
             </form>
           </>

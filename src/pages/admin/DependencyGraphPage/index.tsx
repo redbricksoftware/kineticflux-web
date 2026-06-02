@@ -11,6 +11,7 @@ import { useDependencyAtlas } from '@/api/dependency-graph/useDependencyAtlas';
 import { useReconcileOrg } from '@/api/dependency-graph/useReconcileOrg';
 import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { PageHeader, PrimaryButton, ErrorState } from '@/components/ui';
 import { layoutGraph } from './layout';
 import { FlowNode } from './nodes/FlowNode';
 import { ConnectorInstanceNode } from './nodes/ConnectorInstanceNode';
@@ -97,7 +98,9 @@ export function DependencyGraphPage() {
 
   if (error) {
     return (
-      <div className="p-4 text-red-600">{t('dependencyGraph.errors.loadFailed')}</div>
+      <div className="p-4">
+        <ErrorState title={t('dependencyGraph.errors.loadFailed')} />
+      </div>
     );
   }
 
@@ -110,25 +113,26 @@ export function DependencyGraphPage() {
 
       {/* Main content */}
       <main className="flex flex-1 flex-col min-w-0">
-        <header className="flex items-center justify-between p-4">
-          <div>
-            <h1 className="text-xl font-semibold">{t('dependencyGraph.title')}</h1>
-            <p className="text-sm text-gray-500">{t('dependencyGraph.subtitle')}</p>
-          </div>
-          {canReconcile && (
-            <button
-              type="button"
-              onClick={handleReconcile}
-              disabled={reconcileMutation.isPending}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              data-testid="reconcile-button"
-            >
-              {reconcileMutation.isPending
-                ? t('dependencyGraph.reconcile.running')
-                : t('dependencyGraph.reconcile.button')}
-            </button>
-          )}
-        </header>
+        <div className="p-4">
+          <PageHeader
+            title={t('dependencyGraph.title')}
+            description={t('dependencyGraph.subtitle')}
+            actions={
+              canReconcile ? (
+                <PrimaryButton
+                  type="button"
+                  onClick={handleReconcile}
+                  disabled={reconcileMutation.isPending}
+                  data-testid="reconcile-button"
+                >
+                  {reconcileMutation.isPending
+                    ? t('dependencyGraph.reconcile.running')
+                    : t('dependencyGraph.reconcile.button')}
+                </PrimaryButton>
+              ) : undefined
+            }
+          />
+        </div>
 
         <div className="flex-1" data-testid="atlas-canvas">
           <ReactFlow

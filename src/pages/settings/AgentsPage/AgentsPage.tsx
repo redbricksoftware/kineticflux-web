@@ -1,11 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Server } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
-import { Button } from '@/components/ui/button';
+import {
+  PrimaryButton,
+  FormDialog,
+  PageHeader,
+  EmptyState,
+  LoadingState,
+  Banner,
+} from '@/components/ui';
 import { useAgents } from '@/api/agents/useAgents';
 import {
   useRegenerateRegistrationToken,
@@ -13,13 +19,6 @@ import {
   useRevokeAgent,
   useDeleteAgent,
 } from '@/api/agents/useAgentMutations';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import type { AgentRegistrationResponseDto } from '@/api/agents';
 import { sortAgents } from './agentUtils';
 import { AgentCard } from './AgentCard';
@@ -135,40 +134,34 @@ export function AgentsPage() {
     revokeMutation.isPending || deleteMutation.isPending || rotateMutation.isPending;
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-muted-fg">
-        Loading...
-      </div>
-    );
+    return <LoadingState label="Loading..." />;
   }
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">{t('agents.title')}</h2>
-          <p className="text-sm text-muted-fg">{t('agents.subtitle')}</p>
-        </div>
-        {canCreate && sorted.length > 0 && (
-          <Button onClick={() => setShowCreate(true)}>{t('agents.create')}</Button>
-        )}
-      </div>
+      <PageHeader
+        title={t('agents.title')}
+        description={t('agents.subtitle')}
+        actions={
+          canCreate && sorted.length > 0 ? (
+            <PrimaryButton onClick={() => setShowCreate(true)}>{t('agents.create')}</PrimaryButton>
+          ) : undefined
+        }
+      />
 
       {/* Empty state */}
       {sorted.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Server size={48} className="mb-3 text-muted-fg" strokeWidth={1} />
-          <h3 className="mb-1 text-base font-semibold">{t('agents.emptyTitle')}</h3>
-          <p className="mb-5 max-w-sm text-sm text-muted-fg">
-            {t('agents.emptyDescription')}
-          </p>
-          {canCreate && (
-            <Button onClick={() => setShowCreate(true)}>
-              {t('agents.createFirst')}
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          title={t('agents.emptyTitle')}
+          description={t('agents.emptyDescription')}
+          action={
+            canCreate ? (
+              <PrimaryButton onClick={() => setShowCreate(true)}>
+                {t('agents.createFirst')}
+              </PrimaryButton>
+            ) : undefined
+          }
+        />
       )}
 
       {/* Agent list */}
@@ -242,42 +235,36 @@ function SessionTokenRevealModal({
   };
 
   return (
-    <Dialog open onOpenChange={() => {}}>
-      <DialogContent
-        className="sm:max-w-md"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>{t('agents.rotate.title')}</DialogTitle>
-        </DialogHeader>
-
-        <div className="rounded-lg border border-amber-700 bg-amber-950/50 p-3">
-          <p className="text-sm text-amber-300">
-            {t('agents.warningIcon')} {t('agents.rotate.warning')}
-          </p>
-        </div>
+    <FormDialog
+      open
+      onClose={() => {}}
+      title={t('agents.rotate.title')}
+      footer={
+        <PrimaryButton onClick={onClose}>{t('agents.rotate.done')}</PrimaryButton>
+      }
+    >
+      <div className="space-y-4">
+        <Banner intent="warning">
+          {t('agents.warningIcon')} {t('agents.rotate.warning')}
+        </Banner>
 
         <div>
-          <p className="mb-1.5 text-xs uppercase tracking-wider text-muted-fg">
+          <p className="mb-1.5 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             {t('agents.rotate.label')}
           </p>
-          <div className="relative rounded-md border border-border bg-black p-3 font-mono text-xs text-fg">
+          <div className="relative rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-white">
             <pre className="whitespace-pre-wrap break-all">{token}</pre>
+            {/* eslint-disable-next-line no-restricted-syntax -- custom bordered copy chip overlaid in the code-block corner; an intent button's `relative` + base padding/colors break the absolute overlay */}
             <button
               type="button"
               onClick={handleCopy}
-              className="absolute right-2 top-2 rounded border border-border px-2 py-0.5 text-xs text-blue-400 hover:bg-muted"
+              className="absolute right-2 top-2 rounded border border-zinc-700 px-2 py-0.5 text-xs text-blue-400 hover:bg-zinc-800"
             >
               {copied ? t('agents.ott.copied') : '📋 Copy'}
             </button>
           </div>
         </div>
-
-        <DialogFooter>
-          <Button onClick={onClose}>{t('agents.rotate.done')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

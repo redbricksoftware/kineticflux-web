@@ -7,6 +7,7 @@ import { LiveWorkersTable } from './LiveWorkersTable';
 import { WedgedWorkerBanner } from './WedgedWorkerBanner';
 import { WedgedWorkerDrawer } from './WedgedWorkerDrawer';
 import { RecentFailuresStrip } from './RecentFailuresStrip';
+import { PageHeader, LoadingState, ErrorState } from '@/components/ui';
 
 export function PlatformQueueHealthPage() {
   const { t } = useTranslation('platform-queue-health');
@@ -16,17 +17,19 @@ export function PlatformQueueHealthPage() {
 
   const wedged = useMemo(() => data?.workers.filter((w) => w.state === 'wedged') ?? [], [data]);
 
-  if (isLoading) return <div className="text-sm text-muted-fg">{t('loading')}</div>;
-  if (isError || !data) return <div className="text-sm text-red-600">{t('loadError')}</div>;
+  if (isLoading) return <LoadingState label={t('loading')} />;
+  if (isError || !data) return <ErrorState title={t('loadError')} />;
 
   return (
     <div className="max-w-6xl space-y-6">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        {!connected && (
-          <span className="text-xs text-amber-700">{t('liveUpdatesPaused')}</span>
-        )}
-      </header>
+      <PageHeader
+        title={t('title')}
+        actions={
+          !connected ? (
+            <span className="text-xs text-amber-700 dark:text-amber-400">{t('liveUpdatesPaused')}</span>
+          ) : undefined
+        }
+      />
 
       <WedgedWorkerBanner count={data.wedgedCount} onClick={() => setDrawerOpen(true)} />
 

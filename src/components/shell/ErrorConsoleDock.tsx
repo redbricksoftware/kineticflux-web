@@ -8,6 +8,7 @@ import {
   hydrateMutedFromSession,
 } from '@/stores/errorConsoleStore';
 import { useErrorConsoleDockStore } from './errorConsoleDockStore';
+import { SecondaryButton } from '@/components/ui';
 
 function formatAge(
   now: number,
@@ -74,24 +75,23 @@ export function ErrorConsoleDock() {
         {entries.length}
       </button>
       {open && (
-        <div className="fixed bottom-16 right-4 z-50 flex h-[70vh] w-[640px] max-w-[95vw] flex-col rounded-lg border border-border bg-bg shadow-2xl">
-          <div className="flex items-center justify-between border-b border-border px-3 py-2">
-            <h2 className="text-sm font-semibold">{t('console.title')}</h2>
-            <button
+        <div className="fixed bottom-16 right-4 z-50 flex h-[70vh] w-[640px] max-w-[95vw] flex-col rounded-lg border border-zinc-950/10 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+          <div className="flex items-center justify-between border-b border-zinc-950/10 px-3 py-2 dark:border-white/10">
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-white">{t('console.title')}</h2>
+            <SecondaryButton
               type="button"
-              className="rounded border border-border px-2 py-1 text-xs"
               onClick={clearAll}
             >
               {t('console.clearAll')}
-            </button>
+            </SecondaryButton>
           </div>
           {entries.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center p-4 text-xs text-muted-foreground">
+            <div className="flex flex-1 items-center justify-center p-4 text-xs text-zinc-500">
               {t('console.empty')}
             </div>
           ) : (
             <div className="flex min-h-0 flex-1">
-              <ul className="w-1/2 overflow-y-auto border-r border-border">
+              <ul className="w-1/2 overflow-y-auto border-r border-zinc-950/10 dark:border-white/10">
                 {entries.map((entry) => {
                   const isSelected = selected?.id === entry.id;
                   const isMuted = muted.has(entry.id);
@@ -99,8 +99,8 @@ export function ErrorConsoleDock() {
                     <li key={`${entry.id}-${entry.at}`}>
                       <button
                         type="button"
-                        className={`flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-xs hover:bg-accent ${
-                          isSelected ? 'bg-accent' : ''
+                        className={`flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-xs hover:bg-zinc-50 dark:hover:bg-zinc-800 ${
+                          isSelected ? 'bg-zinc-50 dark:bg-zinc-800' : ''
                         } ${isMuted ? 'line-through opacity-50' : ''}`}
                         onClick={() => setSelected(entry.id)}
                       >
@@ -121,20 +121,19 @@ export function ErrorConsoleDock() {
                       {selected.id} · {selected.boundary}
                     </div>
                     <div className="font-semibold text-red-700">{selected.summary}</div>
-                    <pre className="overflow-auto rounded bg-bg-muted p-2">
+                    <pre className="overflow-auto rounded bg-zinc-50 p-2 dark:bg-zinc-800">
                       {selected.error instanceof Error
                         ? selected.error.message
                         : JSON.stringify(selected.error, null, 2)}
                     </pre>
                     {selected.raw !== undefined && (
-                      <pre className="overflow-auto rounded bg-bg-muted p-2">
+                      <pre className="overflow-auto rounded bg-zinc-50 p-2 dark:bg-zinc-800">
                         {JSON.stringify(selected.raw, null, 2)}
                       </pre>
                     )}
                     <div className="mt-2 flex items-center gap-2">
-                      <button
+                      <SecondaryButton
                         type="button"
-                        className="rounded border border-border px-2 py-1"
                         onClick={async () => {
                           try {
                             await navigator.clipboard.writeText(
@@ -148,23 +147,21 @@ export function ErrorConsoleDock() {
                         }}
                       >
                         {copied ? t('console.copied') : t('console.copy')}
-                      </button>
+                      </SecondaryButton>
                       {muted.has(selected.id) ? (
-                        <button
+                        <SecondaryButton
                           type="button"
-                          className="rounded border border-border px-2 py-1"
                           onClick={() => unmute(selected.id)}
                         >
                           {t('console.unmute')}
-                        </button>
+                        </SecondaryButton>
                       ) : (
-                        <button
+                        <SecondaryButton
                           type="button"
-                          className="rounded border border-border px-2 py-1"
                           onClick={() => mute(selected.id)}
                         >
                           {t('console.mute')}
-                        </button>
+                        </SecondaryButton>
                       )}
                     </div>
                   </div>

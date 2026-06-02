@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { Upload, AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
 
@@ -118,6 +110,7 @@ export function PublishButton({
 
   return (
     <>
+      {/* eslint-disable-next-line no-restricted-syntax -- state-machine button whose className switches across 4 publish states (unsaved/unpublished/published/pending); no single intent variant covers this */}
       <button
         type="button"
         data-testid="publish-button"
@@ -132,26 +125,16 @@ export function PublishButton({
         {label}
       </button>
 
-      {confirmOpen && (
-        <Dialog open onOpenChange={(open) => { if (!open) setConfirmOpen(false); }}>
-          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('publish.ariaLabel')}>
-            <DialogHeader>
-              <DialogTitle>{t('publish.confirmTitle')}</DialogTitle>
-              <DialogDescription>
-                {t('publish.confirmBody')}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-                {t('publish.confirmCancel')}
-              </Button>
-              <Button onClick={() => void handlePublish()} disabled={publish.isPending}>
-                {publish.isPending ? t('publish.pendingLabel') : t('publish.confirmSubmit')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => void handlePublish()}
+        title={t('publish.confirmTitle')}
+        description={t('publish.confirmBody')}
+        confirmLabel={publish.isPending ? t('publish.pendingLabel') : t('publish.confirmSubmit')}
+        cancelLabel={t('publish.confirmCancel')}
+        busy={publish.isPending}
+      />
     </>
   );
 }

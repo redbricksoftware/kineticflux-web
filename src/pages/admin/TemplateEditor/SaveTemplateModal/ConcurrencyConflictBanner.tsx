@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { SecondaryButton } from '@/components/ui';
 
 interface Props {
   currentLockVersion: number;
@@ -24,13 +25,13 @@ export function ConcurrencyConflictBanner({
         })}
       </p>
       <p className="mt-1">{t('templateEditor.conflict.lostWarning')}</p>
-      <button
+      <SecondaryButton
         type="button"
-        className="mt-2 rounded bg-amber-600 px-2 py-1 text-xs text-white"
+        className="mt-2"
         onClick={onReload}
       >
         {t('templateEditor.conflict.reload')}
-      </button>
+      </SecondaryButton>
     </div>
   );
 }

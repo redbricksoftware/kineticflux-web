@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { CancelButton } from '@/components/ui';
 
 interface ZodIssue {
   path: string[];
@@ -30,13 +31,13 @@ export function ZodValidationBanner({ nodeId, fieldName, zodIssues, onJumpToNode
           </li>
         ))}
       </ul>
-      <button
+      <CancelButton
         type="button"
         className="mt-2 text-xs underline"
         onClick={() => onJumpToNode(nodeId)}
       >
         {t('templateEditor.zodError.jumpToNode')}
-      </button>
+      </CancelButton>
     </div>
   );
 }

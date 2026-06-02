@@ -160,6 +160,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
   return (
     <div ref={containerRef} className="relative">
       <div className="flex items-center gap-1">
+        {/* eslint-disable-next-line no-restricted-syntax -- combobox input with role="combobox" and custom ARIA wiring; must remain native <input> for pointer/keyboard model */}
         <input
           ref={inputRef}
           type="text"
@@ -182,6 +183,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
         />
         <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1">
           {selected && !disabled && (
+            // eslint-disable-next-line no-restricted-syntax -- combobox auxiliary button with mouseDown semantics; inside role="combobox" ARIA region (rule d)
             <button
               type="button"
               onMouseDown={(e) => {
@@ -196,6 +198,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
               <X size={12} />
             </button>
           )}
+          {/* eslint-disable-next-line no-restricted-syntax -- combobox toggle button with mouseDown semantics; inside role="combobox" ARIA region (rule d) */}
           <button
             type="button"
             tabIndex={-1}
@@ -274,6 +277,7 @@ export function ConnectorInstanceCombobox({ instances, value, disabled = false, 
                   );
                 })()}
                 {onEdit && (
+                  // eslint-disable-next-line no-restricted-syntax -- role="option" inside listbox; edit affordance inside dropdown item (rule d)
                   <button
                     type="button"
                     tabIndex={-1}

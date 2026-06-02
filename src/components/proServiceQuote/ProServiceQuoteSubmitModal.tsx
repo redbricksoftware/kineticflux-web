@@ -3,6 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proServiceQuotesApi } from '../../api/proServiceQuotes';
 import type { PreviewProServiceQuoteDTO } from '@kineticflux/shared-dto/pro-service-quote/dto/preview-pro-service-quote.dto';
+import {
+  FormDialog,
+  SaveButton,
+  CancelButton,
+  LoadingState,
+  Banner,
+  Field,
+  Label,
+  Input,
+  Textarea,
+} from '@/components/ui';
 
 interface Props {
   open: boolean;
@@ -52,33 +63,8 @@ export function ProServiceQuoteSubmitModal({
     if (open) setError(null);
   }
 
-  if (!open) return null;
-  if (previewFailed) {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('proServiceQuote.modal.title')}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      >
-        <div className="bg-white rounded-lg p-6 max-w-md w-full">
-          <p className="text-red-600 mb-4">{t('proServiceQuote.modal.previewError')}</p>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 border rounded"
-            >
-              {t('proServiceQuote.modal.close')}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  if (!preview) return <div role="dialog" aria-label={t('proServiceQuote.modal.loadingAriaLabel')}>{t('proServiceQuote.modal.loading')}</div>;
-
   const onSubmit = async () => {
+    if (!preview) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -106,16 +92,47 @@ export function ProServiceQuoteSubmitModal({
     }
   };
 
+  if (previewFailed) {
+    return (
+      <FormDialog
+        open={open}
+        onClose={onClose}
+        title={t('proServiceQuote.modal.title')}
+        footer={
+          <CancelButton type="button" onClick={onClose}>
+            {t('proServiceQuote.modal.close')}
+          </CancelButton>
+        }
+        size="md"
+      >
+        <Banner intent="danger" role="alert">
+          {t('proServiceQuote.modal.previewError')}
+        </Banner>
+      </FormDialog>
+    );
+  }
+
+  if (!preview) {
+    return (
+      <FormDialog
+        open={open}
+        onClose={onClose}
+        title={t('proServiceQuote.modal.title')}
+        footer={null}
+        size="md"
+      >
+        <LoadingState label={t('proServiceQuote.modal.loading')} />
+      </FormDialog>
+    );
+  }
+
   return (
-    <div
-      role="dialog"
-      aria-label="Request pro services"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-    >
-      <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
-        <h2 className="text-xl font-semibold mb-4">{t('proServiceQuote.modal.title')}</h2>
-        <p className="text-sm text-gray-600 mb-4">
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('proServiceQuote.modal.title')}
+      description={
+        <span>
           {t('proServiceQuote.modal.estimate')}{' '}
           <strong>
             {t('proServiceQuote.modal.estimateMin', { low: preview.minutesLow, high: preview.minutesHigh })}
@@ -129,50 +146,60 @@ export function ProServiceQuoteSubmitModal({
               </strong>
             </>
           )}
-        </p>
-        <label className="block mb-3">
-          <span className="block text-sm font-medium">
+        </span>
+      }
+      footer={
+        <>
+          <CancelButton type="button" onClick={onClose} disabled={submitting}>
+            {t('proServiceQuote.modal.cancel')}
+          </CancelButton>
+          <SaveButton
+            type="button"
+            onClick={() => void onSubmit()}
+            disabled={submitting}
+          >
+            {submitting ? t('proServiceQuote.modal.submitting') : t('proServiceQuote.modal.submit')}
+          </SaveButton>
+        </>
+      }
+      size="2xl"
+    >
+      <div className="space-y-4">
+        <Field>
+          <Label htmlFor="psq-headline">
             {t('proServiceQuote.modal.headlineLabel', { length: headline.length })}
-          </span>
-          <input
+          </Label>
+          <Input
+            id="psq-headline"
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
             maxLength={240}
-            className="w-full border rounded px-2 py-1"
           />
-        </label>
-        <label className="block mb-3">
-          <span className="block text-sm font-medium">{t('proServiceQuote.modal.narrativeLabel')}</span>
-          <textarea
+        </Field>
+        <Field>
+          <Label htmlFor="psq-narrative">{t('proServiceQuote.modal.narrativeLabel')}</Label>
+          <Textarea
+            id="psq-narrative"
             value={narrative}
             onChange={(e) => setNarrative(e.target.value)}
             rows={6}
-            className="w-full border rounded px-2 py-1"
           />
-        </label>
-        <label className="block mb-3">
-          <span className="block text-sm font-medium">{t('proServiceQuote.modal.notesLabel')}</span>
-          <textarea
+        </Field>
+        <Field>
+          <Label htmlFor="psq-notes">{t('proServiceQuote.modal.notesLabel')}</Label>
+          <Textarea
+            id="psq-notes"
             value={orgNotes}
             onChange={(e) => setOrgNotes(e.target.value)}
             rows={3}
-            className="w-full border rounded px-2 py-1"
           />
-        </label>
-        {error && <p className="text-red-600 mb-3">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="px-4 py-2 border rounded">
-            {t('proServiceQuote.modal.cancel')}
-          </button>
-          <button
-            onClick={onSubmit}
-            disabled={submitting}
-            className="px-4 py-2 bg-blue-600 text-white rounded"
-          >
-            {submitting ? t('proServiceQuote.modal.submitting') : t('proServiceQuote.modal.submit')}
-          </button>
-        </div>
+        </Field>
+        {error && (
+          <Banner intent="danger" role="alert">
+            {error}
+          </Banner>
+        )}
       </div>
-    </div>
+    </FormDialog>
   );
 }

@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Input, Select, Checkbox, DeleteButton, CancelButton } from '@/components/ui';
 import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 interface Props {
@@ -63,47 +64,45 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
         <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
           {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
           <Pip side="left" path={`$.${name}`} />
-          <input
+          <Input
             defaultValue={name}
             onBlur={(e) => renameField(name, e.target.value, e.target)}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-            className="flex-1 px-1 py-0.5 bg-transparent text-fg border-b border-transparent hover:border-input focus:border-indigo-400 outline-none"
+            className="flex-1"
             data-testid={`field-name-${name}`}
           />
           {field.kind === 'scalar' && (
-            <select
+            <Select
               value={field.scalarType}
               onChange={(e) => setFieldType(name, e.target.value as SchemaScalarType)}
-              className="text-[10px] border border-input rounded px-1 py-0.5 bg-card-bg text-fg"
+              className="text-[10px]"
             >
               {SCALAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </Select>
           )}
           <label className="text-[10px] flex items-center gap-1 text-muted-fg">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={field.optional}
-              onChange={(e) => setFieldOptional(name, e.target.checked)}
+              onChange={(checked) => setFieldOptional(name, checked)}
             />
             {t('dataMapper.schema.optional')}
           </label>
-          <button
+          <DeleteButton
             type="button"
             onClick={() => removeField(name)}
             aria-label={t('dataMapper.schema.removeField', { name })}
-            className="text-muted-fg hover:text-red-500 dark:hover:text-red-400"
           >
-            <Trash2 size={12} />
-          </button>
+            <Trash2 data-slot="icon" size={12} />
+          </DeleteButton>
         </div>
       ))}
-      <button
+      <CancelButton
         type="button"
         onClick={addField}
-        className="self-start mt-2 mx-2 text-[11px] text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+        className="self-start mt-2 mx-2 text-[11px]"
       >
-        <Plus size={12} /> {t('dataMapper.schema.addField')}
-      </button>
+        <Plus data-slot="icon" size={12} /> {t('dataMapper.schema.addField')}
+      </CancelButton>
     </div>
   );
 }

@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  PrimaryButton,
+  SecondaryButton,
+  CancelButton,
+  Banner,
+  Input,
+  Field,
+  Label,
+} from '@/components/ui';
 import { useAddRecoveryShares } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
@@ -72,21 +81,49 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
     onClose();
   }
 
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('wizard.recoveryShares.title')}</DialogTitle>
-        </DialogHeader>
+  const hasOwnFooter = step === 4 || step === 5;
+  const footer = hasOwnFooter ? <></> : (
+    <>
+      {step === 1 && (
+        <>
+          <CancelButton onClick={onClose}>{t('wizard.common.cancel')}</CancelButton>
+          <PrimaryButton
+            disabled={orgToken.length < 32}
+            onClick={() => setStep(2)}
+          >
+            {t('wizard.common.continue')}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <SecondaryButton onClick={() => setStep(1)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton onClick={() => setStep(3)}>{t('wizard.common.continue')}</PrimaryButton>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <SecondaryButton onClick={() => setStep(2)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton onClick={runMutation}>{t('wizard.recoveryShares.cta.confirm')}</PrimaryButton>
+        </>
+      )}
+    </>
+  );
 
+  return (
+    <FormDialog
+      open={open}
+      onClose={close}
+      title={t('wizard.recoveryShares.title')}
+      footer={footer}
+    >
+      <div className="space-y-3">
         {step === 1 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recoveryShares.step1.title')}</h3>
-            <label className="block">
-              <span className="text-sm font-medium">
-                {t('wizard.recoveryShares.step1.tokenLabel')}
-              </span>
-              <input
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recoveryShares.step1.title')}</p>
+            <Field>
+              <Label>{t('wizard.recoveryShares.step1.tokenLabel')}</Label>
+              <Input
                 type="password"
                 autoComplete="new-password"
                 value={orgToken}
@@ -96,65 +133,31 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
                   setConflictError(false);
                 }}
                 aria-label={t('wizard.recoveryShares.step1.tokenLabel')}
-                className="mt-1 w-full rounded border border-zinc-300 px-3 py-2 font-mono text-sm"
               />
-            </label>
+            </Field>
             {canaryError && (
-              <div className="text-xs text-red-600">
+              <div className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.common.errors.canaryMismatch')}
               </div>
             )}
             {conflictError && (
-              <div className="text-xs text-red-600">
+              <div className="text-xs text-red-600 dark:text-red-400">
                 {t('wizard.recoveryShares.errors.conflict')}
               </div>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.cancel')}
-              </button>
-              <button
-                type="button"
-                disabled={orgToken.length < 32}
-                onClick={() => setStep(2)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 2 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recoveryShares.step2.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recoveryShares.step2.title')}</p>
             <RecoveryShareConfigForm value={shareConfig} onChange={setShareConfig} />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 3 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recoveryShares.step3.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recoveryShares.step3.title')}</p>
             <p className="text-sm">
               {t('wizard.recoveryShares.step3.body', {
                 threshold: shareConfig.threshold,
@@ -162,33 +165,15 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
               })}
             </p>
             {confirmError && (
-              <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-                {confirmError}
-              </div>
+              <Banner intent="danger">{confirmError}</Banner>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                onClick={runMutation}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.recoveryShares.cta.confirm')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 4 && (
           <div className="space-y-3 py-6 text-center">
             <div className="text-sm">{t('wizard.recoveryShares.step4.body')}</div>
-            <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400">{t('wizard.common.dontClose')}</div>
           </div>
         )}
 
@@ -204,7 +189,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
             }}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

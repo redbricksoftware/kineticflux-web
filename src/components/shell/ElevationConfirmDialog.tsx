@@ -3,6 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { registerElevationPromptListener } from '@/auth/impersonation/elevationPrompt';
 import { setCachedElevationReason } from '@/auth/impersonation/elevationCache';
+import {
+  Dialog,
+  DialogTitle,
+  DialogDescription,
+  DialogBody,
+  DialogActions,
+  CancelButton,
+  PrimaryButton,
+  Textarea,
+  Field,
+  Label,
+  Text,
+} from '@/components/ui';
 
 const REASON_CACHE_TTL_MS = 30_000;
 
@@ -39,44 +52,46 @@ export function ElevationConfirmDialog() {
     setOpen(false);
   }
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center" onClick={cancel}>
-      <div className="bg-white max-w-lg w-full rounded-lg shadow-xl p-6" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-semibold mb-2">{t('impersonation.elevation.title')}</h2>
-        {current && (
-          <p className="text-sm mb-3">{t('impersonation.elevation.context', { name: current.targetUser.name, org: current.targetOrg.name })}</p>
-        )}
-        <div className="mb-2">
-          <div className="text-xs uppercase text-gray-500">{t('impersonation.elevation.actionLabel')}</div>
-          <div className="font-mono text-sm">{action}</div>
+    <Dialog open={open} onClose={cancel}>
+      <DialogTitle>{t('impersonation.elevation.title')}</DialogTitle>
+      {current && (
+        <DialogDescription>
+          {t('impersonation.elevation.context', { name: current.targetUser.name, org: current.targetOrg.name })}
+        </DialogDescription>
+      )}
+      <DialogBody>
+        <div className="mb-3">
+          <Text className="text-xs uppercase font-medium text-zinc-500">{t('impersonation.elevation.actionLabel')}</Text>
+          <Text className="font-mono text-sm">{action}</Text>
         </div>
         {current && (
-          <p className="text-xs text-gray-600 mb-3">{t('impersonation.elevation.explainer', { name: current.targetUser.name })}</p>
+          <Text className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
+            {t('impersonation.elevation.explainer', { name: current.targetUser.name })}
+          </Text>
         )}
-        <label className="block text-sm font-medium mb-1">{t('impersonation.elevation.reasonLabel')}</label>
-        <textarea
-          className="w-full border rounded p-2 text-sm"
-          placeholder={t('impersonation.elevation.reasonPlaceholder')}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          rows={3}
-          maxLength={500}
-          autoFocus
-        />
-        <div className="text-xs text-gray-500 mb-4">{reason.length}/500</div>
-        <div className="flex justify-end gap-2">
-          <button className="px-3 py-1 border rounded" onClick={cancel}>{t('impersonation.elevation.cancel')}</button>
-          <button
-            className="px-3 py-1 rounded bg-amber-600 text-white disabled:bg-gray-300"
-            disabled={!reasonValid}
-            onClick={submit}
-          >
-            {t('impersonation.elevation.submit')}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Field>
+          <Label>{t('impersonation.elevation.reasonLabel')}</Label>
+          <Textarea
+            placeholder={t('impersonation.elevation.reasonPlaceholder')}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={3}
+            maxLength={500}
+            autoFocus
+            invalid={reason.length > 0 && !reasonValid}
+          />
+        </Field>
+        <Text className="mt-1 text-xs text-zinc-500">{reason.length}/500</Text>
+      </DialogBody>
+      <DialogActions>
+        <CancelButton type="button" onClick={cancel}>
+          {t('impersonation.elevation.cancel')}
+        </CancelButton>
+        <PrimaryButton type="button" disabled={!reasonValid} onClick={submit}>
+          {t('impersonation.elevation.submit')}
+        </PrimaryButton>
+      </DialogActions>
+    </Dialog>
   );
 }

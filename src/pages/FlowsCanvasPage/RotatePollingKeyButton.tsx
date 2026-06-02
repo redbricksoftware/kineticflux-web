@@ -13,7 +13,7 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { ConfirmDialog, SecondaryButton } from '@/components/ui';
 import { useRotatePollingSecret } from '@/api/triggers';
 import { useFlow } from '@/api/flows/useFlow';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
@@ -44,23 +44,23 @@ export function RotatePollingKeyButton({ orgId, flowId, vertexId }: Props) {
 
   return (
     <>
-      <button
+      <SecondaryButton
         type="button"
         onClick={() => setOpen(true)}
         disabled={disabled}
         title={title}
-        className="text-xs px-2 py-1 border border-border rounded hover:bg-muted disabled:opacity-50"
       >
         {rotate.isPending ? t('rotate.pending') : t('rotate.pollingKey.label')}
-      </button>
+      </SecondaryButton>
       <ConfirmDialog
         open={open}
-        onOpenChange={setOpen}
+        onClose={() => setOpen(false)}
         title={t('rotate.pollingKey.confirmTitle')}
         description={t('rotate.pollingKey.confirmBody')}
         confirmLabel={t('rotate.confirmLabel')}
-        confirmVariant="destructive"
-        isPending={rotate.isPending}
+        cancelLabel={t('rotate.cancelLabel')}
+        danger
+        busy={rotate.isPending}
         onConfirm={async () => {
           setOpen(false);
           await rotate.mutateAsync({ vertexId });

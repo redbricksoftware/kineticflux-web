@@ -1,5 +1,6 @@
-import * as Tabs from '@radix-ui/react-tabs';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tabs, TabList, Tab, TabPanels, TabPanel } from '@/components/ui';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { BottomSheet } from './BottomSheet';
@@ -17,30 +18,35 @@ interface Props {
 
 export function TransformEditor({ open, onClose, mapping, initialValue, recordSource, onChangeTransforms }: Props) {
   const { t } = useTranslation('canvas');
+  const [selectedTab, setSelectedTab] = useState(0);
   if (!mapping) return null;
   const sub = `${mapping.sourcePath} → ${mapping.targetPath}`;
   return (
     <BottomSheet open={open} onClose={onClose} title={t('dataMapper.transform.title')} subtitle={sub} height={300}>
-      <Tabs.Root defaultValue="builtin" className="flex flex-col h-full">
-        <Tabs.List className="flex border-b border-border bg-muted px-3">
-          <Tabs.Trigger value="builtin" className="text-[11px] py-2 px-3 text-muted-fg data-[state=active]:bg-card-bg data-[state=active]:text-fg data-[state=active]:border-b-2 data-[state=active]:border-indigo-500">{t('dataMapper.transform.tab.builtin')}</Tabs.Trigger>
-          <Tabs.Trigger value="js" className="text-[11px] py-2 px-3 text-muted-fg data-[state=active]:bg-card-bg data-[state=active]:text-fg data-[state=active]:border-b-2 data-[state=active]:border-indigo-500">{t('dataMapper.transform.tab.js')}</Tabs.Trigger>
-        </Tabs.List>
-        <Tabs.Content value="builtin" className="flex-1 overflow-auto">
-          <BuiltinTab
-            initialValue={initialValue}
-            recordSource={recordSource}
-            steps={mapping.transforms}
-            onChange={(s) => onChangeTransforms(mapping.id, s)}
-          />
-        </Tabs.Content>
-        <Tabs.Content value="js" className="flex-1 overflow-auto">
-          <JsTab
-            steps={mapping.transforms}
-            onChange={(s) => onChangeTransforms(mapping.id, s)}
-          />
-        </Tabs.Content>
-      </Tabs.Root>
+      <div className="flex flex-col h-full">
+        <Tabs selectedIndex={selectedTab} onChange={setSelectedTab}>
+          <TabList className="border-b border-border bg-muted px-3">
+            <Tab>{t('dataMapper.transform.tab.builtin')}</Tab>
+            <Tab>{t('dataMapper.transform.tab.js')}</Tab>
+          </TabList>
+          <TabPanels className="flex-1 overflow-auto mt-0">
+            <TabPanel>
+              <BuiltinTab
+                initialValue={initialValue}
+                recordSource={recordSource}
+                steps={mapping.transforms}
+                onChange={(s) => onChangeTransforms(mapping.id, s)}
+              />
+            </TabPanel>
+            <TabPanel>
+              <JsTab
+                steps={mapping.transforms}
+                onChange={(s) => onChangeTransforms(mapping.id, s)}
+              />
+            </TabPanel>
+          </TabPanels>
+        </Tabs>
+      </div>
     </BottomSheet>
   );
 }

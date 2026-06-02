@@ -12,6 +12,7 @@ import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
 import { useRunEventsContext } from './runs/RunEventsContext';
 import { useNodePlaceholders } from './useNodePlaceholders';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui';
 
 type Tab = 'config' | 'advanced' | 'output';
 
@@ -138,14 +139,13 @@ export function NodeEditorPanel({
             {status && <VertexStatusDot status={status} />}
           </div>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={onClose}
           aria-label={t('node.closeEditor')}
-          className="shrink-0 text-muted-fg hover:text-fg"
         >
           <X size={14} />
-        </button>
+        </IconButton>
       </div>
 
       {/* Tabs */}
@@ -240,6 +240,7 @@ interface TabButtonProps {
 
 function TabButton({ icon, label, active, onClick }: TabButtonProps) {
   return (
+    // eslint-disable-next-line no-restricted-syntax -- tab button with active/inactive state-machine className; no intent tab-button variant exists
     <button
       type="button"
       onClick={onClick}

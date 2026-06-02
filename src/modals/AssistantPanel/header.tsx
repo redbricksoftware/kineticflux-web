@@ -3,6 +3,7 @@ import { Sparkles, Maximize2, Minimize2, RotateCcw, X } from 'lucide-react';
 import { formatCostCeil2 } from '@kineticflux/shared-dto/utils/formatCost';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { postReset } from '@/api/assist';
+import { IconButton, CancelButton } from '@/components/ui';
 
 interface Props {
   orgId: string;
@@ -36,32 +37,29 @@ export function Header({ orgId, flowId }: Props) {
             {t('panel.header.cost', { amount: formatCostCeil2(totalCostUsd) })}
           </span>
         )}
-        <button
+        <CancelButton
           type="button"
           aria-label={isPanel ? t('panel.header.toFullscreen') : t('panel.header.toPanel')}
           onClick={() => setLayout(isPanel ? 'fullscreen' : 'panel')}
-          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-fg cursor-pointer transition-colors hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {isPanel ? <Maximize2 size={12} /> : <Minimize2 size={12} />}
+          {isPanel ? <Maximize2 size={12} aria-hidden="true" /> : <Minimize2 size={12} aria-hidden="true" />}
           <span>{isPanel ? t('panel.header.fullscreen') : t('panel.header.panel')}</span>
-        </button>
-        <button
+        </CancelButton>
+        <IconButton
           type="button"
           aria-label={t('panel.header.resetAriaLabel')}
           title={t('panel.header.reset')}
           onClick={onReset}
-          className="flex h-7 w-7 items-center justify-center rounded-md text-muted-fg cursor-pointer transition-colors hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <RotateCcw size={13} />
-        </button>
-        <button
+          <RotateCcw size={13} data-slot="icon" />
+        </IconButton>
+        <IconButton
           type="button"
           aria-label={t('panel.header.closeAriaLabel')}
           onClick={close}
-          className="flex h-7 w-7 items-center justify-center rounded-md text-muted-fg cursor-pointer transition-colors hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <X size={14} />
-        </button>
+          <X size={14} data-slot="icon" />
+        </IconButton>
       </div>
     </div>
   );

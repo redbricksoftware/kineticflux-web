@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CancelButton, PrimaryButton, Input } from '@/components/ui';
 import type {
   CostEstimateVertexDTO,
   CostEstimateSampleSizesDTO,
@@ -150,13 +151,13 @@ export function CostEstimateForm({
                       {vertexLabelById[v.vertexId] ?? v.componentName}
                     </label>
                     <div className="flex flex-col items-end">
-                      <input
+                      <Input
                         id={`sample-${v.vertexId}`}
                         type="number"
                         min={0}
                         value={currentValue}
                         onChange={(e) => handleSampleChange(v.vertexId, e.target.value)}
-                        className="w-24 rounded border border-border bg-background px-2 py-1 text-right text-sm"
+                        className="w-24 text-right"
                         aria-label={t('costEstimate.form.sampleSizeChars')}
                       />
                       {prefillValue != null && (
@@ -194,13 +195,13 @@ export function CostEstimateForm({
                       {vertexLabelById[v.vertexId] ?? v.componentName}
                     </label>
                     <div className="flex flex-col items-end">
-                      <input
+                      <Input
                         id={`loop-${v.vertexId}`}
                         type="number"
                         min={0}
                         value={currentValue}
                         onChange={(e) => handleLoopChange(v.vertexId, e.target.value)}
-                        className="w-24 rounded border border-border bg-background px-2 py-1 text-right text-sm"
+                        className="w-24 text-right"
                         aria-label={t('costEstimate.form.loopIterations')}
                       />
                       {v.loopIterationsSource != null &&
@@ -237,14 +238,14 @@ export function CostEstimateForm({
                       {vertexLabelById[v.vertexId] ?? v.componentName}
                     </label>
                     <div className="flex flex-col items-end">
-                      <input
+                      <Input
                         id={`agent-${v.vertexId}`}
                         type="number"
                         min={1}
                         max={maxIterations ?? undefined}
                         value={currentValue}
                         onChange={(e) => handleAgentChange(v.vertexId, e.target.value)}
-                        className="w-24 rounded border border-border bg-background px-2 py-1 text-right text-sm"
+                        className="w-24 text-right"
                         aria-label={
                           maxIterations != null
                             ? t('costEstimate.form.agentIterationsMax', { max: maxIterations })
@@ -268,21 +269,12 @@ export function CostEstimateForm({
 
         {/* Actions */}
         <div className="flex items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
-          >
+          <CancelButton type="button" onClick={handleReset}>
             {t('costEstimate.form.reset')}
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!dirty}
-            className="rounded bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-40"
-          >
+          </CancelButton>
+          <PrimaryButton type="button" onClick={handleSubmit} disabled={!dirty}>
             {t('costEstimate.form.reestimate')}
-          </button>
+          </PrimaryButton>
         </div>
       </div>
     </details>

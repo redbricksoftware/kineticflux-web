@@ -20,15 +20,7 @@ import { ComponentNode } from './nodes/ComponentNode';
 import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { flowQueryKey } from '@/api/flows/useFlow';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { DangerConfirmDialog, CancelButton, PrimaryButton } from '@/components/ui';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -98,22 +90,20 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isAct
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
-        <button
+        <CancelButton
           type="button"
           onClick={() => onPreview(version.flowVersionId)}
-          className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
         >
           {t('versions.preview')}
-        </button>
+        </CancelButton>
         {canPublish && !isPublished && !readOnly && (
-          <button
+          <PrimaryButton
             type="button"
             data-testid={`version-revert-${version.flowVersionId}`}
             onClick={() => onRevert(version)}
-            className="rounded px-2 py-1 text-xs text-primary hover:bg-accent"
           >
             {t('versions.revert')}
-          </button>
+          </PrimaryButton>
         )}
       </div>
     </div>
@@ -235,41 +225,27 @@ export function VersionHistoryView({
         </div>
       ))}
       {hasNextPage && (
-        <button
+        <CancelButton
           type="button"
           onClick={() => void fetchNextPage()}
           disabled={isFetchingNextPage}
-          className="flex w-full items-center justify-center gap-1 py-2 text-xs text-muted-foreground hover:bg-accent disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-1 py-2"
         >
           <ChevronDown className="h-3 w-3" />
           {isFetchingNextPage ? t('versions.loadingOlder') : t('versions.loadOlder')}
-        </button>
+        </CancelButton>
       )}
 
-      {revertTarget && (
-        <Dialog open onOpenChange={(open) => { if (!open) setRevertTarget(null); }}>
-          <DialogContent className="max-w-sm [&>button]:hidden" role="dialog" aria-label={t('versions.ariaLabel')}>
-            <DialogHeader>
-              <DialogTitle>{t('versions.revertConfirmTitle', { version: revertTarget.versionNumber })}</DialogTitle>
-              <DialogDescription>
-                {t('versions.revertConfirmBody', { version: revertTarget.versionNumber })}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button variant="outline" onClick={() => setRevertTarget(null)}>
-                {t('versions.revertCancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => void handleRevert(revertTarget)}
-                disabled={reverting}
-              >
-                {reverting ? t('versions.reverting') : t('versions.revertSubmit')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <DangerConfirmDialog
+        open={!!revertTarget}
+        onClose={() => setRevertTarget(null)}
+        onConfirm={() => revertTarget && void handleRevert(revertTarget)}
+        title={t('versions.revertConfirmTitle', { version: revertTarget?.versionNumber ?? '' })}
+        description={t('versions.revertConfirmBody', { version: revertTarget?.versionNumber ?? '' })}
+        confirmLabel={reverting ? t('versions.reverting') : t('versions.revertSubmit')}
+        cancelLabel={t('versions.revertCancel')}
+        busy={reverting}
+      />
     </div>
   );
 }

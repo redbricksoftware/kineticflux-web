@@ -2,6 +2,22 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useAuditLog, type AuditLogFilters } from '@/api/platform/useAuditLog';
+import {
+  PageHeader,
+  LoadingState,
+  PrimaryButton,
+  SecondaryButton,
+  Field,
+  Label,
+  Input,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  Banner,
+} from '@/components/ui';
 
 export function AuditLogPage() {
   const { t } = useTranslation('platform');
@@ -42,7 +58,7 @@ export function AuditLogPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t('auditLog.title')}</h1>
+      <PageHeader title={t('auditLog.title')} />
 
       {filters.impersonationSessionId && (
         <div
@@ -54,113 +70,107 @@ export function AuditLogPage() {
               sessionId: filters.impersonationSessionId.slice(0, 8),
             })}
           </span>
-          <button
+          <SecondaryButton
             type="button"
             aria-label={t('auditLog.filterPill.clearAriaLabel')}
             onClick={clearImpersonationFilter}
-            className="rounded-full px-1.5 py-0.5 font-medium hover:bg-amber-100 dark:hover:bg-amber-800/50"
+            className="rounded-full px-1.5 py-0.5 text-xs font-medium"
           >
             {t('auditLog.clear')}
-          </button>
+          </SecondaryButton>
         </div>
       )}
 
       {/* Filter inputs */}
-      <div className="flex flex-wrap gap-3 rounded border p-3">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-fg">{t('auditLog.col.actor')}</label>
-          <input
+      <div className="flex flex-wrap gap-3 rounded border border-zinc-200 p-3 dark:border-white/10">
+        <Field>
+          <Label className="text-xs">{t('auditLog.col.actor')}</Label>
+          <Input
             type="text"
             value={actorInput}
             onChange={(e) => setActorInput(e.target.value)}
-            className="rounded border px-2 py-1 text-sm"
             placeholder="User ID"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-fg">{t('auditLog.col.target')}</label>
-          <input
+        </Field>
+        <Field>
+          <Label className="text-xs">{t('auditLog.col.target')}</Label>
+          <Input
             type="text"
             value={orgInput}
             onChange={(e) => setOrgInput(e.target.value)}
-            className="rounded border px-2 py-1 text-sm"
             placeholder="Org ID"
           />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-fg">{t('auditLog.col.action')}</label>
-          <input
+        </Field>
+        <Field>
+          <Label className="text-xs">{t('auditLog.col.action')}</Label>
+          <Input
             type="text"
             value={actionInput}
             onChange={(e) => setActionInput(e.target.value)}
-            className="rounded border px-2 py-1 text-sm"
             placeholder="e.g. org.created"
           />
-        </div>
+        </Field>
         <div className="flex items-end gap-2">
-          <button
-            onClick={applyFilters}
-            className="rounded border bg-primary px-3 py-1 text-sm text-primary-fg"
-          >
+          <PrimaryButton type="button" onClick={applyFilters}>
             {t('common.loadMore')}
-          </button>
-          <button onClick={clearFilters} className="rounded border px-3 py-1 text-sm">
+          </PrimaryButton>
+          <SecondaryButton type="button" onClick={clearFilters}>
             {t('auditLog.clear')}
-          </button>
+          </SecondaryButton>
         </div>
       </div>
 
-      {isLoading && <div className="text-sm text-muted-fg">{t('common.loading')}</div>}
-      {isError && <div className="text-sm text-red-600">{t('common.error')}</div>}
+      {isLoading && <LoadingState label={t('common.loading')} />}
+      {isError && <Banner intent="danger" role="alert">{t('common.error')}</Banner>}
 
       {!isLoading && !isError && rows.length === 0 && (
-        <div className="text-sm text-muted-fg">{t('auditLog.empty')}</div>
+        <p className="text-sm text-zinc-500">{t('auditLog.empty')}</p>
       )}
 
       {!isLoading && !isError && rows.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase text-muted-fg">
-                <th className="pb-2 pr-3">{t('auditLog.col.when')}</th>
-                <th className="pb-2 pr-3">{t('auditLog.col.actor')}</th>
-                <th className="pb-2 pr-3">{t('auditLog.col.action')}</th>
-                <th className="pb-2 pr-3">{t('auditLog.col.target')}</th>
-                <th className="pb-2 pr-3">{t('auditLog.col.metadata')}</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('auditLog.col.when')}</TableHeader>
+                <TableHeader>{t('auditLog.col.actor')}</TableHeader>
+                <TableHeader>{t('auditLog.col.action')}</TableHeader>
+                <TableHeader>{t('auditLog.col.target')}</TableHeader>
+                <TableHeader>{t('auditLog.col.metadata')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t align-top">
-                  <td className="py-2 pr-3 text-xs">{new Date(r.createdAt).toLocaleString()}</td>
-                  <td className="py-2 pr-3 text-xs">{r.actorUserId}</td>
-                  <td className="py-2 pr-3 text-xs">{r.action}</td>
-                  <td className="py-2 pr-3 text-xs">
+                <TableRow key={r.id}>
+                  <TableCell className="text-xs">{new Date(r.createdAt).toLocaleString()}</TableCell>
+                  <TableCell className="text-xs">{r.actorUserId}</TableCell>
+                  <TableCell className="text-xs">{r.action}</TableCell>
+                  <TableCell className="text-xs">
                     {r.targetOrgId ??
                       (r.targetResourceType && r.targetResourceId
                         ? `${r.targetResourceType}:${r.targetResourceId}`
                         : '—')}
-                  </td>
-                  <td className="py-2 pr-3 text-xs">
+                  </TableCell>
+                  <TableCell className="text-xs">
                     <pre className="text-[10px] whitespace-pre-wrap">
                       {r.metadata ? JSON.stringify(r.metadata, null, 2) : ''}
                     </pre>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
       {hasNextPage && (
-        <button
+        <SecondaryButton
+          type="button"
           onClick={() => fetchNextPage()}
           disabled={isFetchingNextPage}
-          className="rounded border px-3 py-1 text-sm"
         >
           {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-        </button>
+        </SecondaryButton>
       )}
     </div>
   );

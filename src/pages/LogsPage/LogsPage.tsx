@@ -18,6 +18,7 @@ import { STATUS_STYLES, useStatusLabels } from '@/components/runs/statusLabels';
 import { useAlertStore } from '@/stores/alertStore';
 import { client } from '@/api/client';
 import { cn } from '@/lib/utils';
+import { IconButton, Input, Select, SecondaryButton, CancelButton } from '@/components/ui';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
 
@@ -270,15 +271,15 @@ export function LogsPage() {
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-sidebar-bg px-4 py-2.5">
         <h1 className="mr-2 text-sm font-semibold text-fg">{t('runs:page.title')}</h1>
 
-        <div className="flex items-center gap-1.5 rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-muted-fg focus-within:border-primary">
-          <Search size={12} />
-          <input
+        <div className="flex items-center gap-1.5">
+          <Search size={12} className="text-muted-fg" />
+          <Input
             type="search"
             aria-label={t('common:actions.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('common:search.placeholder')}
-            className="w-36 bg-transparent text-fg placeholder:text-muted-fg focus:outline-none"
+            className="w-36"
           />
         </div>
 
@@ -286,6 +287,7 @@ export function LogsPage() {
           {Object.values(RunStatusENUM).map((s) => {
             const active = filterStatuses.has(s);
             return (
+              // eslint-disable-next-line no-restricted-syntax -- aria-pressed multi-select toggle pill; no intent-button covers a status-colored filter chip
               <button
                 key={s}
                 type="button"
@@ -304,21 +306,22 @@ export function LogsPage() {
           })}
         </div>
 
-        <select
+        <div className="w-full sm:w-44">
+        <Select
           value={filterTrigger}
           onChange={(e) => setFilterTrigger(e.target.value as RunTriggerENUM | '')}
-          className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-fg focus:outline-none"
         >
           <option value="">{t('runs:filter.allTriggers')}</option>
           {Object.values(RunTriggerENUM).map((tr) => (
             <option key={tr} value={tr}>{triggerLabels[tr]}</option>
           ))}
-        </select>
+        </Select>
+        </div>
 
-        <select
+        <div className="w-full sm:w-56">
+        <Select
           value={filterFlowId}
           onChange={(e) => setFilterFlowId(e.target.value)}
-          className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs text-fg focus:outline-none"
         >
           <option value="">{t('runs:list.filter.allFlows')}</option>
           {sortedFilterOptions.active.length > 0 && (
@@ -337,16 +340,15 @@ export function LogsPage() {
               ))}
             </optgroup>
           )}
-        </select>
+        </Select>
+        </div>
 
         {hasActiveFilters && (
-          <button
-            type="button"
+          <CancelButton
             onClick={() => { setSearch(''); setFilterStatuses(new Set()); setFilterTrigger(''); setFilterFlowId(''); }}
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-fg hover:text-fg"
           >
             <X size={11} /> {t('common:actions.clear')}
-          </button>
+          </CancelButton>
         )}
 
         <span className="ml-auto text-xs text-muted-fg">
@@ -354,23 +356,19 @@ export function LogsPage() {
         </span>
 
         {filterFlowId && canExecute && (
-          <button
-            type="button"
+          <SecondaryButton
             onClick={() => void handleRerunFailed()}
             disabled={rerunPending}
-            className="flex items-center gap-1.5 rounded-md border border-border bg-card-bg px-2.5 py-1 text-xs text-fg hover:bg-muted disabled:opacity-50"
           >
             <RotateCcw size={12} /> {t('runs:rerunAllFailed.button')}
-          </button>
+          </SecondaryButton>
         )}
 
-        <button
-          type="button"
+        <SecondaryButton
           onClick={() => exportCsv(filtered)}
-          className="flex items-center gap-1.5 rounded-md border border-border bg-card-bg px-2.5 py-1 text-xs text-fg hover:bg-muted"
         >
           <Download size={12} /> {t('runs:exportCsv')}
-        </button>
+        </SecondaryButton>
       </div>
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -452,15 +450,13 @@ export function LogsPage() {
                       <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{durationLabel(run)}</td>
                       <td className="px-2 py-2.5 text-right">
                         {CANCELLABLE_STATUSES.has(run.status) ? (
-                          <button
-                            type="button"
+                          <IconButton
                             aria-label={t('runs:inspect.cancel')}
                             title={t('runs:inspect.cancel')}
                             onClick={(e) => { e.stopPropagation(); setCancelTarget(run); }}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-fg hover:bg-muted hover:text-red-600"
                           >
-                            <X size={14} />
-                          </button>
+                            <X data-slot="icon" size={14} />
+                          </IconButton>
                         ) : null}
                       </td>
                     </tr>

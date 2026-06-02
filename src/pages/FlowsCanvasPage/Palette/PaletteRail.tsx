@@ -31,6 +31,7 @@ export function PaletteRail({
         const isActive = activeCategoryKey === cat.key;
 
         return (
+          // eslint-disable-next-line no-restricted-syntax -- rail nav button with active/empty state-machine className; isActive/isEmpty drive 3+ class branches with no intent variant
           <button
             key={cat.key}
             type="button"
@@ -55,6 +56,7 @@ export function PaletteRail({
       {authSectionsPresent && onToggleAuth && (
         <>
           <div className="my-1.5 h-px w-7 bg-white/20" aria-hidden="true" />
+          {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle in the rail; state drives ring-2/text-white vs text-white/60; no intent toggle variant exists */}
           <button
             type="button"
             aria-label={t('palette.authToggle')}

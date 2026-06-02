@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+  FormDialog,
+  PrimaryButton,
+  Banner,
+} from '@/components/ui';
 import type { AgentRegistrationResponseDto } from '@/api/agents';
 
 interface Props {
@@ -34,15 +31,16 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
 
   return (
     <div className="mb-4">
-      <p className="mb-1.5 text-xs uppercase tracking-wider text-muted-fg">
+      <p className="mb-1.5 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
         {label}
       </p>
-      <div className="relative rounded-md border border-border bg-black p-3 font-mono text-xs leading-relaxed text-fg">
+      <div className="relative rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-white">
         <pre className="whitespace-pre-wrap break-all">{text}</pre>
+        {/* eslint-disable-next-line no-restricted-syntax -- custom bordered copy chip overlaid in the code-block corner; an intent button's `relative` + base padding/colors break the absolute overlay */}
         <button
           type="button"
           onClick={handleCopy}
-          className="absolute right-2 top-2 rounded border border-border px-2 py-0.5 text-xs text-blue-400 hover:bg-muted"
+          className="absolute right-2 top-2 rounded border border-zinc-700 px-2 py-0.5 text-xs text-blue-400 hover:bg-zinc-800"
         >
           {copied ? t('agents.ott.copied') : '📋 Copy'}
         </button>
@@ -74,33 +72,27 @@ export function OttRevealModal({ open, onClose, data }: Props) {
   );
 
   return (
-    <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent
-        className="sm:max-w-lg"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
-      >
-        <DialogHeader>
-          <DialogTitle>{t('agents.ott.title')}</DialogTitle>
-        </DialogHeader>
-
-        <div className="rounded-lg border border-amber-700 bg-amber-950/50 p-3">
-          <p className="text-sm text-amber-300">
-            {t('agents.warningIcon')} <strong>{t('agents.ott.warning')}</strong>
-          </p>
-        </div>
+    <FormDialog
+      open={open}
+      onClose={() => {}}
+      title={t('agents.ott.title')}
+      size="xl"
+      footer={
+        <PrimaryButton onClick={onClose}>{t('agents.ott.done')}</PrimaryButton>
+      }
+    >
+      <div className="space-y-4">
+        <Banner intent="warning">
+          <strong>{t('agents.ott.warning')}</strong>
+        </Banner>
 
         <CopyBlock label={t('agents.ott.step1')} text={registerCmd} />
         <CopyBlock label={t('agents.ott.step2')} text={runCmd} />
 
-        <p className="text-sm text-muted-fg">
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {t('agents.ott.expiry', { minutes: minutesLeft })}
         </p>
-
-        <DialogFooter>
-          <Button onClick={onClose}>{t('agents.ott.done')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

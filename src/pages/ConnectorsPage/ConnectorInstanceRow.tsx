@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO, ConnectorInstanceUsageDTO } from '@/api/connectors';
 import { ConnectorStatusENUM } from '@kineticflux/shared-dto/enums/index';
+import { IconButton } from '@/components/ui';
 import { UsageCell } from './UsageCell';
 
 interface ConnectorInstanceRowProps {
@@ -31,7 +32,7 @@ function useFormatRelativeTime() {
   };
 }
 
-function StatusBadge({ status }: { status: ConnectorStatusENUM }) {
+function ConnectorStatusBadge({ status }: { status: ConnectorStatusENUM }) {
   const { t } = useTranslation('settings');
   if (status === ConnectorStatusENUM.DEPRECATED) {
     return (
@@ -73,7 +74,7 @@ export function ConnectorInstanceRow({
       <td className="px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-fg">{instance.connectorDisplayName}</span>
-          <StatusBadge status={instance.connectorStatus} />
+          <ConnectorStatusBadge status={instance.connectorStatus} />
         </div>
       </td>
       <td className="px-4 py-3 text-sm text-muted-fg">
@@ -91,22 +92,18 @@ export function ConnectorInstanceRow({
         <div className="flex items-center justify-end gap-1">
           {canManage && (
             <>
-              <button
-                type="button"
+              <IconButton
                 aria-label={t('common:actions.edit') + ' ' + instance.name}
                 onClick={() => onEdit(instance)}
-                className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Pencil size={14} />
-              </button>
-              <button
-                type="button"
+                <Pencil data-slot="icon" size={14} />
+              </IconButton>
+              <IconButton
                 aria-label={t('common:actions.delete') + ' ' + instance.name}
                 onClick={() => onDelete(instance)}
-                className="rounded p-1 text-muted-fg hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Trash2 size={14} />
-              </button>
+                <Trash2 data-slot="icon" size={14} />
+              </IconButton>
             </>
           )}
         </div>

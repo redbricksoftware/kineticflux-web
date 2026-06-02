@@ -1,10 +1,25 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
 import { Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import {
+  PageHeader,
+  SecondaryButton,
+  DeleteButton,
+  AppLink,
+  Input,
+  Checkbox,
+  Select,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  Badge,
+  LoadingState,
+  EmptyState,
+  ErrorState,
+} from '@/components/ui';
 import { useListTemplates } from '@/api/templates/useListTemplates';
 import { usePatchTemplate } from '@/api/templates/usePatchTemplate';
 import { useArchiveTemplate } from '@/api/templates/useArchiveTemplate';
@@ -112,7 +127,7 @@ export function TemplatesAdminPage() {
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
         title={t('templates.pageTitle')}
-        subtitle={t('templates.pageSubtitle')}
+        description={t('templates.pageSubtitle')}
       />
 
       {/* Toolbar */}
@@ -128,6 +143,7 @@ export function TemplatesAdminPage() {
         {/* Scope filter */}
         <div className="flex gap-1" role="group" aria-label={t('templates.scopeFilterAriaLabel')}>
           {(['ALL', 'PLATFORM', 'ORG'] as ScopeFilter[]).map((s) => (
+            // eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control; no Catalyst intent equivalent
             <button
               key={s}
               type="button"
@@ -147,11 +163,11 @@ export function TemplatesAdminPage() {
 
         {/* Category filter */}
         {allCategories.length > 0 && (
-          <select
+          <Select
+            className="sm:max-w-[12rem]"
             aria-label={t('templates.categoryFilterAriaLabel')}
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-md border border-border bg-background px-2 py-1 text-xs text-fg"
           >
             <option value="">{t('templates.allCategories')}</option>
             {allCategories.map((c) => (
@@ -159,16 +175,14 @@ export function TemplatesAdminPage() {
                 {c.icon} {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
 
         {/* Show archived toggle */}
         <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-fg">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={showArchived}
-            onChange={(e) => setShowArchived(e.target.checked)}
-            className="rounded"
+            onChange={(checked) => setShowArchived(checked)}
           />
           {t('templates.showArchived')}
         </label>
@@ -176,51 +190,44 @@ export function TemplatesAdminPage() {
 
       {/* Table */}
       {listQuery.isLoading ? (
-        <div className="text-sm text-muted-fg">{t('templates.loadingTemplates')}</div>
+        <LoadingState label={t('templates.loadingTemplates')} />
       ) : listQuery.isError ? (
-        <div className="text-sm text-destructive">{t('templates.failedToLoad')}</div>
+        <ErrorState title={t('templates.failedToLoad')} />
       ) : visible.length === 0 ? (
-        <div className="text-sm text-muted-fg">{t('templates.noMatch')}</div>
+        <EmptyState title={t('templates.noMatch')} />
       ) : (
         <div className="overflow-x-auto rounded-md border border-border">
-          <table className="min-w-full text-xs">
-            <thead className="bg-muted text-left text-muted-fg">
-              <tr>
-                <th className="px-3 py-2 font-medium">{t('templates.column.name')}</th>
-                <th className="px-3 py-2 font-medium">{t('templates.column.scope')}</th>
-                <th className="px-3 py-2 font-medium">{t('templates.column.organization')}</th>
-                <th className="px-3 py-2 font-medium">{t('templates.column.categories')}</th>
-                <th className="px-3 py-2 font-medium">{t('templates.column.archived')}</th>
-                <th className="px-3 py-2 font-medium">{t('templates.column.createdAt')}</th>
-                <th className="px-3 py-2 font-medium">{t('templates.column.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border bg-background">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('templates.column.name')}</TableHeader>
+                <TableHeader>{t('templates.column.scope')}</TableHeader>
+                <TableHeader>{t('templates.column.organization')}</TableHeader>
+                <TableHeader>{t('templates.column.categories')}</TableHeader>
+                <TableHeader>{t('templates.column.archived')}</TableHeader>
+                <TableHeader>{t('templates.column.createdAt')}</TableHeader>
+                <TableHeader>{t('templates.column.actions')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {visible.map((row) => (
-                <tr
+                <TableRow
                   key={row.templateId}
                   className={row.archivedAt ? 'opacity-50' : undefined}
                 >
-                  <td className="max-w-[200px] truncate px-3 py-2 font-medium text-fg">
+                  <TableCell className="max-w-[200px] truncate font-medium">
                     {row.icon && <span className="mr-1">{row.icon}</span>}
                     {row.name}
-                  </td>
-                  <td className="px-3 py-2">
-                    <span
-                      className={[
-                        'rounded-full px-2 py-0.5 text-[11px] font-medium',
-                        row.scope === TemplateScopeENUM.PLATFORM
-                          ? 'bg-indigo-100 text-indigo-700'
-                          : 'bg-emerald-100 text-emerald-700',
-                      ].join(' ')}
-                    >
+                  </TableCell>
+                  <TableCell>
+                    <Badge color={row.scope === TemplateScopeENUM.PLATFORM ? 'indigo' : 'emerald'}>
                       {row.scope}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-muted-fg">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-fg">
                     {row.organizationId ?? '—'}
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell>
                     <div className="flex flex-wrap gap-1">
                       {row.categories.length === 0
                         ? <span className="text-muted-fg">—</span>
@@ -233,56 +240,50 @@ export function TemplatesAdminPage() {
                             />
                           ))}
                     </div>
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell>
                     {row.archivedAt ? (
                       <span className="text-amber-600">{t('templates.archived.yes')}</span>
                     ) : (
                       <span className="text-muted-fg">{t('templates.archived.no')}</span>
                     )}
-                  </td>
-                  <td className="px-3 py-2 text-muted-fg">
+                  </TableCell>
+                  <TableCell className="text-muted-fg">
                     {new Date(row.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-3 py-2">
+                  </TableCell>
+                  <TableCell>
                     <div className="flex items-center gap-1.5">
-                      <Link
-                        to={`/admin/templates/${row.templateId}/edit`}
-                        className="inline-flex items-center justify-center rounded-md border border-input bg-background p-1.5 text-zinc-700 transition-colors hover:text-emerald-600"
+                      <AppLink
+                        href={`/admin/templates/${row.templateId}/edit`}
                         aria-label={t('templates.editCanvas')}
                         title={t('templates.editCanvasTitle')}
+                        className="inline-flex items-center justify-center rounded-md border border-input bg-background p-1.5 text-zinc-700 transition-colors hover:text-emerald-600"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                      </Link>
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      </AppLink>
+                      <SecondaryButton
                         onClick={() => setEditing(row)}
                       >
                         {t('templates.editMeta')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      </SecondaryButton>
+                      <SecondaryButton
                         onClick={() => void handleArchiveToggle(row)}
                         disabled={archive.isPending || unarchive.isPending}
                       >
                         {row.archivedAt ? t('templates.unarchive') : t('templates.archive')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
+                      </SecondaryButton>
+                      <DeleteButton
                         onClick={() => void handleDelete(row)}
                         disabled={deleteMutation.isPending}
                       >
                         {t('common:actions.delete')}
-                      </Button>
+                      </DeleteButton>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

@@ -7,6 +7,7 @@ import type {
 import { postSecretFromForm } from '../../../api/assist';
 import { useAssistStream } from '../hooks/useAssistStream';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { SaveButton, Banner, Select, Input } from '@/components/ui';
 
 interface Props {
   messageId: string;
@@ -76,9 +77,6 @@ export function FormPromptBlock({
     }
   };
 
-  const inputClasses =
-    'mt-1 w-full rounded-md border border-input bg-bg px-2.5 py-1.5 text-sm text-fg shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
   return (
     <form
       onSubmit={onSubmit}
@@ -99,12 +97,11 @@ export function FormPromptBlock({
               <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
             )}
             {f.kind === 'select' ? (
-              <select
+              <Select
                 value={values[f.name] ?? ''}
                 onChange={(e) =>
                   setValues((v) => ({ ...v, [f.name]: e.target.value }))
                 }
-                className={inputClasses}
               >
                 <option value="" disabled>
                   {t('panel.form.choose')}
@@ -114,14 +111,13 @@ export function FormPromptBlock({
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : f.kind === 'connectorInstance' ? (
-              <select
+              <Select
                 value={values[f.name] ?? ''}
                 onChange={(e) =>
                   setValues((v) => ({ ...v, [f.name]: e.target.value }))
                 }
-                className={inputClasses}
               >
                 <option value="" disabled>
                   {t('panel.form.choose')}
@@ -133,33 +129,32 @@ export function FormPromptBlock({
                       {i.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             ) : (
-              <input
+              <Input
                 type={f.kind === 'secret' ? 'password' : 'text'}
                 autoComplete={f.kind === 'secret' ? 'off' : 'on'}
                 value={values[f.name] ?? ''}
                 onChange={(e) =>
                   setValues((v) => ({ ...v, [f.name]: e.target.value }))
                 }
-                className={inputClasses}
               />
             )}
           </label>
         ))}
       </div>
       {error && (
-        <div className="mt-2 rounded border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive">
+        <Banner intent="danger" role="alert" className="mt-2">
           {error}
-        </div>
+        </Banner>
       )}
-      <button
+      <SaveButton
         type="submit"
         disabled={submitting}
-        className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-3"
       >
         {submitting ? t('panel.form.submitting') : (form.submitLabel ?? t('panel.form.submit'))}
-      </button>
+      </SaveButton>
     </form>
   );
 }

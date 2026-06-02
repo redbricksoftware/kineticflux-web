@@ -97,6 +97,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
 
   return (
     <div className="flex flex-col gap-2">
+      {/* eslint-disable-next-line no-restricted-syntax -- vendor brand button: Slack-spec colors + SVG logo must stay raw */}
       <button
         type="button"
         onClick={onClick}

@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { IconButton, SecondaryButton, CancelButton } from '@/components/ui';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 
 interface Props {
@@ -12,15 +13,14 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
   const { t } = useTranslation('canvas');
   if (steps.length === 0) {
     return (
-      <button
+      <IconButton
         type="button"
         onClick={onAddClick}
-        className="w-5 h-5 rounded-full bg-card-bg border border-input grid place-items-center text-muted-fg hover:border-indigo-500 hover:text-indigo-600 shadow-sm"
         aria-label={t('dataMapper.transform.addTransform')}
         data-testid="pillchain-empty"
       >
-        <Plus size={11} />
-      </button>
+        <Plus data-slot="icon" size={11} />
+      </IconButton>
     );
   }
   return (
@@ -29,23 +29,22 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
       data-testid="pillchain-filled"
     >
       {steps.map((s, i) => (
-        <button
+        <SecondaryButton
           key={i}
           type="button"
           onClick={onClick}
-          className="bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded-full hover:bg-indigo-200"
+          className="rounded-full"
         >
           {s.kind === 'builtin' ? labelFor(s.op, s.args) : 'JS'}
-        </button>
+        </SecondaryButton>
       ))}
-      <button
+      <CancelButton
         type="button"
         onClick={onAddClick}
-        className="text-indigo-600 hover:text-indigo-800 px-1"
         aria-label={t('dataMapper.transform.addAnotherTransform')}
       >
         {t('dataMapper.transform.addGlyph')}
-      </button>
+      </CancelButton>
     </div>
   );
 }

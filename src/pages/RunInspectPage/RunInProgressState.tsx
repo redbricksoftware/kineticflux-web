@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import { SecondaryButton } from '@/components/ui';
 
 interface Props {
   flowRun: FlowRun;
@@ -36,13 +37,9 @@ export function RunInProgressState({ flowRun, onRefresh }: Props) {
       <p className="font-mono text-xs text-muted-fg">
         {t('inspect.inProgress.status', { status: flowRun.status })} · {elapsed(flowRun.startedAt ?? flowRun.enqueuedAt)}
       </p>
-      <button
-        type="button"
-        onClick={onRefresh}
-        className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
-      >
+      <SecondaryButton onClick={onRefresh}>
         {t('inspect.inProgress.refreshNow')}
-      </button>
+      </SecondaryButton>
     </div>
   );
 }

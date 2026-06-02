@@ -4,6 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { useUpdateFlowInfo } from '@/api/flows/useUpdateFlowInfo';
 import IconPickerField from '@/components/common/IconPickerField';
 import GradientPickerField from '@/components/common/GradientPickerField';
+import {
+  FormDialog,
+  SaveButton,
+  CancelButton,
+  Banner,
+  Input,
+  Textarea,
+  Field,
+  Label,
+} from '@/components/ui';
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
@@ -61,27 +71,25 @@ export function FlowInfoForm({
 
   return (
     <div>
-      <label className="mb-3 block text-sm">
-        <span className="mb-1 block font-medium">{t('info.modal.nameLabel')}</span>
-        <input
+      <Field className="mb-3">
+        <Label>{t('info.modal.nameLabel')}</Label>
+        <Input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={NAME_MAX}
-          className="w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
-      </label>
+      </Field>
 
-      <label className="mb-3 block text-sm">
-        <span className="mb-1 block font-medium">{t('info.modal.descriptionLabel')}</span>
-        <textarea
+      <Field className="mb-3">
+        <Label>{t('info.modal.descriptionLabel')}</Label>
+        <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={DESCRIPTION_MAX}
           rows={4}
-          className="w-full resize-y rounded-md border border-border bg-background px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
-      </label>
+      </Field>
 
       <div className="mb-3 space-y-1.5">
         <span className="mb-1 block text-sm font-medium">{t('info.modal.iconLabel')}</span>
@@ -94,29 +102,24 @@ export function FlowInfoForm({
       </div>
 
       {errorMsg && (
-        <p role="alert" className="mb-3 rounded bg-red-50 px-2 py-1 text-sm text-red-900">
+        <Banner intent="danger" role="alert" className="mb-3">
           {errorMsg}
-        </p>
+        </Banner>
       )}
 
       <div className="mt-4 flex justify-end gap-2">
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm hover:bg-accent"
-          >
+          <CancelButton type="button" onClick={onCancel}>
             {t('create.cancel')}
-          </button>
+          </CancelButton>
         )}
-        <button
+        <SaveButton
           type="button"
-          onClick={handleSave}
+          onClick={() => void handleSave()}
           disabled={!canSave}
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {update.isPending ? t('canvas.saving') : t('canvas.save')}
-        </button>
+        </SaveButton>
       </div>
     </div>
   );
@@ -140,19 +143,15 @@ export function FlowInfoModal({ open, onClose, ...formProps }: ModalProps) {
     if (open) setResetKey((k) => k + 1);
   }
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="flow-info-modal-title"
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('info.modal.title')}
+      footer={null}
+      size="md"
     >
-      <div className="w-full max-w-md rounded-lg bg-background p-5 shadow-lg">
-        <h2 id="flow-info-modal-title" className="mb-4 text-lg font-semibold">
-          {t('info.modal.title')}
-        </h2>
+      {open ? (
         <FlowInfoForm
           key={resetKey}
           {...formProps}
@@ -162,7 +161,7 @@ export function FlowInfoModal({ open, onClose, ...formProps }: ModalProps) {
             onClose();
           }}
         />
-      </div>
-    </div>
+      ) : null}
+    </FormDialog>
   );
 }

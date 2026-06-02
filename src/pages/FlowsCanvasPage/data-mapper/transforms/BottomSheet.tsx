@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { IconButton } from '@/components/ui';
 
 interface Props {
   open: boolean;
@@ -22,9 +23,9 @@ export function BottomSheet({ open, onClose, title, subtitle, height = 280, chil
           <strong className="text-[13px] text-fg">{title}</strong>
           {subtitle && <div className="text-[10px] text-muted-fg">{subtitle}</div>}
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-muted-fg hover:text-fg">
-          <X size={14} />
-        </button>
+        <IconButton type="button" onClick={onClose} aria-label="Close">
+          <X data-slot="icon" size={14} />
+        </IconButton>
       </header>
       <div className="flex-1 overflow-auto">{children}</div>
     </div>

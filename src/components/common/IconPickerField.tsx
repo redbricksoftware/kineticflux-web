@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as LucideIcons from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SecondaryButton, Input } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
 const COMMON_ICONS: string[] = [
@@ -67,15 +66,13 @@ export default function IconPickerField({ value, onChange }: Props) {
     <div ref={containerRef} className="relative inline-block">
       <div className="flex items-center gap-2">
         <span
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-muted text-fg"
+          className="flex h-9 w-9 items-center justify-center rounded-md border border-zinc-950/10 bg-zinc-50 text-zinc-700 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300"
           aria-hidden="true"
         >
           {activeIconCmp ? React.createElement(activeIconCmp, { size: 18 }) : null}
         </span>
-        <Button
+        <SecondaryButton
           type="button"
-          variant="outline"
-          size="sm"
           onClick={() => {
             setQuery('');
             setOpen((prev) => !prev);
@@ -85,7 +82,7 @@ export default function IconPickerField({ value, onChange }: Props) {
           aria-label={t('iconPicker.change')}
         >
           {t('iconPicker.change')}
-        </Button>
+        </SecondaryButton>
       </div>
 
       {open && (
@@ -93,7 +90,7 @@ export default function IconPickerField({ value, onChange }: Props) {
           role="dialog"
           aria-label={t('iconPicker.dialogLabel')}
           className={cn(
-            'absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-border bg-bg p-3 shadow-lg',
+            'absolute left-0 top-full z-50 mt-1 w-64 rounded-md border border-zinc-950/10 bg-white p-3 shadow-lg dark:border-white/10 dark:bg-zinc-900',
           )}
         >
           <Input
@@ -110,7 +107,7 @@ export default function IconPickerField({ value, onChange }: Props) {
             aria-label={t('iconPicker.iconsLabel')}
           >
             {filtered.length === 0 && (
-              <p className="col-span-6 py-2 text-center text-xs text-muted-fg">{t('iconPicker.noIconsFound')}</p>
+              <p className="col-span-6 py-2 text-center text-xs text-zinc-500">{t('iconPicker.noIconsFound')}</p>
             )}
             {filtered.map((name) => {
               const Icon = resolveIcon(name);
@@ -125,8 +122,8 @@ export default function IconPickerField({ value, onChange }: Props) {
                   aria-label={name}
                   title={name}
                   className={cn(
-                    'flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-muted',
-                    isSelected && 'bg-primary text-primary-fg',
+                    'flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800',
+                    isSelected && 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950',
                   )}
                   onClick={() => {
                     onChange(name);

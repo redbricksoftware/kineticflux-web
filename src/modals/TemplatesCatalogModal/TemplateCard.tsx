@@ -29,6 +29,7 @@ export function TemplateCard({ template, selected, onSelect }: TemplateCardProps
   const gradientClass = resolveGradient(template.gradient);
 
   return (
+    // eslint-disable-next-line no-restricted-syntax -- aria-pressed selectable card; no Catalyst intent equivalent
     <button
       type="button"
       data-testid={`template-card-${template.templateId}`}

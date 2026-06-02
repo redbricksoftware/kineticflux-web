@@ -6,6 +6,14 @@ import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { formatValidationError } from '@/pages/FlowsCanvasPage/saveErrors';
 import type { ErrorConsoleEntry } from '@/stores/errorConsoleStore';
 import { useErrorConsoleDockStore } from './errorConsoleDockStore';
+import {
+  Dialog,
+  DialogTitle,
+  DialogBody,
+  DialogActions,
+  SecondaryButton,
+  PrimaryButton,
+} from '@/components/ui';
 
 interface AxiosLikeErrorPayload {
   response?: { data?: { errors?: ValidationError[] } };
@@ -26,59 +34,51 @@ export function ErrorDetailsModal() {
     s.hasPermission(null, PermissionENUM.PLATFORM_ADMIN),
   );
 
-  if (!entry) return null;
-
-  const validationErrors = extractValidationErrors(entry);
+  const validationErrors = entry ? extractValidationErrors(entry) : [];
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
+    <Dialog
+      open={!!entry}
+      onClose={close}
       aria-label={t('modal.title')}
-      onClick={close}
     >
-      <div
-        className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-bg p-4 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-base font-semibold">{t('modal.title')}</h2>
-        <p className="mt-2 text-sm text-red-700">{entry.summary}</p>
-        {validationErrors.length > 0 ? (
-          <ul className="mt-3 space-y-1 text-xs text-foreground">
-            {validationErrors.map((e, i) => (
-              <li key={i} className="rounded bg-red-50 px-2 py-1 font-mono">
-                {formatValidationError(e)}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <pre className="mt-3 max-h-60 overflow-auto rounded bg-bg-muted p-2 text-xs">
-            {entry.error instanceof Error ? entry.error.message : String(entry.error)}
-          </pre>
+      <DialogTitle>{t('modal.title')}</DialogTitle>
+      <DialogBody>
+        {entry && (
+          <>
+            <p className="mt-2 text-sm text-red-700">{entry.summary}</p>
+            {validationErrors.length > 0 ? (
+              <ul className="mt-3 space-y-1 text-xs text-zinc-950 dark:text-white">
+                {validationErrors.map((e, i) => (
+                  <li key={i} className="rounded bg-red-50 px-2 py-1 font-mono dark:bg-red-950/30">
+                    {formatValidationError(e)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <pre className="mt-3 max-h-60 overflow-auto rounded bg-zinc-50 p-2 text-xs dark:bg-zinc-800">
+                {entry.error instanceof Error ? entry.error.message : String(entry.error)}
+              </pre>
+            )}
+          </>
         )}
-        <div className="mt-4 flex items-center justify-end gap-2">
-          {isPlatformAdmin && (
-            <button
-              type="button"
-              className="rounded border border-border px-3 py-1.5 text-xs"
-              onClick={() => {
-                openConsole(entry.id);
-                close();
-              }}
-            >
-              {t('modal.openInConsole')}
-            </button>
-          )}
-          <button
+      </DialogBody>
+      <DialogActions>
+        {isPlatformAdmin && entry && (
+          <SecondaryButton
             type="button"
-            className="rounded bg-foreground px-3 py-1.5 text-xs text-bg"
-            onClick={close}
+            onClick={() => {
+              openConsole(entry.id);
+              close();
+            }}
           >
-            {t('modal.close')}
-          </button>
-        </div>
-      </div>
-    </div>
+            {t('modal.openInConsole')}
+          </SecondaryButton>
+        )}
+        <PrimaryButton type="button" onClick={close}>
+          {t('modal.close')}
+        </PrimaryButton>
+      </DialogActions>
+    </Dialog>
   );
 }

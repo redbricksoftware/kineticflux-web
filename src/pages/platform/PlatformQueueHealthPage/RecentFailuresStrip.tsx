@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { AppLink } from '@/components/ui';
 import { useTranslation } from 'react-i18next';
 import type { RecentFailureRowDTO } from '@/api/platform/platformQueueHealth.types';
 
@@ -8,22 +8,22 @@ export function RecentFailuresStrip({ failures }: { failures: RecentFailureRowDT
     <section>
       <header className="mb-2 flex items-baseline justify-between">
         <h2 className="text-base font-semibold">{t('failures.heading')}</h2>
-        <Link className="text-xs text-link hover:underline" to="/platform/runs/failed">
+        <AppLink href="/platform/runs/failed">
           {t('failures.viewAll')}
-        </Link>
+        </AppLink>
       </header>
       {failures.length === 0 ? (
-        <div className="text-sm text-muted-fg">{t('failures.empty')}</div>
+        <div className="text-sm text-zinc-500">{t('failures.empty')}</div>
       ) : (
         <ul className="space-y-1 text-sm">
           {failures.map((f) => (
             <li key={f.flowRunId} className="flex gap-3">
-              <span className="text-muted-fg">{new Date(f.failedAt).toLocaleTimeString()}</span>
-              <span className="text-muted-fg">{f.orgName}</span>
-              <Link to={`/platform/runs/${f.flowRunId}`} className="text-link hover:underline">
+              <span className="text-zinc-500">{new Date(f.failedAt).toLocaleTimeString()}</span>
+              <span className="text-zinc-500">{f.orgName}</span>
+              <AppLink href={`/platform/runs/${f.flowRunId}`}>
                 {f.flowName}
-              </Link>
-              {f.errorClass && <span className="text-red-700">{f.errorClass}</span>}
+              </AppLink>
+              {f.errorClass && <span className="text-red-700 dark:text-red-400">{f.errorClass}</span>}
             </li>
           ))}
         </ul>

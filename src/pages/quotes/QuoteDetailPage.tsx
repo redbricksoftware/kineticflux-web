@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router';
+import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -9,6 +9,14 @@ import {
   usePatchProServiceQuote,
   httpStatusOf,
 } from '@/api/proServiceQuotes/useProServiceQuotes';
+import {
+  PageHeader,
+  LoadingState,
+  ErrorState,
+  AppLink,
+  DeleteButton,
+  Heading,
+} from '@/components/ui';
 
 export function QuoteDetailPage() {
   const { t } = useTranslation('runs');
@@ -35,19 +43,19 @@ export function QuoteDetailPage() {
   };
 
   if (isLoading) {
-    return <div className="p-6 text-gray-500">{t('quotes.detail.loading')}</div>;
+    return <LoadingState label={t('quotes.detail.loading')} />;
   }
 
   if (isError || !quote) {
     const notFound = httpStatusOf(error) === 404;
     return (
       <div className="p-6">
-        <p className="text-sm text-red-500">
-          {notFound ? t('quotes.detail.notFound') : t('quotes.detail.error')}
-        </p>
-        <Link to="/quotes" className="mt-2 inline-block text-sm text-blue-600 hover:underline">
-          {t('quotes.detail.back')}
-        </Link>
+        <ErrorState
+          title={notFound ? t('quotes.detail.notFound') : t('quotes.detail.error')}
+          action={
+            <AppLink href="/quotes">{t('quotes.detail.back')}</AppLink>
+          }
+        />
       </div>
     );
   }
@@ -58,7 +66,7 @@ export function QuoteDetailPage() {
 
   return (
     <div className="p-6 max-w-3xl">
-      <h1 className="text-2xl font-semibold mb-2">{quote.headlineSummary}</h1>
+      <PageHeader title={quote.headlineSummary} />
       <p className="text-sm text-gray-600 mb-1">
         {t('quotes.detail.status')} <strong>{quote.status}</strong>
       </p>
@@ -80,26 +88,26 @@ export function QuoteDetailPage() {
           </>
         )}
       </p>
-      <h2 className="font-semibold mt-4 mb-1">{t('quotes.detail.narrative')}</h2>
+      <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.narrative')}</Heading>
       <pre className="whitespace-pre-wrap text-sm mb-4 bg-gray-50 p-3 rounded">
         {quote.narrative}
       </pre>
       {quote.orgNotes && (
         <>
-          <h2 className="font-semibold mt-4 mb-1">{t('quotes.detail.notes')}</h2>
+          <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.notes')}</Heading>
           <pre className="whitespace-pre-wrap text-sm mb-4 bg-gray-50 p-3 rounded">
             {quote.orgNotes}
           </pre>
         </>
       )}
       {canCancel && (
-        <button
+        <DeleteButton
+          type="button"
           onClick={onCancel}
           disabled={cancelling}
-          className="px-4 py-2 border rounded text-sm hover:bg-gray-50"
         >
           {cancelling ? t('quotes.detail.cancelling') : t('quotes.detail.cancelRequest')}
-        </button>
+        </DeleteButton>
       )}
     </div>
   );

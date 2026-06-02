@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/input';
-import { PageHeader } from '@/components/common/PageHeader';
+import {
+  Input,
+  PageHeader,
+  LoadingState,
+  ErrorState,
+} from '@/components/ui';
 import { useListComponentAIMetadata } from '@/api/component-ai-metadata/useListComponentAIMetadata';
 import { useUpsertComponentAIMetadata } from '@/api/component-ai-metadata/useUpsertComponentAIMetadata';
 import { useDeleteComponentAIMetadata } from '@/api/component-ai-metadata/useDeleteComponentAIMetadata';
@@ -46,7 +50,7 @@ export function ComponentAIMetadataPage() {
     <div className="flex flex-col gap-4 p-6">
       <PageHeader
         title={t('componentAi.pageTitle')}
-        subtitle={t('componentAi.pageSubtitle')}
+        description={t('componentAi.pageSubtitle')}
       />
 
       <Input
@@ -57,9 +61,9 @@ export function ComponentAIMetadataPage() {
       />
 
       {list.isLoading ? (
-        <div className="text-sm text-muted-fg">{t('componentAi.loadingComponents')}</div>
+        <LoadingState label={t('componentAi.loadingComponents')} />
       ) : list.isError ? (
-        <div className="text-sm text-destructive">{t('componentAi.failedToLoad')}</div>
+        <ErrorState title={t('componentAi.failedToLoad')} />
       ) : (
         <div className="flex flex-col gap-2">
           {visible.map((row) => (

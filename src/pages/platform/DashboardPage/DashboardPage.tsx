@@ -2,6 +2,21 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCrossOrgDashboard, type DashboardWindow } from '@/api/platform/useCrossOrgDashboard';
 import { formatNumber } from '@/i18n/formatters';
+import {
+  PageHeader,
+  LoadingState,
+  ErrorState,
+  CancelButton,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  Select,
+  Field,
+  Label,
+} from '@/components/ui';
 
 function formatMs(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`;
@@ -15,8 +30,8 @@ interface KpiTileProps {
 
 function KpiTile({ label, value }: KpiTileProps) {
   return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm">
-      <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
+    <div className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900">
+      <p className="text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
     </div>
   );
@@ -27,8 +42,8 @@ export function DashboardPage() {
   const [selectedWindow, setSelectedWindow] = useState<DashboardWindow>('24h');
   const { data, isLoading, isError } = useCrossOrgDashboard(selectedWindow);
 
-  if (isLoading) return <div className="text-sm text-muted-foreground">{t('common.loading')}</div>;
-  if (isError || !data) return <div className="text-sm text-red-600">{t('common.error')}</div>;
+  if (isLoading) return <LoadingState label={t('common.loading')} />;
+  if (isError || !data) return <ErrorState title={t('common.error')} />;
 
   const { kpis, runsOverTime, topOrgs } = data;
 
@@ -39,19 +54,23 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('dashboard.title')}</h1>
-        <select
-          value={selectedWindow}
-          onChange={(e) => setSelectedWindow(e.target.value as DashboardWindow)}
-          className="rounded border px-2 py-1 text-sm"
-          aria-label={t('dashboard.title')}
-        >
-          <option value="24h">{t('dashboard.window.24h')}</option>
-          <option value="7d">{t('dashboard.window.7d')}</option>
-          <option value="30d">{t('dashboard.window.30d')}</option>
-        </select>
-      </header>
+      <PageHeader
+        title={t('dashboard.title')}
+        actions={
+          <Field className="w-40">
+            <Label className="sr-only">{t('dashboard.title')}</Label>
+            <Select
+              value={selectedWindow}
+              onChange={(e) => setSelectedWindow(e.target.value as DashboardWindow)}
+              aria-label={t('dashboard.title')}
+            >
+              <option value="24h">{t('dashboard.window.24h')}</option>
+              <option value="7d">{t('dashboard.window.7d')}</option>
+              <option value="30d">{t('dashboard.window.30d')}</option>
+            </Select>
+          </Field>
+        }
+      />
 
       <section
         className="grid grid-cols-2 gap-4 md:grid-cols-4"
@@ -76,7 +95,7 @@ export function DashboardPage() {
               const failPct = total > 0 ? (row.failure / maxBarTotal) * 100 : 0;
               return (
                 <li key={row.at} className="flex items-center gap-2 text-xs">
-                  <span className="w-36 shrink-0 text-muted-foreground tabular-nums">
+                  <span className="w-36 shrink-0 tabular-nums text-zinc-500 dark:text-zinc-400">
                     {new Date(row.at).toLocaleString([], {
                       month: 'short',
                       day: 'numeric',
@@ -84,7 +103,7 @@ export function DashboardPage() {
                       minute: '2-digit',
                     })}
                   </span>
-                  <span className="flex h-4 flex-1 overflow-hidden rounded-sm bg-muted">
+                  <span className="flex h-4 flex-1 overflow-hidden rounded-sm bg-zinc-100 dark:bg-zinc-800">
                     <span
                       className="bg-green-500"
                       style={{ width: `${successPct}%` }}
@@ -96,7 +115,7 @@ export function DashboardPage() {
                       title={t('dashboard.bar.failed', { count: row.failure })}
                     />
                   </span>
-                  <span className="w-12 shrink-0 text-right tabular-nums text-muted-foreground">
+                  <span className="w-12 shrink-0 text-right tabular-nums text-zinc-500 dark:text-zinc-400">
                     {formatNumber(total)}
                   </span>
                 </li>
@@ -109,50 +128,41 @@ export function DashboardPage() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-lg font-medium">{t('dashboard.topOrgs')}</h2>
-          <button type="button" className="text-sm text-primary hover:underline">
+          <CancelButton type="button">
             {t('dashboard.viewAll')}
-          </button>
+          </CancelButton>
         </div>
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="px-4 py-2 font-medium">{t('dashboard.topOrgsColumn.name')}</th>
-                <th className="px-4 py-2 font-medium">{t('dashboard.topOrgsColumn.externalId')}</th>
-                <th className="px-4 py-2 text-right font-medium">
-                  {t('dashboard.kpi.runs')}
-                </th>
-                <th className="px-4 py-2 text-right font-medium">
-                  {t('dashboard.kpi.failed')}
-                </th>
-                <th className="px-4 py-2 text-right font-medium">
-                  {t('dashboard.kpi.p95Latency')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeader>{t('dashboard.topOrgsColumn.name')}</TableHeader>
+                <TableHeader>{t('dashboard.topOrgsColumn.externalId')}</TableHeader>
+                <TableHeader className="text-right">{t('dashboard.kpi.runs')}</TableHeader>
+                <TableHeader className="text-right">{t('dashboard.kpi.failed')}</TableHeader>
+                <TableHeader className="text-right">{t('dashboard.kpi.p95Latency')}</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {topOrgs.map((org) => (
-                <tr
-                  key={org.organizationId}
-                  className="border-b last:border-0 hover:bg-muted/30"
-                >
-                  <td className="px-4 py-2 font-medium">{org.name}</td>
-                  <td className="px-4 py-2 text-muted-foreground">
+                <TableRow key={org.organizationId}>
+                  <TableCell className="font-medium">{org.name}</TableCell>
+                  <TableCell className="text-zinc-500 dark:text-zinc-400">
                     {org.externalOrgId ?? '—'}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatNumber(org.runsTotal)}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatNumber(org.runsFailed)}
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
                     {formatMs(org.runP95Ms)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </section>
     </div>

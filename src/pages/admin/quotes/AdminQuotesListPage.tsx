@@ -1,9 +1,23 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ProServiceQuoteRead } from '@kineticflux/shared-dto/pro-service-quote/dto/pro-service-quote-read.dto';
 import { QuoteStatusENUM } from '@kineticflux/shared-dto/enums/quote-status.enum';
 import { useAdminProServiceQuotes } from '@/api/proServiceQuotes/useProServiceQuotes';
+import {
+  PageHeader,
+  Input,
+  AppLink,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+  LoadingState,
+  EmptyState,
+  ErrorState,
+  Badge,
+} from '@/components/ui';
 
 const STATUS_CHIPS: Array<{ label: string; value: QuoteStatusENUM | undefined }> = [
   { label: 'All', value: undefined },
@@ -25,18 +39,21 @@ export function AdminQuotesListPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-4">{t('quotes.page.title')}</h1>
+      <PageHeader title={t('quotes.page.title')} />
       <div className="flex flex-wrap gap-2 mb-4">
-        <input
+        <Input
           placeholder={t('quotes.list.filterByOrgId')}
           value={orgFilter}
           onChange={(e) => setOrgFilter(e.target.value)}
-          className="border rounded px-2 py-1 text-sm"
+          className="max-w-xs"
         />
         {STATUS_CHIPS.map((chip) => (
+          // eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control for status filter; no Catalyst intent equivalent
           <button
             key={chip.label}
+            type="button"
             onClick={() => setStatus(chip.value)}
+            aria-pressed={status === chip.value}
             className={`px-3 py-1 border rounded text-sm ${
               status === chip.value ? 'bg-blue-100 border-blue-400' : 'hover:bg-gray-50'
             }`}
@@ -46,36 +63,38 @@ export function AdminQuotesListPage() {
         ))}
       </div>
       {isError ? (
-        <p className="text-sm text-red-500">{t('quotes.list.error')}</p>
+        <ErrorState title={t('quotes.list.error')} />
       ) : loading ? (
-        <p className="text-gray-500">{t('quotes.list.loading')}</p>
+        <LoadingState label={t('quotes.list.loading')} />
       ) : items.length === 0 ? (
-        <p className="text-gray-500">{t('quotes.list.noQuotes')}</p>
+        <EmptyState title={t('quotes.list.noQuotes')} />
       ) : (
-        <table className="w-full border text-sm">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.headline')}</th>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.org')}</th>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.status')}</th>
-              <th className="text-left px-3 py-2">{t('quotes.list.column.assigned')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeader>{t('quotes.list.column.headline')}</TableHeader>
+              <TableHeader>{t('quotes.list.column.org')}</TableHeader>
+              <TableHeader>{t('quotes.list.column.status')}</TableHeader>
+              <TableHeader>{t('quotes.list.column.assigned')}</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {items.map((q) => (
-              <tr key={q.id} className="border-t hover:bg-gray-50">
-                <td className="px-3 py-2">
-                  <Link to={`/admin/quotes/${q.id}`} className="text-blue-600 hover:underline">
+              <TableRow key={q.id}>
+                <TableCell>
+                  <AppLink href={`/admin/quotes/${q.id}`}>
                     {q.headlineSummary}
-                  </Link>
-                </td>
-                <td className="px-3 py-2">{q.organizationId}</td>
-                <td className="px-3 py-2">{q.status}</td>
-                <td className="px-3 py-2">{q.assignedAdminUserId ?? '—'}</td>
-              </tr>
+                  </AppLink>
+                </TableCell>
+                <TableCell>{q.organizationId}</TableCell>
+                <TableCell>
+                  <Badge color="zinc">{q.status}</Badge>
+                </TableCell>
+                <TableCell>{q.assignedAdminUserId ?? '—'}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </div>
   );

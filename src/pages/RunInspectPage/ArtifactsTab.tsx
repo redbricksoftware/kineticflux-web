@@ -10,14 +10,7 @@ import {
   getArtifactPath,
   ArtifactNotDeletableError,
 } from '@/api/runs/useRunArtifacts';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { DangerConfirmDialog, IconButton } from '@/components/ui';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -36,63 +29,6 @@ function formatDate(d: Date | string | null | undefined): string {
     dateStyle: 'short',
     timeStyle: 'short',
   });
-}
-
-// ---------------------------------------------------------------------------
-// DeleteConfirmDialog
-// ---------------------------------------------------------------------------
-
-interface DeleteConfirmDialogProps {
-  artifact: RunArtifactResponseDTO | null;
-  onClose: () => void;
-  onConfirm: (artifact: RunArtifactResponseDTO) => void;
-  isPending: boolean;
-}
-
-function DeleteConfirmDialog({
-  artifact,
-  onClose,
-  onConfirm,
-  isPending,
-}: DeleteConfirmDialogProps) {
-  const { t } = useTranslation('runs');
-  if (!artifact) return null;
-
-  return (
-    <Dialog open={artifact !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('artifacts.delete.confirm.title')}</DialogTitle>
-          <DialogDescription>
-            {t('artifacts.delete.confirm.body', { filename: artifact.filename })}
-            {isS3Artifact(artifact) && (
-              <span className="mt-1 block text-amber-600 dark:text-amber-400">
-                {t('artifacts.delete.confirm.s3Note')}
-              </span>
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="rounded border border-border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
-          >
-            {t('artifacts.delete.confirm.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(artifact)}
-            disabled={isPending}
-            className="rounded bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700 disabled:opacity-50"
-          >
-            {isPending ? '…' : t('artifacts.delete.confirm.submit')}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -168,14 +104,12 @@ export function ArtifactsTab({ orgId, flowRunId, initialVertexId }: Props) {
           <span className="rounded bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-fg">
             {activeVertexFilter}
           </span>
-          <button
-            type="button"
+          <IconButton
             aria-label={t('artifacts.filter.clearVertex')}
             onClick={() => setActiveVertexFilter(null)}
-            className="rounded p-0.5 text-muted-fg hover:bg-muted hover:text-fg"
           >
-            <X size={10} />
-          </button>
+            <X data-slot="icon" size={10} />
+          </IconButton>
         </div>
       )}
 
@@ -242,11 +176,26 @@ export function ArtifactsTab({ orgId, flowRunId, initialVertexId }: Props) {
       )}
 
       {/* Delete confirmation dialog */}
-      <DeleteConfirmDialog
-        artifact={pendingDelete}
+      <DangerConfirmDialog
+        open={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
-        onConfirm={handleDeleteConfirm}
-        isPending={deleteMut.isPending}
+        onConfirm={() => { if (pendingDelete) handleDeleteConfirm(pendingDelete); }}
+        title={t('artifacts.delete.confirm.title')}
+        description={
+          pendingDelete ? (
+            <>
+              {t('artifacts.delete.confirm.body', { filename: pendingDelete.filename })}
+              {isS3Artifact(pendingDelete) && (
+                <span className="mt-1 block text-amber-600 dark:text-amber-400">
+                  {t('artifacts.delete.confirm.s3Note')}
+                </span>
+              )}
+            </>
+          ) : undefined
+        }
+        confirmLabel={deleteMut.isPending ? '…' : t('artifacts.delete.confirm.submit')}
+        cancelLabel={t('artifacts.delete.confirm.cancel')}
+        busy={deleteMut.isPending}
       />
     </div>
   );
@@ -283,38 +232,32 @@ function ArtifactRow({ artifact, onDownload, onDelete, isDownloading }: RowProps
         <span className="flex items-center gap-1">
           {/* Download or Copy-path */}
           {isS3 ? (
-            <button
-              type="button"
+            <IconButton
               aria-label={t('artifacts.action.download')}
               onClick={onDownload}
               disabled={isDownloading}
-              className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg disabled:opacity-50"
               data-testid={`artifact-download-${artifact.runArtifactId}`}
             >
-              <Download size={12} />
-            </button>
+              <Download data-slot="icon" size={12} />
+            </IconButton>
           ) : (
-            <button
-              type="button"
+            <IconButton
               aria-label={t('artifacts.action.copyPath')}
               onClick={onDownload}
-              className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg"
               data-testid={`artifact-copy-path-${artifact.runArtifactId}`}
             >
-              <Copy size={12} />
-            </button>
+              <Copy data-slot="icon" size={12} />
+            </IconButton>
           )}
 
           {/* Delete */}
-          <button
-            type="button"
+          <IconButton
             aria-label={t('artifacts.action.delete')}
             onClick={onDelete}
-            className="rounded p-1 text-muted-fg hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-400"
             data-testid={`artifact-delete-btn-${artifact.runArtifactId}`}
           >
-            <Trash2 size={12} />
-          </button>
+            <Trash2 data-slot="icon" size={12} />
+          </IconButton>
         </span>
       </td>
     </tr>

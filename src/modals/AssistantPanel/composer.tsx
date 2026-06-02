@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Send, Square } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistStream } from './hooks/useAssistStream';
+import { PrimaryButton, DeleteButton, Input } from '@/components/ui';
 
 interface Props {
   orgId: string;
@@ -57,35 +58,33 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="flex gap-2 border-t border-border bg-sidebar-bg p-3">
-      <input
+      <Input
         ref={inputRef}
         type="text"
         value={draft}
         onChange={(e) => setComposerDraft(e.target.value)}
         disabled={disabled}
         placeholder={placeholder}
-        className="flex-1 rounded-md border border-input bg-bg px-3 py-1.5 text-sm text-fg shadow-sm placeholder:text-muted-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex-1"
       />
       {streamingNoForm ? (
-        <button
+        <DeleteButton
           type="button"
           onClick={onStop}
           aria-label={t('panel.composer.stopAriaLabel')}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-primary-fg transition-colors hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Square size={13} aria-hidden="true" />
           {t('panel.composer.stop')}
-        </button>
+        </DeleteButton>
       ) : (
-        <button
+        <PrimaryButton
           type="submit"
           disabled={disabled || !draft.trim()}
           aria-label={t('panel.composer.send')}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send size={13} aria-hidden="true" />
           {t('panel.composer.send')}
-        </button>
+        </PrimaryButton>
       )}
     </form>
   );

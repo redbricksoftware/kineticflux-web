@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router';
 import { useGlobalSearch } from '@/api/platform/useGlobalSearch';
 import { reportError } from '@/lib/reportError';
 import type { PlatformSearchType } from '@kineticflux/shared-dto/platform/platformSearch.dto';
+import { Dialog, DialogTitle, DialogBody } from '@/components/ui';
+import { Input } from '@/components/ui';
 
 interface GlobalSearchDialogProps {
   open: boolean;
@@ -13,7 +15,7 @@ interface GlobalSearchDialogProps {
 function ResultTypeChip({ type }: { type: PlatformSearchType }) {
   const { t } = useTranslation('platform');
   return (
-    <span className="text-xs px-2 py-0.5 mr-2 rounded bg-gray-200 uppercase">
+    <span className="text-xs px-2 py-0.5 mr-2 rounded bg-zinc-200 uppercase dark:bg-zinc-700">
       {t(`search.resultType.${type}`, { defaultValue: type })}
     </span>
   );
@@ -56,23 +58,12 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 bg-black/40 flex items-start justify-center pt-24 z-50"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('search.openDialog')}
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-lg w-full max-w-2xl shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <input
+    <Dialog open={open} onClose={onClose} size="2xl">
+      <DialogTitle>{t('search.openDialog')}</DialogTitle>
+      <DialogBody>
+        <Input
           ref={inputRef}
-          className="w-full px-4 py-3 text-lg outline-none border-b"
           placeholder={t('search.placeholder')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -80,21 +71,24 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
           autoComplete="off"
           spellCheck={false}
         />
-        <div className="max-h-96 overflow-y-auto" role="listbox" aria-label={t('search.openDialog')}>
+        <div className="mt-2 max-h-96 overflow-y-auto" role="listbox" aria-label={t('search.openDialog')}>
           {isFetching && (
-            <div className="px-4 py-3 text-gray-500" aria-live="polite">
+            <div className="px-4 py-3 text-zinc-500" aria-live="polite">
               &hellip;
             </div>
           )}
           {!isFetching && data && data.results.length === 0 && (
-            <div className="px-4 py-3 text-gray-500" aria-live="polite">
+            <div className="px-4 py-3 text-zinc-500" aria-live="polite">
               {t('search.noResults')}
             </div>
           )}
           {data?.results.map((result) => (
+            // Raw <button> kept: role="option" inside a listbox with custom
+            // ResultTypeChip layout — no intent button maps to this pattern.
+            // eslint-disable-next-line no-restricted-syntax
             <button
               key={`${result.type}:${result.id}`}
-              className="w-full text-left px-4 py-2 hover:bg-gray-100 border-b last:border-0"
+              className="w-full text-left px-4 py-2 hover:bg-zinc-100 border-b last:border-0 dark:hover:bg-zinc-800 dark:border-white/5"
               role="option"
               aria-selected={false}
               onClick={() => {
@@ -120,11 +114,11 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
           ))}
         </div>
         {data && (
-          <div className="px-4 py-2 text-xs text-gray-500 border-t">
+          <div className="px-4 py-2 text-xs text-zinc-500 border-t border-zinc-100 dark:border-white/5">
             {t(`search.interpretedAs.${data.interpretedAs}`)}
           </div>
         )}
-      </div>
-    </div>
+      </DialogBody>
+    </Dialog>
   );
 }

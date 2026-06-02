@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UseEventLogStreamFilters, StreamStatus } from '../../../api/platform/useEventLogStream';
 import { useEventLogStream } from '../../../api/platform/useEventLogStream';
+import { PageHeader, Field, Label, Input } from '@/components/ui';
 
 function capitalizeFirst(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -17,56 +18,66 @@ export function EventLogTailPage() {
   const { entries, status } = useEventLogStream(filters);
 
   return (
-    <div className="p-6">
-      <header className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold">{t('eventLog.tailTitle')}</h1>
-        <span className="text-sm text-gray-600">{t(statusKey(status))}</span>
-      </header>
+    <div className="space-y-4">
+      <PageHeader
+        title={t('eventLog.tailTitle')}
+        actions={
+          <span className="text-sm text-zinc-500">{t(statusKey(status))}</span>
+        }
+      />
 
-      <div className="grid grid-cols-4 gap-2 text-sm mb-4">
-        <input
-          className="border rounded px-2 py-1"
-          placeholder={t('eventLog.filters.eventNamePlaceholder')}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, eventName: e.target.value || undefined }))
-          }
-        />
-        <input
-          className="border rounded px-2 py-1"
-          placeholder={t('eventLog.filters.orgUuidPlaceholder')}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, organizationId: e.target.value || undefined }))
-          }
-        />
-        <input
-          className="border rounded px-2 py-1"
-          placeholder={t('eventLog.filters.actorUuidPlaceholder')}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, actorUserId: e.target.value || undefined }))
-          }
-        />
-        <input
-          className="border rounded px-2 py-1"
-          placeholder={t('eventLog.tailFilterRedactionStatus')}
-          onChange={(e) =>
-            setFilters((f) => ({ ...f, redactionStatus: e.target.value || undefined }))
-          }
-        />
+      <div className="grid grid-cols-4 gap-2 text-sm">
+        <Field>
+          <Label className="sr-only">{t('eventLog.filters.eventNamePlaceholder')}</Label>
+          <Input
+            placeholder={t('eventLog.filters.eventNamePlaceholder')}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, eventName: e.target.value || undefined }))
+            }
+          />
+        </Field>
+        <Field>
+          <Label className="sr-only">{t('eventLog.filters.orgUuidPlaceholder')}</Label>
+          <Input
+            placeholder={t('eventLog.filters.orgUuidPlaceholder')}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, organizationId: e.target.value || undefined }))
+            }
+          />
+        </Field>
+        <Field>
+          <Label className="sr-only">{t('eventLog.filters.actorUuidPlaceholder')}</Label>
+          <Input
+            placeholder={t('eventLog.filters.actorUuidPlaceholder')}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, actorUserId: e.target.value || undefined }))
+            }
+          />
+        </Field>
+        <Field>
+          <Label className="sr-only">{t('eventLog.tailFilterRedactionStatus')}</Label>
+          <Input
+            placeholder={t('eventLog.tailFilterRedactionStatus')}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, redactionStatus: e.target.value || undefined }))
+            }
+          />
+        </Field>
       </div>
 
       <ul className="text-sm font-mono space-y-1">
         {entries.map((entry, i) =>
           entry.kind === 'log' ? (
-            <li key={i} className="border-b py-1">
-              <span className="text-gray-500">
+            <li key={i} className="border-b border-zinc-100 py-1 dark:border-white/5">
+              <span className="text-zinc-500">
                 {new Date(entry.row.occurredAt).toLocaleTimeString()}
               </span>{' '}
-              <span className="text-blue-700">{entry.row.eventName}</span>{' '}
-              <span className="text-gray-600">{entry.row.organization?.name ?? '—'}</span>{' '}
-              <span className="text-gray-600">{entry.row.actor?.email ?? '—'}</span>
+              <span className="text-blue-700 dark:text-blue-400">{entry.row.eventName}</span>{' '}
+              <span className="text-zinc-600 dark:text-zinc-400">{entry.row.organization?.name ?? '—'}</span>{' '}
+              <span className="text-zinc-600 dark:text-zinc-400">{entry.row.actor?.email ?? '—'}</span>
             </li>
           ) : (
-            <li key={i} className="text-amber-700 italic border-b py-1">
+            <li key={i} className="text-amber-700 italic border-b border-zinc-100 py-1 dark:border-white/5 dark:text-amber-400">
               {t('eventLog.gapMarker', { count: entry.droppedCount })}
             </li>
           ),

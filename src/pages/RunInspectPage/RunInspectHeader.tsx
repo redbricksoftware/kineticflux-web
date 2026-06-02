@@ -7,7 +7,7 @@ import { StatusBadge } from '@/components/runs/StatusBadge';
 import { isTerminalRunStatus } from './useRunSnapshot';
 import { rerunRun } from '@/api/runs';
 import { reportError } from '@/lib/reportError';
-import { cn } from '@/lib/utils';
+import { IconButton, SecondaryButton, CancelButton } from '@/components/ui';
 
 interface RunInspectHeaderProps {
   run: FlowRun;
@@ -45,14 +45,12 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-sidebar-bg px-4">
-      <button
-        type="button"
+      <IconButton
         aria-label={t('common:actions.goBack')}
         onClick={() => navigate(-1)}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-fg transition-colors hover:bg-muted hover:text-fg"
       >
-        <ArrowLeft size={16} />
-      </button>
+        <ArrowLeft data-slot="icon" size={16} />
+      </IconButton>
 
       <span className="truncate text-sm font-semibold text-fg">{flowName}</span>
 
@@ -67,13 +65,10 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
 
       <span className="text-muted-fg" aria-hidden="true">·</span>
 
-      <button
-        type="button"
+      <CancelButton
         title={t('runs:inspect.copyFullId')}
         onClick={handleCopyId}
-        className={cn(
-          'flex items-center gap-1 font-mono text-xs text-muted-fg transition-colors hover:text-fg',
-        )}
+        className="font-mono text-xs text-muted-fg"
       >
         <span>{t('runs:inspect.shortRunPrefix')} {shortId}</span>
         {copied ? (
@@ -81,27 +76,20 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
         ) : (
           <Copy size={11} />
         )}
-      </button>
+      </CancelButton>
 
       <StatusBadge status={run.status} />
 
       <div className="ml-auto" />
 
-      <button
-        type="button"
+      <SecondaryButton
         disabled={!canRerun}
         title={canRerun ? t('runs:inspect.rerunHint') : undefined}
         onClick={() => void handleRerun()}
-        className={cn(
-          'flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors',
-          canRerun
-            ? 'bg-card-bg text-fg hover:bg-muted cursor-pointer'
-            : 'bg-card-bg text-muted-fg opacity-50 cursor-not-allowed',
-        )}
       >
         {rerunning ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />}
         {t('runs:inspect.rerun')}
-      </button>
+      </SecondaryButton>
     </header>
   );
 }

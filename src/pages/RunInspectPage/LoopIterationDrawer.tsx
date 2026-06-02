@@ -4,6 +4,7 @@ import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui';
 
 // ── Status dot colors ──────────────────────────────────────────────────────────
 
@@ -43,6 +44,7 @@ function ResultRow({ result, onClick }: ResultRowProps) {
   const { t } = useTranslation('runs');
   const dotClass = STATUS_DOT_CLASS[result.status] ?? 'bg-zinc-300';
   return (
+    // eslint-disable-next-line no-restricted-syntax -- full-width list-row: w-full flex layout conflicts with Catalyst button's inline-flex items-baseline sizing
     <button
       type="button"
       onClick={onClick}
@@ -140,20 +142,21 @@ export function LoopIterationDrawer({
             {t('inspect.iterationDrawer.subtitle', { count: totalIterations })}
           </div>
         </div>
-        <button
-          type="button"
+        <IconButton
           aria-label={t('inspect.iterationDrawer.close')}
           onClick={onClose}
-          className="pointer-events-auto ml-2 shrink-0 rounded p-1 text-muted-fg hover:bg-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          className="pointer-events-auto ml-2 shrink-0"
         >
-          <X size={16} />
-        </button>
+          <X data-slot="icon" size={16} />
+        </IconButton>
       </div>
 
       {/* View mode toggle */}
       <div className="flex shrink-0 gap-1 border-b border-border px-3 py-2">
+        {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented view-mode toggle; no intent-button covers a custom indigo pill selector */}
         <button
           type="button"
+          aria-pressed={viewMode === 'single'}
           onClick={() => setViewMode('single')}
           className={cn(
             'rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
@@ -164,8 +167,10 @@ export function LoopIterationDrawer({
         >
           {t('inspect.iterationDrawer.single')}
         </button>
+        {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented view-mode toggle; no intent-button covers a custom indigo pill selector */}
         <button
           type="button"
+          aria-pressed={viewMode === 'all'}
           onClick={() => setViewMode('all')}
           className={cn(
             'rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400',
@@ -182,30 +187,26 @@ export function LoopIterationDrawer({
       {viewMode === 'single' && (
         <>
           <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1.5">
-            <button
-              type="button"
+            <IconButton
               onClick={handlePrev}
               disabled={clampedIndex === 0}
               aria-label={t('inspect.iterationDrawer.prev')}
-              className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <ChevronLeft size={16} />
-            </button>
+              <ChevronLeft data-slot="icon" size={16} />
+            </IconButton>
             <span className="text-[11px] font-medium text-fg">
               {t('inspect.iterationDrawer.iterationLabel', {
                 index: currentIterIdx + 1,
                 total: totalIterations,
               })}
             </span>
-            <button
-              type="button"
+            <IconButton
               onClick={handleNext}
               disabled={clampedIndex >= iterationIndices.length - 1}
               aria-label={t('inspect.iterationDrawer.next')}
-              className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
-              <ChevronRight size={16} />
-            </button>
+              <ChevronRight data-slot="icon" size={16} />
+            </IconButton>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
             {currentResults.length === 0 ? (

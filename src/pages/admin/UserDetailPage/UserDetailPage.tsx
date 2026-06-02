@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+  Input,
+  Label,
+  Field,
+  Fieldset,
+  FieldGroup,
+  SaveButton,
+  Avatar,
+  AvatarFallback,
+  AppLink,
+} from '@/components/ui';
 import { useGetUser } from '@/api/admin-users/useGetUser';
 import { useUpdateUser } from '@/api/admin-users/useUpdateUser';
 import { useAlertStore } from '@/stores/alertStore';
@@ -65,9 +65,9 @@ export function UserDetailPage() {
   if (isError || !user) {
     return (
       <div className="space-y-4 p-6">
-        <Link to="/admin/users" className="text-sm text-muted-fg hover:text-fg">
+        <AppLink href="/admin/users">
           {t('userDetail.backToUsers')}
-        </Link>
+        </AppLink>
         <p className="text-sm text-muted-fg">{t('userDetail.couldNotLoad')}</p>
       </div>
     );
@@ -76,15 +76,15 @@ export function UserDetailPage() {
   return (
     <div className="space-y-6 p-6">
       <nav className="text-xs text-muted-fg">
-        <Link to="/admin/users" className="hover:text-fg">
+        <AppLink href="/admin/users">
           {t('users.page.title')}
-        </Link>
+        </AppLink>
         <span className="mx-1">/</span>
         <span className="text-fg">{user.name}</span>
       </nav>
 
       <div className="flex items-center gap-3">
-        <Avatar className="h-12 w-12">
+        <Avatar className="size-12">
           <AvatarFallback>{initials(user.name)}</AvatarFallback>
         </Avatar>
         <div>
@@ -93,21 +93,26 @@ export function UserDetailPage() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('userDetail.profile.title')}</CardTitle>
-          <CardDescription>{t('userDetail.profile.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      {/* ── Profile card ── */}
+      <div className="rounded-lg border border-border bg-bg shadow-sm">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold leading-none tracking-tight">{t('userDetail.profile.title')}</h3>
+          <p className="mt-1 text-sm text-muted-fg">{t('userDetail.profile.description')}</p>
+        </div>
+        <div className="p-6 pt-0">
           <form onSubmit={onSave} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">{t('userDetail.emailLabel')}</Label>
-              <Input id="email" value={user.emailOrUserName} disabled readOnly />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="name">{t('userDetail.nameLabel')}</Label>
-              <Input id="name" {...register('name', { required: t('common:form.requiredField') })} />
-            </div>
+            <Fieldset>
+              <FieldGroup>
+                <Field>
+                  <Label htmlFor="email">{t('userDetail.emailLabel')}</Label>
+                  <Input id="email" value={user.emailOrUserName} disabled readOnly />
+                </Field>
+                <Field>
+                  <Label htmlFor="name">{t('userDetail.nameLabel')}</Label>
+                  <Input id="name" {...register('name', { required: t('common:form.requiredField') })} />
+                </Field>
+              </FieldGroup>
+            </Fieldset>
             <div className="flex items-center justify-between rounded-md border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-fg">{t('userDetail.accountActive')}</p>
@@ -117,6 +122,7 @@ export function UserDetailPage() {
                     : t('userDetail.accountActiveOff')}
                 </p>
               </div>
+              {/* eslint-disable-next-line no-restricted-syntax -- RHF register() bound checkbox; Headless UI Checkbox onChange(boolean) is incompatible with RHF register()'s event handler */}
               <input
                 type="checkbox"
                 aria-label={t('userDetail.accountActiveAriaLabel')}
@@ -124,15 +130,15 @@ export function UserDetailPage() {
                 {...register('isAccountActive')}
               />
             </div>
-            <Button
+            <SaveButton
               type="submit"
               disabled={updateUser.isPending || !formState.isDirty}
             >
               {updateUser.isPending ? t('userDetail.saving') : t('userDetail.saveChanges')}
-            </Button>
+            </SaveButton>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <PlatformRoleSection userId={user.userId} memberships={user.memberships} />
     </div>

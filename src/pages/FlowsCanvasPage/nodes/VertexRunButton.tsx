@@ -1,15 +1,7 @@
 import { type MouseEvent, useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useRunPartial } from '../runs/useRunPartial';
 import { useRunEventsContext } from '../runs/RunEventsContext';
@@ -78,45 +70,37 @@ export function VertexRunButton({ vertexId }: Props) {
         <Play size={12} />
       </button>
 
-      {dialogOpen && (
-        <Dialog open onOpenChange={(isOpen) => { if (!isOpen) setDialogOpen(false); }}>
-          <DialogContent
-            className="max-w-sm [&>button]:hidden"
-            aria-describedby={undefined}
-            role="dialog"
-            aria-label={t('node.run.unsavedTitle')}
-          >
-            <DialogHeader>
-              <DialogTitle>{t('node.run.unsavedTitle')}</DialogTitle>
-              <DialogDescription>
-                {t('node.run.unsavedBody')}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={(e) => { e.stopPropagation(); setDialogOpen(false); }}
-              >
-                {t('node.run.cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={(e) => { e.stopPropagation(); void handleRunAnyway(); }}
-              >
-                {t('node.run.runAnyway')}
-              </Button>
-              <Button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); void handleSaveAndRun(); }}
-              >
-                {t('node.run.saveAndRun')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
+      <FormDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={t('node.run.unsavedTitle')}
+        description={t('node.run.unsavedBody')}
+        size="sm"
+        footer={
+          <>
+            <CancelButton
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setDialogOpen(false); }}
+            >
+              {t('node.run.cancel')}
+            </CancelButton>
+            <SecondaryButton
+              type="button"
+              onClick={(e) => { e.stopPropagation(); void handleRunAnyway(); }}
+            >
+              {t('node.run.runAnyway')}
+            </SecondaryButton>
+            <PrimaryButton
+              type="button"
+              onClick={(e) => { e.stopPropagation(); void handleSaveAndRun(); }}
+            >
+              {t('node.run.saveAndRun')}
+            </PrimaryButton>
+          </>
+        }
+      >
+        <span />
+      </FormDialog>
     </>
   );
 }

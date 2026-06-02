@@ -10,6 +10,7 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
 
   return (
     <div className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden">
+      {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control (Manual/AI); no intent toggle variant for segmented button groups */}
       <button
         type="button"
         onClick={() => onChange('manual')}
@@ -23,6 +24,7 @@ export function ModeToggle({ mode, onChange }: ModeToggleProps) {
       >
         {t('dataMapper.modeManual')}
       </button>
+      {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control (Manual/AI); no intent toggle variant for segmented button groups */}
       <button
         type="button"
         onClick={() => onChange('ai')}

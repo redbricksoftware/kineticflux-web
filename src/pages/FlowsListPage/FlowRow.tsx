@@ -14,15 +14,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
 import { useTranslatedManifests } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { IconButton, DangerConfirmDialog } from '@/components/ui';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -169,22 +161,21 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
+          <IconButton
             aria-label={t('common:actions.openMenu')}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={handleMenuToggle}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <MoreHorizontal size={16} aria-hidden="true" />
-          </button>
+            <MoreHorizontal data-slot="icon" size={16} aria-hidden="true" />
+          </IconButton>
 
           {menuOpen && (
             <div
               role="menu"
               className="absolute right-0 top-full z-10 mt-1 min-w-[120px] rounded-md border border-border bg-background py-1 shadow-md"
             >
+              {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
               <button
                 type="button"
                 role="menuitem"
@@ -197,6 +188,7 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
               >
                 {t('flows:row.menu.editInfo')}
               </button>
+              {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
               <button
                 type="button"
                 role="menuitem"
@@ -206,6 +198,7 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
                 {row.isActive ? t('flows:row.menu.disable') : t('flows:row.menu.enable')}
               </button>
               {canDelete && (
+                // eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item
                 <button
                   type="button"
                   role="menuitem"
@@ -225,32 +218,18 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
       )}
 
       {/* Delete confirmation dialog */}
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
-          <DialogHeader>
-            <DialogTitle>{t('flows:row.deleteModal.title', { name: row.name })}</DialogTitle>
-            <DialogDescription>{t('flows:row.deleteModal.body')}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDeleteOpen(false)}
-              disabled={deleteFlow.isPending}
-            >
-              {t('flows:row.deleteModal.cancel')}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => deleteFlow.mutate()}
-              disabled={deleteFlow.isPending}
-            >
-              {deleteFlow.isPending ? t('common:actions.deleting') : t('flows:row.deleteModal.confirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <div onClick={(e) => e.stopPropagation()}>
+        <DangerConfirmDialog
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={() => deleteFlow.mutate()}
+          title={t('flows:row.deleteModal.title', { name: row.name })}
+          description={t('flows:row.deleteModal.body')}
+          confirmLabel={deleteFlow.isPending ? t('common:actions.deleting') : t('flows:row.deleteModal.confirm')}
+          cancelLabel={t('flows:row.deleteModal.cancel')}
+          busy={deleteFlow.isPending}
+        />
+      </div>
     </div>
   );
 }

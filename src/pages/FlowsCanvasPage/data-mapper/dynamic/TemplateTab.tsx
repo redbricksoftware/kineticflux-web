@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Textarea, SecondaryButton } from '@/components/ui';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import type {
   DynamicFieldTemplateConfigDTO,
@@ -71,26 +72,26 @@ export function TemplateTab({ config, sourceSchema, onChange }: TemplateTabProps
 
   return (
     <div className="flex flex-col gap-3">
-      <textarea
+      <Textarea
         value={text}
         onChange={(e) => handleTextChange(e.target.value)}
         rows={4}
         placeholder={t('dataMapper.aiPromptPlaceholder')}
-        className="w-full rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm font-mono resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="font-mono text-sm"
         spellCheck={false}
       />
       {leafPaths.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {leafPaths.map((path) => (
-            <button
+            <SecondaryButton
               key={path}
               type="button"
               onClick={() => insertFieldRef(path)}
               title={path}
-              className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 text-xs font-mono hover:bg-blue-200 dark:hover:bg-blue-800/60 transition-colors max-w-[200px] truncate"
+              className="max-w-[200px] truncate font-mono text-xs"
             >
               {path.replace(/^\$\.?/, '')}
-            </button>
+            </SecondaryButton>
           ))}
         </div>
       )}

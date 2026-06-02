@@ -156,6 +156,7 @@
   "rotate.pollingKey.confirmTitle": "¿Rotar clave de sondeo?",
   "rotate.pollingKey.confirmBody": "La clave antigua dejará de funcionar de inmediato. Cualquier sistema ya configurado con la clave de sondeo actual deberá actualizarse.",
   "rotate.confirmLabel": "Rotar",
+  "rotate.cancelLabel": "Cancelar",
   "stop.ariaLabel": "Detener ejecución",
   "stop.label": "Detener",
   "auth.nodeCount_one": "{{count}} nodo",

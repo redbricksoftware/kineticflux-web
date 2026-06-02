@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  FormDialog,
+  PrimaryButton,
+  SecondaryButton,
+  CancelButton,
+} from '@/components/ui';
 import { useRecoverVault, type RecoverVaultResponse } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
@@ -50,39 +55,59 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
     onClose();
   }
 
-  return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) close(); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('wizard.recover.title')}</DialogTitle>
-        </DialogHeader>
+  const hasOwnFooter = step === 5 || step === 6;
+  const footer = hasOwnFooter ? <></> : (
+    <>
+      {step === 1 && (
+        <>
+          <CancelButton onClick={onClose}>{t('wizard.common.cancel')}</CancelButton>
+          <PrimaryButton onClick={() => setStep(2)}>{t('wizard.common.continue')}</PrimaryButton>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <SecondaryButton onClick={() => setStep(1)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton
+            disabled={shares.filter(Boolean).length < minShares}
+            onClick={() => { setSharesError(false); setStep(3); }}
+          >
+            {t('wizard.common.continue')}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <SecondaryButton onClick={() => setStep(2)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton
+            disabled={newSource === 'supplied' && !newValidity.valid}
+            onClick={() => setStep(4)}
+          >
+            {t('wizard.common.continue')}
+          </PrimaryButton>
+        </>
+      )}
+      {step === 4 && (
+        <>
+          <SecondaryButton onClick={() => setStep(3)}>{t('wizard.common.back')}</SecondaryButton>
+          <PrimaryButton onClick={submit}>{t('wizard.recover.cta')}</PrimaryButton>
+        </>
+      )}
+    </>
+  );
 
+  return (
+    <FormDialog open={open} onClose={close} title={t('wizard.recover.title')} footer={footer}>
+      <div className="space-y-3">
         {step === 1 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recover.step1.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recover.step1.title')}</p>
             <p className="text-sm">{t('wizard.recover.step1.body')}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 2 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recover.step2.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recover.step2.title')}</p>
             <ShareCollectorList
               minShares={minShares}
               maxShares={maxShares}
@@ -90,32 +115,16 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               onChange={setShares}
             />
             {sharesError && (
-              <div className="text-xs text-red-600">{t('wizard.common.errors.canaryMismatch')}</div>
+              <div className="text-xs text-red-600 dark:text-red-400">{t('wizard.common.errors.canaryMismatch')}</div>
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                disabled={shares.filter(Boolean).length < minShares}
-                onClick={() => { setSharesError(false); setStep(3); }}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 3 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recover.step3.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recover.step3.title')}</p>
             <label className="flex items-center gap-2 text-sm">
+              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
               <input
                 type="radio"
                 checked={newSource === 'generated'}
@@ -124,6 +133,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
               {t('wizard.rotate.step3.useGenerated')}
             </label>
             <label className="flex items-center gap-2 text-sm">
+              {/* eslint-disable-next-line no-restricted-syntax -- plain local-state radio group; Headless UI Radio onChange(boolean) is incompatible with paired-radio semantics here */}
               <input
                 type="radio"
                 checked={newSource === 'supplied'}
@@ -140,53 +150,20 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
                 }}
               />
             )}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                disabled={newSource === 'supplied' && !newValidity.valid}
-                onClick={() => setStep(4)}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white disabled:bg-zinc-300"
-              >
-                {t('wizard.common.continue')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 4 && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold">{t('wizard.recover.step4.title')}</h3>
+          <>
+            <p className="text-sm font-semibold">{t('wizard.recover.step4.title')}</p>
             <p className="text-sm">{t('wizard.recover.step4.warning')}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="rounded border border-zinc-300 px-3 py-1 text-sm"
-              >
-                {t('wizard.common.back')}
-              </button>
-              <button
-                type="button"
-                onClick={submit}
-                className="rounded bg-zinc-900 px-3 py-1 text-sm text-white"
-              >
-                {t('wizard.recover.cta')}
-              </button>
-            </div>
-          </div>
+          </>
         )}
 
         {step === 5 && (
           <div className="space-y-3 py-6 text-center">
             <div className="text-sm">{t('wizard.rotate.step5.body')}</div>
-            <div className="text-xs text-zinc-500">{t('wizard.common.dontClose')}</div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400">{t('wizard.common.dontClose')}</div>
           </div>
         )}
 
@@ -218,7 +195,7 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
             />
           );
         })()}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDialog>
   );
 }

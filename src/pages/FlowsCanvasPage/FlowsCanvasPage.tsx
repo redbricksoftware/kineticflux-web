@@ -10,6 +10,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BookmarkPlus, Play } from 'lucide-react';
+import { SaveButton, SecondaryButton, CancelButton, DeleteButton, PrimaryButton, IconButton } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -765,15 +766,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
             {/* Save button — only when editable and not read-only */}
             {canEdit && !isReadOnly && (
-              <button
+              <SaveButton
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={!dirty || patch.isPending}
                 data-testid="save-button"
-                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50"
               >
                 {patch.isPending ? t('run.toHere.saving') : dirty ? t('modal.save') : t('dataMapper.saved')}
-              </button>
+              </SaveButton>
             )}
 
             {flow && (
@@ -799,31 +799,30 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               />
             )}
             {canCreatePlatformTemplate && flow && (
-              <button
+              <IconButton
                 type="button"
                 title={t('canvas.createTemplate')}
                 aria-label={t('canvas.createTemplate')}
                 data-testid="create-template-button"
                 onClick={() => setSaveTemplateOpen(true)}
-                className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
               >
                 <BookmarkPlus className="h-4 w-4" />
-              </button>
+              </IconButton>
             )}
             {canSubmitProServiceQuote && organizationId && (
-              <button
+              <SecondaryButton
                 type="button"
                 title={t('canvas.requestProServices')}
                 aria-label={t('canvas.requestProServices')}
                 data-testid="request-pro-services-button"
                 onClick={() => setProServiceQuoteOpen(true)}
-                className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
               >
                 {t('canvas.requestProServices')}
-              </button>
+              </SecondaryButton>
             )}
             <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
             <AssistToggleButton />
+            {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle pill; no intent toggle variant exists */}
             <button
               type="button"
               data-testid="deps-pane-toggle"
@@ -952,20 +951,18 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 : t('loop.deleteConfirm.bodyEmpty')}
             </p>
             <div className="mt-4 flex justify-end gap-2">
-              <button
+              <CancelButton
                 type="button"
                 onClick={() => setLoopDeletePending(null)}
-                className="rounded-md border border-border px-3 py-1.5 text-sm"
               >
                 {t('loop.deleteConfirm.cancel')}
-              </button>
-              <button
+              </CancelButton>
+              <DeleteButton
                 type="button"
                 onClick={confirmLoopDelete}
-                className="rounded-md bg-destructive px-3 py-1.5 text-sm text-destructive-foreground"
               >
                 {t('loop.deleteConfirm.confirm')}
-              </button>
+              </DeleteButton>
             </div>
           </div>
         </dialog>
@@ -1038,16 +1035,15 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
 
   return (
     <>
-      <button
+      <SecondaryButton
         type="button"
         data-testid="test-run-button"
         disabled={disabled}
         title={title}
         onClick={() => void handleClick()}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
       >
         <Play size={12} /> {t('canvas.testRun')}
-      </button>
+      </SecondaryButton>
 
       {dialogOpen && (
         <dialog
@@ -1061,31 +1057,28 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
               {t('canvas.testRun.unsavedBody')}
             </p>
             <div className="mt-4 flex justify-end gap-2">
-              <button
+              <CancelButton
                 type="button"
                 onClick={() => setDialogOpen(false)}
-                className="rounded-md border border-border px-3 py-1.5 text-sm"
               >
                 {t('canvas.testRun.cancel')}
-              </button>
-              <button
+              </CancelButton>
+              <SecondaryButton
                 type="button"
                 onClick={() => { setDialogOpen(false); void executeTestRun(); }}
-                className="rounded-md border border-border px-3 py-1.5 text-sm"
               >
                 {t('canvas.testRun.testLastSave')}
-              </button>
-              <button
+              </SecondaryButton>
+              <PrimaryButton
                 type="button"
                 onClick={async () => {
                   setDialogOpen(false);
                   if (onSave) await onSave();
                   await executeTestRun();
                 }}
-                className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground"
               >
                 {t('canvas.testRun.saveAndRun')}
-              </button>
+              </PrimaryButton>
             </div>
           </div>
         </dialog>

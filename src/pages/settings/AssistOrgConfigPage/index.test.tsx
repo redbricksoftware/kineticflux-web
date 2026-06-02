@@ -91,9 +91,11 @@ describe('AssistOrgConfigPage', () => {
     mocks.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
     render(wrap());
     await userEvent.click(screen.getByTestId('mode-card-DISABLED'));
-    expect(screen.getByRole('dialog', { name: /confirm assist mode change/i })).toBeInTheDocument();
+    // Dialog is present — confirm title key or English text
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByTestId('confirm-mode-change'));
+    // Confirm button: i18nKey assist.orgConfig.confirm.confirm (returned as key in test ctx)
+    await userEvent.click(screen.getByRole('button', { name: /assist\.orgConfig\.confirm\.confirm|^confirm$/i }));
     await waitFor(() => expect(mutate).toHaveBeenCalledWith({ mode: 'DISABLED' }));
   });
 

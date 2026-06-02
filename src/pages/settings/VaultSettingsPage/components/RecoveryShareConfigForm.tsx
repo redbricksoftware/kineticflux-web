@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ui';
 
 export interface RecoveryConfigValue {
   threshold: number;
@@ -74,39 +75,38 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
     <div className="space-y-3">
       <label className="block">
         <div className="text-sm font-medium">{t('wizard.init.step3.threshold')}</div>
-        <input
+        <Input
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
           aria-label={t('wizard.init.step3.threshold')}
           value={thresholdRaw}
           onChange={(e) => handleThresholdChange(e.target.value)}
-          className="mt-1 rounded border border-zinc-300 px-2 py-1 text-sm w-24"
+          className="mt-1 w-24"
         />
       </label>
       <label className="block">
         <div className="text-sm font-medium">{t('wizard.init.step3.totalShares')}</div>
-        <input
+        <Input
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
           aria-label={t('wizard.init.step3.totalShares')}
           value={totalSharesRaw}
           onChange={(e) => handleTotalChange(e.target.value)}
-          className="mt-1 rounded border border-zinc-300 px-2 py-1 text-sm w-24"
+          className="mt-1 w-24"
         />
       </label>
       {error && <div className="text-xs text-red-600">{error}</div>}
       <div className="space-y-2">
         {holderHints.map((hint, i) => (
-          <input
+          <Input
             key={i}
             type="text"
             placeholder={t('wizard.init.step3.holderHint', { i: i + 1 })}
             aria-label={t('wizard.init.step3.holderHint', { i: i + 1 })}
             value={hint}
             onChange={(e) => handleHint(i, e.target.value)}
-            className="w-full rounded border border-zinc-300 px-2 py-1 text-sm"
           />
         ))}
       </div>

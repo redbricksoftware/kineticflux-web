@@ -2,28 +2,29 @@ import { useEffect, useMemo, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM, RoleENUM } from '@kineticflux/shared-dto/enums/index';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
+  Input,
+  Select,
+  Avatar,
+  AvatarFallback,
+  PrimaryButton,
+  CancelButton,
+  SaveButton,
+  IconButton,
+  DataTable,
+  type DataTableColumn,
+  TablePagination,
+  RoleBadge,
+  StatusBadge,
+  Dropdown,
+  DropdownButton,
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { DataTable, type DataTableColumn } from '@/components/common/DataTable';
-import { Pagination } from '@/components/common/Pagination';
+  DropdownItem,
+  FormDialog,
+  Field,
+  Label,
+} from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { RoleBadge } from '@/components/common/RoleBadge';
 import { useListMemberships } from '@/api/memberships/useListMemberships';
 import { useUpdateMembership } from '@/api/memberships/useUpdateMembership';
 import { useRemoveMember } from '@/api/memberships/useRemoveMember';
@@ -124,13 +125,15 @@ export function MembersTab({ orgId }: MembersTabProps) {
     }
   }
 
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
   const columns: DataTableColumn<MembershipSummary>[] = [
     {
       key: 'name',
       label: t('members.column.name'),
       render: (m) => (
         <div className="flex items-center gap-2">
-          <Avatar className="h-8 w-8">
+          <Avatar className="size-8">
             <AvatarFallback>{initials(m.name)}</AvatarFallback>
           </Avatar>
           <span className="font-medium text-fg">{m.name}</span>
@@ -151,15 +154,9 @@ export function MembersTab({ orgId }: MembersTabProps) {
       key: 'status',
       label: t('members.column.status'),
       render: (m) => (
-        <span
-          className={
-            m.isActive
-              ? 'inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200'
-              : 'inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-fg ring-1 ring-inset ring-border'
-          }
-        >
+        <StatusBadge intent={m.isActive ? 'success' : 'neutral'}>
           {m.isActive ? t('members.status.active') : t('members.status.inactive')}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -174,27 +171,22 @@ export function MembersTab({ orgId }: MembersTabProps) {
       render: (m) =>
         canManage ? (
           <div onClick={(e) => e.stopPropagation()}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={t('members.actions.ariaLabel')}>
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setRoleEditTarget(m)}>
+            <Dropdown>
+              <DropdownButton as={IconButton} aria-label={t('members.actions.ariaLabel')}>
+                <MoreHorizontal className="h-4 w-4" data-slot="icon" />
+              </DropdownButton>
+              <DropdownMenu>
+                <DropdownItem onClick={() => setRoleEditTarget(m)}>
                   {t('members.actions.changeRole')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void onDeactivate(m)}>
+                </DropdownItem>
+                <DropdownItem onClick={() => void onDeactivate(m)}>
                   {m.isActive ? t('members.actions.deactivate') : t('members.actions.reactivate')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => setRemoveTarget(m)}
-                  className="text-red-700 focus:text-red-700"
-                >
+                </DropdownItem>
+                <DropdownItem onClick={() => setRemoveTarget(m)}>
                   {t('members.actions.remove')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                </DropdownItem>
+              </DropdownMenu>
+            </Dropdown>
           </div>
         ) : null,
     },
@@ -209,11 +201,11 @@ export function MembersTab({ orgId }: MembersTabProps) {
             placeholder={t('members.searchByNameOrEmail')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-64"
+            className="sm:max-w-xs"
           />
-          <select
+          <Select
+            className="sm:max-w-[12rem]"
             aria-label={t('members.roleLabel')}
-            className="h-9 rounded-md border border-input bg-bg px-2 text-sm"
             value={roleFilter}
             onChange={(e) => {
               setRoleFilter((e.target.value || '') as RoleENUM | '');
@@ -226,12 +218,12 @@ export function MembersTab({ orgId }: MembersTabProps) {
                 {o.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {canManage && (
-          <Button type="button" onClick={() => setAddOpen(true)}>
+          <PrimaryButton type="button" onClick={() => setAddOpen(true)}>
             {t('members.addMemberButton')}
-          </Button>
+          </PrimaryButton>
         )}
       </div>
 
@@ -249,11 +241,10 @@ export function MembersTab({ orgId }: MembersTabProps) {
         />
       )}
 
-      {data && (
-        <Pagination
+      {data && totalPages > 1 && (
+        <TablePagination
           page={data.page}
-          pageSize={data.pageSize}
-          total={data.total}
+          totalPages={totalPages}
           onPageChange={setPage}
         />
       )}
@@ -319,44 +310,41 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
   const [role, setRole] = useState<RoleENUM>(target.roleENUM);
 
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('members.changeRole.title')}</DialogTitle>
-          <DialogDescription>
-            {t('members.changeRole.description', { name: target.name })}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="role-select">{t('members.roleLabel')}</Label>
-            <select
-              id="role-select"
-              className="h-9 w-full rounded-md border border-input bg-bg px-2 text-sm"
-              value={role}
-              onChange={(e) => setRole(e.target.value as RoleENUM)}
-            >
-              {ORG_ROLE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+    <FormDialog
+      open
+      onClose={onClose}
+      title={t('members.changeRole.title')}
+      description={t('members.changeRole.description', { name: target.name })}
+      size="md"
+      footer={
+        <>
+          <CancelButton type="button" onClick={onClose} disabled={isPending}>
             {t('common:actions.cancel')}
-          </Button>
-          <Button
+          </CancelButton>
+          <SaveButton
             type="button"
             onClick={() => void onSubmit(role)}
             disabled={isPending || role === target.roleENUM}
           >
             {isPending ? t('members.changeRole.saving') : t('common:actions.save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </SaveButton>
+        </>
+      }
+    >
+      <Field>
+        <Label htmlFor="role-select">{t('members.roleLabel')}</Label>
+        <Select
+          id="role-select"
+          value={role}
+          onChange={(e) => setRole(e.target.value as RoleENUM)}
+        >
+          {ORG_ROLE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </FormDialog>
   );
 }

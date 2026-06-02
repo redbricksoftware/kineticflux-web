@@ -7,6 +7,7 @@ import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { IconButton, SecondaryButton } from '@/components/ui';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -123,14 +124,14 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
     >
       <header className="flex items-center justify-between border-b border-border px-3 py-2">
         <h2 className="truncate text-sm font-semibold">{vertexName}</h2>
-        <button
+        <IconButton
           type="button"
           onClick={onClose}
           aria-label={t('pipeline.drawer.close')}
           className="rounded p-1 text-muted-fg hover:bg-muted"
         >
           <X size={14} />
-        </button>
+        </IconButton>
       </header>
 
       {hasNoRun ? (
@@ -179,14 +180,14 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
                 : t('pipeline.drawer.durationUnknown')}
             </span>
             {isFailed && (
-              <button
+              <SecondaryButton
                 type="button"
                 data-testid="ask-assist-to-fix"
                 onClick={onAskAssist}
                 className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs hover:bg-muted"
               >
                 {t('pipeline.drawer.askAssist')}
-              </button>
+              </SecondaryButton>
             )}
           </footer>
         </>
@@ -208,6 +209,7 @@ function TabButton({
 }) {
   const isActive = tab === active;
   return (
+    // eslint-disable-next-line no-restricted-syntax -- native ARIA tabs pattern (role="tab" + aria-selected); no Catalyst intent equivalent
     <button
       type="button"
       role="tab"

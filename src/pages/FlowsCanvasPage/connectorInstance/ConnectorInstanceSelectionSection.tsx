@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-import { Button } from '@/components/ui/button';
+import { PrimaryButton } from '@/components/ui';
 import { ConnectorInstanceCombobox } from './ConnectorInstanceCombobox';
 import { CredentialModal } from './CredentialModal';
 
@@ -123,14 +123,13 @@ export function ConnectorInstanceSelectionSection({
             <p className="text-[11px] text-muted-fg">{t('canvas:auth.instances.emptyHint')}</p>
             {supportsInCanvasCreate ? (
               <>
-                <Button
+                <PrimaryButton
                   type="button"
-                  size="sm"
                   disabled={readOnly}
                   onClick={openCreate}
                 >
                   {`+ ${t('canvas:auth.instances.createCta', { vendor: getConnectorLabel(vendor) })}`}
-                </Button>
+                </PrimaryButton>
                 <div>
                   <Link
                     to={connectorsHref}
@@ -161,6 +160,7 @@ export function ConnectorInstanceSelectionSection({
               {t('canvas:auth.nodeAssignment')}
             </span>
             <label className="text-[11px] flex items-center gap-1">
+              {/* eslint-disable-next-line no-restricted-syntax -- native checkbox bound to e.target.checked; Headless UI Checkbox onChange(boolean) is incompatible with this controlled pattern */}
               <input
                 type="checkbox"
                 checked={split}

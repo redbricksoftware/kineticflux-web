@@ -22,7 +22,7 @@ import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
 import { usePublishFailedContext } from '../publishFailedContext';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 
 /**
  * Header height in px — used to offset handle dots from node top.

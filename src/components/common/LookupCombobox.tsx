@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Field, Label, ErrorMessage, Input, CancelButton } from '@/components/ui';
 
 export interface LookupComboboxItem {
   /** Stable id used as React key and emitted via onSelect. */
@@ -114,53 +115,59 @@ export function LookupCombobox<T extends LookupComboboxItem>(props: LookupCombob
 
   return (
     <div ref={containerRef} className="relative">
-      <label className="block text-sm font-medium mb-1">{label}</label>
+      <Field>
+        <Label>{label}</Label>
 
-      {value ? (
-        <div className="flex items-center justify-between border rounded px-2 py-1 text-sm bg-gray-50">
-          <div className="min-w-0">
-            <div className="truncate font-medium">{value.primary}</div>
-            {value.secondary && <div className="truncate text-xs text-gray-500">{value.secondary}</div>}
+        {value ? (
+          <div className="flex items-center justify-between rounded-lg border border-zinc-950/10 bg-zinc-50 px-2 py-1 text-sm dark:border-white/10 dark:bg-zinc-900">
+            <div className="min-w-0">
+              <div className="truncate font-medium text-zinc-950 dark:text-white">{value.primary}</div>
+              {value.secondary && <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">{value.secondary}</div>}
+            </div>
+            <CancelButton
+              type="button"
+              onClick={clear}
+              disabled={disabled}
+              aria-label={t('lookupCombobox.clearAriaLabel', { label })}
+            >
+              {t('lookupCombobox.changeAction')}
+            </CancelButton>
           </div>
-          <button
-            type="button"
-            className="ml-2 text-xs text-blue-600 hover:underline"
-            onClick={clear}
+        ) : (
+          <Input
+            invalid={!!errorMessage}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={onKeyDown}
+            placeholder={placeholder}
             disabled={disabled}
-            aria-label={t('lookupCombobox.clearAriaLabel', { label })}
-          >
-            {t('lookupCombobox.changeAction')}
-          </button>
-        </div>
-      ) : (
-        <input
-          className={`w-full border rounded px-2 py-1 text-sm ${errorMessage ? 'border-red-500' : ''}`}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          disabled={disabled}
-          aria-label={ariaLabel ?? label}
-          aria-expanded={open}
-          aria-autocomplete="list"
-          autoComplete="off"
-          spellCheck={false}
-        />
-      )}
+            aria-label={ariaLabel ?? label}
+            aria-expanded={open}
+            aria-autocomplete="list"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        )}
+
+        {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
+      </Field>
 
       {showPanel && !value && (
-        <div className="absolute left-0 right-0 z-10 mt-1 max-h-60 overflow-y-auto rounded border bg-white shadow" role="listbox">
+        <div
+          className="absolute left-0 right-0 z-10 mt-1 max-h-60 overflow-y-auto rounded-lg border border-zinc-950/10 bg-white shadow-lg dark:border-white/10 dark:bg-zinc-900"
+          role="listbox"
+        >
           {isFetching && (
-            <div className="px-3 py-2 text-xs text-gray-500" aria-live="polite">
+            <div className="px-3 py-2 text-xs text-zinc-500" aria-live="polite">
               {t('lookupCombobox.loading')}
             </div>
           )}
           {!isFetching && items.length === 0 && debounced.trim().length >= minQueryLength && (
-            <div className="px-3 py-2 text-xs text-gray-500" aria-live="polite">
+            <div className="px-3 py-2 text-xs text-zinc-500" aria-live="polite">
               {t('lookupCombobox.noResults')}
             </div>
           )}
@@ -170,18 +177,20 @@ export function LookupCombobox<T extends LookupComboboxItem>(props: LookupCombob
               type="button"
               role="option"
               aria-selected={idx === highlight}
-              className={`block w-full text-left px-3 py-2 text-sm ${idx === highlight ? 'bg-amber-50' : 'hover:bg-gray-50'} border-b last:border-0`}
+              className={`block w-full border-b border-zinc-950/5 px-3 py-2 text-left text-sm last:border-0 dark:border-white/5 ${
+                idx === highlight
+                  ? 'bg-zinc-50 dark:bg-zinc-800'
+                  : 'hover:bg-zinc-50 dark:hover:bg-zinc-800'
+              }`}
               onMouseEnter={() => setHighlight(idx)}
               onClick={() => commit(item)}
             >
-              <div className="font-medium">{item.primary}</div>
-              {item.secondary && <div className="text-xs text-gray-500">{item.secondary}</div>}
+              <div className="font-medium text-zinc-950 dark:text-white">{item.primary}</div>
+              {item.secondary && <div className="text-xs text-zinc-500 dark:text-zinc-400">{item.secondary}</div>}
             </button>
           ))}
         </div>
       )}
-
-      {errorMessage && <div className="mt-1 text-xs text-red-600">{errorMessage}</div>}
     </div>
   );
 }

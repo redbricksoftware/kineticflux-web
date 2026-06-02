@@ -33,6 +33,7 @@ interface NavRowProps {
 function NavRow({ label, navKey, activeKey, onSelect, icon }: NavRowProps) {
   const isActive = activeKey === navKey;
   return (
+    // eslint-disable-next-line no-restricted-syntax -- aria-current nav item in a custom sidebar; no Catalyst intent equivalent for this pattern
     <button
       type="button"
       aria-current={isActive ? 'true' : undefined}

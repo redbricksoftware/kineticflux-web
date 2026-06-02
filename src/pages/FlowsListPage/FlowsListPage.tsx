@@ -6,6 +6,15 @@ import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';
+import {
+  PageHeader,
+  PrimaryButton,
+  EmptyState,
+  LoadingState,
+  ErrorState,
+  Input,
+  Checkbox,
+} from '@/components/ui';
 import { useFlowFilters } from './useFlowFilters';
 import { FlowRow } from './FlowRow';
 
@@ -46,36 +55,36 @@ export function FlowsListPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('flows:page.title')}</h1>
-        {canEdit && (
-          <button
-            type="button"
-            onClick={() => setCatalogOpen(true)}
-            disabled={!hasOrg}
-            title={hasOrg ? undefined : t('flows:list.newFlowNoOrgHint')}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary"
-          >
-            + {t('flows:list.newFlow')}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title={t('flows:page.title')}
+        actions={
+          canEdit ? (
+            <PrimaryButton
+              type="button"
+              onClick={() => setCatalogOpen(true)}
+              disabled={!hasOrg}
+              title={hasOrg ? undefined : t('flows:list.newFlowNoOrgHint')}
+            >
+              + {t('flows:list.newFlow')}
+            </PrimaryButton>
+          ) : undefined
+        }
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-4">
-        <input
+        <Input
           type="search"
           aria-label={t('flows:list.search.placeholder')}
           placeholder={t('flows:list.search.placeholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex-1"
         />
         <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={showDisabled}
-            onChange={(e) => setShowDisabled(e.target.checked)}
-            className="h-4 w-4 rounded border-border"
+            onChange={setShowDisabled}
+            aria-label={t('common:home.showDisabled')}
           />
           {t('common:home.showDisabled')}
         </label>
@@ -86,19 +95,17 @@ export function FlowsListPage() {
       )}
 
       {hasOrg && isLoading && (
-        <p className="text-sm text-muted-foreground">{t('common:status.loading')}</p>
+        <LoadingState label={t('common:status.loading')} />
       )}
 
       {hasOrg && !isLoading && error && (
-        <div role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">
-          {t('common:home.failedToLoadFlows')}
-        </div>
+        <ErrorState title={t('common:home.failedToLoadFlows')} />
       )}
 
       {hasOrg && !isLoading && !error && filtered.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {canEdit ? t('common:home.noFlowsHint') : t('common:home.noFlowsShort')}
-        </p>
+        <EmptyState
+          title={canEdit ? t('common:home.noFlowsHint') : t('common:home.noFlowsShort')}
+        />
       )}
 
       {hasOrg && !isLoading && !error && filtered.length > 0 && (

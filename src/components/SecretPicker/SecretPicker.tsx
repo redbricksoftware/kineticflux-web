@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Paperclip } from 'lucide-react';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useCreateSecretRef, useSecretRefs } from '@/api/secret-refs/useSecretRefs';
+import { SaveButton, SecondaryButton, CancelButton, Select, Input } from '@/components/ui';
 
 interface Props {
   organizationId: string;
@@ -26,7 +27,7 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
   const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  if (isLoading) return <span className="text-sm text-muted-foreground">{t('common:status.loading')}</span>;
+  if (isLoading) return <span className="text-sm text-zinc-500">{t('common:status.loading')}</span>;
 
   const resetCreate = () => {
     setMode('pick');
@@ -54,18 +55,17 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
     };
     return (
       <div className="flex flex-col gap-2">
-        <input
+        <Input
           placeholder={t('common:label.name')}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           data-testid="secret-picker-name"
-          className="rounded border px-2 py-1 text-sm"
           disabled={disabled}
         />
         {fileName ? (
           <div
             data-testid="secret-picker-file-badge"
-            className="flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs"
+            className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs"
           >
             <Paperclip size={12} aria-hidden="true" />
             <span className="truncate">{fileName}</span>
@@ -80,14 +80,13 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
             </button>
           </div>
         ) : (
-          <input
+          <Input
             type="password"
             autoComplete="new-password"
             placeholder={t('canvas:secretPicker.valuePlaintext')}
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
             data-testid="secret-picker-value"
-            className="rounded border px-2 py-1 text-sm"
             disabled={disabled}
           />
         )}
@@ -105,33 +104,30 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
           }}
         />
         <div className="flex gap-2">
-          <button
+          <SaveButton
             type="button"
             onClick={submit}
             disabled={disabled || create.isPending || !newName || !newValue}
             data-testid="secret-picker-save"
-            className="rounded bg-primary px-2 py-1 text-sm text-primary-foreground disabled:opacity-50"
           >
             {create.isPending ? t('common:actions.saving') : t('common:actions.save')}
-          </button>
-          <button
+          </SaveButton>
+          <SecondaryButton
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
             data-testid="secret-picker-upload"
-            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-sm"
           >
             <Paperclip size={12} aria-hidden="true" />
             {t('canvas:secretPicker.uploadFile')}
-          </button>
-          <button
+          </SecondaryButton>
+          <CancelButton
             type="button"
             onClick={resetCreate}
-            className="rounded border px-2 py-1 text-sm"
             disabled={disabled}
           >
             {t('common:actions.cancel')}
-          </button>
+          </CancelButton>
         </div>
         {create.isError && <span role="alert" className="text-sm text-red-600">{(create.error as Error).message}</span>}
       </div>
@@ -140,30 +136,29 @@ export function SecretPicker({ organizationId, kind, value, disabled = false, on
 
   return (
     <div className="flex items-center gap-2">
-      <select
+      <Select
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         data-testid="secret-picker-select"
-        className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
+        className="min-w-0 flex-1"
         disabled={disabled}
       >
         <option value="">{t('canvas:secretPicker.pickPrompt')}</option>
         {(refs ?? []).map((r) => (
           <option key={r.secretRefId} value={r.secretRefId}>{r.name}</option>
         ))}
-      </select>
-      <button
+      </Select>
+      <SecondaryButton
         type="button"
         onClick={() => {
           if (disabled) return;
           setMode('create');
         }}
         data-testid="secret-picker-new"
-        className="shrink-0 rounded border px-2 py-1 text-sm"
         disabled={disabled}
       >
         + {t('common:actions.add')}
-      </button>
+      </SecondaryButton>
     </div>
   );
 }

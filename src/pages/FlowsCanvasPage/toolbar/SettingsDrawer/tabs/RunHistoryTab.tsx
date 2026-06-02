@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useFlowRuns } from '@/api/runs/useFlowRuns';
+import { Select, SecondaryButton, PrimaryButton, CancelButton } from '@/components/ui';
 
 export interface RunHistoryTabProps {
   orgId: string;
@@ -165,11 +166,10 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
         >
           {t('settings.tab.runHistory.statusFilter')}
         </label>
-        <select
+        <Select
           id="run-status-filter"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="flex-1 rounded-md border border-input bg-background px-2 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           aria-label={t('settings.tab.runHistory.statusFilter')}
         >
           {STATUS_OPTIONS.map((s) => (
@@ -177,7 +177,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
               {statusOptionLabel(s)}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {/* Count line */}
@@ -220,7 +220,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
             const enqueuedDate = new Date(run.enqueuedAt);
             return (
               <li key={run.flowRunId}>
-                <button
+                <SecondaryButton
                   type="button"
                   onClick={() => handleRunClick(run.flowRunId)}
                   className="w-full flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2.5 text-left hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -262,7 +262,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
                   </div>
 
                   <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
-                </button>
+                </SecondaryButton>
               </li>
             );
           })}
@@ -298,28 +298,25 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
               {t('settings.tab.runHistory.unsavedDialog.description')}
             </p>
             <div className="mt-4 flex flex-col gap-2">
-              <button
+              <PrimaryButton
                 type="button"
                 onClick={() => void handleSaveAndView()}
                 disabled={saving}
-                className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 {t('settings.tab.runHistory.unsavedDialog.save')}
-              </button>
-              <button
+              </PrimaryButton>
+              <SecondaryButton
                 type="button"
                 onClick={handleDiscard}
-                className="rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-foreground hover:bg-accent"
               >
                 {t('settings.tab.runHistory.unsavedDialog.discard')}
-              </button>
-              <button
+              </SecondaryButton>
+              <CancelButton
                 type="button"
                 onClick={handleCancel}
-                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent"
               >
                 {t('settings.tab.runHistory.unsavedDialog.cancel')}
-              </button>
+              </CancelButton>
             </div>
           </div>
         </div>

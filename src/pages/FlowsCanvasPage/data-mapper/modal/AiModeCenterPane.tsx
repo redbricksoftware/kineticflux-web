@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Textarea, Checkbox, Select, Input, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
@@ -38,22 +39,20 @@ export function AiModeCenterPane({
       <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
         {/* Prompt */}
         <div className="flex flex-col gap-1.5">
-          <textarea
+          <Textarea
             value={ai.prompt}
             onChange={(e) => onChange({ ...ai, prompt: e.target.value })}
             placeholder={t('dataMapper.aiPromptPlaceholder')}
-            className="w-full min-h-[200px] rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="min-h-[200px] text-sm"
           />
         </div>
 
         {/* Whole payload toggle */}
         <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
             id="ai-whole-payload"
             checked={isWholePayload}
-            onChange={(e) => handleWholePayloadToggle(e.target.checked)}
-            className="h-4 w-4 rounded border-zinc-300 dark:border-zinc-600 text-purple-600 focus:ring-purple-500"
+            onChange={(checked) => handleWholePayloadToggle(checked)}
           />
           <label
             htmlFor="ai-whole-payload"
@@ -69,31 +68,29 @@ export function AiModeCenterPane({
             <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
               {t('dataMapper.aiModelLabel')}
             </label>
-            <select
+            <Select
               value={ai.model}
               onChange={(e) => onChange({ ...ai, model: e.target.value })}
-              className="rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
               {AI_MODELS.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="flex flex-col gap-1.5 w-28">
             <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
               {t('dataMapper.aiTemperatureLabel')}
             </label>
-            <input
+            <Input
               type="number"
               value={ai.temperature ?? 0.2}
               onChange={(e) => onChange({ ...ai, temperature: parseFloat(e.target.value) })}
               min={0}
               max={1}
               step={0.05}
-              className="rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
         </div>
@@ -106,11 +103,10 @@ export function AiModeCenterPane({
             {t('dataMapper.aiMode.previewLabel')}
           </span>
           {onRunPreview && (
-            <button
+            <PrimaryButton
               type="button"
               onClick={onRunPreview}
               disabled={previewLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-purple-600 text-white text-sm font-medium hover:bg-purple-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             >
               {previewLoading ? (
                 <>
@@ -120,7 +116,7 @@ export function AiModeCenterPane({
               ) : (
                 t('dataMapper.aiRunPreview')
               )}
-            </button>
+            </PrimaryButton>
           )}
         </div>
 

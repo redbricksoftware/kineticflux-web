@@ -5,6 +5,7 @@ import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
 import { ProposalBlock } from './proposal-block';
 import { humanizeAssistError } from '../AssistantPanel/humanizeAssistError';
+import { IconButton, PrimaryButton, Textarea } from '@/components/ui';
 
 /**
  * Single-instance popover for the per-vertex "✦ Assist this node" feature.
@@ -87,18 +88,17 @@ export function ComponentAssistPopover({
           <Sparkles size={14} aria-hidden="true" />
           {t('popover.assistThisNode')}
         </span>
-        <button
+        <IconButton
           type="button"
           onClick={close}
           aria-label={t('popover.closeAriaLabel')}
-          className="text-sm"
         >
-          ×
-        </button>
+          <span data-slot="icon" aria-hidden="true">×</span>
+        </IconButton>
       </div>
       {!submitted && (
         <form onSubmit={onSubmit} className="space-y-2 p-2">
-          <textarea
+          <Textarea
             ref={textareaRef}
             rows={3}
             placeholder={t('popover.placeholder')}
@@ -110,15 +110,13 @@ export function ComponentAssistPopover({
                 if (userPrompt.trim()) void onSubmit(e as unknown as FormEvent);
               }
             }}
-            className="w-full rounded border px-2 py-1 text-sm"
           />
-          <button
+          <PrimaryButton
             type="submit"
             disabled={!userPrompt.trim()}
-            className="rounded border px-2 py-1 text-sm disabled:opacity-50"
           >
             {t('popover.ask')}
-          </button>
+          </PrimaryButton>
         </form>
       )}
       {streaming && !proposal && !error && (

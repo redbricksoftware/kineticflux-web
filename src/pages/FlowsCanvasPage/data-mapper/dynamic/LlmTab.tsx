@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Textarea, Select, Input } from '@/components/ui';
 import type { LlmFieldConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
 
 const LLM_MODELS = [
@@ -21,12 +22,11 @@ export function LlmTab({ config, onChange }: LlmTabProps) {
         <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
           {t('dataMapper.aiPromptPlaceholder').split('...')[0]}
         </label>
-        <textarea
+        <Textarea
           value={config.prompt}
           onChange={(e) => onChange({ ...config, prompt: e.target.value })}
           rows={4}
           placeholder={t('dataMapper.aiPromptPlaceholder')}
-          className="w-full rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 px-3 py-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
       </div>
 
@@ -34,31 +34,30 @@ export function LlmTab({ config, onChange }: LlmTabProps) {
         <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
           {t('dataMapper.aiModelLabel')}
         </label>
-        <select
+        <Select
           value={config.model}
           onChange={(e) => onChange({ ...config, model: e.target.value })}
-          className="rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           {LLM_MODELS.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
           {t('dataMapper.aiTemperatureLabel')}
         </label>
-        <input
+        <Input
           type="number"
           value={config.temperature}
           onChange={(e) => onChange({ ...config, temperature: parseFloat(e.target.value) })}
           min={0}
           max={1}
           step={0.05}
-          className="w-24 rounded border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-24"
         />
       </div>
     </div>

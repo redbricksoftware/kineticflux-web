@@ -11,6 +11,7 @@ import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
 import { OutputPreviewModal } from '../nodes/OutputPreviewModal';
 import type { VertexStatus } from './runStatus';
+import { CancelButton, SecondaryButton } from '@/components/ui';
 
 const AUTO_FETCH_THRESHOLD = 8192;
 
@@ -172,7 +173,7 @@ function RetryRow({ message, onRetry }: { message: string; onRetry: () => void }
   return (
     <div role="alert" className="mt-1 flex items-center justify-between rounded bg-amber-50 p-2 text-[11px] text-amber-900 dark:bg-amber-950 dark:text-amber-200">
       <span>{message}</span>
-      <button type="button" onClick={onRetry} className="underline">{t('run.retry')}</button>
+      <CancelButton type="button" onClick={onRetry}>{t('run.retry')}</CancelButton>
     </div>
   );
 }
@@ -200,7 +201,7 @@ function InputRowView({
       <div className="flex items-baseline gap-2 text-[11px]">
         <span className="text-muted-fg">{row.label}</span>
         {onPillClick ? (
-          <button
+          <SecondaryButton
             type="button"
             onClick={(e) => {
               // Stop propagation so xyflow doesn't treat this as a canvas
@@ -214,7 +215,7 @@ function InputRowView({
             data-testid={`upstream-pill-${row.name}`}
           >
             {pillContent}
-          </button>
+          </SecondaryButton>
         ) : (
           <span className={pillClass}>{pillContent}</span>
         )}
@@ -241,13 +242,13 @@ function ManualLoadOutput(props: { orgId: string; flowRunId: string; vertexId: s
   });
   if (!load) {
     return (
-      <button
+      <SecondaryButton
         type="button"
         onClick={() => setLoad(true)}
-        className="mt-1 rounded border border-border px-2 py-1 text-[11px] text-fg hover:bg-muted"
+        className="mt-1"
       >
         {t('run.loadFull')}
-      </button>
+      </SecondaryButton>
     );
   }
   if (q.isLoading) return <div className="mt-1 text-[11px] text-muted-fg">{t('run.loading')}</div>;

@@ -5,6 +5,7 @@ import { AssistModeENUM } from '@kineticflux/shared-dto/enums/assistMode.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useOrgAssistConfig, useUpdateOrgAssistConfig } from '@/api/assistConfig';
 import { useAuthStore } from '@/auth/authStore';
+import { PageHeader, Section, LoadingState } from '@/components/ui';
 import { ModeRadioCards } from './ModeRadioCards';
 import { ModeChangeConfirmModal } from './ModeChangeConfirmModal';
 import { OrgKeyForm } from './OrgKeyForm';
@@ -19,16 +20,14 @@ export function AssistOrgConfigPage() {
   );
   const [pendingMode, setPendingMode] = useState<AssistModeENUM | null>(null);
 
-  if (cfg.isLoading || !cfg.data) return <div>{t('common:status.loading')}</div>;
+  if (cfg.isLoading || !cfg.data) return <LoadingState label={t('common:status.loading')} />;
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold">{t('assist.orgConfig.page.title')}</h1>
-        <p className="text-sm text-zinc-500 mt-1">
-          {t('assist.orgConfig.page.description')}
-        </p>
-      </div>
+      <PageHeader
+        title={t('assist.orgConfig.page.title')}
+        description={t('assist.orgConfig.page.description')}
+      />
       <ModeRadioCards
         current={cfg.data.mode}
         selected={cfg.data.mode}
@@ -49,13 +48,12 @@ export function AssistOrgConfigPage() {
         />
       )}
       {cfg.data.mode === AssistModeENUM.ORG_KEY && (
-        <section className="border-t pt-6">
-          <h2 className="text-base font-medium mb-4">{t('assist.orgConfig.section.orgKey')}</h2>
+        <Section title={t('assist.orgConfig.section.orgKey')}>
           <OrgKeyForm
             initial={cfg.data}
             onSubmit={async (body) => { await update.mutateAsync({ ...body }); }}
           />
-        </section>
+        </Section>
       )}
     </div>
   );
