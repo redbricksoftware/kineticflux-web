@@ -33,7 +33,8 @@ export function ResetPasswordPage() {
   const {
     control,
     handleSubmit,
-    watch,
+    getValues,
+    trigger,
     formState: { isSubmitting, errors },
   } = useForm<FormValues>({ defaultValues: { newPassword: '', confirmPassword: '' } });
 
@@ -92,6 +93,9 @@ export function ResetPasswordPage() {
                   onChange={(value, validity) => {
                     field.onChange(value);
                     setPwTooWeak(value.length >= PASSWORD_MIN_LENGTH && validity.score < PASSWORD_MIN_SCORE);
+                    // Re-run the confirm field's cross-field match check so the
+                    // mismatch error is reactive to edits of the new password.
+                    if (getValues('confirmPassword')) void trigger('confirmPassword');
                   }}
                 />
               )}
@@ -112,7 +116,7 @@ export function ResetPasswordPage() {
             rules={{
               required: t('auth:login.errorRequired'),
               validate: (v) =>
-                v === watch('newPassword') || t('auth:resetPassword.errorMismatch'),
+                v === getValues('newPassword') || t('auth:resetPassword.errorMismatch'),
             }}
           />
           {serverError && (

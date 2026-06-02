@@ -19,7 +19,10 @@ export function ImpersonationBanner() {
 
   useEffect(() => subscribeElevationCache(() => forceTick((v) => v + 1)), []);
 
-  if (!data) return null;
+  // The /impersonation/current endpoint returns `{ session: null }` when there
+  // is no active impersonation, so `data` is truthy but `data.session` is null.
+  // Guard the nested field, not just `data`, or the reads below null-deref.
+  if (!data?.session) return null;
 
   const expiresAt = new Date(data.session.expiresAt).getTime();
   const remainingMs = Math.max(0, expiresAt - now);

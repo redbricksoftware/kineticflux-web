@@ -1,4 +1,5 @@
 import type { ReactNode, Key } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Table,
   TableHead,
@@ -40,6 +41,7 @@ export function DataTable<T>({
   emptyState,
   isLoading,
 }: DataTableProps<T>) {
+  const { t } = useTranslation('common')
   return (
     <Table>
       <TableHead>
@@ -58,11 +60,11 @@ export function DataTable<T>({
             <TableCell colSpan={columns.length + (selectable ? 1 : 0)}>
               <div className="py-6 text-center">
                 {isLoading ? (
-                  <Text>Loading…</Text>
+                  <Text>{t('status.loading')}</Text>
                 ) : emptyState ? (
                   emptyState
                 ) : (
-                  <Text>No results</Text>
+                  <Text>{t('table.noResults')}</Text>
                 )}
               </div>
             </TableCell>
@@ -84,7 +86,7 @@ export function DataTable<T>({
                       type="checkbox"
                       checked={checked}
                       onChange={() => onToggleRow?.(row)}
-                      aria-label="Select row"
+                      aria-label={t('table.selectRow')}
                     />
                   </TableCell>
                 )}
@@ -123,16 +125,20 @@ export function TablePagination({
   onPageChange,
   className,
 }: TablePaginationProps) {
+  const { t } = useTranslation('common')
   return (
-    <nav aria-label="Page navigation" className={`flex items-center gap-x-2 ${className ?? ''}`}>
+    <nav
+      aria-label={t('pagination.navigation')}
+      className={`flex items-center gap-x-2 ${className ?? ''}`}
+    >
       <button
         type="button"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
-        aria-label="Previous page"
+        aria-label={t('pagination.previousPage')}
         className="px-3 py-1 text-sm text-zinc-950 disabled:opacity-40 dark:text-white"
       >
-        Previous
+        {t('pagination.previous')}
       </button>
       <span className="hidden items-baseline gap-x-2 sm:flex">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
@@ -151,10 +157,10 @@ export function TablePagination({
         type="button"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
-        aria-label="Next page"
+        aria-label={t('pagination.nextPage')}
         className="px-3 py-1 text-sm text-zinc-950 disabled:opacity-40 dark:text-white"
       >
-        Next
+        {t('pagination.next')}
       </button>
     </nav>
   )

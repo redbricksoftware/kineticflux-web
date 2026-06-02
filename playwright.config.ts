@@ -2,6 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // The default config is the MOCKED / no-backend suite (MSW via VITE_USE_MOCKS
+  // in the webServer below). The `e2e/live/**` specs require a real svc + DB +
+  // Redis stack and run exclusively under `playwright.live.config.ts`
+  // (`npm run e2e:live`); ignore them here so `npm run e2e` is CI-safe.
+  testIgnore: '**/live/**',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -23,6 +28,14 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       VITE_USE_MOCKS: 'true',
+      // Point the API base at the webServer's own origin. This satisfies the
+      // eval-svc-ui / token-svc-ui providers (which require an ABSOLUTE http(s)
+      // baseURL) while keeping every request same-origin so the MSW handlers —
+      // registered with relative paths like `/auth/login` — match. Without it
+      // an unset base yields a relative `/admin/eval-svc` that EvalSvcProvider
+      // rejects, and a `localhost:3000` base (dev's .env.development.local)
+      // makes MSW miss every request. Mocked e2e is no-DB / no-backend.
+      VITE_API_BASE_URL: 'http://localhost:5174',
     },
   },
 });

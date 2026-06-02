@@ -104,7 +104,6 @@ function FormSection() {
   })
 
   const onSubmit = (data: GalleryFormValues) => {
-    // eslint-disable-next-line no-console
     console.log('Gallery form submitted:', data)
   }
 

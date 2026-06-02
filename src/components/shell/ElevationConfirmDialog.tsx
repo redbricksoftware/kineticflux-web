@@ -55,7 +55,7 @@ export function ElevationConfirmDialog() {
   return (
     <Dialog open={open} onClose={cancel}>
       <DialogTitle>{t('impersonation.elevation.title')}</DialogTitle>
-      {current && (
+      {current?.session && (
         <DialogDescription>
           {t('impersonation.elevation.context', { name: current.targetUser.name, org: current.targetOrg.name })}
         </DialogDescription>
@@ -65,7 +65,7 @@ export function ElevationConfirmDialog() {
           <Text className="text-xs uppercase font-medium text-zinc-500">{t('impersonation.elevation.actionLabel')}</Text>
           <Text className="font-mono text-sm">{action}</Text>
         </div>
-        {current && (
+        {current?.session && (
           <Text className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
             {t('impersonation.elevation.explainer', { name: current.targetUser.name })}
           </Text>

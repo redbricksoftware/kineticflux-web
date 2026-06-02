@@ -16,12 +16,15 @@ env:
   npm_config_fetch_retry_maxtimeout: '120000'
   npm_config_fetch_timeout: '600000'
 
-# Vite 8 + React 19 + vitest. Fast, no DB/Docker — typecheck + build + the vitest suite
-# run on every push. LINT not gated yet (shared @kineticflux/eslint-config keeps
-# no-unsafe-* at error; burndown pending). `[skip ci]` in a commit message skips it.
+# Vite 8 + React 19 + vitest. Fast, no DB/Docker. The `check` job runs
+# typecheck + build + lint + the vitest suite (with v8 coverage thresholds) on
+# every push. A parallel `e2e` job runs the MOCKED Playwright suite (MSW, no
+# backend — see playwright.config.ts). The live Playwright suite
+# (`npm run e2e:live`, playwright.live.config.ts) needs a real svc/DB/Redis
+# stack and is NOT gated here; run it manually. `[skip ci]` skips the workflow.
 jobs:
   check:
-    name: typecheck · build · test
+    name: typecheck · build · lint · test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,4 +49,42 @@ jobs:
           echo "::error::npm ci failed after 3 attempts"; exit 1
       - run: npm run typecheck
       - run: npm run build
-      - run: npm test
+      - run: npm run lint
+      - name: Test with coverage (v8; thresholds pinned in vitest.config.ts)
+        run: npx vitest run --coverage
+
+  e2e:
+    name: e2e (mocked · MSW · no backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25'
+          cache: npm
+      - name: Authenticate git for private @kineticflux deps
+        run: |
+          for u in "https://github.com/" "git@github.com:" "ssh://git@github.com/"; do
+            git config --global --add url."https://x-access-token:${{ secrets.KINETICFLUX_DEPS_TOKEN }}@github.com/".insteadOf "$u"
+          done
+      - name: Install deps (retry — git-dep prepares are network-heavy, hit ECONNRESET)
+        run: |
+          for i in 1 2 3; do
+            npm ci && exit 0
+            echo "::warning::npm ci attempt $i failed; retrying in 20s"
+            sleep 20
+          done
+          echo "::error::npm ci failed after 3 attempts"; exit 1
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run mocked Playwright suite
+        run: npm run e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

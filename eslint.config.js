@@ -32,7 +32,7 @@ export default defineConfig([
             {
               name: '@kineticflux/shared-dto',
               message:
-                'Web must not import from the shared-dto root barrel — it transitively loads NestJS/TypeORM, which crashes in the browser. Use deep paths instead: `import { XENUM } from "@kineticflux/shared-dto/dist/shared/enums"` for enums; `import type { X } from "@kineticflux/shared-dto/dist/<subpath>/<file>"` for types. See docs/superpowers/specs/2026-05-03-web-shared-dto-import-discipline-design.md.',
+                'Web must not import from the shared-dto root barrel — it transitively loads NestJS/TypeORM, which crashes in the browser. Use the public exports subpaths instead: `import { XENUM } from "@kineticflux/shared-dto/enums/index"` (or `/enums/<name>.enum`) for enums/runtime values; `import type { X } from "@kineticflux/shared-dto/<feature>/<file>"` (e.g. `/runs/flow.entity`, `/components/component.dto`) for types. See docs/superpowers/specs/2026-05-03-web-shared-dto-import-discipline-design.md.',
             },
             {
               name: '@kineticflux/shared-dto/dist/shared/errors/http-error',
@@ -216,6 +216,21 @@ export default defineConfig([
           message: "Use TextareaField/Textarea from '@/components/ui'.",
         },
       ],
+    },
+  },
+  {
+    // Dev component gallery — a dev-only showcase, never user-facing and not
+    // shipped to end users. It legitimately renders demo literals (label/copy
+    // samples for every UI primitive) and uses inline `import()` type
+    // annotations to reference component prop types. Carve out exactly those two
+    // rules here; this block is LAST so it wins per flat-config last-match-wins.
+    // Note: src/pages/dev/** is already excluded from the intent-layer block
+    // above — this block only relaxes i18next + consistent-type-imports.
+    files: ['src/pages/dev/**/*.{ts,tsx}'],
+    plugins: { i18next: i18nextPlugin },
+    rules: {
+      'i18next/no-literal-string': 'off',
+      '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
 ]);

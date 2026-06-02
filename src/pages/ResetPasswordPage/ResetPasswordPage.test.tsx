@@ -49,6 +49,27 @@ describe('ResetPasswordPage', () => {
     });
   });
 
+  it('re-validates confirm field when new password changes after it matched', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const newPw = screen.getByLabelText(/^new password$/i);
+    const confirmPw = screen.getByLabelText(/confirm new password/i);
+    // First make them match, then surface the confirm error by submitting.
+    await user.type(newPw, 'correct-horse-battery-staple-92');
+    await user.type(confirmPw, 'correct-horse-battery-staple-92');
+    await user.click(screen.getByRole('button', { name: /update password/i }));
+    // No mismatch yet — they're equal.
+    await waitFor(() => {
+      expect(screen.queryByText(/passwords don't match/i)).not.toBeInTheDocument();
+    });
+    // Now edit the NEW password so it no longer matches confirm. The confirm
+    // field must re-validate reactively (cross-field check is not stale).
+    await user.type(newPw, '-changed');
+    await waitFor(() => {
+      expect(screen.getByText(/passwords don't match/i)).toBeInTheDocument();
+    });
+  });
+
   it('shows too short error when password is under 12 chars', async () => {
     const user = userEvent.setup();
     renderPage();

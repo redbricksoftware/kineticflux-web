@@ -16,5 +16,32 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: true,
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'text'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        // Test infrastructure, type-only modules, generated/config, and the
+        // dev-only component gallery are not meaningful coverage targets.
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.spec.{ts,tsx}',
+        'src/**/__tests__/**',
+        'src/test/**',
+        'src/i18n/testUtils.ts',
+        'src/**/*.d.ts',
+        'src/main.tsx',
+        'src/vite-env.d.ts',
+        'src/pages/dev/**',
+      ],
+      // Thresholds are pinned a few points BELOW the current measured coverage
+      // (2026-06-02: stmts 61.04 / branch 55.99 / func 53.93 / lines 62.81) so
+      // CI doesn't flake; ratchet these up in a later wave as coverage grows.
+      thresholds: {
+        statements: 55,
+        branches: 50,
+        functions: 48,
+        lines: 56,
+      },
+    },
   },
 });
