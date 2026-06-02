@@ -135,11 +135,13 @@ export const authHandlers = [
   }),
 
   // Platform impersonation status — used by useImpersonationCurrent (called from
-  // useActiveOrgId which is used by many components). Returns no active session
-  // so the org-resolution logic falls through to the user's primary org.
-  http.get('/platform/impersonate/current', () =>
-    HttpResponse.json({ session: null }),
-  ),
+  // useActiveOrgId which is used by many components). The real svc contract
+  // returns `null` (not `{ session: null }`) when there is no active session —
+  // see svc getCurrent (platformImpersonation.service.spec.ts asserts toBeNull);
+  // ImpersonationCurrentDTO.session is non-nullable, so the hook type is
+  // `ImpersonationCurrentDTO | null`. Returning null lets org-resolution fall
+  // through to the user's primary org and keeps the mock faithful to prod.
+  http.get('/platform/impersonate/current', () => HttpResponse.json(null)),
 
   // Vault operations SSE stream — used by RotationProgressView and
   // MigrationProgressView. Returns a valid text/event-stream 200 response with
