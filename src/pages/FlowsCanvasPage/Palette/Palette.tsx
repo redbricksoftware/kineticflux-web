@@ -11,6 +11,13 @@ import { PaletteDrawer } from './PaletteDrawer';
 import { computeCompatibleComponentIds } from './compatibility';
 import { CATEGORY_META, RAIL_CATEGORIES } from './categories';
 
+// Stable reference for the no-selection case. Used as the `selectedNodes` default
+// instead of an inline `= []`, which would mint a fresh array every render and make
+// the render-time `selectedNodes !== prevSelectedNodes` sentinel (below) always true —
+// an infinite re-render loop whenever the prop is omitted. See
+// feedback_adjust-state-during-render-sentinel-init.
+const EMPTY_SELECTED_NODES: ReadonlyArray<Node> = [];
+
 interface Props {
   selectedNodes?: ReadonlyArray<Node>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
@@ -22,7 +29,7 @@ interface Props {
 }
 
 export function Palette({
-  selectedNodes = [],
+  selectedNodes = EMPTY_SELECTED_NODES,
   manifestsById,
   authPanelOpen = false,
   onToggleAuth,
