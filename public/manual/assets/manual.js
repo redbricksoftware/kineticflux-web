@@ -224,7 +224,8 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('data-copy', '');
-      btn.className = 'absolute right-2 top-2 rounded border border-white/20 px-2 py-0.5 text-xs text-zinc-300 hover:bg-white/10';
+      // Light theme: dark text on shiki's white code bg. Dark theme: light text.
+      btn.className = 'absolute right-2 top-2 rounded border border-zinc-300 px-2 py-0.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:border-white/20 dark:text-zinc-300 dark:hover:bg-white/10';
       btn.textContent = 'Copy';
       pre.classList.add('relative');
       btn.addEventListener('click', async () => {
