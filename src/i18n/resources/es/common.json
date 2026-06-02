@@ -157,5 +157,13 @@
   "passwordStrength.strength.2": "aceptable",
   "passwordStrength.strength.3": "buena",
   "passwordStrength.strength.4": "fuerte",
-  "passwordStrength.meterLabel": "Seguridad de la contraseña"
+  "passwordStrength.meterLabel": "Seguridad de la contraseña",
+  "gradientPicker.label": "Selector de degradado",
+  "gradientPicker.optionLabel": "Degradado {{n}}",
+  "iconPicker.change": "Cambiar icono",
+  "iconPicker.dialogLabel": "Elegir un icono",
+  "iconPicker.iconsLabel": "Iconos",
+  "iconPicker.noIconsFound": "No se encontraron iconos",
+  "iconPicker.searchAriaLabel": "Buscar iconos",
+  "iconPicker.searchPlaceholder": "Buscar iconos…"
 }

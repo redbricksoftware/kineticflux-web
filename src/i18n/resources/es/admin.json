@@ -425,5 +425,16 @@
     "errors": {
       "loadFailed": "Failed to load the dependency graph. Try again."
     }
-  }
+  },
+  "assist.modelOption": "{{label}} ({{inPrice}} $ entrada / {{outPrice}} $ salida por MTok)",
+  "quoteStatus.OPEN": "Abierto",
+  "quoteStatus.IN_PROGRESS": "En curso",
+  "quoteStatus.CLOSED": "Cerrado",
+  "orgRole.VIEWER": "Observador",
+  "orgRole.MEMBER": "Miembro",
+  "orgRole.OPERATOR": "Operador",
+  "orgRole.ADMIN": "Administrador",
+  "orgRole.OWNER": "Propietario",
+  "orgRole.PLATFORM_ADMIN": "Administrador de plataforma",
+  "orgRole.SUPER_ADMIN": "Súper administrador"
 }

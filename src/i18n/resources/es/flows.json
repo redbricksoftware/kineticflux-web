@@ -99,5 +99,8 @@
   "row.deleteModal.confirm": "Eliminar",
   "row.deleteModal.cancel": "Cancelar",
   "row.deleteModal.success": "Flujo eliminado",
-  "row.deleteModal.error": "Error al eliminar el flujo"
+  "row.deleteModal.error": "Error al eliminar el flujo",
+  "row.menu.disable": "Desactivar",
+  "row.menu.editInfo": "Editar información",
+  "row.menu.enable": "Activar"
 }

@@ -221,5 +221,21 @@
   "snapshotInspector.payloadInProgress": "Run in progress — data available after vertex completes.",
   "snapshotInspector.iteration.label": "Iteration",
   "snapshotInspector.iteration.of": "of {{total}}",
-  "inspect.iterationDrawer.durationMs": "{{ms}}ms"
+  "inspect.iterationDrawer.durationMs": "{{ms}}ms",
+  "runStatus.QUEUED": "Queued",
+  "runStatus.RUNNING": "Running",
+  "runStatus.SUCCEEDED": "Succeeded",
+  "runStatus.FAILED": "Failed",
+  "runStatus.FAILED_HANDLED": "Failed (handled)",
+  "runStatus.TIMED_OUT": "Timed out",
+  "runStatus.CANCELLED": "Cancelled",
+  "vertexStatus.PENDING": "Pending",
+  "vertexStatus.BUILDING": "Building",
+  "vertexStatus.BUILT": "Built",
+  "vertexStatus.CACHED": "Cached",
+  "vertexStatus.FAILED": "Failed",
+  "vertexStatus.FAILED_HANDLED": "Failed (handled)",
+  "vertexStatus.SKIPPED": "Skipped",
+  "vertexStatus.TIMED_OUT": "Timed out",
+  "vertexStatus.CANCELLED": "Cancelled"
 }

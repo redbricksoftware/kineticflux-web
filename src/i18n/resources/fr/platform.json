@@ -21,7 +21,11 @@
   },
   "dashboard": {
     "title": "Tableau de bord global",
-    "window": { "24h": "Dernières 24 heures", "7d": "7 derniers jours", "30d": "30 derniers jours" },
+    "window": {
+      "24h": "Dernières 24 heures",
+      "7d": "7 derniers jours",
+      "30d": "30 derniers jours"
+    },
     "kpi": {
       "runs": "Exécutions",
       "failed": "Échouées",
@@ -43,7 +47,12 @@
   },
   "flows": {
     "title": "Tous les flux",
-    "filter": { "org": "Org", "vendor": "Connecteur", "status": "Statut", "search": "Rechercher" },
+    "filter": {
+      "org": "Org",
+      "vendor": "Connecteur",
+      "status": "Statut",
+      "search": "Rechercher"
+    },
     "row": {
       "lastRun": "Dernière exécution",
       "active": "Actif",
@@ -66,17 +75,29 @@
   },
   "drift": {
     "title": "Dérive de composants",
-    "row": { "versionsBehind": "{{n}} versions de retard", "currentVs": "v{{cur}} → v{{latest}}" },
+    "row": {
+      "versionsBehind": "{{n}} versions de retard",
+      "currentVs": "v{{cur}} → v{{latest}}"
+    },
     "empty": "Aucune dérive détectée. Tous les composants sont à la dernière version."
   },
   "failedRuns": {
     "title": "Exécutions échouées",
-    "row": { "ranAt": "Exécutée le", "duration": "Durée" },
+    "row": {
+      "ranAt": "Exécutée le",
+      "duration": "Durée"
+    },
     "empty": "Aucune exécution échouée dans la fenêtre sélectionnée."
   },
   "auditLog": {
     "title": "Journal d'audit",
-    "col": { "when": "Quand", "actor": "Acteur", "action": "Action", "target": "Cible", "metadata": "Métadonnées" },
+    "col": {
+      "when": "Quand",
+      "actor": "Acteur",
+      "action": "Action",
+      "target": "Cible",
+      "metadata": "Métadonnées"
+    },
     "empty": "Aucune entrée d'audit pour l'instant.",
     "clear": "Effacer",
     "filterPill": {
@@ -108,7 +129,11 @@
     "systemPlaceholder": "système",
     "loadMore": "Charger plus",
     "loading": "Chargement…",
-    "redactionStatus": { "redacted": "Censuré", "unredacted_safe": "Sûr", "dropped": "Supprimé" },
+    "redactionStatus": {
+      "redacted": "Censuré",
+      "unredacted_safe": "Sûr",
+      "dropped": "Supprimé"
+    },
     "emptyState": "Aucun événement ne correspond à ces filtres.",
     "tooBroad": "Requête trop large. Ajoutez un filtre ou réduisez la fenêtre temporelle.",
     "tailTitle": "Flux d'événements en direct",
@@ -122,10 +147,22 @@
   },
   "search": {
     "placeholder": "Rechercher par ID, email, nom… (⌘K)",
-    "interpretedAs": { "uuid-exact": "Correspondance exacte d'ID", "email": "Correspondance email", "external-org-id": "ID org externe", "free-text": "Recherche libre" },
+    "interpretedAs": {
+      "uuid-exact": "Correspondance exacte d'ID",
+      "email": "Correspondance email",
+      "external-org-id": "ID org externe",
+      "free-text": "Recherche libre"
+    },
     "noResults": "Aucun résultat.",
     "openDialog": "Rechercher",
-    "resultType": { "run": "Exécution", "flow": "Flux", "trigger": "Déclencheur", "secret_ref": "Secret", "org": "Org", "user": "Utilisateur" }
+    "resultType": {
+      "run": "Exécution",
+      "flow": "Flux",
+      "trigger": "Déclencheur",
+      "secret_ref": "Secret",
+      "org": "Org",
+      "user": "Utilisateur"
+    }
   },
   "failedRunsV2": {
     "errorColumn": "Erreur",
@@ -250,6 +287,15 @@
     "liveUpdatesPaused": "Mises à jour en direct pausées — nouvelle tentative",
     "dbUnavailable": "Stockage de sauvegarde indisponible — données obsolètes affichées, le flux en direct reste actif",
     "lastChecked": "dernière vérification il y a {{ago}}",
-    "status": { "up": "actif", "down": "inactif", "unknown": "inconnu" }
+    "status": {
+      "up": "actif",
+      "down": "inactif",
+      "unknown": "inconnu"
+    }
+  },
+  "healthStatus": {
+    "up": "Actif",
+    "down": "Hors service",
+    "unknown": "Inconnu"
   }
 }

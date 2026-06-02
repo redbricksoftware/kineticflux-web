@@ -157,5 +157,13 @@
   "passwordStrength.strength.2": "moyenne",
   "passwordStrength.strength.3": "bonne",
   "passwordStrength.strength.4": "forte",
-  "passwordStrength.meterLabel": "Robustesse du mot de passe"
+  "passwordStrength.meterLabel": "Robustesse du mot de passe",
+  "gradientPicker.label": "Sélecteur de dégradé",
+  "gradientPicker.optionLabel": "Dégradé {{n}}",
+  "iconPicker.change": "Changer d'icône",
+  "iconPicker.dialogLabel": "Choisir une icône",
+  "iconPicker.iconsLabel": "Icônes",
+  "iconPicker.noIconsFound": "Aucune icône trouvée",
+  "iconPicker.searchAriaLabel": "Rechercher des icônes",
+  "iconPicker.searchPlaceholder": "Rechercher des icônes…"
 }

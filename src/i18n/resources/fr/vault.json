@@ -114,9 +114,7 @@
   "oneTime.checkboxLabel": "J'ai enregistré ces valeurs. Je comprends qu'elles ne pourront plus être récupérées.",
   "oneTime.beforeUnload": "Si vous partez maintenant, le jeton et les parts seront perdus pour toujours.",
   "smoke.adminInitDeclined": "L'administrateur de l'organisation doit initialiser",
-
   "card.cta.recoveryShares": "Recovery shares",
-
   "wizard.recoveryShares.title": "Replace Recovery Shares",
   "wizard.recoveryShares.step1.title": "Enter your org token",
   "wizard.recoveryShares.step1.tokenLabel": "Organization token",
@@ -127,19 +125,17 @@
   "wizard.recoveryShares.cta.generate": "Generate shares",
   "wizard.recoveryShares.toast.success": "Recovery shares replaced successfully.",
   "wizard.recoveryShares.errors.conflict": "Cannot replace shares while a rotation is in progress.",
-
   "wizard.rotate.progress.title": "Rotating vault…",
   "wizard.rotate.progress.description": "Re-encrypting secrets under the new key. Do not close this window.",
   "wizard.rotate.progress.counter": "{{rewrapped}} / {{total}} secrets re-wrapped ({{pct}}%)",
-
   "wizard.migrate.progress.title": "Migrating secrets…",
   "wizard.migrate.progress.description": "Encrypting legacy secrets under your org vault. Do not close this window.",
   "wizard.migrate.progress.counter": "{{migrated}} / {{total}} secrets migrated ({{pct}}%)",
   "wizard.migrate.failed.title": "Migration failed",
-
   "admin.lock.title": "Emergency Lock",
   "admin.lock.description": "Lock this organization's vault. All secret decryption will fail until the org admin verifies their token. You cannot unlock it — only the org admin can.",
   "admin.lock.cta": "Lock vault",
   "admin.lock.confirm": "Confirm lock",
-  "admin.lock.toast.success": "Vault locked."
+  "admin.lock.toast.success": "Vault locked.",
+  "wizard.rotate.step7.body": "Finalisation de la rotation — rechiffrement des secrets de la phase 2 et remplacement des parts de récupération."
 }

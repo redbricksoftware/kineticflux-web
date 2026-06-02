@@ -185,6 +185,76 @@
     "warningIcon": "⚠️",
     "card": {
       "ipLabel": "IP :"
+    },
+    "title": "Agents sur site",
+    "subtitle": "Exécutez des flux sur votre propre infrastructure",
+    "concurrency": "Concurrence : {{count}}",
+    "connected": "Connecté",
+    "disconnected": "Déconnecté",
+    "create": "Créer un agent",
+    "createFirst": "Créez votre premier agent",
+    "emptyTitle": "Aucun agent configuré",
+    "emptyDescription": "Les agents sur site vous permettent d'exécuter des flux sur votre propre infrastructure — accédez en toute sécurité à des bases de données internes, des API privées et des services locaux.",
+    "lastSeen": "Vu pour la dernière fois {{time}}",
+    "offlineSince": "Hors ligne depuis {{time}}",
+    "tokenExpires": "Le jeton expire dans {{time}}",
+    "waitingRegistration": "En attente de l'enregistrement de l'agent",
+    "actions": {
+      "delete": "Supprimer",
+      "regenerate": "Régénérer le jeton",
+      "revoke": "Révoquer",
+      "rotate": "Faire pivoter le jeton"
+    },
+    "confirm": {
+      "delete": {
+        "body": "Supprimer définitivement cet agent ? Cette action est irréversible.",
+        "title": "Supprimer l'agent"
+      },
+      "revoke": {
+        "body": "La révocation de cet agent le déconnectera immédiatement et l'empêchera de traiter de nouvelles exécutions. Les flux ciblant cet agent échoueront jusqu'à la création d'un nouvel agent. Cette action est irréversible.",
+        "title": "Révoquer l'agent"
+      },
+      "rotate": {
+        "body": "La rotation du jeton de session déconnectera immédiatement l'agent en cours d'exécution. Vous devrez redéployer le nouveau fichier d'identifiants. Continuer ?",
+        "title": "Faire pivoter le jeton de session"
+      }
+    },
+    "error": {
+      "inUse": "Cet agent ne peut pas être supprimé car il est référencé par un ou plusieurs flux. Retirez d'abord l'affectation de l'agent de ces flux.",
+      "onePerOrg": "Un seul agent par organisation est pris en charge.",
+      "regenerateWrongStatus": "Le jeton d'enregistrement ne peut être régénéré que pour les agents au statut « En attente d'enregistrement »."
+    },
+    "form": {
+      "cancel": "Annuler",
+      "description": "Description",
+      "descriptionPlaceholder": "À quoi servira cet agent ?",
+      "ipAllowlist": "Liste d'IP autorisées",
+      "ipAllowlistError": "Notation CIDR invalide à la ligne {{line}} : {{value}}",
+      "ipAllowlistHelp": "Un CIDR par ligne. Laissez vide pour autoriser les connexions depuis n'importe quelle IP.",
+      "name": "Nom de l'agent",
+      "namePlaceholder": "ex. prod-warehouse",
+      "submit": "Créer un agent"
+    },
+    "ott": {
+      "copied": "Copié !",
+      "done": "Terminé — j'ai enregistré le jeton",
+      "expiry": "Le jeton expire dans {{minutes}} minutes. S'il expire avant l'enregistrement, utilisez « Régénérer le jeton » depuis la carte de l'agent.",
+      "step1": "Enregistrer l'agent",
+      "step2": "Démarrer l'agent",
+      "title": "Agent créé — enregistrez votre jeton d'enregistrement",
+      "warning": "Enregistrez-le maintenant. Le jeton d'enregistrement n'est affiché qu'une seule fois et ne peut pas être récupéré ultérieurement. Si vous le perdez, vous devrez en régénérer un nouveau."
+    },
+    "rotate": {
+      "done": "Terminé",
+      "label": "Jeton de session",
+      "title": "Nouveau jeton de session",
+      "warning": "L'ancien jeton est désormais invalide. Enregistrez ce nouveau jeton et redéployez-le sur votre agent."
+    },
+    "status": {
+      "active": "Actif",
+      "pending": "En attente d'enregistrement",
+      "revoked": "Révoqué"
     }
-  }
+  },
+  "nav.agents": "Agents"
 }

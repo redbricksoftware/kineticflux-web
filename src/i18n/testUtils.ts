@@ -12,6 +12,12 @@ import vaultEn from './resources/en/vault.json';
 import authEn from './resources/en/auth.json';
 import canvasEn from './resources/en/canvas.json';
 import platformEn from './resources/en/platform.json';
+import platformConnectorVendorHealthEn from './resources/en/platform-connector-vendor-health.json';
+import platformCostUsageEn from './resources/en/platform-cost-usage.json';
+import platformQueueHealthEn from './resources/en/platform-queue-health.json';
+import platformWebhookDeliverabilityEn from './resources/en/platform-webhook-deliverability.json';
+import templatePickerEn from './resources/en/template-picker.json';
+import componentsEn from './resources/en/components.json';
 
 /**
  * Initialize the test i18n instance with real English resources.
@@ -42,6 +48,12 @@ export function setupI18nForTests(): void {
         auth: authEn,
         canvas: canvasEn,
         platform: platformEn,
+        'platform-connector-vendor-health': platformConnectorVendorHealthEn,
+        'platform-cost-usage': platformCostUsageEn,
+        'platform-queue-health': platformQueueHealthEn,
+        'platform-webhook-deliverability': platformWebhookDeliverabilityEn,
+        'template-picker': templatePickerEn,
+        components: componentsEn,
       },
     },
     interpolation: { escapeValue: false },

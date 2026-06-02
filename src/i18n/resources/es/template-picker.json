@@ -24,5 +24,8 @@
   "loop_context_parent": "padre",
   "loop_context_type_any": "cualquiera",
   "loop_context_type_number": "número",
-  "loop_context_type_string": "cadena"
+  "loop_context_type_string": "cadena",
+  "templateScope.ALL": "Todos",
+  "templateScope.PLATFORM": "Plataforma",
+  "templateScope.ORG": "Organización"
 }

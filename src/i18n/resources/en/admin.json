@@ -426,5 +426,15 @@
     "errors": {
       "loadFailed": "Failed to load the dependency graph. Try again."
     }
-  }
+  },
+  "quoteStatus.OPEN": "Open",
+  "quoteStatus.IN_PROGRESS": "In progress",
+  "quoteStatus.CLOSED": "Closed",
+  "orgRole.VIEWER": "Viewer",
+  "orgRole.MEMBER": "Member",
+  "orgRole.OPERATOR": "Operator",
+  "orgRole.ADMIN": "Admin",
+  "orgRole.OWNER": "Owner",
+  "orgRole.PLATFORM_ADMIN": "Platform admin",
+  "orgRole.SUPER_ADMIN": "Super admin"
 }

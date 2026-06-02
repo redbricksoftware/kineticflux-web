@@ -21,7 +21,11 @@
   },
   "dashboard": {
     "title": "Cross-Org Dashboard",
-    "window": { "24h": "Last 24 hours", "7d": "Last 7 days", "30d": "Last 30 days" },
+    "window": {
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days"
+    },
     "kpi": {
       "runs": "Runs",
       "failed": "Failed",
@@ -43,7 +47,12 @@
   },
   "flows": {
     "title": "All flows",
-    "filter": { "org": "Org", "vendor": "Connector", "status": "Status", "search": "Search" },
+    "filter": {
+      "org": "Org",
+      "vendor": "Connector",
+      "status": "Status",
+      "search": "Search"
+    },
     "row": {
       "lastRun": "Last run",
       "active": "Active",
@@ -66,17 +75,29 @@
   },
   "drift": {
     "title": "Component drift",
-    "row": { "versionsBehind": "{{n}} versions behind", "currentVs": "v{{cur}} → v{{latest}}" },
+    "row": {
+      "versionsBehind": "{{n}} versions behind",
+      "currentVs": "v{{cur}} → v{{latest}}"
+    },
     "empty": "No drift detected. All components on the latest version."
   },
   "failedRuns": {
     "title": "Failed runs",
-    "row": { "ranAt": "Ran at", "duration": "Duration" },
+    "row": {
+      "ranAt": "Ran at",
+      "duration": "Duration"
+    },
     "empty": "No failed runs in the selected window."
   },
   "auditLog": {
     "title": "Audit log",
-    "col": { "when": "When", "actor": "Actor", "action": "Action", "target": "Target", "metadata": "Metadata" },
+    "col": {
+      "when": "When",
+      "actor": "Actor",
+      "action": "Action",
+      "target": "Target",
+      "metadata": "Metadata"
+    },
     "empty": "No audit entries yet.",
     "clear": "Clear",
     "filterPill": {
@@ -108,7 +129,11 @@
     "systemPlaceholder": "system",
     "loadMore": "Load more",
     "loading": "Loading…",
-    "redactionStatus": { "redacted": "Redacted", "unredacted_safe": "Safe", "dropped": "Dropped" },
+    "redactionStatus": {
+      "redacted": "Redacted",
+      "unredacted_safe": "Safe",
+      "dropped": "Dropped"
+    },
     "emptyState": "No events match these filters.",
     "tooBroad": "Query too broad. Add a filter or narrow the time window.",
     "tailTitle": "Live event tail",
@@ -122,10 +147,22 @@
   },
   "search": {
     "placeholder": "Search by ID, email, name… (⌘K)",
-    "interpretedAs": { "uuid-exact": "Exact ID match", "email": "Email match", "external-org-id": "External org ID", "free-text": "Free-text search" },
+    "interpretedAs": {
+      "uuid-exact": "Exact ID match",
+      "email": "Email match",
+      "external-org-id": "External org ID",
+      "free-text": "Free-text search"
+    },
     "noResults": "No matches.",
     "openDialog": "Search",
-    "resultType": { "run": "Run", "flow": "Flow", "trigger": "Trigger", "secret_ref": "Secret", "org": "Org", "user": "User" }
+    "resultType": {
+      "run": "Run",
+      "flow": "Flow",
+      "trigger": "Trigger",
+      "secret_ref": "Secret",
+      "org": "Org",
+      "user": "User"
+    }
   },
   "failedRunsV2": {
     "errorColumn": "Error",
@@ -250,6 +287,15 @@
     "liveUpdatesPaused": "Live updates paused — retrying",
     "dbUnavailable": "Backing store unavailable — showing stale data, live stream still active",
     "lastChecked": "last check {{ago}} ago",
-    "status": { "up": "up", "down": "down", "unknown": "unknown" }
+    "status": {
+      "up": "up",
+      "down": "down",
+      "unknown": "unknown"
+    }
+  },
+  "healthStatus": {
+    "up": "Up",
+    "down": "Down",
+    "unknown": "Unknown"
   }
 }

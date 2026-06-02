@@ -185,6 +185,76 @@
     "warningIcon": "⚠️",
     "card": {
       "ipLabel": "IP:"
+    },
+    "title": "Agentes locales",
+    "subtitle": "Ejecute flujos en su propia infraestructura",
+    "concurrency": "Concurrencia: {{count}}",
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "create": "Crear agente",
+    "createFirst": "Cree su primer agente",
+    "emptyTitle": "Ningún agente configurado",
+    "emptyDescription": "Los agentes locales le permiten ejecutar flujos en su propia infraestructura — acceda de forma segura a bases de datos internas, API privadas y servicios locales.",
+    "lastSeen": "Visto por última vez {{time}}",
+    "offlineSince": "Sin conexión desde {{time}}",
+    "tokenExpires": "El token expira en {{time}}",
+    "waitingRegistration": "Esperando el registro del agente",
+    "actions": {
+      "delete": "Eliminar",
+      "regenerate": "Regenerar token",
+      "revoke": "Revocar",
+      "rotate": "Rotar token"
+    },
+    "confirm": {
+      "delete": {
+        "body": "¿Eliminar permanentemente este agente? Esta acción no se puede deshacer.",
+        "title": "Eliminar agente"
+      },
+      "revoke": {
+        "body": "Revocar este agente lo desconectará de inmediato e impedirá que procese nuevas ejecuciones. Los flujos dirigidos a este agente fallarán hasta que se cree un nuevo agente. Esta acción no se puede deshacer.",
+        "title": "Revocar agente"
+      },
+      "rotate": {
+        "body": "Rotar el token de sesión desconectará de inmediato el agente en ejecución. Deberá volver a desplegar el nuevo archivo de credenciales. ¿Continuar?",
+        "title": "Rotar token de sesión"
+      }
+    },
+    "error": {
+      "inUse": "Este agente no se puede eliminar porque está referenciado por uno o más flujos. Primero elimine la asignación del agente de esos flujos.",
+      "onePerOrg": "Solo se admite un agente por organización.",
+      "regenerateWrongStatus": "El token de registro solo se puede regenerar para agentes en estado «Registro pendiente»."
+    },
+    "form": {
+      "cancel": "Cancelar",
+      "description": "Descripción",
+      "descriptionPlaceholder": "¿Para qué se usará este agente?",
+      "ipAllowlist": "Lista de IP permitidas",
+      "ipAllowlistError": "Notación CIDR no válida en la línea {{line}}: {{value}}",
+      "ipAllowlistHelp": "Un CIDR por línea. Deje vacío para permitir conexiones desde cualquier IP.",
+      "name": "Nombre del agente",
+      "namePlaceholder": "p. ej. prod-warehouse",
+      "submit": "Crear agente"
+    },
+    "ott": {
+      "copied": "¡Copiado!",
+      "done": "Listo — he guardado el token",
+      "expiry": "El token expira en {{minutes}} minutos. Si caduca antes del registro, use «Regenerar token» desde la tarjeta del agente.",
+      "step1": "Registrar el agente",
+      "step2": "Iniciar el agente",
+      "title": "Agente creado — guarde su token de registro",
+      "warning": "Guárdelo ahora. El token de registro se muestra una sola vez y no se puede recuperar después. Si lo pierde, deberá regenerar uno nuevo."
+    },
+    "rotate": {
+      "done": "Listo",
+      "label": "Token de sesión",
+      "title": "Nuevo token de sesión",
+      "warning": "El token anterior ya no es válido. Guarde este nuevo token y vuelva a desplegarlo en su agente."
+    },
+    "status": {
+      "active": "Activo",
+      "pending": "Registro pendiente",
+      "revoked": "Revocado"
     }
-  }
+  },
+  "nav.agents": "Agentes"
 }

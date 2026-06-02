@@ -406,5 +406,22 @@
   "run.logs.empty": "Sin entradas de registro.",
   "dataMapper.dynamicField.tabTemplate": "Plantilla",
   "dataMapper.dynamicField.tabJavaScript": "JavaScript",
-  "dataMapper.aiMode.previewLabel": "Vista previa"
+  "dataMapper.aiMode.previewLabel": "Vista previa",
+  "loop.deleteConfirm.bodyEmpty": "¿Eliminar este par de bucle?",
+  "loop.deleteConfirm.bodyWithVertices": "Al eliminar este bucle también se eliminará su {{pairedType}} emparejado. {{count}} vértices de cuerpo entre ellos se desconectarán.",
+  "loop.deleteConfirm.cancel": "Cancelar",
+  "loop.deleteConfirm.confirm": "Eliminar",
+  "loop.deleteConfirm.title": "Eliminar par de bucle",
+  "loop.iterationPill": "iter {{current}}/{{total}}",
+  "node.errorHandle.tooltip": "Error — arrastre para enrutar los fallos a otro nodo",
+  "settings.tab.runHistory": "Ejecuciones",
+  "settings.tab.runHistory.empty": "Aún no hay ejecuciones. Ejecute este flujo para ver su historial de ejecución aquí.",
+  "settings.tab.runHistory.showing": "Mostrando {{count}} ejecuciones",
+  "settings.tab.runHistory.statusAll": "Todos",
+  "settings.tab.runHistory.statusFilter": "Estado",
+  "settings.tab.runHistory.unsavedDialog.cancel": "Cancelar",
+  "settings.tab.runHistory.unsavedDialog.description": "Tiene cambios sin guardar en este flujo. Guarde antes de ver la ejecución, o descarte sus cambios.",
+  "settings.tab.runHistory.unsavedDialog.discard": "Descartar y ver",
+  "settings.tab.runHistory.unsavedDialog.save": "Guardar y ver",
+  "settings.tab.runHistory.unsavedDialog.title": "Cambios sin guardar"
 }

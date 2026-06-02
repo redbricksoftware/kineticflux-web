@@ -24,5 +24,8 @@
   "loop_context_parent": "parent",
   "loop_context_type_any": "any",
   "loop_context_type_number": "number",
-  "loop_context_type_string": "string"
+  "loop_context_type_string": "string",
+  "templateScope.ALL": "All",
+  "templateScope.PLATFORM": "Platform",
+  "templateScope.ORG": "Organization"
 }

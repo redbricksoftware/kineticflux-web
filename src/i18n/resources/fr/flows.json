@@ -99,5 +99,8 @@
   "row.deleteModal.confirm": "Supprimer",
   "row.deleteModal.cancel": "Annuler",
   "row.deleteModal.success": "Flux supprimé",
-  "row.deleteModal.error": "Échec de la suppression du flux"
+  "row.deleteModal.error": "Échec de la suppression du flux",
+  "row.menu.disable": "Désactiver",
+  "row.menu.editInfo": "Modifier les infos",
+  "row.menu.enable": "Activer"
 }

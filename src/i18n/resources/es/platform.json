@@ -21,7 +21,11 @@
   },
   "dashboard": {
     "title": "Panel global",
-    "window": { "24h": "Últimas 24 horas", "7d": "Últimos 7 días", "30d": "Últimos 30 días" },
+    "window": {
+      "24h": "Últimas 24 horas",
+      "7d": "Últimos 7 días",
+      "30d": "Últimos 30 días"
+    },
     "kpi": {
       "runs": "Ejecuciones",
       "failed": "Fallidas",
@@ -43,7 +47,12 @@
   },
   "flows": {
     "title": "Todos los flujos",
-    "filter": { "org": "Org", "vendor": "Conector", "status": "Estado", "search": "Buscar" },
+    "filter": {
+      "org": "Org",
+      "vendor": "Conector",
+      "status": "Estado",
+      "search": "Buscar"
+    },
     "row": {
       "lastRun": "Última ejecución",
       "active": "Activo",
@@ -66,17 +75,29 @@
   },
   "drift": {
     "title": "Desviación de componentes",
-    "row": { "versionsBehind": "{{n}} versiones atrás", "currentVs": "v{{cur}} → v{{latest}}" },
+    "row": {
+      "versionsBehind": "{{n}} versiones atrás",
+      "currentVs": "v{{cur}} → v{{latest}}"
+    },
     "empty": "Sin desviación detectada. Todos los componentes están en la última versión."
   },
   "failedRuns": {
     "title": "Ejecuciones fallidas",
-    "row": { "ranAt": "Ejecutada el", "duration": "Duración" },
+    "row": {
+      "ranAt": "Ejecutada el",
+      "duration": "Duración"
+    },
     "empty": "Sin ejecuciones fallidas en la ventana seleccionada."
   },
   "auditLog": {
     "title": "Registro de auditoría",
-    "col": { "when": "Cuándo", "actor": "Actor", "action": "Acción", "target": "Objetivo", "metadata": "Metadatos" },
+    "col": {
+      "when": "Cuándo",
+      "actor": "Actor",
+      "action": "Acción",
+      "target": "Objetivo",
+      "metadata": "Metadatos"
+    },
     "empty": "Sin entradas de auditoría todavía.",
     "clear": "Limpiar",
     "filterPill": {
@@ -108,7 +129,11 @@
     "systemPlaceholder": "sistema",
     "loadMore": "Cargar más",
     "loading": "Cargando…",
-    "redactionStatus": { "redacted": "Redactado", "unredacted_safe": "Seguro", "dropped": "Descartado" },
+    "redactionStatus": {
+      "redacted": "Redactado",
+      "unredacted_safe": "Seguro",
+      "dropped": "Descartado"
+    },
     "emptyState": "Ningún evento coincide con estos filtros.",
     "tooBroad": "Consulta demasiado amplia. Añade un filtro o acota la ventana de tiempo.",
     "tailTitle": "Eventos en tiempo real",
@@ -122,10 +147,22 @@
   },
   "search": {
     "placeholder": "Buscar por ID, email, nombre… (⌘K)",
-    "interpretedAs": { "uuid-exact": "Coincidencia exacta de ID", "email": "Coincidencia de email", "external-org-id": "ID de org externo", "free-text": "Búsqueda de texto libre" },
+    "interpretedAs": {
+      "uuid-exact": "Coincidencia exacta de ID",
+      "email": "Coincidencia de email",
+      "external-org-id": "ID de org externo",
+      "free-text": "Búsqueda de texto libre"
+    },
     "noResults": "Sin resultados.",
     "openDialog": "Buscar",
-    "resultType": { "run": "Ejecución", "flow": "Flujo", "trigger": "Disparador", "secret_ref": "Secreto", "org": "Org", "user": "Usuario" }
+    "resultType": {
+      "run": "Ejecución",
+      "flow": "Flujo",
+      "trigger": "Disparador",
+      "secret_ref": "Secreto",
+      "org": "Org",
+      "user": "Usuario"
+    }
   },
   "failedRunsV2": {
     "errorColumn": "Error",
@@ -250,6 +287,15 @@
     "liveUpdatesPaused": "Actualizaciones en vivo pausadas — reintentando",
     "dbUnavailable": "Almacén de respaldo no disponible — mostrando datos desactualizados, el flujo en vivo sigue activo",
     "lastChecked": "última comprobación hace {{ago}}",
-    "status": { "up": "activo", "down": "inactivo", "unknown": "desconocido" }
+    "status": {
+      "up": "activo",
+      "down": "inactivo",
+      "unknown": "desconocido"
+    }
+  },
+  "healthStatus": {
+    "up": "Activo",
+    "down": "Caído",
+    "unknown": "Desconocido"
   }
 }
