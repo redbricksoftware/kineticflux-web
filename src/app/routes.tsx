@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import {
   Outlet,
   Route,
@@ -5,7 +6,9 @@ import {
   createBrowserRouter,
   createRoutesFromElements,
 } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { LoadingState } from '@/components/ui/page';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
@@ -15,54 +18,228 @@ import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
 import { HomePage } from '@/pages/HomePage/HomePage';
 import { LogsPage } from '@/pages/LogsPage/LogsPage';
-import { ProfilePage } from '@/pages/settings/ProfilePage/ProfilePage';
-import { SettingsLayout } from '@/pages/settings/SettingsLayout';
-import { AssistOrgConfigPage } from '@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage';
-import { UsageAndBudgetPage } from '@/pages/settings/UsageAndBudgetPage';
-import { UsageRawEventsPage } from '@/pages/settings/UsageRawEventsPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
-import { VaultSettingsPage } from '@/pages/settings/VaultSettingsPage/VaultSettingsPage';
-import { AgentsPage } from '@/pages/settings/AgentsPage/AgentsPage';
-import { UsersPage } from '@/pages/admin/UsersPage/UsersPage';
-import { UserDetailPage } from '@/pages/admin/UserDetailPage/UserDetailPage';
-import { OrganizationsPage } from '@/pages/admin/OrganizationsPage/OrganizationsPage';
-import { OrganizationDetailPage } from '@/pages/admin/OrganizationDetailPage/OrganizationDetailPage';
-import { ComponentAIMetadataPage } from '@/pages/admin/ComponentAIMetadataPage/ComponentAIMetadataPage';
-import { TemplatesAdminPage } from '@/pages/admin/TemplatesAdminPage/TemplatesAdminPage';
-import TemplateEditorPage from '@/pages/admin/TemplateEditor';
-import { AssistConfigPage } from '@/pages/admin/AssistConfigPage';
-import { TokenSvcAdminPage } from '@/pages/admin/TokenSvcAdminPage';
-import { EvalRoute } from '@/pages/admin/eval/EvalRoute';
-import { DependencyGraphPage } from '@/pages/admin/DependencyGraphPage';
-import { QuotesListPage } from '@/pages/quotes/QuotesListPage';
-import { QuoteDetailPage } from '@/pages/quotes/QuoteDetailPage';
-import { AdminQuotesListPage } from '@/pages/admin/quotes/AdminQuotesListPage';
-import { AdminQuoteDetailPage } from '@/pages/admin/quotes/AdminQuoteDetailPage';
-import { ProServiceQuoteSettingsPage } from '@/pages/admin/settings/ProServiceQuoteSettingsPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
-import { RunInspectPage } from '@/pages/RunInspectPage/RunInspectPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RouteErrorPage } from '@/app/RouteErrorPage';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
-import { PlatformLayout } from '@/pages/platform/PlatformLayout/PlatformLayout';
-import { DashboardPage as PlatformDashboardPage } from '@/pages/platform/DashboardPage/DashboardPage';
-import { FlowsInventoryPage } from '@/pages/platform/FlowsInventoryPage/FlowsInventoryPage';
-import { DriftHeatmapPage } from '@/pages/platform/DriftHeatmapPage/DriftHeatmapPage';
-import { FailedRunsPage } from '@/pages/platform/FailedRunsPage/FailedRunsPage';
-import { AuditLogPage } from '@/pages/platform/AuditLogPage/AuditLogPage';
-import { EventLogPage } from '@/pages/platform/EventLogPage/EventLogPage';
-import { EventLogTailPage } from '@/pages/platform/EventLogPage/EventLogTailPage';
-import { FlowReadOnlyPage } from '@/pages/platform/FlowReadOnlyPage/FlowReadOnlyPage';
-import { ImpersonationHistoryPage } from '@/pages/platform/ImpersonationHistoryPage/ImpersonationHistoryPage';
-import { ImpersonationSessionDetailPage } from '@/pages/platform/ImpersonationSessionDetailPage/ImpersonationSessionDetailPage';
-import { PlatformHealthPage } from '@/pages/platform/PlatformHealthPage/PlatformHealthPage';
-import { PlatformQueueHealthPage } from '@/pages/platform/PlatformQueueHealthPage/PlatformQueueHealthPage';
-import { PlatformWebhookDeliverabilityPage } from '@/pages/platform/PlatformWebhookDeliverabilityPage/PlatformWebhookDeliverabilityPage';
-import { PlatformConnectorVendorHealthPage } from '@/pages/platform/PlatformConnectorVendorHealthPage/PlatformConnectorVendorHealthPage';
-import { PlatformCostUsagePage } from '@/pages/platform/PlatformCostUsagePage/PlatformCostUsagePage';
-import { DeletedFlowsPage } from '@/pages/platform/DeletedFlowsPage/DeletedFlowsPage';
-import { ComponentGalleryPage } from '@/pages/dev/ComponentGalleryPage';
+
+// ── Code-split heavy, permission-gated route trees ───────────────────────────
+// Task 0.3: the always-needed core (login/auth, home, flows list+canvas, logs,
+// connectors, secrets, shell, guards) stays eagerly imported so first paint and
+// the central canvas feature carry no Suspense churn. Everything below is gated
+// behind a permission most users never hold (platform admin, org admin, settings
+// trees, run-inspect, the dev gallery), so it is split into its own chunks and
+// only fetched once the user actually navigates there AND the guard passes.
+//
+// All target pages are *named* exports except TemplateEditorPage (default), so
+// the named ones go through the `default:` shim React.lazy requires.
+
+// Settings tree
+const SettingsLayout = lazy(() =>
+  import('@/pages/settings/SettingsLayout').then((m) => ({ default: m.SettingsLayout })),
+);
+const ProfilePage = lazy(() =>
+  import('@/pages/settings/ProfilePage/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const AssistOrgConfigPage = lazy(() =>
+  import('@/pages/settings/AssistOrgConfigPage/AssistOrgConfigPage').then((m) => ({
+    default: m.AssistOrgConfigPage,
+  })),
+);
+const UsageAndBudgetPage = lazy(() =>
+  import('@/pages/settings/UsageAndBudgetPage').then((m) => ({ default: m.UsageAndBudgetPage })),
+);
+const UsageRawEventsPage = lazy(() =>
+  import('@/pages/settings/UsageRawEventsPage').then((m) => ({ default: m.UsageRawEventsPage })),
+);
+const VaultSettingsPage = lazy(() =>
+  import('@/pages/settings/VaultSettingsPage/VaultSettingsPage').then((m) => ({
+    default: m.VaultSettingsPage,
+  })),
+);
+const AgentsPage = lazy(() =>
+  import('@/pages/settings/AgentsPage/AgentsPage').then((m) => ({ default: m.AgentsPage })),
+);
+
+// Admin tree
+const UsersPage = lazy(() =>
+  import('@/pages/admin/UsersPage/UsersPage').then((m) => ({ default: m.UsersPage })),
+);
+const UserDetailPage = lazy(() =>
+  import('@/pages/admin/UserDetailPage/UserDetailPage').then((m) => ({ default: m.UserDetailPage })),
+);
+const OrganizationsPage = lazy(() =>
+  import('@/pages/admin/OrganizationsPage/OrganizationsPage').then((m) => ({
+    default: m.OrganizationsPage,
+  })),
+);
+const OrganizationDetailPage = lazy(() =>
+  import('@/pages/admin/OrganizationDetailPage/OrganizationDetailPage').then((m) => ({
+    default: m.OrganizationDetailPage,
+  })),
+);
+const ComponentAIMetadataPage = lazy(() =>
+  import('@/pages/admin/ComponentAIMetadataPage/ComponentAIMetadataPage').then((m) => ({
+    default: m.ComponentAIMetadataPage,
+  })),
+);
+const TemplatesAdminPage = lazy(() =>
+  import('@/pages/admin/TemplatesAdminPage/TemplatesAdminPage').then((m) => ({
+    default: m.TemplatesAdminPage,
+  })),
+);
+// Default export — no shim needed.
+const TemplateEditorPage = lazy(() => import('@/pages/admin/TemplateEditor'));
+const AssistConfigPage = lazy(() =>
+  import('@/pages/admin/AssistConfigPage').then((m) => ({ default: m.AssistConfigPage })),
+);
+const TokenSvcAdminPage = lazy(() =>
+  import('@/pages/admin/TokenSvcAdminPage').then((m) => ({ default: m.TokenSvcAdminPage })),
+);
+const EvalRoute = lazy(() =>
+  import('@/pages/admin/eval/EvalRoute').then((m) => ({ default: m.EvalRoute })),
+);
+const DependencyGraphPage = lazy(() =>
+  import('@/pages/admin/DependencyGraphPage').then((m) => ({ default: m.DependencyGraphPage })),
+);
+const AdminQuotesListPage = lazy(() =>
+  import('@/pages/admin/quotes/AdminQuotesListPage').then((m) => ({
+    default: m.AdminQuotesListPage,
+  })),
+);
+const AdminQuoteDetailPage = lazy(() =>
+  import('@/pages/admin/quotes/AdminQuoteDetailPage').then((m) => ({
+    default: m.AdminQuoteDetailPage,
+  })),
+);
+const ProServiceQuoteSettingsPage = lazy(() =>
+  import('@/pages/admin/settings/ProServiceQuoteSettingsPage').then((m) => ({
+    default: m.ProServiceQuoteSettingsPage,
+  })),
+);
+
+// Org-scoped quotes tree
+const QuotesListPage = lazy(() =>
+  import('@/pages/quotes/QuotesListPage').then((m) => ({ default: m.QuotesListPage })),
+);
+const QuoteDetailPage = lazy(() =>
+  import('@/pages/quotes/QuoteDetailPage').then((m) => ({ default: m.QuoteDetailPage })),
+);
+
+// Run inspector
+const RunInspectPage = lazy(() =>
+  import('@/pages/RunInspectPage/RunInspectPage').then((m) => ({ default: m.RunInspectPage })),
+);
+
+// Platform tree
+const PlatformLayout = lazy(() =>
+  import('@/pages/platform/PlatformLayout/PlatformLayout').then((m) => ({
+    default: m.PlatformLayout,
+  })),
+);
+const PlatformDashboardPage = lazy(() =>
+  import('@/pages/platform/DashboardPage/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const FlowsInventoryPage = lazy(() =>
+  import('@/pages/platform/FlowsInventoryPage/FlowsInventoryPage').then((m) => ({
+    default: m.FlowsInventoryPage,
+  })),
+);
+const DriftHeatmapPage = lazy(() =>
+  import('@/pages/platform/DriftHeatmapPage/DriftHeatmapPage').then((m) => ({
+    default: m.DriftHeatmapPage,
+  })),
+);
+const FailedRunsPage = lazy(() =>
+  import('@/pages/platform/FailedRunsPage/FailedRunsPage').then((m) => ({
+    default: m.FailedRunsPage,
+  })),
+);
+const AuditLogPage = lazy(() =>
+  import('@/pages/platform/AuditLogPage/AuditLogPage').then((m) => ({ default: m.AuditLogPage })),
+);
+const EventLogPage = lazy(() =>
+  import('@/pages/platform/EventLogPage/EventLogPage').then((m) => ({ default: m.EventLogPage })),
+);
+const EventLogTailPage = lazy(() =>
+  import('@/pages/platform/EventLogPage/EventLogTailPage').then((m) => ({
+    default: m.EventLogTailPage,
+  })),
+);
+const FlowReadOnlyPage = lazy(() =>
+  import('@/pages/platform/FlowReadOnlyPage/FlowReadOnlyPage').then((m) => ({
+    default: m.FlowReadOnlyPage,
+  })),
+);
+const ImpersonationHistoryPage = lazy(() =>
+  import('@/pages/platform/ImpersonationHistoryPage/ImpersonationHistoryPage').then((m) => ({
+    default: m.ImpersonationHistoryPage,
+  })),
+);
+const ImpersonationSessionDetailPage = lazy(() =>
+  import('@/pages/platform/ImpersonationSessionDetailPage/ImpersonationSessionDetailPage').then(
+    (m) => ({ default: m.ImpersonationSessionDetailPage }),
+  ),
+);
+const PlatformHealthPage = lazy(() =>
+  import('@/pages/platform/PlatformHealthPage/PlatformHealthPage').then((m) => ({
+    default: m.PlatformHealthPage,
+  })),
+);
+const PlatformQueueHealthPage = lazy(() =>
+  import('@/pages/platform/PlatformQueueHealthPage/PlatformQueueHealthPage').then((m) => ({
+    default: m.PlatformQueueHealthPage,
+  })),
+);
+const PlatformWebhookDeliverabilityPage = lazy(() =>
+  import('@/pages/platform/PlatformWebhookDeliverabilityPage/PlatformWebhookDeliverabilityPage').then(
+    (m) => ({ default: m.PlatformWebhookDeliverabilityPage }),
+  ),
+);
+const PlatformConnectorVendorHealthPage = lazy(() =>
+  import('@/pages/platform/PlatformConnectorVendorHealthPage/PlatformConnectorVendorHealthPage').then(
+    (m) => ({ default: m.PlatformConnectorVendorHealthPage }),
+  ),
+);
+const PlatformCostUsagePage = lazy(() =>
+  import('@/pages/platform/PlatformCostUsagePage/PlatformCostUsagePage').then((m) => ({
+    default: m.PlatformCostUsagePage,
+  })),
+);
+const DeletedFlowsPage = lazy(() =>
+  import('@/pages/platform/DeletedFlowsPage/DeletedFlowsPage').then((m) => ({
+    default: m.DeletedFlowsPage,
+  })),
+);
+
+// DEV-only QA surface. `import.meta.env.DEV` is statically false in a prod
+// build, so both this lazy ref and the gated <Route> below are tree-shaken out
+// of the production bundle and the route is not reachable in prod.
+const ComponentGalleryPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/pages/dev/ComponentGalleryPage').then((m) => ({
+        default: m.ComponentGalleryPage,
+      })),
+    )
+  : null;
+
+// Suspense fallback for lazy route chunks. A tiny component so it can pull the
+// localized label via the i18n hook (routes.tsx itself is module-level config,
+// not a component, so it can't call hooks directly).
+function RouteFallback() {
+  const { t } = useTranslation();
+  return <LoadingState label={t('status.loading')} />;
+}
+
+// Wrap a lazily-loaded element subtree in the shared Suspense boundary. Kept
+// OUTSIDE each <RequirePermission> so (a) the guard still gates before the lazy
+// chunk mounts/fetches, and (b) the literal `<RequirePermission …>` text stays
+// adjacent to its page element for the structural route-guard tests.
+function suspended(node: ReactNode): ReactNode {
+  return <Suspense fallback={<RouteFallback />}>{node}</Suspense>;
+}
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
@@ -79,8 +256,11 @@ export const router = createBrowserRouter(
         <Route errorElement={<RouteErrorPage />}>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<HomePage />} />
-        {/* Dev-only QA surface — any authenticated user can view */}
-        <Route path="/dev/components" element={<ComponentGalleryPage />} />
+        {/* Dev-only QA surface — any authenticated user can view. Registered
+            ONLY in dev so it is tree-shaken from prod and not route-reachable. */}
+        {ComponentGalleryPage ? (
+          <Route path="/dev/components" element={suspended(<ComponentGalleryPage />)} />
+        ) : null}
         {/* SECURITY (audit web-M6): client-side route guards as defense-in-
             depth alongside the svc-side @RequirePermissions guards. Server
             remains the source of truth — these only hide the page shell. */}
@@ -111,29 +291,29 @@ export const router = createBrowserRouter(
         />
         <Route
           path="/quotes"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.PRO_SERVICE_QUOTE_VIEW]}>
               <QuotesListPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         <Route
           path="/quotes/:id"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.PRO_SERVICE_QUOTE_VIEW]}>
               <QuoteDetailPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         <Route
           path="/organizations/:orgId/runs/:flowRunId/inspect"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <RunInspectPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
-        <Route element={<SettingsLayout />}>
+        <Route element={suspended(<SettingsLayout />)}>
           <Route
             path="/secrets"
             element={
@@ -143,41 +323,41 @@ export const router = createBrowserRouter(
             }
           />
         </Route>
-        <Route path="/settings" element={<SettingsLayout />}>
-          <Route path="profile" element={<ProfilePage />} />
+        <Route path="/settings" element={suspended(<SettingsLayout />)}>
+          <Route path="profile" element={suspended(<ProfilePage />)} />
         </Route>
         <Route
           path="/organizations/:orgId/admin/dependency-graph"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.ORG_DEPENDENCY_GRAPH_READ]}>
               <DependencyGraphPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
-        <Route path="/organizations/:orgId/settings" element={<SettingsLayout />}>
+        <Route path="/organizations/:orgId/settings" element={suspended(<SettingsLayout />)}>
           <Route
             path="assist"
-            element={
+            element={suspended(
               <RequirePermission permissions={[PermissionENUM.ASSIST_ORG_CONFIGURE]}>
                 <AssistOrgConfigPage />
-              </RequirePermission>
-            }
+              </RequirePermission>,
+            )}
           />
           <Route
             path="usage"
-            element={
+            element={suspended(
               <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
                 <UsageAndBudgetPage />
-              </RequirePermission>
-            }
+              </RequirePermission>,
+            )}
           />
           <Route
             path="usage/raw"
-            element={
+            element={suspended(
               <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
                 <UsageRawEventsPage />
-              </RequirePermission>
-            }
+              </RequirePermission>,
+            )}
           />
           <Route
             path="connectors"
@@ -189,25 +369,25 @@ export const router = createBrowserRouter(
           />
           <Route
             path="agents"
-            element={
+            element={suspended(
               <RequirePermission permissions={[PermissionENUM.AGENT_READ]}>
                 <AgentsPage />
-              </RequirePermission>
-            }
+              </RequirePermission>,
+            )}
           />
           <Route
             path="vault"
-            element={
+            element={suspended(
               <RequirePermission permissions={[PermissionENUM.MANAGE_ORG_VAULT, PermissionENUM.VIEW_ORG_VAULT_STATUS]}>
                 <VaultSettingsPage />
-              </RequirePermission>
-            }
+              </RequirePermission>,
+            )}
           />
         </Route>
         <Route
           element={
             <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
-              <Outlet />
+              {suspended(<Outlet />)}
             </RequirePermission>
           }
         >
@@ -228,7 +408,7 @@ export const router = createBrowserRouter(
         <Route
           element={
             <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
-              <PlatformLayout />
+              {suspended(<PlatformLayout />)}
             </RequirePermission>
           }
         >
@@ -252,11 +432,11 @@ export const router = createBrowserRouter(
             canvas (and future canvas embed) can use the full viewport. */}
         <Route
           path="/platform/flows/:orgId/:flowId"
-          element={
+          element={suspended(
             <RequirePermission permissions={[PermissionENUM.PLATFORM_ADMIN]}>
               <FlowReadOnlyPage />
-            </RequirePermission>
-          }
+            </RequirePermission>,
+          )}
         />
         </Route>
       </Route>

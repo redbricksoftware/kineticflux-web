@@ -76,7 +76,10 @@ export default defineConfig([
   {
     // shadcn-style ui primitives re-export Radix non-component values alongside
     // React components — the react-refresh rule false-positives on these.
-    files: ['src/components/ui/**/*.{ts,tsx}'],
+    // routes.tsx is the route-table config module: it co-locates React.lazy()
+    // component consts with the non-component `router` export (code-splitting,
+    // task 0.3) and can never benefit from Fast Refresh — same false-positive.
+    files: ['src/components/ui/**/*.{ts,tsx}', 'src/app/routes.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },
