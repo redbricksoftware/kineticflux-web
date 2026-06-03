@@ -80,6 +80,33 @@ describe('authStore', () => {
     });
   });
 
+  describe('refreshAccessToken decode failure (P0.1)', () => {
+    it('re-throws a malformed-token decode as a transient REFRESH_DECODE_FAILED error with NO response', async () => {
+      // A 200 response whose accessToken can't be decoded must NOT escape as an
+      // ambiguous rejection. We wrap it so the proactive-refresh classifier
+      // (httpStatusOf → undefined) treats it as an outage, keeping the session,
+      // instead of being mistaken for an auth-invalid 401/403.
+      server.use(
+        http.post('/auth/refresh_token', () =>
+          HttpResponse.json({ accessToken: 'not-a-valid-jwt' }),
+        ),
+      );
+
+      let caught: unknown;
+      try {
+        await useAuthStore.getState().refreshAccessToken();
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      expect((caught as Error & { code?: string }).code).toBe('REFRESH_DECODE_FAILED');
+      // No axios `response` → the classifier treats it as transient, not auth-invalid.
+      expect((caught as { response?: unknown }).response).toBeUndefined();
+      // The in-flight flag is cleared so a later refresh can retry.
+      expect(useAuthStore.getState().isRefreshing).toBe(false);
+    });
+  });
+
   describe('refreshAccessToken coalescing', () => {
     it('coalesces concurrent refreshAccessToken calls into ONE network request and resolves the new token', async () => {
       const accessToken = await signMockAccessToken('u-bryce', 'bryce@acme.com');

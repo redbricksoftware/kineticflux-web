@@ -1,7 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { AxiosError, type AxiosResponse } from 'axios';
 import { useAuthStore } from './authStore';
 import { useTokenRefresh } from './useTokenRefresh';
+
+function axiosErrorWithStatus(status: number): AxiosError {
+  const err = new AxiosError('boom');
+  err.response = { status } as AxiosResponse;
+  return err;
+}
 
 // Build a token whose payload carries a controllable `exp` (seconds).
 function tokenWithExp(expSeconds: number): string {
@@ -21,6 +28,7 @@ function tokenWithExp(expSeconds: number): string {
 const refreshAccessToken = vi.fn().mockResolvedValue('new-token');
 const logout = vi.fn().mockResolvedValue(undefined);
 const applyBroadcastAccessToken = vi.fn();
+const setDbUnavailable = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -30,6 +38,7 @@ beforeEach(() => {
     refreshAccessToken,
     logout,
     applyBroadcastAccessToken,
+    setDbUnavailable,
   } as never);
 });
 
@@ -58,6 +67,76 @@ describe('useTokenRefresh', () => {
 
     randSpy.mockRestore();
     setTimeoutSpy.mockRestore();
+  });
+
+  // A token whose exp is so near that base = exp*1000 - now - 60s <= 0, forcing
+  // doRefresh() to fire synchronously on mount (no setTimeout).
+  function nearExpiryToken(): string {
+    return tokenWithExp(Math.floor(Date.now() / 1000) + 30); // 30s out < 60s buffer
+  }
+
+  // doRefresh runs a promise chain; flush its microtasks so the .then/.catch
+  // settle. runAllTimersAsync also drains any retry timer we may have armed.
+  async function flush(): Promise<void> {
+    await vi.runAllTimersAsync();
+  }
+
+  it('does NOT log out when the proactive refresh fails with a 500 (transient outage → keep session)', async () => {
+    refreshAccessToken.mockRejectedValueOnce(axiosErrorWithStatus(500));
+    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+
+    renderHook(() => useTokenRefresh());
+    await flush();
+
+    expect(refreshAccessToken).toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+    // Mirrors client.ts: a transient refresh failure flips dbUnavailable, not logout.
+    expect(setDbUnavailable).toHaveBeenCalledWith(true);
+  });
+
+  it('does NOT log out on a network error (no response → keep session)', async () => {
+    refreshAccessToken.mockRejectedValueOnce(new AxiosError('Network Error'));
+    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+
+    renderHook(() => useTokenRefresh());
+    await flush();
+
+    expect(logout).not.toHaveBeenCalled();
+    expect(setDbUnavailable).toHaveBeenCalledWith(true);
+  });
+
+  it('does NOT log out on a decode failure (REFRESH_DECODE_FAILED → keep session)', async () => {
+    const decodeErr = new Error('decode boom');
+    (decodeErr as Error & { code?: string }).code = 'REFRESH_DECODE_FAILED';
+    refreshAccessToken.mockRejectedValueOnce(decodeErr);
+    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+
+    renderHook(() => useTokenRefresh());
+    await flush();
+
+    expect(logout).not.toHaveBeenCalled();
+    expect(setDbUnavailable).toHaveBeenCalledWith(true);
+  });
+
+  it('logs out when the proactive refresh fails with a 401 (refresh cookie invalid)', async () => {
+    refreshAccessToken.mockRejectedValueOnce(axiosErrorWithStatus(401));
+    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+
+    renderHook(() => useTokenRefresh());
+    await flush();
+
+    expect(logout).toHaveBeenCalled();
+    expect(setDbUnavailable).not.toHaveBeenCalled();
+  });
+
+  it('logs out when the proactive refresh fails with a 403', async () => {
+    refreshAccessToken.mockRejectedValueOnce(axiosErrorWithStatus(403));
+    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+
+    renderHook(() => useTokenRefresh());
+    await flush();
+
+    expect(logout).toHaveBeenCalled();
   });
 
   it('a follower tab adopts a broadcast token and does not run its own refresh', async () => {

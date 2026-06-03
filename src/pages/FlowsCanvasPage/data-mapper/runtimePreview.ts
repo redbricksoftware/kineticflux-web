@@ -55,11 +55,31 @@ function runChainInBrowser(
   return v;
 }
 
+// SECURITY (Task 0.4, P0.2 — prototype-pollution guard): a user-authored
+// target/source path is split on '.' and walked segment-by-segment. Without a
+// guard, a segment named `__proto__`, `constructor`, or `prototype` would let a
+// mapping reach Object.prototype and pollute it for the whole page (e.g.
+// targetPath `$.__proto__.polluted`). We reject these segments. In writePath we
+// THROW so the per-mapping try/catch in previewMapping surfaces a visible error
+// diagnostic (silently skipping would confuse the author); in readPath we return
+// undefined so a dangerous source segment can never leak a prototype member
+// (e.g. the `constructor` function) into the output. NOTE for Wave 2.3 (which
+// owns the rest of this directory): this guard is already in place — do not redo
+// it; keep it if you refactor readPath/writePath.
+const DANGEROUS_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isDangerousSegment(seg: string): boolean {
+  return DANGEROUS_PATH_SEGMENTS.has(seg);
+}
+
 function readPath(value: unknown, path: string): unknown {
   if (path === '$') return value;
   const segs = path.replace(/^\$\.?/, '').split('.').filter(Boolean);
   let cur: unknown = value;
   for (const s of segs) {
+    // Refuse to traverse prototype-chain accessors — never leak Object.prototype
+    // members (functions, etc.) into preview output.
+    if (isDangerousSegment(s)) return undefined;
     if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
     cur = (cur as Record<string, unknown>)[s];
   }
@@ -68,10 +88,23 @@ function readPath(value: unknown, path: string): unknown {
 
 function writePath(target: Record<string, unknown>, path: string, value: unknown): void {
   const segs = path.replace(/^\$\.?/, '').split('.').filter(Boolean);
+  // Reject the whole mapping up-front if ANY segment is a prototype accessor —
+  // the caller's try/catch turns this into an error diagnostic.
+  if (segs.some(isDangerousSegment)) {
+    throw new Error(`Unsafe target path segment in "${path}" (prototype pollution rejected)`);
+  }
   let cur: Record<string, unknown> = target;
   for (let i = 0; i < segs.length - 1; i++) {
     const s = segs[i]!;
-    if (typeof cur[s] !== 'object' || cur[s] === null) cur[s] = {};
+    // Only descend into a plain own object; otherwise create a fresh
+    // prototype-less intermediate so a colliding inherited key can't be reached.
+    if (
+      !Object.prototype.hasOwnProperty.call(cur, s) ||
+      typeof cur[s] !== 'object' ||
+      cur[s] === null
+    ) {
+      cur[s] = {};
+    }
     cur = cur[s] as Record<string, unknown>;
   }
   cur[segs[segs.length - 1]!] = value;

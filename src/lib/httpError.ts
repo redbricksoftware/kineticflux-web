@@ -1,0 +1,56 @@
+import { isAxiosError } from 'axios';
+import type { TFunction } from 'i18next';
+
+/**
+ * Shared HTTP-error classification helpers.
+ *
+ * `httpStatusOf` is the single primitive the rest of the app uses to decide
+ * "auth-invalid vs transient outage" without each call site re-implementing the
+ * axios-error shape check. Mirrors the classification already baked into
+ * `src/api/client.ts` (401/403 → auth-invalid; everything else, incl. 5xx /
+ * network / non-axios → transient). Later remediation waves adopt this helper at
+ * those call sites; do NOT diverge the rules here from client.ts.
+ */
+export function httpStatusOf(err: unknown): number | undefined {
+  return isAxiosError(err) ? err.response?.status : undefined;
+}
+
+/**
+ * Extract a safe, user-presentable message string the server attached to a
+ * 4xx body (`{ message: string }`). Returns undefined when absent, empty, or
+ * not a plain string — never surfaces a nested object / array to the UI.
+ */
+function serverMessageOf(err: unknown): string | undefined {
+  if (!isAxiosError(err)) return undefined;
+  const data: unknown = err.response?.data;
+  if (data === null || typeof data !== 'object') return undefined;
+  const message = (data as Record<string, unknown>).message;
+  return typeof message === 'string' && message.length > 0 ? message : undefined;
+}
+
+/**
+ * Derive a localized, user-facing message from an unknown error.
+ *
+ *   - undefined status (network / timeout / non-axios) → errors.network
+ *   - 401 / 403                                        → errors.unauthorized
+ *   - 404                                              → errors.notFound
+ *   - other 4xx                                        → server-provided message
+ *                                                        if safe, else errors.badRequest
+ *   - 5xx                                              → errors.serverError
+ *   - anything else (1xx/2xx/3xx)                      → errors.generic
+ *
+ * `t` is the i18next translate fn; keys live in the `errors` namespace and are
+ * mirrored across en/fr/es (locale-parity test enforces this).
+ */
+export function messageFor(err: unknown, t: TFunction): string {
+  const status = httpStatusOf(err);
+
+  if (status === undefined) return t('errors.network');
+  if (status === 401 || status === 403) return t('errors.unauthorized');
+  if (status === 404) return t('errors.notFound');
+  if (status >= 400 && status < 500) {
+    return serverMessageOf(err) ?? t('errors.badRequest');
+  }
+  if (status >= 500) return t('errors.serverError');
+  return t('errors.generic');
+}

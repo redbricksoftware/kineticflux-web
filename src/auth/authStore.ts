@@ -133,7 +133,26 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         // svc returns { accessToken, user } from refresh_token (same shape as login).
         // On page reload get().user is null, so we must take the user from the
         // response — otherwise the UserMenu falls back to its '?' placeholder.
-        const decoded = decodeAccessToken(res.data.accessToken);
+        //
+        // SECURITY/UX (Task 0.4, P0.1): a malformed/expired access token in an
+        // otherwise-200 response would throw out of decodeAccessToken as a bare
+        // Error. The proactive refresh classifier in useTokenRefresh keys on
+        // httpStatusOf (axios `response.status`), so a bare Error would be
+        // treated as "no status → outage" — which is the behavior we want, but
+        // we make it explicit and self-documenting: re-throw as a clearly
+        // TRANSIENT error with NO `response` (so it is never mistaken for an
+        // auth-invalid 401/403) and a stable code. Decode failures thus keep the
+        // session, exactly like a 5xx.
+        let decoded: ReturnType<typeof decodeAccessToken>;
+        try {
+          decoded = decodeAccessToken(res.data.accessToken);
+        } catch (cause) {
+          const err = new Error('Refresh succeeded but the access token failed to decode', {
+            cause,
+          });
+          (err as Error & { code?: string }).code = 'REFRESH_DECODE_FAILED';
+          throw err;
+        }
         const userFromResponse: AuthUser = res.data.user ?? get().user ?? {
           userId: decoded.sub,
           emailOrUserName: decoded.username,

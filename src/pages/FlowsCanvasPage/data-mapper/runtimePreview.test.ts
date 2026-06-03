@@ -97,4 +97,57 @@ describe('previewMapping', () => {
     );
     expect(out.output).toEqual({ X: undefined });
   });
+
+  // P0.2 (Task 0.4): prototype-pollution guard on writePath/readPath. A target
+  // path containing __proto__/constructor/prototype must never reach
+  // Object.prototype. We throw on a dangerous segment so the per-mapping
+  // try/catch surfaces an error diagnostic (visible to the author) rather than
+  // silently dropping the field.
+  describe('prototype-pollution guard', () => {
+    it('does not pollute Object.prototype via a __proto__ target path', () => {
+      const out = previewMapping(
+        { evil: 'pwned' },
+        cfg([{ id: 'p1', scope: '$', sourcePath: '$.evil', targetPath: '$.__proto__.polluted', transforms: [] }]),
+      );
+      // Object.prototype is untouched: a fresh object has no `polluted` key.
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      // The dangerous mapping is rejected as an error diagnostic, not applied.
+      expect(out.diagnostics.some((d) => d.mappingId === 'p1' && d.level === 'error')).toBe(true);
+      expect(out.output).toEqual({});
+    });
+
+    it('does not pollute Object.prototype via a constructor.prototype target path', () => {
+      const out = previewMapping(
+        { evil: 'pwned' },
+        cfg([
+          {
+            id: 'p2', scope: '$', sourcePath: '$.evil',
+            targetPath: '$.constructor.prototype.polluted', transforms: [],
+          },
+        ]),
+      );
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(out.diagnostics.some((d) => d.mappingId === 'p2' && d.level === 'error')).toBe(true);
+      expect(out.output).toEqual({});
+    });
+
+    it('rejects a __proto__ leaf segment too (not just intermediates)', () => {
+      const out = previewMapping(
+        { evil: 'pwned' },
+        cfg([{ id: 'p3', scope: '$', sourcePath: '$.evil', targetPath: '$.__proto__', transforms: [] }]),
+      );
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(out.diagnostics.some((d) => d.mappingId === 'p3' && d.level === 'error')).toBe(true);
+    });
+
+    it('readPath does not expose Object.prototype members via __proto__ source path', () => {
+      // Reading a dangerous source segment yields undefined (no prototype leak),
+      // so the field is simply written as undefined — never a function ref.
+      const out = previewMapping(
+        { a: 1 },
+        cfg([{ id: 'p4', scope: '$', sourcePath: '$.__proto__.constructor', targetPath: '$.X', transforms: [] }]),
+      );
+      expect(out.output).toEqual({ X: undefined });
+    });
+  });
 });
