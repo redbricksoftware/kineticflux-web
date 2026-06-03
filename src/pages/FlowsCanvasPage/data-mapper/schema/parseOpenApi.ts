@@ -44,15 +44,23 @@ export function parseOpenApi(text: string): ParsedOpenApi {
   return { endpoints, schemas, raw: doc };
 }
 
+// R3 finding #3: use per-path cycle detection (a path-local visited set),
+// not one global set. A single shared `seen` set incorrectly collapses
+// legitimate sibling $refs: two different fields that both reference the same
+// definition (e.g. Customer) look like a cycle on the second occurrence.
+// The fix: `seen` is passed by value via Set spread on each recursive call, so
+// siblings each get a fresh copy that only contains the ancestors on *their* path.
 function schemaToTree(node: any, components: any, seen = new Set<string>()): SchemaTreeDTO | null {
   if (!node) return null;
   if (node.$ref) {
     const ref = node.$ref as string;
-    if (seen.has(ref)) return { kind: 'object', optional: false, fields: {} };  // break cycles
+    if (seen.has(ref)) return { kind: 'object', optional: false, fields: {} };  // break true cycles
     const m = ref.match(/^#\/components\/schemas\/(.+)$/);
     if (!m) return null;
-    seen.add(ref);
-    return schemaToTree(components[m[1]!], components, seen);
+    // Create a new set that includes this ref — sibling refs won't see it
+    const childSeen = new Set(seen);
+    childSeen.add(ref);
+    return schemaToTree(components[m[1]!], components, childSeen);
   }
   if (node.type === 'object' || node.properties) {
     const fields: Record<string, SchemaTreeDTO> = {};

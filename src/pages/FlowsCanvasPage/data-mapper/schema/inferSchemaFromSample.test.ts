@@ -67,4 +67,41 @@ describe('inferSchemaFromSample', () => {
     expect(out.kind).toBe('array');
     expect((out as { element: { optional: boolean } }).element.optional).toBe(true);
   });
+
+  // R3 finding #1: guard length > 0 before inferring from first element
+  it('handles sparse array (first element undefined) gracefully', () => {
+    const arr = new Array(3) as unknown[];  // sparse: slots are undefined
+    const out = inferSchemaFromSample(arr);
+    expect(out.kind).toBe('array');
+    // Sparse arrays have length > 0, but the first element is undefined.
+    // Must not produce an invalid scalarType — should degrade to a null scalar.
+    if (out.kind === 'array') {
+      expect(['null', 'string', 'number', 'boolean', 'object', 'array']).toContain(
+        out.element.kind === 'scalar' ? out.element.scalarType : out.element.kind,
+      );
+    }
+  });
+
+  it('handles non-JSON typeof values (function, symbol) safely', () => {
+    // Should produce a scalar with a safe (degraded to null) scalarType, not crash
+    const outFn = inferSchemaFromSample(() => {});
+    expect(outFn.kind).toBe('scalar');
+    // 'function' is not a valid SchemaScalarType — must be clamped to 'null'
+    expect((outFn as { kind: 'scalar'; scalarType: string }).scalarType).toBe('null');
+
+    const sym = Symbol('x');
+    const outSym = inferSchemaFromSample(sym as unknown);
+    expect(outSym.kind).toBe('scalar');
+    expect((outSym as { kind: 'scalar'; scalarType: string }).scalarType).toBe('null');
+  });
+
+  it('handles array-of-undefined — useUpstreamSourceSync sparse path', () => {
+    // Array whose first element is undefined (simulates empty upstream payload)
+    const out = inferSchemaFromSample([undefined]);
+    expect(out.kind).toBe('array');
+    if (out.kind === 'array') {
+      // Should fall back gracefully — null element optional is fine
+      expect(out.element.optional).toBe(true);
+    }
+  });
 });

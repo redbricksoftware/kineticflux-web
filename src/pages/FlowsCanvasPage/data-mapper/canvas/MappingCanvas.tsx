@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, useCallback, type RefObject } from 'react';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import { collectPipAnchors, bezierPath, type PipAnchor } from './handlePositions';
 import { PillChain } from '../transforms/PillChain';
@@ -28,21 +28,36 @@ export function MappingCanvas({
   const [targets, setTargets] = useState<PipAnchor[]>([]);
   const [drag, setDrag] = useState<{ from: PipAnchor; to: { x: number; y: number } } | null>(null);
 
-  // Recompute pip positions on every render — cheap enough for Phase 1 scale (≤ ~100 pips).
-  // 1c may switch to ResizeObserver for finer-grained layout.
-  // Bail out when the new anchor list is shallow-equal to the previous one, otherwise
-  // the unconditional setState would loop forever (new array identity every render).
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional per Phase 1b plan: recompute pip anchors after every render; cheap at flat-object scale; 1c switches to ResizeObserver.
-  useEffect(() => {
+  // R3 finding #6: measure pip positions on actual size changes (ResizeObserver)
+  // rather than on every render. The depless useEffect called setSources/setTargets
+  // unconditionally — with the stable anchorsEqual guard that was fine for
+  // correctness but still ran a DOM read on every render (layout thrash).
+  // ResizeObserver + a single re-measure callback fire only when either pane
+  // actually changes size, which is the correct trigger.
+  const remeasure = useCallback(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
     setSources(prev => {
-      const next = collectPipAnchors(sourcePaneRef.current, svgRef.current, 'source');
+      const next = collectPipAnchors(sourcePaneRef.current, svg, 'source');
       return anchorsEqual(prev, next) ? prev : next;
     });
     setTargets(prev => {
-      const next = collectPipAnchors(targetPaneRef.current, svgRef.current, 'target');
+      const next = collectPipAnchors(targetPaneRef.current, svg, 'target');
       return anchorsEqual(prev, next) ? prev : next;
     });
-  });
+  }, [sourcePaneRef, targetPaneRef]);
+
+  useEffect(() => {
+    // Measure immediately so the initial paint has anchors.
+    remeasure();
+
+    const observer = new ResizeObserver(remeasure);
+    const src = sourcePaneRef.current;
+    const tgt = targetPaneRef.current;
+    if (src) observer.observe(src);
+    if (tgt) observer.observe(tgt);
+    return () => observer.disconnect();
+  }, [remeasure, sourcePaneRef, targetPaneRef]);
 
   // Drag start (mousedown on a source pip).
   useEffect(() => {
@@ -54,7 +69,9 @@ export function MappingCanvas({
         '[data-mapper-pip="true"][data-side="right"]',
       );
       if (!el) return;
-      const path = el.dataset['fieldPath']!;
+      // R3 finding #8: guard dataset access — don't use `!` on potentially missing attribute
+      const path = el.dataset['fieldPath'];
+      if (!path) return;
       const anchor = sources.find(s => s.path === path);
       if (!anchor) return;
       e.preventDefault();
@@ -68,7 +85,10 @@ export function MappingCanvas({
   useEffect(() => {
     if (!drag) return;
     const onMouseMove = (e: MouseEvent) => {
-      const rect = svgRef.current!.getBoundingClientRect();
+      const svg = svgRef.current;
+      // R3 finding #8: guard svgRef.current — don't use `!` assertion
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
       setDrag(d => d ? { ...d, to: { x: e.clientX - rect.left, y: e.clientY - rect.top } } : d);
     };
     const onMouseUp = (e: MouseEvent) => {
@@ -76,8 +96,11 @@ export function MappingCanvas({
         '[data-mapper-pip="true"][data-side="left"]',
       );
       if (targetEl) {
-        const targetPath = targetEl.dataset['fieldPath']!;
-        onCreateMapping(drag.from.path, targetPath);
+        // R3 finding #8: guard dataset access
+        const targetPath = targetEl.dataset['fieldPath'];
+        if (targetPath) {
+          onCreateMapping(drag.from.path, targetPath);
+        }
       }
       setDrag(null);
     };
@@ -89,14 +112,20 @@ export function MappingCanvas({
     };
   }, [drag, onCreateMapping]);
 
+  // R3 finding #9: build a Map<path, anchor> once per render instead of O(n·m)
+  // find() per mapping per render.
+  const sourceMap = new Map<string, PipAnchor>(sources.map(a => [a.path, a]));
+  const targetMap = new Map<string, PipAnchor>(targets.map(a => [a.path, a]));
+
   return (
     <svg ref={svgRef} className="absolute inset-0 w-full h-full" data-testid="mapping-canvas">
       {mappings.map((m) => {
-        const s = sources.find(x => x.path === m.sourcePath);
-        const t = targets.find(x => x.path === m.targetPath);
+        const s = sourceMap.get(m.sourcePath);
+        const t = targetMap.get(m.targetPath);
         if (!s || !t) return null;
         const hasTransforms = m.transforms.length > 0;
-        const stroke = hasTransforms ? '#f59e0b' : '#a1a1aa';
+        // W13: use CSS custom properties from the design system instead of magic hex
+        const stroke = hasTransforms ? 'var(--color-amber-400, #f59e0b)' : 'var(--color-zinc-400, #a1a1aa)';
         const midX = (s.x + t.x) / 2;
         const midY = (s.y + t.y) / 2;
         return (
@@ -124,7 +153,7 @@ export function MappingCanvas({
       {drag && (
         <path
           d={bezierPath(drag.from.x, drag.from.y, drag.to.x, drag.to.y)}
-          stroke="#6366f1" strokeWidth={1.6} fill="none" strokeDasharray="4,3"
+          stroke="var(--color-indigo-500, #6366f1)" strokeWidth={1.6} fill="none" strokeDasharray="4,3"
         />
       )}
     </svg>

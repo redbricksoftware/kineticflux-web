@@ -104,7 +104,7 @@ export function ScopeBreadcrumb({
             type="button"
             disabled={(currentIndex ?? 0) <= 0}
             onClick={() => onIndexChange((currentIndex ?? 0) - 1)}
-            aria-label="Previous element"
+            aria-label={t('dataMapper.scopeBreadcrumb.prevElement')}
           >
             ◀
           </CancelButton>
@@ -115,7 +115,7 @@ export function ScopeBreadcrumb({
             type="button"
             disabled={(currentIndex ?? 0) >= elementCount - 1}
             onClick={() => onIndexChange((currentIndex ?? 0) + 1)}
-            aria-label="Next element"
+            aria-label={t('dataMapper.scopeBreadcrumb.nextElement')}
           >
             ▶
           </CancelButton>

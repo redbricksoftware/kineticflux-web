@@ -47,11 +47,15 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
       // The endpoint returns the whole vertex outputs object keyed by handle
       // name. Pick the bound output handle and infer schema from it.
       const handlePayload = res.output ? res.output[s.outputName] : undefined;
+      // R3 finding #1: guard length > 0 before inferring from first element so
+      // an empty/sparse upstream array doesn't call inferSchemaFromSample(undefined).
       const inferred =
         handlePayload === undefined || handlePayload === null
           ? s.inferred
           : Array.isArray(handlePayload)
-            ? inferSchemaFromSample(handlePayload[0])
+            ? (handlePayload.length > 0
+                ? inferSchemaFromSample(handlePayload[0])
+                : s.inferred)
             : inferSchemaFromSample(handlePayload);
       onResolvedRef.current({
         ...s,

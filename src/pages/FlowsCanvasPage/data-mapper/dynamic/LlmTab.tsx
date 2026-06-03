@@ -19,8 +19,9 @@ export function LlmTab({ config, onChange }: LlmTabProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
+        {/* R3 finding #16: build label from a proper t() key */}
         <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-          {t('dataMapper.aiPromptPlaceholder').split('...')[0]}
+          {t('dataMapper.llmTab.promptLabel')}
         </label>
         <Textarea
           value={config.prompt}
@@ -53,7 +54,11 @@ export function LlmTab({ config, onChange }: LlmTabProps) {
         <Input
           type="number"
           value={config.temperature}
-          onChange={(e) => onChange({ ...config, temperature: parseFloat(e.target.value) })}
+          onChange={(e) => {
+            const n = parseFloat(e.target.value);
+            // R3 finding #5: NaN-guard — fall back to 0.2 when blank/invalid
+            onChange({ ...config, temperature: Number.isNaN(n) ? 0.2 : n });
+          }}
           min={0}
           max={1}
           step={0.05}

@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export function BottomSheet({ open, onClose, title, subtitle, height = 280, children }: Props) {
+  // R3 finding #18 (W1): aria-label must go through t(), not a hardcoded literal
+  const { t } = useTranslation('canvas');
   if (!open) return null;
   return (
     <div
@@ -23,7 +26,7 @@ export function BottomSheet({ open, onClose, title, subtitle, height = 280, chil
           <strong className="text-[13px] text-fg">{title}</strong>
           {subtitle && <div className="text-[10px] text-muted-fg">{subtitle}</div>}
         </div>
-        <IconButton type="button" onClick={onClose} aria-label="Close">
+        <IconButton type="button" onClick={onClose} aria-label={t('dataMapper.bottomSheet.close')}>
           <X data-slot="icon" size={14} />
         </IconButton>
       </header>

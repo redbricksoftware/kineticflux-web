@@ -5,6 +5,7 @@ import { IconButton, DeleteButton, SecondaryButton, CancelButton, Input } from '
 import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
 import { applyBuiltinInBrowser } from './applyBuiltinInBrowser';
+import { stepId } from './stepId';
 
 interface Props {
   initialValue: unknown;
@@ -62,7 +63,8 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
     <div className="p-3">
       <div className="flex flex-col gap-1.5">
         {steps.map((step, idx) => (
-          <div key={idx} className="flex items-center gap-2 text-[11px] border border-border rounded px-2 py-1 bg-muted">
+          // W10: stable per-item key — never key={idx} on reorderable lists
+          <div key={stepId(step, idx)} className="flex items-center gap-2 text-[11px] border border-border rounded px-2 py-1 bg-muted">
             <span className="text-muted-fg tabular-nums w-4">{idx + 1}</span>
             {step.kind === 'builtin' ? (
               <>
@@ -105,6 +107,7 @@ export function BuiltinTab({ initialValue, recordSource, steps, onChange }: Prop
       <div className="mt-3 bg-fg text-bg rounded p-2 font-mono text-[10px]">
         <div><span className="opacity-60">{t('dataMapper.transform.preview.in')}</span> {JSON.stringify(initialValue)}</div>
         {previews.map((p, i) => (
+          // Preview rows are stable-ordered (same index = same step) so idx key is acceptable here
           <div key={i} className={p.ok ? '' : 'text-red-300'}>
             <span className="opacity-60">{t('dataMapper.transform.preview.step', { n: i + 1 })}</span> {p.ok ? JSON.stringify(p.value) : t('dataMapper.transform.preview.error', { msg: p.error })}
           </div>

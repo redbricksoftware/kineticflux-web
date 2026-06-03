@@ -35,6 +35,9 @@ interface Props {
   onDynamicFieldClick?: (id: string) => void;
   /** Called when the user clicks the "+ Dynamic" button to add a new field. */
   onAddDynamicField?: () => void;
+  /** R3 finding #19: keyboard mapping callbacks forwarded from DataMapperModal. */
+  onPipKeyboardActivate?: (path: string) => void;
+  keyboardPickedPath?: string | null;
 }
 
 export function SourcePane({
@@ -48,6 +51,8 @@ export function SourcePane({
   dynamicFields,
   onDynamicFieldClick,
   onAddDynamicField,
+  onPipKeyboardActivate,
+  keyboardPickedPath,
 }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedTab, setSelectedTab] = useState(0);
@@ -86,6 +91,7 @@ export function SourcePane({
               type="button"
               onClick={onOpenPasteSample}
               data-testid="source-paste-sample"
+              aria-label={t('dataMapper.source.pasteSampleAria')}
             >
               {t('dataMapper.source.pasteSample')}
             </SecondaryButton>
@@ -111,7 +117,13 @@ export function SourcePane({
         )}
         <TabPanels className="flex-1 overflow-auto mt-0">
           <TabPanel className="flex-1 overflow-auto">
-            <SchemaTree schema={source.inferred} side="source" values={asValueRecord(currentRecord)} />
+            <SchemaTree
+              schema={source.inferred}
+              side="source"
+              values={asValueRecord(currentRecord)}
+              onPipKeyboardActivate={onPipKeyboardActivate}
+              keyboardPickedPath={keyboardPickedPath}
+            />
             {dynamicFields?.filter((f) => f.scope === (scope ?? '$')).map((f) => (
               <div
                 key={f.id}

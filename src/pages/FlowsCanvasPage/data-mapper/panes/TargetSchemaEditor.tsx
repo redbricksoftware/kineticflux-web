@@ -6,11 +6,15 @@ import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/co
 interface Props {
   schema: SchemaTreeDTO;
   onChange: (next: SchemaTreeDTO) => void;
+  /** R3 finding #19: keyboard mapping callback — called when a target Pip is keyboard-activated. */
+  onPipKeyboardActivate?: (path: string) => void;
+  /** Whether a source field is currently "picked up" — highlights available targets. */
+  hasPickedSource?: boolean;
 }
 
 const SCALAR_TYPES: SchemaScalarType[] = ['string', 'number', 'boolean', 'null'];
 
-export function TargetSchemaEditor({ schema, onChange }: Props) {
+export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, hasPickedSource }: Props) {
   const { t } = useTranslation('canvas');
   // Phase 1: target is always a flat object. Nested objects/arrays land in Phase 2.
   if (schema.kind !== 'object') {
@@ -63,7 +67,12 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
       {Object.entries(fields).map(([name, field]) => (
         <div key={name} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted">
           {/* Drag interaction is owned by MappingCanvas (Task 9) — this is a positioning anchor only. */}
-          <Pip side="left" path={`$.${name}`} />
+          <Pip
+            side="left"
+            path={`$.${name}`}
+            onKeyboardActivate={onPipKeyboardActivate}
+            hasPickedSource={hasPickedSource}
+          />
           <Input
             defaultValue={name}
             onBlur={(e) => renameField(name, e.target.value, e.target)}
@@ -107,15 +116,44 @@ export function TargetSchemaEditor({ schema, onChange }: Props) {
   );
 }
 
-function Pip({ side, path }: { side: 'left' | 'right'; path: string }) {
+interface PipProps {
+  side: 'left' | 'right';
+  path: string;
+  onKeyboardActivate?: (path: string) => void;
+  hasPickedSource?: boolean;
+}
+
+function Pip({ side, path, onKeyboardActivate, hasPickedSource }: PipProps) {
+  const { t } = useTranslation('canvas');
+  const handleKeyDown = onKeyboardActivate
+    ? (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onKeyboardActivate(path);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          onKeyboardActivate('__cancel__');
+        }
+      }
+    : undefined;
+
   return (
     <div
+      role={onKeyboardActivate ? 'button' : undefined}
+      tabIndex={onKeyboardActivate && hasPickedSource ? 0 : undefined}
       data-mapper-pip="true"
       data-field-path={path}
       data-side={side}
+      aria-label={onKeyboardActivate ? t('dataMapper.keyboard.mapTo', { source: '…' }) : undefined}
+      onKeyDown={handleKeyDown}
       className={[
         'w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_0_1px_#3b82f6]',
         side === 'right' ? 'ml-auto' : '',
+        // W14: pointer-events-auto for interactive children in xyflow read-only nodes
+        'pointer-events-auto',
+        onKeyboardActivate && hasPickedSource
+          ? 'focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer ring-2 ring-indigo-300/50'
+          : '',
       ].join(' ')}
     />
   );

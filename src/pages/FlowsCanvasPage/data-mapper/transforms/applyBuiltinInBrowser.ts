@@ -32,13 +32,23 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
       const d = new Date(String(value));
       if (Number.isNaN(d.getTime())) throw new Error(`FORMAT_DATE: invalid date — ${String(value)}`);
       const pad = (n: number, w = 2) => String(n).padStart(w, '0');
-      return fmt
-        .replace('YYYY', String(d.getUTCFullYear()))
-        .replace('MM', pad(d.getUTCMonth() + 1))
-        .replace('DD', pad(d.getUTCDate()))
-        .replace('HH', pad(d.getUTCHours()))
-        .replace('mm', pad(d.getUTCMinutes()))
-        .replace('ss', pad(d.getUTCSeconds()));
+      // R3 finding #4: single-pass tokenizer so overlapping tokens (e.g. 'MM' vs 'M',
+      // or 'mm' inside 'HH:mm') are each consumed exactly once and never re-hit.
+      // The regex matches the longest token first (YYYY before YY, MM before M, etc.)
+      // and replaces them left-to-right in one pass.
+      const TOKEN_RE = /YYYY|MM|DD|HH|mm|ss/g;
+      const replacer = (token: string): string => {
+        switch (token) {
+          case 'YYYY': return String(d.getUTCFullYear());
+          case 'MM':   return pad(d.getUTCMonth() + 1);
+          case 'DD':   return pad(d.getUTCDate());
+          case 'HH':   return pad(d.getUTCHours());
+          case 'mm':   return pad(d.getUTCMinutes());
+          case 'ss':   return pad(d.getUTCSeconds());
+          default:     return token;
+        }
+      };
+      return fmt.replace(TOKEN_RE, replacer);
     }
     case BuiltinOpENUM.REGEX_REPLACE: {
       const pattern = args?.['pattern'];

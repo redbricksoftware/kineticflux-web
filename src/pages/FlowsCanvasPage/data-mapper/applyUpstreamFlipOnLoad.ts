@@ -2,14 +2,11 @@ import type { Edge, Node } from '@xyflow/react';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
-import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
+// R3 finding #20: use shared emptyObjectTree instead of a local copy
+import { emptyObjectTree } from './dmUtils';
 
 const DATA_MAPPER_COMPONENT_ID = 'core.data-mapper';
 const DATA_MAPPER_SOURCE_HANDLE = 'source';
-
-function emptyObjectTree(): SchemaTreeDTO {
-  return { kind: 'object', optional: false, fields: {} };
-}
 
 /**
  * Migration counterpart to `applyUpstreamFlipOnConnect`: scans an already-loaded

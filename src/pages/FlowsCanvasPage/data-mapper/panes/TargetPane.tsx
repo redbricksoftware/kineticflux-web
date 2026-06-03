@@ -10,9 +10,12 @@ interface Props {
   target: SchemaConfigDTO;
   computedOutput: unknown;
   onSchemaChange: (next: SchemaTreeDTO) => void;
+  /** R3 finding #19: keyboard mapping callbacks. */
+  onPipKeyboardActivate?: (path: string) => void;
+  hasPickedSource?: boolean;
 }
 
-export function TargetPane({ target, computedOutput, onSchemaChange }: Props) {
+export function TargetPane({ target, computedOutput, onSchemaChange, onPipKeyboardActivate, hasPickedSource }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedTab, setSelectedTab] = useState(0);
   const fieldCount = target.inferred.kind === 'object' ? Object.keys(target.inferred.fields).length : 0;
@@ -30,7 +33,12 @@ export function TargetPane({ target, computedOutput, onSchemaChange }: Props) {
         </div>
         <TabPanels className="flex-1 overflow-auto mt-0">
           <TabPanel className="flex-1 overflow-auto">
-            <TargetSchemaEditor schema={target.inferred} onChange={onSchemaChange} />
+            <TargetSchemaEditor
+              schema={target.inferred}
+              onChange={onSchemaChange}
+              onPipKeyboardActivate={onPipKeyboardActivate}
+              hasPickedSource={hasPickedSource}
+            />
           </TabPanel>
           <TabPanel className="flex-1 overflow-auto">
             <SampleJson data={computedOutput} side="target" />

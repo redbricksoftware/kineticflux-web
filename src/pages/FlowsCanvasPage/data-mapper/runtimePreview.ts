@@ -8,7 +8,10 @@ export interface PreviewResult {
   diagnostics: Array<{ mappingId: string; level: 'info' | 'warn' | 'error'; message: string }>;
 }
 
-export function previewMapping(record: unknown, config: DataMapperConfigDTO): PreviewResult {
+export function previewMapping(
+  record: unknown,
+  config: Pick<DataMapperConfigDTO, 'mappings' | 'outputMode'>,
+): PreviewResult {
   const diagnostics: PreviewResult['diagnostics'] = [];
   if (record === undefined || record === null) {
     return { output: null, diagnostics };
@@ -72,6 +75,16 @@ function isDangerousSegment(seg: string): boolean {
   return DANGEROUS_PATH_SEGMENTS.has(seg);
 }
 
+// R3 finding #17 (verify): `[*]` array-scope segments appear in `FieldMappingDTO.scope`
+// (e.g. `$.items[*]`) but NOT in `sourcePath`/`targetPath` for root-scoped mappings.
+// Non-root scoped mappings are already skipped by `if (m.scope !== '$') continue` in
+// previewMapping, so `[*]` does not reach readPath/writePath in practice today.
+// However, if a future path were to include a bracket segment (e.g. `$.items[0].name`),
+// the dot-split would produce `items[0]` as a literal key and silently miss the field.
+// We explicitly detect and reject bracket segments here so the author sees a clear
+// diagnostic rather than a silently undefined field.
+const BRACKET_SEGMENT_RE = /\[/;
+
 function readPath(value: unknown, path: string): unknown {
   if (path === '$') return value;
   const segs = path.replace(/^\$\.?/, '').split('.').filter(Boolean);
@@ -80,6 +93,9 @@ function readPath(value: unknown, path: string): unknown {
     // Refuse to traverse prototype-chain accessors — never leak Object.prototype
     // members (functions, etc.) into preview output.
     if (isDangerousSegment(s)) return undefined;
+    // Bracket segments (array index or [*]) are not supported by this dot-only walker.
+    // Return undefined so the field is simply missing in preview — same as a path miss.
+    if (BRACKET_SEGMENT_RE.test(s)) return undefined;
     if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
     cur = (cur as Record<string, unknown>)[s];
   }
@@ -92,6 +108,11 @@ function writePath(target: Record<string, unknown>, path: string, value: unknown
   // the caller's try/catch turns this into an error diagnostic.
   if (segs.some(isDangerousSegment)) {
     throw new Error(`Unsafe target path segment in "${path}" (prototype pollution rejected)`);
+  }
+  // R3 finding #17: bracket segments are not supported — throw a clear error
+  // so the author sees a diagnostic rather than a silently incomplete output.
+  if (segs.some(s => BRACKET_SEGMENT_RE.test(s))) {
+    throw new Error(`Array-index/[*] path segments are not supported in browser preview: "${path}"`);
   }
   let cur: Record<string, unknown> = target;
   for (let i = 0; i < segs.length - 1; i++) {

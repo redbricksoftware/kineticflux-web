@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton } from '@/components/ui';
+import { Dialog, DialogTitle, DialogDescription, DialogBody, CancelButton, SaveButton, DangerConfirmDialog } from '@/components/ui';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
@@ -22,6 +22,10 @@ import { ScopeBreadcrumb } from './modal/ScopeBreadcrumb';
 import { AiModeCenterPane } from './modal/AiModeCenterPane';
 import { DynamicFieldEditor } from './dynamic/DynamicFieldEditor';
 import { DEFAULT_AI_CONFIG } from './defaults';
+import { KeyboardMappingProvider } from './canvas/KeyboardMappingContext';
+import { useKeyboardMapping } from './canvas/useKeyboardMapping';
+// R3 finding #20: centralized utilities — no duplicate cryptoRandomId/readPathUi
+import { cryptoRandomId, readPathUi } from './dmUtils';
 
 interface Props {
   open: boolean;
@@ -66,6 +70,8 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   const [editingMappingId, setEditingMappingId] = useState<string | null>(null);
   const [scope, setScope] = useState('$');
   const [editingDynamicId, setEditingDynamicId] = useState<string | null>(null);
+  // R3 finding #14 (W9): replace window.confirm with shared DangerConfirmDialog
+  const [discardOpen, setDiscardOpen] = useState(false);
 
   // beforeunload guard while open + dirty
   useEffect(() => {
@@ -91,7 +97,13 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   const handleUpstreamResolved = useCallback(
     (next: SchemaConfigUpstreamDTO) => {
       cfg.syncSourceSilently(next);
-      onSave({ ...cfg.draft, source: next });
+      // R3 finding #13: persist only { source: next } merged onto the last-SAVED
+      // snapshot, NOT the live draft. Using cfg.draft here would silently flush
+      // any uncommitted in-modal edits (target schema changes, new mappings, etc.)
+      // to disk as a side-effect of the background upstream schema fetch.
+      // cfg.snapshot is the last committed value — the user's unsaved edits stay
+      // local to cfg.draft and are not written until they click Save.
+      onSave({ ...cfg.snapshot, source: next });
     },
     [cfg, onSave],
   );
@@ -127,9 +139,16 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
       : undefined;
   const recordCount = Array.isArray(sampleData) ? sampleData.length : 1;
   const currentRecord = Array.isArray(sampleData) ? sampleData[recordIndex] : sampleData;
+  // R3 finding #7: narrow memo deps to just the values previewMapping reads —
+  // `mappings`, `outputMode`, and `currentRecord`. Depending on the whole
+  // `cfg.draft` means the memo re-runs on every keystroke in any field (e.g.
+  // target schema edits, source changes) even when mappings haven't changed.
+  const { mappings, outputMode } = cfg.draft;
   const computedOutput = useMemo(
-    () => previewMapping(currentRecord, cfg.draft).output,
-    [currentRecord, cfg.draft],
+    // Pass only the fields previewMapping actually reads (enforced by its Pick
+    // parameter type) so exhaustive-deps is satisfied without any suppression.
+    () => previewMapping(currentRecord, { mappings, outputMode }).output,
+    [currentRecord, mappings, outputMode],
   );
 
   const editingMapping = useMemo(
@@ -139,7 +158,7 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
 
   const editingInitialValue = useMemo(() => {
     if (!editingMapping || !currentRecord) return undefined;
-    return readPath(currentRecord, editingMapping.sourcePath);
+    return readPathUi(currentRecord, editingMapping.sourcePath);
   }, [editingMapping, currentRecord]);
 
   const handleChangeTransforms = useCallback(
@@ -179,8 +198,9 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
 
   const handleAttemptClose = (next: boolean) => {
     if (!next && cfg.isDirty) {
-      const ok = window.confirm(t('dataMapper.discardConfirm'));
-      if (!ok) return;
+      // R3 finding #14 (W9): never window.confirm — use shared DangerConfirmDialog
+      setDiscardOpen(true);
+      return;
     }
     onOpenChange(next);
   };
@@ -191,6 +211,125 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   };
 
   return (
+    <KeyboardMappingProvider>
+    <DataMapperModalContent
+      open={open}
+      cfg={cfg}
+      upstream={upstream}
+      resolvedTitle={resolvedTitle}
+      wiredUpstream={wiredUpstream}
+      handleResetToUpstream={handleResetToUpstream}
+      handleAttemptClose={handleAttemptClose}
+      handleSave={handleSave}
+      handleCreateMapping={handleCreateMapping}
+      handleRemoveMapping={handleRemoveMapping}
+      handleChangeTransforms={handleChangeTransforms}
+      discardOpen={discardOpen}
+      setDiscardOpen={setDiscardOpen}
+      onOpenChange={onOpenChange}
+      recordCount={recordCount}
+      recordIndex={recordIndex}
+      setRecordIndex={setRecordIndex}
+      previewOpen={previewOpen}
+      setPreviewOpen={setPreviewOpen}
+      scope={scope}
+      setScope={setScope}
+      currentRecord={currentRecord}
+      computedOutput={computedOutput}
+      setEditingMappingId={setEditingMappingId}
+      editingMapping={editingMapping}
+      editingInitialValue={editingInitialValue}
+      editingDynamicId={editingDynamicId}
+      setEditingDynamicId={setEditingDynamicId}
+      pasteOpen={pasteOpen}
+      setPasteOpen={setPasteOpen}
+      swaggerOpen={swaggerOpen}
+      setSwaggerOpen={setSwaggerOpen}
+      sourcePaneRef={sourcePaneRef}
+      targetPaneRef={targetPaneRef}
+    />
+    </KeyboardMappingProvider>
+  );
+}
+
+// Props passed down to the inner content component that uses keyboard mapping context.
+// This lets us call useKeyboardMapping() inside without lifting the provider above the Dialog.
+interface ContentProps {
+  open: boolean;
+  cfg: ReturnType<typeof useMapperConfig>;
+  upstream: { refresh: () => Promise<void> };
+  resolvedTitle: string;
+  wiredUpstream?: { vertexId: string; outputName: string } | null;
+  handleResetToUpstream: () => void;
+  handleAttemptClose: (next: boolean) => void;
+  handleSave: () => void;
+  handleCreateMapping: (sourcePath: string, targetPath: string) => void;
+  handleRemoveMapping: (id: string) => void;
+  handleChangeTransforms: (mappingId: string, transforms: TransformStepDTO[]) => void;
+  discardOpen: boolean;
+  setDiscardOpen: (v: boolean) => void;
+  onOpenChange: (v: boolean) => void;
+  recordCount: number;
+  recordIndex: number;
+  setRecordIndex: (v: number) => void;
+  previewOpen: boolean;
+  setPreviewOpen: (fn: (prev: boolean) => boolean) => void;
+  scope: string;
+  setScope: (v: string) => void;
+  currentRecord: unknown;
+  computedOutput: unknown;
+  setEditingMappingId: (v: string | null) => void;
+  editingMapping: FieldMappingDTO | null;
+  editingInitialValue: unknown;
+  editingDynamicId: string | null;
+  setEditingDynamicId: (v: string | null) => void;
+  pasteOpen: boolean;
+  setPasteOpen: (v: boolean) => void;
+  swaggerOpen: boolean;
+  setSwaggerOpen: (v: boolean) => void;
+  sourcePaneRef: React.RefObject<HTMLDivElement | null>;
+  targetPaneRef: React.RefObject<HTMLDivElement | null>;
+}
+
+function DataMapperModalContent({
+  open, cfg, upstream, resolvedTitle, wiredUpstream,
+  handleResetToUpstream, handleAttemptClose, handleSave,
+  handleCreateMapping, handleRemoveMapping, handleChangeTransforms,
+  discardOpen, setDiscardOpen, onOpenChange,
+  recordCount, recordIndex, setRecordIndex,
+  previewOpen, setPreviewOpen,
+  scope, setScope,
+  currentRecord, computedOutput,
+  setEditingMappingId, editingMapping, editingInitialValue,
+  editingDynamicId, setEditingDynamicId,
+  pasteOpen, setPasteOpen, swaggerOpen, setSwaggerOpen,
+  sourcePaneRef, targetPaneRef,
+}: ContentProps) {
+  const { t } = useTranslation('canvas');
+  const kbd = useKeyboardMapping();
+
+  // R3 finding #19: keyboard pip activation — source picks up, target maps, __cancel__ cancels
+  const handleSourcePipKeyboard = useCallback((path: string) => {
+    if (path === '__cancel__') { kbd.cancel(); return; }
+    kbd.pickUp(path);
+  }, [kbd]);
+
+  const handleTargetPipKeyboard = useCallback((path: string) => {
+    if (path === '__cancel__') { kbd.cancel(); return; }
+    kbd.mapTo(path, handleCreateMapping);
+  }, [kbd, handleCreateMapping]);
+
+  return (
+    <>
+    <DangerConfirmDialog
+      open={discardOpen}
+      onClose={() => setDiscardOpen(false)}
+      onConfirm={() => { setDiscardOpen(false); onOpenChange(false); }}
+      title={t('dataMapper.discardConfirm.title')}
+      description={t('dataMapper.discardConfirm.body')}
+      confirmLabel={t('dataMapper.discardConfirm.confirm')}
+      cancelLabel={t('dataMapper.discardConfirm.cancel')}
+    />
     <Dialog
       open={open}
       onClose={handleAttemptClose}
@@ -256,6 +395,8 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
                 });
                 setEditingDynamicId(id);
               }}
+              onPipKeyboardActivate={handleSourcePipKeyboard}
+              keyboardPickedPath={kbd.pickedSourcePath}
             />
           </div>
           {/* MappingCanvas requires position: relative on this wrapper for its absolute SVG. */}
@@ -263,7 +404,6 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
             {cfg.draft.mode === 'ai' ? (
               <AiModeCenterPane
                 ai={cfg.draft.ai ?? DEFAULT_AI_CONFIG}
-                targetSchema={cfg.draft.target.inferred}
                 onChange={cfg.setAiConfig}
               />
             ) : (
@@ -282,6 +422,8 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
               target={cfg.draft.target}
               computedOutput={computedOutput}
               onSchemaChange={(next: SchemaTreeDTO) => cfg.setTarget({ kind: 'manual', inferred: next })}
+              onPipKeyboardActivate={handleTargetPipKeyboard}
+              hasPickedSource={kbd.pickedSourcePath !== null}
             />
           </div>
         </div>
@@ -329,21 +471,8 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
         />
       </DialogBody>
     </Dialog>
+    </>
   );
 }
 
-function cryptoRandomId(): string {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
-  return 'm_' + Math.random().toString(36).slice(2, 10);
-}
-
-function readPath(value: unknown, path: string): unknown {
-  if (path === '$') return value;
-  const segs = path.replace(/^\$\.?/, '').split('.').filter(Boolean);
-  let cur: unknown = value;
-  for (const s of segs) {
-    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
-    cur = (cur as Record<string, unknown>)[s];
-  }
-  return cur;
-}
+// cryptoRandomId and readPathUi (formerly readPath) are now in ./dmUtils — imported above.

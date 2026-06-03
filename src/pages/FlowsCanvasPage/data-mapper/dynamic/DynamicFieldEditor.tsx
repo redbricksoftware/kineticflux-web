@@ -35,7 +35,32 @@ export function DynamicFieldEditor({
   onClose,
 }: DynamicFieldEditorProps) {
   const { t } = useTranslation('canvas');
-  const [selectedTab, setSelectedTab] = useState<number>(KIND_TABS.indexOf(field.kind));
+
+  // R3 finding #11 (W8/PATTERN-RENDERSYNC): the tab index must stay in sync
+  // with `field.kind` whenever the parent changes the field (e.g. when the
+  // editor is reused for a different field). Seeding once at mount
+  // (`useState(KIND_TABS.indexOf(field.kind))`) never resyncs on prop change.
+  //
+  // Apply PATTERN-RENDERSYNC: sentinel starts as `undefined` so even a
+  // cache-hit or mount-with-data path triggers the sync on first render.
+  const [selectedTab, setSelectedTab] = useState<number | undefined>(undefined);
+  const [lastFieldId, setLastFieldId] = useState<string | undefined>(undefined);
+
+  // Render-time sync: when `field` changes (different id), reset the tab to
+  // match the new field's kind. Start sentinel as undefined so the first render
+  // always applies the sync.
+  let resolvedTab = selectedTab;
+  if (lastFieldId !== field.id) {
+    resolvedTab = KIND_TABS.indexOf(field.kind);
+  }
+
+  // Commit the sync on the same render pass (render-time setState is safe in React).
+  if (lastFieldId !== field.id) {
+    setLastFieldId(field.id);
+    setSelectedTab(resolvedTab);
+  }
+
+  const activeTab = resolvedTab ?? 0;
 
   function handleTabChange(index: number) {
     setSelectedTab(index);
@@ -53,7 +78,7 @@ export function DynamicFieldEditor({
         <IconButton
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t('dataMapper.bottomSheet.close')}
         >
           <X data-slot="icon" size={16} />
         </IconButton>
@@ -81,7 +106,7 @@ export function DynamicFieldEditor({
       </div>
 
       {/* Tabs */}
-      <Tabs selectedIndex={selectedTab} onChange={handleTabChange}>
+      <Tabs selectedIndex={activeTab} onChange={handleTabChange}>
         <TabList className="px-4">
           <Tab>{t('dataMapper.dynamicField.tabTemplate')}</Tab>
           <Tab>{t('dataMapper.dynamicField.tabJavaScript')}</Tab>
@@ -104,7 +129,11 @@ export function DynamicFieldEditor({
               </div>
               <Textarea
                 value={field.js?.source ?? 'return value;'}
-                onChange={(e) => onChange(field.id, { js: { source: e.target.value } })}
+                onChange={(e) =>
+                  // R3 finding #12: update immutably/narrowly — merge into existing
+                  // js object so unrelated fields (e.g. future metadata) aren't churned.
+                  onChange(field.id, { js: { ...field.js, source: e.target.value } })
+                }
                 rows={6}
                 spellCheck={false}
                 placeholder="return value;"

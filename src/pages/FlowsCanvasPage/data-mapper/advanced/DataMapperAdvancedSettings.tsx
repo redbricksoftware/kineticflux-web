@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CancelButton, Select, Textarea } from '@/components/ui';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
@@ -10,6 +11,8 @@ interface Props {
 
 export function DataMapperAdvancedSettings({ value, onChange, onClose }: Props) {
   const { t } = useTranslation('canvas');
+  // R3 finding #15: surface parse errors on the fallback JSON textarea.
+  const [fallbackParseError, setFallbackParseError] = useState<string | null>(null);
   const set = <K extends keyof DataMapperConfigDTO>(k: K, v: DataMapperConfigDTO[K]) =>
     onChange({ ...value, [k]: v });
 
@@ -46,12 +49,25 @@ export function DataMapperAdvancedSettings({ value, onChange, onClose }: Props) 
           <Textarea
             value={value.fallbackPayload === undefined ? '' : JSON.stringify(value.fallbackPayload, null, 2)}
             onChange={e => {
-              try { set('fallbackPayload', JSON.parse(e.target.value || 'null')); }
-              catch { /* keep typing */ }
+              try {
+                set('fallbackPayload', JSON.parse(e.target.value || 'null'));
+                setFallbackParseError(null);
+              } catch {
+                // R3 finding #15: surface the parse error so the user knows their
+                // JSON is invalid. The config is NOT updated while the input is invalid,
+                // preserving the last valid value. The error clears once parsing succeeds.
+                setFallbackParseError(t('dataMapper.advanced.fallback.parseError'));
+              }
             }}
-            className="font-mono h-24"
+            className={`font-mono h-24${fallbackParseError ? ' border-red-500 ring-1 ring-red-500' : ''}`}
             resizable={false}
+            aria-describedby={fallbackParseError ? 'fallback-parse-error' : undefined}
           />
+          {fallbackParseError && (
+            <p id="fallback-parse-error" role="alert" className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">
+              {fallbackParseError}
+            </p>
+          )}
         </Setting>
       )}
 

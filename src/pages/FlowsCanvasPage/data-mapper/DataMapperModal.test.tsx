@@ -123,6 +123,30 @@ describe('DataMapperModal', () => {
     expect(screen.queryByTestId('source-reset-to-upstream')).not.toBeInTheDocument();
   });
 
+  it('discard button opens DangerConfirmDialog instead of window.confirm', () => {
+    // R3 finding #14: window.confirm must not be called; DangerConfirmDialog renders instead
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    const onOpenChange = vi.fn();
+    render(
+      <DataMapperModal
+        open
+        initial={initial}
+        onOpenChange={onOpenChange}
+        onSave={() => {}}
+      />,
+      { wrapper },
+    );
+    // Make the modal dirty first
+    fireEvent.click(screen.getByText(/Add field/));
+    // Cancel button triggers the discard flow
+    fireEvent.click(screen.getAllByText('Cancel')[0]!);
+    // window.confirm must NOT be called
+    expect(confirmSpy).not.toHaveBeenCalled();
+    // The modal should NOT have closed (dialog is waiting for confirmation)
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    confirmSpy.mockRestore();
+  });
+
   it('flips source to upstream when reset-to-upstream is clicked', () => {
     const onSave = vi.fn();
     render(

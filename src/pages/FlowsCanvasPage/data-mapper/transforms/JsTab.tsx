@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { CancelButton, DeleteButton, Textarea } from '@/components/ui';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
+import { stepId } from './stepId';
 
 interface Props {
   steps: TransformStepDTO[];
@@ -12,17 +13,22 @@ export function JsTab({ steps, onChange }: Props) {
   // Phase 1 model: 0 or 1 JS step at the end of the chain. Multiple JS steps
   // are allowed by the storage model; the editor just lists them and lets
   // users add a new one.
-  const jsSteps = steps.filter(s => s.kind === 'js') as Array<TransformStepDTO & { kind: 'js' }>;
-  const otherSteps = steps.filter(s => s.kind !== 'js');
 
-  const setSource = (idx: number, source: string) => {
-    const newJs = jsSteps.map((s, i) => i === idx ? { ...s, source } : s);
-    onChange([...otherSteps, ...newJs]);
+  // R3 finding #2: preserve each step's original position when editing.
+  // Build a list of (originalIndex, step) for JS steps so we can edit/remove
+  // them in-place rather than splitting+recombining (which force-moves JS to end).
+  const jsStepsWithIndex = steps
+    .map((s, i) => ({ step: s, idx: i }))
+    .filter((x): x is { step: TransformStepDTO & { kind: 'js' }; idx: number } => x.step.kind === 'js');
+
+  const setSource = (originalIdx: number, source: string) => {
+    onChange(steps.map((s, i) => i === originalIdx ? { ...s, source } : s));
   };
+
   const addStep = () => onChange([...steps, { kind: 'js', source: 'return value;' }]);
-  const removeStep = (idx: number) => {
-    const newJs = jsSteps.filter((_, i) => i !== idx);
-    onChange([...otherSteps, ...newJs]);
+
+  const removeStep = (originalIdx: number) => {
+    onChange(steps.filter((_, i) => i !== originalIdx));
   };
 
   return (
@@ -35,10 +41,12 @@ export function JsTab({ steps, onChange }: Props) {
         <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.value')}</span> {t('dataMapper.transform.js.valueDesc')}</div>
         <div className="font-mono"><span className="text-blue-600 dark:text-blue-400">{t('dataMapper.transform.js.source')}</span> {t('dataMapper.transform.js.sourceDesc')}</div>
       </div>
-      {jsSteps.map((step, idx) => (
-        <div key={idx} className="border border-border rounded">
+      {jsStepsWithIndex.map(({ step, idx }, listIdx) => (
+        // W10: stable per-item key using a stable id derived from position (position is
+        // stable across edits; same JS step at same index in the full chain).
+        <div key={stepId(step, idx)} className="border border-border rounded">
           <div className="flex items-center justify-between px-2 py-1 bg-muted text-[10px]">
-            <span className="text-muted-fg">{t('dataMapper.transform.js.step', { index: idx + 1 })}</span>
+            <span className="text-muted-fg">{t('dataMapper.transform.js.step', { index: listIdx + 1 })}</span>
             <DeleteButton type="button" onClick={() => removeStep(idx)}>{t('dataMapper.transform.js.remove')}</DeleteButton>
           </div>
           <Textarea
@@ -47,7 +55,7 @@ export function JsTab({ steps, onChange }: Props) {
             className="h-32 font-mono text-[11px]"
             placeholder="return value.toUpperCase();"
             spellCheck={false}
-            data-testid={`js-step-${idx}`}
+            data-testid={`js-step-${listIdx}`}
             resizable={false}
           />
         </div>

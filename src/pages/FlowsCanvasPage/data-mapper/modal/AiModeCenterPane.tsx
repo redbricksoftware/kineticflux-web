@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Textarea, Checkbox, Select, Input, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
-import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 const AI_MODELS = [
   { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
@@ -11,7 +10,8 @@ const AI_MODELS = [
 
 interface AiModeCenterPaneProps {
   ai: AiConfigDTO;
-  targetSchema: SchemaTreeDTO;
+  // R3 finding #20 (W11): `targetSchema` was declared but never read in the
+  // component body. Removed to eliminate the dead prop.
   onChange: (ai: AiConfigDTO) => void;
   onRunPreview?: () => void;
   previewResult?: unknown;
@@ -87,7 +87,11 @@ export function AiModeCenterPane({
             <Input
               type="number"
               value={ai.temperature ?? 0.2}
-              onChange={(e) => onChange({ ...ai, temperature: parseFloat(e.target.value) })}
+              onChange={(e) => {
+                const n = parseFloat(e.target.value);
+                // R3 finding #5: NaN-guard — fall back to 0.2 when blank/invalid
+                onChange({ ...ai, temperature: Number.isNaN(n) ? 0.2 : n });
+              }}
               min={0}
               max={1}
               step={0.05}

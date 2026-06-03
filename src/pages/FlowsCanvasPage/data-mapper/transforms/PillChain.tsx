@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconButton, SecondaryButton, CancelButton } from '@/components/ui';
 import type { TransformStepDTO } from '@kineticflux/shared-dto/components/data-mapper/transform-step.dto';
+import { stepId } from './stepId';
 
 interface Props {
   steps: TransformStepDTO[];
@@ -29,8 +30,9 @@ export function PillChain({ steps, onClick, onAddClick }: Props) {
       data-testid="pillchain-filled"
     >
       {steps.map((s, i) => (
+        // W10: stable per-item key
         <SecondaryButton
-          key={i}
+          key={stepId(s, i)}
           type="button"
           onClick={onClick}
           className="rounded-full"

@@ -7,6 +7,13 @@ import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper
 
 export interface UseMapperConfigResult {
   draft: DataMapperConfigDTO;
+  /**
+   * The last-committed (saved) snapshot. Upstream source syncs persist
+   * `{ ...snapshot, source: next }` rather than `{ ...draft, source: next }`
+   * so uncommitted in-modal edits are never silently flushed to disk as a
+   * side-effect of the background upstream fetch.
+   */
+  snapshot: DataMapperConfigDTO;
   isDirty: boolean;
   setSource: (s: SchemaConfigDTO) => void;
   /**
@@ -117,6 +124,7 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
 
   return {
     draft,
+    snapshot,
     isDirty,
     setSource,
     syncSourceSilently,
