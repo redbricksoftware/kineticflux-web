@@ -9,6 +9,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { ConnectorStatusTable } from './ConnectorStatusTable';
 
 beforeEach(() => {
@@ -26,18 +27,16 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe('ConnectorStatusTable', () => {
   it('shows empty state when no rows', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: [] });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([]));
     renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('No connector activity in this window.')).toBeInTheDocument());
   });
 
   it('renders rows with formatted error rate, latency, and run count', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: [
-        { vendor: 'slack', displayName: 'Slack', status: ConnectorHealthStatusENUM.HEALTHY, errorRatePct: 0.5, p50LatencyMs: 120, totalRuns: 250 },
-        { vendor: 'stripe', displayName: 'Stripe', status: ConnectorHealthStatusENUM.ERROR, errorRatePct: 25, p50LatencyMs: null, totalRuns: 40 },
-      ],
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+      { vendor: 'slack', displayName: 'Slack', status: ConnectorHealthStatusENUM.HEALTHY, errorRatePct: 0.5, p50LatencyMs: 120, totalRuns: 250 },
+      { vendor: 'stripe', displayName: 'Stripe', status: ConnectorHealthStatusENUM.ERROR, errorRatePct: 25, p50LatencyMs: null, totalRuns: 40 },
+    ]));
     renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('Slack')).toBeInTheDocument());
     expect(screen.getByText('Stripe')).toBeInTheDocument();
@@ -47,17 +46,15 @@ describe('ConnectorStatusTable', () => {
   });
 
   it('shows the error banner on fetch failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load connector status/)).toBeInTheDocument());
   });
 
   it('connector rows are keyboard-operable (role=button, tabIndex=0, Enter handler)', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: [
-        { vendor: 'slack', displayName: 'Slack', status: ConnectorHealthStatusENUM.HEALTHY, errorRatePct: 0.5, p50LatencyMs: 120, totalRuns: 250 },
-      ],
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+      { vendor: 'slack', displayName: 'Slack', status: ConnectorHealthStatusENUM.HEALTHY, errorRatePct: 0.5, p50LatencyMs: 120, totalRuns: 250 },
+    ]));
     renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('Slack')).toBeInTheDocument());
 

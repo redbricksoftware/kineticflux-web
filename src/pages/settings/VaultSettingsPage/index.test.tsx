@@ -12,7 +12,7 @@ beforeEach(() => {
   useAuthStore.setState({
     isAuthenticated: true,
     userPermissions: [{ organizationId: 'org-A', permissions: [PermissionENUM.MANAGE_ORG_VAULT] }],
-  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
 });
 
 describe('VaultSettingsPage', () => {

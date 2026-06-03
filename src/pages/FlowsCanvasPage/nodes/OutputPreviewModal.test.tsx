@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { axiosResponse } from '@/test/axiosResponse';
 import { OutputPreviewModal } from './OutputPreviewModal';
 
 vi.mock('@/api/client', () => ({
@@ -19,7 +20,7 @@ describe('OutputPreviewModal', () => {
   });
 
   it('renders via portal to document.body (escapes any transformed ancestor)', async () => {
-    vi.mocked(client.get).mockResolvedValue({ data: { output: { hello: 'world' } } } as never);
+    vi.mocked(client.get).mockResolvedValue(axiosResponse({ output: { hello: 'world' } }));
     // Wrap in a transformed ancestor to simulate the xyflow-node DOM environment.
     // If the modal renders inline (not portalled), it would be a child of this wrapper.
     const { container } = renderWith(
@@ -61,7 +62,7 @@ describe('OutputPreviewModal', () => {
   });
 
   it('renders the body content with select-text so users can copy JSON out', async () => {
-    vi.mocked(client.get).mockResolvedValue({ data: { output: { hello: 'world' } } } as never);
+    vi.mocked(client.get).mockResolvedValue(axiosResponse({ output: { hello: 'world' } }));
     renderWith(
       <OutputPreviewModal
         orgId="org-1"
@@ -79,9 +80,9 @@ describe('OutputPreviewModal', () => {
   });
 
   it('scopes output to portKey when provided, using the port name as root label', async () => {
-    vi.mocked(client.get).mockResolvedValue({
-      data: { output: { body: { hello: 'world' }, headers: { 'x-trace': '42' } } },
-    } as never);
+    vi.mocked(client.get).mockResolvedValue(
+      axiosResponse({ output: { body: { hello: 'world' }, headers: { 'x-trace': '42' } } }),
+    );
     renderWith(
       <OutputPreviewModal
         orgId="org-1"
@@ -101,9 +102,9 @@ describe('OutputPreviewModal', () => {
   });
 
   it('falls back to the whole output when no portKey is provided', async () => {
-    vi.mocked(client.get).mockResolvedValue({
-      data: { output: { body: { hello: 'world' } } },
-    } as never);
+    vi.mocked(client.get).mockResolvedValue(
+      axiosResponse({ output: { body: { hello: 'world' } } }),
+    );
     renderWith(
       <OutputPreviewModal
         orgId="org-1"
@@ -120,8 +121,8 @@ describe('OutputPreviewModal', () => {
   it('Input tab fetches /input and renders the reconstructed input (bug #6)', async () => {
     // First call: GET /output. Second: GET /input (only fires when Input tab opens).
     vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: { output: { body: 'hi' } } } as never)
-      .mockResolvedValueOnce({ data: { input: { url: 'https://api.example.com', body: 'hi' } } } as never);
+      .mockResolvedValueOnce(axiosResponse({ output: { body: 'hi' } }))
+      .mockResolvedValueOnce(axiosResponse({ input: { url: 'https://api.example.com', body: 'hi' } }));
     renderWith(
       <OutputPreviewModal
         orgId="org-1"
@@ -146,8 +147,8 @@ describe('OutputPreviewModal', () => {
 
   it('Input tab shows the noData message when reconstruction yields an empty object', async () => {
     vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: { output: null } } as never)
-      .mockResolvedValueOnce({ data: { input: {} } } as never);
+      .mockResolvedValueOnce(axiosResponse({ output: null }))
+      .mockResolvedValueOnce(axiosResponse({ input: {} }));
     renderWith(
       <OutputPreviewModal
         orgId="org-1"

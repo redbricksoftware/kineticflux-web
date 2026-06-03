@@ -9,6 +9,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { RecentAlerts } from './RecentAlerts';
 
 beforeEach(() => {
@@ -26,18 +27,16 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe('RecentAlerts', () => {
   it('shows empty checkmark state when no alerts', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: [] });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([]));
     renderWithClient(<RecentAlerts orgId="org-1" />);
     await waitFor(() => expect(screen.getByText(/No active alerts/)).toBeInTheDocument());
   });
 
   it('renders alert titles when present', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: [
-        { alertId: 'a1', severity: AlertSeverityENUM.ERROR, title: 'Slack flow failed', ageMs: 60000, sourceRunId: 'run-1' },
-        { alertId: 'a2', severity: AlertSeverityENUM.WARNING, title: 'Stripe slowdown', ageMs: 300000, sourceRunId: null },
-      ],
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+      { alertId: 'a1', severity: AlertSeverityENUM.ERROR, title: 'Slack flow failed', ageMs: 60000, sourceRunId: 'run-1' },
+      { alertId: 'a2', severity: AlertSeverityENUM.WARNING, title: 'Stripe slowdown', ageMs: 300000, sourceRunId: null },
+    ]));
     renderWithClient(<RecentAlerts orgId="org-1" />);
     await waitFor(() => expect(screen.getByText('Slack flow failed')).toBeInTheDocument());
     expect(screen.getByText('Stripe slowdown')).toBeInTheDocument();
@@ -48,7 +47,7 @@ describe('RecentAlerts', () => {
   });
 
   it('shows error banner on fetch failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<RecentAlerts orgId="org-1" />);
     await waitFor(() => expect(screen.getByText(/Couldn't load alerts/)).toBeInTheDocument());
   });

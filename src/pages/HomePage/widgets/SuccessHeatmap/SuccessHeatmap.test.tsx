@@ -7,6 +7,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { SuccessHeatmap } from './SuccessHeatmap';
 
 beforeEach(() => {
@@ -25,26 +26,24 @@ function todayIso(): string {
 
 describe('SuccessHeatmap', () => {
   it('shows empty state when no flows', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { flowIds: [], flowNames: {}, cells: [] } });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ flowIds: [], flowNames: {}, cells: [] }));
     renderWithClient(<SuccessHeatmap orgId="org-1" />);
     await waitFor(() => expect(screen.getByText(/No flow activity in the last 30 days/)).toBeInTheDocument());
   });
 
   it('renders fixed-30d badge', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { flowIds: [], flowNames: {}, cells: [] } });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ flowIds: [], flowNames: {}, cells: [] }));
     renderWithClient(<SuccessHeatmap orgId="org-1" />);
     await waitFor(() => expect(screen.getByText('Fixed 30d')).toBeInTheDocument());
   });
 
   it('renders flow rows with a labeled cell per populated day', async () => {
     const bucket = todayIso();
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: {
-        flowIds: ['f1'],
-        flowNames: { f1: 'Slack Welcome' },
-        cells: [{ flowId: 'f1', bucket, successPct: 96.5, totalRuns: 124 }],
-      },
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      flowIds: ['f1'],
+      flowNames: { f1: 'Slack Welcome' },
+      cells: [{ flowId: 'f1', bucket, successPct: 96.5, totalRuns: 124 }],
+    }));
     renderWithClient(<SuccessHeatmap orgId="org-1" />);
     await waitFor(() => expect(screen.getByText('Slack Welcome')).toBeInTheDocument());
     // Tooltip/aria-label includes the success/runs phrasing.
@@ -52,7 +51,7 @@ describe('SuccessHeatmap', () => {
   });
 
   it('shows error banner on fetch failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<SuccessHeatmap orgId="org-1" />);
     await waitFor(() => expect(screen.getByText(/Couldn't load heatmap/)).toBeInTheDocument());
   });

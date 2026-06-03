@@ -12,7 +12,7 @@ beforeEach(() => {
   useAuthStore.setState({
     isAuthenticated: true,
     userPermissions: [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN, PermissionENUM.MANAGE_ORG_VAULT] }],
-  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
 });
 
 describe('VaultAdminTab', () => {

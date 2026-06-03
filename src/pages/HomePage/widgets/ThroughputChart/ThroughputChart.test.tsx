@@ -22,6 +22,7 @@ vi.mock('recharts', async () => {
 });
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { ThroughputChart } from './ThroughputChart';
 
 beforeEach(() => {
@@ -35,34 +36,32 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe('ThroughputChart', () => {
   it('shows empty state when no buckets', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { buckets: [], bucketSizeSeconds: 3600 } });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ buckets: [], bucketSizeSeconds: 3600 }));
     renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('No traffic in this window.')).toBeInTheDocument());
   });
 
   it('shows empty state when all zero-filled buckets have zero counts', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: {
-        buckets: [
-          { bucketStart: '2026-04-09T00:00:00.000Z', successCount: 0, errorCount: 0 },
-          { bucketStart: '2026-04-10T00:00:00.000Z', successCount: 0, errorCount: 0 },
-          { bucketStart: '2026-04-11T00:00:00.000Z', successCount: 0, errorCount: 0 },
-        ],
-        bucketSizeSeconds: 86400,
-      },
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      buckets: [
+        { bucketStart: '2026-04-09T00:00:00.000Z', successCount: 0, errorCount: 0 },
+        { bucketStart: '2026-04-10T00:00:00.000Z', successCount: 0, errorCount: 0 },
+        { bucketStart: '2026-04-11T00:00:00.000Z', successCount: 0, errorCount: 0 },
+      ],
+      bucketSizeSeconds: 86400,
+    }));
     renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_30D} />);
     await waitFor(() => expect(screen.getByText('No traffic in this window.')).toBeInTheDocument());
   });
 
   it('renders the title', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { buckets: [], bucketSizeSeconds: 3600 } });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ buckets: [], bucketSizeSeconds: 3600 }));
     renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     expect(screen.getByText('Event throughput')).toBeInTheDocument();
   });
 
   it('shows the error banner on fetch failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load throughput/)).toBeInTheDocument());
   });

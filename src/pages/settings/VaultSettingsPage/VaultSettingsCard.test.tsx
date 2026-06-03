@@ -20,7 +20,7 @@ beforeEach(() => {
   useAuthStore.setState({
     isAuthenticated: true,
     userPermissions: [{ organizationId: 'org-A', permissions: [PermissionENUM.MANAGE_ORG_VAULT] }],
-  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
 });
 
 describe('VaultSettingsCard', () => {
@@ -69,7 +69,7 @@ describe('VaultSettingsCard', () => {
     useAuthStore.setState({
       isAuthenticated: true,
       userPermissions: [{ organizationId: 'org-A', permissions: [PermissionENUM.VIEW_ORG_VAULT_STATUS] }],
-    } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+    });
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
     renderCard('org-A');
     // Banner key OR English copy should appear

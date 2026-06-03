@@ -2,13 +2,14 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { DataMapperNodeBody } from './DataMapperNodeBody';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 
 const cfg: DataMapperConfigDTO = {
   mode: 'manual',
   source: { kind: 'sample', data: {}, inferred: { kind: 'object', optional: false, fields: { a: { kind: 'scalar', scalarType: 'string', optional: false } } } },
   target: { kind: 'manual', inferred: { kind: 'object', optional: false, fields: { A: { kind: 'scalar', scalarType: 'string', optional: false }, B: { kind: 'scalar', scalarType: 'string', optional: true } } } },
   mappings: [
-    { id: 'm1', scope: '$', sourcePath: '$.a', targetPath: '$.A', transforms: [{ kind: 'builtin', op: 'TRIM' as never }] },
+    { id: 'm1', scope: '$', sourcePath: '$.a', targetPath: '$.A', transforms: [{ kind: 'builtin', op: BuiltinOpENUM.TRIM }] },
   ],
   dynamicFields: [],
   outputMode: 'single', errorMode: 'fail', cacheMode: 'always',

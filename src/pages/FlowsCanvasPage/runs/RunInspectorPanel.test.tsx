@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { axiosResponse } from '@/test/axiosResponse';
 import { RunEventsContext } from './RunEventsContext';
 import type { RunEventsState } from './useRunEvents';
 import { RunInspectorPanel } from './RunInspectorPanel';
@@ -92,7 +93,7 @@ describe('RunInspectorPanel', () => {
   });
 
   it('auto-fetches the full output when summary size <= 8192', async () => {
-    vi.mocked(client.get).mockResolvedValueOnce({ data: { output: { hello: 'world' } } } as never);
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ output: { hello: 'world' } }));
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'built']]),
@@ -120,7 +121,7 @@ describe('RunInspectorPanel', () => {
   });
 
   it('shows a Load button when summary size > 8192 and fetches on click', async () => {
-    vi.mocked(client.get).mockResolvedValueOnce({ data: { output: { big: true } } } as never);
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ output: { big: true } }));
     const ctx: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['v-1', 'built']]),
@@ -150,9 +151,9 @@ describe('RunInspectorPanel', () => {
   });
 
   it('opens an upstream-output modal when an upstream pill is clicked', async () => {
-    vi.mocked(client.get).mockResolvedValue({
-      data: { output: { body: { hello: 'world' }, headers: {} } },
-    } as never);
+    vi.mocked(client.get).mockResolvedValue(
+      axiosResponse({ output: { body: { hello: 'world' }, headers: {} } }),
+    );
 
     const manifestWithUpstream = {
       ...manifest,
@@ -251,16 +252,14 @@ describe('RunInspectorPanel', () => {
   });
 
   it('fetches /error when the run is terminal-failed and renders stack only when details.vertexId matches', async () => {
-    vi.mocked(client.get).mockResolvedValueOnce({
-      data: {
-        error: {
-          type: 'ComponentExecutionError',
-          message: 'boom',
-          stack: 'at httpRequest:1\nat run',
-          details: { vertexId: 'v-1', componentType: 'http_request' },
-        },
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      error: {
+        type: 'ComponentExecutionError',
+        message: 'boom',
+        stack: 'at httpRequest:1\nat run',
+        details: { vertexId: 'v-1', componentType: 'http_request' },
       },
-    } as never);
+    }));
     const ctx: RunEventsState = {
       runStatus: 'failed',
       vertexStatus: new Map([['v-1', 'failed']]),

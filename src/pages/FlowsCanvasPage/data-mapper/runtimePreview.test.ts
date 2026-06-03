@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { previewMapping } from './runtimePreview';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
+import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/builtin-op.enum';
 
 const cfg = (mappings: DataMapperConfigDTO['mappings']): DataMapperConfigDTO => ({
   mode: 'manual',
@@ -32,8 +33,8 @@ describe('previewMapping', () => {
         {
           id: '1', scope: '$', sourcePath: '$.firstName', targetPath: '$.FirstName',
           transforms: [
-            { kind: 'builtin', op: 'TRIM' as never },
-            { kind: 'builtin', op: 'UPPERCASE' as never },
+            { kind: 'builtin', op: BuiltinOpENUM.TRIM },
+            { kind: 'builtin', op: BuiltinOpENUM.UPPERCASE },
           ],
         },
       ]),
@@ -55,7 +56,7 @@ describe('previewMapping', () => {
       cfg([
         {
           id: 'm-bad', scope: '$', sourcePath: '$.name', targetPath: '$.N',
-          transforms: [{ kind: 'builtin', op: 'PARSE_NUMBER' as never }],
+          transforms: [{ kind: 'builtin', op: BuiltinOpENUM.PARSE_NUMBER }],
         },
       ]),
     );

@@ -9,6 +9,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { TopFlows } from './TopFlows';
 
 beforeEach(() => {
@@ -26,18 +27,16 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe('TopFlows', () => {
   it('shows empty state when no flows', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: [] });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([]));
     renderWithClient(<TopFlows orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('No flow activity in this window.')).toBeInTheDocument());
   });
 
   it('renders flow rows with formatted run count and success pct', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: [
-        { flowId: 'f1', flowName: 'Slack Welcome', totalRuns: 1234, successPct: 99.2 },
-        { flowId: 'f2', flowName: 'Stripe Sync', totalRuns: 50, successPct: 80 },
-      ],
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+      { flowId: 'f1', flowName: 'Slack Welcome', totalRuns: 1234, successPct: 99.2 },
+      { flowId: 'f2', flowName: 'Stripe Sync', totalRuns: 50, successPct: 80 },
+    ]));
     renderWithClient(<TopFlows orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('Slack Welcome')).toBeInTheDocument());
     expect(screen.getByText(/1,234 runs · 99.2%/)).toBeInTheDocument();
@@ -45,15 +44,15 @@ describe('TopFlows', () => {
   });
 
   it('shows error banner on fetch failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<TopFlows orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load top flows/)).toBeInTheDocument());
   });
 
   it('flow rows are keyboard-operable (Enter triggers navigation)', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: [{ flowId: 'f1', flowName: 'My Flow', totalRuns: 10, successPct: 90 }],
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
+      { flowId: 'f1', flowName: 'My Flow', totalRuns: 10, successPct: 90 },
+    ]));
     renderWithClient(<TopFlows orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('My Flow')).toBeInTheDocument());
     // The row must be a button (keyboard-focusable and activatable)

@@ -9,6 +9,7 @@ vi.mock('@/api/client', () => ({
 }));
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { KpiStrip } from './KpiStrip';
 
 beforeEach(() => {
@@ -22,7 +23,7 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe('KpiStrip', () => {
   it('renders skeleton placeholders while loading', () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(client.get).mockReturnValueOnce(new Promise(() => {}));
     renderWithClient(<KpiStrip orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     // Five label placeholders + value placeholders
     const skeletons = document.querySelectorAll('.animate-pulse');
@@ -30,16 +31,14 @@ describe('KpiStrip', () => {
   });
 
   it('renders KPI values when data resolves', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: {
-        activeConnectors: { current: 12, previous: 10, deltaPct: 20, deltaDirection: 'UP' },
-        eventsPerMin: { current: 4.2, previous: 4.0, deltaPct: 5, deltaDirection: 'UP' },
-        errorRatePct: { current: 0.5, previous: 0.6, deltaPct: -16.67, deltaDirection: 'DOWN' },
-        avgLatencyMs: { current: 1234, previous: 1500, deltaPct: -17.7, deltaDirection: 'DOWN' },
-        slaCompliancePct: { current: 99.5, previous: 99.4, deltaPct: 0.1, deltaDirection: 'UP' },
-        generatedAt: '', windowStart: '', windowEnd: '',
-      },
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      activeConnectors: { current: 12, previous: 10, deltaPct: 20, deltaDirection: 'UP' },
+      eventsPerMin: { current: 4.2, previous: 4.0, deltaPct: 5, deltaDirection: 'UP' },
+      errorRatePct: { current: 0.5, previous: 0.6, deltaPct: -16.67, deltaDirection: 'DOWN' },
+      avgLatencyMs: { current: 1234, previous: 1500, deltaPct: -17.7, deltaDirection: 'DOWN' },
+      slaCompliancePct: { current: 99.5, previous: 99.4, deltaPct: 0.1, deltaDirection: 'UP' },
+      generatedAt: '', windowStart: '', windowEnd: '',
+    }));
     renderWithClient(<KpiStrip orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('12')).toBeInTheDocument());
     expect(screen.getByText('Active connectors')).toBeInTheDocument();
@@ -47,26 +46,24 @@ describe('KpiStrip', () => {
   });
 
   it('renders an error banner with retry on failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<KpiStrip orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load KPIs/)).toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
   it('refetch button triggers another fetch', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<KpiStrip orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load KPIs/)).toBeInTheDocument());
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      data: {
-        activeConnectors: { current: 1, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
-        eventsPerMin: { current: 0, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
-        errorRatePct: { current: 0, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
-        avgLatencyMs: { current: 0, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
-        slaCompliancePct: { current: 100, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
-        generatedAt: '', windowStart: '', windowEnd: '',
-      },
-    });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      activeConnectors: { current: 1, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
+      eventsPerMin: { current: 0, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
+      errorRatePct: { current: 0, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
+      avgLatencyMs: { current: 0, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
+      slaCompliancePct: { current: 100, previous: null, deltaPct: null, deltaDirection: 'FLAT' },
+      generatedAt: '', windowStart: '', windowEnd: '',
+    }));
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.getByText('1')).toBeInTheDocument());
   });

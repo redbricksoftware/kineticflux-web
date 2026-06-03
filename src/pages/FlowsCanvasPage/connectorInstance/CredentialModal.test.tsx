@@ -104,7 +104,7 @@ describe('CredentialModal file upload', () => {
     useAlertStore.setState({ alerts: [] });
     // Default the schema to a file-typed field for this block.
     credentialSchema.fields = [
-      { key: 'cert', displayName: 'Certificate', type: 'pem', required: true } as never,
+      { key: 'cert', displayName: 'Certificate', type: 'pem', required: true },
     ];
   });
 

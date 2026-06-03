@@ -21,7 +21,7 @@ vi.mock('@/api/flows/useUpdateFlow', () => ({
 
 vi.mock('@/stores/alertStore', () => ({
   useAlertStore: (selector?: (s: { push: () => void; dismiss: () => void; alerts: never[] }) => unknown) => {
-    const state = { push: vi.fn(), dismiss: vi.fn(), alerts: [] as never[] };
+    const state = { push: vi.fn(), dismiss: vi.fn(), alerts: [] };
     return selector ? selector(state) : state;
   },
 }));

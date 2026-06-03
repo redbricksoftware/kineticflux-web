@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RunEventsContext } from './RunEventsContext';
 import type { RunEventsState } from './useRunEvents';
+import { axiosResponse } from '@/test/axiosResponse';
 import { RunErrorPill } from './RunErrorPill';
 
 vi.mock('@/api/client', () => ({ client: { get: vi.fn() } }));
@@ -43,16 +44,14 @@ describe('RunErrorPill', () => {
   });
 
   it('opens the modal on click and calls onJumpToVertex with details.vertexId', async () => {
-    vi.mocked(client.get).mockResolvedValueOnce({
-      data: {
-        error: {
-          type: 'ComponentExecutionError',
-          message: 'boom',
-          stack: 'frame',
-          details: { vertexId: 'v-1', componentType: 'http_request' },
-        },
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      error: {
+        type: 'ComponentExecutionError',
+        message: 'boom',
+        stack: 'frame',
+        details: { vertexId: 'v-1', componentType: 'http_request' },
       },
-    } as never);
+    }));
     const onJump = vi.fn();
     const ctx: RunEventsState = { runStatus: 'failed', vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [] };
     renderWithCtx(ctx, <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={onJump} />);

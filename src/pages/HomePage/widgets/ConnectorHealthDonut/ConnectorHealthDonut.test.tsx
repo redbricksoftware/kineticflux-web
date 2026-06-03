@@ -19,6 +19,7 @@ vi.mock('recharts', async () => {
 });
 
 import { client } from '@/api/client';
+import { axiosResponse } from '@/test/axiosResponse';
 import { ConnectorHealthDonut } from './ConnectorHealthDonut';
 
 beforeEach(() => {
@@ -32,13 +33,13 @@ function renderWithClient(ui: React.ReactElement) {
 
 describe('ConnectorHealthDonut', () => {
   it('shows empty state when no connectors', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { healthy: 0, degraded: 0, error: 0, paused: 0, total: 0 } });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ healthy: 0, degraded: 0, error: 0, paused: 0, total: 0 }));
     renderWithClient(<ConnectorHealthDonut orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('No connectors configured yet.')).toBeInTheDocument());
   });
 
   it('renders the legend with bucket counts when populated', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { healthy: 3, degraded: 1, error: 0, paused: 2, total: 6 } });
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({ healthy: 3, degraded: 1, error: 0, paused: 2, total: 6 }));
     renderWithClient(<ConnectorHealthDonut orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Healthy 3/)).toBeInTheDocument());
     expect(screen.getByText(/Degraded 1/)).toBeInTheDocument();
@@ -46,7 +47,7 @@ describe('ConnectorHealthDonut', () => {
   });
 
   it('shows error banner on fetch failure', async () => {
-    (client.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<ConnectorHealthDonut orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load connector health/)).toBeInTheDocument());
   });

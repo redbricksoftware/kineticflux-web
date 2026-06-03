@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { axiosResponse } from '@/test/axiosResponse';
 import { RunInspectPage } from '../RunInspectPage';
 
 // ── API client mock ───────────────────────────────────────────────────────────
@@ -220,7 +221,7 @@ function mockGetByUrl(handlers: Array<{ match: (url: string) => boolean; respons
   vi.mocked(client.get).mockImplementation((url: string) => {
     const handler = handlers.find((h) => h.match(url));
     if (!handler) return Promise.reject(new Error(`No mock for ${url}`));
-    return Promise.resolve({ data: handler.response } as never);
+    return Promise.resolve(axiosResponse(handler.response));
   });
 }
 

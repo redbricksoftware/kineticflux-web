@@ -11,7 +11,7 @@ function renderLayout(orgId: string, permissions: PermissionENUM[] = []) {
     userPermissions: orgId
       ? [{ organizationId: orgId, permissions }]
       : [],
-  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
 
   render(
     <MemoryRouter initialEntries={[`/organizations/${orgId}/settings`]}>
@@ -26,7 +26,7 @@ beforeEach(() => {
   useAuthStore.setState({
     isAuthenticated: false,
     userPermissions: [],
-  } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
+  });
 });
 
 describe('SettingsLayout nav', () => {
