@@ -27,6 +27,7 @@ function extractValidationErrors(entry: ErrorConsoleEntry): ValidationError[] {
 
 export function ErrorDetailsModal() {
   const { t } = useTranslation('errors');
+  const { t: tCanvas } = useTranslation('canvas');
   const entry = useErrorModalStore((s) => s.entry);
   const close = useErrorModalStore((s) => s.close);
   const openConsole = useErrorConsoleDockStore((s) => s.openWithEntryId);
@@ -51,7 +52,7 @@ export function ErrorDetailsModal() {
               <ul className="mt-3 space-y-1 text-xs text-zinc-950 dark:text-white">
                 {validationErrors.map((e, i) => (
                   <li key={i} className="rounded bg-red-50 px-2 py-1 font-mono dark:bg-red-950/30">
-                    {formatValidationError(e)}
+                    {formatValidationError(e, tCanvas)}
                   </li>
                 ))}
               </ul>

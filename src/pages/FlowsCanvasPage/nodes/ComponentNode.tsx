@@ -40,8 +40,11 @@ function UnknownNodeFallback({ id }: { id: string }) {
   );
 }
 
-function ComponentIcon({ name }: { name: string }) {
-  void name;
+// ComponentIcon currently always renders the generic Plug icon.
+// The `name` prop is retained so the component signature matches the manifest's
+// icon field, but icon-specific rendering is deferred to a future iteration
+// (W11/finding #18 — removed the dead void, kept prop for future wiring).
+function ComponentIcon(_props: { name: string }) {
   return <Plug size={14} />;
 }
 
@@ -65,7 +68,7 @@ export function ComponentNode({
   const { setNodes } = useReactFlow();
   const organizationId = useActiveOrgId() ?? '';
   const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunEventsContext();
-  const { activeFlowRunId } = useCanvasRunControls();
+  const { activeFlowRunId, onNodeInputChange } = useCanvasRunControls();
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
   const outputSummary = vertexOutputSummaries.get(id);
   const loopEntry = loopProgress.get(id);
@@ -168,23 +171,17 @@ export function ComponentNode({
 
   const setInputValue = useCallback(
     (inputName: string, value: unknown) => {
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === id
-            ? {
-                ...n,
-                data: { ...(n.data as ComponentNodeData), [inputName]: value } as ComponentNodeData,
-              }
-            : n,
-        ),
-      );
+      // Route through onNodeInputChange from CanvasRunControlsContext so that
+      // in-canvas inline edits mark the flow dirty (finding #1). The context
+      // callback calls setNodes + setDirty in the parent FlowsCanvasInner.
+      onNodeInputChange(id, inputName, value);
       const assistStore = useComponentAssistStore.getState();
       if (assistStore.openVertexId === id) {
         assistStore.noteUserEdit(inputName);
       }
       clearFailed(id);
     },
-    [id, setNodes, clearFailed],
+    [id, onNodeInputChange, clearFailed],
   );
 
   const isOutdated = useIsOutdated(id);

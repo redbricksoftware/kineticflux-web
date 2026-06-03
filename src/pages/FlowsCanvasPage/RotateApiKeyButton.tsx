@@ -17,21 +17,12 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog, SecondaryButton } from '@/components/ui';
 import { useRotateWebhookSecret } from '@/api/triggers';
 import { useFlow } from '@/api/flows/useFlow';
-import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
+import { isVertexInSavedGraph } from './vertexGraphHelpers';
 
 interface Props {
   orgId: string;
   flowId: string;
   vertexId: string;
-}
-
-function isVertexInSavedGraph(flow: unknown, vertexId: string): boolean {
-  if (!flow) return false;
-  const f = flow as { draftVersion?: FlowVersionDetailDTO | null; publishedVersion?: FlowVersionDetailDTO | null };
-  const graph = (f.draftVersion?.data ?? f.publishedVersion?.data) as FlowGraph | undefined;
-  if (!graph) return false;
-  return (graph.nodes ?? []).some((n) => n.id === vertexId);
 }
 
 export function RotateApiKeyButton({ orgId, flowId, vertexId }: Props) {
@@ -41,7 +32,7 @@ export function RotateApiKeyButton({ orgId, flowId, vertexId }: Props) {
   const { data: flow } = useFlow(orgId, flowId);
   const vertexSaved = isVertexInSavedGraph(flow, vertexId);
   const disabled = rotate.isPending || !vertexSaved;
-  const title = !vertexSaved ? t('rotate.saveFirtTooltip') : undefined;
+  const title = !vertexSaved ? t('rotate.saveFirstTooltip') : undefined;
 
   return (
     <>

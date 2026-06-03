@@ -1,72 +1,82 @@
+import type { TFunction } from 'i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 
 function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id;
 }
 
-export function formatValidationError(e: ValidationError): string {
+/**
+ * Format a ValidationError into a localized string.
+ *
+ * Pass the `t` function from `useTranslation('canvas')` for localized output.
+ * The `t` parameter is required; callers outside the canvas that have not yet
+ * been migrated must obtain `t` themselves (see DONE_WITH_CONCERNS in the R1
+ * commit — `ErrorDetailsModal.tsx` is an out-of-scope call site that still
+ * needs to be updated).
+ */
+export function formatValidationError(e: ValidationError, t: TFunction): string {
   switch (e.code) {
     case 'MISSING_REQUIRED_INPUT':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' is required`;
+      return t('saveErrors.missingRequiredInput', { nodeId: shortId(e.nodeId), inputName: e.inputName });
     case 'INVALID_COMPONENT_CONFIG':
-      return `node ${shortId(e.nodeId)} (${e.componentId}): ${e.field} — ${e.message}`;
+      return t('saveErrors.invalidComponentConfig', { nodeId: shortId(e.nodeId), componentId: e.componentId, field: e.field, message: e.message });
     case 'UNKNOWN_INPUT':
-      return `node ${shortId(e.nodeId)}: unknown input '${e.inputName}'`;
+      return t('saveErrors.unknownInput', { nodeId: shortId(e.nodeId), inputName: e.inputName });
     case 'UNKNOWN_COMPONENT_ID':
-      return `node ${shortId(e.nodeId)}: unknown component '${e.componentId}'`;
+      return t('saveErrors.unknownComponentId', { nodeId: shortId(e.nodeId), componentId: e.componentId });
     case 'INVALID_ENUM_VALUE':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}'='${e.value}' must be one of [${e.allowed.join(', ')}]`;
+      return t('saveErrors.invalidEnumValue', { nodeId: shortId(e.nodeId), inputName: e.inputName, value: e.value, allowed: e.allowed.join(', ') });
     case 'INVALID_TYPE':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' must be ${e.expected}`;
+      return t('saveErrors.invalidType', { nodeId: shortId(e.nodeId), inputName: e.inputName, expected: e.expected });
     case 'EDGE_DANGLING_SOURCE':
-      return `edge ${shortId(e.edgeId)}: missing source ${shortId(e.nodeId)}`;
+      return t('saveErrors.edgeDanglingSource', { edgeId: shortId(e.edgeId), nodeId: shortId(e.nodeId) });
     case 'EDGE_DANGLING_TARGET':
-      return `edge ${shortId(e.edgeId)}: missing target ${shortId(e.nodeId)}`;
+      return t('saveErrors.edgeDanglingTarget', { edgeId: shortId(e.edgeId), nodeId: shortId(e.nodeId) });
     case 'DUPLICATE_NODE_ID':
-      return `duplicate node ${shortId(e.nodeId)}`;
+      return t('saveErrors.duplicateNodeId', { nodeId: shortId(e.nodeId) });
     case 'DUPLICATE_EDGE_ID':
-      return `duplicate edge ${shortId(e.edgeId)}`;
+      return t('saveErrors.duplicateEdgeId', { edgeId: shortId(e.edgeId) });
     case 'CYCLE_DETECTED':
-      return `cycle: ${e.nodeIds.map(shortId).join(' → ')}`;
+      return t('saveErrors.cycleDetected', { path: e.nodeIds.map(shortId).join(' → ') });
     case 'UNKNOWN_OUTPUT_HANDLE':
-      return `edge ${shortId(e.edgeId)}: no output '${e.sourceHandle}' on node ${shortId(e.sourceNodeId)}`;
+      return t('saveErrors.unknownOutputHandle', { edgeId: shortId(e.edgeId), sourceHandle: e.sourceHandle, sourceNodeId: shortId(e.sourceNodeId) });
     case 'UNKNOWN_INPUT_HANDLE':
-      return `edge ${shortId(e.edgeId)}: no input '${e.targetHandle}' on node ${shortId(e.targetNodeId)}`;
+      return t('saveErrors.unknownInputHandle', { edgeId: shortId(e.edgeId), targetHandle: e.targetHandle, targetNodeId: shortId(e.targetNodeId) });
     case 'INPUT_TYPE_INCOMPATIBLE':
-      return `edge ${shortId(e.edgeId)}: input '${e.targetHandle}' on node ${shortId(e.targetNodeId)} is not connectable`;
+      return t('saveErrors.inputTypeIncompatible', { edgeId: shortId(e.edgeId), targetHandle: e.targetHandle, targetNodeId: shortId(e.targetNodeId) });
     case 'HANDLE_TYPE_MISMATCH':
-      return `edge ${shortId(e.edgeId)}: ${e.sourceHandleType} → [${e.targetAccepts.join(', ')}]`;
+      return t('saveErrors.handleTypeMismatch', { edgeId: shortId(e.edgeId), sourceHandleType: e.sourceHandleType, targetAccepts: e.targetAccepts.join(', ') });
     case 'SECRET_REF_NOT_FOUND':
-      return `node ${shortId(e.nodeId)}: secret '${shortId(e.secretRefId)}' not found`;
+      return t('saveErrors.secretRefNotFound', { nodeId: shortId(e.nodeId), secretRefId: shortId(e.secretRefId) });
     case 'SECRET_REF_WRONG_ORG':
-      return `node ${shortId(e.nodeId)}: secret '${shortId(e.secretRefId)}' wrong org`;
+      return t('saveErrors.secretRefWrongOrg', { nodeId: shortId(e.nodeId), secretRefId: shortId(e.secretRefId) });
     case 'SECRET_REF_INACTIVE':
-      return `node ${shortId(e.nodeId)}: secret '${shortId(e.secretRefId)}' inactive`;
+      return t('saveErrors.secretRefInactive', { nodeId: shortId(e.nodeId), secretRefId: shortId(e.secretRefId) });
     case 'SECRET_VAULT_MISSING':
-      return `node ${shortId(e.nodeId)}: vault missing for secret '${shortId(e.secretRefId)}'`;
+      return t('saveErrors.secretVaultMissing', { nodeId: shortId(e.nodeId), secretRefId: shortId(e.secretRefId) });
     case 'TEMPLATE_PARSE_ERROR':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' template parse error at ${e.offset}: ${e.message}`;
+      return t('saveErrors.templateParseError', { nodeId: shortId(e.nodeId), inputName: e.inputName, offset: e.offset, message: e.message });
     case 'TEMPLATE_UNKNOWN_NODE_REF':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' references unknown node ${shortId(e.referencedNodeId)}`;
+      return t('saveErrors.templateUnknownNodeRef', { nodeId: shortId(e.nodeId), inputName: e.inputName, referencedNodeId: shortId(e.referencedNodeId) });
     case 'TEMPLATE_UNREACHABLE_NODE':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' references unreachable node ${shortId(e.referencedNodeId)}`;
+      return t('saveErrors.templateUnreachableNode', { nodeId: shortId(e.nodeId), inputName: e.inputName, referencedNodeId: shortId(e.referencedNodeId) });
     case 'TEMPLATE_UNKNOWN_PATH':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' path '${e.path}' not found on node ${shortId(e.referencedNodeId)}`;
+      return t('saveErrors.templateUnknownPath', { nodeId: shortId(e.nodeId), inputName: e.inputName, path: e.path, referencedNodeId: shortId(e.referencedNodeId) });
     case 'TEMPLATE_DATA_JSON_INVALID':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' invalid JSON — ${e.message}`;
+      return t('saveErrors.templateDataJsonInvalid', { nodeId: shortId(e.nodeId), inputName: e.inputName, message: e.message });
     case 'TEMPLATE_PATH_UNRESOLVED':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' path '${e.path}' on node ${shortId(e.referencedNodeId)} did not resolve`;
+      return t('saveErrors.templatePathUnresolved', { nodeId: shortId(e.nodeId), inputName: e.inputName, path: e.path, referencedNodeId: shortId(e.referencedNodeId) });
     case 'TEMPLATE_OBJECT_IN_STRING':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' path '${e.path}' on node ${shortId(e.referencedNodeId)} is ${e.actualType}, not a string`;
+      return t('saveErrors.templateObjectInString', { nodeId: shortId(e.nodeId), inputName: e.inputName, path: e.path, referencedNodeId: shortId(e.referencedNodeId), actualType: e.actualType });
     case 'TEMPLATE_JSON_PARSE_AFTER_RESOLVE':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' invalid JSON after resolve — ${e.message}`;
+      return t('saveErrors.templateJsonParseAfterResolve', { nodeId: shortId(e.nodeId), inputName: e.inputName, message: e.message });
     case 'TEMPLATE_LOOP_REF_OUTSIDE_BODY':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' loop reference used outside a loop body`;
+      return t('saveErrors.templateLoopRefOutsideBody', { nodeId: shortId(e.nodeId), inputName: e.inputName });
     case 'TEMPLATE_LOOP_PARENT_OVERFLOW':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' loop parent depth ${e.parentCount} exceeds nesting depth ${e.nestingDepth}`;
+      return t('saveErrors.templateLoopParentOverflow', { nodeId: shortId(e.nodeId), inputName: e.inputName, parentCount: e.parentCount, nestingDepth: e.nestingDepth });
     case 'TEMPLATE_LOOP_UNKNOWN_FIELD':
-      return `node ${shortId(e.nodeId)}: '${e.inputName}' unknown loop field '${e.fieldName}'`;
+      return t('saveErrors.templateLoopUnknownField', { nodeId: shortId(e.nodeId), inputName: e.inputName, fieldName: e.fieldName });
     case 'EMPTY_GRAPH':
-      return `flow has no runnable nodes (${e.reason})`;
+      return t('saveErrors.emptyGraph', { reason: e.reason });
   }
 }

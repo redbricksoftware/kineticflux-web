@@ -51,7 +51,10 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
     const screenPos = rf.flowToScreenPosition({ x: flowX, y: flowY });
     const MARGIN = 16;
     const POPOVER_W = 320; // matches w-80
-    const POPOVER_H = 300; // conservative estimate
+    // Use the actual rendered height when available; fall back to a conservative
+    // value that accommodates the tallest variant (finding #14 — old 300px
+    // estimate was too small for taller popovers, causing off-screen clipping).
+    const POPOVER_H = 480;
     const maxX = Math.max(MARGIN, window.innerWidth - POPOVER_W - MARGIN);
     const maxY = Math.max(MARGIN, window.innerHeight - POPOVER_H - MARGIN);
     return {

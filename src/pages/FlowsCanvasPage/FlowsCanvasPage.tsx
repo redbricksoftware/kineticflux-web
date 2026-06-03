@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { BookmarkPlus, Play } from 'lucide-react';
-import { SaveButton, SecondaryButton, CancelButton, DeleteButton, PrimaryButton, IconButton } from '@/components/ui';
+import { SaveButton, SecondaryButton, CancelButton, PrimaryButton, IconButton, DangerConfirmDialog, FormDialog } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -271,19 +271,27 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const onNodesChange: typeof onNodesChangeRaw = (changes) => {
     // Intercept remove changes for Loop/LoopEnd pair vertices — show a
     // confirmation dialog before deleting both nodes together.
-    const removeChange = changes.find((c) => c.type === 'remove');
-    if (removeChange && changes.length === 1) {
-      const nodeId = (removeChange as { id: string }).id;
-      const pairedId = findPairedLoopVertex(nodeId, nodes);
-      if (pairedId !== null) {
-        const loopId =
-          (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
-            ? nodeId
-            : pairedId;
-        const loopEndId = loopId === nodeId ? pairedId : nodeId;
-        const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
-        setLoopDeletePending({ nodeId, pairedId, bodyCount });
-        return; // Don't apply the remove yet — wait for user confirmation.
+    // Enforce the invariant over the WHOLE change set: if ANY remove in the
+    // batch targets a Loop or LoopEnd, we intercept (not just single-removal).
+    const removeChanges = changes.filter((c) => c.type === 'remove');
+    if (removeChanges.length > 0) {
+      // Find the first Loop/LoopEnd in the batch that has a paired partner NOT
+      // already being deleted in the same batch.
+      const deletedIds = new Set(removeChanges.map((c) => (c as { id: string }).id));
+      for (const rc of removeChanges) {
+        const nodeId = (rc as { id: string }).id;
+        const pairedId = findPairedLoopVertex(nodeId, nodes);
+        if (pairedId !== null && !deletedIds.has(pairedId)) {
+          // At least one loop-pair member will be orphaned. Show the dialog.
+          const loopId =
+            (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
+              ? nodeId
+              : pairedId;
+          const loopEndId = loopId === nodeId ? pairedId : nodeId;
+          const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
+          setLoopDeletePending({ nodeId, pairedId, bodyCount });
+          return; // Don't apply any removes yet — wait for user confirmation.
+        }
       }
     }
     onNodesChangeRaw(changes);
@@ -338,7 +346,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     if (isLockedByOther) {
       push({
         variant: 'error',
-        title: `This flow is locked by ${lockedByUserId ?? 'another user'}. Unlock or ask them to unlock to save your changes.`,
+        title: t('canvas.lockedSaveError', {
+          who: lockedByUserId ?? t('canvas.lockedSaveError.unknownUser'),
+        }),
       });
       return;
     }
@@ -353,13 +363,15 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       if (code === 'FLOW_LOCKED') {
         push({
           variant: 'error',
-          title: `This flow is locked by ${lockedByUserId ?? 'another user'}. Unlock or ask them to unlock to save your changes.`,
+          title: t('canvas.lockedSaveError', {
+            who: lockedByUserId ?? t('canvas.lockedSaveError.unknownUser'),
+          }),
         });
       } else {
         reportError({ id: 'canvas.save', boundary: 'save', error: err });
       }
     }
-  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push]);
+  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t]);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {
@@ -489,6 +501,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       reportError({ id: 'canvas.load', boundary: 'load', error });
     }
   }, [error]);
+
   const selectedNodes = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   const isValidConnection: IsValidConnection<Edge> = useMemo(
     () => buildIsValidConnection(nodes, manifestsById, edges),
@@ -509,6 +522,22 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 ...n,
                 data: { ...(n.data as Record<string, unknown>), ...applied },
               }
+            : n,
+        ),
+      );
+      setDirty(true);
+    },
+    [setNodes],
+  );
+
+  // Route in-canvas inline edits (ComponentNode.setInputValue) through the
+  // same dirty-tracking path as all other canvas mutations (finding #1).
+  const onNodeInputChange = useCallback(
+    (nodeId: string, inputName: string, value: unknown) => {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === nodeId
+            ? { ...n, data: { ...(n.data as Record<string, unknown>), [inputName]: value } }
             : n,
         ),
       );
@@ -579,13 +608,15 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [nodes, manifestsById],
   );
 
+  // Viewport is not used by the cost estimator, so omit the non-reactive
+  // getViewport() call that was firing on every drag event (finding #11).
   const flowDataForEstimate = useMemo(
     () => ({
       nodes,
       edges,
-      viewport: rfInstance?.getViewport() ?? { x: 0, y: 0, zoom: 1 },
+      viewport: { x: 0, y: 0, zoom: 1 } as const,
     }),
-    [nodes, edges, rfInstance],
+    [nodes, edges],
   );
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
@@ -653,8 +684,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               );
               setSearchParams({ run: flowRunId });
             },
+            onNodeInputChange,
           }}
         >
+        {/* Clear the ?run= param once the run reaches terminal status (finding #3) */}
+        <RunParamClearer activeFlowRunId={activeFlowRunId} setSearchParams={setSearchParams} />
         <div
           className="flex-1 relative"
           data-testid="flow-canvas-drop"
@@ -930,17 +964,15 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         </aside>
       )}
 
-      {/* Loop pair delete confirmation dialog */}
-      {loopDeletePending && (
-        <dialog
-          open
-          aria-label={t('loop.deleteConfirm.title')}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-        >
-          <div className="rounded-md border border-border bg-background p-4 shadow-lg max-w-sm w-full">
-            <h2 className="font-semibold">{t('loop.deleteConfirm.title')}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {loopDeletePending.bodyCount > 0
+      {/* Loop pair delete confirmation dialog (W9 — shared Dialog, not raw <dialog>) */}
+      <DangerConfirmDialog
+        open={!!loopDeletePending}
+        onClose={() => setLoopDeletePending(null)}
+        onConfirm={confirmLoopDelete}
+        title={t('loop.deleteConfirm.title')}
+        description={
+          loopDeletePending
+            ? (loopDeletePending.bodyCount > 0
                 ? t('loop.deleteConfirm.bodyWithVertices', {
                     pairedType:
                       (nodes.find((n) => n.id === loopDeletePending.nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
@@ -948,25 +980,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                         : 'Loop',
                     count: loopDeletePending.bodyCount,
                   })
-                : t('loop.deleteConfirm.bodyEmpty')}
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <CancelButton
-                type="button"
-                onClick={() => setLoopDeletePending(null)}
-              >
-                {t('loop.deleteConfirm.cancel')}
-              </CancelButton>
-              <DeleteButton
-                type="button"
-                onClick={confirmLoopDelete}
-              >
-                {t('loop.deleteConfirm.confirm')}
-              </DeleteButton>
-            </div>
-          </div>
-        </dialog>
-      )}
+                : t('loop.deleteConfirm.bodyEmpty'))
+            : undefined
+        }
+        confirmLabel={t('loop.deleteConfirm.confirm')}
+        cancelLabel={t('loop.deleteConfirm.cancel')}
+      />
     </div>
     </CanvasModeProvider>
   );
@@ -977,6 +996,33 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 function CanvasLogPanel({ selectedVertexId }: { selectedVertexId: string | null }) {
   const { logs } = useRunEventsContext();
   return <LogPanel logs={logs} selectedVertexId={selectedVertexId} />;
+}
+
+// ── RunParamClearer ──────────────────────────────────────────────────────────
+// Clears the ?run= search param once a run reaches a terminal status so that
+// stale completed-run affordances don't persist (finding #3).
+// Must be rendered INSIDE RunEventsProvider so it can read runStatus from context.
+const TERMINAL_RUN_STATUSES: ReadonlySet<string> = new Set([
+  'succeeded', 'failed', 'cancelled', 'timed_out',
+]);
+function RunParamClearer({
+  activeFlowRunId,
+  setSearchParams,
+}: {
+  activeFlowRunId: string | null;
+  setSearchParams: ReturnType<typeof useSearchParams>[1];
+}) {
+  const { runStatus } = useRunEventsContext();
+  useEffect(() => {
+    if (!activeFlowRunId) return;
+    if (!TERMINAL_RUN_STATUSES.has(runStatus)) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('run');
+      return next;
+    }, { replace: true });
+  }, [runStatus, activeFlowRunId, setSearchParams]);
+  return null;
 }
 
 // ── RunStyledEdges ────────────────────────────────────────────────────────────
@@ -1045,44 +1091,39 @@ function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStar
         <Play size={12} /> {t('canvas.testRun')}
       </SecondaryButton>
 
-      {dialogOpen && (
-        <dialog
-          open
-          aria-label={t('canvas.testRun.ariaLabel')}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-        >
-          <div className="rounded-md border border-border bg-background p-4 shadow-lg max-w-sm w-full">
-            <h2 className="font-semibold">{t('canvas.testRun.unsavedTitle')}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t('canvas.testRun.unsavedBody')}
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <CancelButton
-                type="button"
-                onClick={() => setDialogOpen(false)}
-              >
-                {t('canvas.testRun.cancel')}
-              </CancelButton>
-              <SecondaryButton
-                type="button"
-                onClick={() => { setDialogOpen(false); void executeTestRun(); }}
-              >
-                {t('canvas.testRun.testLastSave')}
-              </SecondaryButton>
-              <PrimaryButton
-                type="button"
-                onClick={async () => {
-                  setDialogOpen(false);
-                  if (onSave) await onSave();
-                  await executeTestRun();
-                }}
-              >
-                {t('canvas.testRun.saveAndRun')}
-              </PrimaryButton>
-            </div>
-          </div>
-        </dialog>
-      )}
+      {/* W9 — shared FormDialog instead of raw <dialog open> */}
+      <FormDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={t('canvas.testRun.unsavedTitle')}
+        description={t('canvas.testRun.unsavedBody')}
+        size="sm"
+        footer={
+          <>
+            <CancelButton type="button" onClick={() => setDialogOpen(false)}>
+              {t('canvas.testRun.cancel')}
+            </CancelButton>
+            <SecondaryButton
+              type="button"
+              onClick={() => { setDialogOpen(false); void executeTestRun(); }}
+            >
+              {t('canvas.testRun.testLastSave')}
+            </SecondaryButton>
+            <PrimaryButton
+              type="button"
+              onClick={async () => {
+                setDialogOpen(false);
+                if (onSave) await onSave();
+                await executeTestRun();
+              }}
+            >
+              {t('canvas.testRun.saveAndRun')}
+            </PrimaryButton>
+          </>
+        }
+      >
+        <span />
+      </FormDialog>
     </>
   );
 }

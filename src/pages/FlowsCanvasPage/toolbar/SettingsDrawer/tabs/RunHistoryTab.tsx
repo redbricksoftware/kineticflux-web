@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ChevronRight } from 'lucide-react';
-import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useFlowRuns } from '@/api/runs/useFlowRuns';
-import { Select, SecondaryButton, PrimaryButton, CancelButton } from '@/components/ui';
+import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog } from '@/components/ui';
+import { formatRelativeTime } from '@/lib/format/relativeTime';
+import { formatDuration } from '@/lib/format/duration';
 
 export interface RunHistoryTabProps {
   orgId: string;
@@ -62,43 +64,11 @@ function statusDotClass(status: RunStatusENUM): string {
   }
 }
 
-function formatDuration(startedAt: Date | null, finishedAt: Date | null): string {
+function formatRunDuration(startedAt: Date | null, finishedAt: Date | null): string {
   if (!startedAt) return '—';
   const end = finishedAt ? new Date(finishedAt) : new Date();
   const ms = end.getTime() - new Date(startedAt).getTime();
-  if (ms < 1000) return `${ms}ms`;
-  const s = Math.floor(ms / 1000);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
-}
-
-function formatRelative(date: Date | string): string {
-  const d = new Date(date);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffS = Math.floor(diffMs / 1000);
-  if (diffS < 60) return `${diffS}s ago`;
-  const diffM = Math.floor(diffS / 60);
-  if (diffM < 60) return `${diffM}m ago`;
-  const diffH = Math.floor(diffM / 60);
-  if (diffH < 24) return `${diffH}h ago`;
-  const diffD = Math.floor(diffH / 24);
-  return `${diffD}d ago`;
-}
-
-function triggerLabel(trigger: RunTriggerENUM): string {
-  switch (trigger) {
-    case RunTriggerENUM.MANUAL_UI: return 'Manual';
-    case RunTriggerENUM.MANUAL_RERUN: return 'Re-run';
-    case RunTriggerENUM.WEBHOOK: return 'Webhook';
-    case RunTriggerENUM.SCHEDULE: return 'Schedule';
-    case RunTriggerENUM.API: return 'API';
-    case RunTriggerENUM.MCP: return 'MCP';
-    case RunTriggerENUM.TEMPLATE_TEST: return 'Template Test';
-    default: return trigger;
-  }
+  return formatDuration(ms);
 }
 
 export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHistoryTabProps) {
@@ -247,16 +217,16 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
                       </span>
                       {/* Trigger badge */}
                       <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                        {triggerLabel(run.triggeredBy)}
+                        {t(`settings.tab.runHistory.trigger.${run.triggeredBy}`, { defaultValue: run.triggeredBy })}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {/* Duration */}
-                      <span>{formatDuration(run.startedAt, run.finishedAt ?? null)}</span>
+                      {/* Duration — PATTERN-RELTIME: shared formatDuration helper */}
+                      <span>{formatRunDuration(run.startedAt, run.finishedAt ?? null)}</span>
                       <span aria-hidden="true">·</span>
-                      {/* Relative time */}
+                      {/* Relative time — PATTERN-RELTIME: shared formatRelativeTime helper */}
                       <time dateTime={enqueuedDate.toISOString()}>
-                        {formatRelative(enqueuedDate)}
+                        {formatRelativeTime(enqueuedDate.getTime(), t)}
                       </time>
                     </div>
                   </div>
@@ -269,58 +239,39 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
         </ul>
       )}
 
-      {/* Unsaved changes dialog */}
-      {dialogOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="unsaved-dialog-title"
-          aria-describedby="unsaved-dialog-desc"
-          className="fixed inset-0 z-50 flex items-center justify-center"
-        >
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={handleCancel}
-            aria-hidden="true"
-          />
-          <div className="relative z-10 mx-4 max-w-sm w-full rounded-lg border border-border bg-background p-6 shadow-lg">
-            <h2
-              id="unsaved-dialog-title"
-              className="text-base font-semibold text-foreground"
+      {/* Unsaved changes dialog — W9: shared FormDialog (focus-trap + Escape + restore) */}
+      <FormDialog
+        open={dialogOpen}
+        onClose={handleCancel}
+        title={t('settings.tab.runHistory.unsavedDialog.title')}
+        description={t('settings.tab.runHistory.unsavedDialog.description')}
+        size="sm"
+        footer={
+          <div className="flex flex-col gap-2 w-full">
+            <PrimaryButton
+              type="button"
+              onClick={() => void handleSaveAndView()}
+              disabled={saving}
             >
-              {t('settings.tab.runHistory.unsavedDialog.title')}
-            </h2>
-            <p
-              id="unsaved-dialog-desc"
-              className="mt-2 text-sm text-muted-foreground"
+              {t('settings.tab.runHistory.unsavedDialog.save')}
+            </PrimaryButton>
+            <SecondaryButton
+              type="button"
+              onClick={handleDiscard}
             >
-              {t('settings.tab.runHistory.unsavedDialog.description')}
-            </p>
-            <div className="mt-4 flex flex-col gap-2">
-              <PrimaryButton
-                type="button"
-                onClick={() => void handleSaveAndView()}
-                disabled={saving}
-              >
-                {t('settings.tab.runHistory.unsavedDialog.save')}
-              </PrimaryButton>
-              <SecondaryButton
-                type="button"
-                onClick={handleDiscard}
-              >
-                {t('settings.tab.runHistory.unsavedDialog.discard')}
-              </SecondaryButton>
-              <CancelButton
-                type="button"
-                onClick={handleCancel}
-              >
-                {t('settings.tab.runHistory.unsavedDialog.cancel')}
-              </CancelButton>
-            </div>
+              {t('settings.tab.runHistory.unsavedDialog.discard')}
+            </SecondaryButton>
+            <CancelButton
+              type="button"
+              onClick={handleCancel}
+            >
+              {t('settings.tab.runHistory.unsavedDialog.cancel')}
+            </CancelButton>
           </div>
-        </div>
-      )}
+        }
+      >
+        <span />
+      </FormDialog>
     </div>
   );
 }

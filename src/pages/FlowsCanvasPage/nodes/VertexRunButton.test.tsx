@@ -44,6 +44,7 @@ function wrap(
     dirty: false,
     ensureSaved: vi.fn(async () => {}),
     onRunStarted: vi.fn(),
+    onNodeInputChange: vi.fn(),
     ...controls,
   };
   const qc = new QueryClient({

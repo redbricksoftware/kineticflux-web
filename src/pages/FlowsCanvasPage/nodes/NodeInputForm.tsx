@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Braces } from 'lucide-react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -69,9 +69,6 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
 
   // Template picker state: which input is open + caret position
   const [pickerState, setPickerState] = useState<{ inputName: string; caretOffset: number } | null>(null);
-  // Ref map so we can read selectionStart from the focused input element
-  const inputRefs = useRef<Map<string, HTMLInputElement | HTMLTextAreaElement>>(new Map());
-  void inputRefs; // suppress unused warning — access is via callbacks
 
   const visible = manifest.inputs.filter(
     (i: InputDefinitionDTO) =>

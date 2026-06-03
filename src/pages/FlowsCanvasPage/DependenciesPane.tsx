@@ -28,7 +28,11 @@ export function DependenciesPane({ orgId, flowId }: DependenciesPaneProps) {
   );
 
   if (isLoading) {
-    return <section className="p-3 text-sm text-gray-500" aria-label={t('dependencyGraph.perFlowPane.title')}>…</section>;
+    return (
+      <section className="p-3 text-sm text-gray-500" aria-label={t('dependencyGraph.perFlowPane.title')}>
+        <span aria-busy="true">{t('dependencyGraph.perFlowPane.loading')}</span>
+      </section>
+    );
   }
 
   if (edges.length === 0) {

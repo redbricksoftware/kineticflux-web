@@ -21,24 +21,12 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { flowQueryKey } from '@/api/flows/useFlow';
 import { DangerConfirmDialog, CancelButton, PrimaryButton } from '@/components/ui';
+import { formatRelativeTime } from '@/lib/format/relativeTime';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function relativeTime(dateStr: Date | string | null): string {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  const diff = Date.now() - date.getTime();
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
+// (relativeTime helper removed — callers now use formatRelativeTime from @/lib/format/relativeTime)
 
 // ── Version row ───────────────────────────────────────────────────────────────
 
@@ -86,7 +74,7 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isAct
           )}
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
-          {relativeTime(version.createdAt)} · {t('versions.by', { userId: version.createdByUserId.slice(0, 8) })}…
+          {formatRelativeTime(String(version.createdAt), t)} · {t('versions.by', { userId: version.createdByUserId.slice(0, 8) })}…
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
@@ -112,19 +100,17 @@ function VersionRow({ version, isPublished, isDraft, canPublish, readOnly, isAct
 
 // ── Version preview (read-only xyflow) ────────────────────────────────────────
 
-function VersionPreviewInner({ versionId, orgId, flowId }: { versionId: string; orgId: string; flowId: string }) {
-  const { t } = useTranslation('canvas');
-  const { data: version, isLoading, error } = useFlowVersion(orgId, flowId, versionId);
-  const [nodes, , ] = useNodesState<Node>(
-    (version?.data?.nodes as Node[] | undefined) ?? [],
-  );
-  const [edges, , ] = useEdgesState<Edge>(
-    (version?.data?.edges as Edge[] | undefined) ?? [],
-  );
-
-  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('versions.loadingVersion')}</div>;
-  if (error) return <div className="p-4 text-sm text-red-600">{t('versions.failedVersion')}</div>;
-
+// Inner component that only mounts once data is available — fixes finding #4
+// (PATTERN-KEYREMOUNT: seeding local state from a loading prop).
+function VersionPreviewLoaded({
+  nodes: initialNodes,
+  edges: initialEdges,
+}: {
+  nodes: Node[];
+  edges: Edge[];
+}) {
+  const [nodes] = useNodesState<Node>(initialNodes);
+  const [edges] = useEdgesState<Edge>(initialEdges);
   return (
     <div className="h-64 w-full rounded-md border border-border overflow-hidden">
       <ReactFlow
@@ -142,6 +128,25 @@ function VersionPreviewInner({ versionId, orgId, flowId }: { versionId: string; 
         <MiniMap />
       </ReactFlow>
     </div>
+  );
+}
+
+function VersionPreviewInner({ versionId, orgId, flowId }: { versionId: string; orgId: string; flowId: string }) {
+  const { t } = useTranslation('canvas');
+  const { data: version, isLoading, error } = useFlowVersion(orgId, flowId, versionId);
+
+  if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('versions.loadingVersion')}</div>;
+  if (error) return <div className="p-4 text-sm text-red-600">{t('versions.failedVersion')}</div>;
+
+  // Re-key on versionId + data-loaded so VersionPreviewLoaded remounts with
+  // fresh initial state when the query resolves (PATTERN-KEYREMOUNT).
+  const loaded = !isLoading && version != null;
+  return (
+    <VersionPreviewLoaded
+      key={`${versionId}-${String(loaded)}`}
+      nodes={(version?.data?.nodes as Node[] | undefined) ?? []}
+      edges={(version?.data?.edges as Edge[] | undefined) ?? []}
+    />
   );
 }
 

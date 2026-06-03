@@ -749,6 +749,36 @@ describe('FlowsCanvasPage', () => {
   });
 
   // ------------------------------------------------------------------
+  // Finding #3: ?run= search param cleared on terminal run status
+  // ------------------------------------------------------------------
+  describe('RunParamClearer — clears ?run= on terminal status', () => {
+    it('removes ?run= from the URL when run status reaches "succeeded"', async () => {
+      mockRunStatus = 'succeeded';
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { container } = render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('react-flow');
+      // The RunParamClearer should have cleared ?run= since status is terminal.
+      // The MemoryRouter doesn't expose current URL via screen, but we can check
+      // that RunErrorPill is NOT rendered (it only renders when activeFlowRunId
+      // is set, i.e., ?run= is present).
+      await waitFor(() =>
+        expect(screen.queryByTestId('run-error-pill')).not.toBeInTheDocument(),
+      );
+      void container;
+    });
+  });
+
+  // ------------------------------------------------------------------
   // Cmd+S keyboard shortcut — fresh lock state (no stale closure)
   // ------------------------------------------------------------------
   describe('Cmd+S keyboard shortcut', () => {

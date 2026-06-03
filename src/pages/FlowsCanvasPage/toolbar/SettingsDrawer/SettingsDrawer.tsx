@@ -41,12 +41,16 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
   const mode = props.mode ?? 'edit';
   const isSnapshot = mode === 'snapshot';
 
+  type SnapshotTab = 'history' | 'cost';
+  type EditTab = 'info' | 'settings' | 'history' | 'cost' | 'runs';
+  type TabId = SnapshotTab | EditTab;
+
   // Build the ordered tab list for this mode, then use index-based Tabs.
-  const tabs = isSnapshot
+  const tabs: ReadonlyArray<TabId> = isSnapshot
     ? (['history', 'cost'] as const)
     : (['info', 'settings', 'history', 'cost', 'runs'] as const);
-  const defaultIdx = isSnapshot ? 0 : 0; // history=0 for snapshot, info=0 for edit
-  const [activeIdx, setActiveIdx] = useState(defaultIdx);
+  // defaultIdx is always 0 for both modes (history=0 for snapshot, info=0 for edit).
+  const [activeIdx, setActiveIdx] = useState(0);
 
   return (
     <Dialog open={open} onClose={onClose} size="lg">
@@ -54,17 +58,17 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
       <DialogBody className="p-0 flex flex-col min-h-0">
         <Tabs selectedIndex={activeIdx} onChange={setActiveIdx} className="flex flex-1 flex-col min-h-0">
           <TabList className="px-4">
-            {tabs.includes('info' as never) && <Tab>{t('settings.tab.info')}</Tab>}
-            {tabs.includes('settings' as never) && <Tab>{t('settings.tab.settings')}</Tab>}
-            {tabs.includes('history' as never) && <Tab>{t('settings.tab.history')}</Tab>}
-            {tabs.includes('cost' as never) && (
+            {tabs.includes('info') && <Tab>{t('settings.tab.info')}</Tab>}
+            {tabs.includes('settings') && <Tab>{t('settings.tab.settings')}</Tab>}
+            {tabs.includes('history') && <Tab>{t('settings.tab.history')}</Tab>}
+            {tabs.includes('cost') && (
               <Tab aria-disabled={!hasCostBearing}>
                 <span title={hasCostBearing ? undefined : t('settings.tab.cost.disabled')}>
                   {t('settings.tab.cost')}
                 </span>
               </Tab>
             )}
-            {tabs.includes('runs' as never) && <Tab>{t('settings.tab.runHistory')}</Tab>}
+            {tabs.includes('runs') && <Tab>{t('settings.tab.runHistory')}</Tab>}
           </TabList>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4">

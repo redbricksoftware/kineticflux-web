@@ -49,7 +49,7 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
   } else if (isInFlight) {
     title = t('canvas.testRun.disabled.inFlight');
   } else if (hasNoPublished) {
-    title = t('canvas.testRun.disabled.inactive');
+    title = t('canvas.run.disabled.noPublished');
   } else if (publishedVersionId) {
     title = t('canvas.run.tooltip');
   }

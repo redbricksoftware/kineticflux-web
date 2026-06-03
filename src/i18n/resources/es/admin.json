@@ -418,6 +418,7 @@
     },
     "perFlowPane": {
       "title": "Dependencies",
+      "loading": "Cargando dependencias…",
       "groupConnectorInstances": "Connector instances",
       "groupSecretRefs": "Secrets",
       "empty": "This flow has no recorded dependencies."

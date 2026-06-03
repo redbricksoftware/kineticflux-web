@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Settings } from 'lucide-react';
 import { SettingsDrawer, type SettingsDrawerProps } from './SettingsDrawer';
 import { IconButton } from '@/components/ui';
@@ -6,6 +7,7 @@ import { IconButton } from '@/components/ui';
 type Props = Omit<SettingsDrawerProps, 'open' | 'onClose'>;
 
 export function SettingsDrawerTrigger(props: Props) {
+  const { t } = useTranslation('canvas');
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -14,8 +16,8 @@ export function SettingsDrawerTrigger(props: Props) {
       <IconButton
         ref={triggerRef}
         type="button"
-        aria-label="Flow settings"
-        title="Flow settings"
+        aria-label={t('settings.ariaLabel')}
+        title={t('settings.ariaLabel')}
         data-testid="settings-drawer-trigger"
         onClick={() => setOpen(true)}
       >

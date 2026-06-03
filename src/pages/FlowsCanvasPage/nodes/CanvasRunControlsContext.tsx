@@ -16,6 +16,13 @@ export interface CanvasRunControls {
   dirty: boolean;
   ensureSaved: () => Promise<void>;
   onRunStarted: (flowRunId: string, opts?: RunStartedOptions) => void;
+  /**
+   * Called by in-canvas node editors (ComponentNode.setInputValue) so that
+   * inline edits are routed through the same dirty-tracking path as all other
+   * canvas mutations.  The nodeId + inputName + value triple mirrors the shape
+   * the parent FlowsCanvasInner uses in its `applyConfigPatchToVertex` callback.
+   */
+  onNodeInputChange: (nodeId: string, inputName: string, value: unknown) => void;
 }
 
 const noopAsync = async (): Promise<void> => {};
@@ -28,6 +35,7 @@ export const CanvasRunControlsContext = createContext<CanvasRunControls>({
   dirty: false,
   ensureSaved: noopAsync,
   onRunStarted: noop,
+  onNodeInputChange: noop,
 });
 
 export function CanvasRunControlsProvider({
