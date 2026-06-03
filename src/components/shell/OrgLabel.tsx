@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
@@ -6,6 +6,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { OrgSwitcherModal } from './OrgSwitcherModal';
+import { MemberOrgSwitcherModal } from './MemberOrgSwitcherModal';
 
 /**
  * Shows the active organization name in the topbar, or hides itself on
@@ -20,37 +21,68 @@ export function OrgLabel() {
   const activeOrgId = useActiveOrgId();
   const { data: org } = useGetOrg(activeOrgId ?? undefined);
   const isPlatformAdmin = useAuthStore((s) => s.hasPermission(null, PermissionENUM.PLATFORM_ADMIN));
+  // Select the array by reference so zustand's Object.is render gate fires
+  // only when memberships actually change.
+  const userPermissions = useAuthStore((s) => s.userPermissions);
+  const memberOrgCount = useMemo(
+    () =>
+      new Set(userPermissions.flatMap((e) => (e.organizationId ? [e.organizationId] : []))).size,
+    [userPermissions],
+  );
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [memberSwitcherOpen, setMemberSwitcherOpen] = useState(false);
 
   if (!activeOrgId) return null;
 
   const label = org?.name ?? '…';
 
-  if (!isPlatformAdmin) {
+  if (isPlatformAdmin) {
     return (
-      <div className="rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg">
-        <span aria-hidden="true">🏢</span> {label}
-      </div>
+      <>
+        <button
+          type="button"
+          onClick={() => setSwitcherOpen(true)}
+          aria-label={t('orgSwitcher.trigger.ariaLabel')}
+          aria-haspopup="dialog"
+          className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <span><span aria-hidden="true">🏢</span> {label}</span>
+          <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
+        </button>
+        <OrgSwitcherModal
+          open={switcherOpen}
+          onClose={() => setSwitcherOpen(false)}
+          currentOrgId={activeOrgId}
+        />
+      </>
+    );
+  }
+
+  if (memberOrgCount >= 2) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setMemberSwitcherOpen(true)}
+          aria-label={t('orgSwitcher.trigger.ariaLabel')}
+          aria-haspopup="dialog"
+          className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <span><span aria-hidden="true">🏢</span> {label}</span>
+          <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
+        </button>
+        <MemberOrgSwitcherModal
+          open={memberSwitcherOpen}
+          onClose={() => setMemberSwitcherOpen(false)}
+          currentOrgId={activeOrgId}
+        />
+      </>
     );
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setSwitcherOpen(true)}
-        aria-label={t('orgSwitcher.trigger.ariaLabel')}
-        aria-haspopup="dialog"
-        className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
-      >
-        <span><span aria-hidden="true">🏢</span> {label}</span>
-        <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
-      </button>
-      <OrgSwitcherModal
-        open={switcherOpen}
-        onClose={() => setSwitcherOpen(false)}
-        currentOrgId={activeOrgId}
-      />
-    </>
+    <div className="rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg">
+      <span aria-hidden="true">🏢</span> {label}
+    </div>
   );
 }

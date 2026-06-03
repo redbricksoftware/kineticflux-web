@@ -17,13 +17,27 @@ vi.mock('react-router', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-const mockState = { isPlatformAdmin: false };
+interface MockAuthState {
+  isPlatformAdmin: boolean;
+  userPermissions: { organizationId: string | null; permissions: PermissionENUM[] }[];
+}
+
+const mockState: MockAuthState = {
+  isPlatformAdmin: false,
+  userPermissions: [{ organizationId: 'org-1', permissions: [] }],
+};
 
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: <T,>(sel: (s: { hasPermission: (orgId: string | null, p: PermissionENUM) => boolean }) => T) =>
+  useAuthStore: <T,>(
+    sel: (s: {
+      hasPermission: (orgId: string | null, p: PermissionENUM) => boolean;
+      userPermissions: { organizationId: string | null; permissions: PermissionENUM[] }[];
+    }) => T,
+  ) =>
     sel({
       hasPermission: (orgId, p) =>
         orgId === null && p === PermissionENUM.PLATFORM_ADMIN && mockState.isPlatformAdmin,
+      userPermissions: mockState.userPermissions,
     }),
 }));
 
@@ -49,6 +63,12 @@ vi.mock('@/api/organizations/useListOrgs', () => ({
   }),
 }));
 
+// Stub MemberOrgSwitcherModal so this test is isolated from its own unit tests.
+vi.mock('../MemberOrgSwitcherModal', () => ({
+  MemberOrgSwitcherModal: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="member-switcher-modal">member-modal-open</div> : null,
+}));
+
 function renderOrgLabel() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -65,10 +85,11 @@ function renderOrgLabel() {
 describe('OrgLabel', () => {
   beforeEach(() => {
     mockState.isPlatformAdmin = false;
+    mockState.userPermissions = [{ organizationId: 'org-1', permissions: [] }];
     mockNavigate.mockReset();
   });
 
-  it('renders a static label for non-platform-admin users', () => {
+  it('renders a static label for non-platform-admin users with a single org', () => {
     renderOrgLabel();
     expect(screen.getByText(/Acme Corp/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /switch organization/i })).not.toBeInTheDocument();
@@ -76,6 +97,7 @@ describe('OrgLabel', () => {
 
   it('renders a clickable trigger for platform admins', () => {
     mockState.isPlatformAdmin = true;
+    mockState.userPermissions = [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }];
     renderOrgLabel();
     const btn = screen.getByRole('button', { name: /switch organization/i });
     expect(btn).toBeInTheDocument();
@@ -84,6 +106,7 @@ describe('OrgLabel', () => {
 
   it('opens the switcher modal and navigates to /admin/organizations/:orgId on row click', async () => {
     mockState.isPlatformAdmin = true;
+    mockState.userPermissions = [{ organizationId: null, permissions: [PermissionENUM.PLATFORM_ADMIN] }];
     renderOrgLabel();
 
     fireEvent.click(screen.getByRole('button', { name: /switch organization/i }));
@@ -98,5 +121,30 @@ describe('OrgLabel', () => {
 
     fireEvent.click(screen.getByRole('option', { name: /Globex/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/admin/organizations/org-2');
+  });
+
+  it('renders a switch trigger for non-admin users who are members of 2+ orgs', () => {
+    mockState.isPlatformAdmin = false;
+    mockState.userPermissions = [
+      { organizationId: 'org-1', permissions: [] },
+      { organizationId: 'org-2', permissions: [] },
+    ];
+    renderOrgLabel();
+    const btn = screen.getByRole('button', { name: /switch organization/i });
+    expect(btn).toBeInTheDocument();
+    expect(btn).toHaveAttribute('aria-haspopup', 'dialog');
+  });
+
+  it('opens the member switcher modal when the trigger is clicked for multi-org members', () => {
+    mockState.isPlatformAdmin = false;
+    mockState.userPermissions = [
+      { organizationId: 'org-1', permissions: [] },
+      { organizationId: 'org-2', permissions: [] },
+    ];
+    renderOrgLabel();
+
+    fireEvent.click(screen.getByRole('button', { name: /switch organization/i }));
+
+    expect(screen.getByTestId('member-switcher-modal')).toBeInTheDocument();
   });
 });
