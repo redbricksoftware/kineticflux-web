@@ -20,5 +20,7 @@ export function defaultVaultView(): VaultStatusView {
     migrationPending: false,
     migrationPendingCount: 0,
     pendingKekVersion: null,
+    recoveryThreshold: null,
+    recoveryTotalShares: null,
   };
 }

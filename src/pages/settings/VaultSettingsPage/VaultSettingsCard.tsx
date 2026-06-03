@@ -159,10 +159,9 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
       {active === 'rotate' && <RotateVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'resume' && <ResumeRotationWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'recover' && (
-        // NOTE: recoveryThreshold / recoveryTotalShares are NOT yet returned by
-        // the backend /vault/status endpoint — both fall back to 3/5 until svc
-        // exposes them (backend follow-up required to add these fields to the
-        // VaultStatusView response).
+        // recoveryThreshold / recoveryTotalShares come from GET /vault/status.
+        // They are `null` only when the org has no recovery shares configured,
+        // in which case we fall back to a 3/5 default for the wizard inputs.
         <RecoverVaultWizard
           open
           orgId={orgId}

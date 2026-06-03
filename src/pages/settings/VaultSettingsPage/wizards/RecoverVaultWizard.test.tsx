@@ -109,4 +109,30 @@ describe('RecoverVaultWizard', () => {
     // share inputs should be visible again (step 2 rendered)
     expect(screen.getAllByRole('textbox').length).toBeGreaterThanOrEqual(2);
   });
+
+  it('renders one share input per minShares at step 2 (recovery config drives input count)', async () => {
+    // minShares/maxShares are now sourced from GET /vault/status
+    // (recoveryThreshold/recoveryTotalShares); this locks that a non-default
+    // threshold actually drives the number of share inputs shown.
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: <RecoverVaultWizard open orgId="org-A" minShares={3} maxShares={5} onClose={vi.fn()} />,
+      },
+    ]);
+    render(
+      <QueryClientProvider client={qc}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    // step 1 → 2
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!,
+    );
+
+    // minShares = 3 ⇒ exactly three empty share inputs render initially
+    expect(screen.getAllByRole('textbox')).toHaveLength(3);
+  });
 });
