@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlowNode, FlowEdge } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { BlankedFieldDTO } from '@kineticflux/shared-dto/templates/template.entity';
+import { httpStatusOf, messageFor } from '@/lib/httpError';
 import {
   FormDialog,
   SaveButton,
@@ -54,6 +55,16 @@ interface ZodErrState {
   zodIssues: Array<{ path: string[]; message: string; code: string }>;
 }
 
+function isConflictShape(d: unknown): d is ConflictState {
+  if (d === null || typeof d !== 'object') return false;
+  return 'currentLockVersion' in d && 'yourLockVersion' in d;
+}
+
+function isZodErrShape(d: unknown): d is ZodErrState {
+  if (d === null || typeof d !== 'object') return false;
+  return 'nodeId' in d && 'zodIssues' in d;
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function SaveTemplateModal(props: SaveTemplateModalProps) {
@@ -62,6 +73,16 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
   const [blankedSet, setBlankedSet] = useState<Set<string>>(new Set());
   const [conflict, setConflict] = useState<ConflictState | null>(null);
   const [zodErr, setZodErr] = useState<ZodErrState | null>(null);
+  const [genericError, setGenericError] = useState<string | null>(null);
+
+  // PATTERN-RENDERSYNC: sync meta when the modal re-opens with different props
+  // (e.g. after a save-then-reopen). Sentinel starts undefined so the first
+  // mount-with-data sync is never skipped on react-query cache-hits.
+  const [syncedMetadata, setSyncedMetadata] = useState<Metadata | undefined>(undefined);
+  if (props.open && props.currentMetadata !== syncedMetadata) {
+    setSyncedMetadata(props.currentMetadata);
+    setMeta(props.currentMetadata);
+  }
 
   const mutation = useUpdateTemplateMutation(props.templateId);
 
@@ -70,6 +91,7 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
   const onSubmit = () => {
     setConflict(null);
     setZodErr(null);
+    setGenericError(null);
 
     // Build the blankedFields list — always include SECRET_LOCKED rows.
     const blankedKeysSeen = new Set<string>(blankedSet);
@@ -103,11 +125,35 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
           props.onClose();
         },
         onError: (err: unknown) => {
-          const e = err as { response?: { status?: number; data?: unknown } };
-          if (e?.response?.status === 409) {
-            setConflict(e.response.data as ConflictState);
-          } else if (e?.response?.status === 422) {
-            setZodErr(e.response.data as ZodErrState);
+          // Resolve status from axios error first; fall back to a plain
+          // { response: { status } } shape so tests and non-axios rejections
+          // are both handled without unsafe casts.
+          const axiosStatus = httpStatusOf(err);
+          const plainStatus =
+            axiosStatus === undefined &&
+            err !== null &&
+            typeof err === 'object' &&
+            'response' in err &&
+            err.response !== null &&
+            typeof err.response === 'object' &&
+            'status' in err.response &&
+            typeof err.response.status === 'number'
+              ? err.response.status
+              : undefined;
+          const status = axiosStatus ?? plainStatus;
+
+          if (status === 409) {
+            const resp = err !== null && typeof err === 'object' && 'response' in err
+              ? (err as { response?: { data?: unknown } }).response
+              : undefined;
+            if (isConflictShape(resp?.data)) setConflict(resp.data);
+          } else if (status === 422) {
+            const resp = err !== null && typeof err === 'object' && 'response' in err
+              ? (err as { response?: { data?: unknown } }).response
+              : undefined;
+            if (isZodErrShape(resp?.data)) setZodErr(resp.data);
+          } else {
+            setGenericError(messageFor(err, t));
           }
         },
       },
@@ -155,6 +201,13 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
           zodIssues={zodErr.zodIssues}
           onJumpToNode={(id) => props.onJumpToNode?.(id)}
         />
+      )}
+
+      {/* network / 5xx / 403 generic error */}
+      {genericError && (
+        <div role="alert" className="rounded border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+          {genericError}
+        </div>
       )}
 
       <div className="space-y-3">

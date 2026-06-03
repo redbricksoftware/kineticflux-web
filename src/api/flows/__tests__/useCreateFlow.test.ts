@@ -30,7 +30,6 @@ const mockFlow: Flow = {
   webhookUrl: null,
   webhookSecretRefId: null,
   proServiceQuoteActive: false,
-  deletedAt: null,
   deletedByUserId: null,
   deletedByUser: null,
 };

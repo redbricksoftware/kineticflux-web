@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { messageFor } from '@/lib/httpError';
 import type { KeyboardEvent } from 'react';
 import {
   Input,
@@ -51,13 +52,15 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   // ── Failure notifications state ──
   const [contactInput, setContactInput] = useState('');
   const [contacts, setContacts] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (org) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setContacts(org.flowFailureContacts ?? []);
-    }
-  }, [org]);
+  // PATTERN-RENDERSYNC: sync contacts from the loaded org at render time.
+  // Sentinel starts undefined so the first mount-with-data sync is never
+  // skipped on react-query cache-hits.
+  const [syncedOrgContacts, setSyncedOrgContacts] = useState<string[] | undefined>(undefined);
+  if (org && org.flowFailureContacts !== syncedOrgContacts) {
+    const incoming = org.flowFailureContacts ?? [];
+    setSyncedOrgContacts(incoming);
+    setContacts(incoming);
+  }
 
   const { register, handleSubmit, reset, control, formState } = useForm<SettingsForm>({
     defaultValues: { name: '', slug: '', isActive: true, externalOrgId: '' },
@@ -97,10 +100,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       await updateOrg.mutateAsync({ flowFailureContacts: contacts });
       pushAlert({ variant: 'success', title: t('orgSettings.failureNotif.updated') });
     } catch (e: unknown) {
-      const msg =
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('orgSettings.failureNotif.couldNotUpdate');
-      pushAlert({ variant: 'error', title: msg });
+      pushAlert({ variant: 'error', title: messageFor(e, t) });
     }
   }
 
@@ -118,10 +118,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       await updateOrg.mutateAsync(patch);
       pushAlert({ variant: 'success', title: t('orgSettings.updated') });
     } catch (e: unknown) {
-      const msg =
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('orgSettings.couldNotUpdate');
-      pushAlert({ variant: 'error', title: msg });
+      pushAlert({ variant: 'error', title: messageFor(e, t) });
     }
   });
 
@@ -132,10 +129,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       setConfirmOpen(false);
       navigate('/admin/organizations');
     } catch (e: unknown) {
-      const msg =
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('orgSettings.couldNotDelete');
-      pushAlert({ variant: 'error', title: msg });
+      pushAlert({ variant: 'error', title: messageFor(e, t) });
       setConfirmOpen(false);
     }
   }
@@ -253,9 +247,9 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       </div>
 
       {canDelete && (
-        <div className="rounded-lg border border-red-200 bg-bg shadow-sm">
+        <div className="rounded-lg border border-destructive/20 bg-bg shadow-sm">
           <div className="p-6">
-            <h3 className="text-lg font-semibold leading-none tracking-tight text-red-900">{t('orgSettings.dangerZone.title')}</h3>
+            <h3 className="text-lg font-semibold leading-none tracking-tight text-destructive">{t('orgSettings.dangerZone.title')}</h3>
             <p className="mt-1 text-sm text-muted-fg">{t('orgSettings.dangerZone.description')}</p>
           </div>
           <div className="p-6 pt-0">

@@ -19,11 +19,12 @@ import {
   Badge,
 } from '@/components/ui';
 
-const STATUS_CHIPS: Array<{ label: string; value: QuoteStatusENUM | undefined }> = [
-  { label: 'All', value: undefined },
-  { label: 'Open', value: QuoteStatusENUM.OPEN },
-  { label: 'In progress', value: QuoteStatusENUM.IN_PROGRESS },
-  { label: 'Closed', value: QuoteStatusENUM.CLOSED },
+// Status chip values — labels resolved at render time via t() (PATTERN-ENUMLABEL).
+const STATUS_CHIP_VALUES: Array<QuoteStatusENUM | undefined> = [
+  undefined,
+  QuoteStatusENUM.OPEN,
+  QuoteStatusENUM.IN_PROGRESS,
+  QuoteStatusENUM.CLOSED,
 ];
 
 export function AdminQuotesListPage() {
@@ -47,20 +48,27 @@ export function AdminQuotesListPage() {
           onChange={(e) => setOrgFilter(e.target.value)}
           className="max-w-xs"
         />
-        {STATUS_CHIPS.map((chip) => (
-          // eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control for status filter; no Catalyst intent equivalent
-          <button
-            key={chip.label}
-            type="button"
-            onClick={() => setStatus(chip.value)}
-            aria-pressed={status === chip.value}
-            className={`px-3 py-1 border rounded text-sm ${
-              status === chip.value ? 'bg-blue-100 border-blue-400' : 'hover:bg-gray-50'
-            }`}
-          >
-            {chip.label}
-          </button>
-        ))}
+        {STATUS_CHIP_VALUES.map((chipValue) => {
+          const label = chipValue === undefined
+            ? t('quotes.list.statusAll')
+            : t(`quoteStatus.${chipValue}`);
+          return (
+            // eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control for status filter; no Catalyst intent equivalent
+            <button
+              key={label}
+              type="button"
+              onClick={() => setStatus(chipValue)}
+              aria-pressed={status === chipValue}
+              className={`px-3 py-1 border rounded text-sm ${
+                status === chipValue
+                  ? 'bg-primary/10 border-primary/40 text-primary'
+                  : 'hover:bg-muted'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       {isError ? (
         <ErrorState title={t('quotes.list.error')} />
@@ -88,7 +96,7 @@ export function AdminQuotesListPage() {
                 </TableCell>
                 <TableCell>{q.organizationId}</TableCell>
                 <TableCell>
-                  <Badge color="zinc">{q.status}</Badge>
+                  <Badge color="zinc">{t(`quoteStatus.${q.status}`)}</Badge>
                 </TableCell>
                 <TableCell>{q.assignedAdminUserId ?? '—'}</TableCell>
               </TableRow>

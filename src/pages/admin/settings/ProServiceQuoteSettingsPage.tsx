@@ -8,6 +8,8 @@ import type {
 import type {
   ComponentIntegrationMinutesRead,
 } from '@kineticflux/shared-dto/pro-service-quote/dto/upsert-component-integration-minutes.dto';
+import { messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
 import {
   PageHeader,
   Section,
@@ -25,6 +27,7 @@ import {
   TableCell,
   EmptyState,
   LoadingState,
+  ErrorState,
   Text,
 } from '@/components/ui';
 
@@ -33,6 +36,7 @@ const SETTINGS_QUERY_KEY = ['proServiceQuoteSettings'];
 export function ProServiceQuoteSettingsPage() {
   const { t } = useTranslation('admin');
   const queryClient = useQueryClient();
+  const pushAlert = useAlertStore((s) => s.push);
   const [rateLow, setRateLow] = useState('');
   const [rateHigh, setRateHigh] = useState('');
   const [webhookUrl, setWebhookUrl] = useState('');
@@ -41,7 +45,7 @@ export function ProServiceQuoteSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
 
-  const { data } = useQuery({
+  const { data, isPending: queryPending, isError: queryError, refetch } = useQuery({
     queryKey: SETTINGS_QUERY_KEY,
     queryFn: async () => {
       const [s, m] = await Promise.all([
@@ -79,6 +83,8 @@ export function ProServiceQuoteSettingsPage() {
       });
       setWebhookSecret('');
       await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+    } catch (err: unknown) {
+      pushAlert({ variant: 'error', title: messageFor(err, t) });
     } finally {
       setSaving(false);
     }
@@ -97,7 +103,8 @@ export function ProServiceQuoteSettingsPage() {
     }
   };
 
-  if (!settings) return <LoadingState label={t('quoteSettings.loading')} />;
+  if (queryPending) return <LoadingState label={t('quoteSettings.loading')} />;
+  if (queryError || !settings) return <ErrorState title={t('quoteSettings.loadError')} action={<SecondaryButton type="button" onClick={() => void refetch()}>{t('common:actions.retry')}</SecondaryButton>} />;
 
   return (
     <div className="p-6 max-w-3xl space-y-8">
@@ -111,7 +118,7 @@ export function ProServiceQuoteSettingsPage() {
               id="rate-low"
               value={rateLow}
               onChange={(e) => setRateLow(e.target.value)}
-              placeholder="e.g. 150.00"
+              placeholder={t('quoteSettings.rateLowPlaceholder')}
             />
           </Field>
           <Field>
@@ -120,7 +127,7 @@ export function ProServiceQuoteSettingsPage() {
               id="rate-high"
               value={rateHigh}
               onChange={(e) => setRateHigh(e.target.value)}
-              placeholder="e.g. 250.00"
+              placeholder={t('quoteSettings.rateHighPlaceholder')}
             />
           </Field>
           <Field>
@@ -141,7 +148,7 @@ export function ProServiceQuoteSettingsPage() {
               autoComplete="new-password"
               value={webhookSecret}
               onChange={(e) => setWebhookSecret(e.target.value)}
-              placeholder="Leave blank to keep current"
+              placeholder={t('quoteSettings.webhookSecretPlaceholder')}
             />
             <Description>{t('quoteSettings.webhookSecretHelp')}</Description>
           </Field>

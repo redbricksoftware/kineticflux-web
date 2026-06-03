@@ -25,6 +25,7 @@ import {
   Label,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { messageFor } from '@/lib/httpError';
 import { useListMemberships } from '@/api/memberships/useListMemberships';
 import { useUpdateMembership } from '@/api/memberships/useUpdateMembership';
 import { useRemoveMember } from '@/api/memberships/useRemoveMember';
@@ -36,12 +37,14 @@ import { formatDateOnly } from '@/i18n/formatters';
 
 const PAGE_SIZE = 20;
 
-const ORG_ROLE_OPTIONS: { value: RoleENUM; label: string }[] = [
-  { value: RoleENUM.VIEWER, label: 'Viewer' },
-  { value: RoleENUM.MEMBER, label: 'Member' },
-  { value: RoleENUM.OPERATOR, label: 'Operator' },
-  { value: RoleENUM.ADMIN, label: 'Admin' },
-  { value: RoleENUM.OWNER, label: 'Owner' },
+// Labels are resolved at render time (inside the component) via t() so they
+// track the active locale. See PATTERN-ENUMLABEL.
+const ORG_ROLE_ENUM_VALUES: RoleENUM[] = [
+  RoleENUM.VIEWER,
+  RoleENUM.MEMBER,
+  RoleENUM.OPERATOR,
+  RoleENUM.ADMIN,
+  RoleENUM.OWNER,
 ];
 
 function initials(name: string): string {
@@ -103,10 +106,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
         title: m.isActive ? t('members.deactivated') : t('members.reactivated'),
       });
     } catch (e: unknown) {
-      const msg =
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('members.couldNotUpdateMembership');
-      pushAlert({ variant: 'error', title: msg });
+      pushAlert({ variant: 'error', title: messageFor(e, t) });
     }
   }
 
@@ -117,10 +117,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
       pushAlert({ variant: 'success', title: t('members.removed') });
       setRemoveTarget(null);
     } catch (e: unknown) {
-      const msg =
-        (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('members.couldNotRemove');
-      pushAlert({ variant: 'error', title: msg });
+      pushAlert({ variant: 'error', title: messageFor(e, t) });
       setRemoveTarget(null);
     }
   }
@@ -213,9 +210,9 @@ export function MembersTab({ orgId }: MembersTabProps) {
             }}
           >
             <option value="">{t('members.allRoles')}</option>
-            {ORG_ROLE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
+            {ORG_ROLE_ENUM_VALUES.map((role) => (
+              <option key={role} value={role}>
+                {t(`orgRole.${role}`)}
               </option>
             ))}
           </Select>
@@ -265,10 +262,7 @@ export function MembersTab({ orgId }: MembersTabProps) {
               pushAlert({ variant: 'success', title: t('members.roleUpdated') });
               setRoleEditTarget(null);
             } catch (e: unknown) {
-              const msg =
-                (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-                t('members.couldNotUpdateRole');
-              pushAlert({ variant: 'error', title: msg });
+              pushAlert({ variant: 'error', title: messageFor(e, t) });
             }
           }}
           isPending={updateMembership.isPending}
@@ -338,9 +332,9 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
           value={role}
           onChange={(e) => setRole(e.target.value as RoleENUM)}
         >
-          {ORG_ROLE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
+          {ORG_ROLE_ENUM_VALUES.map((r) => (
+            <option key={r} value={r}>
+              {t(`orgRole.${r}`)}
             </option>
           ))}
         </Select>

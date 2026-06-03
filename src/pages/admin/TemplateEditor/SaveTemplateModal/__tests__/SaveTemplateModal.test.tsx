@@ -140,4 +140,25 @@ describe('SaveTemplateModal', () => {
     });
     expect(screen.getByText(/Too short/i)).toBeInTheDocument();
   });
+
+  it('shows generic error banner when mutate calls onError with a non-409/422 error', async () => {
+    mutate.mockImplementationOnce((_payload: unknown, opts: { onError: (e: unknown) => void }) => {
+      opts.onError({
+        response: {
+          status: 500,
+          data: {},
+        },
+      });
+    });
+
+    render(<SaveTemplateModal {...baseProps} />, { wrapper: wrapper(qc) });
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+    // Should NOT show the concurrency or zod banners
+    expect(screen.queryByText(/Server has version/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Validation failed/i)).not.toBeInTheDocument();
+  });
 });

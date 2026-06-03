@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { TemplateScopeENUM } from '@/api/templates/types';
+import { TemplateStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { TemplateRowDTO } from '@/api/templates/types';
 import { TemplatesAdminPage } from '../TemplatesAdminPage';
 
@@ -15,7 +16,7 @@ const rowsFixture: TemplateRowDTO[] = [
     description: 'Sends a Slack message',
     icon: null,
     gradient: null,
-    archivedAt: null,
+    status: TemplateStatusENUM.ACTIVE,
     categories: [],
     createdBy: null,
     createdAt: new Date('2025-01-01'),
@@ -33,7 +34,7 @@ const rowsFixture: TemplateRowDTO[] = [
     description: null,
     icon: null,
     gradient: null,
-    archivedAt: new Date('2025-03-01'),
+    status: TemplateStatusENUM.ARCHIVED,
     categories: [],
     createdBy: null,
     createdAt: new Date('2025-02-01'),

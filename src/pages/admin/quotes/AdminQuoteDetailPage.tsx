@@ -91,7 +91,7 @@ export function AdminQuoteDetailPage() {
     <div className="p-6 max-w-3xl">
       <PageHeader title={quote.headlineSummary} />
       <Text className="mb-1">
-        {t('quotes.detail.status')} <strong>{quote.status}</strong>
+        {t('quotes.detail.status')} <strong>{t(`quoteStatus.${quote.status}`)}</strong>
       </Text>
       <Text className="mb-4">
         {t('quotes.detail.org')} {quote.organizationId}
@@ -104,7 +104,7 @@ export function AdminQuoteDetailPage() {
         </strong>
       </Text>
       <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.narrative')}</Heading>
-      <pre className="whitespace-pre-wrap text-sm mb-4 bg-gray-50 p-3 rounded">
+      <pre className="whitespace-pre-wrap text-sm mb-4 bg-muted p-3 rounded">
         {quote.narrative}
       </pre>
       <div className="flex flex-wrap gap-2 mb-4">

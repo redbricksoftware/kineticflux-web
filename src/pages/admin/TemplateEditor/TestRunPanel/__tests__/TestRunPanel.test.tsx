@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPayload.dto';
 import { TestRunPanel } from '../index';
 
+const startMutate = vi.fn();
+
 vi.mock('../../api/useStartTemplateTestRunMutation', () => ({
-  useStartTemplateTestRunMutation: () => ({ mutate: vi.fn(), isPending: false }),
+  useStartTemplateTestRunMutation: () => ({ mutate: startMutate, isPending: false }),
 }));
 
 vi.mock('../../hooks/useTestRunSSE', () => ({
@@ -45,5 +47,35 @@ describe('TestRunPanel', () => {
     render(<TestRunPanel {...baseProps} runFlowOrgs={[]} />);
     const btn = screen.getByRole('button', { name: /Start test run/i });
     expect(btn).toBeDisabled();
+  });
+
+  it('re-enables Start after switching orgs (run state resets)', () => {
+    // Arrange: two orgs, trigger a "run started" scenario by mutate calling onSuccess
+    startMutate.mockImplementationOnce(
+      (_payload: unknown, opts: { onSuccess: (d: { runId: string }) => void }) => {
+        opts.onSuccess({ runId: 'run-1' });
+      },
+    );
+
+    render(
+      <TestRunPanel
+        {...baseProps}
+        runFlowOrgs={[
+          { orgId: 'a', orgName: 'Acme' },
+          { orgId: 'b', orgName: 'Beta' },
+        ]}
+      />,
+    );
+
+    // Start a run on org A
+    fireEvent.click(screen.getByRole('button', { name: /Start test run/i }));
+    // Button now shows "Running" because runId is set
+    expect(screen.getByRole('button', { name: /Running/i })).toBeInTheDocument();
+
+    // Switch to org B — runId should reset, button should re-enable
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'b' } });
+    // After org change the run strip is cleared; Start is re-enabled (no runId)
+    expect(screen.getByRole('button', { name: /Start test run/i })).not.toBeDisabled();
   });
 });

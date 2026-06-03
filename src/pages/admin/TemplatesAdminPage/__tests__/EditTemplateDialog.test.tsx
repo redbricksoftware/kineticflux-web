@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { EditTemplateDialog } from '../EditTemplateDialog';
 import { TemplateScopeENUM } from '@/api/templates/types';
+import { TemplateStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { TemplateRowDTO, CategoryRowDTO } from '@/api/templates/types';
 
 const baseRow: TemplateRowDTO = {
@@ -12,7 +13,7 @@ const baseRow: TemplateRowDTO = {
   description: null,
   icon: 'FileText',
   gradient: '3',
-  archivedAt: null,
+  status: TemplateStatusENUM.ACTIVE,
   categories: [],
   createdBy: null,
   createdAt: new Date('2025-01-01'),

@@ -26,6 +26,14 @@ export function TestRunPanel({ templateId, graph, runFlowOrgs, onClose }: Props)
   const startMutation = useStartTemplateTestRunMutation(orgId ?? '');
   const sse = useTestRunSSE(orgId, runId);
 
+  // PATTERN-KEYREMOUNT: reset runId when the org selection changes so a stale
+  // run from the previous org is not shown alongside a new org selection.
+  const [lastOrgId, setLastOrgId] = useState<string | null>(orgId);
+  if (orgId !== lastOrgId) {
+    setLastOrgId(orgId);
+    setRunId(null);
+  }
+
   const start = () => {
     if (!orgId) return;
     startMutation.mutate(

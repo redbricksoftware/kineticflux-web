@@ -28,6 +28,7 @@ import { useDeleteTemplate } from '@/api/templates/useDeleteTemplate';
 import { useListCategories } from '@/api/categories/useListCategories';
 import { useAlertStore } from '@/stores/alertStore';
 import { TemplateScopeENUM } from '@/api/templates/types';
+import { TemplateStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { TemplateRowDTO, PatchTemplateDTO } from '@/api/templates/types';
 import type { AxiosError } from 'axios';
 import type { HardDeleteConflictDTO } from '@/api/templates/types';
@@ -73,7 +74,7 @@ export function TemplatesAdminPage() {
     const rows = listQuery.data ?? [];
     return rows.filter((r) => {
       if (scopeFilter !== 'ALL' && r.scope !== scopeFilter) return false;
-      if (!showArchived && r.archivedAt !== null) return false;
+      if (!showArchived && r.status === TemplateStatusENUM.ARCHIVED) return false;
       if (categoryFilter && !r.categories.some((c) => c.categoryId === categoryFilter)) return false;
       if (nameSearch && !r.name.toLowerCase().includes(nameSearch.toLowerCase())) return false;
       return true;
@@ -87,7 +88,7 @@ export function TemplatesAdminPage() {
   };
 
   const handleArchiveToggle = async (row: TemplateRowDTO) => {
-    if (row.archivedAt) {
+    if (row.status === TemplateStatusENUM.ARCHIVED) {
       await unarchive.mutateAsync(row.templateId);
       push({ variant: 'success', title: t('templates.unarchived', { name: row.name }) });
     } else {
@@ -213,7 +214,7 @@ export function TemplatesAdminPage() {
               {visible.map((row) => (
                 <TableRow
                   key={row.templateId}
-                  className={row.archivedAt ? 'opacity-50' : undefined}
+                  className={row.status === TemplateStatusENUM.ARCHIVED ? 'opacity-50' : undefined}
                 >
                   <TableCell className="max-w-[200px] truncate font-medium">
                     {row.icon && <span className="mr-1">{row.icon}</span>}
@@ -242,7 +243,7 @@ export function TemplatesAdminPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {row.archivedAt ? (
+                    {row.status === TemplateStatusENUM.ARCHIVED ? (
                       <span className="text-amber-600">{t('templates.archived.yes')}</span>
                     ) : (
                       <span className="text-muted-fg">{t('templates.archived.no')}</span>
@@ -270,7 +271,7 @@ export function TemplatesAdminPage() {
                         onClick={() => void handleArchiveToggle(row)}
                         disabled={archive.isPending || unarchive.isPending}
                       >
-                        {row.archivedAt ? t('templates.unarchive') : t('templates.archive')}
+                        {row.status === TemplateStatusENUM.ARCHIVED ? t('templates.unarchive') : t('templates.archive')}
                       </SecondaryButton>
                       <DeleteButton
                         onClick={() => void handleDelete(row)}
