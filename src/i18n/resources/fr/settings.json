@@ -68,6 +68,7 @@
   "assist.orgConfig.form.save": "Enregistrer",
   "secrets.page.title": "Secrets",
   "secrets.page.description": "Gérez les identifiants utilisés par vos flux.",
+  "secrets.page.noOrgHint": "Sélectionnez ou empruntez l'identité d'une organisation pour créer et afficher des secrets.",
   "secrets.list.empty.description": "Créez un secret pour l'utiliser dans les composants de flux.",
   "secrets.list.newSecret": "Nouveau secret",
   "secrets.list.column.name": "Nom",

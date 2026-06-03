@@ -102,5 +102,7 @@
   "row.deleteModal.error": "Échec de la suppression du flux",
   "row.menu.disable": "Désactiver",
   "row.menu.editInfo": "Modifier les infos",
-  "row.menu.enable": "Activer"
+  "row.menu.enable": "Activer",
+  "row.disableError": "Échec de la désactivation du flux. Veuillez réessayer.",
+  "row.enableError": "Échec de l'activation du flux. Veuillez réessayer."
 }

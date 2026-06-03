@@ -18,7 +18,10 @@ import { STATUS_STYLES, useStatusLabels } from '@/components/runs/statusLabels';
 import { useAlertStore } from '@/stores/alertStore';
 import { client } from '@/api/client';
 import { cn } from '@/lib/utils';
-import { IconButton, Input, Select, SecondaryButton, CancelButton } from '@/components/ui';
+import { formatRelativeTime } from '@/lib/format/relativeTime';
+import { formatDuration } from '@/lib/format/duration';
+import { formatUsdCents } from '@/lib/format/money';
+import { IconButton, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
 
@@ -37,30 +40,10 @@ function flowHue(flowId: string): number {
   return hash % 360;
 }
 
-function relativeTime(date: Date | string | null | undefined): string {
-  if (!date) return '—';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  const diffMs = Date.now() - d.getTime();
-  const diffS = Math.floor(diffMs / 1000);
-  if (diffS < 60) return `${diffS}s ago`;
-  const diffM = Math.floor(diffS / 60);
-  if (diffM < 60) return `${diffM}m ago`;
-  const diffH = Math.floor(diffM / 60);
-  if (diffH < 24) return `${diffH}h ago`;
-  return d.toLocaleDateString();
-}
-
 function absoluteTime(date: Date | string | null | undefined): string {
   if (!date) return '';
   const d = typeof date === 'string' ? new Date(date) : date;
   return d.toLocaleString();
-}
-
-function durationLabel(run: FlowRun): string {
-  if (!run.startedAt) return '—';
-  const end = run.finishedAt ? new Date(run.finishedAt) : new Date();
-  const s = (end.getTime() - new Date(run.startedAt).getTime()) / 1000;
-  return `${s.toFixed(1)}s`;
 }
 
 function useTriggerLabels(): Record<RunTriggerENUM, string> {
@@ -110,7 +93,7 @@ function SortIcon({ col, sort }: { col: SortKey; sort: { key: SortKey; dir: Sort
 export function LogsPage() {
   const { t } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
-  const { data: runs, isLoading } = useListRuns(orgId, 200);
+  const { data: runs, isLoading, isError } = useListRuns(orgId, 200);
   const { data: flows } = useListFlows(orgId);
   const { data: flowOptions } = useFlowFilterOptions(orgId);
   const statusLabels = useStatusLabels();
@@ -139,13 +122,18 @@ export function LogsPage() {
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [filterStatuses, setFilterStatuses] = useState<Set<RunStatusENUM>>(() =>
     parseStatusParam(searchParams.get('status')),
   );
-  const [filterTrigger, setFilterTrigger] = useState<RunTriggerENUM | ''>('');
+  const [filterTrigger, setFilterTrigger] = useState<RunTriggerENUM | ''>(
+    () => (searchParams.get('trigger') as RunTriggerENUM | '') ?? '',
+  );
   const [filterFlowId, setFilterFlowId] = useState(() => searchParams.get('flowId') ?? '');
-  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'enqueuedAt', dir: 'desc' });
+  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>(() => ({
+    key: (searchParams.get('sortKey') as SortKey | null) ?? 'enqueuedAt',
+    dir: (searchParams.get('sortDir') as SortDir | null) ?? 'desc',
+  }));
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
   const handleRerunFailed = async () => {
@@ -183,10 +171,27 @@ export function LogsPage() {
     } else {
       next.delete('flowId');
     }
+    if (filterTrigger) {
+      next.set('trigger', filterTrigger);
+    } else {
+      next.delete('trigger');
+    }
+    if (search.trim()) {
+      next.set('q', search.trim());
+    } else {
+      next.delete('q');
+    }
+    if (sort.key !== 'enqueuedAt' || sort.dir !== 'desc') {
+      next.set('sortKey', sort.key);
+      next.set('sortDir', sort.dir);
+    } else {
+      next.delete('sortKey');
+      next.delete('sortDir');
+    }
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [filterStatuses, filterFlowId, searchParams, setSearchParams]);
+  }, [filterStatuses, filterFlowId, filterTrigger, search, sort, searchParams, setSearchParams]);
 
   function toggleStatus(s: RunStatusENUM) {
     setFilterStatuses((prev) => {
@@ -209,7 +214,12 @@ export function LogsPage() {
     ];
     const rows = rs.map((r) => {
       const flowName = flowsById.get(r.flowId)?.name ?? r.flowId;
-      const dur = durationLabel(r);
+      const dur = r.startedAt
+        ? formatDuration(
+            (r.finishedAt ? new Date(r.finishedAt) : new Date()).getTime() -
+            new Date(r.startedAt).getTime(),
+          )
+        : '—';
       return [
         flowName,
         r.flowRunId,
@@ -376,10 +386,15 @@ export function LogsPage() {
           {isLoading && (
             <p className="px-4 py-8 text-sm text-muted-fg">{t('common:status.loading')}</p>
           )}
-          {!isLoading && filtered.length === 0 && (
+          {!isLoading && isError && (
+            <div className="px-4 py-8">
+              <ErrorState title={t('runs:list.errorLoad')} />
+            </div>
+          )}
+          {!isLoading && !isError && filtered.length === 0 && (
             <p className="px-4 py-8 text-sm text-muted-fg">{t('runs:list.noMatch')}</p>
           )}
-          {!isLoading && filtered.length > 0 && (
+          {!isLoading && !isError && filtered.length > 0 && (
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">
@@ -413,8 +428,15 @@ export function LogsPage() {
                   return (
                     <tr
                       key={run.flowRunId}
+                      tabIndex={0}
                       onClick={() => navigate(`/organizations/${orgId}/runs/${run.flowRunId}/inspect`)}
-                      className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/organizations/${orgId}/runs/${run.flowRunId}/inspect`);
+                        }
+                      }}
+                      className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                     >
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
@@ -441,13 +463,24 @@ export function LogsPage() {
                       <td className="px-4 py-2.5 text-muted-fg" title={absoluteTime(run.enqueuedAt)}>
                         <span className="flex items-center gap-1">
                           <Clock size={11} className="shrink-0" />
-                          {relativeTime(run.enqueuedAt)}
+                          {run.enqueuedAt ? formatRelativeTime(new Date(run.enqueuedAt).getTime(), t) : '—'}
                         </span>
                       </td>
                       <td className="px-4 py-2.5"><StatusBadge status={run.status} /></td>
                       <td className="px-4 py-2.5"><TriggerBadge trigger={run.triggeredBy} /></td>
-                      <td className="px-4 py-2.5 text-muted-fg">—</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">{durationLabel(run)}</td>
+                      <td className="px-4 py-2.5 text-muted-fg tabular-nums">
+                        {run.totalCostMicros && BigInt(run.totalCostMicros) > 0n
+                          ? formatUsdCents(String(BigInt(run.totalCostMicros) / 10000n))
+                          : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">
+                        {run.startedAt
+                          ? formatDuration(
+                              (run.finishedAt ? new Date(run.finishedAt) : new Date()).getTime() -
+                              new Date(run.startedAt).getTime(),
+                            )
+                          : '—'}
+                      </td>
                       <td className="px-2 py-2.5 text-right">
                         {CANCELLABLE_STATUSES.has(run.status) ? (
                           <IconButton

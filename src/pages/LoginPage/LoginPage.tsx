@@ -52,7 +52,7 @@ export function LoginPage() {
       <div className="w-full max-w-sm rounded-lg border border-border bg-bg p-6 shadow-sm">
         <div className="mb-1 flex items-center justify-center gap-1.5">
           <img src="/logo.svg" alt={t('auth:login.logoAlt')} className="h-7 w-7" />
-          <span className="font-bold" style={{ color: '#0B4B2A' }}>
+          <span className="font-bold text-primary">
             {t('common:app.brand')}
           </span>
         </div>

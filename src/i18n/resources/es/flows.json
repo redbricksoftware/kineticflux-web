@@ -102,5 +102,7 @@
   "row.deleteModal.error": "Error al eliminar el flujo",
   "row.menu.disable": "Desactivar",
   "row.menu.editInfo": "Editar información",
-  "row.menu.enable": "Activar"
+  "row.menu.enable": "Activar",
+  "row.disableError": "Error al desactivar el flujo. Por favor, inténtalo de nuevo.",
+  "row.enableError": "Error al activar el flujo. Por favor, inténtalo de nuevo."
 }

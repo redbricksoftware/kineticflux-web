@@ -51,9 +51,7 @@ export function ResetPasswordPage() {
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number } })?.response?.status;
       if (status === 400) {
-        const data = (e as { response?: { data?: { message?: string } } })?.response?.data;
-        const msg = typeof data?.message === 'string' ? data.message : null;
-        setServerError(msg ?? t('auth:resetPassword.errorTokenInvalid'));
+        setServerError(t('auth:resetPassword.errorTokenInvalid'));
       } else {
         setServerError(t('auth:resetPassword.errorGeneric'));
       }
@@ -65,7 +63,7 @@ export function ResetPasswordPage() {
       <div className="w-full max-w-sm rounded-lg border border-border bg-bg p-6 shadow-sm">
         <div className="mb-1 flex items-center justify-center gap-1.5">
           <img src="/logo.svg" alt={t('auth:login.logoAlt')} className="h-7 w-7" />
-          <span className="font-bold" style={{ color: '#0B4B2A' }}>
+          <span className="font-bold text-primary">
             {t('common:app.brand')}
           </span>
         </div>

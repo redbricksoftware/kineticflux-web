@@ -22,9 +22,16 @@ const STATUS_CHIPS: StatusChip[] = [
   { labelKey: 'quotes.list.filter.closed', value: QuoteStatusENUM.CLOSED },
 ];
 
+const QUOTE_STATUS_LABEL_KEYS: Record<QuoteStatusENUM, string> = {
+  [QuoteStatusENUM.OPEN]: 'quotes.quoteStatus.OPEN',
+  [QuoteStatusENUM.IN_PROGRESS]: 'quotes.quoteStatus.IN_PROGRESS',
+  [QuoteStatusENUM.CLOSED]: 'quotes.quoteStatus.CLOSED',
+};
+
 export function QuotesListPage() {
   const { t } = useTranslation('runs');
   const orgId = useActiveOrgId();
+  const hasOrg = Boolean(orgId);
   const [status, setStatus] = useState<QuoteStatusENUM | undefined>(undefined);
 
   const { data, isLoading: loading, isError } = useProServiceQuotes(orgId, status);
@@ -41,6 +48,7 @@ export function QuotesListPage() {
     {
       key: 'status',
       label: t('quotes.list.column.status'),
+      render: (q) => t(QUOTE_STATUS_LABEL_KEYS[q.status]),
     },
     {
       key: 'submittedAt',
@@ -61,6 +69,10 @@ export function QuotesListPage() {
   return (
     <div className="p-6">
       <PageHeader title={t('quotes.page.title')} />
+
+      {!hasOrg && (
+        <p className="text-sm text-muted-foreground mb-4">{t('quotes.page.noOrgHint')}</p>
+      )}
 
       <div className="flex gap-2 mb-4">
         {STATUS_CHIPS.map((chip) => (

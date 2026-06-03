@@ -69,6 +69,7 @@
   "assist.orgConfig.form.save": "Save",
   "secrets.page.title": "Secrets",
   "secrets.page.description": "Manage credentials used by your flows.",
+  "secrets.page.noOrgHint": "Select or impersonate an organization to create and view secrets.",
   "secrets.list.empty.description": "Create a secret to use it in flow components.",
   "secrets.list.newSecret": "New secret",
   "secrets.list.column.name": "Name",

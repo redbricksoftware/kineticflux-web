@@ -67,10 +67,10 @@ export function QuoteDetailPage() {
   return (
     <div className="p-6 max-w-3xl">
       <PageHeader title={quote.headlineSummary} />
-      <p className="text-sm text-gray-600 mb-1">
-        {t('quotes.detail.status')} <strong>{quote.status}</strong>
+      <p className="text-sm text-muted-fg mb-1">
+        {t('quotes.detail.status')} <strong>{t(`quotes.quoteStatus.${quote.status}`)}</strong>
       </p>
-      <p className="text-sm text-gray-600 mb-4">
+      <p className="text-sm text-muted-fg mb-4">
         {t('quotes.detail.submitted')} {new Date(quote.submittedAt).toLocaleString()}
       </p>
       <p className="mb-4">
@@ -89,13 +89,13 @@ export function QuoteDetailPage() {
         )}
       </p>
       <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.narrative')}</Heading>
-      <pre className="whitespace-pre-wrap text-sm mb-4 bg-gray-50 p-3 rounded">
+      <pre className="whitespace-pre-wrap text-sm mb-4 bg-muted p-3 rounded">
         {quote.narrative}
       </pre>
       {quote.orgNotes && (
         <>
           <Heading level={2} className="mt-4 mb-1">{t('quotes.detail.notes')}</Heading>
-          <pre className="whitespace-pre-wrap text-sm mb-4 bg-gray-50 p-3 rounded">
+          <pre className="whitespace-pre-wrap text-sm mb-4 bg-muted p-3 rounded">
             {quote.orgNotes}
           </pre>
         </>

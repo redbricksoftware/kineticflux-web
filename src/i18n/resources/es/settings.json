@@ -68,6 +68,7 @@
   "assist.orgConfig.form.save": "Guardar",
   "secrets.page.title": "Secretos",
   "secrets.page.description": "Administra las credenciales que usan tus flujos.",
+  "secrets.page.noOrgHint": "Selecciona o suplanta una organización para crear y ver secretos.",
   "secrets.list.empty.description": "Crea un secreto para usarlo en componentes de flujos.",
   "secrets.list.newSecret": "Nuevo secreto",
   "secrets.list.column.name": "Nombre",

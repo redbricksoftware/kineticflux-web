@@ -76,9 +76,15 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
         setMenuOpen(false);
         return;
       }
-      disableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => setMenuOpen(false));
+      disableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => {
+        setMenuOpen(false);
+        pushAlert({ variant: 'error', title: t('flows:row.disableError') });
+      });
     } else {
-      enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => setMenuOpen(false));
+      enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => {
+        setMenuOpen(false);
+        pushAlert({ variant: 'error', title: t('flows:row.enableError') });
+      });
     }
   }
 
@@ -193,9 +199,12 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
                 type="button"
                 role="menuitem"
                 onClick={handleMenuAction}
-                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                disabled={disableFlow.isPending || enableFlow.isPending}
+                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {row.isActive ? t('flows:row.menu.disable') : t('flows:row.menu.enable')}
+                {(disableFlow.isPending || enableFlow.isPending)
+                  ? t('common:status.loading')
+                  : row.isActive ? t('flows:row.menu.disable') : t('flows:row.menu.enable')}
               </button>
               {canDelete && (
                 // eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item

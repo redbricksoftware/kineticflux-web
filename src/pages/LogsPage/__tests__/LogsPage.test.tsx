@@ -5,7 +5,10 @@ import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import * as useListRunsModule from '@/api/runs/useListRuns';
 import { LogsPage } from '../LogsPage';
+
+type RunsQueryResult = ReturnType<typeof useListRunsModule.useListRuns>;
 
 const navigateMock = vi.fn();
 
@@ -59,9 +62,7 @@ const mockFlow = {
   flowFailureContact: null,
 };
 
-vi.mock('@/api/runs/useListRuns', () => ({
-  useListRuns: () => ({ data: mockRuns, isLoading: false, error: null }),
-}));
+vi.mock('@/api/runs/useListRuns');
 
 vi.mock('@/api/flows/useListFlows', () => ({
   useListFlows: () => ({ data: [mockFlow], isLoading: false, error: null }),
@@ -87,6 +88,12 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   navigateMock.mockReset();
+  vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+    data: mockRuns as unknown as RunsQueryResult['data'],
+    isLoading: false,
+    isError: false,
+    error: null,
+  } as RunsQueryResult);
 });
 
 describe('LogsPage', () => {
@@ -122,5 +129,28 @@ describe('LogsPage', () => {
     render(wrapper({ children: <LogsPage /> }));
 
     expect(screen.queryByRole('link', { name: /open run snapshot/i })).toBeNull();
+  });
+
+  it('renders an ErrorState when the runs query fails (no stuck spinner)', () => {
+    vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('boom'),
+    } as unknown as RunsQueryResult);
+    render(wrapper({ children: <LogsPage /> }));
+
+    expect(screen.getByText(/failed to load runs/i)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('activates keyboard navigation on data rows (Enter triggers navigate)', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    const table = screen.getByRole('table');
+    const rows = within(table).getAllByRole('row').slice(1);
+    fireEvent.keyDown(rows[0]!, { key: 'Enter' });
+
+    expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
@@ -25,6 +25,25 @@ vi.mock('@/api/client', () => ({
     patch: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+// ── Alert store mock ──────────────────────────────────────────────────────────
+
+const mockPushAlert = vi.fn();
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (sel: (s: { push: typeof mockPushAlert }) => unknown) =>
+    sel({ push: mockPushAlert }),
+}));
+
+// ── Flow mutation mocks ───────────────────────────────────────────────────────
+
+const disableMutateAsync = vi.fn();
+const enableMutateAsync = vi.fn();
+vi.mock('@/api/flows/useDisableFlow', () => ({
+  useDisableFlow: () => ({ mutateAsync: disableMutateAsync, isPending: false }),
+}));
+vi.mock('@/api/flows/useEnableFlow', () => ({
+  useEnableFlow: () => ({ mutateAsync: enableMutateAsync, isPending: false }),
 }));
 
 // ── Component under test (imported after mocks) ───────────────────────────────
@@ -151,5 +170,39 @@ describe('FlowRow', () => {
     renderRow(activeRow, false);
     // Menu button itself isn't rendered when canEdit is false.
     expect(screen.queryByRole('button', { name: /menu/i })).not.toBeInTheDocument();
+  });
+
+  // ── Test 7: Enable error surfaces a toast ─────────────────────────────────
+
+  it('surfaces an error toast when enableFlow rejects', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    enableMutateAsync.mockRejectedValueOnce(new Error('enable failed'));
+    renderRow(inactiveRow);
+
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /enable/i }));
+
+    await waitFor(() =>
+      expect(mockPushAlert).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error' }),
+      ),
+    );
+  });
+
+  // ── Test 8: Disable error surfaces a toast ────────────────────────────────
+
+  it('surfaces an error toast when disableFlow rejects', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    disableMutateAsync.mockRejectedValueOnce(new Error('disable failed'));
+    renderRow(activeRow);
+
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /disable/i }));
+
+    await waitFor(() =>
+      expect(mockPushAlert).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error' }),
+      ),
+    );
   });
 });

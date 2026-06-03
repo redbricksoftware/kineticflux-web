@@ -151,6 +151,10 @@ export function SecretsPage() {
         }
       />
 
+      {!hasOrg && (
+        <p className="text-sm text-muted-foreground mt-4">{t('settings:secrets.page.noOrgHint')}</p>
+      )}
+
       {isLoading && (
         <p className="text-sm text-muted-foreground mt-6">{t('common:status.loading')}</p>
       )}
