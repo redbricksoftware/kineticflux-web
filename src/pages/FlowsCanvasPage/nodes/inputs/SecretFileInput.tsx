@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useCreateSecretRef } from '@/api/secret-refs/useSecretRefs';
@@ -14,6 +14,7 @@ export function SecretFileInput({ organizationId, value, onChange }: Props) {
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const create = useCreateSecretRef(organizationId, SecretKindENUM.GENERIC);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const v = typeof value === 'string' && value.length > 0 ? value : undefined;
 
@@ -34,32 +35,54 @@ export function SecretFileInput({ organizationId, value, onChange }: Props) {
   }
 
   const onSelect = async (file: File) => {
-    const text = await file.text();
-    const created = await create.mutateAsync({
-      name: `${file.name}-${Date.now()}`,
-      kind: SecretKindENUM.GENERIC,
-      value: text,
-    });
-    onChange(created.secretRefId);
+    setUploadError(null);
+    try {
+      const text = await file.text();
+      const created = await create.mutateAsync({
+        name: `${file.name}-${Date.now()}`,
+        kind: SecretKindENUM.GENERIC,
+        value: text,
+      });
+      onChange(created.secretRefId);
+    } catch {
+      setUploadError(t('input.secretFile.uploadError'));
+    }
   };
 
+  const isPending = create.isPending;
+
   return (
-    <label
-      htmlFor={inputId}
-      className="flex cursor-pointer items-center gap-2 rounded border border-dashed border-input px-2 py-2 text-[11px] text-muted-fg hover:border-ring"
-    >
-      <span>{t('input.secretFile.dropOrClick')}</span>
-      <input
-        ref={fileRef}
-        id={inputId}
-        data-testid="secret-file-input"
-        type="file"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void onSelect(f);
-        }}
-      />
-    </label>
+    <div className="flex flex-col gap-1">
+      <label
+        htmlFor={inputId}
+        className={
+          'flex cursor-pointer items-center gap-2 rounded border border-dashed px-2 py-2 text-[11px] ' +
+          (isPending
+            ? 'border-input text-muted-fg opacity-60 cursor-not-allowed'
+            : 'border-input text-muted-fg hover:border-ring')
+        }
+      >
+        <span>
+          {isPending ? t('input.secretFile.uploading') : t('input.secretFile.dropOrClick')}
+        </span>
+        <input
+          ref={fileRef}
+          id={inputId}
+          data-testid="secret-file-input"
+          type="file"
+          className="hidden"
+          disabled={isPending}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void onSelect(f);
+          }}
+        />
+      </label>
+      {uploadError && (
+        <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">
+          {uploadError}
+        </span>
+      )}
+    </div>
   );
 }

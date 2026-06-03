@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'; // useEffect kept for Escape key handler
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { Dialog } from '@/components/catalyst/dialog';
 import { NodePickerList } from './NodePickerList';
 import { FieldTree } from './FieldTree';
 import { DefaultValueField } from './DefaultValueField';
@@ -17,7 +18,10 @@ interface TemplatePickerModalProps {
   nodes: Array<{ id: string; type?: string; data: Record<string, unknown> }>;
   edges: Array<{ source: string; target: string }>;
   manifests: ReadonlyMap<string, ComponentManifestDTO>;
-  caretOffset: number;
+  /** @deprecated Unused — the modal does not need the caret position. Kept for
+   *  backward compatibility with NodeInputForm callers; will be removed once
+   *  NodeInputForm is updated. */
+  caretOffset?: number;
   onInsert: (expression: string) => void;
   orgId: string;
   flowId: string;
@@ -53,32 +57,15 @@ export function TemplatePickerModal({
   nodes,
   edges,
   manifests,
-  caretOffset,
   onInsert,
   orgId,
   flowId,
 }: TemplatePickerModalProps) {
   const { t } = useTranslation('template-picker');
-  const backdropRef = useRef<HTMLDivElement>(null);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedPath, setSelectedPath] = useState<PathStep[]>([]);
   const [defaultValue, setDefaultValue] = useState('');
-  // caretOffset is forwarded to onInsert callers via the expression they build;
-  // the modal itself just passes back the expression text and the parent splices it.
-  void caretOffset;
-
-  // Escape key closes
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [open, onClose]);
-
-  if (!open) return null;
 
   const upstreamIds = getUpstreamNodeIds(currentNodeId, edges);
   const upstreamNodes = upstreamIds
@@ -166,25 +153,19 @@ export function TemplatePickerModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      ref={backdropRef}
-      onClick={(e) => {
-        if (e.target === backdropRef.current) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('modal_title')}
-    >
-      <div className="w-[720px] h-[520px] bg-card-bg rounded-lg shadow-xl border border-border flex flex-col overflow-hidden">
+    <Dialog open={open} onClose={onClose} size="4xl">
+      {/* Custom inner layout — Dialog provides focus trap, Escape handling, and
+          backdrop. We render our own header/body/footer to keep the precise
+          two-pane 720×520 design. */}
+      <div className="flex flex-col h-[520px] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <h2 className="text-sm font-semibold text-fg">{t('modal_title')}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('cancel')}
-            className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg"
+            className="rounded p-1 text-muted-fg hover:bg-muted hover:text-fg pointer-events-auto"
           >
             <X size={14} />
           </button>
@@ -223,7 +204,7 @@ export function TemplatePickerModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-border px-4 py-3 flex flex-col gap-3">
+        <div className="border-t border-border px-4 py-3 flex flex-col gap-3 shrink-0">
           <div className="grid grid-cols-2 gap-3">
             <DefaultValueField value={defaultValue} onChange={setDefaultValue} />
             <ExpressionPreview
@@ -236,7 +217,7 @@ export function TemplatePickerModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded px-3 py-1.5 text-[11px] border border-border text-fg hover:bg-muted"
+              className="rounded px-3 py-1.5 text-[11px] border border-border text-fg hover:bg-muted pointer-events-auto"
             >
               {t('cancel')}
             </button>
@@ -244,13 +225,13 @@ export function TemplatePickerModal({
               type="button"
               onClick={handleInsert}
               disabled={!canInsert}
-              className="rounded px-3 py-1.5 text-[11px] bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="rounded px-3 py-1.5 text-[11px] bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed pointer-events-auto"
             >
               {t('insert')}
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

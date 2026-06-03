@@ -5,8 +5,6 @@ interface Props {
   onChange: (v: unknown) => void;
 }
 
-// TODO(c5+): replace this textarea with the field-selector + JSON editor
-// in the dedicated data-flow spec (see project_data-flow-direction-json-and-field-selector.md).
 export function DataInput({ value, onChange }: Props) {
   const initial = value === undefined ? '' : JSON.stringify(value, null, 2);
   const [raw, setRaw] = useState(initial);

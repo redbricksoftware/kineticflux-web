@@ -11,6 +11,8 @@ interface JsonSchemaInputProps {
 type Mode = 'visual' | 'raw';
 
 interface FieldRow {
+  /** Stable client-side id so React keys are not index-based on a reorderable list. */
+  _id: string;
   name: string;
   type: 'string' | 'number' | 'integer' | 'boolean' | 'array' | 'object';
   required: boolean;
@@ -24,8 +26,26 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
   const [mode, setMode] = useState<Mode>(() =>
     representableAsVisual(value) ? 'visual' : 'raw',
   );
+
+  // PATTERN-RENDERSYNC: sentinel starts `undefined` so the first render (even
+  // on a cache-hit mount where `value` is already populated) always syncs. If
+  // it started as JSON.stringify(value) the very first render would skip the
+  // sync and rawText would diverge whenever `value` changes from the outside.
+  const [rawTextSentinel, setRawTextSentinel] = useState<string | undefined>(undefined);
   const [rawText, setRawText] = useState(() => JSON.stringify(value ?? {}, null, 2));
   const [rawError, setRawError] = useState<string | null>(null);
+
+  // Sync rawText when the external `value` prop changes (e.g. reset, external
+  // store update). We do this at render time rather than in a useEffect to
+  // avoid the stale-closure / double-render that setEffect causes. The sentinel
+  // ensures we don't overwrite typing in progress: we only re-sync when value
+  // referentially changes.
+  const valueKey = JSON.stringify(value ?? {});
+  if (rawTextSentinel !== valueKey) {
+    setRawTextSentinel(valueKey);
+    setRawText(JSON.stringify(value ?? {}, null, 2));
+    setRawError(null);
+  }
 
   const visualLocked = !representableAsVisual(value);
 
@@ -83,14 +103,26 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
           className="w-full rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"
           value={rawText}
           onChange={(e) => {
+            // Update local display state immediately so the user sees their typing.
+            // We also update the sentinel to prevent the render-time sync from
+            // reverting the textarea while the user is actively editing.
             setRawText(e.target.value);
+            setRawTextSentinel(e.target.value); // keep sentinel in sync with typed text
             try {
               const parsed = JSON.parse(e.target.value);
-              if (parsed && typeof parsed === 'object') {
+              // A valid JSON Schema root must be a non-array object. Arrays pass
+              // `typeof` === 'object' but are not valid schemas, so reject them.
+              if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
                 setRawError(null);
+                // Only commit valid values upstream — while the textarea shows
+                // broken/intermediate text we intentionally do NOT call onChange
+                // so the parent never receives an invalid schema. The local
+                // rawText state tracks the editing session; the committed value
+                // in the parent is always the last successfully parsed schema.
                 onChange(parsed);
               } else {
                 setRawError(t('llmExtract.schema.rawInvalid'));
+                // Do not call onChange — keep the last valid committed value.
               }
             } catch (err) {
               setRawError(
@@ -98,6 +130,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
                   msg: err instanceof Error ? err.message : String(err),
                 }),
               );
+              // Do not call onChange — keep the last valid committed value.
             }
           }}
           rows={12}
@@ -128,6 +161,11 @@ function representableAsVisual(schema: unknown): boolean {
   return true;
 }
 
+let _rowIdCounter = 0;
+function nextRowId() {
+  return `fr-${(_rowIdCounter++).toString()}`;
+}
+
 function schemaToRows(schema: unknown): FieldRow[] {
   if (!schema || typeof schema !== 'object') return [];
   const s = schema as Record<string, unknown>;
@@ -135,6 +173,7 @@ function schemaToRows(schema: unknown): FieldRow[] {
   const required = new Set((s.required as string[] | undefined) ?? []);
   return Object.entries(s.properties as Record<string, Record<string, unknown>>).map(
     ([name, prop]) => ({
+      _id: nextRowId(),
       name,
       type: (prop.type as FieldRow['type']) ?? 'string',
       required: required.has(name),
@@ -191,12 +230,12 @@ function VisualBuilder({
   };
   const remove = (idx: number) => onChange(rows.filter((_, i) => i !== idx));
   const add = () =>
-    onChange([...rows, { name: '', type: 'string', required: false, description: '' }]);
+    onChange([...rows, { _id: nextRowId(), name: '', type: 'string', required: false, description: '' }]);
 
   return (
     <div className="space-y-2">
       {rows.map((row, idx) => (
-        <div key={idx} className="flex flex-wrap items-center gap-1">
+        <div key={row._id} className="flex flex-wrap items-center gap-1">
           <input
             type="text"
             placeholder={t('llmExtract.schema.fieldName') as string}

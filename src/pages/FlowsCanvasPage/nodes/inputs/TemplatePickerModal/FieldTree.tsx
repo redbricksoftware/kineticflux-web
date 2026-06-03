@@ -38,7 +38,18 @@ export function FieldTree({
   hideRefresh = false,
 }: Props) {
   const { t } = useTranslation('template-picker');
+
+  // PATTERN-RENDERSYNC: sentinel starts `undefined` so the first render always
+  // triggers the reset check. refreshEnabled is scoped to the active node —
+  // switching to a different node resets it to false so the query is NOT
+  // re-issued automatically for the new node (the user must click Refresh).
+  const [prevNodeId, setPrevNodeId] = useState<string | null | undefined>(undefined);
   const [refreshEnabled, setRefreshEnabled] = useState(false);
+
+  if (prevNodeId !== selectedNodeId) {
+    setPrevNodeId(selectedNodeId);
+    setRefreshEnabled(false);
+  }
 
   const { data: lastRunData, isLoading, isError } = useLastRunOutput({
     orgId,

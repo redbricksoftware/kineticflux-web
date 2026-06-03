@@ -27,5 +27,7 @@
   "loop_context_type_string": "string",
   "templateScope.ALL": "All",
   "templateScope.PLATFORM": "Platform",
-  "templateScope.ORG": "Organization"
+  "templateScope.ORG": "Organization",
+  "chip_label": "{{nodeName}} › {{path}}",
+  "chip_label_with_default": "{{nodeName}} › {{path}}, default '{{defaultValue}}'"
 }

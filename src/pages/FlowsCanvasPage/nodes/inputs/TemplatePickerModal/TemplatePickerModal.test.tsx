@@ -48,7 +48,6 @@ const baseProps = {
       },
     ],
   ]),
-  caretOffset: 0,
   onInsert: vi.fn(),
   orgId: 'org-1',
   flowId: 'flow-1',

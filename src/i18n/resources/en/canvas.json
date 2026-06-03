@@ -57,6 +57,8 @@
   "input.secretFile.clear": "Clear bound secret",
   "input.secretFile.clearLabel": "clear",
   "input.secretFile.dropOrClick": "drop a file or click to select…",
+  "input.secretFile.uploading": "Uploading…",
+  "input.secretFile.uploadError": "Upload failed. Please try again.",
   "input.webhookSecret.masked": "•••••• (hidden — click Rotate to reveal a new one)",
   "input.pollingKey.label": "Polling API key",
   "input.pollingKey.info": "Send as X-Api-Key on GET /webhooks/:flowId/:triggerId/runs/:flowRunId",

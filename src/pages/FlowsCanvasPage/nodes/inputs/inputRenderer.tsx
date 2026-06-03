@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO, TabInputDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { InputDefinitionDTO, DropdownInputDTO, StringInputDTO, MultilineStringInputDTO, TabInputDTO, ConnectorInstanceInputDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
@@ -79,11 +79,12 @@ export function renderInput(
   switch (input.type) {
     case InputTypeENUM.STRING: {
       const sDef = input as StringInputDTO;
-      // Fall back to the DTO's default `value` when the node hasn't stored
-      // anything for this input yet (e.g. an auto-computed Webhook endpoint
-      // URL that the user never typed). Then substitute {{backendUrl}} etc.
-      // for readOnly fields.
-      const rawValue = value !== undefined && value !== null && value !== ''
+      // Fall back to the DTO's default `value` only when the node has never
+      // stored anything for this input (undefined/null = unset). An explicit
+      // empty string is a deliberate user clearing and must NOT be overridden
+      // by the manifest default (was: `value !== ''` — snapped cleared fields
+      // back to their default, losing the intentional edit).
+      const rawValue = value !== undefined && value !== null
         ? value
         : sDef.value;
       const effectiveValue = sDef.readOnly ? substitutePlaceholders(rawValue, ctx?.placeholders) : rawValue;
@@ -111,7 +112,7 @@ export function renderInput(
             <div className="flex-1">
               <MultilineStringInput
                 value={cached ?? ''}
-                placeholder={cached ? undefined : (ctx?.webhookSecretPlaceholder ?? '•••••• (hidden — click Rotate to reveal a new one)')}
+                placeholder={cached ? undefined : ctx?.webhookSecretPlaceholder}
                 onChange={onChange as (v: string) => void}
                 readOnly
                 copyButton={!!cached}
@@ -139,7 +140,9 @@ export function renderInput(
           />
         );
       }
-      const rawValue = value !== undefined && value !== null && value !== ''
+      // Same policy as STRING: fall back to manifest default only when unset
+      // (undefined/null). Explicit empty string is a deliberate user clearing.
+      const rawValue = value !== undefined && value !== null
         ? value
         : mDef.value;
       const effectiveValue = mDef.readOnly ? substitutePlaceholders(rawValue, ctx?.placeholders) : rawValue;
@@ -184,27 +187,34 @@ export function renderInput(
     }
     case InputTypeENUM.DATA:
       return <DataInput value={value} onChange={onChange} />;
-    case InputTypeENUM.DATA_MAPPER_CONFIG:
+    case InputTypeENUM.DATA_MAPPER_CONFIG: {
+      // The outer onChange is (v: unknown) => void; we narrow to the typed DTO
+      // here at the dispatch boundary rather than casting at every call site.
+      function onDataMapperChange(v: DataMapperConfigDTO) { onChange(v); }
       return (
         <DataMapperConfigInput
           value={value as DataMapperConfigDTO | undefined}
-          onChange={onChange as (v: DataMapperConfigDTO) => void}
+          onChange={onDataMapperChange}
         />
       );
-    case InputTypeENUM.JSON_SCHEMA:
+    }
+    case InputTypeENUM.JSON_SCHEMA: {
+      const jsonSchemaDef = input as JsonSchemaInputDTO;
+      function onJsonSchemaChange(v: object) { onChange(v); }
       return (
         <JsonSchemaInput
-          input={input as JsonSchemaInputDTO}
+          input={jsonSchemaDef}
           value={(value ?? {}) as object}
-          onChange={onChange as (v: object) => void}
+          onChange={onJsonSchemaChange}
         />
       );
+    }
     case InputTypeENUM.SECRET:
       return <SecretInput organizationId={organizationId} value={value} onChange={onChange as (v: string) => void} />;
     case InputTypeENUM.SECRET_FILE:
       return <SecretFileInput organizationId={organizationId} value={value} onChange={onChange as (v: string) => void} />;
     case InputTypeENUM.CONNECTOR_INSTANCE: {
-      const ciDef = input as { vendor?: string };
+      const ciDef = input as ConnectorInstanceInputDTO;
       return (
         <ConnectorInstanceInput
           orgId={organizationId}

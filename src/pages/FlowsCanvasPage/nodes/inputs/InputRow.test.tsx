@@ -42,6 +42,23 @@ describe('InputRow', () => {
     expect(screen.getByTestId('preview')).toBeInTheDocument();
     expect(screen.getByText('decoded')).toBeInTheDocument();
   });
+
+  it('uses role=group with aria-labelledby to avoid nested-label for multi-control children', () => {
+    render(
+      <InputRow label="Options">
+        <label><input type="checkbox" /> foo</label>
+        <label><input type="checkbox" /> bar</label>
+      </InputRow>,
+    );
+    const group = screen.getByRole('group');
+    expect(group).toBeInTheDocument();
+    // The group must be labelled — aria-labelledby should point to the label span
+    expect(group).toHaveAttribute('aria-labelledby');
+    const labelledById = group.getAttribute('aria-labelledby')!;
+    const labelEl = document.getElementById(labelledById);
+    expect(labelEl).not.toBeNull();
+    expect(labelEl!.textContent).toContain('Options');
+  });
 });
 
 describe('InputRow — connected state', () => {

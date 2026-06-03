@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { ConnectedInputBadge } from './ConnectedInputBadge';
 
@@ -15,10 +16,20 @@ interface Props {
   children: ReactNode;
 }
 
+/**
+ * Generic labelled input row.
+ *
+ * Uses a `<div role="group" aria-labelledby>` rather than a bare `<label>` so
+ * the row is safe to wrap both single-control children (StringInput, etc.) and
+ * multi-control children (MultiselectInput renders its own `<label>`s per
+ * option — nesting a `<label>` around them would be invalid HTML and cause
+ * wrong-control activation on click).
+ */
 export function InputRow({ label, required, info, error, connected, templatePickerButton, decodedPreview, children }: Props) {
+  const labelId = useId();
   return (
-    <label className="flex flex-col gap-1 text-[11px]">
-      <span className="flex items-center gap-1 font-medium text-fg">
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1 text-[11px]">
+      <span id={labelId} className="flex items-center gap-1 font-medium text-fg">
         {label}
         {required && <span aria-label="required" className="ml-0.5 text-red-500">*</span>}
         {templatePickerButton}
@@ -35,6 +46,6 @@ export function InputRow({ label, required, info, error, connected, templatePick
       {decodedPreview}
       {info && <span className="text-[10px] text-muted-fg">{info}</span>}
       {error && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{error}</span>}
-    </label>
+    </div>
   );
 }

@@ -12,7 +12,11 @@ interface Props {
 
 export function DataMapperConfigInput({ value, onChange }: Props) {
   const [open, setOpen] = useState(false);
-  const config = value ?? EMPTY_DATA_MAPPER_CONFIG;
+  // Clone the shared default so no mutation from this instance can affect
+  // EMPTY_DATA_MAPPER_CONFIG or any other instance using it as a default.
+  // JSON round-trip is safe here — DataMapperConfigDTO is a plain serialisable
+  // object with no class instances, Dates, or non-enumerable properties.
+  const config: DataMapperConfigDTO = value ?? (JSON.parse(JSON.stringify(EMPTY_DATA_MAPPER_CONFIG)) as DataMapperConfigDTO);
   const nodeId = useNodeId();
   const edges = useEdges();
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { decodeTemplate, type DecodedSegment } from '../templateHighlight';
 
 interface Props {
@@ -6,9 +7,10 @@ interface Props {
 }
 
 function Chip({ nodeName, path, defaultValue }: { nodeName: string; path: string; defaultValue?: string }) {
+  const { t } = useTranslation('template-picker');
   const label = defaultValue
-    ? `${nodeName} › ${path}, default '${defaultValue}'`
-    : `${nodeName} › ${path}`;
+    ? t('chip_label_with_default', { nodeName, path, defaultValue })
+    : t('chip_label', { nodeName, path });
   return (
     <span
       title={label}

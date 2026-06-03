@@ -56,6 +56,8 @@
   "input.secretFile.clear": "Supprimer le secret lié",
   "input.secretFile.clearLabel": "effacer",
   "input.secretFile.dropOrClick": "déposez un fichier ou cliquez pour sélectionner…",
+  "input.secretFile.uploading": "Téléversement…",
+  "input.secretFile.uploadError": "Échec du téléversement. Veuillez réessayer.",
   "input.webhookSecret.masked": "•••••• (caché — cliquez Régénérer pour révéler un nouveau)",
   "input.pollingKey.label": "Clé d'API d'interrogation",
   "input.pollingKey.info": "Envoyez en tant que X-Api-Key sur GET /webhooks/:flowId/:triggerId/runs/:flowRunId",

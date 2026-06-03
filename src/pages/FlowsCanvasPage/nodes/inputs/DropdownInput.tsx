@@ -66,14 +66,16 @@ export function DropdownInput({ def, value, onChange, onNormalize, nodeData, org
   // Stable refs for the onChange/onNormalize callbacks so the auto-correction
   // effect doesn't re-fire on every render (the inline closures from
   // renderInput are recreated each time NodeInputForm maps over inputs).
-  // Updated in useLayoutEffect (synchronous, before paint) so the effect below
-  // always reads the latest callback without being in its dependency array.
+  // useLayoutEffect runs synchronously after the DOM mutation and before paint,
+  // ensuring the ref is always up to date by the time the auto-correction
+  // effect reads it. The callback identities (onChange, onNormalize) are the
+  // only values that matter here — listing them in deps is the ESLint-safe way.
   const onChangeRef = useRef(onChange);
   const onNormalizeRef = useRef(onNormalize);
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
     onNormalizeRef.current = onNormalize;
-  });
+  }, [onChange, onNormalize]);
 
   // If the current value isn't in the options list, reset to the first option.
   // Use `onNormalize` when provided so callers can distinguish auto-corrections
