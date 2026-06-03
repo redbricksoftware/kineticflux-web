@@ -38,7 +38,7 @@ function EntityRow({ e }: { e: HealthEntitySnapshotDTO }) {
     <li className="flex items-center px-4 py-2">
       <span
         className={`mr-3 inline-block h-2.5 w-2.5 rounded-full ${dotClass}`}
-        aria-label={e.status}
+        aria-label={t(`health.status.${e.status}`)}
       />
       <span className="flex-1 font-medium">{e.displayName}</span>
       <span className="w-20 text-sm">{t(`health.status.${e.status}`)}</span>

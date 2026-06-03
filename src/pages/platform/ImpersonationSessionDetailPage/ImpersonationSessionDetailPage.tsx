@@ -2,9 +2,12 @@
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { useImpersonationSession } from '@/api/platform/useImpersonationSession';
+import type { ImpersonationSessionDTO } from '@kineticflux/shared-dto/platform/impersonationSession.dto';
 import {
   PageHeader,
   LoadingState,
+  ErrorState,
+  SecondaryButton,
   AppLink,
   Table,
   TableHead,
@@ -18,11 +21,24 @@ import {
 export function ImpersonationSessionDetailPage() {
   const { t } = useTranslation('platform');
   const { id } = useParams<{ id: string }>();
-  const { data, isLoading } = useImpersonationSession(id);
+  const { data, isPending, isError, refetch } = useImpersonationSession(id);
 
-  if (isLoading || !data) return <LoadingState label="…" />;
+  if (isPending) return <LoadingState label={t('common.loading')} />;
 
-  const sess = data.session as { id: string; startedAt: string; endedAt: string | null; endReason: string | null; reason: string };
+  if (isError || !data) {
+    return (
+      <ErrorState
+        title={t('common.error')}
+        action={
+          <SecondaryButton type="button" onClick={() => void refetch()}>
+            {t('common.loadMore')}
+          </SecondaryButton>
+        }
+      />
+    );
+  }
+
+  const sess = data.session as ImpersonationSessionDTO;
 
   return (
     <div className="space-y-6">
@@ -47,7 +63,7 @@ export function ImpersonationSessionDetailPage() {
         </Text>
         <Text>
           {t('impersonation.detail.endReason')}{' '}
-          {sess.endReason ?? '—'}
+          {sess.endReason ? t(`impersonation.history.endReason.${sess.endReason}`) : '—'}
         </Text>
         <div className="mt-2">
           <AppLink href={`/platform/audit?impersonationSessionId=${sess.id}`}>
@@ -76,7 +92,7 @@ export function ImpersonationSessionDetailPage() {
                   <TableCell className="font-mono">{e.method}</TableCell>
                   <TableCell className="font-mono">{e.route}</TableCell>
                   <TableCell className="max-w-[320px] truncate">{e.reason}</TableCell>
-                  <TableCell>{e.outcome}</TableCell>
+                  <TableCell>{t(`impersonation.detail.elevations.outcome.${e.outcome}`)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -89,7 +89,7 @@ export function AuditLogPage() {
             type="text"
             value={actorInput}
             onChange={(e) => setActorInput(e.target.value)}
-            placeholder="User ID"
+            placeholder={t('auditLog.placeholder.actor')}
           />
         </Field>
         <Field>
@@ -98,7 +98,7 @@ export function AuditLogPage() {
             type="text"
             value={orgInput}
             onChange={(e) => setOrgInput(e.target.value)}
-            placeholder="Org ID"
+            placeholder={t('auditLog.placeholder.org')}
           />
         </Field>
         <Field>
@@ -107,7 +107,7 @@ export function AuditLogPage() {
             type="text"
             value={actionInput}
             onChange={(e) => setActionInput(e.target.value)}
-            placeholder="e.g. org.created"
+            placeholder={t('auditLog.placeholder.action')}
           />
         </Field>
         <div className="flex items-end gap-2">

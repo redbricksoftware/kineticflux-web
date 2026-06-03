@@ -23,6 +23,19 @@
       "time": "Hora", "org": "Org", "flow": "Flujo",
       "status": "Estado", "error": "Error", "result": "Resultado"
     },
+    "httpStatus": "HTTP {{code}}",
+    "result": {
+      "ACCEPTED": "Aceptado",
+      "SIGNATURE_INVALID": "Firma inválida",
+      "REPLAY_WINDOW_EXPIRED": "Ventana de repetición expirada",
+      "PAYLOAD_TOO_LARGE": "Carga útil demasiado grande",
+      "TRIGGER_DISABLED": "Disparador deshabilitado",
+      "NOT_FOUND": "No encontrado",
+      "BAD_REQUEST": "Solicitud inválida",
+      "ERROR": "Error del servidor",
+      "FLOW_DELETED": "Flujo eliminado",
+      "TRIGGER_UNPUBLISHED": "Disparador no publicado"
+    },
     "empty": "No hay entregas salientes fallidas en los últimos 7 días.",
     "deletedFlow": "(flujo eliminado)",
     "deletedOrg": "(org eliminada)"

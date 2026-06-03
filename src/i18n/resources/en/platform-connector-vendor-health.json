@@ -33,6 +33,17 @@
       "status": "Status",
       "error": "Error"
     },
+    "status": {
+      "PENDING": "Pending",
+      "BUILDING": "Building",
+      "BUILT": "Succeeded",
+      "CACHED": "Cached",
+      "FAILED": "Failed",
+      "FAILED_HANDLED": "Failed (handled)",
+      "SKIPPED": "Skipped",
+      "TIMED_OUT": "Timed out",
+      "CANCELLED": "Cancelled"
+    },
     "empty": "No vendor-component failures in the last 7 days.",
     "deletedFlow": "(deleted flow)",
     "deletedOrg": "(deleted org)",

@@ -56,8 +56,15 @@ export function OutboundDlqTable({ rows }: Props) {
                       </AppLink>
                     </td>
                     <td className="px-4 py-2">{r.flowName ?? t('outbound.deletedFlow')}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{r.status}</td>
-                    <td className="px-4 py-2 text-zinc-500">{r.result}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+                        {t('outbound.httpStatus', { code: r.status })}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-zinc-500">
+                      {r.result ? t(`outbound.result.${r.result}`) : '—'}
+                    </td>
                     <td className="px-4 py-2 text-zinc-500 truncate max-w-xs" title={r.errorMessage ?? ''}>
                       {r.errorMessage ?? '—'}
                     </td>

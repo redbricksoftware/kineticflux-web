@@ -68,7 +68,12 @@ export function RecentVendorFailuresTable({ rows }: Props) {
                     </td>
                     <td className="px-4 py-2 font-medium">{r.vendor}</td>
                     <td className="px-4 py-2 text-zinc-500">{r.componentId}</td>
-                    <td className="px-4 py-2 text-zinc-500">{r.status}</td>
+                    <td className="px-4 py-2">
+                      <span className="inline-flex items-center gap-1 text-zinc-500">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+                        {t(`recent.status.${r.status}`)}
+                      </span>
+                    </td>
                     <td
                       className="px-4 py-2 text-zinc-500 truncate max-w-xs"
                       title={r.errorMessage ?? ''}

@@ -13,7 +13,7 @@ export function TransitionList({ transitions }: { transitions: HealthTransitionD
           <span className="mr-2 font-mono">{new Date(tr.atTs).toLocaleString()}</span>
           <span className="mr-2 font-medium">{tr.entityId}</span>
           <span className="mr-2">
-            {tr.fromStatus} {'→'} {tr.toStatus}
+            {t(`health.status.${tr.fromStatus}`)} {'→'} {t(`health.status.${tr.toStatus}`)}
           </span>
           {tr.errorSummary && (
             <span className="text-red-700">{tr.errorSummary}</span>

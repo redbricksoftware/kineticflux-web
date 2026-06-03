@@ -66,9 +66,9 @@ export function EventLogTailPage() {
       </div>
 
       <ul className="text-sm font-mono space-y-1">
-        {entries.map((entry, i) =>
+        {entries.map((entry) =>
           entry.kind === 'log' ? (
-            <li key={i} className="border-b border-zinc-100 py-1 dark:border-white/5">
+            <li key={entry.row.id} className="border-b border-zinc-100 py-1 dark:border-white/5">
               <span className="text-zinc-500">
                 {new Date(entry.row.occurredAt).toLocaleTimeString()}
               </span>{' '}
@@ -77,7 +77,7 @@ export function EventLogTailPage() {
               <span className="text-zinc-600 dark:text-zinc-400">{entry.row.actor?.email ?? '—'}</span>
             </li>
           ) : (
-            <li key={i} className="text-amber-700 italic border-b border-zinc-100 py-1 dark:border-white/5 dark:text-amber-400">
+            <li key={`gap-${entry.at}`} className="text-amber-700 italic border-b border-zinc-100 py-1 dark:border-white/5 dark:text-amber-400">
               {t('eventLog.gapMarker', { count: entry.droppedCount })}
             </li>
           ),

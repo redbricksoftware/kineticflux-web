@@ -34,6 +34,19 @@
       "error": "Error",
       "result": "Result"
     },
+    "httpStatus": "HTTP {{code}}",
+    "result": {
+      "ACCEPTED": "Accepted",
+      "SIGNATURE_INVALID": "Invalid signature",
+      "REPLAY_WINDOW_EXPIRED": "Replay window expired",
+      "PAYLOAD_TOO_LARGE": "Payload too large",
+      "TRIGGER_DISABLED": "Trigger disabled",
+      "NOT_FOUND": "Not found",
+      "BAD_REQUEST": "Bad request",
+      "ERROR": "Server error",
+      "FLOW_DELETED": "Flow deleted",
+      "TRIGGER_UNPUBLISHED": "Trigger unpublished"
+    },
     "empty": "No failed outbound deliveries in the last 7 days.",
     "deletedFlow": "(deleted flow)",
     "deletedOrg": "(deleted org)"

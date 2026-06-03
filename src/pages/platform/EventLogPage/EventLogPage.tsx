@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEventLog, type UseEventLogFilters } from '@/api/platform/useEventLog';
+import { messageFor } from '@/lib/httpError';
 import {
   PageHeader,
   LoadingState,
@@ -34,7 +35,7 @@ export function EventLogPage() {
     }
     return (
       <div className="p-6">
-        <Banner intent="danger" role="alert">{(error as Error).message}</Banner>
+        <Banner intent="danger" role="alert">{messageFor(error, t)}</Banner>
       </div>
     );
   }

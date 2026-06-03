@@ -31,6 +31,7 @@
     "banner_one": "{{count}} worker wedged — click to inspect",
     "banner_other": "{{count}} workers wedged — click to inspect",
     "drawerTitle": "Wedged workers",
+    "closeAriaLabel": "Close wedged workers panel",
     "explanation": "Process heartbeat is fresh but the executor hasn't advanced this run in over the threshold — likely hung inside a component.",
     "copy": "Copy"
   },

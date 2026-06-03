@@ -23,6 +23,19 @@
       "time": "Heure", "org": "Org", "flow": "Flux",
       "status": "Statut", "error": "Erreur", "result": "Résultat"
     },
+    "httpStatus": "HTTP {{code}}",
+    "result": {
+      "ACCEPTED": "Accepté",
+      "SIGNATURE_INVALID": "Signature invalide",
+      "REPLAY_WINDOW_EXPIRED": "Fenêtre de rejeu expirée",
+      "PAYLOAD_TOO_LARGE": "Charge utile trop grande",
+      "TRIGGER_DISABLED": "Déclencheur désactivé",
+      "NOT_FOUND": "Introuvable",
+      "BAD_REQUEST": "Requête invalide",
+      "ERROR": "Erreur serveur",
+      "FLOW_DELETED": "Flux supprimé",
+      "TRIGGER_UNPUBLISHED": "Déclencheur non publié"
+    },
     "empty": "Aucune livraison sortante échouée dans les 7 derniers jours.",
     "deletedFlow": "(flux supprimé)",
     "deletedOrg": "(org supprimée)"

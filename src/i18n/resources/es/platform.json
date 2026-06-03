@@ -98,6 +98,11 @@
       "target": "Objetivo",
       "metadata": "Metadatos"
     },
+    "placeholder": {
+      "actor": "ID de usuario",
+      "org": "ID de organización",
+      "action": "ej. org.created"
+    },
     "empty": "Sin entradas de auditoría todavía.",
     "clear": "Limpiar",
     "filterPill": {
@@ -260,6 +265,10 @@
           "route": "Ruta",
           "reason": "Motivo",
           "outcome": "Resultado"
+        },
+        "outcome": {
+          "allowed": "Permitido",
+          "denied": "Denegado"
         }
       }
     },

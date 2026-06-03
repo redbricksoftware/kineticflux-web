@@ -98,6 +98,11 @@
       "target": "Target",
       "metadata": "Metadata"
     },
+    "placeholder": {
+      "actor": "User ID",
+      "org": "Org ID",
+      "action": "e.g. org.created"
+    },
     "empty": "No audit entries yet.",
     "clear": "Clear",
     "filterPill": {
@@ -260,6 +265,10 @@
           "route": "Route",
           "reason": "Reason",
           "outcome": "Outcome"
+        },
+        "outcome": {
+          "allowed": "Allowed",
+          "denied": "Denied"
         }
       }
     },

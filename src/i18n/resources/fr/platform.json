@@ -98,6 +98,11 @@
       "target": "Cible",
       "metadata": "Métadonnées"
     },
+    "placeholder": {
+      "actor": "ID d'utilisateur",
+      "org": "ID d'organisation",
+      "action": "ex. org.created"
+    },
     "empty": "Aucune entrée d'audit pour l'instant.",
     "clear": "Effacer",
     "filterPill": {
@@ -260,6 +265,10 @@
           "route": "Route",
           "reason": "Raison",
           "outcome": "Résultat"
+        },
+        "outcome": {
+          "allowed": "Autorisé",
+          "denied": "Refusé"
         }
       }
     },

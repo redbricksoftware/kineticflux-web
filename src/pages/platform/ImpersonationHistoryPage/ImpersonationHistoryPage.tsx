@@ -6,6 +6,8 @@ import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent'
 import { StartImpersonationForm } from './StartImpersonationForm';
 import {
   PageHeader,
+  LoadingState,
+  ErrorState,
   EmptyState,
   PrimaryButton,
   SecondaryButton,
@@ -20,7 +22,7 @@ import {
 
 export function ImpersonationHistoryPage() {
   const { t } = useTranslation('platform');
-  const { data, fetchNextPage, hasNextPage, isFetching } = useImpersonationHistory({});
+  const { data, fetchNextPage, hasNextPage, isFetching, isPending, isError, refetch } = useImpersonationHistory({});
   const { data: currentSession } = useImpersonationCurrent();
   const [startOpen, setStartOpen] = useState(false);
 
@@ -36,7 +38,34 @@ export function ImpersonationHistoryPage() {
     </PrimaryButton>
   );
 
-  if (items.length === 0 && !isFetching) {
+  if (isPending) {
+    return (
+      <div>
+        <PageHeader title={t('impersonation.history.title')} actions={headerActions} />
+        <LoadingState label={t('common.loading')} />
+        <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div>
+        <PageHeader title={t('impersonation.history.title')} actions={headerActions} />
+        <ErrorState
+          title={t('common.error')}
+          action={
+            <SecondaryButton type="button" onClick={() => void refetch()}>
+              {t('common.loadMore')}
+            </SecondaryButton>
+          }
+        />
+        <StartImpersonationForm open={startOpen} onClose={() => setStartOpen(false)} />
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
     return (
       <div>
         <PageHeader title={t('impersonation.history.title')} actions={headerActions} />

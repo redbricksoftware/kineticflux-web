@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { messageFor } from '@/lib/httpError';
 import { LookupCombobox } from '@/components/common/LookupCombobox';
 import { useStartImpersonation } from '@/api/platform/useStartImpersonation';
 import {
@@ -196,7 +197,7 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
       const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
       if (code === 'TARGET_IS_PLATFORM_ADMIN') setError(t('impersonation.errors.targetIsPlatformAdmin'));
       else if (code === 'TARGET_NOT_IN_ORG') setError(t('impersonation.errors.targetNotInOrg'));
-      else setError((e as Error).message);
+      else setError(messageFor(e, t));
     }
   }
 

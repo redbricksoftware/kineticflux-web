@@ -31,6 +31,7 @@
     "banner_one": "{{count}} worker bloqué — cliquez pour inspecter",
     "banner_other": "{{count}} workers bloqués — cliquez pour inspecter",
     "drawerTitle": "Workers bloqués",
+    "closeAriaLabel": "Fermer le panneau des workers bloqués",
     "explanation": "Le heartbeat du processus est récent mais l'exécuteur n'a pas avancé ce run depuis plus du seuil — probablement bloqué dans un composant.",
     "copy": "Copier"
   },

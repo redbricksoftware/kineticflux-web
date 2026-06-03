@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCrossOrgDashboard, type DashboardWindow } from '@/api/platform/useCrossOrgDashboard';
 import { formatNumber } from '@/i18n/formatters';
+import { formatDuration } from '@/lib/format/duration';
 import {
   PageHeader,
   LoadingState,
   ErrorState,
-  CancelButton,
+  SecondaryButton,
   Table,
   TableHead,
   TableBody,
@@ -17,11 +19,6 @@ import {
   Field,
   Label,
 } from '@/components/ui';
-
-function formatMs(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
-}
 
 interface KpiTileProps {
   label: string;
@@ -39,6 +36,7 @@ function KpiTile({ label, value }: KpiTileProps) {
 
 export function DashboardPage() {
   const { t } = useTranslation('platform');
+  const navigate = useNavigate();
   const [selectedWindow, setSelectedWindow] = useState<DashboardWindow>('24h');
   const { data, isLoading, isError } = useCrossOrgDashboard(selectedWindow);
 
@@ -82,7 +80,7 @@ export function DashboardPage() {
           label={t('dashboard.kpi.activeOrgs')}
           value={`${formatNumber(kpis.activeOrgs)} / ${formatNumber(kpis.totalOrgs)}`}
         />
-        <KpiTile label={t('dashboard.kpi.p95Latency')} value={formatMs(kpis.runP95Ms)} />
+        <KpiTile label={t('dashboard.kpi.p95Latency')} value={formatDuration(kpis.runP95Ms)} />
       </section>
 
       {runsOverTime.length > 0 && (
@@ -128,9 +126,9 @@ export function DashboardPage() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-lg font-medium">{t('dashboard.topOrgs')}</h2>
-          <CancelButton type="button">
+          <SecondaryButton type="button" onClick={() => void navigate('/platform/flows')}>
             {t('dashboard.viewAll')}
-          </CancelButton>
+          </SecondaryButton>
         </div>
         <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
           <Table>
@@ -157,7 +155,7 @@ export function DashboardPage() {
                     {formatNumber(org.runsFailed)}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatMs(org.runP95Ms)}
+                    {formatDuration(org.runP95Ms)}
                   </TableCell>
                 </TableRow>
               ))}

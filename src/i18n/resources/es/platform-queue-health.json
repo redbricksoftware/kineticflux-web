@@ -31,6 +31,7 @@
     "banner_one": "{{count}} worker bloqueado — haga clic para inspeccionar",
     "banner_other": "{{count}} workers bloqueados — haga clic para inspeccionar",
     "drawerTitle": "Workers bloqueados",
+    "closeAriaLabel": "Cerrar el panel de workers bloqueados",
     "explanation": "El heartbeat del proceso está activo pero el ejecutor no ha avanzado este run en más del umbral — probablemente colgado dentro de un componente.",
     "copy": "Copiar"
   },

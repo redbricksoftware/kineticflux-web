@@ -33,6 +33,17 @@
       "status": "Statut",
       "error": "Erreur"
     },
+    "status": {
+      "PENDING": "En attente",
+      "BUILDING": "En cours",
+      "BUILT": "Réussi",
+      "CACHED": "En cache",
+      "FAILED": "Échoué",
+      "FAILED_HANDLED": "Échoué (géré)",
+      "SKIPPED": "Ignoré",
+      "TIMED_OUT": "Expiré",
+      "CANCELLED": "Annulé"
+    },
     "empty": "Aucun échec de fournisseur dans les 7 derniers jours.",
     "deletedFlow": "(flux supprimé)",
     "deletedOrg": "(org supprimée)",

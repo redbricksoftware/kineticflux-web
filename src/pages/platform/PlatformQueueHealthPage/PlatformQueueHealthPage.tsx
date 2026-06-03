@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlatformQueueHealth } from '@/api/platform/usePlatformQueueHealth';
 import { usePlatformQueueHealthEvents } from '@/api/platform/usePlatformQueueHealthEvents';
@@ -16,6 +16,7 @@ export function PlatformQueueHealthPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const wedged = useMemo(() => data?.workers.filter((w) => w.state === 'wedged') ?? [], [data]);
+  const bannerRef = useRef<HTMLButtonElement>(null);
 
   if (isLoading) return <LoadingState label={t('loading')} />;
   if (isError || !data) return <ErrorState title={t('loadError')} />;
@@ -31,7 +32,7 @@ export function PlatformQueueHealthPage() {
         }
       />
 
-      <WedgedWorkerBanner count={data.wedgedCount} onClick={() => setDrawerOpen(true)} />
+      <WedgedWorkerBanner count={data.wedgedCount} onClick={() => setDrawerOpen(true)} triggerRef={bannerRef} />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {data.queues.map((q) => (
@@ -50,6 +51,7 @@ export function PlatformQueueHealthPage() {
         open={drawerOpen}
         wedged={wedged}
         onClose={() => setDrawerOpen(false)}
+        triggerRef={bannerRef}
       />
     </div>
   );
