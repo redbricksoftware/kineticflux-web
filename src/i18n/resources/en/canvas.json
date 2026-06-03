@@ -149,7 +149,6 @@
   "lock.forceSuccess": "Flow force-unlocked.",
   "lock.forceFailedAdmin": "Force unlock requires admin or owner role.",
   "lock.forceFailed": "Failed to force-unlock the flow.",
-  "rotate.saveFirtTooltip": "Save the flow before rotating the signing key",
   "rotate.pending": "Rotating…",
   "rotate.label": "Rotate",
   "rotate.apiKey.confirmTitle": "Rotate API Key?",

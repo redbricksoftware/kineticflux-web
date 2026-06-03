@@ -148,7 +148,6 @@
   "lock.forceSuccess": "Flujo desbloqueado forzosamente.",
   "lock.forceFailedAdmin": "El desbloqueo forzado requiere rol de admin o propietario.",
   "lock.forceFailed": "Error al forzar el desbloqueo del flujo.",
-  "rotate.saveFirtTooltip": "Guarda el flujo antes de rotar la clave de firma",
   "rotate.pending": "Rotando…",
   "rotate.label": "Rotar",
   "rotate.apiKey.confirmTitle": "¿Rotar clave de API?",

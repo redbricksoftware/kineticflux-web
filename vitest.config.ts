@@ -34,13 +34,14 @@ export default defineConfig({
         'src/pages/dev/**',
       ],
       // Thresholds are pinned a few points BELOW the current measured coverage
-      // (2026-06-02: stmts 61.04 / branch 55.99 / func 53.93 / lines 62.81) so
-      // CI doesn't flake; ratchet these up in a later wave as coverage grows.
+      // so CI doesn't flake; ratchet up as coverage grows.
+      //   2026-06-02 (Wave 0):   stmts 61.04 / branch 55.99 / func 53.93 / lines 62.81 → 55/50/48/56
+      //   2026-06-03 (Wave 5.1): stmts 62.76 / branch 57.76 / func 54.81 / lines 64.61 → 60/55/52/62
       thresholds: {
-        statements: 55,
-        branches: 50,
-        functions: 48,
-        lines: 56,
+        statements: 60,
+        branches: 55,
+        functions: 52,
+        lines: 62,
       },
     },
   },

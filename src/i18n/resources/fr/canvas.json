@@ -148,7 +148,6 @@
   "lock.forceSuccess": "Flux déverrouillé de force.",
   "lock.forceFailedAdmin": "Le déverrouillage forcé nécessite un rôle admin ou propriétaire.",
   "lock.forceFailed": "Échec du déverrouillage forcé du flux.",
-  "rotate.saveFirtTooltip": "Enregistrez le flux avant de régénérer la clé de signature",
   "rotate.pending": "Régénération…",
   "rotate.label": "Régénérer",
   "rotate.apiKey.confirmTitle": "Régénérer la clé d'API ?",
