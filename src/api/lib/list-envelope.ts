@@ -1,8 +1,13 @@
 /**
- * Backend list endpoints currently return bare arrays. The plan expects a
- * paginated envelope `{ items, total, page, pageSize }`. This helper accepts
- * either shape and normalizes to the envelope so the UI can remain envelope-
- * shaped today and Just Work when the backend adds pagination.
+ * Backend list endpoints currently return bare arrays. This helper accepts
+ * either a bare array or an envelope `{ items, total, page, pageSize }` and
+ * normalizes to the envelope shape so the UI can remain envelope-shaped today
+ * and work without changes when the backend adds pagination.
+ *
+ * Note: the platform convention for cursor-based pagination (token-svc style)
+ * is `{ items, nextCursor }`. This helper targets the *offset-based* svc list
+ * endpoints that return bare arrays today and are expected to grow into
+ * `{ items, total, page, pageSize }` envelopes. It does NOT handle `nextCursor`.
  *
  * When the backend returns a bare array, total/pageSize are derived from the
  * length and page is assumed to be 1.
@@ -23,14 +28,17 @@ export function normalizeEnvelope<TIn, TOut>(
     const items = (raw as TIn[]).map(adapt);
     return { items, total: items.length, page: 1, pageSize: fallbackPageSize };
   }
-  const env = raw as { items?: TIn[]; total?: number; page?: number; pageSize?: number };
-  if (Array.isArray(env?.items)) {
+  if (raw !== null && typeof raw === 'object' && Array.isArray((raw as { items?: TIn[] }).items)) {
+    const env = raw as { items: TIn[]; total?: number; page?: number; pageSize?: number };
     return {
       items: env.items.map(adapt),
       total: env.total ?? env.items.length,
       page: env.page ?? 1,
       pageSize: env.pageSize ?? fallbackPageSize,
     };
+  }
+  if (import.meta.env.DEV) {
+    console.warn('[normalizeEnvelope] unexpected list response shape; rendering empty page', raw);
   }
   return { items: [], total: 0, page: 1, pageSize: fallbackPageSize };
 }

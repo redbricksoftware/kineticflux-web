@@ -76,4 +76,24 @@ describe('useDisableFlow', () => {
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['flows', 'org-1'] });
   });
+
+  it('also invalidates the per-flow detail key [flow, orgId, flowId] on success', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+
+    vi.mocked(client.post).mockResolvedValueOnce({ data: mockFlow });
+
+    const { result } = renderHook(() => useDisableFlow('org-1'), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        QueryClientProvider({ client: qc, children }),
+    });
+
+    await act(async () => {
+      result.current.mutate('flow-1');
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['flow', 'org-1', 'flow-1'] });
+  });
 });

@@ -3,6 +3,7 @@ import type { AxiosError } from 'axios';
 import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import { client } from '@/api/client';
 import { flowsQueryKey } from './useListFlows';
+import { flowQueryKey } from './useFlow';
 
 export function useDisableFlow(orgId: string) {
   const qc = useQueryClient();
@@ -13,8 +14,9 @@ export function useDisableFlow(orgId: string) {
       );
       return res.data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+    onSuccess: (_data, flowId) => {
+      void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
     },
   });
 }

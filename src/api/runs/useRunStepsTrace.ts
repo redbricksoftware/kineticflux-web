@@ -111,13 +111,24 @@ export function useRunStepsTrace(
 
       const blocks: VertexContentBlockEvent[] = [];
       let malformed = 0;
+      const WARN_SAMPLE_LIMIT = 3;
       for (const line of lines) {
         try {
           blocks.push(JSON.parse(line) as VertexContentBlockEvent);
         } catch {
           malformed++;
-          console.warn('[useRunStepsTrace] malformed JSONL line dropped:', line.slice(0, 80));
+          if (import.meta.env.DEV && malformed <= WARN_SAMPLE_LIMIT) {
+            console.warn(
+              `[useRunStepsTrace] malformed JSONL line #${malformed} dropped:`,
+              line.slice(0, 80),
+            );
+          }
         }
+      }
+      if (import.meta.env.DEV && malformed > 0) {
+        console.warn(
+          `[useRunStepsTrace] ${malformed} malformed JSONL line(s) dropped in run ${flowRunId}`,
+        );
       }
 
       return { blocks, malformedLineCount: malformed, status: 'replay' };

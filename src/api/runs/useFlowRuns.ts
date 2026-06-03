@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { client } from '@/api/client';
+import { runsRefetchInterval } from './runStatus';
 
 interface Params {
   orgId: string;
@@ -28,6 +29,7 @@ export function useFlowRuns({
       return res.data;
     },
     enabled: enabled && Boolean(orgId && flowId),
-    refetchInterval: 15_000,
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) => runsRefetchInterval(query.state.data),
   });
 }

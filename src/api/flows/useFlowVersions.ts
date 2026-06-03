@@ -1,6 +1,8 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
+import { flowQueryKey } from './useFlow';
+import { flowsQueryKey } from './useListFlows';
 
 export interface FlowVersionsPage {
   items: FlowVersionRowDTO[];
@@ -42,13 +44,34 @@ export function useFlowVersion(orgId: string, flowId: string, versionId: string 
   });
 }
 
+type RevertPayload = {
+  flowId: string;
+  publishedVersionId: string;
+  publishedVersionNumber: number;
+  publishedAt: string;
+};
+
 export function useRevertFlow(orgId: string, flowId: string) {
-  return {
-    revert: async (versionId: string) => {
-      const res = await client.post<{ flowId: string; publishedVersionId: string; publishedVersionNumber: number; publishedAt: string }>(
+  const qc = useQueryClient();
+  const mutation = useMutation<RevertPayload, Error, string>({
+    mutationFn: async (versionId: string) => {
+      const res = await client.post<RevertPayload>(
         `/organizations/${orgId}/flows/${flowId}/revert/${versionId}`,
       );
       return res.data;
     },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
+      void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      void qc.invalidateQueries({ queryKey: ['flowVersions', orgId, flowId] });
+    },
+  });
+
+  return {
+    ...mutation,
+    // Preserve the original call shape used by VersionHistoryPanel:
+    //   const { revert } = useRevertFlow(orgId, flowId);
+    //   await revert(versionId);
+    revert: mutation.mutateAsync,
   };
 }

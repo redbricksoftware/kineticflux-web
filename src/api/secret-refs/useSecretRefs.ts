@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SecretKindENUM } from '@kineticflux/shared-dto/enums/index';
-import { createSecretRef, deleteSecretRef, listSecretRefs, type SecretRefSummary } from '@/api/secret-refs';
+import { createSecretRef, deleteSecretRef, listSecretRefs } from '@/api/secret-refs';
 
 export const secretRefsKey = (orgId: string, kind?: SecretKindENUM) =>
   ['secretRefs', orgId, kind ?? 'all'] as const;
@@ -13,19 +13,13 @@ export function useSecretRefs(orgId: string, kind?: SecretKindENUM) {
   });
 }
 
-export function useCreateSecretRef(orgId: string, kind?: SecretKindENUM) {
+export function useCreateSecretRef(orgId: string, _kind?: SecretKindENUM) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { name: string; kind: SecretKindENUM; value: string }) =>
       createSecretRef(orgId, body),
-    onSuccess: (created) => {
-      qc.setQueryData<SecretRefSummary[]>(
-        secretRefsKey(orgId, kind),
-        (prev) => {
-          const next = prev ? [...prev, created] : [created];
-          return next.sort((a, b) => a.name.localeCompare(b.name));
-        },
-      );
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['secretRefs', orgId] });
     },
   });
 }
@@ -40,11 +34,8 @@ export function useDeleteSecretRef(orgId: string) {
   return useMutation({
     mutationFn: ({ secretRefId, force }: DeleteSecretRefVars) =>
       deleteSecretRef(orgId, secretRefId, { force }),
-    onSuccess: (_data, { secretRefId }) => {
-      qc.setQueryData<SecretRefSummary[]>(
-        secretRefsKey(orgId),
-        (prev) => prev?.filter((r) => r.secretRefId !== secretRefId) ?? [],
-      );
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['secretRefs', orgId] });
     },
   });
 }
