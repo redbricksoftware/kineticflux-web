@@ -263,6 +263,8 @@
   "dataMapper.bottomSheet.close": "Cerrar",
   "dataMapper.scopeBreadcrumb.prevElement": "Elemento anterior",
   "dataMapper.scopeBreadcrumb.nextElement": "Elemento siguiente",
+  "dataMapper.scopeBreadcrumb.aria": "Ruta de navegación del ámbito",
+  "input.requiredAria": "obligatorio",
   "dataMapper.source.pasteSampleAria": "Pegar un payload JSON de ejemplo",
   "dataMapper.llmTab.promptLabel": "Indicación",
   "dataMapper.keyboard.pickUp": "Seleccionar campo para mapeo por teclado",

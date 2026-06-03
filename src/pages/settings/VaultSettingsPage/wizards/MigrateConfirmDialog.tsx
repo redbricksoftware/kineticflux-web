@@ -88,7 +88,7 @@ export function MigrateConfirmDialog({ open, orgId, pendingCount, onClose }: Pro
               <div className="flex items-center gap-2 py-3 text-sm text-zinc-600 dark:text-zinc-400">
                 <span
                   className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900"
-                  aria-label="Migrating"
+                  aria-label={t('wizard.migrate.progress.aria')}
                   role="status"
                 />
                 <span>{t('wizard.common.dontClose')}</span>

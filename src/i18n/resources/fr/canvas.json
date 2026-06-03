@@ -263,6 +263,8 @@
   "dataMapper.bottomSheet.close": "Fermer",
   "dataMapper.scopeBreadcrumb.prevElement": "Élément précédent",
   "dataMapper.scopeBreadcrumb.nextElement": "Élément suivant",
+  "dataMapper.scopeBreadcrumb.aria": "Fil d'Ariane de portée",
+  "input.requiredAria": "requis",
   "dataMapper.source.pasteSampleAria": "Coller un exemple de payload JSON",
   "dataMapper.llmTab.promptLabel": "Invite",
   "dataMapper.keyboard.pickUp": "Sélectionner le champ pour le mappage clavier",

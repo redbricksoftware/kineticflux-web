@@ -264,6 +264,8 @@
   "dataMapper.bottomSheet.close": "Close",
   "dataMapper.scopeBreadcrumb.prevElement": "Previous element",
   "dataMapper.scopeBreadcrumb.nextElement": "Next element",
+  "dataMapper.scopeBreadcrumb.aria": "Scope breadcrumb",
+  "input.requiredAria": "required",
   "dataMapper.source.pasteSampleAria": "Paste a sample JSON payload",
   "dataMapper.llmTab.promptLabel": "Prompt",
   "dataMapper.keyboard.pickUp": "Pick up field for keyboard mapping",

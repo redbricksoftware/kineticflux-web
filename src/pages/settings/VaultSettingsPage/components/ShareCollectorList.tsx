@@ -38,7 +38,7 @@ export function ShareCollectorList({ minShares, maxShares, value, onChange }: Pr
       ))}
       <SecondaryButton
         type="button"
-        aria-label="Add another share"
+        aria-label={t('shareCollector.addShareAria')}
         disabled={value.length >= maxShares}
         onClick={add}
         className="text-xs text-blue-600 disabled:text-zinc-400"

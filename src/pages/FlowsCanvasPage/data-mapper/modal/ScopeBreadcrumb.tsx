@@ -54,7 +54,7 @@ export function ScopeBreadcrumb({
   return (
     <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-700 text-sm">
       {/* Left: breadcrumb trail */}
-      <nav aria-label="scope breadcrumb" className="flex items-center gap-1 min-w-0 overflow-hidden">
+      <nav aria-label={t('dataMapper.scopeBreadcrumb.aria')} className="flex items-center gap-1 min-w-0 overflow-hidden">
         <CancelButton
           type="button"
           onClick={() => onNavigate('$')}

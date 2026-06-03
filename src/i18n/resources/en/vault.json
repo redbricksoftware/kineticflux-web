@@ -99,6 +99,8 @@
   "wizard.recover.step2.title": "Recovery shares",
   "wizard.recover.step2.shareLabel": "Share #{{i}}",
   "wizard.recover.step2.addShare": "Add another share",
+  "shareCollector.addShareAria": "Add another share",
+  "wizard.migrate.progress.aria": "Migrating",
   "wizard.recover.step2.minShares": "Provide at least the threshold number of shares.",
   "wizard.recover.step3.title": "New token",
   "wizard.recover.step4.title": "Confirm",

@@ -98,6 +98,8 @@
   "wizard.recover.step2.title": "Parts de récupération",
   "wizard.recover.step2.shareLabel": "Part n° {{i}}",
   "wizard.recover.step2.addShare": "Ajouter une autre part",
+  "shareCollector.addShareAria": "Ajouter une autre part",
+  "wizard.migrate.progress.aria": "Migration en cours",
   "wizard.recover.step2.minShares": "Fournissez au moins le nombre de parts du seuil.",
   "wizard.recover.step3.title": "Nouveau jeton",
   "wizard.recover.step4.title": "Confirmer",

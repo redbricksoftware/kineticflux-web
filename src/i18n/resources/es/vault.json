@@ -99,6 +99,8 @@
   "wizard.recover.step2.title": "Partes de recuperación",
   "wizard.recover.step2.shareLabel": "Parte n.º {{i}}",
   "wizard.recover.step2.addShare": "Agregar otra parte",
+  "shareCollector.addShareAria": "Agregar otra parte",
+  "wizard.migrate.progress.aria": "Migrando",
   "wizard.recover.step2.minShares": "Proporciona al menos el número de partes del umbral.",
   "wizard.recover.step3.title": "Nuevo token",
   "wizard.recover.step4.title": "Confirmar",
