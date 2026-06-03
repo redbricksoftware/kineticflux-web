@@ -81,10 +81,13 @@ export function ConnectorInstanceSelectionSection({
   // testCredentials adapter are wired through svc's ConnectorRegistryService
   // such that the in-canvas Create modal can render and submit them. Vendors
   // not in this list fall back to the Settings → Connectors flow.
-  // Extend this list when a new vendor gains a credential schema + svc
-  // registration. Long-term this should derive from a registry query rather
-  // than a literal — leave that for when the list outgrows a comfortable
-  // single-line scan.
+  //
+  // TODO: derive this from a registry/manifest source (e.g. a
+  // `hasCredentialSchema` field on `CatalogConnectorDTO`) once svc exposes it,
+  // rather than maintaining this allowlist manually. Tracked as a
+  // backend-rest-developer task — `CatalogConnectorDTO` in shared-dto would
+  // need a new `supportsInCanvasCreate: boolean` field, populated from the
+  // ConnectorRegistryService's list of registered vendors.
   const supportsInCanvasCreate = [
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',

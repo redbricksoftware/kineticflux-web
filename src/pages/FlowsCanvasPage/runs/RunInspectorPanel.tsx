@@ -150,16 +150,20 @@ export function RunInspectorPanel(props: Props) {
 }
 
 export function VertexStatusDot({ status }: { status: VertexStatus | string }) {
+  const { t } = useTranslation('canvas');
   const color =
     status === 'built' ? 'bg-emerald-500' :
     status === 'failed' || status === 'failed-handled' ? 'bg-red-500' :
     status === 'building' ? 'bg-blue-500' :
     status === 'cancelled' ? 'bg-muted-fg' :
     'bg-muted';
+  // PATTERN-ENUMLABEL: never render the raw enum string — map through a
+  // localized label. Color alone is insufficient; the label also carries it.
+  const label = t(`run.status.${status}`, { defaultValue: status });
   return (
-    <span className="inline-flex items-center gap-1 text-[10px] text-muted-fg">
-      <span className={`inline-block h-2 w-2 rounded-full ${color}`} />
-      {status}
+    <span className="inline-flex items-center gap-1 text-[10px] text-muted-fg" aria-label={label}>
+      <span className={`inline-block h-2 w-2 rounded-full ${color}`} aria-hidden="true" />
+      {label}
     </span>
   );
 }
@@ -196,7 +200,8 @@ function InputRowView({
   }
   if (row.kind === 'upstream') {
     const pillClass = 'rounded bg-blue-100 text-blue-900 px-1.5 py-0.5 text-[10px] font-mono dark:bg-blue-950 dark:text-blue-200';
-    const pillContent = `↳ from ${row.sourceVertexId}.${row.sourcePort}`;
+    const pillContent = t('run.upstreamPill', { vertexId: row.sourceVertexId, port: row.sourcePort });
+    const pillAriaLabel = t('run.upstreamPillAria', { vertexId: row.sourceVertexId, port: row.sourcePort });
     return (
       <div className="flex items-baseline gap-2 text-[11px]">
         <span className="text-muted-fg">{row.label}</span>
@@ -211,7 +216,7 @@ function InputRowView({
               onPillClick(row.sourceVertexId, row.sourcePort);
             }}
             className={`${pillClass} hover:bg-blue-200 dark:hover:bg-blue-900 cursor-pointer`}
-            title={`Show ${row.sourceVertexId}.${row.sourcePort}`}
+            aria-label={pillAriaLabel}
             data-testid={`upstream-pill-${row.name}`}
           >
             {pillContent}

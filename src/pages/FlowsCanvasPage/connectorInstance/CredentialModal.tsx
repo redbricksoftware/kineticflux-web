@@ -28,6 +28,7 @@ import {
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
+import { messageFor } from '@/lib/httpError';
 import { useCatalog } from '@/api/connectors/useCatalog';
 import { useCreateConnectorInstance } from '@/api/connectors/useCreateConnectorInstance';
 import { useCredentialSchema } from './hooks/useCredentialSchema';
@@ -467,11 +468,10 @@ export function CredentialModal({
       setLastTestReason(res.reason ?? null);
       setLastTestedAt(new Date().toISOString());
     } catch (err) {
-      // Surface the server's failure detail (e.g. a 422 validation message)
-      // instead of swallowing it to a bare "failed" pill — the same helper the
-      // Save error pill uses extracts `response.data.message`.
+      // Surface the server's failure detail via the shared messageFor helper —
+      // same helper the Save error pill uses, which handles axios error narrowing.
       setLastTestStatus(CredentialTestStatusENUM.FAILED);
-      setLastTestReason(extractSaveErrorMessage(err));
+      setLastTestReason(messageFor(err, t));
       setLastTestedAt(new Date().toISOString());
     }
   };
@@ -724,9 +724,8 @@ export function CredentialModal({
           <span
             className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
             role="alert"
-            title={extractSaveErrorMessage(createMut.error ?? updateMut.error)}
           >
-            {extractSaveErrorMessage(createMut.error ?? updateMut.error)}
+            {messageFor(createMut.error ?? updateMut.error, t)}
           </span>
         ) : null}
         <CancelButton type="button" onClick={onClose}>
@@ -805,17 +804,3 @@ function CredentialModalSkeleton({ label }: { label: string }) {
   );
 }
 
-// Pulls a human-readable message from an axios/react-query error. Falls back
-// to a generic phrase so the chip is never empty.
-function extractSaveErrorMessage(err: unknown): string {
-  if (!err) return 'Save failed';
-  const ax = err as { response?: { data?: { message?: unknown } }; message?: string };
-  const body = ax.response?.data;
-  if (body && typeof body === 'object') {
-    const m = (body as { message?: unknown }).message;
-    if (typeof m === 'string' && m.length > 0) return m;
-    if (Array.isArray(m) && m.length > 0 && typeof m[0] === 'string') return m[0];
-  }
-  if (typeof ax.message === 'string' && ax.message.length > 0) return ax.message;
-  return 'Save failed';
-}

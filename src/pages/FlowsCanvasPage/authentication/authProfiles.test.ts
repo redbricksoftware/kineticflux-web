@@ -21,19 +21,20 @@ describe('authProfiles helpers', () => {
     { nodeId: 'n1', vendor: 'slack', fields: { botToken: '' } },
   ];
 
-  it('one connector on canvas derives one shared profile named "Slack Auth"', () => {
+  it('one connector on canvas derives one shared profile with vendor label as name', () => {
     const profiles = normalizeAuthProfiles([], slackTargets);
     expect(profiles).toHaveLength(1);
-    expect(profiles[0]?.name).toBe('Slack Auth');
+    // Language-neutral: no "Auth" suffix baked in (finding #7).
+    expect(profiles[0]?.name).toBe('Slack');
     expect(profiles[0]?.connectorVendor).toBe('slack');
   });
 
-  it('split creates Slack Auth 2 then Slack Auth 3', () => {
+  it('split creates "Slack 2" then "Slack 3" (language-neutral numeric suffix)', () => {
     const base = normalizeAuthProfiles([], slackTargets);
     const second = splitAuthProfile(base, 'slack');
     const third = splitAuthProfile(second, 'slack');
-    expect(second.map((p) => p.name)).toEqual(['Slack Auth', 'Slack Auth 2']);
-    expect(third.map((p) => p.name)).toEqual(['Slack Auth', 'Slack Auth 2', 'Slack Auth 3']);
+    expect(second.map((p) => p.name)).toEqual(['Slack', 'Slack 2']);
+    expect(third.map((p) => p.name)).toEqual(['Slack', 'Slack 2', 'Slack 3']);
   });
 
   it('rename updates profile name', () => {
@@ -42,7 +43,7 @@ describe('authProfiles helpers', () => {
     expect(renamed[0]?.name).toBe('Slack Prod Auth');
   });
 
-  it('remove split reassigns nodes to primary and returns to single "Slack Auth"', () => {
+  it('remove split reassigns nodes to primary and returns to single profile', () => {
     const base = normalizeAuthProfiles([], [
       { nodeId: 'n1', vendor: 'slack', fields: { botToken: 'secret-a' } },
       { nodeId: 'n2', vendor: 'slack', fields: { botToken: 'secret-b' } },
@@ -53,14 +54,16 @@ describe('authProfiles helpers', () => {
     const assigned = assignNodeToAuthProfile(split, 'slack', 'n2', secondary.profileId);
     const removed = removeSplitAuthProfile(assigned, secondary.profileId);
     expect(removed).toHaveLength(1);
-    expect(removed[0]?.name).toBe('Slack Auth');
+    // When only one profile remains, it gets the default single-profile name (vendor label, no "Auth").
+    expect(removed[0]?.name).toBe('Slack');
     expect(removed[0]?.profileId).toBe(primary.profileId);
     expect(removed[0]?.vertexIds).toEqual(expect.arrayContaining(['n1', 'n2']));
   });
 
-  it('getDefaultProfileName uses vendor label and numeric suffix', () => {
-    expect(getDefaultProfileName('gmail', 1)).toBe('Gmail Auth');
-    expect(getDefaultProfileName('google_drive', 2)).toBe('Google Drive Auth 2');
+  it('getDefaultProfileName uses vendor label and numeric suffix (language-neutral, no "Auth")', () => {
+    // Finding #7: no English "Auth" word baked into the stored profile name.
+    expect(getDefaultProfileName('gmail', 1)).toBe('Gmail');
+    expect(getDefaultProfileName('google_drive', 2)).toBe('Google Drive 2');
   });
 
   it('normalization keeps existing names/order for existing vendor profiles', () => {

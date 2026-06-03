@@ -91,4 +91,33 @@ describe('computeAutoInheritUpdates', () => {
     const { updates } = computeAutoInheritUpdates(seen, targets);
     expect(updates).toEqual([]);
   });
+
+  it('blank-vs-assigned consensus: a blank seen sibling does not break consensus for a new node', () => {
+    // n1 is assigned, n2 is seen but blank (user cleared it or it was never
+    // set). n3 is new and blank. Consensus of ASSIGNED siblings (n1 only) is
+    // 'inst-a', so n3 SHOULD be auto-filled — blank siblings are not
+    // "assigned to a different instance", they are simply unset.
+    const seen = new Set<string>(['n1', 'n2']);
+    const targets = [
+      target('n1', 's3', 'inst-a'),
+      target('n2', 's3', ''),
+      target('n3', 's3', ''),
+    ];
+    const { updates, nextSeen } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([
+      { nodeId: 'n3', inputName: 'connectorInstanceId', instanceId: 'inst-a' },
+    ]);
+    expect(nextSeen.has('n3')).toBe(true);
+  });
+
+  it('blank-vs-assigned: when ALL seen siblings are blank, no consensus → no auto-fill', () => {
+    // n1 is seen but blank. n2 is new. No assigned sibling → no consensus.
+    const seen = new Set<string>(['n1']);
+    const targets = [
+      target('n1', 's3', ''),
+      target('n2', 's3', ''),
+    ];
+    const { updates } = computeAutoInheritUpdates(seen, targets);
+    expect(updates).toEqual([]);
+  });
 });

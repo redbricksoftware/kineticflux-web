@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import type { Node } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { AlertTriangle, X } from 'lucide-react';
-import { applyUpgrade } from './applyUpgrade';
+import { applyUpgrade, type ApplyUpgradeResult } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
 import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
@@ -24,6 +25,8 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
     initialVertexId ?? drift.drift[0]?.vertexId,
   );
   const [remaining, setRemaining] = useState<FlowComponentDriftRow[]>(drift.drift);
+  /** Last upgrade result — surfaces requiresReview / droppedInputs to the user. */
+  const [lastUpgradeResult, setLastUpgradeResult] = useState<ApplyUpgradeResult | null>(null);
   const rf = useReactFlow<Node<ComponentNodeData>>();
   // useTranslatedManifests returns a Map<string, ComponentManifestDTO> directly
   const manifestsById = useTranslatedManifests();
@@ -35,25 +38,45 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
     if (!live) return;
     const node = rf.getNodes().find((n) => n.id === row.vertexId);
     if (!node) return;
-    const { node: upgraded } = applyUpgrade(node as Node<ComponentNodeData>, live);
-    rf.setNodes((nodes) => nodes.map((n) => (n.id === upgraded.id ? upgraded : n)));
-    setRemaining((rs) => rs.filter((r) => r.vertexId !== row.vertexId));
-    // Auto-select next remaining item
-    setSelectedId((prev) => {
-      const next = remaining.find((r) => r.vertexId !== row.vertexId);
-      return prev === row.vertexId ? next?.vertexId : prev;
+    const result = applyUpgrade(node as Node<ComponentNodeData>, live);
+    rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
+    setLastUpgradeResult(
+      result.requiresReview.length > 0 || result.droppedInputs.length > 0 ? result : null,
+    );
+    // Compute next selection from the freshly-filtered list, not the stale closure.
+    setRemaining((rs) => {
+      const next = rs.filter((r) => r.vertexId !== row.vertexId);
+      setSelectedId((prev) => {
+        if (prev !== row.vertexId) return prev;
+        return next[0]?.vertexId;
+      });
+      return next;
     });
     onUpgraded?.();
   }
 
   function upgradeAll() {
+    const allReview: string[] = [];
+    const allDropped: string[] = [];
     for (const row of remaining) {
       const live = manifestsById.get(row.componentId);
       if (!live) continue;
       const node = rf.getNodes().find((n) => n.id === row.vertexId);
       if (!node) continue;
-      const { node: upgraded } = applyUpgrade(node as Node<ComponentNodeData>, live);
-      rf.setNodes((nodes) => nodes.map((n) => (n.id === upgraded.id ? upgraded : n)));
+      const result = applyUpgrade(node as Node<ComponentNodeData>, live);
+      rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
+      if (result.requiresReview.length > 0) allReview.push(...result.requiresReview);
+      if (result.droppedInputs.length > 0) allDropped.push(...result.droppedInputs);
+    }
+    if (allReview.length > 0 || allDropped.length > 0) {
+      // Synthesize a combined result for the "all upgraded" notice.
+      setLastUpgradeResult({
+        node: rf.getNodes()[0] as Node<ComponentNodeData>,
+        requiresReview: allReview,
+        droppedInputs: allDropped,
+      });
+    } else {
+      setLastUpgradeResult(null);
     }
     setRemaining([]);
     onUpgraded?.();
@@ -80,6 +103,9 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
         {remaining.length === 0 ? (
           <div className="p-6 text-sm text-muted-fg">
             {t('updateComponents.allUpToDate')}
+            {lastUpgradeResult && (
+              <UpgradeNotice result={lastUpgradeResult} t={t} />
+            )}
           </div>
         ) : (
           <div className="flex-1 grid grid-cols-[280px_1fr] overflow-hidden">
@@ -114,6 +140,9 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
             </ul>
 
             <div className="overflow-y-auto p-4">
+              {lastUpgradeResult && (
+                <UpgradeNotice result={lastUpgradeResult} t={t} />
+              )}
               {selected && (
                 <>
                   <h3 className="text-base font-semibold mb-3">
@@ -152,6 +181,52 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
           </PrimaryButton>
         </footer>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Shown after upgradeOne/upgradeAll when the upgrade dropped inputs or nulled
+ * type-incompatible values. Surfaces the breaking-change impact so the user
+ * knows which inputs need attention.
+ */
+function UpgradeNotice({ result, t }: { result: ApplyUpgradeResult; t: TFunction }) {
+  const hasDropped = result.droppedInputs.length > 0;
+  const hasReview = result.requiresReview.length > 0;
+  if (!hasDropped && !hasReview) return null;
+  return (
+    <div
+      role="alert"
+      className="mt-3 rounded border border-orange-300 bg-orange-50 p-3 text-sm dark:border-orange-700 dark:bg-orange-950"
+    >
+      <div className="flex items-center gap-1.5 font-semibold text-orange-800 dark:text-orange-200">
+        <AlertTriangle size={14} aria-hidden="true" />
+        {t('updateComponents.upgradeNotice.title')}
+      </div>
+      {hasDropped && (
+        <div className="mt-2">
+          <div className="font-medium text-orange-700 dark:text-orange-300">
+            {t('updateComponents.upgradeNotice.droppedLabel')}
+          </div>
+          <ul className="mt-1 list-disc pl-5 text-xs text-orange-800 dark:text-orange-200">
+            {result.droppedInputs.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {hasReview && (
+        <div className="mt-2">
+          <div className="font-medium text-orange-700 dark:text-orange-300">
+            {t('updateComponents.upgradeNotice.reviewLabel')}
+          </div>
+          <ul className="mt-1 list-disc pl-5 text-xs text-orange-800 dark:text-orange-200">
+            {result.requiresReview.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

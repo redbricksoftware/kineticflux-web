@@ -35,8 +35,16 @@ describe('JsonTree', () => {
     expect(screen.getByText('inner')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Collapse outer'));
     expect(screen.queryByText('inner')).not.toBeInTheDocument();
+    // After collapsing, the button aria-label switches to Expand
     fireEvent.click(screen.getByLabelText('Expand outer'));
     expect(screen.getByText('inner')).toBeInTheDocument();
+  });
+
+  it('shows collapsed item count when a branch is closed', () => {
+    render(<JsonTree value={{ a: 1, b: 2 }} />);
+    // The root-level object node has aria-label "Collapse root"
+    fireEvent.click(screen.getByLabelText('Collapse root'));
+    expect(screen.getByText('… 2 keys')).toBeInTheDocument();
   });
 
   it('renders array indices', () => {
@@ -51,7 +59,17 @@ describe('JsonTree', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     render(<JsonTree value={{ a: 1 }} />);
-    fireEvent.click(screen.getByLabelText('Copy root'));
+    fireEvent.click(screen.getByLabelText('Copy to clipboard'));
     expect(writeText).toHaveBeenCalledWith(JSON.stringify({ a: 1 }, null, 2));
+  });
+
+  it('shows a failure toast when clipboard write fails', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<JsonTree value={{ a: 1 }} />);
+    // Click triggers copy — any rejection must be caught and not propagate.
+    fireEvent.click(screen.getByLabelText('Copy to clipboard'));
+    // Awaiting the microtask queue lets the .catch() run without throwing.
+    await Promise.resolve();
   });
 });

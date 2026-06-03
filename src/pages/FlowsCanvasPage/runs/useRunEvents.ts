@@ -13,6 +13,17 @@ export interface LoopIterationProgress {
 export interface LogEntry {
   vertexId: string;
   level: 'debug' | 'info' | 'warn' | 'error';
+  /**
+   * Discriminator for the two entry kinds that live in the same ring buffer:
+   *   - `'log'` (or absent): a regular runtime log line — render `message`.
+   *   - `'truncation'`: a server-side truncation marker — render via
+   *     `t('run.logs.truncated', { count: dropped })` at the render boundary
+   *     so no English string is baked into the state. `dropped` carries the
+   *     count from the server-emitted `log_truncated` event.
+   */
+  kind?: 'log' | 'truncation';
+  /** Present only when `kind === 'truncation'`. */
+  dropped?: number;
   message: string;
   meta?: Record<string, unknown>;
   ts: number;
@@ -45,6 +56,27 @@ export const MAX_CONTENT_BLOCKS = 5000;
 /** Append to a drop-oldest ring buffer: shed the oldest entry once at `max`. */
 function appendCapped<T>(arr: readonly T[], entry: T, max: number): T[] {
   return arr.length >= max ? [...arr.slice(1), entry] : [...arr, entry];
+}
+
+/**
+ * Append to the log ring buffer while pinning `log_truncated` markers.
+ *
+ * When the buffer is full, the oldest entry whose `kind` is NOT `'truncation'`
+ * is evicted first; truncation markers are structurally protected and survive
+ * rotation so the "logs truncated" indicator always remains visible.
+ *
+ * If every entry in the buffer is a truncation marker (degenerate case), falls
+ * back to normal ring-drop so the buffer cannot lock up.
+ */
+function appendLogCapped(arr: readonly LogEntry[], entry: LogEntry, max: number): LogEntry[] {
+  if (arr.length < max) return [...arr, entry];
+  // Find the oldest non-truncation entry to evict — structural check, no strings.
+  const evictIdx = arr.findIndex((e) => e.kind !== 'truncation');
+  if (evictIdx === -1) {
+    // All entries are truncation markers — fall back to normal ring eviction.
+    return [...arr.slice(1), entry];
+  }
+  return [...arr.slice(0, evictIdx), ...arr.slice(evictIdx + 1), entry];
 }
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
@@ -151,23 +183,28 @@ export function useRunEvents(
           };
           return {
             ...prev,
-            // Drop-oldest ring buffer — see MAX_LOG_ENTRIES.
-            logs: appendCapped(prev.logs, entry, MAX_LOG_ENTRIES),
+            // Protected ring buffer — marker entry (log_truncated) is never evicted.
+            logs: appendLogCapped(prev.logs, entry, MAX_LOG_ENTRIES),
             lastEventId: evId ?? prev.lastEventId,
           };
         }
         if (parsed.type === 'log_truncated') {
-          // Surface as a synthetic warning log so the user knows logs were dropped.
+          // Store as a structural truncation marker — no English string baked in.
+          // LogPanel renders this via t('run.logs.truncated', { count: dropped })
+          // at the render boundary, keeping the SSE reducer locale-free.
           const entry: LogEntry = {
+            kind: 'truncation',
+            dropped: parsed.dropped,
             vertexId: parsed.vertexId,
             level: 'warn',
-            message: `[${parsed.dropped} log entries truncated]`,
+            // message is left empty; LogPanel uses `dropped` + i18n key instead.
+            message: '',
             ts: parsed.ts,
           };
           return {
             ...prev,
-            // Drop-oldest ring buffer — see MAX_LOG_ENTRIES.
-            logs: appendCapped(prev.logs, entry, MAX_LOG_ENTRIES),
+            // Protected ring buffer — this is the marker entry that must survive rotation.
+            logs: appendLogCapped(prev.logs, entry, MAX_LOG_ENTRIES),
             lastEventId: evId ?? prev.lastEventId,
           };
         }
@@ -200,11 +237,6 @@ export function useRunEvents(
           const existing = nextLoopProgress.get(parsed.loopVertexId);
           const current = existing?.current ?? 0;
           const total = parsed.iterationTotal;
-          // Count finished by tracking via a side-channel: we use total to detect completion.
-          // We need a finishedCount — store it in current as a running tally isn't enough.
-          // Use a local accumulator pattern: finished is set when we've seen total finished events.
-          // To avoid re-scanning all events, we compute finished inline using the finished count.
-          // We store finishedCount in the existing entry. For the initial entry we derive it.
           const finishedCount = (existing as (LoopIterationProgress & { _finishedCount?: number }) | undefined)?._finishedCount ?? 0;
           const nextFinished = finishedCount + 1;
           const entry: LoopIterationProgress & { _finishedCount: number } = {
@@ -248,7 +280,10 @@ export function useRunEvents(
           signal: ctrl.signal,
           getLastEventId: () => lastEventIdRef.current,
           onmessage(ev) {
-            if (!ev.event || !ev.data) return;
+            // Per the kineticflux SSE wire-format rule: the event type lives
+            // ONLY inside the data payload (data.type). The `ev.event` field
+            // (the SSE `event:` line) is optional and must not gate processing.
+            if (!ev.data) return;
             try {
               const parsed = JSON.parse(ev.data) as RunEvent;
               handle(parsed, ev.id || null);

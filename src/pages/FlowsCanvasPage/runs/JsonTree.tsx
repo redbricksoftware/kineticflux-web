@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
 import { IconButton } from '@/components/ui';
+import { useAlertStore } from '@/stores/alertStore';
 
 interface Props {
   value: unknown;
@@ -8,8 +10,12 @@ interface Props {
 }
 
 export function JsonTree({ value, rootLabel = 'root' }: Props) {
+  const { t } = useTranslation('canvas');
+  const pushAlert = useAlertStore((s) => s.push);
   const handleCopyAll = () => {
-    void navigator.clipboard?.writeText(JSON.stringify(value, null, 2));
+    navigator.clipboard?.writeText(JSON.stringify(value, null, 2)).catch(() => {
+      pushAlert({ variant: 'error', title: t('run.jsonTree.copyFailed') });
+    });
   };
   return (
     <div className="font-mono text-xs">
@@ -18,23 +24,23 @@ export function JsonTree({ value, rootLabel = 'root' }: Props) {
         <IconButton
           type="button"
           onClick={handleCopyAll}
-          aria-label="Copy root"
+          aria-label={t('run.jsonTree.copyAria')}
         >
           <Copy size={12} />
         </IconButton>
       </div>
-      <Node value={value} keyName={null} />
+      <Node value={value} keyName={null} t={t} />
     </div>
   );
 }
 
-function Node({ value, keyName }: { value: unknown; keyName: string | null }) {
+function Node({ value, keyName, t }: { value: unknown; keyName: string | null; t: ReturnType<typeof useTranslation>['t'] }) {
   if (value === null) return <Leaf keyName={keyName} display="null" className="text-muted-fg" />;
   if (typeof value === 'string') return <Leaf keyName={keyName} display={`"${value}"`} className="text-emerald-700 dark:text-emerald-400" />;
   if (typeof value === 'number') return <Leaf keyName={keyName} display={String(value)} className="text-blue-700 dark:text-blue-400" />;
   if (typeof value === 'boolean') return <Leaf keyName={keyName} display={String(value)} className="text-purple-700 dark:text-purple-400" />;
-  if (Array.isArray(value)) return <Branch keyName={keyName} entries={value.map((v, i) => [String(i), v])} bracket="array" />;
-  if (typeof value === 'object') return <Branch keyName={keyName} entries={Object.entries(value as Record<string, unknown>)} bracket="object" />;
+  if (Array.isArray(value)) return <Branch keyName={keyName} entries={value.map((v, i) => [String(i), v])} bracket="array" t={t} />;
+  if (typeof value === 'object') return <Branch keyName={keyName} entries={Object.entries(value as Record<string, unknown>)} bracket="object" t={t} />;
   return <Leaf keyName={keyName} display={String(value)} className="text-muted-fg" />;
 }
 
@@ -52,38 +58,47 @@ function Branch({
   keyName,
   entries,
   bracket,
+  t,
 }: {
   keyName: string | null;
   entries: ReadonlyArray<[string, unknown]>;
   bracket: 'array' | 'object';
+  t: ReturnType<typeof useTranslation>['t'];
 }) {
   const [open, setOpen] = useState(true);
-  const open_b = bracket === 'array' ? '[' : '{';
-  const close_b = bracket === 'array' ? ']' : '}';
+  const openBracket = bracket === 'array' ? '[' : '{';
+  const closeBracket = bracket === 'array' ? ']' : '}';
+  const toggleLabel = open
+    ? t('run.jsonTree.collapse', { key: keyName ?? 'root' })
+    : t('run.jsonTree.expand', { key: keyName ?? 'root' });
   return (
     <div className="pl-3">
       <div className="flex items-baseline gap-1">
         <IconButton
           type="button"
           onClick={() => setOpen((v) => !v)}
-          aria-label={`${open ? 'Collapse' : 'Expand'} ${keyName ?? 'root'}`}
+          aria-label={toggleLabel}
         >
           {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
         </IconButton>
         {keyName !== null && <span className="text-fg">{keyName}</span>}
         {keyName !== null && <span className="text-muted-fg">:</span>}
-        <span className="text-muted-fg">{open_b}</span>
-        {!open && <span className="text-muted-fg">… {entries.length} {bracket === 'array' ? 'items' : 'keys'}</span>}
-        {!open && <span className="text-muted-fg">{close_b}</span>}
+        <span className="text-muted-fg">{openBracket}</span>
+        {!open && (
+          <span className="text-muted-fg">
+            {t(bracket === 'array' ? 'run.jsonTree.collapsedItems' : 'run.jsonTree.collapsedKeys', { count: entries.length })}
+          </span>
+        )}
+        {!open && <span className="text-muted-fg">{closeBracket}</span>}
       </div>
       {open && (
         <>
           <div className="border-l border-border ml-1">
             {entries.map(([k, v]) => (
-              <Node key={k} value={v} keyName={k} />
+              <Node key={k} value={v} keyName={k} t={t} />
             ))}
           </div>
-          <div className="text-muted-fg pl-1">{close_b}</div>
+          <div className="text-muted-fg pl-1">{closeBracket}</div>
         </>
       )}
     </div>

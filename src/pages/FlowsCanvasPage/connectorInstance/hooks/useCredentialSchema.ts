@@ -4,7 +4,12 @@ import { fetchCredentialSchema, type CredentialSchemaDTO } from '@/api/connector
 export function useCredentialSchema(vendor: string | null) {
   return useQuery<CredentialSchemaDTO>({
     queryKey: ['credential-schema', vendor],
-    queryFn: () => fetchCredentialSchema(vendor as string),
+    // The `enabled` guard ensures `vendor` is non-null when `queryFn` runs;
+    // narrow here instead of casting to avoid the `as string` type suppression.
+    queryFn: () => {
+      if (!vendor) throw new Error('vendor is required');
+      return fetchCredentialSchema(vendor);
+    },
     enabled: vendor !== null,
     staleTime: 5 * 60_000,
   });

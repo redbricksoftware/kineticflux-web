@@ -296,4 +296,82 @@ describe('useRunEvents', () => {
     });
     expect(result.current.lastEventId).toBe('5-0');
   });
+
+  // -----------------------------------------------------------------------
+  // Finding #3 — SSE wire-format: type lives in data payload, not ev.event.
+  // Frames where ev.event is empty/blank must NOT be dropped.
+  // -----------------------------------------------------------------------
+  it('processes frames that have no ev.event field (type-in-data SSE wire format)', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      // Simulate a frame where the SSE `event:` line is absent (ev.event = '').
+      // The type lives only in the data payload — the handler must not bail.
+      call.init.onmessage?.({
+        event: '',
+        data: JSON.stringify({ type: 'run-started', runId: 'fr-1', ts: 't' }),
+        id: '1-0',
+      });
+    });
+    expect(result.current.runStatus).toBe('running');
+  });
+
+  // -----------------------------------------------------------------------
+  // Finding #4 — log_truncated marker structural discriminator + eviction.
+  // -----------------------------------------------------------------------
+  it('log_truncated event produces a kind:truncation entry with dropped count (no English string)', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      dispatch(call, 'log_truncated', {
+        type: 'log_truncated',
+        runId: 'fr-1',
+        vertexId: 'v1',
+        dropped: 42,
+        ts: 1,
+      });
+    });
+    const marker = result.current.logs[0];
+    expect(marker?.kind).toBe('truncation');
+    expect(marker?.dropped).toBe(42);
+    // The state reducer must NOT build an English string — message stays empty.
+    expect(marker?.message).toBe('');
+  });
+
+  it('log_truncated marker is not evicted when regular log entries overflow the buffer', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      // First: send the truncated marker so it's in the buffer.
+      dispatch(call, 'log_truncated', {
+        type: 'log_truncated',
+        runId: 'fr-1',
+        vertexId: 'v1',
+        dropped: 100,
+        ts: 0,
+      });
+      // Then overflow the buffer with regular log entries (MAX_LOG_ENTRIES more).
+      for (let i = 1; i <= MAX_LOG_ENTRIES; i++) {
+        dispatch(call, 'log', {
+          type: 'log',
+          runId: 'fr-1',
+          vertexId: 'v1',
+          level: 'info',
+          message: `m${i}`,
+          ts: i,
+        });
+      }
+    });
+    // The marker must still be present despite the overflow — checked structurally,
+    // not by English message text (the English string is no longer baked into state).
+    const hasMarker = result.current.logs.some((e) => e.kind === 'truncation' && e.dropped === 100);
+    expect(hasMarker).toBe(true);
+    // Buffer should be at MAX_LOG_ENTRIES (marker + MAX_LOG_ENTRIES-1 regular).
+    expect(result.current.logs).toHaveLength(MAX_LOG_ENTRIES);
+  });
+
+  // -----------------------------------------------------------------------
+  // Finding #2 — upgradeOne next-selection is computed from the fresh list.
+  // (Tested in UpdateComponentsModal tests; this is the SSE test file.)
+  // -----------------------------------------------------------------------
 });

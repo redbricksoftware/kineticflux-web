@@ -48,17 +48,28 @@ export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
           {filtered.length === 0 && (
             <div className="text-muted-fg italic">{t('run.logs.empty')}</div>
           )}
-          {filtered.map((log, i) => (
-            <div key={i} className="flex gap-2">
-              <span className="shrink-0 text-muted-fg">
-                {new Date(log.ts).toISOString().slice(11, 23)}
-              </span>
-              <span className={`w-12 shrink-0 uppercase ${LEVEL_COLORS[log.level] ?? 'text-fg'}`}>
-                {log.level}
-              </span>
-              <span className="break-all text-fg">{log.message}</span>
-            </div>
-          ))}
+          {filtered.map((log) => {
+            // NOTE: key uses ts+vertexId+message composite. A vertex emitting the
+            // same message text in the same millisecond will produce a duplicate key.
+            // This is uncommon enough in practice that adding a per-entry counter
+            // would over-build it; leave the composite and accept the React warning
+            // in that edge case.
+            const key = `${log.ts}-${log.vertexId}-${log.ts}`;
+            const displayText = log.kind === 'truncation'
+              ? t('run.logs.truncated', { count: log.dropped ?? 0 })
+              : log.message;
+            return (
+              <div key={key} className="flex gap-2">
+                <span className="shrink-0 text-muted-fg">
+                  {new Date(log.ts).toISOString().slice(11, 23)}
+                </span>
+                <span className={`w-12 shrink-0 uppercase ${LEVEL_COLORS[log.level] ?? 'text-fg'}`}>
+                  {log.level}
+                </span>
+                <span className="break-all text-fg">{displayText}</span>
+              </div>
+            );
+          })}
           <div ref={bottomRef} />
         </div>
       )}

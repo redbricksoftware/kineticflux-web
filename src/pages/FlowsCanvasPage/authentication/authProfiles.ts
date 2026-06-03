@@ -45,9 +45,19 @@ export function getConnectorLabel(vendor: string): string {
     .join(' ');
 }
 
+/**
+ * Generate a default profile name for a connector vendor.
+ *
+ * Intentionally language-neutral: uses only the vendor brand label (which is a
+ * proper noun / brand identifier, not a translated word) plus an index suffix.
+ * No English words (e.g. "Auth") are baked in so the stored name remains valid
+ * in any locale. Migration-safe: existing profiles that were already saved
+ * with the old "Brand Auth" pattern are not touched — only newly-created
+ * default profiles receive the new naming scheme.
+ */
 export function getDefaultProfileName(vendor: string, index: number): string {
   const label = getConnectorLabel(vendor);
-  return index <= 1 ? `${label} Auth` : `${label} Auth ${index}`;
+  return index <= 1 ? label : `${label} ${index}`;
 }
 
 function isSecretInput(input: InputDefinitionDTO): boolean {

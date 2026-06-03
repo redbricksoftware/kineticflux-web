@@ -45,7 +45,9 @@ describe('CredentialModal handleTest', () => {
 
   it('surfaces the server 422 detail in the failure pill instead of swallowing it', async () => {
     // svc rejects the test connection with a structured 422 message.
+    // The isAxiosError flag is required so messageFor() can extract the body.
     testMutateAsync.mockRejectedValue({
+      isAxiosError: true,
       response: { status: 422, data: { message: 'Invalid API key for region us-east-1' } },
     });
 
