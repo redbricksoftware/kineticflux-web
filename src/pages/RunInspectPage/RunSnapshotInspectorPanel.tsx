@@ -26,11 +26,9 @@ interface Props {
   vertexResult: FlowRunVertexResultDTO;
   displayName: string;
   onClose: () => void;
-  /** Total cost for the whole run sourced from FlowRun.totalCostMicros (string-serialized bigint). */
-  totalCostMicros?: string | null;
 }
 
-function JsonView({ value }: { value: unknown }) {
+function JsonView({ value, copyLabel }: { value: unknown; copyLabel: string }) {
   const text = JSON.stringify(value, null, 2);
   return (
     <div className="group relative">
@@ -39,7 +37,7 @@ function JsonView({ value }: { value: unknown }) {
       </pre>
       <IconButton
         onClick={() => void navigator.clipboard.writeText(text)}
-        aria-label="Copy"
+        aria-label={copyLabel}
         className="absolute right-1 top-1 opacity-0 transition group-hover:opacity-100"
       >
         <Copy data-slot="icon" size={12} />
@@ -82,7 +80,6 @@ export function RunSnapshotInspectorPanel({
   vertexResult,
   displayName,
   onClose,
-  totalCostMicros,
 }: Props) {
   const { t } = useTranslation('runs');
   const showIO = SHOW_IO.has(vertexResult.status);
@@ -95,13 +92,14 @@ export function RunSnapshotInspectorPanel({
   const iterationTotal = vertexResult.iterationTotal ?? null;
   const hasMultipleIterations = iterationTotal !== null && iterationTotal > 1;
 
-  // Cast VertexResultStatusENUM → VertexStatus for re-fetch keying.
-  // The string values align: BUILT→'built', FAILED→'failed', etc. via lowercasing
-  // but the hooks accept VertexStatus which is lowercase. Using unknown cast because
-  // the enum values are uppercase ('BUILT') while VertexStatus is lowercase ('built').
-  // The hooks use the status value purely for query key cache invalidation, so the
-  // mismatch in casing is harmless — a new vertexResult always triggers a fresh fetch.
-  const statusKey = vertexResult.status as unknown as VertexStatus | undefined;
+  // Derive a VertexStatus key for cache-invalidation re-keying in the legacy
+  // input/output hooks. VertexResultStatusENUM values are uppercase ('BUILT')
+  // while VertexStatus is lowercase ('built'). Lowercasing the enum value
+  // avoids an unsafe double-cast and is type-safe since both share the same
+  // underlying string structure. The hooks use status only as a query-key
+  // segment — a value mismatch would just disable cache sharing, not break
+  // correctness.
+  const statusKey = vertexResult.status.toLowerCase() as VertexStatus | undefined;
 
   const inputQ = useVertexInput({
     orgId,
@@ -142,6 +140,8 @@ export function RunSnapshotInspectorPanel({
   const inputError = !payloadQ.data && inputQ.isError;
   const outputError = !payloadQ.data && outputQ.isError;
 
+  const copyLabel = t('snapshotInspector.copy');
+
   return (
     <aside
       role="complementary"
@@ -157,14 +157,6 @@ export function RunSnapshotInspectorPanel({
               ? ` · ${vertexResult.durationMs}ms`
               : ''}
           </p>
-          {totalCostMicros !== null && totalCostMicros !== undefined && (
-            <p data-testid="run-total-cost" className="mt-0.5 text-[10px] text-muted-fg">
-              <strong className="font-medium text-fg">
-                {t('snapshotInspector.header.totalCost')}:
-              </strong>{' '}
-              {formatUsdMicros(totalCostMicros)}
-            </p>
-          )}
         </div>
         <IconButton
           aria-label={t('snapshotInspector.close')}
@@ -322,7 +314,7 @@ export function RunSnapshotInspectorPanel({
                 </p>
               )}
               {!inputLoading && !inputError && resolvedInput !== null && (
-                <JsonView value={resolvedInput} />
+                <JsonView value={resolvedInput} copyLabel={copyLabel} />
               )}
             </Section>
             <Section title={t('snapshotInspector.section.output')}>
@@ -340,7 +332,7 @@ export function RunSnapshotInspectorPanel({
                 </p>
               )}
               {!outputLoading && !outputError && resolvedOutput !== null && (
-                <JsonView value={resolvedOutput} />
+                <JsonView value={resolvedOutput} copyLabel={copyLabel} />
               )}
             </Section>
           </>

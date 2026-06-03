@@ -7,7 +7,6 @@ import { DashboardGrid } from './DashboardGrid';
 import { RefreshedStamp } from './RefreshedStamp';
 import { TimeRangeSelector } from './TimeRangeSelector';
 import { useDashboardRange } from './hooks/useDashboardRange';
-import { useFocusRefetch } from './hooks/useFocusRefetch';
 import { KpiStrip } from './widgets/KpiStrip/KpiStrip';
 import { ThroughputChart } from './widgets/ThroughputChart/ThroughputChart';
 import { ConnectorHealthDonut } from './widgets/ConnectorHealthDonut/ConnectorHealthDonut';
@@ -22,12 +21,10 @@ export function HomePage() {
   const hasDashboardView = useAuthStore((s) => s.hasPermission(orgId || null, PermissionENUM.DASHBOARD_VIEW));
   const [range, setRange] = useDashboardRange();
 
-  useFocusRefetch(orgId);
-
   if (!orgId) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
-        <Text>{t('home.selectOrg', { defaultValue: 'Select an organization to see the dashboard.' })}</Text>
+        <Text>{t('home.selectOrg')}</Text>
       </div>
     );
   }
@@ -36,7 +33,7 @@ export function HomePage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
         <PageHeader title={t('nav.dashboard')} />
-        <Text>{t('home.askAdmin', { defaultValue: 'Ask your admin to enable dashboard access.' })}</Text>
+        <Text>{t('home.askAdmin')}</Text>
       </div>
     );
   }

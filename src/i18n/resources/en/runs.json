@@ -64,6 +64,7 @@
   "flowFilter.deletedSectionLabel": "Deleted",
   "snapshotInspector.title": "Inspect {{name}}",
   "snapshotInspector.close": "Close inspector",
+  "snapshotInspector.copy": "Copy to clipboard",
   "snapshotInspector.loading": "Loading…",
   "snapshotInspector.loadFailed": "Failed to load",
   "snapshotInspector.noInput": "No input recorded",

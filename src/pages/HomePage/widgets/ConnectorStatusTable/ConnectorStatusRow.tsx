@@ -25,10 +25,14 @@ interface Props {
 export function ConnectorStatusRow({ row }: Props) {
   const { t } = useTranslation('common');
   const nav = useNavigate();
+  const handleNav = () => nav(`/flows?connector=${encodeURIComponent(row.vendor)}`);
   return (
     <tr
-      onClick={() => nav(`/flows?connector=${encodeURIComponent(row.vendor)}`)}
-      className="cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-muted"
+      role="button"
+      tabIndex={0}
+      onClick={handleNav}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNav(); } }}
+      className="cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
     >
       <td className="px-4 py-2.5 font-medium text-fg">{row.displayName}</td>
       <td className="px-4 py-2.5">

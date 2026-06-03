@@ -64,6 +64,7 @@
   "flowFilter.deletedSectionLabel": "Supprimés",
   "snapshotInspector.title": "Inspecter {{name}}",
   "snapshotInspector.close": "Fermer l'inspecteur",
+  "snapshotInspector.copy": "Copier dans le presse-papiers",
   "snapshotInspector.loading": "Chargement…",
   "snapshotInspector.loadFailed": "Échec du chargement",
   "snapshotInspector.noInput": "Aucune entrée enregistrée",

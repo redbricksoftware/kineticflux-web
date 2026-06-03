@@ -194,6 +194,7 @@ export function RunInspectPage() {
         />
         {selectedVertexResult && (
           <RunSnapshotInspectorPanel
+            key={selectedVertexId}
             orgId={orgId}
             flowRunId={flowRun.flowRunId}
             vertexResult={selectedVertexResult}

@@ -1,8 +1,10 @@
 import { useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, OctagonAlert } from 'lucide-react';
 import type { DashboardAlertDTO } from '@kineticflux/shared-dto/dashboard/dashboardAlert.dto';
 import { AlertSeverityENUM } from '@kineticflux/shared-dto/enums/index';
 import { cn } from '@/lib/utils';
+import { formatRelativeTime } from '@/lib/format/relativeTime';
 
 interface SeverityVisual {
   icon: typeof OctagonAlert;
@@ -19,13 +21,6 @@ const SEVERITY_ICON: Record<AlertSeverityENUM, SeverityVisual> = {
 
 const FALLBACK_VISUAL: SeverityVisual = SEVERITY_ICON[AlertSeverityENUM.INFO];
 
-function ageLabel(ms: number): string {
-  if (ms < 60_000) return `${Math.floor(ms / 1000)}s ago`;
-  if (ms < 60 * 60_000) return `${Math.floor(ms / 60_000)}m ago`;
-  if (ms < 24 * 60 * 60_000) return `${Math.floor(ms / (60 * 60_000))}h ago`;
-  return `${Math.floor(ms / (24 * 60 * 60_000))}d ago`;
-}
-
 interface Props {
   alert: DashboardAlertDTO;
 }
@@ -36,8 +31,13 @@ interface Props {
  */
 export function AlertRow({ alert }: Props) {
   const nav = useNavigate();
+  const { t } = useTranslation('common');
   const { icon: Icon, color } = SEVERITY_ICON[alert.severity] ?? FALLBACK_VISUAL;
   const clickable = Boolean(alert.sourceRunId);
+  // ageMs is elapsed milliseconds since the alert fired. Pass -ageMs as ts
+  // and 0 as now so that deltaMs = ts - now = -ageMs (a past instant).
+  // This avoids calling the impure Date.now() during render.
+  const ageLabel = formatRelativeTime(-alert.ageMs, t, 0);
 
   const onClick = () => {
     if (alert.sourceRunId) {
@@ -58,7 +58,7 @@ export function AlertRow({ alert }: Props) {
     >
       <Icon size={16} className={cn('shrink-0', color)} />
       <p className="flex-1 truncate text-fg">{alert.title}</p>
-      <span className="shrink-0 text-xs text-muted-fg">{ageLabel(alert.ageMs)}</span>
+      <span className="shrink-0 text-xs text-muted-fg">{ageLabel}</span>
     </div>
   );
 }

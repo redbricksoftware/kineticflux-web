@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSlackOauthStatus, useStartSlackOauth } from '@/api/connectors/useSlackOauth';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
-import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
+import { useOauthPopup } from './useOauthPopup';
 
 interface ConnectWithSlackButtonProps {
   orgId: string;
@@ -16,9 +16,7 @@ interface ConnectWithSlackButtonProps {
   onConnected: (connectorInstanceId: string, workspaceName: string) => void;
 }
 
-type SlackOauthMessage =
-  | { type: 'slack-oauth'; ok: true; instanceId: string; workspaceName: string }
-  | { type: 'slack-oauth'; ok: false; message: string };
+type SlackOauthSuccess = { instanceId: string; workspaceName: string };
 
 /**
  * Renders the "Connect with Slack" affordance and orchestrates the popup
@@ -35,32 +33,37 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
   const { data: statusData, isLoading: statusLoading } = useSlackOauthStatus(orgId);
   const startMutation = useStartSlackOauth(orgId);
   const [error, setError] = useState<string | null>(null);
-  // Track the popup ref so we can poll for user-closed state.
-  const popupRef = useRef<Window | null>(null);
 
-  useEffect(() => {
-    const expectedOrigin = getOauthExpectedOrigin();
-    function onMessage(event: MessageEvent) {
-      // Defense-in-depth: svc's callback page uses targetOrigin=WEB_ORIGIN so
-      // only us should ever receive it, but a misconfigured svc (or a
-      // fabricated message from another opener) could still land here. Drop
-      // anything whose sender origin isn't the svc we know.
-      if (event.origin !== expectedOrigin) return;
-      const data = event.data as SlackOauthMessage | undefined;
-      if (!data || data.type !== 'slack-oauth') return;
-      if (data.ok && typeof data.instanceId === 'string' && typeof data.workspaceName === 'string') {
-        // Invalidate the instances list so the parent's React Query refetch
-        // sees the new row.
-        void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
-        onConnected(data.instanceId, data.workspaceName);
-        setError(null);
-      } else if (!data.ok) {
-        setError(data.message ?? t('common:errors.unknown'));
+  const handleSuccess = useCallback(
+    (payload: SlackOauthSuccess) => {
+      // Invalidate the instances list so the parent's React Query refetch
+      // sees the new row.
+      void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
+      onConnected(payload.instanceId, payload.workspaceName);
+      setError(null);
+    },
+    [orgId, onConnected, queryClient],
+  );
+
+  const handleError = useCallback(
+    (message: string) => {
+      setError(message || t('common:errors.unknown'));
+    },
+    [t],
+  );
+
+  const { openPopup } = useOauthPopup<SlackOauthSuccess>({
+    messageType: 'slack-oauth',
+    extractSuccess: (data) => {
+      const d = data as { type: string; ok: boolean; instanceId?: unknown; workspaceName?: unknown };
+      if (typeof d.instanceId === 'string' && typeof d.workspaceName === 'string') {
+        return { instanceId: d.instanceId, workspaceName: d.workspaceName };
       }
-    }
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [orgId, onConnected, queryClient, t]);
+      return null;
+    },
+    onSuccess: handleSuccess,
+    onError: handleError,
+  });
 
   if (statusLoading || !statusData?.configured) {
     return null;
@@ -80,12 +83,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
       }
       // Open a centered popup. If the browser blocks it, fall back to
       // opening in a new tab — the postMessage flow works either way.
-      const w = 600;
-      const h = 720;
-      const left = window.screenX + (window.outerWidth - w) / 2;
-      const top = window.screenY + (window.outerHeight - h) / 2;
-      const popup = window.open(authorizeUrl, 'kf-slack-oauth', `width=${w},height=${h},left=${left},top=${top}`);
-      popupRef.current = popup;
+      const popup = openPopup(authorizeUrl, 'kf-slack-oauth');
       if (!popup) {
         setError(t('settings:connectors.form.slack.oauth.popupBlocked'));
       }

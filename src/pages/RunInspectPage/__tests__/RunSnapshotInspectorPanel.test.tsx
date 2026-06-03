@@ -11,6 +11,9 @@ vi.mock('@/api/runs/useVertexInput', () => ({
 vi.mock('@/api/runs/useVertexOutput', () => ({
   useVertexOutput: () => ({ data: { output: { hello: 'out' } }, isLoading: false, isError: false }),
 }));
+vi.mock('@/api/runs/useVertexPayload', () => ({
+  useVertexPayload: () => ({ data: undefined, isFetching: false }),
+}));
 
 const makeResult = (overrides: Partial<FlowRunVertexResultDTO> = {}): FlowRunVertexResultDTO => ({
   flowRunVertexResultId: 'vr1',
@@ -55,11 +58,9 @@ describe('RunSnapshotInspectorPanel', () => {
         vertexResult={result}
         displayName="Logger"
         onClose={() => {}}
-        totalCostMicros="423100"
       />,
     );
     expect(screen.getByTestId('vertex-cost-v1').textContent).toContain('$0.43');
-    expect(screen.getByTestId('run-total-cost').textContent).toContain('$0.43');
   });
 
   it('renders — for rows without LLM activity (costMicros 0)', () => {
@@ -75,7 +76,6 @@ describe('RunSnapshotInspectorPanel', () => {
         vertexResult={result}
         displayName="Logger"
         onClose={() => {}}
-        totalCostMicros="0"
       />,
     );
     expect(screen.getByTestId('vertex-cost-v1').textContent).toBe('—');
@@ -97,7 +97,6 @@ describe('RunSnapshotInspectorPanel', () => {
         vertexResult={result}
         displayName="Logger"
         onClose={() => {}}
-        totalCostMicros="300"
       />,
     );
     expect(screen.getByTestId('vertex-cost-fallback-v1')).toBeInTheDocument();

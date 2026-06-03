@@ -11,6 +11,7 @@ import {
   ArtifactNotDeletableError,
 } from '@/api/runs/useRunArtifacts';
 import { DangerConfirmDialog, IconButton } from '@/components/ui';
+import { messageFor } from '@/lib/httpError';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -90,7 +91,7 @@ export function ArtifactsTab({ orgId, flowRunId, initialVertexId }: Props) {
           if (err instanceof ArtifactNotDeletableError) {
             setDeleteError(t('artifacts.error.deleteForbidden'));
           } else {
-            setDeleteError(err.message);
+            setDeleteError(messageFor(err, t));
           }
           setPendingDelete(null);
         },

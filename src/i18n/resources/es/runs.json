@@ -64,6 +64,7 @@
   "flowFilter.deletedSectionLabel": "Eliminados",
   "snapshotInspector.title": "Inspeccionar {{name}}",
   "snapshotInspector.close": "Cerrar inspector",
+  "snapshotInspector.copy": "Copiar al portapapeles",
   "snapshotInspector.loading": "Cargando…",
   "snapshotInspector.loadFailed": "Error al cargar",
   "snapshotInspector.noInput": "Sin entrada registrada",

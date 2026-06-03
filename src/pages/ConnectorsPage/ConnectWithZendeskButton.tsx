@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useZendeskOauthStatus, useZendeskOauthStart } from '@/api/connectors/useZendeskOauth';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
-import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
 import { Input } from '@/components/ui';
+import { useOauthPopup } from './useOauthPopup';
 
 interface ConnectWithZendeskButtonProps {
   orgId: string;
@@ -17,9 +17,7 @@ interface ConnectWithZendeskButtonProps {
   onConnected: (connectorInstanceId: string, subdomain: string) => void;
 }
 
-type ZendeskOauthMessage =
-  | { type: 'zendesk-oauth'; ok: true; instanceId: string; subdomain: string }
-  | { type: 'zendesk-oauth'; ok: false; message: string };
+type ZendeskOauthSuccess = { instanceId: string; subdomain: string };
 
 /**
  * Regex matching a valid Zendesk subdomain segment: lowercase letters, digits,
@@ -49,36 +47,41 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
   const startMutation = useZendeskOauthStart(orgId);
   const [subdomain, setSubdomain] = useState('');
   const [error, setError] = useState<string | null>(null);
-  // Track the popup ref so we can poll for user-closed state.
-  const popupRef = useRef<Window | null>(null);
 
   const isSubdomainValid = SUBDOMAIN_RE.test(subdomain);
   const subdomainTouched = subdomain.length > 0;
 
-  useEffect(() => {
-    const expectedOrigin = getOauthExpectedOrigin();
-    function onMessage(event: MessageEvent) {
-      // Defense-in-depth: svc's callback page uses targetOrigin=WEB_ORIGIN so
-      // only us should ever receive it, but a misconfigured svc (or a
-      // fabricated message from another opener) could still land here. Drop
-      // anything whose sender origin isn't the svc we know.
-      if (event.origin !== expectedOrigin) return;
-      const data = event.data as ZendeskOauthMessage | undefined;
-      if (!data || data.type !== 'zendesk-oauth') return;
-      if (data.ok && typeof data.instanceId === 'string' && typeof data.subdomain === 'string') {
-        // Invalidate the instances list so the parent's React Query refetch
-        // sees the new row.
-        void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
-        onConnected(data.instanceId, data.subdomain);
-        setSubdomain('');
-        setError(null);
-      } else if (!data.ok) {
-        setError(data.message ?? t('common:errors.unknown'));
+  const handleSuccess = useCallback(
+    (payload: ZendeskOauthSuccess) => {
+      // Invalidate the instances list so the parent's React Query refetch
+      // sees the new row.
+      void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
+      onConnected(payload.instanceId, payload.subdomain);
+      setSubdomain('');
+      setError(null);
+    },
+    [orgId, onConnected, queryClient],
+  );
+
+  const handleError = useCallback(
+    (message: string) => {
+      setError(message || t('common:errors.unknown'));
+    },
+    [t],
+  );
+
+  const { openPopup } = useOauthPopup<ZendeskOauthSuccess>({
+    messageType: 'zendesk-oauth',
+    extractSuccess: (data) => {
+      const d = data as { type: string; ok: boolean; instanceId?: unknown; subdomain?: unknown };
+      if (typeof d.instanceId === 'string' && typeof d.subdomain === 'string') {
+        return { instanceId: d.instanceId, subdomain: d.subdomain };
       }
-    }
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [orgId, onConnected, queryClient, t]);
+      return null;
+    },
+    onSuccess: handleSuccess,
+    onError: handleError,
+  });
 
   if (statusLoading || !statusData?.configured) {
     return null;
@@ -99,12 +102,7 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
       }
       // Open a centered popup. If the browser blocks it, fall back to
       // opening in a new tab — the postMessage flow works either way.
-      const w = 600;
-      const h = 720;
-      const left = window.screenX + (window.outerWidth - w) / 2;
-      const top = window.screenY + (window.outerHeight - h) / 2;
-      const popup = window.open(authorizeUrl, 'kf-zendesk-oauth', `width=${w},height=${h},left=${left},top=${top}`);
-      popupRef.current = popup;
+      const popup = openPopup(authorizeUrl, 'kf-zendesk-oauth');
       if (!popup) {
         setError(t('settings:connectors.form.zendesk.oauth.popupBlocked'));
       }

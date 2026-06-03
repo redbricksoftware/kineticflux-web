@@ -31,10 +31,12 @@ export function TopFlows({ orgId, range }: Props) {
             const successPct = Math.max(0, Math.min(100, row.successPct));
             const failurePct = 100 - successPct;
             return (
-              <li
-                key={row.flowId}
+              <li key={row.flowId}>
+              {/* eslint-disable-next-line no-restricted-syntax -- full-width clickable row; no intent-button maps to a flex-col layout item in a flow list */}
+              <button
+                type="button"
                 onClick={() => nav(`/logs?flowId=${encodeURIComponent(row.flowId)}`)}
-                className="cursor-pointer rounded px-2 py-1 transition-colors hover:bg-muted"
+                className="w-full cursor-pointer rounded px-2 py-1 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                   <span className="truncate font-medium text-fg">{row.flowName}</span>
@@ -50,6 +52,7 @@ export function TopFlows({ orgId, range }: Props) {
                   <div className="h-full bg-green-500" style={{ width: `${successPct}%` }} />
                   <div className="h-full bg-red-500" style={{ width: `${failurePct}%` }} />
                 </div>
+              </button>
               </li>
             );
           })}

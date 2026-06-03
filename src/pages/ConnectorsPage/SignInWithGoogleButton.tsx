@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGoogleOauthStatus, useStartGoogleOauth } from '@/api/connectors/useGoogleOauth';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
-import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
+import { useOauthPopup } from './useOauthPopup';
 
 interface SignInWithGoogleButtonProps {
   orgId: string;
@@ -16,9 +16,7 @@ interface SignInWithGoogleButtonProps {
   onConnected: (connectorInstanceId: string, accountEmail: string) => void;
 }
 
-type GoogleOauthMessage =
-  | { type: 'google-oauth'; ok: true; instanceId: string; accountEmail: string }
-  | { type: 'google-oauth'; ok: false; message: string };
+type GoogleOauthSuccess = { instanceId: string; accountEmail: string };
 
 /**
  * Renders the "Sign in with Google" affordance and orchestrates the popup
@@ -36,29 +34,35 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
   const { data: statusData, isLoading: statusLoading } = useGoogleOauthStatus(orgId);
   const startMutation = useStartGoogleOauth(orgId);
   const [error, setError] = useState<string | null>(null);
-  const popupRef = useRef<Window | null>(null);
 
-  useEffect(() => {
-    const expectedOrigin = getOauthExpectedOrigin();
-    function onMessage(event: MessageEvent) {
-      // Defense-in-depth: svc's callback page uses targetOrigin=WEB_ORIGIN so
-      // only us should ever receive it, but a misconfigured svc (or a
-      // fabricated message from another opener) could still land here. Drop
-      // anything whose sender origin isn't the svc we know.
-      if (event.origin !== expectedOrigin) return;
-      const data = event.data as GoogleOauthMessage | undefined;
-      if (!data || data.type !== 'google-oauth') return;
-      if (data.ok && typeof data.instanceId === 'string' && typeof data.accountEmail === 'string') {
-        void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
-        onConnected(data.instanceId, data.accountEmail);
-        setError(null);
-      } else if (!data.ok) {
-        setError(data.message ?? t('common:errors.unknown'));
+  const handleSuccess = useCallback(
+    (payload: GoogleOauthSuccess) => {
+      void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
+      onConnected(payload.instanceId, payload.accountEmail);
+      setError(null);
+    },
+    [orgId, onConnected, queryClient],
+  );
+
+  const handleError = useCallback(
+    (message: string) => {
+      setError(message || t('common:errors.unknown'));
+    },
+    [t],
+  );
+
+  const { openPopup } = useOauthPopup<GoogleOauthSuccess>({
+    messageType: 'google-oauth',
+    extractSuccess: (data) => {
+      const d = data as { type: string; ok: boolean; instanceId?: unknown; accountEmail?: unknown };
+      if (typeof d.instanceId === 'string' && typeof d.accountEmail === 'string') {
+        return { instanceId: d.instanceId, accountEmail: d.accountEmail };
       }
-    }
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [orgId, onConnected, queryClient, t]);
+      return null;
+    },
+    onSuccess: handleSuccess,
+    onError: handleError,
+  });
 
   if (statusLoading || !statusData?.configured) {
     return null;
@@ -76,12 +80,7 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
         setError(t('settings:connectors.form.google.oauth.unsafeUrl'));
         return;
       }
-      const w = 600;
-      const h = 720;
-      const left = window.screenX + (window.outerWidth - w) / 2;
-      const top = window.screenY + (window.outerHeight - h) / 2;
-      const popup = window.open(authorizeUrl, 'kf-google-oauth', `width=${w},height=${h},left=${left},top=${top}`);
-      popupRef.current = popup;
+      const popup = openPopup(authorizeUrl, 'kf-google-oauth');
       if (!popup) {
         setError(t('settings:connectors.form.google.oauth.popupBlocked'));
       }

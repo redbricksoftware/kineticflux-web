@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
@@ -99,19 +99,28 @@ export function LoopIterationDrawer({
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   // Filter to only this loop's body results
-  const loopResults = vertexResults.filter((r) => r.loopVertexId === loopVertexId);
+  const loopResults = useMemo(
+    () => vertexResults.filter((r) => r.loopVertexId === loopVertexId),
+    [vertexResults, loopVertexId],
+  );
 
-  // Group by iteration index
-  const byIteration = new Map<number, FlowRunVertexResultDTO[]>();
-  for (const r of loopResults) {
-    const idx = r.iterationIndex ?? 0;
-    const existing = byIteration.get(idx) ?? [];
-    existing.push(r);
-    byIteration.set(idx, existing);
-  }
+  // Group by iteration index — memoized so the Map is not rebuilt on every render
+  const byIteration = useMemo(() => {
+    const m = new Map<number, FlowRunVertexResultDTO[]>();
+    for (const r of loopResults) {
+      const idx = r.iterationIndex ?? 0;
+      const existing = m.get(idx) ?? [];
+      existing.push(r);
+      m.set(idx, existing);
+    }
+    return m;
+  }, [loopResults]);
 
   // Sorted iteration indices
-  const iterationIndices = Array.from(byIteration.keys()).sort((a, b) => a - b);
+  const iterationIndices = useMemo(
+    () => Array.from(byIteration.keys()).sort((a, b) => a - b),
+    [byIteration],
+  );
   const totalIterations = loopResults[0]?.iterationTotal ?? iterationIndices.length;
 
   const handlePrev = () => {

@@ -202,6 +202,33 @@ describe('ArtifactsTab', () => {
     );
   });
 
+  it('shows a localized error message for non-405 delete failures (item 7)', async () => {
+    const art = makeArtifact();
+    vi.mocked(client.get).mockResolvedValueOnce({ data: [art] });
+    // Simulate a 500 server error (not 405 → not ArtifactNotDeletableError)
+    const serverError = Object.assign(new Error('Internal Server Error'), {
+      isAxiosError: true,
+      response: { status: 500, data: {} },
+    });
+    vi.mocked(client.delete).mockRejectedValueOnce(serverError);
+
+    renderWithClient(<ArtifactsTab orgId="org-1" flowRunId="run-1" />);
+
+    await waitFor(() => expect(screen.getByTestId('artifact-row-art-1')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId('artifact-delete-btn-art-1'));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/i }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('artifact-delete-error')).toBeInTheDocument(),
+    );
+    // Should NOT show raw err.message — the error text comes from messageFor
+    // which resolves to a localized string (key string in test env).
+    expect(screen.getByTestId('artifact-delete-error').textContent).not.toBe(
+      'Internal Server Error',
+    );
+  });
+
   it('shows copy-path button instead of download for non-S3 rows', async () => {
     const art = makeArtifact({
       destinationKind: DestinationKindENUM.SFTP,

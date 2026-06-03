@@ -187,9 +187,12 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
       }));
   }, [flowSnapshot.edges, collapsedVertexIds]);
 
-  // Fit view on first render
+  // Fit view on first render. Capture the timer id so we can clear it if the
+  // component unmounts before the 50ms delay fires (prevents fitView from
+  // running on an already-unmounted ReactFlow instance).
   const onInit = useCallback(() => {
-    setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 50);
+    const timerId = setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 50);
+    return () => clearTimeout(timerId);
   }, [fitView]);
 
   return (

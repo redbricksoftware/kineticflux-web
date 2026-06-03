@@ -1,0 +1,147 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, act, fireEvent } from '@testing-library/react';
+import { useOauthPopup } from '../useOauthPopup';
+
+const SVC_ORIGIN = 'http://localhost:3000';
+
+// Minimal test harness component that uses the hook
+interface HarnessProps {
+  onSuccess: (p: { id: string }) => void;
+  onError: (msg: string) => void;
+}
+
+function Harness({ onSuccess, onError }: HarnessProps) {
+  const { openPopup } = useOauthPopup<{ id: string }>({
+    messageType: 'test-oauth',
+    extractSuccess: (data) => {
+      const d = data as { ok: boolean; id?: unknown };
+      if (typeof d.id === 'string') return { id: d.id };
+      return null;
+    },
+    onSuccess,
+    onError,
+  });
+
+  return (
+    <button
+      type="button"
+      onClick={() => openPopup('https://example.com/oauth', 'kf-test')}
+      data-testid="open-btn"
+    >
+      Open
+    </button>
+  );
+}
+
+describe('useOauthPopup', () => {
+  let originalApiBase: string | undefined;
+
+  beforeEach(() => {
+    originalApiBase = import.meta.env.VITE_API_BASE_URL;
+    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = SVC_ORIGIN;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    (import.meta.env as Record<string, string | undefined>).VITE_API_BASE_URL = originalApiBase;
+  });
+
+  it('calls onSuccess when a valid success postMessage arrives from expected origin', () => {
+    const onSuccess = vi.fn();
+    render(<Harness onSuccess={onSuccess} onError={vi.fn()} />);
+
+    act(() => {
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          origin: SVC_ORIGIN,
+          data: { type: 'test-oauth', ok: true, id: 'ci-123' },
+        }),
+      );
+    });
+
+    expect(onSuccess).toHaveBeenCalledWith({ id: 'ci-123' });
+  });
+
+  it('calls onError when a failure postMessage arrives', () => {
+    const onError = vi.fn();
+    render(<Harness onSuccess={vi.fn()} onError={onError} />);
+
+    act(() => {
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          origin: SVC_ORIGIN,
+          data: { type: 'test-oauth', ok: false, message: 'User denied' },
+        }),
+      );
+    });
+
+    expect(onError).toHaveBeenCalledWith('User denied');
+  });
+
+  it('ignores postMessages from unexpected origins', () => {
+    const onSuccess = vi.fn();
+    render(<Harness onSuccess={onSuccess} onError={vi.fn()} />);
+
+    act(() => {
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          origin: 'https://evil.example.com',
+          data: { type: 'test-oauth', ok: true, id: 'ci-evil' },
+        }),
+      );
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('ignores postMessages with a different type', () => {
+    const onSuccess = vi.fn();
+    render(<Harness onSuccess={onSuccess} onError={vi.fn()} />);
+
+    act(() => {
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          origin: SVC_ORIGIN,
+          data: { type: 'slack-oauth', ok: true, id: 'ci-123' },
+        }),
+      );
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('openPopup calls window.open with the given URL and window name', () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as Window);
+    const { getByTestId } = render(<Harness onSuccess={vi.fn()} onError={vi.fn()} />);
+
+    fireEvent.click(getByTestId('open-btn'));
+
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://example.com/oauth',
+      'kf-test',
+      expect.stringContaining('width='),
+    );
+  });
+
+  it('cleans up the event listener on unmount (no lingering listeners)', () => {
+    const onSuccess = vi.fn();
+    const { unmount } = render(<Harness onSuccess={onSuccess} onError={vi.fn()} />);
+    unmount();
+
+    act(() => {
+      fireEvent(
+        window,
+        new MessageEvent('message', {
+          origin: SVC_ORIGIN,
+          data: { type: 'test-oauth', ok: true, id: 'ci-after-unmount' },
+        }),
+      );
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+});
