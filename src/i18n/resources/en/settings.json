@@ -1,4 +1,7 @@
 {
+  "state.loading": "Loading…",
+  "state.networkError": "Failed to load. Please try again.",
+  "state.retry": "Retry",
   "nav.profile": "Profile",
   "nav.assist": "Assist",
   "nav.usage": "Token usage",
@@ -214,7 +217,10 @@
       "step2": "Start the agent",
       "expiry": "Token expires in {{minutes}} minutes. If it expires before registration, use \"Regenerate Token\" from the agent card.",
       "done": "Done — I've saved the token",
-      "copied": "Copied!"
+      "copied": "Copied!",
+      "copy": "Copy",
+      "copyAriaLabel": "Copy to clipboard",
+      "copyFailed": "Could not copy to clipboard. Select the value and copy it manually."
     },
     "confirm": {
       "revoke": {
@@ -234,7 +240,9 @@
       "title": "New Session Token",
       "warning": "The old token is now invalid. Save this new token and re-deploy it to your agent.",
       "label": "Session Token",
-      "done": "Done"
+      "done": "Done",
+      "copyAriaLabel": "Copy session token to clipboard",
+      "copyFailed": "Could not copy to clipboard. Select the value and copy it manually."
     },
     "error": {
       "inUse": "This agent cannot be deleted because it is referenced by one or more flows. Remove the agent assignment from those flows first.",

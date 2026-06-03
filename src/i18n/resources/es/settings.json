@@ -1,4 +1,7 @@
 {
+  "state.loading": "Cargando…",
+  "state.networkError": "No se pudo cargar. Intenta de nuevo.",
+  "state.retry": "Reintentar",
   "nav.profile": "Perfil",
   "nav.assist": "Assist",
   "nav.usage": "Uso",
@@ -242,13 +245,18 @@
       "step1": "Registrar el agente",
       "step2": "Iniciar el agente",
       "title": "Agente creado — guarde su token de registro",
-      "warning": "Guárdelo ahora. El token de registro se muestra una sola vez y no se puede recuperar después. Si lo pierde, deberá regenerar uno nuevo."
+      "warning": "Guárdelo ahora. El token de registro se muestra una sola vez y no se puede recuperar después. Si lo pierde, deberá regenerar uno nuevo.",
+      "copy": "Copiar",
+      "copyAriaLabel": "Copiar al portapapeles",
+      "copyFailed": "No se pudo copiar al portapapeles. Selecciona el valor y cópialo manualmente."
     },
     "rotate": {
       "done": "Listo",
       "label": "Token de sesión",
       "title": "Nuevo token de sesión",
-      "warning": "El token anterior ya no es válido. Guarde este nuevo token y vuelva a desplegarlo en su agente."
+      "warning": "El token anterior ya no es válido. Guarde este nuevo token y vuelva a desplegarlo en su agente.",
+      "copyAriaLabel": "Copiar token de sesión al portapapeles",
+      "copyFailed": "No se pudo copiar al portapapeles. Selecciona el valor y cópialo manualmente."
     },
     "status": {
       "active": "Activo",

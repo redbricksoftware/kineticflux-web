@@ -5,7 +5,9 @@ import { AssistModeENUM } from '@kineticflux/shared-dto/enums/assistMode.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useOrgAssistConfig, useUpdateOrgAssistConfig } from '@/api/assistConfig';
 import { useAuthStore } from '@/auth/authStore';
-import { PageHeader, Section, LoadingState } from '@/components/ui';
+import { messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
+import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
 import { ModeRadioCards } from './ModeRadioCards';
 import { ModeChangeConfirmModal } from './ModeChangeConfirmModal';
 import { OrgKeyForm } from './OrgKeyForm';
@@ -18,9 +20,11 @@ export function AssistOrgConfigPage() {
   const isPlatformAdmin = useAuthStore((s) =>
     s.hasPermission(null, PermissionENUM.ASSIST_PLATFORM_CONFIGURE),
   );
+  const pushAlert = useAlertStore((s) => s.push);
   const [pendingMode, setPendingMode] = useState<AssistModeENUM | null>(null);
 
-  if (cfg.isLoading || !cfg.data) return <LoadingState label={t('common:status.loading')} />;
+  if (cfg.isPending) return <LoadingState label={t('common:status.loading')} />;
+  if (cfg.isError) return <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void cfg.refetch()}>{t('state.retry')}</SecondaryButton>} />;
 
   return (
     <div className="space-y-8">
@@ -42,8 +46,12 @@ export function AssistOrgConfigPage() {
           to={pendingMode}
           onCancel={() => setPendingMode(null)}
           onConfirm={async () => {
-            await update.mutateAsync({ mode: pendingMode });
-            setPendingMode(null);
+            try {
+              await update.mutateAsync({ mode: pendingMode });
+              setPendingMode(null);
+            } catch (err: unknown) {
+              pushAlert({ variant: 'error', title: messageFor(err, t) });
+            }
           }}
         />
       )}
@@ -51,7 +59,14 @@ export function AssistOrgConfigPage() {
         <Section title={t('assist.orgConfig.section.orgKey')}>
           <OrgKeyForm
             initial={cfg.data}
-            onSubmit={async (body) => { await update.mutateAsync({ ...body }); }}
+            isPending={update.isPending}
+            onSubmit={async (body) => {
+              try {
+                await update.mutateAsync({ ...body });
+              } catch (err: unknown) {
+                pushAlert({ variant: 'error', title: messageFor(err, t) });
+              }
+            }}
           />
         </Section>
       )}

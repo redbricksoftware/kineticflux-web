@@ -1,4 +1,7 @@
 {
+  "state.loading": "Chargement…",
+  "state.networkError": "Échec du chargement. Veuillez réessayer.",
+  "state.retry": "Réessayer",
   "nav.profile": "Profil",
   "nav.assist": "Assist",
   "nav.usage": "Utilisation",
@@ -242,13 +245,18 @@
       "step1": "Enregistrer l'agent",
       "step2": "Démarrer l'agent",
       "title": "Agent créé — enregistrez votre jeton d'enregistrement",
-      "warning": "Enregistrez-le maintenant. Le jeton d'enregistrement n'est affiché qu'une seule fois et ne peut pas être récupéré ultérieurement. Si vous le perdez, vous devrez en régénérer un nouveau."
+      "warning": "Enregistrez-le maintenant. Le jeton d'enregistrement n'est affiché qu'une seule fois et ne peut pas être récupéré ultérieurement. Si vous le perdez, vous devrez en régénérer un nouveau.",
+      "copy": "Copier",
+      "copyAriaLabel": "Copier dans le presse-papiers",
+      "copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement."
     },
     "rotate": {
       "done": "Terminé",
       "label": "Jeton de session",
       "title": "Nouveau jeton de session",
-      "warning": "L'ancien jeton est désormais invalide. Enregistrez ce nouveau jeton et redéployez-le sur votre agent."
+      "warning": "L'ancien jeton est désormais invalide. Enregistrez ce nouveau jeton et redéployez-le sur votre agent.",
+      "copyAriaLabel": "Copier le jeton de session dans le presse-papiers",
+      "copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement."
     },
     "status": {
       "active": "Actif",

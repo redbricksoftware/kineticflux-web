@@ -71,6 +71,24 @@ beforeEach(() => {
 });
 
 describe('AssistOrgConfigPage', () => {
+  it('renders ErrorState (not a spinner or form) when the config query is in error', () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: vi.fn(),
+    });
+    render(wrap());
+    // No form fields should be visible
+    expect(screen.queryByTestId('provider-select')).not.toBeInTheDocument();
+    // Loading spinner should not be visible
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    // An error/alert region should be present
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    // Retry button should be present
+    expect(screen.getByRole('button', { name: /state\.retry|retry/i })).toBeInTheDocument();
+  });
+
   it('disables PLATFORM_KEY card for org admin when current mode is ORG_KEY', () => {
     render(wrap());
     const card = screen.getByTestId('mode-card-PLATFORM_KEY');

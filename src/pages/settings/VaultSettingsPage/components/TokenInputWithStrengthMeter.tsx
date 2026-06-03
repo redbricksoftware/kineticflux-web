@@ -82,7 +82,7 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
       <div className="text-xs text-zinc-600">
         {t('wizard.init.step2.tokenHint', {
           len: internalValue.length,
-          strength: ['very weak', 'weak', 'fair', 'good', 'strong'][score],
+          strength: t(`wizard.init.step2.strength.${['veryWeak', 'weak', 'fair', 'good', 'strong'][score]}`),
         })}
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded bg-zinc-200">

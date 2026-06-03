@@ -11,6 +11,7 @@ import {
   ErrorMessage,
 } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import { useCreateAgent } from '@/api/agents/useAgentMutations';
 import { parseCidrLines } from './agentUtils';
 import type { AgentRegistrationResponseDto } from '@/api/agents';
@@ -66,11 +67,11 @@ export function CreateAgentModal({ open, onClose, orgId, onCreated }: Props) {
           onCreated(data);
         },
         onError: (err: unknown) => {
-          const e = err as { response?: { status?: number }; message?: string };
-          if (e.response?.status === 409) {
+          const status = (err as { response?: { status?: number } }).response?.status;
+          if (status === 409) {
             pushAlert({ variant: 'error', title: t('agents.error.onePerOrg') });
           } else {
-            pushAlert({ variant: 'error', title: e.message ?? 'Failed to create agent' });
+            pushAlert({ variant: 'error', title: messageFor(err, t) });
           }
         },
       },

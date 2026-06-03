@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useOrgBudgetConfigForOrg } from '@/api/budget';
-import { Subheading, Text } from '@/components/ui';
+import { formatUsdCents } from '@/lib/format/money';
+import { Subheading, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
 
-function formatUsd(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+function formatCents(cents: number): string {
+  return formatUsdCents(String(cents));
 }
 
 function formatShortDate(d: Date): string {
@@ -18,15 +19,16 @@ export function CapProjectionHero({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
   const { data: budget } = useOrgBudgetConfigForOrg(orgId);
 
-  const { data: rollups } = useDailyUsageRollups(orgId, from, to, true);
+  const rollups = useDailyUsageRollups(orgId, from, to, true);
 
+  // Always run useMemo before any conditional returns (Rules of Hooks).
   const summary = useMemo(() => {
     const now = new Date();
     const periodStart = new Date(from);
     const periodEnd = new Date(to);
     const totalDays = Math.max(1, Math.ceil((periodEnd.getTime() - periodStart.getTime()) / 86_400_000));
     const daysElapsed = Math.max(0, Math.ceil((now.getTime() - periodStart.getTime()) / 86_400_000));
-    const items = rollups?.items ?? [];
+    const items = rollups.data?.items ?? [];
     const spent = items.reduce((s, d) => s + Number(d.totalCostCents), 0);
 
     if (items.length === 0) return { kind: 'noUsage' as const };
@@ -60,7 +62,28 @@ export function CapProjectionHero({ orgId, from, to }: Props) {
       pct: Math.round((projected / capCents) * 100),
       crossDate,
     };
-  }, [rollups, from, to, budget]);
+  }, [rollups.data, from, to, budget]);
+
+  if (rollups.isPending) {
+    return (
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+          {t('usage.dashboard.projection.title')}
+        </Subheading>
+        <LoadingState label={t('state.loading')} />
+      </section>
+    );
+  }
+  if (rollups.isError) {
+    return (
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+          {t('usage.dashboard.projection.title')}
+        </Subheading>
+        <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void rollups.refetch()}>{t('state.retry')}</SecondaryButton>} />
+      </section>
+    );
+  }
 
   return (
     <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
@@ -72,19 +95,19 @@ export function CapProjectionHero({ orgId, from, to }: Props) {
       )}
       {summary.kind === 'tooEarly' && (
         <Text className="mt-1 text-lg">
-          {t('usage.dashboard.projection.subtitle.tooEarly', { spent: formatUsd(summary.spent) })}
+          {t('usage.dashboard.projection.subtitle.tooEarly', { spent: formatCents(summary.spent) })}
         </Text>
       )}
       {summary.kind === 'noCap' && (
         <Text className="mt-1 text-lg">
-          {t('usage.dashboard.projection.subtitle.noCap', { spent: formatUsd(summary.spent) })}
+          {t('usage.dashboard.projection.subtitle.noCap', { spent: formatCents(summary.spent) })}
         </Text>
       )}
       {summary.kind === 'onTrack' && (
         <Text className="mt-1 text-lg">
           {t('usage.dashboard.projection.subtitle.onTrack', {
-            spent: formatUsd(summary.spent),
-            cap: formatUsd(summary.capCents),
+            spent: formatCents(summary.spent),
+            cap: formatCents(summary.capCents),
             pct: summary.pct,
           })}
         </Text>
@@ -92,8 +115,8 @@ export function CapProjectionHero({ orgId, from, to }: Props) {
       {summary.kind === 'crosses' && (
         <Text className="mt-1 text-lg">
           {t('usage.dashboard.projection.subtitle.crosses', {
-            projected: formatUsd(summary.projected),
-            cap: formatUsd(summary.capCents),
+            projected: formatCents(summary.projected),
+            cap: formatCents(summary.capCents),
             pct: summary.pct,
             date: formatShortDate(summary.crossDate),
           })}

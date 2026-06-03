@@ -4,6 +4,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import {
   PrimaryButton,
   FormDialog,
@@ -31,9 +32,6 @@ type ConfirmAction = {
   agentId: string;
 };
 
-/** Axios-style error shape we read off failed mutations (status + message). */
-type ApiError = { response?: { status?: number }; message?: string };
-
 export function AgentsPage() {
   const { t } = useTranslation('settings');
   const orgId = useActiveOrgId() ?? '';
@@ -58,12 +56,11 @@ export function AgentsPage() {
     regenerateMutation.mutate(agentId, {
       onSuccess: (data) => setOttData(data),
       onError: (err: unknown) => {
-        const e = err as ApiError;
-        const status = e.response?.status;
+        const status = (err as { response?: { status?: number } }).response?.status;
         if (status === 400 || status === 409) {
           pushAlert({ variant: 'error', title: t('agents.error.regenerateWrongStatus') });
         } else {
-          pushAlert({ variant: 'error', title: e.message ?? 'Failed to regenerate token' });
+          pushAlert({ variant: 'error', title: messageFor(err, t) });
         }
       },
     });
@@ -79,18 +76,18 @@ export function AgentsPage() {
         onError: (err: unknown) =>
           pushAlert({
             variant: 'error',
-            title: (err as ApiError).message ?? 'Failed to revoke agent',
+            title: messageFor(err, t),
           }),
       });
     } else if (type === 'delete') {
       deleteMutation.mutate(agentId, {
         onSuccess: () => setConfirmAction(null),
         onError: (err: unknown) => {
-          const e = err as ApiError;
-          if (e.response?.status === 409) {
+          const status = (err as { response?: { status?: number } }).response?.status;
+          if (status === 409) {
             pushAlert({ variant: 'error', title: t('agents.error.inUse') });
           } else {
-            pushAlert({ variant: 'error', title: e.message ?? 'Failed to delete agent' });
+            pushAlert({ variant: 'error', title: messageFor(err, t) });
           }
           setConfirmAction(null);
         },
@@ -104,7 +101,7 @@ export function AgentsPage() {
         onError: (err: unknown) =>
           pushAlert({
             variant: 'error',
-            title: (err as ApiError).message ?? 'Failed to rotate token',
+            title: messageFor(err, t),
           }),
       });
     }
@@ -134,7 +131,7 @@ export function AgentsPage() {
     revokeMutation.isPending || deleteMutation.isPending || rotateMutation.isPending;
 
   if (isLoading) {
-    return <LoadingState label="Loading..." />;
+    return <LoadingState label={t('state.loading')} />;
   }
 
   return (
@@ -226,12 +223,17 @@ function SessionTokenRevealModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation('settings');
+  const pushAlert = useAlertStore((s) => s.push);
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(token);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(token);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      pushAlert({ variant: 'error', title: t('agents.rotate.copyFailed') });
+    }
   };
 
   return (
@@ -257,10 +259,11 @@ function SessionTokenRevealModal({
             {/* eslint-disable-next-line no-restricted-syntax -- custom bordered copy chip overlaid in the code-block corner; an intent button's `relative` + base padding/colors break the absolute overlay */}
             <button
               type="button"
-              onClick={handleCopy}
+              onClick={() => void handleCopy()}
+              aria-label={t('agents.rotate.copyAriaLabel')}
               className="absolute right-2 top-2 rounded border border-zinc-700 px-2 py-0.5 text-xs text-blue-400 hover:bg-zinc-800"
             >
-              {copied ? t('agents.ott.copied') : '📋 Copy'}
+              {copied ? t('agents.ott.copied') : t('agents.ott.copy')}
             </button>
           </div>
         </div>

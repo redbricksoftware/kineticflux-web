@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useOrgBudgetConfigForOrg, useUpdateOrgBudgetConfigForOrg } from '../../api/budget';
 import type { UpdateOrgBudgetConfigDTO } from '@kineticflux/shared-dto/token-svc/budgetConfig.dto';
+import { messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
 import {
   SaveButton,
   Input,
@@ -46,6 +48,7 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
   const { t } = useTranslation(['settings']);
   const { data, isLoading } = useOrgBudgetConfigForOrg(orgId);
   const update = useUpdateOrgBudgetConfigForOrg(orgId);
+  const pushAlert = useAlertStore((s) => s.push);
 
   const {
     register,
@@ -119,7 +122,11 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
       yearlyWarningCents: values.yearlyWarningCents,
       yearlyCutoffCents: values.yearlyCutoffCents,
     } as UpdateOrgBudgetConfigDTO;
-    update.mutate(body);
+    update.mutate(body, {
+      onError: (err: unknown) => {
+        pushAlert({ variant: 'error', title: messageFor(err, t) });
+      },
+    });
   };
 
   if (isLoading) {

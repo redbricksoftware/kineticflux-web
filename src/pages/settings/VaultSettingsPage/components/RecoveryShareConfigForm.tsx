@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
 
@@ -22,15 +22,16 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
   const [totalSharesRaw, setTotalSharesRaw] = useState(String(value.totalShares));
   const [holderHints, setHolderHints] = useState(value.holderHints);
 
-  // Sync inward only when the parent replaces the whole value object (e.g.
-  // wizard stepping back/forward). Guard with JSON to avoid loops.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  // PATTERN-RENDERSYNC: sync inward when the parent replaces the whole value
+  // object (e.g. wizard stepping back/forward). Sentinel starts undefined so a
+  // mount-with-data / cache-hit still triggers the first sync.
+  const [syncedValue, setSyncedValue] = useState<RecoveryConfigValue | undefined>(undefined);
+  if (value !== syncedValue) {
+    setSyncedValue(value);
     setThresholdRaw(String(value.threshold));
     setTotalSharesRaw(String(value.totalShares));
     setHolderHints(value.holderHints);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(value)]);
+  }
 
   const thresholdNum = parseInt(thresholdRaw, 10);
   const totalSharesNum = parseInt(totalSharesRaw, 10);

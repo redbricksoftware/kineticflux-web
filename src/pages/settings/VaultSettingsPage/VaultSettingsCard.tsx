@@ -40,7 +40,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   const [active, setActive] = useState<ActiveModal>(null);
 
   if (status.isLoading || !status.data) {
-    return <LoadingState label="Loading..." />;
+    return <LoadingState label={t('page.loading')} />;
   }
 
   const v = status.data;
@@ -52,7 +52,7 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
   async function onLock() {
     try {
       await lock.mutateAsync();
-      useAlertStore.getState().push({ variant: 'success', title: 'Vault locked' });
+      useAlertStore.getState().push({ variant: 'success', title: t('admin.lock.toast.success') });
     } catch {
       useAlertStore.getState().push({ variant: 'error', title: t('wizard.common.unexpectedError') });
     }
@@ -159,14 +159,17 @@ export function VaultSettingsCard({ orgId, initializeBlockedReason }: Props) {
       {active === 'rotate' && <RotateVaultWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'resume' && <ResumeRotationWizard open orgId={orgId} onClose={() => setActive(null)} />}
       {active === 'recover' && (
-        // FIXME: ideally read the org's actual configured threshold + totalShares
-        // from /vault/status (which currently returns neither — needs a small
-        // backend change to expose them so this isn't hardcoded). Defaulting
-        // to 3-of-5 since that's the InitVaultWizard's recommended default
-        // and matches what most orgs will have configured. minShares=2 was
-        // wrong — every recover flow needs at least the threshold (typically
-        // 3), not 2. (meta task #35)
-        <RecoverVaultWizard open orgId={orgId} minShares={3} maxShares={5} onClose={() => setActive(null)} />
+        // NOTE: recoveryThreshold / recoveryTotalShares are NOT yet returned by
+        // the backend /vault/status endpoint — both fall back to 3/5 until svc
+        // exposes them (backend follow-up required to add these fields to the
+        // VaultStatusView response).
+        <RecoverVaultWizard
+          open
+          orgId={orgId}
+          minShares={v.recoveryThreshold ?? 3}
+          maxShares={v.recoveryTotalShares ?? 5}
+          onClose={() => setActive(null)}
+        />
       )}
       {active === 'migrate' && (
         <MigrateConfirmDialog open orgId={orgId} pendingCount={v.migrationPendingCount} onClose={() => setActive(null)} />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useProfile } from '@/api/auth/useProfile';
@@ -47,14 +47,18 @@ export function ProfilePage() {
   });
   const passwordForm = useForm<PasswordForm>();
 
-  useEffect(() => {
+  // PATTERN-RENDERSYNC: sync profile → form at render time with a sentinel
+  // starting undefined so cache-hit / mount-with-data doesn't skip the first sync.
+  const [syncedProfile, setSyncedProfile] = useState<typeof profile>(undefined);
+  if (profile !== syncedProfile) {
+    setSyncedProfile(profile);
     if (profile) {
       profileForm.reset({
         name: profile.user.name,
         preferredTheme: profile.user.preferredTheme ?? 'light',
       });
     }
-  }, [profile, profileForm]);
+  }
 
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwScore, setPwScore] = useState(0);

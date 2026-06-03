@@ -1,29 +1,35 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTopFlowsByCost } from '@/api/cost/useTopFlowsByCost';
-import { Subheading, Text } from '@/components/ui';
+import { formatUsdCents } from '@/lib/format/money';
+import { Subheading, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
 
-function formatUsd(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
-
 export function TopFlowsCard({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
-  const { data, isError } = useTopFlowsByCost(orgId, from, to, 5, true);
+  const topFlows = useTopFlowsByCost(orgId, from, to, 5, true);
 
   const totals = useMemo(() => {
-    const items = data?.items ?? [];
+    const items = topFlows.data?.items ?? [];
     const sum = items.reduce((s, i) => s + Number(i.totalCostCents), 0);
     return { items, sum: sum || 1 };
-  }, [data]);
+  }, [topFlows.data]);
 
-  if (isError) {
+  if (topFlows.isPending) {
     return (
       <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
         <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
-        <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">{t('usage.dashboard.topFlows.error')}</Text>
+        <LoadingState label={t('state.loading')} />
+      </section>
+    );
+  }
+
+  if (topFlows.isError) {
+    return (
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
+        <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void topFlows.refetch()}>{t('state.retry')}</SecondaryButton>} />
       </section>
     );
   }
@@ -51,7 +57,7 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
               </span>
               <Text className="text-xs">
                 {t('usage.dashboard.topFlows.flowStats', {
-                  cost: formatUsd(cents),
+                  cost: formatUsdCents(String(cents)),
                   pct,
                   runCount: t('usage.dashboard.topFlows.runCount', { count: Number(item.runCount) }),
                 })}

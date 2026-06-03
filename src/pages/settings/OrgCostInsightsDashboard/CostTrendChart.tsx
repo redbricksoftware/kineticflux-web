@@ -14,7 +14,7 @@ import {
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useOrgBudgetConfigForOrg } from '@/api/budget';
 import { findAnomalies } from '@/lib/anomalyDetection';
-import { Subheading, Text } from '@/components/ui';
+import { Subheading, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
 
@@ -26,11 +26,11 @@ interface ChartDatum {
 
 export function CostTrendChart({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
-  const { data: rollups } = useDailyUsageRollups(orgId, from, to, true);
+  const rollups = useDailyUsageRollups(orgId, from, to, true);
   const { data: budget } = useOrgBudgetConfigForOrg(orgId);
 
   const { chartData, anomalies, capCentsDisplay } = useMemo(() => {
-    const items = rollups?.items ?? [];
+    const items = rollups.data?.items ?? [];
     if (items.length === 0) {
       return { chartData: [] as ChartDatum[], anomalies: [] as string[], capCentsDisplay: null as number | null };
     }
@@ -75,6 +75,24 @@ export function CostTrendChart({ orgId, from, to }: Props) {
       capCentsDisplay: cap,
     };
   }, [rollups, to, budget]);
+
+  if (rollups.isPending) {
+    return (
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium">{t('usage.dashboard.chart.title')}</Subheading>
+        <LoadingState label={t('state.loading')} />
+      </section>
+    );
+  }
+
+  if (rollups.isError) {
+    return (
+      <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
+        <Subheading className="text-sm font-medium">{t('usage.dashboard.chart.title')}</Subheading>
+        <ErrorState title={t('state.networkError')} action={<SecondaryButton type="button" onClick={() => void rollups.refetch()}>{t('state.retry')}</SecondaryButton>} />
+      </section>
+    );
+  }
 
   if (chartData.length === 0) {
     return (

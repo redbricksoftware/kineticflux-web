@@ -14,6 +14,13 @@ export interface VaultStatusView {
   migrationPending: boolean;
   migrationPendingCount: number;
   pendingKekVersion: number | null;
+  /**
+   * Recovery share config — NOT yet returned by the backend /vault/status
+   * endpoint; falls back to 3/5 in VaultSettingsCard until svc exposes these
+   * fields (backend follow-up required).
+   */
+  recoveryThreshold?: number | null;
+  recoveryTotalShares?: number | null;
 }
 
 export interface RecoveryShareConfigInput {

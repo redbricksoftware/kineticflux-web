@@ -5,6 +5,7 @@ import {
   PrimaryButton,
   Banner,
 } from '@/components/ui';
+import { useAlertStore } from '@/stores/alertStore';
 import type { AgentRegistrationResponseDto } from '@/api/agents';
 
 interface Props {
@@ -21,12 +22,17 @@ function getCloudUrl(): string {
 
 function CopyBlock({ label, text }: { label: string; text: string }) {
   const { t } = useTranslation('settings');
+  const pushAlert = useAlertStore((s) => s.push);
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      pushAlert({ variant: 'error', title: t('agents.ott.copyFailed') });
+    }
   };
 
   return (
@@ -39,10 +45,11 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
         {/* eslint-disable-next-line no-restricted-syntax -- custom bordered copy chip overlaid in the code-block corner; an intent button's `relative` + base padding/colors break the absolute overlay */}
         <button
           type="button"
-          onClick={handleCopy}
+          onClick={() => void handleCopy()}
+          aria-label={t('agents.ott.copyAriaLabel')}
           className="absolute right-2 top-2 rounded border border-zinc-700 px-2 py-0.5 text-xs text-blue-400 hover:bg-zinc-800"
         >
-          {copied ? t('agents.ott.copied') : '📋 Copy'}
+          {copied ? t('agents.ott.copied') : t('agents.ott.copy')}
         </button>
       </div>
     </div>

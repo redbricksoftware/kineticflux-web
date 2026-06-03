@@ -7,6 +7,7 @@ import type {
   UpdateAssistOrgConfigDTO,
 } from '@kineticflux/shared-dto/assist/assistOrgConfig.entity';
 import { useAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { formatPricePerMTok } from '@/i18n/formatters';
 import {
   SaveButton,
@@ -21,9 +22,11 @@ import {
 interface Props {
   initial: AssistOrgConfigViewDTO;
   onSubmit: (body: UpdateAssistOrgConfigDTO) => Promise<void>;
+  /** Whether the parent's mutateAsync is in flight — disables the save button. */
+  isPending?: boolean;
 }
 
-export function OrgKeyForm({ initial, onSubmit }: Props) {
+export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
   const { t } = useTranslation('settings');
   const { orgId = '' } = useParams<{ orgId: string }>();
   const models = useAssistModels();
@@ -36,7 +39,9 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
   const [rotating, setRotating] = useState(false);
 
   const isOllama = provider === AssistProviderENUM.OLLAMA;
-  const ollamaModels = useOrgOllamaModels(orgId, baseUrl, isOllama);
+  // Debounce the baseUrl so the Ollama probe doesn't fire per-keystroke
+  const debouncedBaseUrl = useDebouncedValue(baseUrl, 400);
+  const ollamaModels = useOrgOllamaModels(orgId, debouncedBaseUrl, isOllama);
 
   // Sync form fields from the `initial` prop (adjust during render, not an
   // effect): re-syncs whenever `initial` is a new reference and converges.
@@ -64,6 +69,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
           apiKey: (!isOllama && apiKey) ? apiKey : undefined,
           baseUrl: isOllama ? baseUrl : undefined,
         });
+        // success side-effects only — parent's onSubmit throws on error
         setApiKey('');
         setRotating(false);
       }}
@@ -175,7 +181,7 @@ export function OrgKeyForm({ initial, onSubmit }: Props) {
         </Field>
       )}
 
-      <SaveButton disabled={!dirty}>
+      <SaveButton disabled={!dirty || isPending}>
         {t('assist.orgConfig.form.save')}
       </SaveButton>
     </form>
