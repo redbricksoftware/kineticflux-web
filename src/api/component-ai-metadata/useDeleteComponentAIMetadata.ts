@@ -9,7 +9,7 @@ export function useDeleteComponentAIMetadata() {
       await client.delete(`/admin/component-ai-metadata/${encodeURIComponent(componentId)}`);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: COMPONENT_AI_METADATA_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: COMPONENT_AI_METADATA_QUERY_KEY });
     },
   });
 }

@@ -6,6 +6,7 @@ export function useTopFlowsByCost(orgId: string, from: string, to: string, limit
   return useQuery<TopFlowsResponseDTO>({
     queryKey: ['cost', 'topFlows', orgId, from, to, limit],
     enabled,
+    staleTime: 60_000,
     queryFn: async () => {
       const res = await client.get<TopFlowsResponseDTO>(
         `/organizations/${orgId}/token-svc/usage/top-flows`,

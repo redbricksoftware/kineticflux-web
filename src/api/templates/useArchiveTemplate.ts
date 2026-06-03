@@ -13,7 +13,7 @@ export function useArchiveTemplate() {
       return res.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY });
     },
   });
 }

@@ -41,7 +41,8 @@ export function useProServiceQuotes(
   return useQuery({
     queryKey: proServiceQuotesQueryKey(orgId, status),
     queryFn: async () => {
-      const res = await proServiceQuotesApi.list(orgId!, { status });
+      if (!orgId) throw new Error('useProServiceQuotes: orgId is required');
+      const res = await proServiceQuotesApi.list(orgId, { status });
       return res.items;
     },
     enabled: Boolean(orgId),
@@ -54,7 +55,11 @@ export function useProServiceQuote(
 ): UseQueryResult<ProServiceQuoteRead, Error> {
   return useQuery({
     queryKey: proServiceQuoteDetailQueryKey(orgId, id),
-    queryFn: () => proServiceQuotesApi.get(orgId!, id!),
+    queryFn: () => {
+      if (!orgId) throw new Error('useProServiceQuote: orgId is required');
+      if (!id) throw new Error('useProServiceQuote: id is required');
+      return proServiceQuotesApi.get(orgId, id);
+    },
     enabled: Boolean(orgId && id),
   });
 }
@@ -107,7 +112,10 @@ export function useAdminProServiceQuote(
 ): UseQueryResult<ProServiceQuoteRead, Error> {
   return useQuery({
     queryKey: proServiceQuoteAdminDetailQueryKey(id),
-    queryFn: () => proServiceQuotesAdminApi.get(id!),
+    queryFn: () => {
+      if (!id) throw new Error('useAdminProServiceQuote: id is required');
+      return proServiceQuotesAdminApi.get(id);
+    },
     enabled: Boolean(id),
   });
 }
@@ -136,9 +144,8 @@ export function usePatchAdminProServiceQuote(): UseMutationResult<
 }
 
 // ---------------------------------------------------------------------------
-// HTTP status extraction helper (axios error shape)
+// HTTP status extraction helper — re-exported so out-of-scope callers that
+// already import from this module keep working without needing to update their
+// import paths (e.g. src/pages/quotes/QuoteDetailPage.tsx).
 // ---------------------------------------------------------------------------
-export function httpStatusOf(error: unknown): number | undefined {
-  return (error as { response?: { status?: number } } | null | undefined)
-    ?.response?.status;
-}
+export { httpStatusOf } from '@/lib/httpError';

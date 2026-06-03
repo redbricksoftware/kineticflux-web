@@ -14,7 +14,7 @@ export function useUpsertComponentAIMetadata() {
       return res.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: COMPONENT_AI_METADATA_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: COMPONENT_AI_METADATA_QUERY_KEY });
     },
   });
 }

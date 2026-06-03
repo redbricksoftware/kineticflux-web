@@ -7,7 +7,8 @@ export function useGetTemplate(templateId: string | undefined) {
   return useQuery({
     queryKey: [...TEMPLATES_QUERY_KEY, templateId],
     queryFn: async (): Promise<TemplateDetailDTO> => {
-      const res = await client.get<TemplateDetailDTO>(`/templates/${encodeURIComponent(templateId!)}`);
+      if (!templateId) throw new Error('useGetTemplate: templateId is required');
+      const res = await client.get<TemplateDetailDTO>(`/templates/${encodeURIComponent(templateId)}`);
       return res.data;
     },
     enabled: !!templateId,

@@ -10,7 +10,7 @@ import { getZendeskOauthStatus, startZendeskOauth } from './index';
  */
 export function useZendeskOauthStatus(orgId: string, enabled = true) {
   return useQuery({
-    queryKey: ['zendesk-oauth-status', orgId],
+    queryKey: ['connectors', 'oauth-status', 'zendesk', orgId],
     queryFn: () => getZendeskOauthStatus(orgId),
     staleTime: 5 * 60 * 1000,
     enabled,

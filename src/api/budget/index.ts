@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '../client';
+import { httpStatusOf } from '@/lib/httpError';
 import type {
   OrgBudgetConfigDTO,
   UpdateOrgBudgetConfigDTO,
@@ -15,8 +16,7 @@ export function useOrgBudgetConfigForOrg(orgId: string) {
         );
         return res.data;
       } catch (err) {
-        const status = (err as { response?: { status?: number } }).response?.status;
-        if (status === 404) return null;
+        if (httpStatusOf(err) === 404) return null;
         throw err;
       }
     },
@@ -35,7 +35,7 @@ export function useUpdateOrgBudgetConfigForOrg(orgId: string) {
       return res.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['org', orgId, 'budget-config'] });
+      void qc.invalidateQueries({ queryKey: ['org', orgId, 'budget-config'] });
     },
   });
 }

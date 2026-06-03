@@ -10,7 +10,7 @@ import { getSlackOauthStatus, startSlackOauth } from './index';
  */
 export function useSlackOauthStatus(orgId: string, enabled = true) {
   return useQuery({
-    queryKey: ['slack-oauth-status', orgId],
+    queryKey: ['connectors', 'oauth-status', 'slack', orgId],
     queryFn: () => getSlackOauthStatus(orgId),
     staleTime: 5 * 60 * 1000,
     enabled,

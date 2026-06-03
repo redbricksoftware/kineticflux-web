@@ -11,7 +11,7 @@ import { getGoogleOauthStatus, startGoogleOauth } from './index';
  */
 export function useGoogleOauthStatus(orgId: string, enabled = true) {
   return useQuery({
-    queryKey: ['google-oauth-status', orgId],
+    queryKey: ['connectors', 'oauth-status', 'google', orgId],
     queryFn: () => getGoogleOauthStatus(orgId),
     staleTime: 5 * 60 * 1000,
     enabled,

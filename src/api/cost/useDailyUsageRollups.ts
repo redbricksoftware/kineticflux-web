@@ -6,6 +6,7 @@ export function useDailyUsageRollups(orgId: string, from: string, to: string, en
   return useQuery<DailyUsageRollupResponseDTO>({
     queryKey: ['cost', 'rollups', orgId, from, to],
     enabled,
+    staleTime: 60_000,
     queryFn: async () => {
       const res = await client.get<DailyUsageRollupResponseDTO>(
         `/organizations/${orgId}/token-svc/usage/rollups`,

@@ -11,7 +11,7 @@ export function useDeleteTemplate() {
       await client.delete(`/templates/${encodeURIComponent(templateId)}`);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY });
+      void qc.invalidateQueries({ queryKey: TEMPLATES_QUERY_KEY });
     },
   });
 }

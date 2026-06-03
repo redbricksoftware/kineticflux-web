@@ -8,6 +8,7 @@ export function useUsageBreakdown(orgId: string, from: string, to: string, by: B
   return useQuery<UsageBreakdownResponseDTO>({
     queryKey: ['cost', 'breakdown', orgId, from, to, by],
     enabled,
+    staleTime: 60_000,
     queryFn: async () => {
       const res = await client.get<UsageBreakdownResponseDTO>(
         `/organizations/${orgId}/token-svc/usage/breakdown`,
