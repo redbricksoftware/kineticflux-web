@@ -8,8 +8,8 @@ export function useRevokePlatformRole(userId: string) {
       await client.delete(`/admin/users/${userId}/platform-role/${roleMembershipId}`);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'users', userId] });
-      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users', userId] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
   });
 }

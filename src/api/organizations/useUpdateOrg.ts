@@ -8,8 +8,8 @@ export function useUpdateOrg(orgId: string) {
     mutationFn: async (payload: UpdateOrgPayload) =>
       (await client.patch<OrganizationDetail>(`/organizations/${orgId}`, payload)).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['organizations', orgId] });
-      qc.invalidateQueries({ queryKey: ['organizations'] });
+      void qc.invalidateQueries({ queryKey: ['organizations', orgId] });
+      void qc.invalidateQueries({ queryKey: ['organizations'] });
     },
   });
 }

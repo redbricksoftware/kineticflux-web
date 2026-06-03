@@ -13,9 +13,9 @@ export function useAddMember(orgId: string) {
         )
       ).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
+      void qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
       // Member count on the org list/detail can change too.
-      qc.invalidateQueries({ queryKey: ['organizations'] });
+      void qc.invalidateQueries({ queryKey: ['organizations'] });
     },
   });
 }

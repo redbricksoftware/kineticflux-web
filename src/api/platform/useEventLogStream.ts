@@ -38,10 +38,26 @@ export function useEventLogStream(filters: UseEventLogStreamFilters) {
 
   const onEvent = useCallback((name: string, data: string) => {
     if (name === 'log') {
-      const row = JSON.parse(data) as PlatformEventLogDTO;
+      let row: PlatformEventLogDTO;
+      try {
+        row = JSON.parse(data) as PlatformEventLogDTO;
+      } catch {
+        if (import.meta.env.DEV) {
+          console.warn('[useEventLogStream] malformed log frame — skipping', data.slice(0, 120));
+        }
+        return;
+      }
       setEntries((prev) => [...prev.slice(-999), { kind: 'log', row, at: Date.now() }]);
     } else if (name === 'gap') {
-      const g = JSON.parse(data) as { droppedCount: number };
+      let g: { droppedCount: number };
+      try {
+        g = JSON.parse(data) as { droppedCount: number };
+      } catch {
+        if (import.meta.env.DEV) {
+          console.warn('[useEventLogStream] malformed gap frame — skipping', data.slice(0, 120));
+        }
+        return;
+      }
       setEntries((prev) => [
         ...prev.slice(-999),
         { kind: 'gap', droppedCount: g.droppedCount, at: Date.now() },

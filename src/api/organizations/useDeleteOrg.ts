@@ -8,8 +8,8 @@ export function useDeleteOrg(orgId: string) {
     mutationFn: async () =>
       (await client.delete<OrganizationDetail>(`/organizations/${orgId}`)).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['organizations'] });
-      qc.invalidateQueries({ queryKey: ['organizations', orgId] });
+      void qc.invalidateQueries({ queryKey: ['organizations'] });
+      void qc.invalidateQueries({ queryKey: ['organizations', orgId] });
     },
   });
 }

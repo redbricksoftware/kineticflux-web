@@ -7,7 +7,7 @@ export function useImpersonationSession(id: string | null | undefined) {
     queryKey: ['platform', 'impersonation', 'session', id],
     enabled: !!id,
     queryFn: async () => {
-      const { data } = await client.get(`/platform/impersonate/sessions/${id}`);
+      const { data } = await client.get<ImpersonationSessionDetailDTO>(`/platform/impersonate/sessions/${id}`);
       return data;
     },
   });

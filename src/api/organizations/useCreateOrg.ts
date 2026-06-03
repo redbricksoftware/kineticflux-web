@@ -8,7 +8,7 @@ export function useCreateOrg() {
     mutationFn: async (payload: CreateOrgPayload) =>
       (await client.post<OrganizationDetail>('/organizations', payload)).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['organizations'] });
+      void qc.invalidateQueries({ queryKey: ['organizations'] });
     },
   });
 }

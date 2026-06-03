@@ -3,12 +3,13 @@ import { client } from '@/api/client';
 import type { PlatformSearchListDTO } from '@kineticflux/shared-dto/platform/platformSearch.dto';
 
 export function useGlobalSearch(q: string) {
+  const query = q.trim();
   return useQuery<PlatformSearchListDTO>({
-    queryKey: ['platform', 'search', q],
-    enabled: q.length >= 2,
+    queryKey: ['platform', 'search', query],
+    enabled: query.length >= 2,
     queryFn: async () => {
       const r = await client.get<PlatformSearchListDTO>('/platform/search', {
-        params: { q, limit: 20 },
+        params: { q: query, limit: 20 },
       });
       return r.data;
     },

@@ -13,8 +13,8 @@ export function useGrantPlatformRole(userId: string) {
         )
       ).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'users', userId] });
-      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users', userId] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
   });
 }

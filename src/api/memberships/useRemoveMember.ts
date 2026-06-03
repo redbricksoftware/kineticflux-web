@@ -8,8 +8,8 @@ export function useRemoveMember(orgId: string) {
       await client.delete(`/organizations/${orgId}/memberships/${membershipId}`);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
-      qc.invalidateQueries({ queryKey: ['organizations'] });
+      void qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
+      void qc.invalidateQueries({ queryKey: ['organizations'] });
     },
   });
 }

@@ -8,8 +8,8 @@ export function useUpdateUser(userId: string) {
     mutationFn: async (payload: UpdateUserPayload) =>
       (await client.patch<AdminUserSummary>(`/admin/users/${userId}`, payload)).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'users', userId] });
-      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users', userId] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
   });
 }

@@ -9,5 +9,6 @@ export function useAgents(orgId: string) {
     queryFn: () => listAgents(orgId),
     enabled: Boolean(orgId),
     refetchInterval: 30_000,
+    staleTime: 30_000,
   });
 }

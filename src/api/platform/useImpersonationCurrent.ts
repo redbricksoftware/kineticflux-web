@@ -16,7 +16,7 @@ export function useImpersonationCurrent() {
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { data } = await client.get('/platform/impersonate/current');
+      const { data } = await client.get<ImpersonationCurrentDTO | null>('/platform/impersonate/current');
       return data ?? null;
     },
   });

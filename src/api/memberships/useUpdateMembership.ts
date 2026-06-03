@@ -18,8 +18,8 @@ export function useUpdateMembership(orgId: string) {
         )
       ).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
-      qc.invalidateQueries({ queryKey: ['organizations'] });
+      void qc.invalidateQueries({ queryKey: ['organizations', orgId, 'memberships'] });
+      void qc.invalidateQueries({ queryKey: ['organizations'] });
     },
   });
 }

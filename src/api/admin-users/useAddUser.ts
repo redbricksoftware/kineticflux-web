@@ -8,7 +8,7 @@ export function useAddUser() {
     mutationFn: async (payload: CreateUserPayload) =>
       (await client.post<AdminUserSummary>('/admin/users', payload)).data,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
   });
 }
