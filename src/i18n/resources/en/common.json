@@ -108,6 +108,7 @@
   "costEstimate.form.defaultHint": "default",
   "costEstimate.form.reset": "Reset to prefill",
   "costEstimate.form.reestimate": "Re-estimate",
+  "costEstimate.unavailable": "—",
   "dashboard.errorLoad": "Couldn't load.",
   "dashboard.health.healthy": "Healthy",
   "dashboard.health.degraded": "Degraded",

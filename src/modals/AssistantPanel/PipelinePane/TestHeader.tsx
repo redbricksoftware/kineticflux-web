@@ -72,13 +72,13 @@ export function TestHeader() {
 
         <div className="ml-auto flex items-center gap-1 text-xs">
           {!run.isInFlight && run.runStatus === 'succeeded' && (
-            <span aria-label="success" className="text-green-600 dark:text-green-400">
-              <CheckCircle2 size={14} />
+            <span aria-label={t('pipeline.header.statusSuccess')} className="text-green-600 dark:text-green-400">
+              <CheckCircle2 size={14} aria-hidden="true" />
             </span>
           )}
           {!run.isInFlight && (run.runStatus === 'failed' || run.runStatus === 'timed_out') && (
-            <span aria-label="failure" className="text-red-600 dark:text-red-400">
-              <AlertTriangle size={14} />
+            <span aria-label={t('pipeline.header.statusFailure')} className="text-red-600 dark:text-red-400">
+              <AlertTriangle size={14} aria-hidden="true" />
             </span>
           )}
         </div>

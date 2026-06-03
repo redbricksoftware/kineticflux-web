@@ -44,9 +44,10 @@ vi.mock('@/auth/authStore', () => ({
     sel({ hasPermission: (orgId: string | null, perm: PermissionENUM) => authCtx.hasPermission(orgId, perm) }),
 }));
 
+const mockPush = vi.fn();
 vi.mock('@/stores/alertStore', () => ({
   useAlertStore: (sel: (s: { push: ReturnType<typeof vi.fn> }) => unknown) =>
-    sel({ push: vi.fn() }),
+    sel({ push: mockPush }),
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -100,6 +101,7 @@ beforeEach(() => {
   mockIsLoading = false;
   mockIsPending = false;
   authCtx.userPermissions = [];
+  mockPush.mockClear();
 });
 
 describe('DeleteConnectorInstanceModal', () => {
@@ -212,6 +214,34 @@ describe('DeleteConnectorInstanceModal', () => {
       expect(mockMutate).toHaveBeenCalledWith(
         { connectorInstanceId: INSTANCE.connectorInstanceId, force: true },
         expect.any(Object),
+      );
+    });
+  });
+
+  describe('Error path — onError surfaces an alert', () => {
+    it('pushes an error alert when standard delete mutation fails', () => {
+      mockDependents = [];
+      renderModal();
+      fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+      const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
+      callbacks.onError(new Error('network failure'));
+      // The error alert should have been pushed (variant: 'error')
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error' }),
+      );
+    });
+
+    it('pushes an error alert when force delete mutation fails', () => {
+      mockDependents = [makeDependent()];
+      setAdmin();
+      renderModal();
+      const input = screen.getByLabelText(/type the name to confirm/i);
+      fireEvent.change(input, { target: { value: INSTANCE.name } });
+      fireEvent.click(screen.getByRole('button', { name: /force delete/i }));
+      const [, callbacks] = mockMutate.mock.calls[0] as [unknown, { onError: (e: unknown) => void }];
+      callbacks.onError(new Error('server error'));
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error' }),
       );
     });
   });

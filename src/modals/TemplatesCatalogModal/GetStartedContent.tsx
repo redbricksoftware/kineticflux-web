@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
+import { SecondaryButton } from '@/components/ui';
 import { TemplateCard } from './TemplateCard';
 import { BlankFlowCard } from './BlankFlowCard';
 
@@ -14,7 +15,7 @@ export interface GetStartedContentProps {
 
 export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentProps) {
   const { t } = useTranslation('flows');
-  const { data: templates, isLoading } = useListTemplates({ scope: 'PLATFORM' });
+  const { data: templates, isPending, isError, refetch } = useListTemplates({ scope: 'PLATFORM' });
   const featured = (templates ?? []).slice(0, 6);
 
   return (
@@ -26,8 +27,15 @@ export function GetStartedContent({ selectedKey, onSelect }: GetStartedContentPr
         </p>
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <p className="text-sm text-muted-foreground" role="status">{t('templates.modal.loadingTemplates')}</p>
+      ) : isError ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-destructive">{t('templates.modal.errorLoad')}</p>
+          <SecondaryButton type="button" onClick={() => void refetch()}>
+            {t('templates.modal.retry')}
+          </SecondaryButton>
+        </div>
       ) : (
         <div
           className="grid grid-cols-2 gap-3 sm:grid-cols-3"

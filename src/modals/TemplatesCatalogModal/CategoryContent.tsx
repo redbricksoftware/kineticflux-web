@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
+import { SecondaryButton } from '@/components/ui';
 import { TemplateCard } from './TemplateCard';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -14,7 +15,7 @@ export interface CategoryContentProps {
 
 export function CategoryContent({ categoryName, selectedKey, onSelect }: CategoryContentProps) {
   const { t } = useTranslation('flows');
-  const { data: templates, isLoading } = useListTemplates({ category: categoryName });
+  const { data: templates, isPending, isError, refetch } = useListTemplates({ category: categoryName });
 
   return (
     <div className="flex flex-col gap-4">
@@ -22,8 +23,15 @@ export function CategoryContent({ categoryName, selectedKey, onSelect }: Categor
         <h2 className="text-base font-semibold text-foreground">{categoryName}</h2>
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <p className="text-sm text-muted-foreground" role="status">{t('templates.modal.loadingTemplates')}</p>
+      ) : isError ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-destructive">{t('templates.modal.errorLoad')}</p>
+          <SecondaryButton type="button" onClick={() => void refetch()}>
+            {t('templates.modal.retry')}
+          </SecondaryButton>
+        </div>
       ) : (templates ?? []).length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('templates.modal.noTemplatesInCategory')}</p>
       ) : (

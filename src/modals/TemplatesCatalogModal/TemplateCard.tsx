@@ -1,7 +1,7 @@
 import React from 'react';
-import * as LucideIcons from 'lucide-react';
 import { FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { resolveIcon } from '@/lib/resolveIcon';
 import type { TemplateRowDTO } from '@kineticflux/shared-dto/templates/template.entity';
 import { resolveGradient } from './gradients';
 
@@ -13,19 +13,10 @@ export interface TemplateCardProps {
   onSelect: () => void;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function resolveIcon(name: string | null): LucideIcons.LucideIcon {
-  if (!name) return FileText;
-  const icon = (LucideIcons as Record<string, unknown>)[name];
-  if (!icon) return FileText;
-  return icon as LucideIcons.LucideIcon;
-}
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function TemplateCard({ template, selected, onSelect }: TemplateCardProps) {
-  const IconCmp = resolveIcon(template.icon);
+  const IconCmp = resolveIcon(template.icon) ?? FileText;
   const gradientClass = resolveGradient(template.gradient);
 
   return (

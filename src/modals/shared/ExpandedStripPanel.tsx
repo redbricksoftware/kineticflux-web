@@ -39,12 +39,16 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
   const keepAll = () => onChange(new Set());
 
   return (
-    <details className="rounded border border-zinc-300 p-3" open>
-      <summary className="cursor-pointer text-sm font-medium">
+    <details className="rounded border border-border p-3" open>
+      <summary className="cursor-pointer text-sm font-medium text-fg">
         {t('saveAsTemplate.stripPanel.summary')}
         {' '}
-        <span className="ml-2 text-zinc-600">
-          {lockedCount} {t('saveAsTemplate.stripPanel.locked')} · {keptCount} {t('saveAsTemplate.stripPanel.kept')} · {blankedSet.size} {t('saveAsTemplate.stripPanel.blanked')}
+        <span className="ml-2 text-muted-fg">
+          {t('saveAsTemplate.stripPanel.counts', {
+            locked: lockedCount,
+            kept: keptCount,
+            blanked: blankedSet.size,
+          })}
         </span>
       </summary>
 
@@ -56,16 +60,16 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
       <ul className="mt-3 space-y-3">
         {grouped.map(([componentName, group]) => (
           <li key={componentName}>
-            <div className="text-xs font-semibold text-zinc-700">{componentName}</div>
+            <div className="text-xs font-semibold text-fg">{componentName}</div>
             <ul className="ml-3 mt-1 space-y-1">
               {group.map((r) => (
                 <li key={key(r)} className="flex items-center gap-2 text-sm">
                   {r.kind === 'SECRET_LOCKED' ? (
                     <>
                       <span aria-hidden>🔒</span>
-                      <span>{r.fieldDisplayName}</span>
-                      <span className="text-xs text-zinc-500">{t('saveAsTemplate.stripPanel.alwaysBlanked')}</span>
-                      <span className="ml-auto text-xs text-zinc-400">{r.currentValue}</span>
+                      <span className="text-fg">{r.fieldDisplayName}</span>
+                      <span className="text-xs text-muted-fg">{t('saveAsTemplate.stripPanel.alwaysBlanked')}</span>
+                      <span className="ml-auto text-xs text-muted-fg">{r.currentValue}</span>
                     </>
                   ) : (
                     <label className="flex w-full items-center gap-2">
@@ -74,8 +78,8 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
                         checked={blankedSet.has(key(r))}
                         onChange={() => toggle(r)}
                       />
-                      <span>{r.fieldDisplayName}</span>
-                      <span className="ml-auto text-xs text-zinc-400">{r.currentValue}</span>
+                      <span className="text-fg">{r.fieldDisplayName}</span>
+                      <span className="ml-auto text-xs text-muted-fg">{r.currentValue}</span>
                     </label>
                   )}
                 </li>

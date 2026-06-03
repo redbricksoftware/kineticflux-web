@@ -43,24 +43,24 @@ export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
         const n = Object.keys(applied).length;
         pushAlert({
           variant: 'info',
-          title: `Applied ${n} field${n > 1 ? 's' : ''}`,
+          title: t('popover.appliedFields', { count: n }),
         });
       }
     }
     if (skipped.length) {
       pushAlert({
         variant: 'info',
-        title: `${skipped.length} field${skipped.length > 1 ? 's' : ''} skipped`,
-        description: `You edited ${skipped.join(', ')} during the proposal — kept your value.`,
+        title: t('popover.skippedFields', { count: skipped.length }),
+        description: t('popover.skippedDescription', { fields: skipped.join(', ') }),
       });
     }
     close();
   };
 
   return (
-    <div className="space-y-2 border-t p-2">
-      <div className="text-xs text-gray-500">{proposal.rationale}</div>
-      <pre className="rounded bg-gray-50 p-2 text-[10px]">
+    <div className="space-y-2 border-t border-border p-2">
+      <div className="text-xs text-muted-fg">{proposal.rationale}</div>
+      <pre className="rounded bg-bg p-2 text-[10px] text-fg">
         {JSON.stringify(proposal.patch, null, 2)}
       </pre>
       <div className="flex gap-2">

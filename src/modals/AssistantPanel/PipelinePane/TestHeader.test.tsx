@@ -63,11 +63,11 @@ describe('TestHeader', () => {
 
   it('shows success icon on terminal success', () => {
     renderHeader({ runStatus: 'succeeded' });
-    expect(screen.getByLabelText('success')).toBeInTheDocument();
+    expect(screen.getByLabelText(/run succeeded/i)).toBeInTheDocument();
   });
 
   it('shows failure icon on terminal failure', () => {
     renderHeader({ runStatus: 'failed' });
-    expect(screen.getByLabelText('failure')).toBeInTheDocument();
+    expect(screen.getByLabelText(/run failed/i)).toBeInTheDocument();
   });
 });

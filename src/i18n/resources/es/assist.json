@@ -19,6 +19,7 @@
   "panel.header.closeAriaLabel": "Cerrar",
   "panel.header.cost": "Coste: {{amount}}",
   "panel.form.choose": "Elegir…",
+  "panel.form.fieldRequired": "{{label}} es obligatorio",
   "panel.form.submit": "Enviar",
   "panel.form.submitting": "Enviando…",
   "panel.formSubmission.submitted": "Enviado: {{summary}}",
@@ -50,5 +51,15 @@
   "pipeline.drawer.outputNotReady": "Output is available once the step finishes.",
   "pipeline.askAssist.template": "The \"{{vertexName}}\" step failed.\n\nError:\n```\n{{errorMessage}}\n```\n\nInputs the step received:\n```json\n{{inputJson}}\n```\n\nPlease diagnose and propose a fix.",
   "pipeline.empty.runFirst": "Run the flow to see step details.",
-  "pipeline.test.startFailed": "Could not start the test run. Try again."
+  "pipeline.test.startFailed": "No se pudo iniciar la ejecución de prueba. Inténtalo de nuevo.",
+  "popover.appliedFields_one": "{{count}} campo aplicado",
+  "popover.appliedFields_other": "{{count}} campos aplicados",
+  "popover.skippedFields_one": "{{count}} campo omitido",
+  "popover.skippedFields_other": "{{count}} campos omitidos",
+  "popover.skippedDescription": "Editaste {{fields}} durante la propuesta — se conservó tu valor.",
+  "pipeline.header.statusSuccess": "Ejecución exitosa",
+  "pipeline.header.statusFailure": "Ejecución fallida",
+  "error.STREAM_ERROR": "Se perdió la conexión mientras se hablaba con el asistente.",
+  "error.dispatch_error": "El asistente encontró un problema a mitad de la conversación.",
+  "error.generic": "Error del asistente: {{code}}"
 }

@@ -7,6 +7,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useConnectorInstanceDependents } from '@/api/dependency-graph/useDependents';
 import { useDeleteConnectorInstance } from '@/api/connectors/useDeleteConnectorInstance';
+import { messageFor } from '@/lib/httpError';
 import {
   FormDialog,
   CancelButton,
@@ -27,7 +28,7 @@ interface Props {
 }
 
 export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }: Props) {
-  const { t } = useTranslation(['settings', 'admin', 'common']);
+  const { t } = useTranslation(['settings', 'admin', 'common', 'errors']);
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canAdmin = hasPermission(orgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN);
   const pushAlert = useAlertStore((s) => s.push);
@@ -53,6 +54,9 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
           pushAlert({ variant: 'success', title: t('settings:connectors.deleted') });
           handleClose();
         },
+        onError: (e) => {
+          pushAlert({ variant: 'error', title: messageFor(e, t) });
+        },
       },
     );
   }
@@ -64,6 +68,9 @@ export function DeleteConnectorInstanceModal({ open, onClose, orgId, instance }:
         onSuccess: () => {
           pushAlert({ variant: 'success', title: t('settings:connectors.deleted') });
           handleClose();
+        },
+        onError: (e) => {
+          pushAlert({ variant: 'error', title: messageFor(e, t) });
         },
       },
     );

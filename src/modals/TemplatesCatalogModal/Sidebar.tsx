@@ -1,8 +1,8 @@
 import React from 'react';
-import * as LucideIcons from 'lucide-react';
 import { Bookmark, LayoutGrid, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { resolveIcon } from '@/lib/resolveIcon';
 import { useListCategories } from '@/api/categories/useListCategories';
 import type { CategoryRowDTO } from '@kineticflux/shared-dto/templates/category.entity';
 
@@ -11,15 +11,6 @@ import type { CategoryRowDTO } from '@kineticflux/shared-dto/templates/category.
 export interface SidebarProps {
   activeKey: string;
   onSelect: (key: string) => void;
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function resolveIcon(name: string | null): LucideIcons.LucideIcon | null {
-  if (!name) return null;
-  const icon = (LucideIcons as Record<string, unknown>)[name];
-  if (!icon) return null;
-  return icon as LucideIcons.LucideIcon;
 }
 
 interface NavRowProps {

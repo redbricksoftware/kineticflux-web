@@ -7,6 +7,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useSecretRefDependents } from '@/api/dependency-graph/useDependents';
 import { useDeleteSecretRef } from '@/api/secret-refs/useSecretRefs';
+import { messageFor } from '@/lib/httpError';
 import {
   FormDialog,
   CancelButton,
@@ -27,7 +28,7 @@ interface Props {
 }
 
 export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
-  const { t } = useTranslation(['settings', 'admin', 'common']);
+  const { t } = useTranslation(['settings', 'admin', 'common', 'errors']);
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canAdmin = hasPermission(orgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_ADMIN);
   const pushAlert = useAlertStore((s) => s.push);
@@ -53,6 +54,9 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
           pushAlert({ variant: 'success', title: t('settings:secrets.deleted') });
           handleClose();
         },
+        onError: (e) => {
+          pushAlert({ variant: 'error', title: messageFor(e, t) });
+        },
       },
     );
   }
@@ -64,6 +68,9 @@ export function DeleteSecretRefModal({ open, onClose, orgId, target }: Props) {
         onSuccess: () => {
           pushAlert({ variant: 'success', title: t('settings:secrets.deleted') });
           handleClose();
+        },
+        onError: (e) => {
+          pushAlert({ variant: 'error', title: messageFor(e, t) });
         },
       },
     );

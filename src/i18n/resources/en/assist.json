@@ -19,6 +19,7 @@
   "panel.header.closeAriaLabel": "Close",
   "panel.header.cost": "Cost: {{amount}}",
   "panel.form.choose": "Choose…",
+  "panel.form.fieldRequired": "{{label}} is required",
   "panel.form.submit": "Submit",
   "panel.form.submitting": "Submitting…",
   "panel.formSubmission.submitted": "Submitted: {{summary}}",
@@ -50,5 +51,15 @@
   "pipeline.drawer.outputNotReady": "Output is available once the step finishes.",
   "pipeline.askAssist.template": "The \"{{vertexName}}\" step failed.\n\nError:\n```\n{{errorMessage}}\n```\n\nInputs the step received:\n```json\n{{inputJson}}\n```\n\nPlease diagnose and propose a fix.",
   "pipeline.empty.runFirst": "Run the flow to see step details.",
-  "pipeline.test.startFailed": "Could not start the test run. Try again."
+  "pipeline.test.startFailed": "Could not start the test run. Try again.",
+  "popover.appliedFields_one": "Applied {{count}} field",
+  "popover.appliedFields_other": "Applied {{count}} fields",
+  "popover.skippedFields_one": "{{count}} field skipped",
+  "popover.skippedFields_other": "{{count}} fields skipped",
+  "popover.skippedDescription": "You edited {{fields}} during the proposal — kept your value.",
+  "pipeline.header.statusSuccess": "Run succeeded",
+  "pipeline.header.statusFailure": "Run failed",
+  "error.STREAM_ERROR": "Lost connection while talking to the assistant.",
+  "error.dispatch_error": "The assistant encountered a problem mid-conversation.",
+  "error.generic": "Assistant error: {{code}}"
 }

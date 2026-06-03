@@ -108,7 +108,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       detail = detailRes.data;
     }
     if (!detail) {
-      pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail', 'Failed to load template details') });
+      pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail') });
       return null;
     }
 
@@ -128,7 +128,11 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
   }
 
   async function handleCreate(form: FlowDetailsForm) {
-    if (!selectedKey || !orgId) return;
+    if (!selectedKey) return;
+    if (!orgId) {
+      pushAlert({ variant: 'error', title: t('templates.modal.noOrgError') });
+      return;
+    }
     setSubmitting(true);
     try {
       const flow = await applySelection(form);
@@ -137,14 +141,18 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       await navigate(`/flows/${flow.flowId}`);
       onClose();
     } catch {
-      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate', 'Failed to create flow') });
+      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate') });
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleCreateWithAssist(form: FlowDetailsForm) {
-    if (!selectedKey || !orgId) return;
+    if (!selectedKey) return;
+    if (!orgId) {
+      pushAlert({ variant: 'error', title: t('templates.modal.noOrgError') });
+      return;
+    }
     setSubmitting(true);
     try {
       const flow = await applySelection(form);
@@ -155,7 +163,7 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       useAssistantStore.getState().setActiveFlow(flow.flowId);
       useAssistantStore.getState().open('fullscreen');
     } catch {
-      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate', 'Failed to create flow') });
+      pushAlert({ variant: 'error', title: t('templates.modal.errorCreate') });
     } finally {
       setSubmitting(false);
     }

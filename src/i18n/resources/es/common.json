@@ -94,6 +94,7 @@
   "costEstimate.form.defaultHint": "predeterminado",
   "costEstimate.form.reset": "Restablecer al previo",
   "costEstimate.form.reestimate": "Re-estimar",
+  "costEstimate.unavailable": "—",
   "dashboard.kpi.activeConnectors": "Conectores activos",
   "dashboard.kpi.eventsPerMin": "Eventos / min",
   "dashboard.kpi.errorRate": "Tasa de error",

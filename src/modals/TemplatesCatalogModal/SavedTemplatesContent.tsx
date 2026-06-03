@@ -1,6 +1,7 @@
 import { Bookmark } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useListTemplates } from '@/api/templates/useListTemplates';
+import { SecondaryButton } from '@/components/ui';
 import { TemplateCard } from './TemplateCard';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -14,7 +15,7 @@ export interface SavedTemplatesContentProps {
 
 export function SavedTemplatesContent({ selectedKey, onSelect }: SavedTemplatesContentProps) {
   const { t } = useTranslation('flows');
-  const { data: templates, isLoading } = useListTemplates({ createdByMe: true });
+  const { data: templates, isPending, isError, refetch } = useListTemplates({ createdByMe: true });
 
   return (
     <div className="flex flex-col gap-4">
@@ -23,8 +24,15 @@ export function SavedTemplatesContent({ selectedKey, onSelect }: SavedTemplatesC
         <p className="mt-0.5 text-sm text-muted-foreground">{t('templates.modal.savedSubtitle')}</p>
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <p className="text-sm text-muted-foreground" role="status">{t('templates.modal.loadingTemplates')}</p>
+      ) : isError ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-destructive">{t('templates.modal.errorLoad')}</p>
+          <SecondaryButton type="button" onClick={() => void refetch()}>
+            {t('templates.modal.retry')}
+          </SecondaryButton>
+        </div>
       ) : (templates ?? []).length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
           <Bookmark size={32} className="opacity-40" aria-hidden="true" />

@@ -53,7 +53,7 @@ export function FormPromptBlock({
         const raw = values[f.name];
         if (f.kind === 'secret') {
           if (!raw) {
-            if (f.required) throw new Error(`${f.label} is required`);
+            if (f.required) throw new Error(t('panel.form.fieldRequired', { label: f.label }));
             continue;
           }
           const r = await postSecretFromForm(orgId, flowId, {
@@ -65,7 +65,7 @@ export function FormPromptBlock({
           });
           payload[f.name] = { variableName: r.variableName };
         } else {
-          if (!raw && f.required) throw new Error(`${f.label} is required`);
+          if (!raw && f.required) throw new Error(t('panel.form.fieldRequired', { label: f.label }));
           if (raw !== undefined) payload[f.name] = raw;
         }
       }

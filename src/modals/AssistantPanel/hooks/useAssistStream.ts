@@ -60,7 +60,7 @@ export function useAssistStream(orgId: string, flowId: string) {
       // the error block would be pushed to a local array and never rendered).
       const ensureInflight = (messageId: string): AssistMessageDTO => {
         if (inflight) return inflight;
-        inflight = {
+        const msg: AssistMessageDTO = {
           id: messageId || `local-error-${Date.now()}`,
           conversationId: '',
           organizationId: '',
@@ -74,8 +74,9 @@ export function useAssistStream(orgId: string, flowId: string) {
           modelId: null,
           createdAt: new Date().toISOString(),
         };
-        appendMessage(inflight!);
-        return inflight!
+        inflight = msg;
+        appendMessage(msg);
+        return msg;
       };
 
       // Re-read the token on each (re)connect attempt so a refreshed token is

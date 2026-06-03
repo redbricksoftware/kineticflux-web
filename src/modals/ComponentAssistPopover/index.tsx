@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useEffect } from 'react';
+import { type FormEvent, useRef, useEffect, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -47,20 +47,58 @@ export function ComponentAssistPopover({
   const stream = useComponentAssistStream(orgId, flowId);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  // Ref to the trigger element so focus can be restored on close.
+  // The trigger is outside the canvas boundary and is set by the caller;
+  // we track it as the element that had focus just before the popover opens.
+  const triggerRef = useRef<Element | null>(null);
 
-  // Focus textarea on open.
+  // Capture the element that had focus just before this popover opens so we
+  // can restore focus to it on close.
   useEffect(() => {
-    textareaRef.current?.focus();
-  }, []);
+    if (openVertexId) {
+      triggerRef.current = document.activeElement;
+    }
+  }, [openVertexId]);
+
+  // Focus textarea when the popover opens (openVertexId transitions null→id).
+  // Deps on `openVertexId` so the effect re-fires on every open, not just mount.
+  useEffect(() => {
+    if (openVertexId) {
+      textareaRef.current?.focus();
+    }
+  }, [openVertexId]);
+
+  // Restore focus to the trigger when the popover closes.
+  const closeWithFocusRestore = useCallback(() => {
+    close();
+    if (triggerRef.current instanceof HTMLElement) {
+      triggerRef.current.focus();
+    }
+    triggerRef.current = null;
+  }, [close]);
 
   // Close on Escape.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') closeWithFocusRestore();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [close]);
+  }, [closeWithFocusRestore]);
+
+  // Close on outside-click — only when the popover is open.
+  useEffect(() => {
+    if (!openVertexId) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        closeWithFocusRestore();
+      }
+    };
+    // Use capture phase so canvas drag handlers don't intercept first.
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [openVertexId, closeWithFocusRestore]);
 
   if (!openVertexId) return null;
 
@@ -74,23 +112,24 @@ export function ComponentAssistPopover({
 
   return (
     <div
+      ref={popoverRef}
       role="dialog"
       aria-label={t('popover.ariaLabel')}
       className={
         anchorPos
-          ? 'absolute z-30 w-80 rounded border bg-white shadow-lg'
-          : 'absolute right-4 top-20 z-30 w-80 rounded border bg-white shadow-lg'
+          ? 'absolute z-30 w-80 rounded border bg-card-bg shadow-lg border-border'
+          : 'absolute right-4 top-20 z-30 w-80 rounded border bg-card-bg shadow-lg border-border'
       }
       style={anchorPos ? { left: anchorPos.x, top: anchorPos.y } : undefined}
     >
-      <div className="flex items-center justify-between border-b px-2 py-1">
-        <span className="flex items-center gap-1 text-sm font-semibold">
+      <div className="flex items-center justify-between border-b border-border px-2 py-1">
+        <span className="flex items-center gap-1 text-sm font-semibold text-fg">
           <Sparkles size={14} aria-hidden="true" />
           {t('popover.assistThisNode')}
         </span>
         <IconButton
           type="button"
-          onClick={close}
+          onClick={closeWithFocusRestore}
           aria-label={t('popover.closeAriaLabel')}
         >
           <span data-slot="icon" aria-hidden="true">×</span>
@@ -120,7 +159,7 @@ export function ComponentAssistPopover({
         </form>
       )}
       {streaming && !proposal && !error && (
-        <div className="p-2 text-xs text-gray-500">{t('popover.thinking')}</div>
+        <div className="p-2 text-xs text-muted-fg">{t('popover.thinking')}</div>
       )}
       {proposal && (
         <ProposalBlock
@@ -130,9 +169,9 @@ export function ComponentAssistPopover({
         />
       )}
       {error && (
-        <div className="p-2 text-xs text-red-700">
-          <div className="font-medium">{humanizeAssistError(error.code)}</div>
-          <div className="text-[10px] text-red-500 mt-0.5">{error.code}: {error.message}</div>
+        <div className="p-2 text-xs text-destructive">
+          <div className="font-medium">{humanizeAssistError(error.code, t)}</div>
+          <div className="text-[10px] text-muted-fg mt-0.5">{error.code}: {error.message}</div>
         </div>
       )}
     </div>
