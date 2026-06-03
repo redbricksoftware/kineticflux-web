@@ -40,7 +40,7 @@ function makeArtifact(
     destinationRef: { bucket: 'my-bucket', key: 'path/file.csv' },
     filename: 'orders.csv',
     mimeType: 'text/csv',
-    sizeBytes: 204800,
+    sizeBytes: '204800',
     checksum: 'abc123',
     createdAt: new Date('2026-05-23T10:00:00Z'),
     expiresAt: new Date('2026-05-24T10:00:00Z'),

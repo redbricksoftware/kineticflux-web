@@ -14,7 +14,7 @@ vi.mock('@/lib/reportError', () => ({
   reportError: (...args: unknown[]) => reportError(...args),
 }));
 
-let searchData: { results: Array<{ type: string; id: string; url: string; label: string }>; interpretedAs: string } | undefined;
+let searchData: { items: Array<{ type: string; id: string; url: string; label: string }>; nextCursor: string | null; interpretedAs: string } | undefined;
 vi.mock('@/api/platform/useGlobalSearch', () => ({
   useGlobalSearch: () => ({ data: searchData, isFetching: false }),
 }));
@@ -28,7 +28,8 @@ describe('GlobalSearchDialog navigation guard', () => {
 
   it('refuses to navigate to a non-relative (external) result url', () => {
     searchData = {
-      results: [{ type: 'flow', id: '1', url: 'https://evil.test/steal', label: 'Phishy' }],
+      items: [{ type: 'flow', id: '1', url: 'https://evil.test/steal', label: 'Phishy' }],
+      nextCursor: null,
       interpretedAs: 'text',
     };
     render(<GlobalSearchDialog open onClose={() => {}} />);
@@ -41,7 +42,8 @@ describe('GlobalSearchDialog navigation guard', () => {
 
   it('navigates to a relative result url', () => {
     searchData = {
-      results: [{ type: 'flow', id: '2', url: '/organizations/org-1/flows/2', label: 'My Flow' }],
+      items: [{ type: 'flow', id: '2', url: '/organizations/org-1/flows/2', label: 'My Flow' }],
+      nextCursor: null,
       interpretedAs: 'text',
     };
     render(<GlobalSearchDialog open onClose={() => {}} />);

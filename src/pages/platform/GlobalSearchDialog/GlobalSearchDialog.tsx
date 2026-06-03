@@ -77,12 +77,12 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
               &hellip;
             </div>
           )}
-          {!isFetching && data && data.results.length === 0 && (
+          {!isFetching && data && data.items.length === 0 && (
             <div className="px-4 py-3 text-zinc-500" aria-live="polite">
               {t('search.noResults')}
             </div>
           )}
-          {data?.results.map((result) => (
+          {data?.items.map((result) => (
             // Raw <button> kept: role="option" inside a listbox with custom
             // ResultTypeChip layout — no intent button maps to this pattern.
             // eslint-disable-next-line no-restricted-syntax

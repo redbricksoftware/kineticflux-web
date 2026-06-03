@@ -554,10 +554,8 @@ export function CredentialModal({
       environment,
       credsJson,
     };
-    if (lastTestStatus) {
-      body.lastTestStatus = lastTestStatus;
-      if (lastTestedAt) body.lastTestedAt = lastTestedAt;
-    }
+    // lastTestStatus/lastTestedAt are server-managed (shared-dto M21) and were
+    // removed from CreateConnectorInstanceDTO — they can no longer be set on create.
     try {
       const result = await createMut.mutateAsync(body);
       onSaved(result);
