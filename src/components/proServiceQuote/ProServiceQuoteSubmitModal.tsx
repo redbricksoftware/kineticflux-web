@@ -44,6 +44,10 @@ export function ProServiceQuoteSubmitModal({
     queryKey: ['proServiceQuotePreview', orgId, flowId],
     queryFn: () => proServiceQuotesApi.preview(orgId, flowId),
     enabled: open,
+    // The preview is computed at request time from the current flow graph; it
+    // doesn't change between re-opens within the same session. 5 min staleTime
+    // prevents a re-fetch on every modal open (W7).
+    staleTime: 5 * 60 * 1_000,
   });
 
   // Populate the editable fields from the fetched preview, and clear any stale

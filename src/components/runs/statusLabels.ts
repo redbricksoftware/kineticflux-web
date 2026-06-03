@@ -13,6 +13,10 @@ export const STATUS_STYLES: Record<RunStatusENUM, string> = {
   [RunStatusENUM.CANCELLED]: 'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
 };
 
+// Single source of truth for enum → i18n key. Both STATUS_STYLES and
+// useStatusLabels are derived from this map, so adding a new enum value only
+// requires touching STATUS_STYLES (style class) and STATUS_KEY (i18n key) here —
+// never three separate object literals (W6 dedupe).
 export const STATUS_KEY: Record<RunStatusENUM, string> = {
   [RunStatusENUM.RUNNING]:   'status.running',
   [RunStatusENUM.QUEUED]:    'status.queued',
@@ -24,12 +28,12 @@ export const STATUS_KEY: Record<RunStatusENUM, string> = {
 
 export function useStatusLabels(): Record<RunStatusENUM, string> {
   const { t } = useTranslation('runs');
-  return {
-    [RunStatusENUM.RUNNING]:   t(STATUS_KEY[RunStatusENUM.RUNNING]),
-    [RunStatusENUM.QUEUED]:    t(STATUS_KEY[RunStatusENUM.QUEUED]),
-    [RunStatusENUM.SUCCEEDED]: t(STATUS_KEY[RunStatusENUM.SUCCEEDED]),
-    [RunStatusENUM.FAILED]:    t(STATUS_KEY[RunStatusENUM.FAILED]),
-    [RunStatusENUM.TIMED_OUT]: t(STATUS_KEY[RunStatusENUM.TIMED_OUT]),
-    [RunStatusENUM.CANCELLED]: t(STATUS_KEY[RunStatusENUM.CANCELLED]),
-  };
+  // Derive labels by iterating STATUS_KEY so the enum values are declared
+  // exactly once — in STATUS_KEY above.
+  return Object.fromEntries(
+    (Object.keys(STATUS_KEY) as RunStatusENUM[]).map((status) => [
+      status,
+      t(STATUS_KEY[status]),
+    ]),
+  ) as Record<RunStatusENUM, string>;
 }

@@ -74,6 +74,26 @@ describe('LookupCombobox', () => {
     expect(screen.getByLabelText('Target user')).toBeInTheDocument();
   });
 
+  it('does not pass a meaningful term to useQuery when an item is already selected', async () => {
+    const useQuery = vi.fn((_q: string) => ({ data: { items: FIXTURES }, isFetching: false }));
+    function SelectedHarness() {
+      const [value, setValue] = useState<FixtureItem | null>(FIXTURES[0] ?? null);
+      return (
+        <LookupCombobox<FixtureItem>
+          label="Target user"
+          value={value}
+          onSelect={setValue}
+          useQuery={useQuery}
+          debounceMs={0}
+        />
+      );
+    }
+    render(<SelectedHarness />);
+    // When item is selected, the query term passed should be '' (below minQueryLength).
+    const calls = useQuery.mock.calls.map((c) => c[0]);
+    expect(calls.every((q) => q === '')).toBe(true);
+  });
+
   it('debounces the query before calling useQuery a second time', async () => {
     vi.useFakeTimers();
     const useQuery = vi.fn((_q: string) => ({ data: { items: [] as FixtureItem[] }, isFetching: false }));

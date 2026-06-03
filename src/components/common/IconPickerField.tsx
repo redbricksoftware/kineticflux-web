@@ -1,20 +1,39 @@
 import React, { useEffect, useRef, useState } from 'react';
-import * as LucideIcons from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import {
+  FileText, Briefcase, Database, Cloud, Bot, Mail,
+  MessageSquare, Workflow, Zap, Globe,
+  Settings, Server, Shield, Key, Lock, Code,
+  Terminal, GitBranch, CheckCircle, AlertTriangle,
+  Bell, Calendar, BarChart, PieChart, Table, List,
+  Users, User, CreditCard, ShoppingCart, Tag, Layers,
+  Package, Truck, MapPin, Link, ExternalLink, Upload,
+  Download, RefreshCw, Repeat, Clock, Timer, Activity,
+  Cpu, HardDrive, Network, Webhook,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SecondaryButton, Input } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
-const COMMON_ICONS: string[] = [
-  'FileText', 'Briefcase', 'Database', 'Cloud', 'Bot', 'Mail',
-  'MessageSquare', 'Slack', 'Github', 'Workflow', 'Zap', 'Globe',
-  'Settings', 'Server', 'Shield', 'Key', 'Lock', 'Code',
-  'Terminal', 'GitBranch', 'CheckCircle', 'AlertTriangle',
-  'Bell', 'Calendar', 'BarChart', 'PieChart', 'Table', 'List',
-  'Users', 'User', 'CreditCard', 'ShoppingCart', 'Tag', 'Layers',
-  'Package', 'Truck', 'MapPin', 'Link', 'ExternalLink', 'Upload',
-  'Download', 'RefreshCw', 'Repeat', 'Clock', 'Timer', 'Activity',
-  'Cpu', 'HardDrive', 'Network', 'Webhook',
-];
+// Explicit map — only the icons actually offered in the picker are imported.
+// This replaces `import * as LucideIcons` which pulled the whole icon bundle
+// (~5k icons) into the chunk (W4 bundle fix).
+// Note: 'Slack' and 'Github' were previously listed but are not exported by the
+// installed version of lucide-react — they are omitted here rather than silently
+// returning null from resolveIcon as the old code did.
+const ICON_MAP: Record<string, LucideIcon> = {
+  FileText, Briefcase, Database, Cloud, Bot, Mail,
+  MessageSquare, Workflow, Zap, Globe,
+  Settings, Server, Shield, Key, Lock, Code,
+  Terminal, GitBranch, CheckCircle, AlertTriangle,
+  Bell, Calendar, BarChart, PieChart, Table, List,
+  Users, User, CreditCard, ShoppingCart, Tag, Layers,
+  Package, Truck, MapPin, Link, ExternalLink, Upload,
+  Download, RefreshCw, Repeat, Clock, Timer, Activity,
+  Cpu, HardDrive, Network, Webhook,
+};
+
+const COMMON_ICONS: string[] = Object.keys(ICON_MAP);
 
 const DEFAULT_ICON = 'FileText';
 
@@ -23,10 +42,8 @@ interface Props {
   onChange: (iconName: string) => void;
 }
 
-function resolveIcon(name: string): LucideIcons.LucideIcon | null {
-  const icon = (LucideIcons as Record<string, unknown>)[name];
-  if (!icon) return null;
-  return icon as LucideIcons.LucideIcon;
+function resolveIcon(name: string): LucideIcon | null {
+  return ICON_MAP[name] ?? null;
 }
 
 export default function IconPickerField({ value, onChange }: Props) {

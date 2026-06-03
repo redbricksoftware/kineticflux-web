@@ -10,7 +10,7 @@ import {
 } from '@/components/catalyst/table'
 import { Text } from '@/components/catalyst/text'
 
-// Preserve the exact column/props API from common/DataTable.tsx
+// Column/props API matches the former common/DataTable.tsx (now deleted).
 export interface DataTableColumn<T> {
   key: string
   label: ReactNode

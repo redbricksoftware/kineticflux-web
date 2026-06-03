@@ -29,7 +29,7 @@ export function OrgLabel() {
   if (!isPlatformAdmin) {
     return (
       <div className="rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg">
-        🏢 {label}
+        <span aria-hidden="true">🏢</span> {label}
       </div>
     );
   }
@@ -43,7 +43,7 @@ export function OrgLabel() {
         aria-haspopup="dialog"
         className="flex items-center gap-1 rounded-md border border-border bg-bg px-3 py-1 text-xs text-fg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
       >
-        <span>🏢 {label}</span>
+        <span><span aria-hidden="true">🏢</span> {label}</span>
         <ChevronDown className="h-3 w-3 text-muted-fg" aria-hidden />
       </button>
       <OrgSwitcherModal

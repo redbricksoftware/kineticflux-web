@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zxcvbn, zxcvbnOptions } from '@zxcvbn-ts/core';
 import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
@@ -59,11 +59,15 @@ export function PasswordStrengthField({
   const { t } = useTranslation('common');
   const [internalValue, setInternalValue] = useState(externalValue);
 
-  // Sync external → internal when the parent explicitly resets the value (e.g. form.reset()).
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+  // PATTERN-RENDERSYNC: sentinel starts undefined so a cache-hit / mount-with-data
+  // still triggers the first sync. Effect-based setState is NOT used here because
+  // it allows a render with stale internalValue between the prop change and the
+  // effect firing — which can clobber an in-flight keystroke.
+  const [syncedExternal, setSyncedExternal] = useState<string | undefined>(undefined);
+  if (externalValue !== syncedExternal) {
+    setSyncedExternal(externalValue);
     setInternalValue(externalValue);
-  }, [externalValue]);
+  }
 
   const userInputsKey = userInputs.join(' ');
   const score = useMemo(

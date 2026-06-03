@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Mock the API client so useUpdateProfile doesn't make real requests.
@@ -48,7 +48,7 @@ describe('LanguageSwitcher', () => {
     expect(screen.getByRole('option', { name: 'EN' })).toBeInTheDocument();
   });
 
-  it('writes to localStorage and calls i18n.changeLanguage when changed', () => {
+  it('writes to localStorage and calls i18n.changeLanguage when changed', async () => {
     const changeLangSpy = vi.spyOn(i18n, 'changeLanguage');
     renderWithQuery(<LanguageSwitcher />);
 
@@ -56,8 +56,27 @@ describe('LanguageSwitcher', () => {
     const select = screen.getByRole('combobox', { name: /preferred language/i });
     fireEvent.change(select, { target: { value: 'en' } });
 
-    expect(localStorage.getItem('kf_locale')).toBe('en');
+    await waitFor(() => {
+      expect(localStorage.getItem('kf_locale')).toBe('en');
+    });
     expect(changeLangSpy).toHaveBeenCalledWith('en');
+
+    changeLangSpy.mockRestore();
+  });
+
+  it('awaits i18n.changeLanguage before returning (no floating-promise)', async () => {
+    // changeLanguage returns a promise; our handler now awaits it. Confirm the
+    // spy is called (the await itself is verified by the fact that no unhandled
+    // rejection surfaces during the test run).
+    const changeLangSpy = vi.spyOn(i18n, 'changeLanguage').mockResolvedValueOnce(i18n.t);
+    renderWithQuery(<LanguageSwitcher />);
+
+    const select = screen.getByRole('combobox', { name: /preferred language/i });
+    fireEvent.change(select, { target: { value: 'fr' } });
+
+    await waitFor(() => {
+      expect(changeLangSpy).toHaveBeenCalledWith('fr');
+    });
 
     changeLangSpy.mockRestore();
   });

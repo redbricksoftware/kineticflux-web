@@ -25,6 +25,33 @@ function Harness({ onValidity, userInputs }: { onValidity: (v: PasswordValidity)
   );
 }
 
+/** Controlled harness where the parent can push an arbitrary value. */
+function ControlledHarness({
+  initialValue = '',
+  onValidity,
+}: {
+  initialValue?: string;
+  onValidity?: (v: PasswordValidity) => void;
+}) {
+  const [value, setValue] = useState(initialValue);
+  return (
+    <>
+      <PasswordStrengthField
+        inputId="pw"
+        ariaLabel="Password"
+        value={value}
+        onChange={(v, validity) => {
+          setValue(v);
+          onValidity?.(validity);
+        }}
+      />
+      <button type="button" onClick={() => setValue('')}>
+        Reset
+      </button>
+    </>
+  );
+}
+
 describe('PasswordStrengthField', () => {
   it('exposes the policy thresholds', () => {
     expect(PASSWORD_MIN_LENGTH).toBe(12);
@@ -77,5 +104,28 @@ describe('PasswordStrengthField', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('Password'), 'a');
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('syncs when the parent resets value to empty (PATTERN-RENDERSYNC)', async () => {
+    const user = userEvent.setup();
+    render(<ControlledHarness initialValue="" />);
+    const input = screen.getByLabelText('Password');
+    await user.type(input, 'mypassword');
+    expect(input).toHaveValue('mypassword');
+    // Click the Reset button to push value='' from parent
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(input).toHaveValue('');
+  });
+
+  it('does not clobber local edits when prop has not changed (PATTERN-RENDERSYNC sentinel)', async () => {
+    // The sentinel is undefined initially, so the first render syncs. After that,
+    // the parent's value tracks the local edits (onChange propagates up), so the
+    // sentinel matches and no override fires.
+    const user = userEvent.setup();
+    render(<ControlledHarness initialValue="" />);
+    const input = screen.getByLabelText('Password');
+    await user.type(input, 'ab');
+    // Both parent and internal agree on the current value — no wipe.
+    expect(input).toHaveValue('ab');
   });
 });

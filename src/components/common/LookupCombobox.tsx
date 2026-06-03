@@ -64,7 +64,12 @@ export function LookupCombobox<T extends LookupComboboxItem>(props: LookupCombob
     return () => clearTimeout(handle);
   }, [query, debounceMs]);
 
-  const { data, isFetching } = useQuery(debounced);
+  // Gate the query: suppress it when an item is already selected or the debounced
+  // term hasn't reached the minimum length yet. Callers implement the actual
+  // `enabled` guard inside their useQuery wrapper, but we also pass '' here so
+  // callers that apply a length-based enabled gate get a consistent signal.
+  const queryTerm = value !== null || debounced.trim().length < minQueryLength ? '' : debounced;
+  const { data, isFetching } = useQuery(queryTerm);
   const items = data?.items ?? [];
 
   useEffect(() => {

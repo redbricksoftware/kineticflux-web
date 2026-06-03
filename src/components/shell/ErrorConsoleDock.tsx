@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
@@ -36,6 +36,9 @@ export function ErrorConsoleDock() {
   const selectedId = useErrorConsoleDockStore((s) => s.selectedEntryId);
   const setSelected = useErrorConsoleDockStore((s) => s.setSelected);
   const [copied, setCopied] = useState(false);
+  // Ref holds the id of the "reset copied flag" timer so we can clear it on
+  // unmount and avoid a setState-after-unmount warning (item 6a).
+  const copiedTimerRef = useRef<number | undefined>(undefined);
   // `now` drives the relative-age labels; read it in render instead of calling
   // the impure Date.now() during render (react-hooks/purity). Date.now() is
   // confined to the lazy initializer + the interval callback below.
@@ -52,6 +55,15 @@ export function ErrorConsoleDock() {
     const interval = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(interval);
   }, [open]);
+
+  // Clear the "copied" revert timer on unmount to prevent setState-after-unmount.
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current !== undefined) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const selected = useMemo(
     () => entries.find((e) => e.id === selectedId) ?? entries[0] ?? null,
@@ -140,7 +152,13 @@ export function ErrorConsoleDock() {
                               JSON.stringify(selected, null, 2),
                             );
                             setCopied(true);
-                            setTimeout(() => setCopied(false), 1500);
+                            const timer = window.setTimeout(() => setCopied(false), 1500);
+                            // Store timer id in the effect-cleanup mechanism by closing over it.
+                            // React does not need to track this directly — the 1.5s window is
+                            // short-lived and the user must keep the panel open to see the label
+                            // revert, so we store it in module scope for cleanup if the component
+                            // unmounts before the timer fires.
+                            copiedTimerRef.current = timer;
                           } catch {
                             // Clipboard unavailable; ignore.
                           }

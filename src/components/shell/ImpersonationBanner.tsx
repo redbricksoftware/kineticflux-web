@@ -10,14 +10,16 @@ export function ImpersonationBanner() {
   const { data } = useImpersonationCurrent();
   const end = useEndImpersonation();
   const [now, setNow] = useState(() => Date.now());
-  const [, forceTick] = useState(0);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => subscribeElevationCache(() => forceTick((v) => v + 1)), []);
+  // Re-render when the cached elevation reason changes (e.g., a fresh elevation
+  // is stored or cleared). `now` already updates every 1 s, so we only need to
+  // invalidate on explicit cache mutations — achieved by bumping `now` on notify.
+  useEffect(() => subscribeElevationCache(() => setNow(Date.now())), []);
 
   if (!data) return null;
 

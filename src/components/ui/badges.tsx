@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/catalyst/badge'
 
 type Intent = 'success' | 'warning' | 'danger' | 'neutral' | 'info'
@@ -28,8 +29,28 @@ const runStatusToIntent: Record<string, Intent> = {
   CANCELLED: 'neutral',
 }
 
+// PATTERN-ENUMLABEL: i18n keys for the mixed vertex+run statuses surfaced in the
+// canvas live-run overlay. Keys live in the 'runs' namespace (vertexStatus.* +
+// runStatus.*). Status is NOT conveyed by color alone — the label is always shown.
+const runStatusToLabelKey: Record<string, string> = {
+  BUILDING:  'vertexStatus.BUILDING',
+  BUILT:     'vertexStatus.BUILT',
+  CACHED:    'vertexStatus.CACHED',
+  FAILED:    'vertexStatus.FAILED',
+  RUNNING:   'runStatus.RUNNING',
+  COMPLETED: 'runStatus.SUCCEEDED',
+  CANCELLED: 'runStatus.CANCELLED',
+}
+
 export function RunStatusBadge({ status }: { status: string }) {
-  return <StatusBadge intent={runStatusToIntent[status] ?? 'neutral'}>{status}</StatusBadge>
+  const { t } = useTranslation('runs')
+  const labelKey = runStatusToLabelKey[status]
+  const label = labelKey ? t(labelKey) : status
+  return (
+    <StatusBadge intent={runStatusToIntent[status] ?? 'neutral'} aria-label={label}>
+      {label}
+    </StatusBadge>
+  )
 }
 
 // Re-export the existing RoleBadge as-is (re-backing on Catalyst Badge is deferred).

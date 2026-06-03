@@ -40,7 +40,10 @@ export function VaultLockBanner() {
         {orgs.length === 1 && orgs[0] ? (
           <PrimaryButton
             type="button"
-            onClick={() => setActiveOrgId(orgs[0]!.orgId)}
+            onClick={() => {
+              const org = orgs[0];
+              if (org) setActiveOrgId(org.orgId);
+            }}
           >
             {t('globalBanner.cta')}
           </PrimaryButton>

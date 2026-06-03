@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useAuthStore } from '@/auth/authStore';
+import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/i18n';
 
 const LOCALE_LABEL_KEYS: Record<LocaleCode, string> = {
@@ -17,6 +19,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   const { t, i18n } = useTranslation();
   const updateProfile = useUpdateProfile();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const pushAlert = useAlertStore((s) => s.push);
 
   const currentCode = ((SUPPORTED_LOCALES as readonly string[]).includes(
     i18n.language,
@@ -24,11 +27,21 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
     ? i18n.language
     : 'en') as LocaleCode;
 
-  function handleChange(code: LocaleCode) {
+  async function handleChange(code: LocaleCode) {
     localStorage.setItem('kf_locale', code);
-    i18n.changeLanguage(code);
+    await i18n.changeLanguage(code);
     if (isAuthenticated) {
-      updateProfile.mutate({ preferredLanguage: code });
+      updateProfile.mutate(
+        { preferredLanguage: code },
+        {
+          onError: (err) => {
+            pushAlert({
+              variant: 'error',
+              title: messageFor(err, t),
+            });
+          },
+        },
+      );
     }
   }
 
@@ -36,7 +49,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
     return (
       <select
         value={currentCode}
-        onChange={(e) => handleChange(e.target.value as LocaleCode)}
+        onChange={(e) => void handleChange(e.target.value as LocaleCode)}
         aria-label={t('label.language')}
         className="rounded border border-border bg-transparent px-1.5 py-0.5 text-xs text-fg focus:outline-none focus:ring-1 focus:ring-ring"
       >
@@ -52,7 +65,7 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   return (
     <select
       value={currentCode}
-      onChange={(e) => handleChange(e.target.value as LocaleCode)}
+      onChange={(e) => void handleChange(e.target.value as LocaleCode)}
       aria-label={t('label.preferredLanguage')}
       className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-ring"
     >
