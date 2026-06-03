@@ -20,4 +20,15 @@ describe('formatUsdMicros', () => {
     expect(formatUsdMicros(null)).toBe('—');
     expect(formatUsdMicros(undefined)).toBe('—');
   });
+
+  it('keeps full precision on values beyond Number.MAX_SAFE_INTEGER (BigInt math)', () => {
+    // 12_345_678_901_234.56 dollars = 12_345_678_901_234_560_000 micros.
+    // Number(m)/10_000 loses the trailing digits; BigInt division does not.
+    expect(formatUsdMicros('12345678901234560000')).toBe('$12345678901234.56');
+  });
+
+  it('ceils a large sub-cent remainder up without precision drift', () => {
+    // 12_345_678_901_234_560_001 micros = $12345678901234.560001 → ceil → .57
+    expect(formatUsdMicros('12345678901234560001')).toBe('$12345678901234.57');
+  });
 });

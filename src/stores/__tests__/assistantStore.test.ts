@@ -1,4 +1,26 @@
 import { useAssistantStore } from '../assistantStore';
+import type { AssistMessageDTO } from '@/api/assist/types';
+import { AssistMessageRoleENUM } from '@/api/assist/types';
+
+// Typed message factory so test seeds are real AssistMessageDTOs, not `as never`
+// shims. Overrides patch the default shape per-case.
+function makeMessage(overrides: Partial<AssistMessageDTO> = {}): AssistMessageDTO {
+  return {
+    id: 'm-1',
+    conversationId: 'c-1',
+    organizationId: 'o-1',
+    role: AssistMessageRoleENUM.ASSISTANT,
+    blocks: [],
+    inputTokens: null,
+    outputTokens: null,
+    cacheCreationTokens: null,
+    cacheReadTokens: null,
+    costUsd: null,
+    modelId: null,
+    createdAt: '',
+    ...overrides,
+  };
+}
 
 describe('assistantStore', () => {
   beforeEach(() => {
@@ -31,7 +53,7 @@ describe('assistantStore', () => {
     useAssistantStore.setState({
       flowId: 'a',
       conversationId: 'c-1',
-      messages: [{ id: 'm-1' } as never],
+      messages: [makeMessage({ id: 'm-1' })],
       totalCostUsd: 1.23,
     });
     useAssistantStore.getState().setActiveFlow('b');
@@ -71,11 +93,11 @@ describe('assistantStore', () => {
 
   it('NaN-safe: malformed costUsd does not poison totalCostUsd', () => {
     useAssistantStore.getState().setConversation('c-1', [
-      { id: 'm-1', conversationId: 'c-1', organizationId: 'o-1', role: 'ASSISTANT' as never, blocks: [], inputTokens: null, outputTokens: null, cacheCreationTokens: null, cacheReadTokens: null, costUsd: 'abc', modelId: null, createdAt: '' },
-      { id: 'm-2', conversationId: 'c-1', organizationId: 'o-1', role: 'ASSISTANT' as never, blocks: [], inputTokens: null, outputTokens: null, cacheCreationTokens: null, cacheReadTokens: null, costUsd: '0.01', modelId: null, createdAt: '' },
+      makeMessage({ id: 'm-1', costUsd: 'abc' }),
+      makeMessage({ id: 'm-2', costUsd: '0.01' }),
     ]);
     expect(useAssistantStore.getState().totalCostUsd).toBe(0.01);
-    useAssistantStore.getState().appendMessage({ id: 'm-3', conversationId: 'c-1', organizationId: 'o-1', role: 'ASSISTANT' as never, blocks: [], inputTokens: null, outputTokens: null, cacheCreationTokens: null, cacheReadTokens: null, costUsd: 'NaN', modelId: null, createdAt: '' });
+    useAssistantStore.getState().appendMessage(makeMessage({ id: 'm-3', costUsd: 'NaN' }));
     expect(useAssistantStore.getState().totalCostUsd).toBe(0.01);
   });
 });

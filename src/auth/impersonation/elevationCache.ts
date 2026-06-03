@@ -29,5 +29,9 @@ export function clearCachedElevationReason(): void {
 
 export function subscribeElevationCache(cb: () => void): () => void {
   subscribers.add(cb);
-  return () => subscribers.delete(cb);
+  // Wrap in a block body so the unsubscribe returns void, not the boolean from
+  // Set.delete (the declared `() => void` masked the leaked return value).
+  return () => {
+    subscribers.delete(cb);
+  };
 }

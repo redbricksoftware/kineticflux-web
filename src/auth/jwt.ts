@@ -1,5 +1,6 @@
 import { decodeJwt } from 'jose';
-import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { z } from 'zod';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 
 // SECURITY: decodeJwt() does not verify the signature. The decoded payload is
 // used ONLY to render UI affordances (show/hide nav items, enable/disable
@@ -7,14 +8,44 @@ import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 // signed token. A forged or tampered token will pass this decode but will be
 // rejected by the backend. Keep this in mind before introducing any
 // security-sensitive behavior keyed off these claims client-side.
-export interface DecodedAccessToken {
-  sub: string;
-  username: string;
-  iat: number;
-  exp: number;
-  tokenVersion: number;
-  userPermissions: { organizationId: string | null; permissions: PermissionENUM[] }[];
-}
+
+// Validate the decoded payload at the trust boundary instead of trusting an
+// `as unknown as DecodedAccessToken` double-cast. The refresh timer keys off
+// `exp` (see useTokenRefresh); a non-numeric/absent `exp` used to slip through
+// the cast and produce `setTimeout(_, NaN)`.
+//
+// Permission values: svc and web are SEPARATE repos with independent
+// `@kineticflux/shared-dto` pins that can transiently diverge — web's pin
+// demonstrably lags svc at times. If the token carries a permission string
+// that isn't in web's local PermissionENUM, a strict nativeEnum parse would
+// throw the ENTIRE decode → the user bounces to /login until web catches up.
+// Client-side permissions only drive UI affordances (show/hide nav); the
+// backend enforces real RBAC. So we accept `string[]` and DROP unknown values
+// at transform time, keeping only the ones we recognise. The structural
+// constraint (permissions must BE an array) stays strict.
+const PERMISSION_VALUES = new Set<string>(Object.values(PermissionENUM));
+
+const userPermissionEntrySchema = z.object({
+  organizationId: z.string().nullable(),
+  permissions: z
+    .array(z.string())
+    .transform((arr) => arr.filter((p): p is PermissionENUM => PERMISSION_VALUES.has(p))),
+});
+
+const decodedAccessTokenSchema = z.object({
+  sub: z.string().min(1),
+  username: z.string(),
+  // `iat`/`tokenVersion` are not consumed by the client refresh path and real
+  // tokens may omit them in test / legacy shapes, so they stay optional.
+  iat: z.number().optional(),
+  exp: z.number(),
+  tokenVersion: z.number().optional(),
+  userPermissions: z.array(userPermissionEntrySchema),
+});
+
+// The validated payload shape, inferred straight from the schema so it can
+// never drift from what we actually parse.
+export type DecodedAccessToken = z.infer<typeof decodedAccessTokenSchema>;
 
 // Tolerate small client/server clock differences so startup rehydrate doesn't
 // throw (and bounce the user to /login) when the local clock is a few seconds
@@ -23,16 +54,21 @@ export interface DecodedAccessToken {
 const CLOCK_SKEW_TOLERANCE_MS = 30_000;
 
 export function decodeAccessToken(token: string): DecodedAccessToken {
-  const decoded = decodeJwt(token) as unknown as DecodedAccessToken;
-  if (!decoded.sub || !Array.isArray(decoded.userPermissions)) {
-    throw new Error('Malformed access token');
-  }
+  // decodeJwt itself throws on a structurally-invalid JWT; the zod parse below
+  // throws on a structurally-valid JWT whose payload claims are the wrong shape.
+  // Every caller already treats a throw as "bad token" (authStore rehydrate /
+  // login + useTokenRefresh both wrap this in try/catch and keep the session
+  // safe), so we preserve the throwing contract rather than returning null.
+  const raw = decodeJwt(token);
+  const parsed = decodedAccessTokenSchema.parse(raw);
+
   // Reject expired tokens at decode time so stale claims never drive UI
   // permission rendering. The backend rejects expired tokens too, but failing
   // here surfaces the issue before the next API call. A 30s skew tolerance
   // keeps a slightly-fast local clock from throwing during rehydrate.
-  if (typeof decoded.exp === 'number' && decoded.exp * 1000 + CLOCK_SKEW_TOLERANCE_MS < Date.now()) {
+  if (parsed.exp * 1000 + CLOCK_SKEW_TOLERANCE_MS < Date.now()) {
     throw new Error('Access token expired');
   }
-  return decoded;
+
+  return parsed;
 }

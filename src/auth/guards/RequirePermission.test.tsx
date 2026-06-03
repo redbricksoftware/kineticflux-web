@@ -4,10 +4,16 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { setupI18nForTests } from '@/i18n/testUtils';
-import { useAuthStore } from '@/auth/authStore';
+import { useAuthStore, type AuthStore } from '@/auth/authStore';
 import { RequirePermission } from './RequirePermission';
 
 setupI18nForTests();
+
+// Typed partial seed of the real store (zustand setState accepts Partial<State>)
+// — replaces the prior `as never` casts that hid the seed's true shape.
+function seedAuth(partial: Partial<AuthStore>): void {
+  useAuthStore.setState(partial);
+}
 
 function renderGuard() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -24,16 +30,16 @@ function renderGuard() {
 
 describe('RequirePermission', () => {
   beforeEach(() => {
-    useAuthStore.setState({
+    seedAuth({
       userPermissions: [],
       isRefreshing: false,
-    } as never);
+    });
   });
 
   it('does not flash NotAuthorized while a refresh is in flight', () => {
     // Token claims are momentarily absent during the shared refresh; the guard
     // must render a neutral loading state, not the NotAuthorized page.
-    useAuthStore.setState({ isRefreshing: true } as never);
+    seedAuth({ isRefreshing: true });
     renderGuard();
 
     expect(screen.queryByText(/not authorized/i)).toBeNull();
@@ -42,7 +48,7 @@ describe('RequirePermission', () => {
   });
 
   it('renders NotAuthorized once refresh settles and permission is still missing', () => {
-    useAuthStore.setState({ isRefreshing: false, userPermissions: [] } as never);
+    seedAuth({ isRefreshing: false, userPermissions: [] });
     renderGuard();
     expect(screen.getByText(/not authorized/i)).toBeInTheDocument();
   });

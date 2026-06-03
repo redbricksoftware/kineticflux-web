@@ -1,8 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { makeAxiosError } from '@/test/makeAxiosError';
-import { useAuthStore } from './authStore';
+import { useAuthStore, type AuthStore } from './authStore';
 import { useTokenRefresh } from './useTokenRefresh';
+
+// Seed the real store with a typed partial of its state (zustand's setState
+// accepts Partial<State>). Replaces the prior `as never` casts, which masked
+// whether the seed actually matched the store shape.
+function seedAuth(partial: Partial<AuthStore>): void {
+  useAuthStore.setState(partial);
+}
 
 // Build a token whose payload carries a controllable `exp` (seconds).
 function tokenWithExp(expSeconds: number): string {
@@ -19,21 +26,23 @@ function tokenWithExp(expSeconds: number): string {
   return `${header}.${payload}.${enc('sig')}`;
 }
 
-const refreshAccessToken = vi.fn().mockResolvedValue('new-token');
-const logout = vi.fn().mockResolvedValue(undefined);
-const applyBroadcastAccessToken = vi.fn();
-const setDbUnavailable = vi.fn();
+// Typed to the store's own method signatures so the seed below is a real
+// Partial<AuthStore>, not an `as never` escape hatch.
+const refreshAccessToken = vi.fn<AuthStore['refreshAccessToken']>().mockResolvedValue('new-token');
+const logout = vi.fn<AuthStore['logout']>().mockResolvedValue(undefined);
+const applyBroadcastAccessToken = vi.fn<AuthStore['applyBroadcastAccessToken']>();
+const setDbUnavailable = vi.fn<AuthStore['setDbUnavailable']>();
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
-  useAuthStore.setState({
+  seedAuth({
     accessToken: tokenWithExp(Math.floor(Date.now() / 1000) + 600), // 10 min out
     refreshAccessToken,
     logout,
     applyBroadcastAccessToken,
     setDbUnavailable,
-  } as never);
+  });
 });
 
 afterEach(() => {
@@ -47,7 +56,7 @@ describe('useTokenRefresh', () => {
     const randSpy = vi.spyOn(Math, 'random').mockReturnValue(1);
 
     const exp = Math.floor(Date.now() / 1000) + 600;
-    useAuthStore.setState({ accessToken: tokenWithExp(exp) } as never);
+    seedAuth({ accessToken: tokenWithExp(exp) });
 
     renderHook(() => useTokenRefresh());
 
@@ -77,7 +86,7 @@ describe('useTokenRefresh', () => {
 
   it('does NOT log out when the proactive refresh fails with a 500 (transient outage → keep session)', async () => {
     refreshAccessToken.mockRejectedValueOnce(makeAxiosError(500));
-    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+    seedAuth({ accessToken: nearExpiryToken() });
 
     renderHook(() => useTokenRefresh());
     await flush();
@@ -90,7 +99,7 @@ describe('useTokenRefresh', () => {
 
   it('does NOT log out on a network error (no response → keep session)', async () => {
     refreshAccessToken.mockRejectedValueOnce(makeAxiosError());
-    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+    seedAuth({ accessToken: nearExpiryToken() });
 
     renderHook(() => useTokenRefresh());
     await flush();
@@ -103,7 +112,7 @@ describe('useTokenRefresh', () => {
     const decodeErr = new Error('decode boom');
     (decodeErr as Error & { code?: string }).code = 'REFRESH_DECODE_FAILED';
     refreshAccessToken.mockRejectedValueOnce(decodeErr);
-    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+    seedAuth({ accessToken: nearExpiryToken() });
 
     renderHook(() => useTokenRefresh());
     await flush();
@@ -114,7 +123,7 @@ describe('useTokenRefresh', () => {
 
   it('logs out when the proactive refresh fails with a 401 (refresh cookie invalid)', async () => {
     refreshAccessToken.mockRejectedValueOnce(makeAxiosError(401));
-    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+    seedAuth({ accessToken: nearExpiryToken() });
 
     renderHook(() => useTokenRefresh());
     await flush();
@@ -125,7 +134,7 @@ describe('useTokenRefresh', () => {
 
   it('logs out when the proactive refresh fails with a 403', async () => {
     refreshAccessToken.mockRejectedValueOnce(makeAxiosError(403));
-    useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
+    seedAuth({ accessToken: nearExpiryToken() });
 
     renderHook(() => useTokenRefresh());
     await flush();
@@ -137,9 +146,9 @@ describe('useTokenRefresh', () => {
     // BroadcastChannel delivery is a macrotask — use real timers for this case.
     vi.useRealTimers();
     // A long-lived token so the follower's own timer never fires during the test.
-    useAuthStore.setState({
+    seedAuth({
       accessToken: tokenWithExp(Math.floor(Date.now() / 1000) + 3600),
-    } as never);
+    });
 
     const bc = new BroadcastChannel('kf-auth');
     renderHook(() => useTokenRefresh());

@@ -25,17 +25,42 @@ interface AlertStore {
 
 const DEFAULT_TTL = 4000;
 
+// Monotonic counter for ids. Two pushes in the same tick previously collided on
+// `${Date.now()}-${Math.random()...}` (same ms + a rare random-suffix clash),
+// which let one alert's dismiss/timer act on the other. A simple incrementing
+// counter is collision-free and deterministic for tests.
+let nextId = 0;
+
+// Track each alert's pending auto-dismiss timer so a manual dismiss (or a
+// replace) can clear it. Without this, a manually-dismissed alert still fired
+// its timer later → a redundant `dismiss` (set-state after the row was already
+// removed) and a leaked timer handle.
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function clearTimer(id: string): void {
+  const handle = timers.get(id);
+  if (handle !== undefined) {
+    clearTimeout(handle);
+    timers.delete(id);
+  }
+}
+
 export const useAlertStore = create<AlertStore>((set, get) => ({
   alerts: [],
   push(alert) {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const id = `alert-${nextId++}`;
     const ttl = alert.ttl === undefined ? DEFAULT_TTL : alert.ttl;
     set({ alerts: [...get().alerts, { ...alert, id }] });
     if (ttl !== null) {
-      setTimeout(() => get().dismiss(id), ttl);
+      const handle = setTimeout(() => {
+        timers.delete(id);
+        get().dismiss(id);
+      }, ttl);
+      timers.set(id, handle);
     }
   },
   dismiss(id) {
+    clearTimer(id);
     set({ alerts: get().alerts.filter((a) => a.id !== id) });
   },
 }));

@@ -6,6 +6,7 @@ import { EvalSvcProvider } from '@kineticflux/eval-svc-ui';
 import { queryClient } from '@/api/queryClient';
 import { buildTokenSvcConfig } from '@/api/tokenSvc';
 import { buildEvalSvcConfig } from '@/api/evalSvc';
+import { reportError } from '@/lib/reportError';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -13,12 +14,11 @@ export function Providers({ children }: { children: ReactNode }) {
   const tokenSvcConfig = useMemo(
     () =>
       buildTokenSvcConfig({
-        onError: (err) => {
-          // Host's existing toast system is not yet wired to a global hook;
-          // routing 5xx errors through console.error keeps parity with the
-          // pre-token-svc behavior. Replace with a real toast call when the
-          // host's toast hook lands (tracked under web/ Toaster work).
-          console.error('[token-svc]', err);
+        // Route token-svc errors through the shared error console + toast
+        // pipeline (same sink the rest of the app uses) instead of a bare
+        // console.error placeholder.
+        onError: (error) => {
+          reportError({ id: 'token-svc.error', boundary: 'http', error });
         },
       }),
     [],
@@ -27,8 +27,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const evalSvcConfig = useMemo(
     () =>
       buildEvalSvcConfig({
-        onError: (err) => {
-          console.error('[eval-svc]', err);
+        onError: (error) => {
+          reportError({ id: 'eval-svc.error', boundary: 'http', error });
         },
       }),
     [],

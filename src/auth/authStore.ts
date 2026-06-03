@@ -107,7 +107,10 @@ export const useAuthStore = create<AuthStore>((set, get) => {
       const decoded = decodeAccessToken(res.data.accessToken);
       const userFromJwt: AuthUser = res.data.user ?? {
         userId: decoded.sub,
-        emailOrUserName: decoded.username,
+        // decodeAccessToken now validates `username` is a string, but a token
+        // could legitimately carry an empty one — fall back to the subject id so
+        // emailOrUserName is never blank (the UserMenu renders it directly).
+        emailOrUserName: decoded.username || decoded.sub,
         name: '',
         preferredLanguage: 'en',
         preferredTheme: 'light',

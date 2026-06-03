@@ -1,5 +1,6 @@
 import { useLocation, useParams } from 'react-router';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import { useActiveOrgStore } from '@/stores/activeOrgStore';
 import { useAuthStore } from './authStore';
 
 // Routes that show org-scoped data but don't yet carry :orgId in the URL.
@@ -21,19 +22,34 @@ function pathIsOrgScoped(pathname: string): boolean {
  *   1. :orgId URL param (e.g. /admin/organizations/:orgId) — explicit deep-links win
  *   2. Active impersonation session targetOrgId (so platform admins driving the
  *      SPA route under another org's identity hit that org's endpoints, not their own)
- *   3. User's primary org membership for known org-scoped routes (/flows[/:id])
- *   4. null
+ *   3. The user's EXPLICIT active-org selection, IF they are a member of it — so a
+ *      multi-org user who chose an org gets their choice instead of an arbitrary one
+ *   4. User's primary org membership for known org-scoped routes (/flows[/:id])
+ *   5. null
  */
 export function useActiveOrgId(): string | null {
   const params = useParams();
   const { pathname } = useLocation();
   const impersonationTargetOrgId = useImpersonationCurrent().data?.session?.targetOrgId ?? null;
-  const primaryOrgId = useAuthStore(
-    (s) => s.userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? null,
-  );
+  const explicitOrgId = useActiveOrgStore((s) => s.explicitOrgId);
+  // Select the array by reference (stable across renders unless memberships
+  // actually change) and derive primitives below — selecting a freshly-mapped
+  // array here would break zustand's Object.is render gate.
+  const userPermissions = useAuthStore((s) => s.userPermissions);
 
   if (params.orgId) return params.orgId;
   if (impersonationTargetOrgId) return impersonationTargetOrgId;
-  if (pathIsOrgScoped(pathname)) return primaryOrgId;
+  if (pathIsOrgScoped(pathname)) {
+    // Only honor an explicit selection the user is actually a member of, so a
+    // stale/invalid choice can never route them to an org they can't access.
+    const isMemberOfExplicit =
+      explicitOrgId !== null &&
+      userPermissions.some((e) => e.organizationId === explicitOrgId);
+    if (isMemberOfExplicit) return explicitOrgId;
+    // Fallback: the user's first non-null membership. A multi-org user with no
+    // explicit choice still resolves here (documented arbitrary-but-stable
+    // behavior); a single-org user always resolves to their one org.
+    return userPermissions.find((e) => e.organizationId !== null)?.organizationId ?? null;
+  }
   return null;
 }

@@ -25,12 +25,14 @@ function decodeBearer(authHeader: string | null): { sub: string } | null {
 }
 
 function setRefreshCookie(token: string): string {
-  // Path=/auth scopes the cookie to auth endpoints only, matching svc.
-  return `${REFRESH_COOKIE}=${token}; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=2592000`;
+  // Path=/auth scopes the cookie to auth endpoints only, and SameSite=Strict
+  // mirrors svc exactly (the CSRF model in CLAUDE.md relies on it). Keep the
+  // mock faithful to prod so local dev exercises the same cookie semantics.
+  return `${REFRESH_COOKIE}=${token}; Path=/auth; HttpOnly; SameSite=Strict; Max-Age=2592000`;
 }
 
 function clearRefreshCookie(): string {
-  return `${REFRESH_COOKIE}=; Path=/auth; HttpOnly; SameSite=Lax; Max-Age=0`;
+  return `${REFRESH_COOKIE}=; Path=/auth; HttpOnly; SameSite=Strict; Max-Age=0`;
 }
 
 export const authHandlers = [
