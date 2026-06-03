@@ -12,5 +12,9 @@ export function useListFlows(orgId: string) {
       return res.data;
     },
     enabled: Boolean(orgId),
+    // The Sidebar mounts this on every navigation; without a staleTime the list
+    // refetches on each mount/focus. Mutations (create/delete flow) invalidate
+    // ['flows', orgId] explicitly, so they still update immediately.
+    staleTime: 30_000,
   });
 }
