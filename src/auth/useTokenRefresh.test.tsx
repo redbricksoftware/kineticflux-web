@@ -1,14 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { useAuthStore } from './authStore';
 import { useTokenRefresh } from './useTokenRefresh';
-
-function axiosErrorWithStatus(status: number): AxiosError {
-  const err = new AxiosError('boom');
-  err.response = { status } as AxiosResponse;
-  return err;
-}
 
 // Build a token whose payload carries a controllable `exp` (seconds).
 function tokenWithExp(expSeconds: number): string {
@@ -82,7 +76,7 @@ describe('useTokenRefresh', () => {
   }
 
   it('does NOT log out when the proactive refresh fails with a 500 (transient outage → keep session)', async () => {
-    refreshAccessToken.mockRejectedValueOnce(axiosErrorWithStatus(500));
+    refreshAccessToken.mockRejectedValueOnce(makeAxiosError(500));
     useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
 
     renderHook(() => useTokenRefresh());
@@ -95,7 +89,7 @@ describe('useTokenRefresh', () => {
   });
 
   it('does NOT log out on a network error (no response → keep session)', async () => {
-    refreshAccessToken.mockRejectedValueOnce(new AxiosError('Network Error'));
+    refreshAccessToken.mockRejectedValueOnce(makeAxiosError());
     useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
 
     renderHook(() => useTokenRefresh());
@@ -119,7 +113,7 @@ describe('useTokenRefresh', () => {
   });
 
   it('logs out when the proactive refresh fails with a 401 (refresh cookie invalid)', async () => {
-    refreshAccessToken.mockRejectedValueOnce(axiosErrorWithStatus(401));
+    refreshAccessToken.mockRejectedValueOnce(makeAxiosError(401));
     useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
 
     renderHook(() => useTokenRefresh());
@@ -130,7 +124,7 @@ describe('useTokenRefresh', () => {
   });
 
   it('logs out when the proactive refresh fails with a 403', async () => {
-    refreshAccessToken.mockRejectedValueOnce(axiosErrorWithStatus(403));
+    refreshAccessToken.mockRejectedValueOnce(makeAxiosError(403));
     useAuthStore.setState({ accessToken: nearExpiryToken() } as never);
 
     renderHook(() => useTokenRefresh());

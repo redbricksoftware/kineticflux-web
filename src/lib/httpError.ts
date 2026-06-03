@@ -10,6 +10,10 @@ import type { TFunction } from 'i18next';
  * `src/api/client.ts` (401/403 → auth-invalid; everything else, incl. 5xx /
  * network / non-axios → transient). Later remediation waves adopt this helper at
  * those call sites; do NOT diverge the rules here from client.ts.
+ *
+ * TESTS: this gates on `isAxiosError` (the axios-set brand), so a plain
+ * `{ response: { status } }` mock classifies as a network error (undefined). Use
+ * `makeAxiosError()` from `src/test/makeAxiosError.ts` to exercise these paths.
  */
 export function httpStatusOf(err: unknown): number | undefined {
   return isAxiosError(err) ? err.response?.status : undefined;

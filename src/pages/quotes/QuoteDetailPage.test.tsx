@@ -3,14 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { makeAxiosError } from '@/test/makeAxiosError';
 import { QuoteDetailPage } from './QuoteDetailPage';
-
-function axiosErrorWithStatus(status: number): AxiosError {
-  const err = new AxiosError('Request failed');
-  err.response = { status, data: {}, headers: {}, config: err.config ?? ({} as AxiosError['config']), statusText: '' } as AxiosResponse;
-  return err;
-}
 
 vi.mock('@/api/proServiceQuotes', () => ({
   proServiceQuotesApi: { get: vi.fn(), patch: vi.fn() },
@@ -83,7 +77,7 @@ describe('QuoteDetailPage', () => {
   });
 
   it('renders a distinct not-found state on 404', async () => {
-    getMock.mockRejectedValue(axiosErrorWithStatus(404));
+    getMock.mockRejectedValue(makeAxiosError(404));
     render(wrap());
     await waitFor(() =>
       expect(screen.getByText('Quote not found.')).toBeInTheDocument(),
