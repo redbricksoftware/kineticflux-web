@@ -356,7 +356,7 @@
       <td><code>followRedirects</code></td>
       <td>boolean</td>
       <td>Yes</td>
-      <td>Off by default to prevent redirect-based SSRF (public hosts redirecting to internal IPs). Enable only if the target API uses redirects you trust. Caps at 5 hops when enabled. <em>(advanced)</em></td>
+      <td>Off by default to prevent redirect-based SSRF (public hosts redirecting to internal IPs). When enabled, each redirect hop is individually SSRF-checked — a 302 whose Location points to a private/internal address is rejected before following. Caps at 5 hops. <em>(advanced)</em></td>
     </tr>
   </tbody>
 </table>
