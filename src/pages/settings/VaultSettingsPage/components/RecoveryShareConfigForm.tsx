@@ -102,7 +102,7 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
       <div className="space-y-2">
         {holderHints.map((hint, i) => (
           <Input
-            key={i}
+            key={`holder-hint-${i}`}
             type="text"
             placeholder={t('wizard.init.step3.holderHint', { i: i + 1 })}
             aria-label={t('wizard.init.step3.holderHint', { i: i + 1 })}

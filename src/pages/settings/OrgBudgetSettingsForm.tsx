@@ -136,7 +136,7 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
         <div className="mt-1 h-4 w-64 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
         <div className="mt-3 space-y-3">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="grid grid-cols-2 gap-3">
+            <div key={`skeleton-${i}`} className="grid grid-cols-2 gap-3">
               <div className="h-12 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
               <div className="h-12 animate-pulse rounded bg-zinc-200 dark:bg-zinc-700" />
             </div>

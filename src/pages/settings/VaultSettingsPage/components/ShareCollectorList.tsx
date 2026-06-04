@@ -24,7 +24,7 @@ export function ShareCollectorList({ minShares, maxShares, value, onChange }: Pr
   return (
     <div className="space-y-2">
       {value.map((share, i) => (
-        <label key={i} className="block">
+        <label key={`share-${i}`} className="block">
           <div className="text-xs font-medium text-zinc-600">
             {t('wizard.recover.step2.shareLabel', { i: i + 1 })}
           </div>

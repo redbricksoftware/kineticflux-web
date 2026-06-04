@@ -93,8 +93,8 @@ export function CostEstimateResults({
 
         {(data.warnings.length ?? 0) > 0 && (
           <div className="mt-3 rounded border border-border bg-muted p-2 text-xs text-muted-foreground">
-            {data.warnings.map((w, i) => (
-              <div key={i}>{w}</div>
+            {data.warnings.map((w) => (
+              <div key={w}>{w}</div>
             ))}
           </div>
         )}
