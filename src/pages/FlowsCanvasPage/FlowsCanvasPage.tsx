@@ -702,7 +702,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               className="pointer-events-none absolute inset-0 z-20 flex items-start justify-center bg-background/20 pt-16"
             >
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 shadow">
-                {t('canvas.readOnly', { user: lockedByUserId ?? 'another user' })}
+                {t('canvas.readOnly', { user: lockedByUserId ?? t('canvas.lockedByUnknown') })}
               </div>
             </div>
           )}
@@ -976,8 +976,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 ? t('loop.deleteConfirm.bodyWithVertices', {
                     pairedType:
                       (nodes.find((n) => n.id === loopDeletePending.nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
-                        ? 'Loop End'
-                        : 'Loop',
+                        ? t('canvas.loopType.loopEnd')
+                        : t('canvas.loopType.loop'),
                     count: loopDeletePending.bodyCount,
                   })
                 : t('loop.deleteConfirm.bodyEmpty'))

@@ -500,5 +500,8 @@
   "run.jsonTree.collapsedKeys": "… {{count}} keys",
   "updateComponents.upgradeNotice.title": "Review required after upgrade",
   "updateComponents.upgradeNotice.droppedLabel": "Inputs removed (no longer exist in new version):",
-  "updateComponents.upgradeNotice.reviewLabel": "Inputs needing review (type changed or now required):"
+  "updateComponents.upgradeNotice.reviewLabel": "Inputs needing review (type changed or now required):",
+  "canvas.lockedByUnknown": "another user",
+  "canvas.loopType.loop": "Loop",
+  "canvas.loopType.loopEnd": "Loop End"
 }

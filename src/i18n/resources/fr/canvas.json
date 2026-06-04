@@ -500,5 +500,8 @@
   "run.jsonTree.collapsedKeys": "… {{count}} clés",
   "updateComponents.upgradeNotice.title": "Révision requise après la mise à jour",
   "updateComponents.upgradeNotice.droppedLabel": "Entrées supprimées (n'existent plus dans la nouvelle version) :",
-  "updateComponents.upgradeNotice.reviewLabel": "Entrées à vérifier (type modifié ou désormais obligatoires) :"
+  "updateComponents.upgradeNotice.reviewLabel": "Entrées à vérifier (type modifié ou désormais obligatoires) :",
+  "canvas.lockedByUnknown": "un autre utilisateur",
+  "canvas.loopType.loop": "Boucle",
+  "canvas.loopType.loopEnd": "Fin de boucle"
 }
