@@ -294,6 +294,10 @@ export function useRunEvents(
         await authenticatedFetchEventSource(url, {
           signal: ctrl.signal,
           getLastEventId: () => lastEventIdRef.current,
+          // Do NOT reconnect after the server closes the stream (e.g. on run
+          // completion). The default is already false; this is explicit to guard
+          // against a future default change silently restarting terminal streams.
+          reconnectOnClose: false,
           onmessage(ev) {
             // Per the kineticflux SSE wire-format rule: the event type lives
             // ONLY inside the data payload (data.type). The `ev.event` field
