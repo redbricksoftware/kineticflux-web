@@ -8,18 +8,21 @@ import i18n from '@/i18n';
 import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/budget/budgetExceededError.dto';
 import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
 
-const PERIOD_ADJECTIVE: Record<TokenBudgetBlockerENUM, 'Daily' | 'Weekly' | 'Monthly' | 'Yearly'> = {
-  [TokenBudgetBlockerENUM.DAY]: 'Daily',
-  [TokenBudgetBlockerENUM.WEEK]: 'Weekly',
-  [TokenBudgetBlockerENUM.MONTH]: 'Monthly',
-  [TokenBudgetBlockerENUM.YEAR]: 'Yearly',
-};
-
+// Maps enum value → the cap/remaining object key used in BudgetExceededErrorDTO.
 const PERIOD_KEY: Record<TokenBudgetBlockerENUM, 'day' | 'week' | 'month' | 'year'> = {
   [TokenBudgetBlockerENUM.DAY]: 'day',
   [TokenBudgetBlockerENUM.WEEK]: 'week',
   [TokenBudgetBlockerENUM.MONTH]: 'month',
   [TokenBudgetBlockerENUM.YEAR]: 'year',
+};
+
+// Maps enum value → the i18n key suffix used in runs:errors.budgetExceeded.body*.
+// Direct enum → suffix so adding a new period only requires one map update.
+const PERIOD_BODY_SUFFIX: Record<TokenBudgetBlockerENUM, string> = {
+  [TokenBudgetBlockerENUM.DAY]: 'Daily',
+  [TokenBudgetBlockerENUM.WEEK]: 'Weekly',
+  [TokenBudgetBlockerENUM.MONTH]: 'Monthly',
+  [TokenBudgetBlockerENUM.YEAR]: 'Yearly',
 };
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -98,14 +101,14 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     const t = i18n.t.bind(i18n);
     const period = errData.blockedBy;
     const periodKey = PERIOD_KEY[period];
-    const adjective = PERIOD_ADJECTIVE[period];
+    const suffix = PERIOD_BODY_SUFFIX[period];
     const capCents = errData.cap?.[periodKey] ?? null;
     const currentCents = errData.remaining?.[periodKey] ?? '0';
     const currentUsd = (Number(currentCents) / 100).toFixed(2);
     const capUsd = capCents != null ? (Number(capCents) / 100).toFixed(2) : null;
     const bodyKey = capUsd != null
-      ? `runs:errors.budgetExceeded.body${adjective}`
-      : `runs:errors.budgetExceeded.body${adjective}NoCap`;
+      ? `runs:errors.budgetExceeded.body${suffix}`
+      : `runs:errors.budgetExceeded.body${suffix}NoCap`;
     const description = (capUsd != null
       ? t(bodyKey, { currentUsd, capUsd })
       : t(bodyKey)) + ' ' + t('runs:errors.budgetExceeded.cta');
