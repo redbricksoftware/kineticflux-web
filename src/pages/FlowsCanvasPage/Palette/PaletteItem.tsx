@@ -1,4 +1,4 @@
-import { createElement, type DragEvent } from 'react';
+import React, { createElement, type DragEvent } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { resolveIcon } from '@/lib/resolveIcon';
 
@@ -9,7 +9,7 @@ interface Props {
   stripVendorPrefix?: string;
 }
 
-export function PaletteItem({ manifest, stripVendorPrefix }: Props) {
+export const PaletteItem = React.memo(function PaletteItem({ manifest, stripVendorPrefix }: Props) {
   const visibleLabel =
     stripVendorPrefix && manifest.displayName.startsWith(stripVendorPrefix + ' ')
       ? manifest.displayName.slice(stripVendorPrefix.length + 1)
@@ -46,4 +46,4 @@ export function PaletteItem({ manifest, stripVendorPrefix }: Props) {
       </span>
     </button>
   );
-}
+});
