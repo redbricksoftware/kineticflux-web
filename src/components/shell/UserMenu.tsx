@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ChevronDown } from 'lucide-react';
 import { useAuthStore } from '@/auth/authStore';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -26,8 +27,7 @@ export function UserMenu() {
       >
         <Avatar className="h-6 w-6"><AvatarFallback>{initials}</AvatarFallback></Avatar>
         <span>{user?.name || user?.emailOrUserName}</span>
-        {/* eslint-disable-next-line i18next/no-literal-string */}
-        <span className="text-zinc-500" aria-hidden="true">▾</span>
+        <ChevronDown className="text-zinc-500" aria-hidden="true" size={14} />
       </DropdownButton>
       <DropdownMenu anchor="bottom end">
         <DropdownItem onClick={() => navigate('/settings/profile')}>
