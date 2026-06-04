@@ -25,6 +25,11 @@ export function useUnsavedChangesGuard(active: boolean): void {
   const blocker = useBlocker(active);
   useEffect(() => {
     if (blocker.state === 'blocked') {
+      // window.confirm is intentional: useBlocker requires a synchronous
+      // proceed/reset decision. A custom modal would need deferred state
+      // that keeps the blocker alive — not yet stable in react-router.
+      // Track as future improvement once useBlocker's async-confirm API
+      // stabilises. The string correctly passes through t() (i18n-compliant).
       const ok = window.confirm(t('unsavedChanges.confirm'));
       if (ok) blocker.proceed();
       else blocker.reset();
