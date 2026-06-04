@@ -503,5 +503,6 @@
   "updateComponents.upgradeNotice.reviewLabel": "Inputs needing review (type changed or now required):",
   "canvas.lockedByUnknown": "another user",
   "canvas.loopType.loop": "Loop",
-  "canvas.loopType.loopEnd": "Loop End"
+  "canvas.loopType.loopEnd": "Loop End",
+  "canvas.saveError.generic": "Save failed — please try again"
 }

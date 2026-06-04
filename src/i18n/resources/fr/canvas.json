@@ -503,5 +503,6 @@
   "updateComponents.upgradeNotice.reviewLabel": "Entrées à vérifier (type modifié ou désormais obligatoires) :",
   "canvas.lockedByUnknown": "un autre utilisateur",
   "canvas.loopType.loop": "Boucle",
-  "canvas.loopType.loopEnd": "Fin de boucle"
+  "canvas.loopType.loopEnd": "Fin de boucle",
+  "canvas.saveError.generic": "Échec de la sauvegarde — veuillez réessayer"
 }

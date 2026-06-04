@@ -41,6 +41,8 @@ import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnCon
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
+import { formatValidationError } from './saveErrors';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
@@ -361,8 +363,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       await patch.mutateAsync({ data });
       setDirty(false);
     } catch (err) {
-      const axErr = err as { response?: { data?: { code?: string } } };
+      const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[] } } };
       const code = axErr?.response?.data?.code;
+      const validationErrors = axErr?.response?.data?.errors;
       if (code === 'FLOW_LOCKED') {
         push({
           variant: 'error',
@@ -370,8 +373,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             who: lockedByUserId ?? t('canvas.lockedSaveError.unknownUser'),
           }),
         });
+      } else if (Array.isArray(validationErrors) && validationErrors.length > 0) {
+        for (const e of validationErrors) {
+          push({ variant: 'error', title: formatValidationError(e, t) });
+        }
       } else {
         reportError({ id: 'canvas.save', boundary: 'save', error: err });
+        push({ variant: 'error', title: t('canvas.saveError.generic') });
       }
     }
   }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t]);

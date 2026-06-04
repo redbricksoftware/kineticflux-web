@@ -503,5 +503,6 @@
   "updateComponents.upgradeNotice.reviewLabel": "Entradas que necesitan revisión (tipo cambiado o ahora obligatorias):",
   "canvas.lockedByUnknown": "otro usuario",
   "canvas.loopType.loop": "Bucle",
-  "canvas.loopType.loopEnd": "Fin de bucle"
+  "canvas.loopType.loopEnd": "Fin de bucle",
+  "canvas.saveError.generic": "Error al guardar — inténtalo de nuevo"
 }
