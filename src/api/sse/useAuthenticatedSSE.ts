@@ -14,7 +14,18 @@ export type SSEStatus = 'connecting' | 'connected' | 'reconnecting' | 'error';
 export interface UseAuthenticatedSSEOptions {
   url: string;
   onEvent: (eventName: string, data: string) => void;
-  // Disable when prerequisites aren't met (e.g., user not yet authenticated).
+  /**
+   * Disable when prerequisites aren't met (e.g., user not yet authenticated).
+   *
+   * IMPORTANT — for finite streams (e.g. a single run's event log), callers
+   * MUST derive `enabled` from the entity's terminal status and set it to
+   * `false` once the run reaches a terminal state (COMPLETED, FAILED,
+   * CANCELLED). Failing to do so causes a perpetual reconnect loop after the
+   * server closes the stream.
+   *
+   * See CLAUDE.md memory note: "SSE hooks must re-key on entity status".
+   * Reference implementation: RunEventsContext (canvas).
+   */
   enabled?: boolean;
   // Optional dependency key — when this string changes, the stream restarts.
   // Use it to react to filter or org-id changes without manual mount churn.
