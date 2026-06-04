@@ -1,9 +1,10 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
+import { resolveIcon } from '@/lib/resolveIcon';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslatedManifest, useTranslatedManifests } from '../Palette/useTranslatedManifests';
@@ -42,11 +43,13 @@ function UnknownNodeFallback({ id }: { id: string }) {
   );
 }
 
-// ComponentIcon currently always renders the generic Plug icon.
-// The `name` prop is retained so the component signature matches the manifest's
-// icon field, but icon-specific rendering is deferred to a future iteration
-// (W11/finding #18 — removed the dead void, kept prop for future wiring).
-function ComponentIcon(_props: { name: string }) {
+/**
+ * Resolves the manifest `icon` field to a Lucide icon (same pattern as PaletteItem).
+ * Falls back to `<Plug>` for unknown or missing icon names.
+ */
+function ComponentIcon({ name }: { name: string }) {
+  const Icon = resolveIcon(name);
+  if (Icon) return createElement(Icon, { size: 14 });
   return <Plug size={14} />;
 }
 
