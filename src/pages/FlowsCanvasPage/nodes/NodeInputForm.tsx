@@ -63,7 +63,7 @@ function isConnectorAuthInput(input: InputDefinitionDTO): boolean {
   return (input as InputWithAuth).auth?.scope === 'connector';
 }
 
-export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
+export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
 
@@ -114,6 +114,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         const showPickerButton =
           hasPicker &&
           !incoming &&
+          !readOnly &&
           !('readOnly' in input && (input as { readOnly?: boolean }).readOnly) &&
           TEMPLATE_PICKER_TYPES.has(input.type);
 
