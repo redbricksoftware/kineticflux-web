@@ -65,6 +65,7 @@ import { computeAutoInheritUpdates } from './connectorInstance/computeAutoInheri
 import { ConnectorInstanceSelectionSection } from './connectorInstance/ConnectorInstanceSelectionSection';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { DependenciesPane } from './DependenciesPane';
+import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -680,6 +681,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             : null
         }
       >
+        <IncomingByInputProvider
+          nodes={nodes}
+          edges={edges}
+          manifests={manifestsById}
+        >
         <CanvasRunControlsProvider
           value={{
             flowId,
@@ -959,6 +965,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         )}
 
         </CanvasRunControlsProvider>
+        </IncomingByInputProvider>
       </RunEventsProvider>
       <AssistantPanel />
       <ComponentAssistPopover

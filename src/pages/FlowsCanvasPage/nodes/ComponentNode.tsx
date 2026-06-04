@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
@@ -20,6 +20,7 @@ import type { VertexStatus } from '../runs/runStatus';
 import { STATUS_BORDER } from '@/lib/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
+import { useIncomingByInput } from './IncomingByInputContext';
 import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
 import { usePublishFailedContext } from '../publishFailedContext';
@@ -58,7 +59,7 @@ function useIsOutdated(vertexId: string): boolean {
   return data?.drift.some((d) => d.vertexId === vertexId) ?? false;
 }
 
-export function ComponentNode({
+export const ComponentNode = React.memo(function ComponentNode({
   id,
   data,
   selected,
@@ -79,31 +80,16 @@ export function ComponentNode({
   const publishFailed = isFailed(id);
 
   // ── Incoming-edges map ──────────────────────────────────────────────────────
+  // Computed once per graph change in FlowsCanvasPage via IncomingByInputProvider
+  // (O(E) total), then read per-node via useIncomingByInput (O(1)).
+  // Eliminates the prior O(E×N) per-node per-render iteration (WC-7).
   const allEdges = useEdges();
   const allNodes = useNodes();
   const manifestsById = useTranslatedManifests();
   const { id: routeFlowId } = useParams<{ id: string }>();
   const placeholders = useNodePlaceholders(organizationId, routeFlowId, id);
 
-  const incomingByInput = useMemo(() => {
-    const map = new Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>();
-    for (const e of allEdges) {
-      if (e.target !== id) continue;
-      const upstream = allNodes.find((n) => n.id === e.source);
-      if (!upstream) continue;
-      const upstreamData = upstream.data as ComponentNodeData;
-      const upstreamManifest = manifestsById.get(upstreamData.componentId);
-      const label = upstreamManifest?.displayName ?? upstreamData.componentId;
-      if (typeof e.targetHandle === 'string') {
-        map.set(e.targetHandle, {
-          upstreamLabel: label,
-          sourceHandle: typeof e.sourceHandle === 'string' ? e.sourceHandle : '',
-          upstreamNodeId: e.source,
-        });
-      }
-    }
-    return map;
-  }, [allEdges, allNodes, id, manifestsById]);
+  const incomingByInput = useIncomingByInput(id) as Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
 
   // ── Handle-dot row anchoring (inputs) ──────────────────────────────────────
   // r.offsetTop is measured relative to the row's offsetParent — the xyflow
@@ -450,4 +436,4 @@ export function ComponentNode({
       )}
     </>
   );
-}
+});
