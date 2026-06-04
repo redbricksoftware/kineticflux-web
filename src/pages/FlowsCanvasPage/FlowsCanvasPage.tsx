@@ -132,7 +132,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const [nodes, setNodes, onNodesChangeRaw] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChangeRaw] = useEdgesState<Edge>([]);
   const [rfInstance, setRfInstance] = useState<ReactFlowInstance<Node, Edge> | null>(null);
-  const [initialViewport, setInitialViewport] = useState<Viewport | null>(null);
+  // Derived at render time from the loaded flow — null when flow is not yet
+  // loaded (acts as the sentinel). Computed as a memo so the viewport-apply
+  // effect below fires whenever flow changes without a set-state-in-effect call.
+  const initialViewport = useMemo<Viewport | null>(() => {
+    if (!flow) return null;
+    const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
+    return graph?.viewport ?? null;
+  }, [flow]);
   const [dirty, setDirty] = useState(false);
   const [rightPanel, setRightPanel] = useState<RightPanel>(null);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
@@ -245,11 +252,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     const didFlip = flippedNodes !== sourceNodes;
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    // CLAUDE.md sentinel rule: initialViewport must start null (not the current value)
-    // so that cache-hit mounts (flow already in RQ cache) still trigger the apply
-    // effect below. Do NOT initialize with a viewport value.
-    setInitialViewport(graph.viewport ?? null);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load effect seeds multiple state slices atomically; didFlip marks dirty only when the upstream-flip migration mutated nodes on load
     setDirty(didFlip);
     // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
     // which fires when the loaded targets become derivable (after manifests
