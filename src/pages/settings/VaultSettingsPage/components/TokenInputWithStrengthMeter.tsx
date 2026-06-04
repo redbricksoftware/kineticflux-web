@@ -1,5 +1,5 @@
 // web/src/pages/settings/VaultSettingsPage/components/TokenInputWithStrengthMeter.tsx
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { zxcvbnAsync, zxcvbnOptions } from '@zxcvbn-ts/core';
 import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
@@ -55,11 +55,20 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
     score,
   }), [internalValue.length, score]);
 
-  // Notify parent of every score change so its `submit-disabled` derives correctly
-  useEffect(() => {
+  // The keystroke handler already notifies the parent synchronously on every
+  // edit; this effect exists ONLY to re-notify after the ASYNC zxcvbn score
+  // lands (which arrives a tick after the keystroke, so that keystroke's
+  // notification carried a stale score). Wrap the notification in
+  // useEffectEvent so it always sees the latest `onChange`, `internalValue`, and
+  // `validity` while the effect itself keys solely on the primitive
+  // `validity.score` — firing exactly when the async score changes, never on
+  // parent `onChange` identity churn (the wizards pass an inline arrow) and
+  // never double-notifying on a plain value edit.
+  const notifyParent = useEffectEvent(() => {
     onChange(internalValue, validity);
-    // intentional: we want to re-run on validity changes that aren't value-driven
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    notifyParent();
   }, [validity.score]);
 
   return (
