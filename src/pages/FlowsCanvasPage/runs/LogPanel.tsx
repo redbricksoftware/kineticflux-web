@@ -49,12 +49,10 @@ export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
             <div className="text-muted-fg italic">{t('run.logs.empty')}</div>
           )}
           {filtered.map((log) => {
-            // NOTE: key uses ts+vertexId+message composite. A vertex emitting the
-            // same message text in the same millisecond will produce a duplicate key.
-            // This is uncommon enough in practice that adding a per-entry counter
-            // would over-build it; leave the composite and accept the React warning
-            // in that edge case.
-            const key = `${log.ts}-${log.vertexId}-${log.ts}`;
+            // key uses the monotonic seq counter stamped by appendLogCapped so
+            // that entries with identical ts + vertexId (e.g. LLM runs emitting
+            // many lines per millisecond) never collide.
+            const key = `${log.ts}-${log.vertexId}-${log.seq}`;
             const displayText = log.kind === 'truncation'
               ? t('run.logs.truncated', { count: log.dropped ?? 0 })
               : log.message;

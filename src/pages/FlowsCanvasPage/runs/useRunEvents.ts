@@ -27,6 +27,9 @@ export interface LogEntry {
   message: string;
   meta?: Record<string, unknown>;
   ts: number;
+  /** Monotonic sequence counter assigned by appendLogCapped — ensures React
+   *  list keys are unique even for entries with identical ts + vertexId. */
+  seq: number;
 }
 
 export interface RunEventsState {
@@ -58,6 +61,11 @@ function appendCapped<T>(arr: readonly T[], entry: T, max: number): T[] {
   return arr.length >= max ? [...arr.slice(1), entry] : [...arr, entry];
 }
 
+/** Module-level monotonic counter for collision-free LogEntry list keys.
+ *  Resets on page reload, which is acceptable — keys only need to be unique
+ *  within the current mount. */
+let logSeqCounter = 0;
+
 /**
  * Append to the log ring buffer while pinning `log_truncated` markers.
  *
@@ -67,16 +75,21 @@ function appendCapped<T>(arr: readonly T[], entry: T, max: number): T[] {
  *
  * If every entry in the buffer is a truncation marker (degenerate case), falls
  * back to normal ring-drop so the buffer cannot lock up.
+ *
+ * Stamps a monotonic `seq` on each entry so React list keys remain unique even
+ * when multiple entries share the same `ts` and `vertexId` (e.g. LLM runs that
+ * emit dozens of log lines per millisecond).
  */
 function appendLogCapped(arr: readonly LogEntry[], entry: LogEntry, max: number): LogEntry[] {
-  if (arr.length < max) return [...arr, entry];
+  const stamped: LogEntry = { ...entry, seq: logSeqCounter++ };
+  if (arr.length < max) return [...arr, stamped];
   // Find the oldest non-truncation entry to evict — structural check, no strings.
   const evictIdx = arr.findIndex((e) => e.kind !== 'truncation');
   if (evictIdx === -1) {
     // All entries are truncation markers — fall back to normal ring eviction.
-    return [...arr.slice(1), entry];
+    return [...arr.slice(1), stamped];
   }
-  return [...arr.slice(0, evictIdx), ...arr.slice(evictIdx + 1), entry];
+  return [...arr.slice(0, evictIdx), ...arr.slice(evictIdx + 1), stamped];
 }
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {
@@ -180,6 +193,7 @@ export function useRunEvents(
             message: parsed.message,
             meta: parsed.meta,
             ts: parsed.ts,
+            seq: 0, // appendLogCapped stamps the real seq
           };
           return {
             ...prev,
@@ -200,6 +214,7 @@ export function useRunEvents(
             // message is left empty; LogPanel uses `dropped` + i18n key instead.
             message: '',
             ts: parsed.ts,
+            seq: 0, // appendLogCapped stamps the real seq
           };
           return {
             ...prev,
