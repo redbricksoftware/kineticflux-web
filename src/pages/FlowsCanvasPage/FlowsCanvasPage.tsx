@@ -5,7 +5,7 @@ import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
   addEdge, useNodesState, useEdgesState,
-  type Connection, type Edge, type IsValidConnection, type Node, type ReactFlowInstance, type Viewport,
+  type Connection, type Edge, type IsValidConnection, type Node, type NodeRemoveChange, type ReactFlowInstance, type Viewport,
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -15,7 +15,7 @@ import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/componen
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { Flow, FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
@@ -169,13 +169,16 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   );
 
   // Version state tracked locally for publish button state
-  const draftVersionId = (flow as { draftVersionId?: string | null } | undefined)?.draftVersionId ?? null;
-  const publishedVersionId = (flow as { publishedVersionId?: string | null } | undefined)?.publishedVersionId ?? null;
+  // `flow` is typed as Flow | undefined (the useFlow query result).
+  // All fields exist on the Flow entity — no casts needed.
+  const typedFlow: Flow | undefined = flow;
+  const draftVersionId = typedFlow?.draftVersionId ?? null;
+  const publishedVersionId = typedFlow?.publishedVersionId ?? null;
 
   // Lock state from server
-  const isLocked = (flow as { isLocked?: boolean } | undefined)?.isLocked ?? false;
-  const lockedByUserId = (flow as { lockedByUserId?: string | null } | undefined)?.lockedByUserId ?? null;
-  const lockedAt = (flow as { lockedAt?: Date | null } | undefined)?.lockedAt ?? null;
+  const isLocked = typedFlow?.isLocked ?? false;
+  const lockedByUserId = typedFlow?.lockedByUserId ?? null;
+  const lockedAt = typedFlow?.lockedAt ?? null;
   const isLockedByOther = isLocked && lockedByUserId !== currentUserId;
 
   // Canvas is read-only if locked by another user, if the editor has no edit permission,
@@ -279,13 +282,13 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // confirmation dialog before deleting both nodes together.
     // Enforce the invariant over the WHOLE change set: if ANY remove in the
     // batch targets a Loop or LoopEnd, we intercept (not just single-removal).
-    const removeChanges = changes.filter((c) => c.type === 'remove');
+    const removeChanges = changes.filter((c): c is NodeRemoveChange => c.type === 'remove');
     if (removeChanges.length > 0) {
       // Find the first Loop/LoopEnd in the batch that has a paired partner NOT
       // already being deleted in the same batch.
-      const deletedIds = new Set(removeChanges.map((c) => (c as { id: string }).id));
+      const deletedIds = new Set(removeChanges.map((c) => c.id));
       for (const rc of removeChanges) {
-        const nodeId = (rc as { id: string }).id;
+        const nodeId = rc.id;
         const pairedId = findPairedLoopVertex(nodeId, nodes);
         if (pairedId !== null && !deletedIds.has(pairedId)) {
           // At least one loop-pair member will be orphaned. Show the dialog.
