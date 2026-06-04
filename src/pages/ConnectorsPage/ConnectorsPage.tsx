@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
@@ -29,7 +29,10 @@ export function ConnectorsPage() {
   const { data: catalog = [], isLoading: catalogLoading } = useCatalog();
   const { data: instances, isLoading: instancesLoading, isError } = useConnectorInstances(orgId);
   const { data: usageList, isLoading: usageLoading } = useConnectorUsage(orgId);
-  const usageById = new Map((usageList ?? []).map((u) => [u.connectorInstanceId, u]));
+  const usageById = useMemo(
+    () => new Map((usageList ?? []).map((u) => [u.connectorInstanceId, u])),
+    [usageList],
+  );
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingInstance, setEditingInstance] = useState<ConnectorInstanceRowDTO | null>(null);
