@@ -20,6 +20,7 @@ import type { VertexStatus } from '../runs/runStatus';
 import { STATUS_BORDER } from '@/lib/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
+import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 import { OutputPreviewModal } from './OutputPreviewModal';
 import { usePublishFailedContext } from '../publishFailedContext';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
@@ -67,6 +68,7 @@ export function ComponentNode({
   const manifest = useTranslatedManifest(componentId);
   const { setNodes } = useReactFlow();
   const organizationId = useActiveOrgId() ?? '';
+  const isReadOnly = useIsCanvasReadOnly();
   const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunEventsContext();
   const { activeFlowRunId, onNodeInputChange } = useCanvasRunControls();
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
@@ -302,7 +304,8 @@ export function ComponentNode({
             allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }>}
             allEdges={allEdges}
             manifests={manifestsById}
-            onChange={setInputValue}
+            readOnly={isReadOnly}
+            onChange={isReadOnly ? () => { /* no-op: canvas is read-only */ } : setInputValue}
             onUpstreamSelect={(upstreamId) =>
               setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === upstreamId })))
             }
