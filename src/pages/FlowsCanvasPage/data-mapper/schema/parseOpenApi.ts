@@ -1,7 +1,6 @@
 // OpenAPI 3.0 specs are inherently dynamic JSON; using `any` is the pragmatic
-// choice here. We narrow at the boundaries (return type is the typed
-// SchemaTreeDTO).
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// choice here for the two cast sites below. We narrow at the boundaries
+// (return type is the typed SchemaTreeDTO).
 
 import yaml from 'js-yaml';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
@@ -15,6 +14,7 @@ export interface ParsedOpenApi {
 }
 
 export function parseOpenApi(text: string): ParsedOpenApi {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let doc: any;
   try { doc = JSON.parse(text); } catch { doc = yaml.load(text); }
   if (!doc || typeof doc !== 'object') throw new Error('Empty or invalid OpenAPI document');
@@ -25,11 +25,15 @@ export function parseOpenApi(text: string): ParsedOpenApi {
 
   for (const [path, ops] of Object.entries(doc.paths ?? {})) {
     if (!ops || typeof ops !== 'object') continue;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for (const [method, op] of Object.entries(ops as Record<string, any>)) {
       if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const responses = (op as any).responses ?? {};
       const statuses: string[] = [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const [status, body] of Object.entries(responses as Record<string, any>)) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const schema = (body as any).content?.['application/json']?.schema;
         if (!schema) continue;
         const tree = schemaToTree(schema, components);
@@ -50,6 +54,7 @@ export function parseOpenApi(text: string): ParsedOpenApi {
 // definition (e.g. Customer) look like a cycle on the second occurrence.
 // The fix: `seen` is passed by value via Set spread on each recursive call, so
 // siblings each get a fresh copy that only contains the ancestors on *their* path.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function schemaToTree(node: any, components: any, seen = new Set<string>()): SchemaTreeDTO | null {
   if (!node) return null;
   if (node.$ref) {
