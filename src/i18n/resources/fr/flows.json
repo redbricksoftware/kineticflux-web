@@ -108,5 +108,8 @@
   "row.menu.editInfo": "Modifier les infos",
   "row.menu.enable": "Activer",
   "row.disableError": "Échec de la désactivation du flux. Veuillez réessayer.",
-  "row.enableError": "Échec de l'activation du flux. Veuillez réessayer."
+  "row.enableError": "Échec de l'activation du flux. Veuillez réessayer.",
+  "row.disableModal.title": "Désactiver « {{name}} » ?",
+  "row.disableModal.confirm": "Désactiver",
+  "row.disableModal.cancel": "Annuler"
 }

@@ -108,5 +108,8 @@
   "row.deleteModal.success": "Flow deleted",
   "row.deleteModal.error": "Failed to delete flow",
   "row.disableError": "Failed to disable flow. Please try again.",
-  "row.enableError": "Failed to enable flow. Please try again."
+  "row.enableError": "Failed to enable flow. Please try again.",
+  "row.disableModal.title": "Disable \"{{name}}\"?",
+  "row.disableModal.confirm": "Disable",
+  "row.disableModal.cancel": "Cancel"
 }

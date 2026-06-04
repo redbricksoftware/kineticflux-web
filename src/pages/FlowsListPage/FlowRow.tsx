@@ -32,6 +32,7 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editInfoOpen, setEditInfoOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [disableOpen, setDisableOpen] = useState(false);
   const pushAlert = useAlertStore((s) => s.push);
   const qc = useQueryClient();
 
@@ -69,17 +70,8 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
       // Disable is destructive enough to warrant a confirm — easy to mis-click
       // on a real flow (per meta task #26). Enable is purely additive so it
       // doesn't need one.
-      const ok = window.confirm(
-        t('flows:row.disableConfirm', { name: row.name }),
-      );
-      if (!ok) {
-        setMenuOpen(false);
-        return;
-      }
-      disableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => {
-        setMenuOpen(false);
-        pushAlert({ variant: 'error', title: t('flows:row.disableError') });
-      });
+      setDisableOpen(true);
+      setMenuOpen(false);
     } else {
       enableFlow.mutateAsync(row.flowId).then(() => setMenuOpen(false)).catch(() => {
         setMenuOpen(false);
@@ -237,6 +229,24 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
           confirmLabel={deleteFlow.isPending ? t('common:actions.deleting') : t('flows:row.deleteModal.confirm')}
           cancelLabel={t('flows:row.deleteModal.cancel')}
           busy={deleteFlow.isPending}
+        />
+      </div>
+
+      {/* Disable confirmation dialog */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <DangerConfirmDialog
+          open={disableOpen}
+          onClose={() => setDisableOpen(false)}
+          onConfirm={() => {
+            setDisableOpen(false);
+            disableFlow.mutateAsync(row.flowId).catch(() =>
+              pushAlert({ variant: 'error', title: t('flows:row.disableError') }),
+            );
+          }}
+          title={t('flows:row.disableModal.title', { name: row.name })}
+          description={t('flows:row.disableConfirm', { name: row.name })}
+          confirmLabel={t('flows:row.disableModal.confirm')}
+          cancelLabel={t('flows:row.disableModal.cancel')}
         />
       </div>
     </div>
