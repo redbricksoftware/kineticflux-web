@@ -339,11 +339,12 @@ export function useRunEvents(
       vertexStatus.set(seedBuildingVertexId, 'building');
       return { ...prev, vertexStatus };
     });
-    // flowRunId intentionally read but not a dep: the stream effect already
-    // re-seeds on a run change; this effect only reacts to seed changes within
-    // a live run.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seedBuildingVertexId]);
+    // Depend on flowRunId too: it gates the early-return, so a run change must
+    // be able to re-evaluate the seed. Re-running on a run change is idempotent
+    // — the stream-lifecycle effect (keyed on [orgId, flowRunId]) runs first and
+    // resets state, and the `prev.vertexStatus.has(...)` guard above no-ops a
+    // duplicate seed — so this stays correct without restarting the stream.
+  }, [flowRunId, seedBuildingVertexId]);
 
   return state;
 }

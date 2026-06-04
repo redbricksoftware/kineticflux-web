@@ -228,6 +228,20 @@ describe('useRunEvents', () => {
     expect(result.current.vertexStatus.get('b')).toBe('building');
   });
 
+  it('re-seeds the new run target when flowRunId changes but the seed stays the same', () => {
+    // Stale-closure guard: the seed-application effect now depends on
+    // [flowRunId, seedBuildingVertexId], so a run change followed by the same
+    // seed still re-paints the optimistic 'building' border (the stream effect
+    // resets state first, then this effect re-seeds).
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string }) => useRunEvents('org-1', id, 'v-target'),
+      { initialProps: { id: 'fr-1' } },
+    );
+    expect(result.current.vertexStatus.get('v-target')).toBe('building');
+    rerender({ id: 'fr-2' });
+    expect(result.current.vertexStatus.get('v-target')).toBe('building');
+  });
+
   it('preserves loop _finishedCount across a later loop-iteration-started', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
