@@ -653,10 +653,18 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       {instanceSections.length > 0 && authPanelOpen && (
         <aside className="w-80 shrink-0 border-r border-border bg-card-bg flex flex-col overflow-hidden">
           <div className="overflow-y-auto p-3 space-y-3">
-            {instanceSections.map((section) => (
+            {instanceSections.map((section) => {
+              // Resolve the canonical vendor display name from any manifest
+              // belonging to that vendor (all should agree). Falls back to the
+              // component's own heuristic when no manifest is loaded yet.
+              const sectionVendorDisplayName = Array.from(manifestsById.values()).find(
+                (m) => m.vendor === section.vendor && m.vendorDisplayName,
+              )?.vendorDisplayName;
+              return (
               <ConnectorInstanceSelectionSection
                 key={`ci-${section.vendor}`}
                 vendor={section.vendor}
+                vendorDisplayName={sectionVendorDisplayName}
                 vertices={section.vertices}
                 availableInstances={(availableInstances ?? []).filter(
                   (i) => i.connectorVendor === section.vendor,
@@ -666,7 +674,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 onAssignAll={onAssignAllInstance}
                 onAssignVertex={onAssignVertexInstance}
               />
-            ))}
+            );})}
           </div>
         </aside>
       )}

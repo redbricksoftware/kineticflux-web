@@ -15,6 +15,11 @@ export interface ConnectorInstanceVertex {
 
 interface ConnectorInstanceSelectionSectionProps {
   vendor: string;
+  /** Canonical vendor display name from the manifest registry (e.g. "Slack").
+   *  When provided, takes precedence over the inline getConnectorLabel heuristic.
+   *  Resolves the TODO at the previous call site: derive from manifest, not an
+   *  inline allowlist. */
+  vendorDisplayName?: string;
   vertices: ReadonlyArray<ConnectorInstanceVertex>;
   availableInstances: ReadonlyArray<ConnectorInstanceRowDTO>;
   instancesLoading: boolean;
@@ -61,6 +66,7 @@ type ModalState =
 
 export function ConnectorInstanceSelectionSection({
   vendor,
+  vendorDisplayName,
   vertices,
   availableInstances,
   instancesLoading,
@@ -76,6 +82,10 @@ export function ConnectorInstanceSelectionSection({
   // Heuristic when not splitting: the assignment is whatever the first vertex
   // points at. The slide-out keeps everything in sync via onAssignAll.
   const currentSelection = vertices[0]?.currentInstanceId ?? '';
+  // Prefer the manifest-sourced vendorDisplayName over the local heuristic so the
+  // heading stays in sync with the palette / manual. Falls back to getConnectorLabel
+  // when vendorDisplayName is not yet provided by the caller.
+  const vendorLabel = vendorDisplayName ?? getConnectorLabel(vendor);
 
   // Literal allowlist of vendors whose CredentialSchemaDTO + (optional)
   // testCredentials adapter are wired through svc's ConnectorRegistryService
@@ -111,7 +121,7 @@ export function ConnectorInstanceSelectionSection({
   return (
     <section className="rounded-md border border-border bg-background">
       <div className="border-b border-border px-3 py-2">
-        <h3 className="text-sm font-medium">{getConnectorLabel(vendor)}</h3>
+        <h3 className="text-sm font-medium">{vendorLabel}</h3>
         <p className="text-[11px] text-muted-fg">
           {t('canvas:auth.nodeCount', { count: vertices.length })}
         </p>
@@ -131,7 +141,7 @@ export function ConnectorInstanceSelectionSection({
                   disabled={readOnly}
                   onClick={openCreate}
                 >
-                  {`+ ${t('canvas:auth.instances.createCta', { vendor: getConnectorLabel(vendor) })}`}
+                  {`+ ${t('canvas:auth.instances.createCta', { vendor: vendorLabel })}`}
                 </PrimaryButton>
                 <div>
                   <Link
