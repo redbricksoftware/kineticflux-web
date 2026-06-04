@@ -63,6 +63,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
     },
     onSuccess: handleSuccess,
     onError: handleError,
+    canceledMessage: t('settings:connectors.oauth.canceled'),
   });
 
   if (statusLoading || !statusData?.configured) {

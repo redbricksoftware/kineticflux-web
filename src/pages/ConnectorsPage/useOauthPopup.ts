@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { getOauthExpectedOrigin } from './oauthExpectedOrigin';
 
 /**
@@ -39,8 +39,17 @@ export interface OauthPopupOptions<T> {
   /**
    * Called when a failure postMessage is received (ok === false).
    * The `message` field from the payload is passed when present.
+   * Also called with `canceledMessage` when the user closes the popup window
+   * before completing OAuth.
    */
   onError: (message: string) => void;
+
+  /**
+   * Message to pass to `onError` when the user closes the popup window
+   * without completing OAuth. If not provided, popup closure is silently
+   * ignored (matching the original behaviour).
+   */
+  canceledMessage?: string;
 }
 
 /**
@@ -50,8 +59,12 @@ export interface OauthPopupOptions<T> {
  * The caller MUST validate the authorizeUrl with `isSafeSignedUrl` before
  * calling `openPopup` — this hook does not repeat that check.
  *
- * Cleanup (removeEventListener) runs when the component unmounts or when
- * dependencies change.
+ * When `canceledMessage` is provided, a 500 ms poll detects if the user
+ * closes the popup without completing OAuth and fires `onError` once.
+ * The poll is cleared when a postMessage arrives or on component unmount.
+ *
+ * Cleanup (removeEventListener + clearInterval) runs when the component
+ * unmounts or when dependencies change.
  */
 export function useOauthPopup<T>(
   opts: OauthPopupOptions<T>,
@@ -65,7 +78,24 @@ export function useOauthPopup<T>(
    */
   openPopup: (authorizeUrl: string, windowName: string) => Window | null;
 } {
-  const { messageType, extractSuccess, onSuccess, onError } = opts;
+  const { messageType, extractSuccess, onSuccess, onError, canceledMessage } = opts;
+
+  // Refs so the interval cleanup can reach the current callbacks/interval
+  // without stale-closure issues.
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const onErrorRef = useRef(onError);
+  const canceledMessageRef = useRef(canceledMessage);
+  useEffect(() => {
+    onErrorRef.current = onError;
+    canceledMessageRef.current = canceledMessage;
+  }, [onError, canceledMessage]);
+
+  function clearPoll() {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }
 
   useEffect(() => {
     const expectedOrigin = getOauthExpectedOrigin();
@@ -81,6 +111,9 @@ export function useOauthPopup<T>(
         | undefined;
       if (!data || data.type !== messageType) return;
 
+      // A postMessage arrived — stop polling regardless of outcome.
+      clearPoll();
+
       if (data.ok === true) {
         const payload = extractSuccess(data);
         if (payload !== null) {
@@ -93,7 +126,10 @@ export function useOauthPopup<T>(
     }
 
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearPoll();
+    };
   }, [messageType, extractSuccess, onSuccess, onError]);
 
   const openPopup = useCallback((authorizeUrl: string, windowName: string): Window | null => {
@@ -101,11 +137,25 @@ export function useOauthPopup<T>(
     const h = 720;
     const left = window.screenX + (window.outerWidth - w) / 2;
     const top = window.screenY + (window.outerHeight - h) / 2;
-    return window.open(
+    const popup = window.open(
       authorizeUrl,
       windowName,
       `width=${w},height=${h},left=${left},top=${top}`,
     );
+
+    // If a canceled message is configured, poll for the popup closing so we
+    // can surface an error instead of leaving the UI in a silent stuck state.
+    if (popup && canceledMessageRef.current) {
+      clearPoll(); // clear any prior poll (e.g. re-open after blocked)
+      intervalRef.current = setInterval(() => {
+        if (popup.closed) {
+          clearPoll();
+          onErrorRef.current(canceledMessageRef.current!);
+        }
+      }, 500);
+    }
+
+    return popup;
   }, []);
 
   return { openPopup };

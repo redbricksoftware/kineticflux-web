@@ -62,6 +62,7 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
     },
     onSuccess: handleSuccess,
     onError: handleError,
+    canceledMessage: t('settings:connectors.oauth.canceled'),
   });
 
   if (statusLoading || !statusData?.configured) {

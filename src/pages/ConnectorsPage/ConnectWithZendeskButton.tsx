@@ -81,6 +81,7 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
     },
     onSuccess: handleSuccess,
     onError: handleError,
+    canceledMessage: t('settings:connectors.oauth.canceled'),
   });
 
   if (statusLoading || !statusData?.configured) {

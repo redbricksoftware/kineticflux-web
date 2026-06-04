@@ -92,6 +92,7 @@
   "secrets.kind.pollingSecret": "Secret d'interrogation",
   "secrets.kind.generic": "Générique",
   "secrets.vaultManaged": "Géré par Vault",
+  "connectors.oauth.canceled": "La connexion OAuth a été annulée.",
   "secrets.deleted": "Secret supprimé",
   "connectors.page.title": "Connecteurs",
   "connectors.page.description": "Configurez les connecteurs SaaS utilisés par vos flux pour l'authentification.",

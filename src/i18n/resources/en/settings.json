@@ -93,6 +93,7 @@
   "secrets.kind.pollingSecret": "Polling Secret",
   "secrets.kind.generic": "Generic",
   "secrets.vaultManaged": "Vault-managed",
+  "connectors.oauth.canceled": "OAuth connection was canceled.",
   "secrets.deleted": "Secret deleted",
   "connectors.page.title": "Connectors",
   "connectors.page.description": "Configure SaaS connectors used by your flows for authentication.",

@@ -8,9 +8,10 @@ const SVC_ORIGIN = 'http://localhost:3000';
 interface HarnessProps {
   onSuccess: (p: { id: string }) => void;
   onError: (msg: string) => void;
+  canceledMessage?: string;
 }
 
-function Harness({ onSuccess, onError }: HarnessProps) {
+function Harness({ onSuccess, onError, canceledMessage }: HarnessProps) {
   const { openPopup } = useOauthPopup<{ id: string }>({
     messageType: 'test-oauth',
     extractSuccess: (data) => {
@@ -20,6 +21,7 @@ function Harness({ onSuccess, onError }: HarnessProps) {
     },
     onSuccess,
     onError,
+    canceledMessage,
   });
 
   return (
@@ -143,5 +145,56 @@ describe('useOauthPopup', () => {
     });
 
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('calls onError with canceledMessage when popup is closed before postMessage', async () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+
+    // Simulate a popup that starts open but closes after a tick
+    const mockPopup = { closed: false } as Window & { closed: boolean };
+    vi.spyOn(window, 'open').mockReturnValue(mockPopup);
+
+    const { getByTestId } = render(
+      <Harness onSuccess={vi.fn()} onError={onError} canceledMessage="OAuth connection was canceled." />,
+    );
+
+    // Open the popup
+    fireEvent.click(getByTestId('open-btn'));
+
+    // Simulate popup being closed by the user
+    mockPopup.closed = true;
+
+    // Advance timer past the 500ms poll interval
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(onError).toHaveBeenCalledWith('OAuth connection was canceled.');
+
+    vi.useRealTimers();
+  });
+
+  it('does not call onError for popup closure when canceledMessage is not provided', async () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+
+    const mockPopup = { closed: false } as Window & { closed: boolean };
+    vi.spyOn(window, 'open').mockReturnValue(mockPopup);
+
+    const { getByTestId } = render(
+      <Harness onSuccess={vi.fn()} onError={onError} />,
+    );
+
+    fireEvent.click(getByTestId('open-btn'));
+    mockPopup.closed = true;
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
   });
 });
