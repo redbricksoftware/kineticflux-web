@@ -51,7 +51,7 @@ export function ErrorDetailsModal() {
             {validationErrors.length > 0 ? (
               <ul className="mt-3 space-y-1 text-xs text-zinc-950 dark:text-white">
                 {validationErrors.map((e, i) => (
-                  <li key={e.property ?? `err-${i}`} className="rounded bg-red-50 px-2 py-1 font-mono dark:bg-red-950/30">
+                  <li key={`${e.code}-${'nodeId' in e ? e.nodeId : i}`} className="rounded bg-red-50 px-2 py-1 font-mono dark:bg-red-950/30">
                     {formatValidationError(e, tCanvas)}
                   </li>
                 ))}
