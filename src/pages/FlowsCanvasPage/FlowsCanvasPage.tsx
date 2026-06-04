@@ -240,6 +240,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setNodes(flippedNodes as Node[]);
     setEdges(graph.edges as Edge[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    // CLAUDE.md sentinel rule: initialViewport must start null (not the current value)
+    // so that cache-hit mounts (flow already in RQ cache) still trigger the apply
+    // effect below. Do NOT initialize with a viewport value.
     setInitialViewport(graph.viewport ?? null);
     setDirty(didFlip);
     // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
