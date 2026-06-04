@@ -93,8 +93,7 @@ export function AssistConfigPage() {
               setRotating(false);
             }}
           >
-            {/* eslint-disable-next-line i18next/no-literal-string */}
-            <option value={AssistProviderENUM.ANTHROPIC}>Anthropic</option>
+            <option value={AssistProviderENUM.ANTHROPIC}>{t('assist.providerAnthropic')}</option>
             <option value={AssistProviderENUM.OLLAMA}>{t('assist.providerOllamaLocal')}</option>
           </Select>
         </label>

@@ -202,6 +202,7 @@
   "assist.loading": "Loading...",
   "assist.failedToLoad": "Failed to load Assist configuration.",
   "assist.providerLabel": "Provider",
+  "assist.providerAnthropic": "Anthropic",
   "assist.providerOllamaLocal": "Ollama (local)",
   "assist.ollamaBaseUrlLabel": "Ollama base URL",
   "assist.modelLabel": "Model",
