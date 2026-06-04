@@ -93,7 +93,7 @@ function SortIcon({ col, sort }: { col: SortKey; sort: { key: SortKey; dir: Sort
 export function LogsPage() {
   const { t } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
-  const { data: runs, isLoading, isError } = useListRuns(orgId, 200);
+  const { data: runs, isLoading, isError } = useListRuns(orgId, 200, { staleTime: 15_000 });
   const { data: flows } = useListFlows(orgId);
   const { data: flowOptions } = useFlowFilterOptions(orgId);
   const statusLabels = useStatusLabels();

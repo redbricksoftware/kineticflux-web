@@ -6,7 +6,12 @@ import { runsRefetchInterval } from './runStatus';
 export const runsQueryKey = (orgId: string, limit?: number) =>
   ['runs', orgId, limit] as const;
 
-export function useListRuns(orgId: string, limit = 50) {
+export interface UseListRunsOptions {
+  /** Minimum age of cached data (ms) before a background refetch is triggered. */
+  staleTime?: number;
+}
+
+export function useListRuns(orgId: string, limit = 50, options?: UseListRunsOptions) {
   return useQuery({
     queryKey: runsQueryKey(orgId, limit),
     queryFn: async (): Promise<FlowRun[]> => {
@@ -18,5 +23,6 @@ export function useListRuns(orgId: string, limit = 50) {
     enabled: Boolean(orgId),
     placeholderData: keepPreviousData,
     refetchInterval: (query) => runsRefetchInterval(query.state.data),
+    staleTime: options?.staleTime,
   });
 }
