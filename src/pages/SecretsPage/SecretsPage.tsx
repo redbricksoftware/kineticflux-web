@@ -183,7 +183,7 @@ export function SecretsPage() {
                   <td className="px-4 py-3 font-mono text-xs">{s.name}</td>
                   <td className="px-4 py-3 text-muted-foreground">{t(`settings:${KIND_TRANSLATION_KEYS[s.kind] ?? 'secrets.kind.generic'}`)}</td>
                   <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
-                    <span title={s.vaultPath}>••••••••</span>
+                    <span title={t('settings:secrets.vaultManaged')}>••••••••</span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{formatDateOnly(s.createdAt as string | null)}</td>
                   <td className="px-4 py-3 text-right">

@@ -91,6 +91,7 @@
   "secrets.kind.webhookSecret": "Secret de webhook",
   "secrets.kind.pollingSecret": "Secret d'interrogation",
   "secrets.kind.generic": "Générique",
+  "secrets.vaultManaged": "Géré par Vault",
   "secrets.deleted": "Secret supprimé",
   "connectors.page.title": "Connecteurs",
   "connectors.page.description": "Configurez les connecteurs SaaS utilisés par vos flux pour l'authentification.",
