@@ -838,4 +838,107 @@ describe('FlowsCanvasPage', () => {
       ).toBe(false);
     });
   });
+
+  // ------------------------------------------------------------------
+  // WC-1 / WC-14: handleSave 422 validation error path
+  // ------------------------------------------------------------------
+  describe('handleSave 422 validation errors and generic error toast', () => {
+    it('shows a per-validation-error alert when save rejects with 422 + errors array', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+
+      // Mock the save to reject with a 422 carrying a ValidationError[]
+      const validationErr = {
+        response: {
+          data: {
+            errors: [
+              {
+                code: 'TEMPLATE_PARSE_ERROR',
+                nodeId: 'abc12345xyz',
+                inputName: 'prompt',
+                offset: 5,
+                message: 'unexpected token',
+              },
+              {
+                code: 'MISSING_REQUIRED_INPUT',
+                nodeId: 'xyz99999',
+                inputName: 'apiKey',
+              },
+            ],
+          },
+        },
+      };
+      updateFlowMutateAsync.mockRejectedValue(validationErr);
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      // Wait for canvas and make it dirty by marking save needed
+      await screen.findByTestId('save-button');
+
+      // Fire Cmd+S — triggers handleSave
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        const alerts = useAlertStore.getState().alerts;
+        // Should have one alert per validation error (2 total).
+        // The formatValidationError function converts the code to a t()-keyed string.
+        // In tests, i18n returns the key itself, so check that both alerts are present.
+        expect(alerts.length).toBeGreaterThanOrEqual(2);
+        const titles = alerts.map((a) => a.title);
+        // Both alerts must be error-variant (pushed by formatValidationError path)
+        expect(alerts.every((a) => a.variant === 'error')).toBe(true);
+        // No alert should contain the generic error key (wrong branch)
+        expect(titles.some((t) => t.includes('saveError.generic'))).toBe(false);
+      });
+    });
+
+    it('shows a generic error toast when save rejects with a non-422 non-FLOW_LOCKED error', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+
+      // Generic network error — no code, no errors array
+      const networkErr = new Error('Network Error');
+      updateFlowMutateAsync.mockRejectedValue(networkErr);
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      await screen.findByTestId('save-button');
+
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        const alerts = useAlertStore.getState().alerts;
+        // The generic toast must be pushed (canvas.saveError.generic translation key)
+        expect(alerts.some((a) => a.variant === 'error')).toBe(true);
+        // No FLOW_LOCKED or validation-error specific title
+        expect(alerts.some((a) => a.title.includes('FLOW_LOCKED'))).toBe(false);
+      });
+    });
+  });
 });

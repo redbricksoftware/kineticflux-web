@@ -1,0 +1,219 @@
+import { describe, it, expect } from 'vitest';
+import { formatValidationError } from './saveErrors';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
+
+// Stub TFunction: returns the first argument (the key) as the result.
+// This lets us assert that the correct branch was taken without worrying about
+// the exact translated string — just that the key and interpolations are correct.
+const t = (key: string, _params?: Record<string, unknown>) => key;
+
+// Build a partial ValidationError to test each code branch.
+function e(code: string, extra: Record<string, unknown> = {}): ValidationError {
+  return { code, ...extra } as unknown as ValidationError;
+}
+
+const nodeId = 'abc12345xyz';      // > 8 chars — shortId should truncate to 'abc12345'
+const edgeId = 'edge0000abcd';
+const shortNodeId = 'abc12345';    // what shortId produces for nodeId
+
+describe('formatValidationError', () => {
+  it('MISSING_REQUIRED_INPUT', () => {
+    const result = formatValidationError(e('MISSING_REQUIRED_INPUT', { nodeId, inputName: 'prompt' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.missingRequiredInput');
+  });
+
+  it('INVALID_COMPONENT_CONFIG', () => {
+    const result = formatValidationError(e('INVALID_COMPONENT_CONFIG', { nodeId, componentId: 'core.x', field: 'f', message: 'm' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.invalidComponentConfig');
+  });
+
+  it('UNKNOWN_INPUT', () => {
+    const result = formatValidationError(e('UNKNOWN_INPUT', { nodeId, inputName: 'x' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.unknownInput');
+  });
+
+  it('UNKNOWN_COMPONENT_ID', () => {
+    const result = formatValidationError(e('UNKNOWN_COMPONENT_ID', { nodeId, componentId: 'bad.comp' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.unknownComponentId');
+  });
+
+  it('INVALID_ENUM_VALUE', () => {
+    const result = formatValidationError(e('INVALID_ENUM_VALUE', { nodeId, inputName: 'mode', value: 'bad', allowed: ['a', 'b'] }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.invalidEnumValue');
+  });
+
+  it('INVALID_TYPE', () => {
+    const result = formatValidationError(e('INVALID_TYPE', { nodeId, inputName: 'count', expected: 'number' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.invalidType');
+  });
+
+  it('EDGE_DANGLING_SOURCE', () => {
+    const result = formatValidationError(e('EDGE_DANGLING_SOURCE', { edgeId, nodeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.edgeDanglingSource');
+  });
+
+  it('EDGE_DANGLING_TARGET', () => {
+    const result = formatValidationError(e('EDGE_DANGLING_TARGET', { edgeId, nodeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.edgeDanglingTarget');
+  });
+
+  it('DUPLICATE_NODE_ID', () => {
+    const result = formatValidationError(e('DUPLICATE_NODE_ID', { nodeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.duplicateNodeId');
+  });
+
+  it('DUPLICATE_EDGE_ID', () => {
+    const result = formatValidationError(e('DUPLICATE_EDGE_ID', { edgeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.duplicateEdgeId');
+  });
+
+  it('CYCLE_DETECTED', () => {
+    const result = formatValidationError(e('CYCLE_DETECTED', { nodeIds: [nodeId, 'b', 'c'] }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.cycleDetected');
+  });
+
+  it('UNKNOWN_OUTPUT_HANDLE', () => {
+    const result = formatValidationError(e('UNKNOWN_OUTPUT_HANDLE', { edgeId, sourceHandle: 'out', sourceNodeId: nodeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.unknownOutputHandle');
+  });
+
+  it('UNKNOWN_INPUT_HANDLE', () => {
+    const result = formatValidationError(e('UNKNOWN_INPUT_HANDLE', { edgeId, targetHandle: 'in', targetNodeId: nodeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.unknownInputHandle');
+  });
+
+  it('INPUT_TYPE_INCOMPATIBLE', () => {
+    const result = formatValidationError(e('INPUT_TYPE_INCOMPATIBLE', { edgeId, targetHandle: 'in', targetNodeId: nodeId }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.inputTypeIncompatible');
+  });
+
+  it('HANDLE_TYPE_MISMATCH', () => {
+    const result = formatValidationError(e('HANDLE_TYPE_MISMATCH', { edgeId, sourceHandleType: 'STRING', targetAccepts: ['DATA', 'JSON'] }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.handleTypeMismatch');
+  });
+
+  it('SECRET_REF_NOT_FOUND', () => {
+    const result = formatValidationError(e('SECRET_REF_NOT_FOUND', { nodeId, secretRefId: 'sr-1' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.secretRefNotFound');
+  });
+
+  it('SECRET_REF_WRONG_ORG', () => {
+    const result = formatValidationError(e('SECRET_REF_WRONG_ORG', { nodeId, secretRefId: 'sr-1' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.secretRefWrongOrg');
+  });
+
+  it('SECRET_REF_INACTIVE', () => {
+    const result = formatValidationError(e('SECRET_REF_INACTIVE', { nodeId, secretRefId: 'sr-1' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.secretRefInactive');
+  });
+
+  it('SECRET_VAULT_MISSING', () => {
+    const result = formatValidationError(e('SECRET_VAULT_MISSING', { nodeId, secretRefId: 'sr-1' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.secretVaultMissing');
+  });
+
+  it('TEMPLATE_PARSE_ERROR', () => {
+    const result = formatValidationError(e('TEMPLATE_PARSE_ERROR', { nodeId, inputName: 'prompt', offset: 5, message: 'unexpected token' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateParseError');
+  });
+
+  it('TEMPLATE_UNKNOWN_NODE_REF', () => {
+    const result = formatValidationError(e('TEMPLATE_UNKNOWN_NODE_REF', { nodeId, inputName: 'x', referencedNodeId: 'n2' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateUnknownNodeRef');
+  });
+
+  it('TEMPLATE_UNREACHABLE_NODE', () => {
+    const result = formatValidationError(e('TEMPLATE_UNREACHABLE_NODE', { nodeId, inputName: 'x', referencedNodeId: 'n2' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateUnreachableNode');
+  });
+
+  it('TEMPLATE_UNKNOWN_PATH', () => {
+    const result = formatValidationError(e('TEMPLATE_UNKNOWN_PATH', { nodeId, inputName: 'x', path: 'a.b', referencedNodeId: 'n2' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateUnknownPath');
+  });
+
+  it('TEMPLATE_DATA_JSON_INVALID', () => {
+    const result = formatValidationError(e('TEMPLATE_DATA_JSON_INVALID', { nodeId, inputName: 'x', message: 'bad json' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateDataJsonInvalid');
+  });
+
+  it('TEMPLATE_PATH_UNRESOLVED', () => {
+    const result = formatValidationError(e('TEMPLATE_PATH_UNRESOLVED', { nodeId, inputName: 'x', path: 'a.b', referencedNodeId: 'n2' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templatePathUnresolved');
+  });
+
+  it('TEMPLATE_OBJECT_IN_STRING', () => {
+    const result = formatValidationError(e('TEMPLATE_OBJECT_IN_STRING', { nodeId, inputName: 'x', path: 'a.b', referencedNodeId: 'n2', actualType: 'object' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateObjectInString');
+  });
+
+  it('TEMPLATE_JSON_PARSE_AFTER_RESOLVE', () => {
+    const result = formatValidationError(e('TEMPLATE_JSON_PARSE_AFTER_RESOLVE', { nodeId, inputName: 'x', message: 'bad json' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateJsonParseAfterResolve');
+  });
+
+  it('TEMPLATE_LOOP_REF_OUTSIDE_BODY', () => {
+    const result = formatValidationError(e('TEMPLATE_LOOP_REF_OUTSIDE_BODY', { nodeId, inputName: 'x' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateLoopRefOutsideBody');
+  });
+
+  it('TEMPLATE_LOOP_PARENT_OVERFLOW', () => {
+    const result = formatValidationError(e('TEMPLATE_LOOP_PARENT_OVERFLOW', { nodeId, inputName: 'x', parentCount: 3, nestingDepth: 2 }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateLoopParentOverflow');
+  });
+
+  it('TEMPLATE_LOOP_UNKNOWN_FIELD', () => {
+    const result = formatValidationError(e('TEMPLATE_LOOP_UNKNOWN_FIELD', { nodeId, inputName: 'x', fieldName: 'items' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.templateLoopUnknownField');
+  });
+
+  it('EMPTY_GRAPH', () => {
+    const result = formatValidationError(e('EMPTY_GRAPH', { reason: 'no_trigger' }), t as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.emptyGraph');
+  });
+
+  it('shortId truncates IDs longer than 8 chars', () => {
+    // Verify that the nodeId longer than 8 chars is truncated in the output.
+    // The stub t() returns the key, and the params carry the shortened id.
+    // We check via the params object — since t is a stub, we spy on it.
+    const calls: [string, Record<string, unknown>][] = [];
+    const tSpy = (key: string, params?: Record<string, unknown>) => {
+      calls.push([key, params ?? {}]);
+      return key;
+    };
+    formatValidationError(e('MISSING_REQUIRED_INPUT', { nodeId, inputName: 'x' }), tSpy as never);
+    const [, params] = calls[0]!;
+    expect(params['nodeId']).toBe(shortNodeId); // truncated to 8 chars
+  });
+});
