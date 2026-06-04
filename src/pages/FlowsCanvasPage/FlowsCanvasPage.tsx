@@ -478,8 +478,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     for (const t of instanceTargets) seeded.add(t.nodeId);
     seenTargetNodeIds.current = seeded;
     consensusInitializedRef.current = true;
-  // Intentionally NOT depending on `dirty`: this must run on manifest/target
-  // arrival, and the `dirty` check is a point-in-time guard, not a trigger.
+  // Intentionally keyed ONLY on `instanceTargets` (manifest/target arrival).
+  // `dirty` and `nodes.length` are read as point-in-time guards, NOT triggers:
+  // adding `dirty` would only schedule no-op re-runs (it early-returns while
+  // dirty), and adding `nodes` would re-seed the baseline on every node drag —
+  // both wrong. The effect always closes over the render that changed
+  // `instanceTargets`, so the guard values it reads are current for that commit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instanceTargets]);
 

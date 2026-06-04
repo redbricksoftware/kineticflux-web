@@ -74,8 +74,11 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
     });
     setLockVersion(template.lockVersion);
     setDirty(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template]);
+    // setNodes/setEdges are xyflow's stable useNodesState/useEdgesState setters
+    // (referentially stable across renders); listing them satisfies the rule
+    // without scheduling extra re-runs — this effect still only re-hydrates when
+    // `template` changes.
+  }, [template, setNodes, setEdges]);
 
   useUnloadGuard(dirty);
 
