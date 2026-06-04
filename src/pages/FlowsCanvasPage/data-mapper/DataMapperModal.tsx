@@ -61,6 +61,12 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   const { t } = useTranslation('canvas');
   const resolvedTitle = title ?? t('dataMapper.title');
   const cfg = useMapperConfig(initial);
+  // These three are memoized with [] deps inside useMapperConfig, so they are
+  // referentially stable. Destructure them here and depend on the destructured
+  // locals (not `cfg.addMapping` member access) so the MappingCanvas callback
+  // wrappers below stay stable across renders WITHOUT an exhaustive-deps
+  // suppression — the whole `cfg` object literal is recreated every render.
+  const { addMapping, removeMapping, updateMapping } = cfg;
   const sourcePaneRef = useRef<HTMLDivElement>(null);
   const targetPaneRef = useRef<HTMLDivElement>(null);
   const [recordIndex, setRecordIndex] = useState(0);
@@ -163,16 +169,13 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
 
   const handleChangeTransforms = useCallback(
     (mappingId: string, transforms: TransformStepDTO[]) => {
-      cfg.updateMapping(mappingId, { transforms });
+      updateMapping(mappingId, { transforms });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on the stable inner callback, not the full cfg object literal which changes every render.
-    [cfg.updateMapping],
+    [updateMapping],
   );
 
   // Wrapped to avoid MappingCanvas listener thrash on every parent render.
-  // Depend on the stable inner callbacks (memoized with [] deps inside
-  // useMapperConfig), NOT the full `cfg` object literal which is recreated
-  // every render and would defeat the wrapper's purpose.
+  // `addMapping`/`removeMapping` are the stable destructured callbacks above.
   const handleCreateMapping = useCallback(
     (sourcePath: string, targetPath: string) => {
       const m: FieldMappingDTO = {
@@ -182,18 +185,16 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
         targetPath,
         transforms: [],
       };
-      cfg.addMapping(m);
+      addMapping(m);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on the stable inner callback, not the full cfg object literal which changes every render.
-    [cfg.addMapping],
+    [addMapping],
   );
 
   const handleRemoveMapping = useCallback(
     (id: string) => {
-      cfg.removeMapping(id);
+      removeMapping(id);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally depend on the stable inner callback, not the full cfg object literal which changes every render.
-    [cfg.removeMapping],
+    [removeMapping],
   );
 
   const handleAttemptClose = (next: boolean) => {
