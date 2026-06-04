@@ -192,12 +192,16 @@ describe('FlowRow', () => {
   // ── Test 8: Disable error surfaces a toast ────────────────────────────────
 
   it('surfaces an error toast when disableFlow rejects', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     disableMutateAsync.mockRejectedValueOnce(new Error('disable failed'));
     renderRow(activeRow);
 
+    // Open menu and click Disable — this now shows a DangerConfirmDialog
     fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: /disable/i }));
+
+    // Confirm in the modal dialog (button text is the confirm label)
+    const confirmBtn = await screen.findByRole('button', { name: /^disable$/i });
+    fireEvent.click(confirmBtn);
 
     await waitFor(() =>
       expect(mockPushAlert).toHaveBeenCalledWith(

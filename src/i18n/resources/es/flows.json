@@ -108,5 +108,8 @@
   "row.menu.editInfo": "Editar información",
   "row.menu.enable": "Activar",
   "row.disableError": "Error al desactivar el flujo. Por favor, inténtalo de nuevo.",
-  "row.enableError": "Error al activar el flujo. Por favor, inténtalo de nuevo."
+  "row.enableError": "Error al activar el flujo. Por favor, inténtalo de nuevo.",
+  "row.disableModal.title": "¿Desactivar «{{name}}»?",
+  "row.disableModal.confirm": "Desactivar",
+  "row.disableModal.cancel": "Cancelar"
 }
