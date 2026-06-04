@@ -15,6 +15,7 @@ import type { RunEventsState } from '../runs/useRunEvents';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CanvasRunControlsContext } from './CanvasRunControlsContext';
 import type { CanvasRunControls } from './CanvasRunControlsContext';
+import { IncomingByInputProvider } from './IncomingByInputContext';
 
 // ── xyflow hook mocks ─────────────────────────────────────────────────────────
 // useEdges / useNodes are mocked so tests can inject seeded graph state without
@@ -314,16 +315,17 @@ describe('ComponentNode — connected badge via incomingByInput', () => {
   });
 
   it('renders the connected badge when an edge targets the llm input', () => {
-    // Seed: llm-1 node (Language Model component) connected to agent-1.llm input
-    mockNodes.mockReturnValue([
+    // IncomingByInputProvider now computes the incomingByInput map; pass the
+    // graph directly rather than via useEdges/useNodes mocks.
+    const testNodes: Node[] = [
       {
         id: 'llm-1',
         type: 'component',
         position: { x: 0, y: 0 },
         data: { componentId: 'kineticflux.llm' },
       } as Node,
-    ]);
-    mockEdges.mockReturnValue([
+    ];
+    const testEdges: Edge[] = [
       {
         id: 'e1',
         source: 'llm-1',
@@ -331,24 +333,22 @@ describe('ComponentNode — connected badge via incomingByInput', () => {
         sourceHandle: 'llm',
         targetHandle: 'llm',
       } as Edge,
-    ]);
+    ];
 
     render(
-      <ComponentNode
-        {...baseProps}
-        id="agent-1"
-        data={{ componentId: 'kineticflux.agent' }}
-      />,
+      <IncomingByInputProvider nodes={testNodes} edges={testEdges} manifests={manifestMap}>
+        <ComponentNode
+          {...baseProps}
+          id="agent-1"
+          data={{ componentId: 'kineticflux.agent' }}
+        />
+      </IncomingByInputProvider>,
       { wrapper },
     );
 
     // ConnectedInputBadge renders "from <UpstreamDisplayName>.<sourceHandle>"
     // (the ↳ arrow is aria-hidden and not in the accessible text)
     expect(screen.getByText('from Language Model.llm')).toBeInTheDocument();
-
-    // Clean up mock state for subsequent tests
-    mockEdges.mockReturnValue([]);
-    mockNodes.mockReturnValue([]);
   });
 });
 
