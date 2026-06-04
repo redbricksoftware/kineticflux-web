@@ -104,7 +104,7 @@ function FormSection() {
   })
 
   const onSubmit = (data: GalleryFormValues) => {
-    console.log('Gallery form submitted:', data)
+    if (import.meta.env.DEV) console.log('Gallery form submitted:', data)
   }
 
   return (
