@@ -20,7 +20,7 @@ export interface ErrorConsoleEntry {
 
 export const RING_CAP = 50;
 export const DEDUP_WINDOW_MS = 60_000;
-const MUTE_KEY = 'kf_error_console_muted';
+export const MUTE_KEY = 'kf_error_console_muted';
 
 interface ErrorConsoleState {
   entries: ErrorConsoleEntry[];

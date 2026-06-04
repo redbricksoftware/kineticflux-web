@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import axios from 'axios';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { decodeAccessToken } from './jwt';
+import { MUTE_KEY } from '@/stores/errorConsoleStore';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
 // rather than localStorage to avoid persistent XSS exfiltration. It IS still
@@ -125,6 +126,9 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         // best-effort; clear locally regardless
       }
       clearAuthState();
+      // Clear the muted error-console IDs so the next user on this tab does
+      // not inherit suppressed entries from the previous session.
+      try { sessionStorage.removeItem(MUTE_KEY); } catch { /* sessionStorage unavailable */ }
     },
 
     async refreshAccessToken() {
