@@ -92,6 +92,11 @@ describe('renderInput dispatcher', () => {
       expect(textarea.value).toContain('X-Kf-Signature');
       expect(textarea.value).toContain('openssl dgst -sha256 -hmac');
       expect(textarea.value).not.toContain('X-Api-Key');
+      // Mandatory replay-window header + canonical `<timestamp>.<payload>` signing
+      // (svc HmacSha256Strategy rejects HMAC webhooks without it). Keep in sync
+      // with runner WEBHOOK_CURL_EXAMPLE_HMAC.
+      expect(textarea.value).toContain('X-Kf-Timestamp: $TS');
+      expect(textarea.value).toContain('$TS.YOUR_PAYLOAD');
     });
   });
 

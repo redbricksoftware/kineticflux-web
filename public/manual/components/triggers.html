@@ -68,7 +68,7 @@
       <td>Yes</td>
       <td>
         <strong>Off (default):</strong> caller sends API Key verbatim in <code>X-Api-Key</code>.<br>
-        <strong>On:</strong> caller must HMAC-SHA256-sign the raw body with the API Key and send <code>X-Kf-Signature: sha256=&lt;hex&gt;</code>.
+        <strong>On:</strong> caller must also send a <code>X-Kf-Timestamp: &lt;unix-epoch-seconds&gt;</code> header, HMAC-SHA256-sign the canonical string <code>&lt;timestamp&gt;.&lt;rawBody&gt;</code> with the API Key, and send the digest as <code>X-Kf-Signature: sha256=&lt;hex&gt;</code>. The timestamp must fall within the 300s replay window or the request is rejected (401).
       </td>
     </tr>
     <tr>
@@ -102,14 +102,19 @@
 
 <p><strong>HMAC-SHA256 mode (opt-in — enable "Require signed body")</strong></p>
 <p>
-  The caller HMAC-SHA256-signs the <em>raw request body</em> using the API Key as the signing
-  key, then sends the hex-encoded signature in <code>X-Kf-Signature: sha256=&lt;hex&gt;</code>.
-  The secret <strong>never travels on the wire</strong>. Use this mode when the upstream
-  system supports HMAC signing (most modern SaaS webhooks do).
+  The caller sends a <code>X-Kf-Timestamp: &lt;unix-epoch-seconds&gt;</code> header and
+  HMAC-SHA256-signs the canonical string <code>&lt;timestamp&gt;.&lt;rawBody&gt;</code> using the
+  API Key as the signing key, then sends the hex-encoded signature in
+  <code>X-Kf-Signature: sha256=&lt;hex&gt;</code>. The timestamp is <strong>mandatory</strong> and
+  must fall within the replay window (default 300s) or the request is rejected with a 401. The
+  secret <strong>never travels on the wire</strong>. Use this mode when the upstream system
+  supports HMAC signing (most modern SaaS webhooks do).
 </p>
-<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span>SIG=$(printf '%s' 'YOUR_PAYLOAD' | openssl dgst -sha256 -hmac "$API_KEY" -hex | awk '{print $NF}')</span></span>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span>TS=$(date +%s)</span></span>
+<span class="line"><span>SIG=$(printf '%s' "$TS.YOUR_PAYLOAD" | openssl dgst -sha256 -hmac "$API_KEY" -hex | awk '{print $NF}')</span></span>
 <span class="line"><span>curl --location -X POST 'https://your-svc/webhooks/FLOW_ID/TRIGGER_ID' \</span></span>
 <span class="line"><span>  --header 'Content-Type: application/json' \</span></span>
+<span class="line"><span>  --header "X-Kf-Timestamp: $TS" \</span></span>
 <span class="line"><span>  --header "X-Kf-Signature: sha256=$SIG" \</span></span>
 <span class="line"><span>  --data-binary 'YOUR_PAYLOAD'</span></span></code></pre>
 

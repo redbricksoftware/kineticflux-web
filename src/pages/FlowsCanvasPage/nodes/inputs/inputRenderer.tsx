@@ -12,7 +12,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
  * sync — both should change whenever the on-the-wire shape changes.
  */
 const WEBHOOK_CURL_EXAMPLE_HMAC =
-  "SIG=$(printf %s 'YOUR_PAYLOAD' | openssl dgst -sha256 -hmac \"$API_KEY\" -hex | awk '{print $NF}')\ncurl --location -X POST '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}' \\\n  --header 'Content-Type: application/json' \\\n  --header \"X-Kf-Signature: sha256=$SIG\" \\\n  --data-binary 'YOUR_PAYLOAD'";
+  "TS=$(date +%s)\nSIG=$(printf %s \"$TS.YOUR_PAYLOAD\" | openssl dgst -sha256 -hmac \"$API_KEY\" -hex | awk '{print $NF}')\ncurl --location -X POST '{{backendUrl}}/webhooks/{{flowId}}/{{triggerId}}' \\\n  --header 'Content-Type: application/json' \\\n  --header \"X-Kf-Timestamp: $TS\" \\\n  --header \"X-Kf-Signature: sha256=$SIG\" \\\n  --data-binary 'YOUR_PAYLOAD'";
 import { StringInput } from './StringInput';
 import { MultilineStringInput } from './MultilineStringInput';
 import { BooleanInput } from './BooleanInput';
