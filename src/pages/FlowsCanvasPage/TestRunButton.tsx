@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Play } from 'lucide-react';
+import { SecondaryButton, CancelButton, PrimaryButton, FormDialog } from '@/components/ui';
+import { useRunFlow } from '@/api/flows/useRunFlow';
+import { useRunEventsContext } from './runs/RunEventsContext';
+
+interface TestRunButtonProps {
+  flow: { flowId: string; isActive: boolean };
+  orgId: string;
+  canExecute: boolean;
+  canEdit: boolean;
+  dirty: boolean;
+  onSave?: () => Promise<void>;
+  onStarted: (flowRunId: string) => void;
+}
+
+export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
+  const { t } = useTranslation('canvas');
+  const { runStatus } = useRunEventsContext();
+  const mutation = useRunFlow(orgId, flow.flowId);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const isInFlight = runStatus === 'running';
+  // Test run requires FLOW_EXECUTE AND FLOW_EDIT per spec §4.10
+  const canTestRun = canExecute && canEdit;
+
+  const disabled = !flow.isActive || !canTestRun || isInFlight || mutation.isPending;
+
+  let title: string | undefined;
+  if (!flow.isActive) title = t('canvas.testRun.disabled.inactive');
+  else if (!canTestRun) title = t('canvas.testRun.disabled.noPermission');
+  else if (isInFlight) title = t('canvas.testRun.disabled.inFlight');
+  else title = t('canvas.testRun.tooltip');
+
+  async function executeTestRun(): Promise<void> {
+    const result = await mutation.mutateAsync({ inputs: {}, mode: 'test' });
+    onStarted(result.flowRunId);
+  }
+
+  async function handleClick(): Promise<void> {
+    if (dirty) {
+      setDialogOpen(true);
+    } else {
+      await executeTestRun();
+    }
+  }
+
+  return (
+    <>
+      <SecondaryButton
+        type="button"
+        data-testid="test-run-button"
+        disabled={disabled}
+        title={title}
+        onClick={() => void handleClick()}
+      >
+        <Play size={12} /> {t('canvas.testRun')}
+      </SecondaryButton>
+
+      {/* W9 — shared FormDialog instead of raw <dialog open> */}
+      <FormDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={t('canvas.testRun.unsavedTitle')}
+        description={t('canvas.testRun.unsavedBody')}
+        size="sm"
+        footer={
+          <>
+            <CancelButton type="button" onClick={() => setDialogOpen(false)}>
+              {t('canvas.testRun.cancel')}
+            </CancelButton>
+            <SecondaryButton
+              type="button"
+              onClick={() => { setDialogOpen(false); void executeTestRun(); }}
+            >
+              {t('canvas.testRun.testLastSave')}
+            </SecondaryButton>
+            <PrimaryButton
+              type="button"
+              onClick={async () => {
+                setDialogOpen(false);
+                if (onSave) await onSave();
+                await executeTestRun();
+              }}
+            >
+              {t('canvas.testRun.saveAndRun')}
+            </PrimaryButton>
+          </>
+        }
+      >
+        <span />
+      </FormDialog>
+    </>
+  );
+}

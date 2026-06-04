@@ -9,8 +9,8 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { BookmarkPlus, Play } from 'lucide-react';
-import { SaveButton, SecondaryButton, CancelButton, PrimaryButton, IconButton, DangerConfirmDialog, FormDialog } from '@/components/ui';
+import { BookmarkPlus } from 'lucide-react';
+import { SaveButton, SecondaryButton, IconButton, DangerConfirmDialog } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -29,7 +29,6 @@ import { useThemeStore } from '@/stores/themeStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useFlow } from '@/api/flows/useFlow';
 import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
-import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
@@ -66,6 +65,7 @@ import { ConnectorInstanceSelectionSection } from './connectorInstance/Connector
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { DependenciesPane } from './DependenciesPane';
 import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
+import { TestRunButton } from './TestRunButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -1066,96 +1066,7 @@ function RunStyledEdges({ edges, children }: { edges: Edge[]; children: (styledE
 }
 
 // ── TestRunButton ─────────────────────────────────────────────────────────────
-
-interface TestRunButtonProps {
-  flow: { flowId: string; isActive: boolean };
-  orgId: string;
-  canExecute: boolean;
-  canEdit: boolean;
-  dirty: boolean;
-  onSave?: () => Promise<void>;
-  onStarted: (flowRunId: string) => void;
-}
-
-function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
-  const { t } = useTranslation('canvas');
-  const { runStatus } = useRunEventsContext();
-  const mutation = useRunFlow(orgId, flow.flowId);
-  const [dialogOpen, setDialogOpen] = useState(false);
-
-  const isInFlight = runStatus === 'running';
-  // Test run requires FLOW_EXECUTE AND FLOW_EDIT per spec §4.10
-  const canTestRun = canExecute && canEdit;
-
-  const disabled = !flow.isActive || !canTestRun || isInFlight || mutation.isPending;
-
-  let title: string | undefined;
-  if (!flow.isActive) title = t('canvas.testRun.disabled.inactive');
-  else if (!canTestRun) title = t('canvas.testRun.disabled.noPermission');
-  else if (isInFlight) title = t('canvas.testRun.disabled.inFlight');
-  else title = t('canvas.testRun.tooltip');
-
-  async function executeTestRun(): Promise<void> {
-    const result = await mutation.mutateAsync({ inputs: {}, mode: 'test' });
-    onStarted(result.flowRunId);
-  }
-
-  async function handleClick(): Promise<void> {
-    if (dirty) {
-      setDialogOpen(true);
-    } else {
-      await executeTestRun();
-    }
-  }
-
-  return (
-    <>
-      <SecondaryButton
-        type="button"
-        data-testid="test-run-button"
-        disabled={disabled}
-        title={title}
-        onClick={() => void handleClick()}
-      >
-        <Play size={12} /> {t('canvas.testRun')}
-      </SecondaryButton>
-
-      {/* W9 — shared FormDialog instead of raw <dialog open> */}
-      <FormDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        title={t('canvas.testRun.unsavedTitle')}
-        description={t('canvas.testRun.unsavedBody')}
-        size="sm"
-        footer={
-          <>
-            <CancelButton type="button" onClick={() => setDialogOpen(false)}>
-              {t('canvas.testRun.cancel')}
-            </CancelButton>
-            <SecondaryButton
-              type="button"
-              onClick={() => { setDialogOpen(false); void executeTestRun(); }}
-            >
-              {t('canvas.testRun.testLastSave')}
-            </SecondaryButton>
-            <PrimaryButton
-              type="button"
-              onClick={async () => {
-                setDialogOpen(false);
-                if (onSave) await onSave();
-                await executeTestRun();
-              }}
-            >
-              {t('canvas.testRun.saveAndRun')}
-            </PrimaryButton>
-          </>
-        }
-      >
-        <span />
-      </FormDialog>
-    </>
-  );
-}
+// Extracted to TestRunButton.tsx — re-exported from there for tree-shaking.
 
 // ── Support components ────────────────────────────────────────────────────────
 
