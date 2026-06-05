@@ -23,6 +23,36 @@ function dropMockServiceWorkerPlugin(): Plugin {
   };
 }
 
+// DEV PARITY: Vite's dev `servePublicMiddleware` only serves explicit file
+// paths it indexed under `public/` — it has `public/manual/index.html` but not
+// the bare directory `/manual/`. A request to `/manual/` therefore misses the
+// public-files set and falls through to the SPA fallback (React Router → 404).
+// Production static hosts (nginx `try_files $uri $uri/`, S3/CloudFront index
+// documents) resolve `/manual/` → `manual/index.html` automatically, and the
+// generated manual links to itself as `/manual/`. Rewrite the bare directory
+// request to its index in dev so the link works and dev matches prod.
+function serveManualDirIndexPlugin(): Plugin {
+  return {
+    name: 'kf-manual-dir-index',
+    apply: 'serve',
+    configureServer(server) {
+      // Added directly (not returned) so it runs BEFORE Vite's internal
+      // servePublicMiddleware — the rewritten URL then hits the public serve.
+      server.middlewares.use((req, _res, next) => {
+        if (req.url) {
+          const qIndex = req.url.indexOf('?');
+          const pathname = qIndex === -1 ? req.url : req.url.slice(0, qIndex);
+          const query = qIndex === -1 ? '' : req.url.slice(qIndex);
+          if (pathname === '/manual' || pathname === '/manual/') {
+            req.url = '/manual/index.html' + query;
+          }
+        }
+        next();
+      });
+    },
+  };
+}
+
 // Proxies a backend prefix to svc in dev, but lets browser HTML navigations
 // fall through to Vite's SPA fallback so SPA routes like `/admin/templates`
 // keep working when the same prefix is also used by backend routes (e.g.
@@ -53,7 +83,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin()],
+  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(), serveManualDirIndexPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
