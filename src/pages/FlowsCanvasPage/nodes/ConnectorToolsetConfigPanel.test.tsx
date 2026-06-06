@@ -129,4 +129,143 @@ describe('ConnectorToolsetConfigPanel', () => {
     expect(onChange).toHaveBeenCalledWith('connectorInstanceId', '');
     expect(onChange).toHaveBeenCalledWith('actions', []);
   });
+
+  it('shows an inline error for an invalid nameOverride and not for a valid one', () => {
+    // Render with post_message already selected so the override inputs are visible.
+    const { rerender } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ConnectorToolsetConfigPanel
+          data={{
+            vendor: 'slack',
+            connectorInstanceId: 'ci-1',
+            actions: [{ componentName: 'post_message', nameOverride: 'notify team' }],
+          }}
+          organizationId="org-1"
+          onChange={vi.fn()}
+          manifestsById={
+            new Map([
+              [
+                'slack.post_message',
+                {
+                  componentId: 'slack.post_message',
+                  vendor: 'slack',
+                  name: 'post_message',
+                  displayName: 'Post Message',
+                  description: '',
+                  icon: '',
+                  category: 'CONNECTOR' as never,
+                  kind: ComponentKindENUM.ACTION,
+                  version: 1,
+                  changelog: [],
+                  inputs: [],
+                  outputs: [],
+                  toolEligible: true,
+                  mutating: true,
+                },
+              ],
+            ])
+          }
+        />
+      </QueryClientProvider>,
+    );
+
+    // "notify team" has a space → invalid → error must be visible.
+    expect(
+      screen.getByText('Only letters, numbers, _ and - are allowed'),
+    ).toBeInTheDocument();
+
+    // Re-render with a valid override — error must be gone.
+    rerender(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ConnectorToolsetConfigPanel
+          data={{
+            vendor: 'slack',
+            connectorInstanceId: 'ci-1',
+            actions: [{ componentName: 'post_message', nameOverride: 'notify_team' }],
+          }}
+          organizationId="org-1"
+          onChange={vi.fn()}
+          manifestsById={
+            new Map([
+              [
+                'slack.post_message',
+                {
+                  componentId: 'slack.post_message',
+                  vendor: 'slack',
+                  name: 'post_message',
+                  displayName: 'Post Message',
+                  description: '',
+                  icon: '',
+                  category: 'CONNECTOR' as never,
+                  kind: ComponentKindENUM.ACTION,
+                  version: 1,
+                  changelog: [],
+                  inputs: [],
+                  outputs: [],
+                  toolEligible: true,
+                  mutating: true,
+                },
+              ],
+            ])
+          }
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryByText('Only letters, numbers, _ and - are allowed'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('still calls onChange with the invalid value so in-progress text is not lost', () => {
+    const onChange = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ConnectorToolsetConfigPanel
+          data={{
+            vendor: 'slack',
+            connectorInstanceId: 'ci-1',
+            actions: [{ componentName: 'post_message' }],
+          }}
+          organizationId="org-1"
+          onChange={onChange}
+          manifestsById={
+            new Map([
+              [
+                'slack.post_message',
+                {
+                  componentId: 'slack.post_message',
+                  vendor: 'slack',
+                  name: 'post_message',
+                  displayName: 'Post Message',
+                  description: '',
+                  icon: '',
+                  category: 'CONNECTOR' as never,
+                  kind: ComponentKindENUM.ACTION,
+                  version: 1,
+                  changelog: [],
+                  inputs: [],
+                  outputs: [],
+                  toolEligible: true,
+                  mutating: true,
+                },
+              ],
+            ])
+          }
+        />
+      </QueryClientProvider>,
+    );
+
+    // The name override text input is the first text input rendered inside the action row.
+    const nameInput = screen.getByPlaceholderText(/Tool name/i);
+    fireEvent.change(nameInput, { target: { value: 'notify team' } });
+
+    // Value is persisted even though it is invalid.
+    expect(onChange).toHaveBeenCalledWith(
+      'actions',
+      expect.arrayContaining([
+        expect.objectContaining({ componentName: 'post_message', nameOverride: 'notify team' }),
+      ]),
+    );
+  });
 });

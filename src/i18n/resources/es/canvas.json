@@ -514,5 +514,6 @@
   "connectorToolset.badge.read": "lectura",
   "connectorToolset.badge.write": "escritura",
   "connectorToolset.override.namePlaceholder": "Nombre de la herramienta (por defecto: {{name}})",
-  "connectorToolset.override.descPlaceholder": "Descripción para el agente (opcional)"
+  "connectorToolset.override.descPlaceholder": "Descripción para el agente (opcional)",
+  "connectorToolset.override.nameInvalid": "Solo se permiten letras, números, _ y -"
 }

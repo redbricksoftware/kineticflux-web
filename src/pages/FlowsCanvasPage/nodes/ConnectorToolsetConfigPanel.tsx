@@ -4,6 +4,13 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import { ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { useConnectorInstances } from '../../../api/connectors/useConnectorInstances';
 
+/** Must match runner's actionSchema.nameOverride: /^[a-zA-Z0-9_-]+$/ */
+const TOOL_NAME_RE = /^[a-zA-Z0-9_-]+$/;
+
+function isValidToolName(value: string): boolean {
+  return value === '' || TOOL_NAME_RE.test(value);
+}
+
 interface SelectedAction {
   componentName: string;
   nameOverride?: string;
@@ -162,16 +169,32 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
                 </label>
                 {selected && (
                   <div className="mt-2 flex flex-col gap-1 pl-6">
-                    <input
-                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
-                      placeholder={t('connectorToolset.override.namePlaceholder', {
-                        name: `${m.vendor}_${m.name}`,
-                      })}
-                      value={selected.nameOverride ?? ''}
-                      onChange={(e) =>
-                        patchAction(m.name, { nameOverride: e.target.value || undefined })
-                      }
-                    />
+                    {(() => {
+                      const nameVal = selected.nameOverride ?? '';
+                      const nameInvalid = nameVal !== '' && !isValidToolName(nameVal);
+                      return (
+                        <>
+                          <input
+                            className={[
+                              'rounded border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto',
+                              nameInvalid ? 'border-red-500' : 'border-border',
+                            ].join(' ')}
+                            placeholder={t('connectorToolset.override.namePlaceholder', {
+                              name: `${m.vendor}_${m.name}`,
+                            })}
+                            value={nameVal}
+                            onChange={(e) =>
+                              patchAction(m.name, { nameOverride: e.target.value || undefined })
+                            }
+                          />
+                          {nameInvalid && (
+                            <p className="text-[10px] text-red-600">
+                              {t('connectorToolset.override.nameInvalid')}
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()}
                     <textarea
                       className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
                       placeholder={t('connectorToolset.override.descPlaceholder')}
