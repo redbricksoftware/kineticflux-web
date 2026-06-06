@@ -213,6 +213,11 @@ const DeletedFlowsPage = lazy(() =>
     default: m.DeletedFlowsPage,
   })),
 );
+const PlatformRunDetailPage = lazy(() =>
+  import('@/pages/platform/PlatformRunDetailPage/PlatformRunDetailPage').then((m) => ({
+    default: m.PlatformRunDetailPage,
+  })),
+);
 
 // DEV-only QA surface. `import.meta.env.DEV` is statically false in a prod
 // build, so both this lazy ref and the gated <Route> below are tree-shaken out
@@ -416,6 +421,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/flows" element={<FlowsInventoryPage />} />
           <Route path="/platform/drift" element={<DriftHeatmapPage />} />
           <Route path="/platform/runs/failed" element={<FailedRunsPage />} />
+          <Route path="/platform/runs/:flowRunId" element={<PlatformRunDetailPage />} />
           <Route path="/platform/audit" element={<AuditLogPage />} />
           <Route path="/platform/health" element={<PlatformHealthPage />} />
           <Route path="/platform/queue-health" element={<PlatformQueueHealthPage />} />

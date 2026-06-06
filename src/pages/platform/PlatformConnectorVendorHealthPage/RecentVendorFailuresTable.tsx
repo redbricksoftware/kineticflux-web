@@ -53,7 +53,7 @@ export function RecentVendorFailuresTable({ rows }: Props) {
                       )}
                     </td>
                     <td className="px-4 py-2">
-                      <AppLink href={`/platform/organizations/${r.organizationId}`}>
+                      <AppLink href={`/admin/organizations/${r.organizationId}`}>
                         {r.organizationName ?? t('recent.deletedOrg')}
                       </AppLink>
                     </td>

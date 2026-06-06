@@ -40,7 +40,7 @@ export function PerOrgCostTable({ rows }: Props) {
                 <tr key={r.organizationId} className="border-b border-zinc-200 last:border-b-0 hover:bg-zinc-50 dark:border-white/5 dark:hover:bg-zinc-800">
                   <td className="px-4 py-2">
                     {r.organizationName ? (
-                      <AppLink href={`/platform/organizations/${r.organizationId}`} className="font-medium">
+                      <AppLink href={`/admin/organizations/${r.organizationId}`} className="font-medium">
                         {r.organizationName}
                       </AppLink>
                     ) : (

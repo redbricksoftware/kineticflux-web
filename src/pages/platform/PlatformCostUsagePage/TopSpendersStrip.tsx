@@ -56,7 +56,7 @@ export function TopSpendersStrip({ rows }: Props) {
           return (
             <li key={r.organizationId} className="hover:bg-zinc-50 dark:hover:bg-zinc-800">
               {r.organizationName ? (
-                <AppLink href={`/platform/organizations/${r.organizationId}`} className="block no-underline">
+                <AppLink href={`/admin/organizations/${r.organizationId}`} className="block no-underline">
                   {inner}
                 </AppLink>
               ) : (

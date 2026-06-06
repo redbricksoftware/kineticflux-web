@@ -306,5 +306,23 @@
     "up": "Actif",
     "down": "Hors service",
     "unknown": "Inconnu"
+  },
+  "runDetail": {
+    "status": "Statut",
+    "triggeredBy": "Déclenché par",
+    "organization": "Organisation",
+    "flow": "Flux",
+    "flowRunId": "ID d'exécution",
+    "enqueuedAt": "Mise en file",
+    "startedAt": "Démarré",
+    "finishedAt": "Terminé",
+    "duration": "Durée",
+    "attempt": "Tentative",
+    "cost": "Coût",
+    "errorType": "Type d'erreur",
+    "errorMessage": "Message d'erreur",
+    "openInspector": "Ouvrir l'inspecteur complet",
+    "inspectorNote": "L'inspecteur est limité à l'organisation — vous aurez peut-être besoin de la permission FLOW_READ dans cette organisation.",
+    "notFound": "Exécution introuvable"
   }
 }

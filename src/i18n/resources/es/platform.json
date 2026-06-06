@@ -306,5 +306,23 @@
     "up": "Activo",
     "down": "Caído",
     "unknown": "Desconocido"
+  },
+  "runDetail": {
+    "status": "Estado",
+    "triggeredBy": "Iniciado por",
+    "organization": "Organización",
+    "flow": "Flujo",
+    "flowRunId": "ID de ejecución",
+    "enqueuedAt": "En cola",
+    "startedAt": "Iniciado",
+    "finishedAt": "Finalizado",
+    "duration": "Duración",
+    "attempt": "Intento",
+    "cost": "Costo",
+    "errorType": "Tipo de error",
+    "errorMessage": "Mensaje de error",
+    "openInspector": "Abrir inspector completo de ejecución",
+    "inspectorNote": "El inspector está limitado por organización — puede que necesites el permiso FLOW_READ en esta organización.",
+    "notFound": "Ejecución no encontrada"
   }
 }

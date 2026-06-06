@@ -306,5 +306,23 @@
     "up": "Up",
     "down": "Down",
     "unknown": "Unknown"
+  },
+  "runDetail": {
+    "status": "Status",
+    "triggeredBy": "Triggered by",
+    "organization": "Organization",
+    "flow": "Flow",
+    "flowRunId": "Run ID",
+    "enqueuedAt": "Enqueued",
+    "startedAt": "Started",
+    "finishedAt": "Finished",
+    "duration": "Duration",
+    "attempt": "Attempt",
+    "cost": "Cost",
+    "errorType": "Error type",
+    "errorMessage": "Error message",
+    "openInspector": "Open full run inspector",
+    "inspectorNote": "The inspector is org-scoped — you may need FLOW_READ permission in this organization.",
+    "notFound": "Run not found"
   }
 }
