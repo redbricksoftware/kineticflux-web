@@ -25,6 +25,12 @@ import { IconButton, Input, Select, SecondaryButton, CancelButton, ErrorState } 
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
 
+// svc caps the runs list at 200 (ListRunsQueryDTO @Max(200)); all filter/sort/
+// search below is client-side over this window. When the raw result hits the cap,
+// older runs aren't loaded and client-side filters can miss matches beyond it, so
+// we surface a banner (ST-UX-1). Real server-side pagination is a tracked follow-up.
+const RUN_LIMIT = 200;
+
 function parseStatusParam(raw: string | null): Set<RunStatusENUM> {
   if (!raw) return new Set();
   const valid = new Set(Object.values(RunStatusENUM));
@@ -93,7 +99,7 @@ function SortIcon({ col, sort }: { col: SortKey; sort: { key: SortKey; dir: Sort
 export function LogsPage() {
   const { t } = useTranslation(['runs', 'common']);
   const orgId = useActiveOrgId() ?? '';
-  const { data: runs, isLoading, isError } = useListRuns(orgId, 200, { staleTime: 15_000 });
+  const { data: runs, isLoading, isError } = useListRuns(orgId, RUN_LIMIT, { staleTime: 15_000 });
   const { data: flows } = useListFlows(orgId);
   const { data: flowOptions } = useFlowFilterOptions(orgId);
   const statusLabels = useStatusLabels();
@@ -275,6 +281,8 @@ export function LogsPage() {
   }
 
   const hasActiveFilters = filterStatuses.size > 0 || filterTrigger || filterFlowId || search;
+  // The raw result hit the svc 200-row cap → older runs aren't loaded (ST-UX-1).
+  const atRunCap = (runs?.length ?? 0) >= RUN_LIMIT;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -380,6 +388,16 @@ export function LogsPage() {
           <Download size={12} /> {t('runs:exportCsv')}
         </SecondaryButton>
       </div>
+
+      {!isLoading && !isError && atRunCap && (
+        <div
+          role="status"
+          className="flex shrink-0 items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300"
+        >
+          <Clock size={12} className="shrink-0" />
+          {t('runs:list.capBanner', { count: RUN_LIMIT })}
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="min-w-0 flex-1 overflow-auto">

@@ -49,6 +49,7 @@
   "timeRange.last30d": "Últimos 30 días",
   "runCount_one": "{{count}} ejecución",
   "runCount_other": "{{count}} ejecuciones",
+  "list.capBanner": "Mostrando las {{count}} ejecuciones más recientes. Las ejecuciones más antiguas no se cargan — ajusta los filtros o el intervalo de tiempo para acotar los resultados.",
   "inspect.loadingRun": "Cargando ejecución…",
   "inspect.noAccess": "No tienes acceso a esta ejecución.",
   "inspect.notFound": "Ejecución no encontrada.",

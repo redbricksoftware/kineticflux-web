@@ -49,6 +49,7 @@
   "timeRange.last30d": "Last 30 days",
   "runCount_one": "{{count}} run",
   "runCount_other": "{{count}} runs",
+  "list.capBanner": "Showing the {{count}} most recent runs. Older runs aren't loaded — refine your filters or time range to narrow results.",
   "inspect.loadingRun": "Loading run…",
   "inspect.noAccess": "You don't have access to this run.",
   "inspect.notFound": "Run not found.",
