@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { ChevronRight, Wrench, Check } from 'lucide-react';
+import { ChevronRight, Wrench, Check, AlertTriangle } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { TextBlock } from './blocks/TextBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
@@ -10,6 +10,7 @@ import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
 import { ConfirmationBlock } from './blocks/ConfirmationBlock';
 import { ProServiceQuoteSuggestionCard } from '../../components/proServiceQuote/ProServiceQuoteSuggestionCard';
 import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
+import { humanizeAssistError } from './humanizeAssistError';
 import { AssistToolNameENUM } from '../../api/assist/types';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
@@ -21,6 +22,31 @@ interface Props {
 type ToolCallBlockT = Extract<AssistMessageBlock, { kind: 'tool-call' }>;
 type ToolResultBlockT = Extract<AssistMessageBlock, { kind: 'tool-result' }>;
 type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
+
+/**
+ * Extracts a human-readable error message from a tool-result's `result` field
+ * if the result signals failure. Returns null when the result is a success.
+ *
+ * Covers two wire shapes:
+ *   - `{ error: { code: string; message: string } }` — per-tool RBAC gate
+ *   - `{ error: string }` — plain string errors
+ */
+function extractToolResultError(
+  result: unknown,
+): { code: string | null; message: string } | null {
+  if (result === null || typeof result !== 'object') return null;
+  const r = result as Record<string, unknown>;
+  if (!('error' in r)) return null;
+  const err = r['error'];
+  if (typeof err === 'string') return { code: null, message: err };
+  if (err !== null && typeof err === 'object') {
+    const e = err as Record<string, unknown>;
+    const code = typeof e['code'] === 'string' ? e['code'] : null;
+    const message = typeof e['message'] === 'string' ? e['message'] : String(err);
+    return { code, message };
+  }
+  return null;
+}
 
 type RenderItem =
   | { kind: 'block'; block: AssistMessageBlock }
@@ -212,9 +238,16 @@ function ToolGroup({
   pairs: ToolPair[];
   t: ReturnType<typeof useTranslation>['t'];
 }) {
+  // Auto-expand the group when any pair has a failed result so the user sees
+  // the reason without having to click to open the disclosure.
+  const hasError = pairs.some(
+    (p) => p.result && extractToolResultError(p.result.result) !== null,
+  );
+
   return (
     <details
       data-testid="assist-tool-group"
+      open={hasError || undefined}
       className="group my-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs text-muted-fg"
     >
       <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium">
@@ -227,23 +260,52 @@ function ToolGroup({
         <span>{t('panel.thread.toolGroup', { count: pairs.length })}</span>
       </summary>
       <ul className="mt-1 space-y-0.5">
-        {pairs.map((p) => (
-          <li
-            key={p.call.callId}
-            className="flex items-center gap-1.5 pl-4"
-            data-testid="assist-tool-pair"
-          >
-            <span className="font-mono text-[11px] text-fg">{p.call.toolName}</span>
-            {p.result ? (
-              <Check size={11} aria-hidden="true" className="text-green-600" />
-            ) : (
-              <span className="relative ml-0.5 flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-              </span>
-            )}
-          </li>
-        ))}
+        {pairs.map((p) => {
+          const toolError = p.result ? extractToolResultError(p.result.result) : null;
+          const isFailed = toolError !== null;
+          const errorMessage = isFailed
+            ? (toolError.code
+                ? humanizeAssistError(toolError.code, t)
+                : toolError.message)
+            : null;
+
+          return (
+            <li
+              key={p.call.callId}
+              className="pl-4"
+              data-testid="assist-tool-pair"
+            >
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[11px] text-fg">{p.call.toolName}</span>
+                {p.result ? (
+                  isFailed ? (
+                    <AlertTriangle
+                      size={11}
+                      aria-hidden="true"
+                      className="text-destructive"
+                      data-testid="assist-tool-error-icon"
+                    />
+                  ) : (
+                    <Check size={11} aria-hidden="true" className="text-green-600" />
+                  )
+                ) : (
+                  <span className="relative ml-0.5 flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+                  </span>
+                )}
+              </div>
+              {isFailed && errorMessage && (
+                <p
+                  className="mt-0.5 text-[10px] text-destructive"
+                  data-testid="assist-tool-error-message"
+                >
+                  {errorMessage}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </details>
   );

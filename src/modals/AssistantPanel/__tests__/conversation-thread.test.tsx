@@ -162,6 +162,79 @@ describe('ConversationThread tool grouping', () => {
     // No Check icon (no result yet) — animate-ping pulse is rendered instead.
     expect(groups[0]!.querySelector('.animate-ping')).not.toBeNull();
   });
+
+  it('renders a failed indicator (not a success check) for a tool-result with { error: { code, message } }', () => {
+    const blocks: AssistMessageBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
+      {
+        kind: 'tool-result',
+        callId: 'c1',
+        result: { error: { code: 'tool_permission_denied', message: 'Not allowed' } },
+      },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const group = container.querySelector('[data-testid="assist-tool-group"]');
+    expect(group).not.toBeNull();
+
+    // Must show the failure icon, not the success check.
+    expect(group!.querySelector('[data-testid="assist-tool-error-icon"]')).not.toBeNull();
+
+    // The humanized message for tool_permission_denied must appear.
+    const errMsg = group!.querySelector('[data-testid="assist-tool-error-message"]');
+    expect(errMsg).not.toBeNull();
+    expect(errMsg!.textContent).toBe("You don't have permission to do that.");
+  });
+
+  it('renders a failed indicator for a tool-result with { error: string }', () => {
+    const blocks: AssistMessageBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_EDGE, args: {} },
+      {
+        kind: 'tool-result',
+        callId: 'c1',
+        result: { error: 'Something went wrong internally' },
+      },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const pair = container.querySelector('[data-testid="assist-tool-pair"]');
+    expect(pair!.querySelector('[data-testid="assist-tool-error-icon"]')).not.toBeNull();
+    expect(pair!.querySelector('[data-testid="assist-tool-error-message"]')!.textContent).toBe(
+      'Something went wrong internally',
+    );
+  });
+
+  it('renders a success check (not a failed indicator) for a tool-result without error', () => {
+    const blocks: AssistMessageBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} },
+      { kind: 'tool-result', callId: 'c1', result: { nodes: [] } },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const pair = container.querySelector('[data-testid="assist-tool-pair"]');
+    // No error icon.
+    expect(pair!.querySelector('[data-testid="assist-tool-error-icon"]')).toBeNull();
+    // No error message.
+    expect(pair!.querySelector('[data-testid="assist-tool-error-message"]')).toBeNull();
+    // No pending pulse — result has arrived.
+    expect(pair!.querySelector('.animate-ping')).toBeNull();
+  });
+
+  it('auto-expands the group when any pair has a failed result', () => {
+    const blocks: AssistMessageBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
+      {
+        kind: 'tool-result',
+        callId: 'c1',
+        result: { error: { code: 'tool_permission_denied', message: 'Denied' } },
+      },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const group = container.querySelector('[data-testid="assist-tool-group"]');
+    // The `open` attribute must be present so the group is expanded by default.
+    expect((group as HTMLDetailsElement).open).toBe(true);
+  });
 });
 
 describe('ConversationThread thinking indicator', () => {
