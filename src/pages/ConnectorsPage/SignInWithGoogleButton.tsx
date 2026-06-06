@@ -29,7 +29,7 @@ type GoogleOauthSuccess = { instanceId: string; accountEmail: string };
  * shape, and call onConnected on success.
  */
 export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleButtonProps) {
-  const { t } = useTranslation(['settings', 'common']);
+  const { t } = useTranslation(['settings', 'common', 'errors']);
   const queryClient = useQueryClient();
   const { data: statusData, isLoading: statusLoading } = useGoogleOauthStatus(orgId);
   const startMutation = useStartGoogleOauth(orgId);
@@ -46,7 +46,7 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
 
   const handleError = useCallback(
     (message: string) => {
-      setError(message || t('common:errors.unknown'));
+      setError(message || t('errors:unknown'));
     },
     [t],
   );
@@ -86,7 +86,7 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
         setError(t('settings:connectors.form.google.oauth.popupBlocked'));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('common:errors.unknown');
+      const message = err instanceof Error ? err.message : t('errors:unknown');
       setError(message);
     }
   }

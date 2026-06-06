@@ -28,7 +28,7 @@ type SlackOauthSuccess = { instanceId: string; workspaceName: string };
  * shape, and call onConnected on success.
  */
 export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackButtonProps) {
-  const { t } = useTranslation(['settings', 'common']);
+  const { t } = useTranslation(['settings', 'common', 'errors']);
   const queryClient = useQueryClient();
   const { data: statusData, isLoading: statusLoading } = useSlackOauthStatus(orgId);
   const startMutation = useStartSlackOauth(orgId);
@@ -47,7 +47,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
 
   const handleError = useCallback(
     (message: string) => {
-      setError(message || t('common:errors.unknown'));
+      setError(message || t('errors:unknown'));
     },
     [t],
   );
@@ -89,7 +89,7 @@ export function ConnectWithSlackButton({ orgId, onConnected }: ConnectWithSlackB
         setError(t('settings:connectors.form.slack.oauth.popupBlocked'));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('common:errors.unknown');
+      const message = err instanceof Error ? err.message : t('errors:unknown');
       setError(message);
     }
   }

@@ -21,17 +21,33 @@ import { loginAs, resolveOrgId, ROLE_ACCOUNTS } from './helpers/ga-helpers';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Logs — permission-gating + pagination findings', () => {
-  test('ST-RBAC-1: a Viewer (no FLOW_EXECUTE) sees the per-row Cancel on a queued run', async ({ page }) => {
+  // ST-RBAC-1 FIXED: the per-row Cancel is now gated on canExecute (FLOW_EXECUTE)
+  // AND run status (LogsPage.tsx). A read-only Viewer no longer sees it; an
+  // Operator (FLOW_EXECUTE) still does. Both directions asserted below.
+  test('ST-RBAC-1 (fixed): a Viewer (no FLOW_EXECUTE) does NOT see the per-row Cancel', async ({ page }) => {
     await loginAs(page, ROLE_ACCOUNTS.viewer);
     await page.goto('/logs');
     await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
 
-    // The seeded QUEUED run renders a Cancel control (aria-label "Cancel run").
-    // Its presence for a Viewer is the bug: it should require FLOW_EXECUTE.
+    // The seeded QUEUED run is visible to the Viewer (FLOW_READ)...
+    await expect(page.getByText('Queued').first(), 'Viewer can read the queued run').toBeVisible({ timeout: 15_000 });
+    // ...but the per-row Cancel must be hidden (gated on FLOW_EXECUTE now).
+    await expect(
+      page.getByRole('button', { name: /cancel run/i }),
+      'ST-RBAC-1 fixed: Cancel hidden for a Viewer (no FLOW_EXECUTE)',
+    ).toHaveCount(0);
+  });
+
+  test('ST-RBAC-1 (fixed): an Operator (FLOW_EXECUTE) DOES see the per-row Cancel', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.operator);
+    await page.goto('/logs');
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+
+    await expect(page.getByText('Queued').first(), 'Operator can read the queued run').toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByRole('button', { name: /cancel run/i }).first(),
-      'ST-RBAC-1: Cancel is visible to a Viewer (gated by status, not canExecute)',
-    ).toBeVisible({ timeout: 15_000 });
+      'Operator (FLOW_EXECUTE) sees the per-row Cancel',
+    ).toBeVisible({ timeout: 10_000 });
   });
 
   test('ST-UX-1: the Logs list exposes no pagination control (200-row cap)', async ({ page }) => {

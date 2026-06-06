@@ -100,6 +100,8 @@ export function Sidebar() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const canConfigureAssist = has(primaryOrgId, PermissionENUM.ASSIST_ORG_CONFIGURE);
+  const canManageSecrets = has(primaryOrgId, PermissionENUM.SECRET_MANAGE);
+  const canManageConnectors = has(primaryOrgId, PermissionENUM.CONNECTOR_MANAGE);
   const canSeeVault =
     has(primaryOrgId, PermissionENUM.MANAGE_ORG_VAULT) ||
     has(primaryOrgId, PermissionENUM.VIEW_ORG_VAULT_STATUS);
@@ -283,8 +285,10 @@ export function Sidebar() {
                 label={t('settings:nav.assist')}
               />
             )}
-            <NavItem to="/secrets" icon={KeyRound} label={t('settings:nav.secrets')} />
-            {primaryOrgId && (
+            {canManageSecrets && (
+              <NavItem to="/secrets" icon={KeyRound} label={t('settings:nav.secrets')} />
+            )}
+            {primaryOrgId && canManageConnectors && (
               <NavItem
                 to={`/organizations/${primaryOrgId}/settings/connectors`}
                 icon={Plug}

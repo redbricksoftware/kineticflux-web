@@ -41,7 +41,7 @@ const SUBDOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
  * shape, and call onConnected on success.
  */
 export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZendeskButtonProps) {
-  const { t } = useTranslation(['settings', 'common']);
+  const { t } = useTranslation(['settings', 'common', 'errors']);
   const queryClient = useQueryClient();
   const { data: statusData, isLoading: statusLoading } = useZendeskOauthStatus(orgId);
   const startMutation = useZendeskOauthStart(orgId);
@@ -65,7 +65,7 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
 
   const handleError = useCallback(
     (message: string) => {
-      setError(message || t('common:errors.unknown'));
+      setError(message || t('errors:unknown'));
     },
     [t],
   );
@@ -108,7 +108,7 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
         setError(t('settings:connectors.form.zendesk.oauth.popupBlocked'));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('common:errors.unknown');
+      const message = err instanceof Error ? err.message : t('errors:unknown');
       setError(message);
     }
   }

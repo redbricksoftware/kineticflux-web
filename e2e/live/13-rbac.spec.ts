@@ -101,22 +101,23 @@ test.describe('RBAC — Viewer (read-only)', () => {
     await expectDenied(page, '/platform');
   });
 
-  test('viewer: Secrets + Connectors nav links render despite no permission (ST-RBAC-3)', async ({ page }) => {
-    // FINDING ST-RBAC-3 (RBAC-12): the sidebar Secrets/Connectors/Usage links
-    // are rendered UNCONDITIONALLY (Sidebar.tsx) — a low-perm role SEES them and
-    // lands on the inline Not-Authorized page on click. Codifies the bug so a
-    // future gate-the-link fix flips this assertion.
+  test('viewer: Secrets/Connectors nav links are hidden (ST-RBAC-3 fixed); direct nav still denied', async ({ page }) => {
+    // ST-RBAC-3 FIXED: the sidebar Secrets/Connectors links are now gated on
+    // SECRET_MANAGE / CONNECTOR_MANAGE (Sidebar.tsx), so a Viewer no longer sees
+    // dead links. The route guard still denies direct navigation.
     await loginAs(page, ROLE_ACCOUNTS.viewer);
     await page.goto('/home');
 
-    // Expand the Settings section (collapsed by default).
+    // Expand the Settings section (collapsed by default); Profile is ungated.
     await page.getByRole('button', { name: /^settings$/i }).click();
+    await expect(page.getByRole('link', { name: /profile/i })).toBeVisible({ timeout: 5_000 });
 
-    const secretsLink = page.getByRole('link', { name: /secrets/i });
-    await expect(secretsLink, 'ST-RBAC-3: Secrets link visible to Viewer (no SECRET_MANAGE)').toBeVisible({ timeout: 5_000 });
+    // Secrets + Connectors links are gated out for a Viewer.
+    await expect(page.getByRole('link', { name: /secrets/i }), 'ST-RBAC-3 fixed: Secrets link hidden for Viewer').toHaveCount(0);
+    await expect(page.getByRole('link', { name: /connectors/i }), 'Connectors link hidden for Viewer').toHaveCount(0);
 
-    // Clicking it lands on the inline Not-Authorized page (route guard holds).
-    await secretsLink.click();
+    // Direct navigation is still denied by the route guard.
+    await page.goto('/secrets');
     await expect(page.getByText(NOT_AUTHORIZED)).toBeVisible({ timeout: 10_000 });
   });
 });

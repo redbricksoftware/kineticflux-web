@@ -482,7 +482,7 @@ export function LogsPage() {
                           : '—'}
                       </td>
                       <td className="px-2 py-2.5 text-right">
-                        {CANCELLABLE_STATUSES.has(run.status) ? (
+                        {canExecute && CANCELLABLE_STATUSES.has(run.status) ? (
                           <IconButton
                             aria-label={t('runs:inspect.cancel')}
                             title={t('runs:inspect.cancel')}
