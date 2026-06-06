@@ -52,25 +52,37 @@ test.describe('PLAT — registered routes render for super-admin', () => {
   }
 });
 
-test.describe('PLAT — dead linked routes (FINDING ST-ROUTE-1)', () => {
-  test('ST-ROUTE-1: /platform/runs/:id is unregistered → NotFound', async ({ page }) => {
-    // Platform failed-runs / audit / cost rows link here, but routes.tsx has no
-    // such route → falls through to `*` NotFound. Confirms the dead link.
-    await page.goto('/platform/runs/019e73cd-2597-747f-b79a-85e297c1d81b');
+test.describe('PLAT — run-detail route + org links (ST-ROUTE-1 FIXED)', () => {
+  test('ST-ROUTE-1 (fixed): /platform/runs/:flowRunId is registered → run-detail page', async ({ page }) => {
+    // FIXED: /platform/runs/:flowRunId now renders the PlatformRunDetailPage
+    // (svc GET /platform/runs/:flowRunId, cross-org). A bogus run id hits the
+    // page's OWN "Run not found" empty state — proving the route is registered
+    // and the page renders, NOT the global `*` "Page not found". (Real-run
+    // rendering with cross-org data is covered by the run-detail integration
+    // check.) The 3 queue-health run links now resolve here.
+    await page.goto('/platform/runs/00000000-0000-4000-8000-000000000000');
     await expect(page).not.toHaveURL(/\/login/);
     await expect(
       page.getByText(/page not found/i),
-      'ST-ROUTE-1: /platform/runs/:id should be a dead link (NotFound)',
+      'ST-ROUTE-1 fixed: route is registered, so the global NotFound must NOT show',
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/run not found/i),
+      'ST-ROUTE-1 fixed: the run-detail page renders its own empty state',
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test('ST-ROUTE-1: /platform/organizations/:id is unregistered → NotFound', async ({ page }) => {
+  test('ST-ROUTE-1 (fixed): /platform/organizations/:id stays unregistered (links moved to /admin)', async ({ page }) => {
+    // The dead ORG links were re-targeted to the existing /admin/organizations/:orgId
+    // (OrganizationDetailPage) rather than registering a /platform/* twin. So
+    // /platform/organizations/:id remains intentionally absent → global NotFound,
+    // and nothing links there anymore.
     const orgId = await getOrgId(page);
     await page.goto(`/platform/organizations/${orgId}`);
     await expect(page).not.toHaveURL(/\/login/);
     await expect(
       page.getByText(/page not found/i),
-      'ST-ROUTE-1: /platform/organizations/:id should be a dead link (NotFound)',
+      'ST-ROUTE-1: /platform/organizations/:id intentionally not registered (links moved to /admin)',
     ).toBeVisible({ timeout: 10_000 });
   });
 });
