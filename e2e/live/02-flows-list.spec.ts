@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test-fixture';
 import { attachDiagnostics } from './helpers/page-diagnostics';
-import { getCachedAccessToken, KNOWN_ORG_ID } from './helpers/auth';
+import { getCachedAccessToken, getOrgId } from './helpers/auth';
 
 // ---------------------------------------------------------------------------
 // 02-flows-list.spec.ts
@@ -14,8 +14,6 @@ import { getCachedAccessToken, KNOWN_ORG_ID } from './helpers/auth';
 // Note: FlowRow does not have a delete button — delete is API-only in the
 // current UI. The enable/disable toggle is in the row's kebab menu.
 // ---------------------------------------------------------------------------
-
-const ORG_ID = KNOWN_ORG_ID;
 
 test.describe('Flows list page', () => {
   test('renders without errors', async ({ page }) => {
@@ -36,16 +34,17 @@ test.describe('Flows list page', () => {
     // Wait for page content to mount.
     await page.waitForTimeout(2000);
     // The page button reads "+ New Flow"; the sidebar button reads "New Flow".
-    await expect(page.getByRole('button', { name: '+ New Flow', exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: '+ New flow', exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
   test('creates a flow via API and list reflects it', async ({ page }) => {
     const diag = attachDiagnostics(page);
     const token = await getCachedAccessToken(page);
+    const orgId = await getOrgId(page);
 
     const flowName = `E2E Test Flow ${Date.now()}`;
     const createRes = await page.request.post(
-      `/organizations/${ORG_ID}/flows`,
+      `/organizations/${orgId}/flows`,
       {
         headers: { Authorization: `Bearer ${token}` },
         data: { name: flowName, description: '' },
@@ -64,7 +63,7 @@ test.describe('Flows list page', () => {
       expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
     } finally {
       await page.request.delete(
-        `/organizations/${ORG_ID}/flows/${flow.flowId}`,
+        `/organizations/${orgId}/flows/${flow.flowId}`,
         { headers: { Authorization: `Bearer ${token}` } },
       ).catch(() => undefined);
     }
@@ -73,10 +72,11 @@ test.describe('Flows list page', () => {
   test('clicking a flow row navigates to the canvas', async ({ page }) => {
     const diag = attachDiagnostics(page);
     const token = await getCachedAccessToken(page);
+    const orgId = await getOrgId(page);
 
     const flowName = `E2E Nav Flow ${Date.now()}`;
     const createRes = await page.request.post(
-      `/organizations/${ORG_ID}/flows`,
+      `/organizations/${orgId}/flows`,
       {
         headers: { Authorization: `Bearer ${token}` },
         data: { name: flowName, description: '' },
@@ -96,7 +96,7 @@ test.describe('Flows list page', () => {
       expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
     } finally {
       await page.request.delete(
-        `/organizations/${ORG_ID}/flows/${flow.flowId}`,
+        `/organizations/${orgId}/flows/${flow.flowId}`,
         { headers: { Authorization: `Bearer ${token}` } },
       ).catch(() => undefined);
     }
@@ -124,10 +124,11 @@ test.describe('Flows list page', () => {
   test('kebab menu on flow row shows disable/enable option', async ({ page }) => {
     const diag = attachDiagnostics(page);
     const token = await getCachedAccessToken(page);
+    const orgId = await getOrgId(page);
 
     const flowName = `E2E Menu Flow ${Date.now()}`;
     const createRes = await page.request.post(
-      `/organizations/${ORG_ID}/flows`,
+      `/organizations/${orgId}/flows`,
       {
         headers: { Authorization: `Bearer ${token}` },
         data: { name: flowName, description: '' },
@@ -153,7 +154,7 @@ test.describe('Flows list page', () => {
       expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
     } finally {
       await page.request.delete(
-        `/organizations/${ORG_ID}/flows/${flow.flowId}`,
+        `/organizations/${orgId}/flows/${flow.flowId}`,
         { headers: { Authorization: `Bearer ${token}` } },
       ).catch(() => undefined);
     }

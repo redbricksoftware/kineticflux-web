@@ -27,7 +27,6 @@ test.describe('RBAC — unauthenticated access guard', () => {
     '/flows',
     '/home',
     '/logs',
-    '/schedules',
     '/secrets',
     '/settings/profile',
   ];

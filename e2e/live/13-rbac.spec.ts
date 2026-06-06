@@ -1,0 +1,196 @@
+import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import {
+  loginAs,
+  resolveOrgId,
+  resolveGlobexOrgId,
+  ROLE_ACCOUNTS,
+} from './helpers/ga-helpers';
+
+// ---------------------------------------------------------------------------
+// 13-rbac.spec.ts — per-role RBAC matrix (extends 11-rbac.spec.ts unauth guard).
+//
+// Cases: cases/13-rbac-matrix.md (RBAC-*). Source of truth for allow/deny:
+// README §4 + the live route→permission map in src/app/routes.tsx:
+//
+//   /flows /logs /flows/:id            FLOW_READ
+//   /quotes                            PRO_SERVICE_QUOTE_VIEW
+//   /settings/usage                    ORGANIZATION_READ
+//   /secrets                           SECRET_MANAGE
+//   /settings/connectors               CONNECTOR_MANAGE
+//   /settings/assist                   ASSIST_ORG_CONFIGURE
+//   /settings/agents                   AGENT_READ
+//   /settings/vault                    MANAGE_ORG_VAULT | VIEW_ORG_VAULT_STATUS
+//   /admin/dependency-graph            ORG_DEPENDENCY_GRAPH_READ
+//   /admin/* + /platform/*             PLATFORM_ADMIN
+//
+// Denial renders <NotAuthorizedPage> INLINE at the same URL (no /403 redirect):
+//   heading "Not authorized" + "You don't have permission to view this page."
+//
+// Each test logs in fresh (empty storageState) so loginAs fully controls the
+// session. Org ids resolved at runtime (survive DB resets).
+// ---------------------------------------------------------------------------
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+// The NotAuthorizedPage message is unique copy (common:unauthorized.message),
+// more robust than asserting on the <Heading> role.
+const NOT_AUTHORIZED = /don't have permission to view this page/i;
+
+// Let the app's on-load /auth/refresh_token settle before the next navigation —
+// goto-ing again while a refresh is in flight can reuse a just-rotated token and
+// trip svc's refresh reuse-detection (whole session revoked → bounce to /login).
+async function settle(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
+}
+
+/** Goto a route and assert the page rendered (no NotAuthorized, not bounced to login). */
+async function expectAllowed(page: Page, route: string): Promise<void> {
+  await page.goto(route);
+  await settle(page);
+  await expect(page, `expected ${route} to be allowed (not bounced to /login)`).not.toHaveURL(/\/login/);
+  await expect(
+    page.getByText(NOT_AUTHORIZED),
+    `expected ${route} to render (no Not-Authorized page)`,
+  ).toHaveCount(0);
+}
+
+/** Goto a route and assert the inline NotAuthorizedPage rendered. */
+async function expectDenied(page: Page, route: string): Promise<void> {
+  await page.goto(route);
+  await settle(page);
+  await expect(page, `expected ${route} to stay in place (NotAuthorized is inline, not /login)`).not.toHaveURL(/\/login/);
+  await expect(
+    page.getByText(NOT_AUTHORIZED),
+    `expected ${route} to render the Not-Authorized page`,
+  ).toBeVisible({ timeout: 10_000 });
+}
+
+// Org ids resolved once via a throwaway super-admin context (survives DB reset).
+let acmeOrgId = '';
+let globexOrgId = '';
+
+test.beforeAll(async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await loginAs(page, ROLE_ACCOUNTS.superAdmin);
+  acmeOrgId = await resolveOrgId(page);
+  globexOrgId = await resolveGlobexOrgId(page);
+  await ctx.close();
+});
+
+test.describe('RBAC — Viewer (read-only)', () => {
+  test('viewer: allowed read surfaces, denied secrets/connectors/admin/platform', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.viewer);
+
+    // Allowed (Viewer = FLOW_READ, ORGANIZATION_READ, DASHBOARD_VIEW, PRO_SERVICE_QUOTE_VIEW).
+    await expectAllowed(page, '/home');
+    await expectAllowed(page, '/flows');
+    await expectAllowed(page, '/logs');
+    await expectAllowed(page, '/quotes');
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/usage`);
+
+    // Denied — manage/admin surfaces.
+    await expectDenied(page, '/secrets');
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/connectors`);
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/assist`);
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/vault`);
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/agents`);
+    await expectDenied(page, `/organizations/${acmeOrgId}/admin/dependency-graph`);
+    await expectDenied(page, '/admin/users');
+    await expectDenied(page, '/platform');
+  });
+
+  test('viewer: Secrets + Connectors nav links render despite no permission (ST-RBAC-3)', async ({ page }) => {
+    // FINDING ST-RBAC-3 (RBAC-12): the sidebar Secrets/Connectors/Usage links
+    // are rendered UNCONDITIONALLY (Sidebar.tsx) — a low-perm role SEES them and
+    // lands on the inline Not-Authorized page on click. Codifies the bug so a
+    // future gate-the-link fix flips this assertion.
+    await loginAs(page, ROLE_ACCOUNTS.viewer);
+    await page.goto('/home');
+
+    // Expand the Settings section (collapsed by default).
+    await page.getByRole('button', { name: /^settings$/i }).click();
+
+    const secretsLink = page.getByRole('link', { name: /secrets/i });
+    await expect(secretsLink, 'ST-RBAC-3: Secrets link visible to Viewer (no SECRET_MANAGE)').toBeVisible({ timeout: 5_000 });
+
+    // Clicking it lands on the inline Not-Authorized page (route guard holds).
+    await secretsLink.click();
+    await expect(page.getByText(NOT_AUTHORIZED)).toBeVisible({ timeout: 10_000 });
+  });
+});
+
+test.describe('RBAC — Operator (run, no edit)', () => {
+  test('operator: agents allowed; secrets/connectors/admin denied', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.operator);
+    await expectAllowed(page, '/flows');
+    await expectAllowed(page, '/logs');
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/agents`); // AGENT_READ
+    await expectDenied(page, '/secrets');
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/connectors`);
+    await expectDenied(page, '/admin/users');
+    await expectDenied(page, '/platform');
+  });
+});
+
+test.describe('RBAC — Member (edit, no execute)', () => {
+  test('member: flows + vault-status allowed; secrets/connectors/admin denied', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.member);
+    await expectAllowed(page, '/flows');
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/vault`); // VIEW_ORG_VAULT_STATUS
+    await expectDenied(page, '/secrets'); // SECRET_MANAGE not held
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/connectors`); // CONNECTOR_MANAGE not held
+    await expectDenied(page, '/admin/users');
+    await expectDenied(page, '/platform');
+  });
+});
+
+test.describe('RBAC — Admin (org powers, no platform)', () => {
+  test('admin: org manage surfaces allowed; admin/platform denied', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.admin);
+    await expectAllowed(page, '/secrets'); // SECRET_MANAGE
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/connectors`); // CONNECTOR_MANAGE
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/vault`); // MANAGE_ORG_VAULT
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/assist`); // ASSIST_ORG_CONFIGURE
+    await expectAllowed(page, `/organizations/${acmeOrgId}/admin/dependency-graph`); // ORG_DEPENDENCY_GRAPH_READ
+    await expectDenied(page, '/admin/users'); // no PLATFORM_ADMIN
+    await expectDenied(page, '/platform'); // no PLATFORM_ADMIN
+  });
+});
+
+test.describe('RBAC — Platform Admin (cross-org, but no org vault/depgraph)', () => {
+  test('platformAdmin: admin+platform allowed; org vault/dependency-graph denied (asymmetry, ST-RBAC)', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.platformAdmin);
+
+    // PLATFORM_ADMIN holds the admin/platform trees.
+    await expectAllowed(page, '/admin/users');
+    await expectAllowed(page, '/platform');
+    await expectAllowed(page, '/admin/organizations');
+
+    // But NOT org-scoped vault / dependency-graph (excluded from Platform Admin
+    // in the RBAC seed) — even acting in an org. README §4 asymmetry.
+    await expectDenied(page, `/organizations/${acmeOrgId}/settings/vault`);
+    await expectDenied(page, `/organizations/${acmeOrgId}/admin/dependency-graph`);
+  });
+});
+
+test.describe('RBAC — Super Admin (reaches everything)', () => {
+  test('superAdmin: admin, platform, and org surfaces all allowed', async ({ page }) => {
+    await loginAs(page, ROLE_ACCOUNTS.superAdmin);
+    await expectAllowed(page, '/admin/users');
+    await expectAllowed(page, '/platform');
+    await expectAllowed(page, '/secrets');
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/connectors`);
+  });
+});
+
+test.describe('RBAC — cross-org isolation', () => {
+  test('acme admin denied a Globex org settings route (P0 isolation)', async ({ page }) => {
+    // brycedeneen@gmail.com is Admin in Acme only. Its CONNECTOR_MANAGE is
+    // org-scoped to Acme, so the same route under the Globex org id is denied.
+    await loginAs(page, ROLE_ACCOUNTS.acmeAdmin);
+    await expectAllowed(page, `/organizations/${acmeOrgId}/settings/connectors`);
+    await expectDenied(page, `/organizations/${globexOrgId}/settings/connectors`);
+  });
+});

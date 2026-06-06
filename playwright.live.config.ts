@@ -27,8 +27,15 @@ export default defineConfig({
   },
   projects: [
     {
+      // Provisions the RBAC role accounts + cross-org fixtures (idempotent).
+      // Runs once before chromium; self-heals after a DB reset.
+      name: 'seed',
+      testMatch: /seed\.setup\.ts/,
+    },
+    {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      dependencies: ['seed'],
     },
   ],
   // Reuses an already-running dev server on 5173. Bryce starts svc + web

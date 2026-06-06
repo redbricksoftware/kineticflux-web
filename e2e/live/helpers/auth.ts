@@ -1,56 +1,34 @@
 import type { Page } from '@playwright/test';
+import { decodeOrgId, getAccessToken, resolveOrgId } from './ga-helpers';
 
-// The super-admin's primary org — stable across the lifetime of the suite.
-export const KNOWN_ORG_ID = '1c7ca961-89cc-4407-9945-a53d5cce15f4';
-export const KNOWN_USER_ID = '6e969f66-b113-444d-a418-f55fe66179be';
+// ---------------------------------------------------------------------------
+// auth.ts — token + org helpers for the live e2e suite.
+//
+// The old hardcoded KNOWN_ORG_ID / KNOWN_USER_ID constants are GONE: they were
+// deleted on the 2026-06-05 DB reset and silently 404/403'd every org-scoped
+// spec (FINDINGS ST-INFRA-1). Org id is now resolved at RUNTIME via
+// ga-helpers.resolveOrgId (JWT decode + super-admin lookup fallback), cached per
+// worker so we don't burn a refresh token on every call.
+// ---------------------------------------------------------------------------
+
+export { getAccessToken, decodeOrgId };
+
+/** Per-worker org-id cache (Playwright workers don't share memory). */
+let cachedOrgId: string | null = null;
 
 /**
- * Exchange the stored kf_refresh cookie for a fresh access token.
- *
- * With test-fixture.ts the browser re-logs in before each test, so the
- * refresh cookie is always fresh when this is called. It is safe to call once
- * per test body.
+ * The active org id for the logged-in account. Resolved once per worker.
+ * Works for both org-scoped accounts (decoded from the JWT) and the
+ * platform/super-admin default account (falls back to the Acme seed org).
  */
-export async function getAccessToken(page: Page): Promise<string> {
-  const res = await page.request.post('/auth/refresh_token');
-  const body = await res.json() as { accessToken?: string };
-  if (!body.accessToken) {
-    throw new Error(`refresh_token failed: ${JSON.stringify(body)}`);
+export async function getOrgId(page: Page): Promise<string> {
+  if (!cachedOrgId) {
+    cachedOrgId = await resolveOrgId(page);
   }
-  return body.accessToken;
+  return cachedOrgId;
 }
 
-/**
- * Decode the JWT payload to find the primary orgId.
- */
-export function decodeOrgId(accessToken: string): string {
-  const payload = accessToken.split('.')[1];
-  const decoded = JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) as {
-    userPermissions?: Array<{ organizationId: string | null }>;
-  };
-  const entry = (decoded.userPermissions ?? []).find((p) => p.organizationId !== null);
-  if (!entry?.organizationId) throw new Error('No org-scoped permission found in JWT');
-  return entry.organizationId;
-}
-
-/**
- * Returns the known primary org ID for the test super-admin.
- * Accepts an optional `page` argument for call-site compatibility but ignores
- * it — the ID is hardcoded from the decoded JWT rather than re-fetching the
- * token each time (which would exhaust the single-use refresh token).
- */
-export async function getOrgId(_page?: Page): Promise<string> {
-  return KNOWN_ORG_ID;
-}
-
-/**
- * Module-level token cache. With the test-fixture login happening before each
- * test body, the refresh token is always valid for the first call; subsequent
- * calls within the same test reuse the already-obtained access token.
- *
- * Note: this cache is intentionally PER WORKER PROCESS because Playwright
- * workers do not share memory. Each worker will call getAccessToken once.
- */
+/** Per-worker access-token cache (avoids exhausting the single-use refresh token). */
 let cachedToken: string | null = null;
 
 export async function getCachedAccessToken(page: Page): Promise<string> {

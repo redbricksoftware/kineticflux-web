@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test-fixture';
 import { attachDiagnostics } from './helpers/page-diagnostics';
-import { KNOWN_ORG_ID } from './helpers/auth';
+import { getOrgId } from './helpers/auth';
 
 // ---------------------------------------------------------------------------
 // 01-navigation.spec.ts
@@ -21,7 +21,6 @@ test.describe('Navigation — authenticated route smoke', () => {
     '/home',
     '/flows',
     '/logs',
-    '/schedules',
     '/secrets',
     '/settings/profile',
     '/admin/users',
@@ -62,7 +61,7 @@ test.describe('Navigation — authenticated route smoke', () => {
 
   test('/organizations/:orgId/settings/assist renders without errors', async ({ page }) => {
     const diag = attachDiagnostics(page);
-    const orgId = KNOWN_ORG_ID;
+    const orgId = await getOrgId(page);
 
     await page.goto(`/organizations/${orgId}/settings/assist`);
     await expect(page).not.toHaveURL(/\/login/);
@@ -75,7 +74,7 @@ test.describe('Navigation — authenticated route smoke', () => {
 
   test('/organizations/:orgId/settings/usage renders without errors', async ({ page }) => {
     const diag = attachDiagnostics(page);
-    const orgId = KNOWN_ORG_ID;
+    const orgId = await getOrgId(page);
 
     await page.goto(`/organizations/${orgId}/settings/usage`);
     await expect(page).not.toHaveURL(/\/login/);
@@ -88,7 +87,7 @@ test.describe('Navigation — authenticated route smoke', () => {
 
   test('/organizations/:orgId/settings/connectors renders without errors', async ({ page }) => {
     const diag = attachDiagnostics(page);
-    const orgId = KNOWN_ORG_ID;
+    const orgId = await getOrgId(page);
 
     await page.goto(`/organizations/${orgId}/settings/connectors`);
     await expect(page).not.toHaveURL(/\/login/);

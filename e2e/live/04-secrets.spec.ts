@@ -30,7 +30,7 @@ test.describe('Secrets page', () => {
     await page.goto('/secrets');
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole('button', { name: /add secret/i }).click();
+    await page.getByRole('button', { name: /new secret/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
     await expect(page.getByLabel(/name/i)).toBeVisible();
 
@@ -40,7 +40,7 @@ test.describe('Secrets page', () => {
   test('inline validation: empty name shows error', async ({ page }) => {
     await page.goto('/secrets');
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
-    await page.getByRole('button', { name: /add secret/i }).click();
+    await page.getByRole('button', { name: /new secret/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
     // Submit without filling in name.
@@ -56,7 +56,7 @@ test.describe('Secrets page', () => {
     await page.goto('/secrets');
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole('button', { name: /add secret/i }).click();
+    await page.getByRole('button', { name: /new secret/i }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
 
     await page.getByLabel('Name').fill(secretName);
@@ -104,7 +104,7 @@ test.describe('Secrets page', () => {
       // Fallback: create via UI.
       await page.goto('/secrets');
       await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
-      await page.getByRole('button', { name: /add secret/i }).click();
+      await page.getByRole('button', { name: /new secret/i }).click();
       await page.getByLabel('Name').fill(secretName);
       await page.getByLabel('Value').fill('delete-me');
       await page.getByRole('button', { name: /^save$/i }).click();
