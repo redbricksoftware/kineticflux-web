@@ -63,6 +63,7 @@ function useTriggerLabels(): Record<RunTriggerENUM, string> {
     [RunTriggerENUM.MCP]:           t('trigger.mcp'),
     [RunTriggerENUM.TEMPLATE_TEST]: t('trigger.templateTest'),
     [RunTriggerENUM.POLLING]:       t('trigger.polling'),
+    [RunTriggerENUM.ASSIST]:        t('trigger.assist'),
   };
 }
 
@@ -75,6 +76,7 @@ const TRIGGER_STYLES: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.MCP]:            'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
   [RunTriggerENUM.TEMPLATE_TEST]:  'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
   [RunTriggerENUM.POLLING]:        'bg-teal-100   text-teal-700   dark:bg-teal-900/40   dark:text-teal-300',
+  [RunTriggerENUM.ASSIST]:         'bg-rose-100   text-rose-700   dark:bg-rose-900/40   dark:text-rose-300',
 };
 
 function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {

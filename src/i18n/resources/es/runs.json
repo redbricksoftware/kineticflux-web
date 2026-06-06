@@ -29,6 +29,7 @@
   "trigger.mcp": "MCP",
   "trigger.polling": "Sondeo",
   "trigger.templateTest": "Prueba de plantilla",
+  "trigger.assist": "Assist",
   "inspect.meta.runId": "ID de ejecución",
   "inspect.meta.startedAt": "Iniciado",
   "inspect.meta.completedAt": "Completado",
