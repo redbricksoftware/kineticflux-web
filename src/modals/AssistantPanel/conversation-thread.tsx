@@ -7,6 +7,7 @@ import { TextBlock } from './blocks/TextBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
+import { ConfirmationBlock } from './blocks/ConfirmationBlock';
 import { ProServiceQuoteSuggestionCard } from '../../components/proServiceQuote/ProServiceQuoteSuggestionCard';
 import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { AssistToolNameENUM } from '../../api/assist/types';
@@ -181,6 +182,17 @@ function renderItem(
           messageId={messageId}
           callId={b.callId}
           form={b.form}
+          orgId={orgId}
+          flowId={flowId}
+        />
+      );
+    case 'confirmation-required':
+      return (
+        <ConfirmationBlock
+          key={idx}
+          callId={b.callId}
+          toolName={b.toolName}
+          summary={b.summary}
           orgId={orgId}
           flowId={flowId}
         />

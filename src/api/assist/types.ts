@@ -8,6 +8,8 @@ export type {
   AssistFormField,
   AssistFormSubmissionValues,
   AssistFormSubmissionValue,
+  AssistConfirmationBlock,
+  AssistConfirmationSubmission,
 } from '@kineticflux/shared-dto/assist/assist-message-block.dto';
 export type { AssistStreamEvent } from '@kineticflux/shared-dto/assist/assist-stream-event.dto';
 export { AssistMessageRoleENUM } from '@kineticflux/shared-dto/assist/assist-message-role.enum';

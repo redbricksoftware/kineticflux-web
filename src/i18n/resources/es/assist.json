@@ -61,5 +61,9 @@
   "pipeline.header.statusFailure": "Ejecución fallida",
   "error.STREAM_ERROR": "Se perdió la conexión mientras se hablaba con el asistente.",
   "error.dispatch_error": "El asistente encontró un problema a mitad de la conversación.",
-  "error.generic": "Error del asistente: {{code}}"
+  "error.tool_permission_denied": "No tienes permiso para hacer eso.",
+  "error.generic": "Error del asistente: {{code}}",
+  "panel.confirmation.confirm": "Confirmar",
+  "panel.confirmation.cancel": "Cancelar",
+  "panel.confirmation.ariaLabel": "Se requiere confirmación de acción"
 }

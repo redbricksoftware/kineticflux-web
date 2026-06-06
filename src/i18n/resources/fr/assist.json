@@ -61,5 +61,9 @@
   "pipeline.header.statusFailure": "Exécution échouée",
   "error.STREAM_ERROR": "Connexion perdue lors de la communication avec l'assistant.",
   "error.dispatch_error": "L'assistant a rencontré un problème en cours de conversation.",
-  "error.generic": "Erreur de l'assistant : {{code}}"
+  "error.tool_permission_denied": "Vous n'avez pas la permission de faire cela.",
+  "error.generic": "Erreur de l'assistant : {{code}}",
+  "panel.confirmation.confirm": "Confirmer",
+  "panel.confirmation.cancel": "Annuler",
+  "panel.confirmation.ariaLabel": "Confirmation d'action requise"
 }

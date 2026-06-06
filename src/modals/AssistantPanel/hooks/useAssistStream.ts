@@ -8,6 +8,7 @@ import {
   type AssistMessageDTO,
   type AssistMessageBlock,
   type AssistFormSubmissionValues,
+  type AssistConfirmationSubmission,
 } from '../../../api/assist/types';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
@@ -41,7 +42,7 @@ export function useAssistStream(orgId: string, flowId: string) {
   const consume = useCallback(
     async (body: {
       text?: string;
-      formSubmission?: { callId: string; values: AssistFormSubmissionValues };
+      formSubmission?: { callId: string; values: AssistFormSubmissionValues | AssistConfirmationSubmission };
     }) => {
       // Abort any in-flight stream before starting a new one.
       abortRef.current?.abort();
@@ -179,6 +180,21 @@ export function useAssistStream(orgId: string, flowId: string) {
                 messageId: msg.id,
                 pendingFormCallId: event.callId,
               });
+            } else if (event.type === 'confirmation-required') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'confirmation-required',
+                callId: event.callId,
+                toolName: event.toolName,
+                summary: event.summary,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              // Lock the composer until the user confirms or cancels,
+              // mirroring the form-prompt pending-call mechanic.
+              setStreaming({
+                messageId: msg.id,
+                pendingFormCallId: event.callId,
+              });
             } else if (event.type === 'form-submission') {
               const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
@@ -213,7 +229,10 @@ export function useAssistStream(orgId: string, flowId: string) {
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'done') {
               const last = assistantBlocks.at(-1);
-              const pending = last && last.kind === 'form-prompt' ? last.callId : null;
+              const pending =
+                last && (last.kind === 'form-prompt' || last.kind === 'confirmation-required')
+                  ? last.callId
+                  : null;
               setStreaming(
                 pending
                   ? { messageId: inflight?.id ?? '', pendingFormCallId: pending }
@@ -292,7 +311,7 @@ export function useAssistStream(orgId: string, flowId: string) {
   );
 
   const submitForm = useCallback(
-    (callId: string, values: AssistFormSubmissionValues) => {
+    (callId: string, values: AssistFormSubmissionValues | AssistConfirmationSubmission) => {
       return consume({ formSubmission: { callId, values } });
     },
     [consume],

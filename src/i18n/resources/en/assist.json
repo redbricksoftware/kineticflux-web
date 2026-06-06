@@ -61,5 +61,9 @@
   "pipeline.header.statusFailure": "Run failed",
   "error.STREAM_ERROR": "Lost connection while talking to the assistant.",
   "error.dispatch_error": "The assistant encountered a problem mid-conversation.",
-  "error.generic": "Assistant error: {{code}}"
+  "error.tool_permission_denied": "You don't have permission to do that.",
+  "error.generic": "Assistant error: {{code}}",
+  "panel.confirmation.confirm": "Confirm",
+  "panel.confirmation.cancel": "Cancel",
+  "panel.confirmation.ariaLabel": "Action confirmation required"
 }
