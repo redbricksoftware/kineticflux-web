@@ -8,6 +8,7 @@ import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-d
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { NodeInputForm } from './nodes/NodeInputForm';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
+import { ConnectorToolsetConfigPanel } from './nodes/ConnectorToolsetConfigPanel';
 import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
 import { useRunEventsContext } from './runs/RunEventsContext';
 import { useNodePlaceholders } from './useNodePlaceholders';
@@ -278,6 +279,21 @@ interface ConfigTabProps {
 
 function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, onNormalize, incomingByInput, placeholders, readOnly = false, allNodes, allEdges, manifestsById }: ConfigTabProps) {
   const { t } = useTranslation('canvas');
+
+  // Bespoke panel: the connector_toolset node has a custom multi-step config UI
+  // (vendor → connection → action multiselect) that can't be expressed as generic
+  // inputs. Branch here before the generic NodeInputForm path.
+  if (manifest.name === 'connector_toolset') {
+    return (
+      <ConnectorToolsetConfigPanel
+        data={data}
+        organizationId={organizationId}
+        onChange={onChange}
+        manifestsById={manifestsById}
+      />
+    );
+  }
+
   const nonAdvanced = manifest.inputs.filter(
     (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
   );

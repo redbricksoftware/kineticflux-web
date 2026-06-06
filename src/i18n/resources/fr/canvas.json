@@ -504,5 +504,15 @@
   "canvas.lockedByUnknown": "un autre utilisateur",
   "canvas.loopType.loop": "Boucle",
   "canvas.loopType.loopEnd": "Fin de boucle",
-  "canvas.saveError.generic": "Échec de la sauvegarde — veuillez réessayer"
+  "canvas.saveError.generic": "Échec de la sauvegarde — veuillez réessayer",
+  "connectorToolset.vendor.label": "Connecteur",
+  "connectorToolset.vendor.placeholder": "Sélectionner un connecteur…",
+  "connectorToolset.instance.label": "Connexion",
+  "connectorToolset.instance.placeholder": "Sélectionner une connexion…",
+  "connectorToolset.actions.label": "Actions à exposer",
+  "connectorToolset.actions.empty": "Aucune action éligible comme outil pour ce connecteur.",
+  "connectorToolset.badge.read": "lecture",
+  "connectorToolset.badge.write": "écriture",
+  "connectorToolset.override.namePlaceholder": "Nom de l'outil (défaut : {{name}})",
+  "connectorToolset.override.descPlaceholder": "Description pour l'agent (optionnel)"
 }

@@ -504,5 +504,15 @@
   "canvas.lockedByUnknown": "otro usuario",
   "canvas.loopType.loop": "Bucle",
   "canvas.loopType.loopEnd": "Fin de bucle",
-  "canvas.saveError.generic": "Error al guardar — inténtalo de nuevo"
+  "canvas.saveError.generic": "Error al guardar — inténtalo de nuevo",
+  "connectorToolset.vendor.label": "Conector",
+  "connectorToolset.vendor.placeholder": "Seleccionar un conector…",
+  "connectorToolset.instance.label": "Conexión",
+  "connectorToolset.instance.placeholder": "Seleccionar una conexión…",
+  "connectorToolset.actions.label": "Acciones a exponer",
+  "connectorToolset.actions.empty": "No hay acciones elegibles como herramienta para este conector.",
+  "connectorToolset.badge.read": "lectura",
+  "connectorToolset.badge.write": "escritura",
+  "connectorToolset.override.namePlaceholder": "Nombre de la herramienta (por defecto: {{name}})",
+  "connectorToolset.override.descPlaceholder": "Descripción para el agente (opcional)"
 }

@@ -504,5 +504,15 @@
   "canvas.lockedByUnknown": "another user",
   "canvas.loopType.loop": "Loop",
   "canvas.loopType.loopEnd": "Loop End",
-  "canvas.saveError.generic": "Save failed — please try again"
+  "canvas.saveError.generic": "Save failed — please try again",
+  "connectorToolset.vendor.label": "Connector",
+  "connectorToolset.vendor.placeholder": "Select a connector…",
+  "connectorToolset.instance.label": "Connection",
+  "connectorToolset.instance.placeholder": "Select a connection…",
+  "connectorToolset.actions.label": "Actions to expose",
+  "connectorToolset.actions.empty": "No tool-eligible actions for this connector.",
+  "connectorToolset.badge.read": "read",
+  "connectorToolset.badge.write": "write",
+  "connectorToolset.override.namePlaceholder": "Tool name (default: {{name}})",
+  "connectorToolset.override.descPlaceholder": "Description for the agent (optional)"
 }
