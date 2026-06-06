@@ -43,10 +43,12 @@ test.describe('Admin pages (SUPER_ADMIN)', () => {
   test('/admin/users Add user button opens modal', async ({ page }) => {
     const diag = attachDiagnostics(page);
     await page.goto('/admin/users');
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
     await expect(page.getByText(/loading/i)).not.toBeVisible({ timeout: 10_000 });
 
     await page.getByRole('button', { name: /add user/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
+    // headlessui Dialog wrapper is zero-size — assert on visible modal content.
+    await expect(page.getByRole('dialog').locator('input').first()).toBeVisible({ timeout: 8_000 });
 
     await page.keyboard.press('Escape');
 

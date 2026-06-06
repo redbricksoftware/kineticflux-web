@@ -26,10 +26,12 @@ test.describe('Settings pages', () => {
 
   test('/settings/profile shows email field pre-filled', async ({ page }) => {
     await page.goto('/settings/profile');
-    await expect(page.getByLabel(/email/i)).toBeVisible({ timeout: 10_000 });
-    // Email should be populated (not empty).
-    const emailVal = await page.getByLabel(/email/i).inputValue();
-    expect(emailVal.length).toBeGreaterThan(0);
+    const email = page.getByLabel(/email/i);
+    await expect(email).toBeVisible({ timeout: 10_000 });
+    // The (disabled) email input is bound to profile.user.emailOrUserName, which
+    // populates only after the /auth/profile query resolves — wait for it rather
+    // than reading inputValue() immediately (flake source).
+    await expect(email).toHaveValue(/.+@.+/, { timeout: 10_000 });
   });
 
   test('/settings/profile shows Name and Password sections', async ({ page }) => {
@@ -98,15 +100,18 @@ test.describe('Settings pages', () => {
 
   test('password change form shows validation when passwords do not match', async ({ page }) => {
     await page.goto('/settings/profile');
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
     await expect(page.getByLabel(/current password/i)).toBeVisible({ timeout: 10_000 });
 
-    await page.getByLabel(/current password/i).fill('OldPass1!');
-    await page.getByLabel(/^new password$/i).fill('NewPass1!');
-    await page.getByLabel(/confirm new password/i).fill('DifferentPass2@');
+    // Use valid-LENGTH (>=12) but MISMATCHED new/confirm so the form resolver
+    // passes field validation and the handler's mismatch check fires (a too-short
+    // value would trip the length error first and never reach the mismatch).
+    await page.getByLabel(/current password/i).fill('CurrentPass123!');
+    await page.getByLabel(/^new password$/i).fill('NewStrongPassphrase123!');
+    await page.getByLabel(/confirm new password/i).fill('DifferentPassphrase456!');
 
     await page.getByRole('button', { name: /change password/i }).click();
 
-    await expect(page.getByRole('alert')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByText(/passwords.*match/i)).toBeVisible({ timeout: 3_000 });
+    await expect(page.getByText(/passwords don't match/i)).toBeVisible({ timeout: 5_000 });
   });
 });

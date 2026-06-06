@@ -39,12 +39,14 @@ test.describe('Connectors page', () => {
     const orgId = await getOrgId(page);
 
     await page.goto(`/organizations/${orgId}/settings/connectors`);
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
 
     await page.getByRole('button', { name: /add connector/i }).first().click();
 
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    // headlessui Dialog wrapper is zero-size — assert on visible modal content.
+    await expect(dialog.locator('select, input, [role="option"], button').first()).toBeVisible({ timeout: 8_000 });
 
     // The dialog contains a vendor/type selector populated from the catalog.
     // Accept either a <select> with options or a list of vendor chips.

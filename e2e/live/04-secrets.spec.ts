@@ -28,27 +28,38 @@ test.describe('Secrets page', () => {
   test('Add Secret button opens the modal', async ({ page }) => {
     const diag = attachDiagnostics(page);
     await page.goto('/secrets');
+    // Let the active-org + secrets queries settle so the New-secret button is
+    // reliably enabled before we click (flake source in the full-suite run).
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
 
     await page.getByRole('button', { name: /new secret/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByLabel(/name/i)).toBeVisible();
+    // The headlessui Dialog wrapper is zero-size (its children are position:fixed),
+    // so getByRole('dialog').toBeVisible() is false even when the modal is open.
+    // Assert on the visible modal CONTENT instead.
+    await expect(page.getByLabel('Value')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByLabel('Name')).toBeVisible();
 
     expect(diag.consoleErrors, `console errors:\n${diag.consoleErrors.join('\n')}`).toHaveLength(0);
   });
 
   test('inline validation: empty name shows error', async ({ page }) => {
     await page.goto('/secrets');
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
     await expect(page.getByText('Loading…')).not.toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: /new secret/i }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByLabel('Value')).toBeVisible({ timeout: 5_000 }); // modal content (see note above)
 
     // Submit without filling in name.
     await page.getByRole('button', { name: /^save$/i }).click();
     await expect(page.getByText(/name is required/i)).toBeVisible({ timeout: 3_000 });
   });
 
-  test('creates a secret and value is masked in the table', async ({ page }) => {
+  // VAULT-BLOCKED: writing a secret needs the org vault unsealed for the session
+  // (POST /secret-refs → 409 VAULT_LOCKED "admin must run /verify-token"). We
+  // don't hold the Acme vault token, so this stays manual until a vault is
+  // unsealed. See FINDINGS ENV-3. Un-fixme once a verify-token step is available.
+  test.fixme('creates a secret and value is masked in the table', async ({ page }) => {
     const diag = attachDiagnostics(page);
     const secretName = `E2E_SECRET_${Date.now()}`;
     const secretValue = `super-secret-value-${Date.now()}`;
@@ -85,7 +96,9 @@ test.describe('Secrets page', () => {
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
   });
 
-  test('deletes a secret via confirm dialog', async ({ page }) => {
+  // VAULT-BLOCKED (same as create): seeding the secret to delete writes to the
+  // sealed vault → 409 VAULT_LOCKED. See FINDINGS ENV-3.
+  test.fixme('deletes a secret via confirm dialog', async ({ page }) => {
     const diag = attachDiagnostics(page);
     // Create a secret via API to ensure there is something to delete.
     const token = await getAccessToken(page);
