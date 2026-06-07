@@ -74,6 +74,7 @@ vi.mock('@xyflow/react', () => {
       setNodes: vi.fn(),
       toObject: vi.fn(() => ({ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })),
     }),
+    useNodes: () => [],
     ConnectionLineType: { Bezier: 'default', SimpleBezier: 'simplebezier', Step: 'step', SmoothStep: 'smoothstep', Straight: 'straight' },
   };
 });

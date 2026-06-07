@@ -6,6 +6,15 @@ import { RunEventsContext } from './runs/RunEventsContext';
 import type { RunStatus, VertexStatus } from './runs/runStatus';
 
 // ------------------------------------------------------------------
+// Mock @xyflow/react — useNodes is called by RunButton to check for
+// a flow_input_trigger node with typed inputs. Default: no nodes
+// (keeps existing direct-enqueue behavior for all current tests).
+// ------------------------------------------------------------------
+vi.mock('@xyflow/react', () => ({
+  useNodes: vi.fn(() => []),
+}));
+
+// ------------------------------------------------------------------
 // Mock @/api/client — intercept POST requests in tests
 // ------------------------------------------------------------------
 vi.mock('@/api/client', () => {

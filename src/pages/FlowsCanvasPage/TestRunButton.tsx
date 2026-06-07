@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play } from 'lucide-react';
+import { useNodes } from '@xyflow/react';
 import { SecondaryButton, CancelButton, PrimaryButton, FormDialog } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunEventsContext } from './runs/RunEventsContext';
+import { RunWithInputsDialog } from './RunWithInputsDialog';
+import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 
 interface TestRunButtonProps {
   flow: { flowId: string; isActive: boolean };
@@ -20,6 +23,7 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const { runStatus } = useRunEventsContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
 
   const isInFlight = runStatus === 'running';
   // Test run requires FLOW_EXECUTE AND FLOW_EDIT per spec §4.10
@@ -33,14 +37,28 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   else if (isInFlight) title = t('canvas.testRun.disabled.inFlight');
   else title = t('canvas.testRun.tooltip');
 
-  async function executeTestRun(): Promise<void> {
-    const result = await mutation.mutateAsync({ inputs: {}, mode: 'test' });
+  // Detect whether the flow has a typed-input trigger with declared fields.
+  const nodes = useNodes();
+  const inputTriggerNode = nodes.find(
+    (n) => (n.data as Record<string, unknown>)?.componentId === 'generic.flow_input_trigger',
+  );
+  const inputFields: FlowIoFieldDTO[] = Array.isArray(
+    (inputTriggerNode?.data as Record<string, unknown> | undefined)?.__inputs,
+  )
+    ? ((inputTriggerNode!.data as Record<string, unknown>).__inputs as FlowIoFieldDTO[])
+    : [];
+  const hasTypedInputs = inputFields.length > 0;
+
+  async function executeTestRun(inputs: Record<string, unknown> = {}): Promise<void> {
+    const result = await mutation.mutateAsync({ inputs, mode: 'test' });
     onStarted(result.flowRunId);
   }
 
   async function handleClick(): Promise<void> {
     if (dirty) {
       setDialogOpen(true);
+    } else if (hasTypedInputs) {
+      setInputsDialogOpen(true);
     } else {
       await executeTestRun();
     }
@@ -72,7 +90,14 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
             </CancelButton>
             <SecondaryButton
               type="button"
-              onClick={() => { setDialogOpen(false); void executeTestRun(); }}
+              onClick={() => {
+                setDialogOpen(false);
+                if (hasTypedInputs) {
+                  setInputsDialogOpen(true);
+                } else {
+                  void executeTestRun();
+                }
+              }}
             >
               {t('canvas.testRun.testLastSave')}
             </SecondaryButton>
@@ -81,7 +106,11 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
               onClick={async () => {
                 setDialogOpen(false);
                 if (onSave) await onSave();
-                await executeTestRun();
+                if (hasTypedInputs) {
+                  setInputsDialogOpen(true);
+                } else {
+                  await executeTestRun();
+                }
               }}
             >
               {t('canvas.testRun.saveAndRun')}
@@ -91,6 +120,18 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
       >
         <span />
       </FormDialog>
+
+      {hasTypedInputs && (
+        <RunWithInputsDialog
+          open={inputsDialogOpen}
+          fields={inputFields}
+          onSubmit={(values) => {
+            setInputsDialogOpen(false);
+            void executeTestRun(values);
+          }}
+          onClose={() => setInputsDialogOpen(false)}
+        />
+      )}
     </>
   );
 }

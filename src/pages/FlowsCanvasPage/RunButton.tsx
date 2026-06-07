@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useNodes } from '@xyflow/react';
 import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunEventsContext } from './runs/RunEventsContext';
+import { RunWithInputsDialog } from './RunWithInputsDialog';
+import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -30,6 +33,19 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
   const { runStatus } = useRunEventsContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
+
+  // Detect whether the flow has a typed-input trigger with declared fields.
+  const nodes = useNodes();
+  const inputTriggerNode = nodes.find(
+    (n) => (n.data as Record<string, unknown>)?.componentId === 'generic.flow_input_trigger',
+  );
+  const inputFields: FlowIoFieldDTO[] = Array.isArray(
+    (inputTriggerNode?.data as Record<string, unknown> | undefined)?.__inputs,
+  )
+    ? ((inputTriggerNode!.data as Record<string, unknown>).__inputs as FlowIoFieldDTO[])
+    : [];
+  const hasTypedInputs = inputFields.length > 0;
 
   // Compute disabled state + tooltip
   const isInFlight = runStatus === 'running';
@@ -54,14 +70,16 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
     title = t('canvas.run.tooltip');
   }
 
-  async function executeRun(): Promise<void> {
-    const result = await mutation.mutateAsync({ inputs: {}, mode: 'prod' });
+  async function executeRun(inputs: Record<string, unknown> = {}): Promise<void> {
+    const result = await mutation.mutateAsync({ inputs, mode: 'prod' });
     onStarted(result.flowRunId);
   }
 
   async function handleClick(): Promise<void> {
     if (dirty) {
       setDialogOpen(true);
+    } else if (hasTypedInputs) {
+      setInputsDialogOpen(true);
     } else {
       await executeRun();
     }
@@ -70,12 +88,20 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
   async function handleSaveAndRun(): Promise<void> {
     setDialogOpen(false);
     if (onSave) await onSave();
-    await executeRun();
+    if (hasTypedInputs) {
+      setInputsDialogOpen(true);
+    } else {
+      await executeRun();
+    }
   }
 
   async function handleRunAnyway(): Promise<void> {
     setDialogOpen(false);
-    await executeRun();
+    if (hasTypedInputs) {
+      setInputsDialogOpen(true);
+    } else {
+      await executeRun();
+    }
   }
 
   return (
@@ -112,6 +138,18 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
       >
         <span />
       </FormDialog>
+
+      {hasTypedInputs && (
+        <RunWithInputsDialog
+          open={inputsDialogOpen}
+          fields={inputFields}
+          onSubmit={(values) => {
+            setInputsDialogOpen(false);
+            void executeRun(values);
+          }}
+          onClose={() => setInputsDialogOpen(false)}
+        />
+      )}
     </>
   );
 }
