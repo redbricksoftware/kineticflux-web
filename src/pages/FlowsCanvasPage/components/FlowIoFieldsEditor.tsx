@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
+import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
+
+/** Validates that a field name starts with a letter and contains only letters, numbers, underscores. */
+const FIELD_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
+
+function isValidFieldName(name: string): boolean {
+  return name === '' || FIELD_NAME_RE.test(name);
+}
+
+interface Props {
+  fields: FlowIoFieldDTO[];
+  onChange: (f: FlowIoFieldDTO[]) => void;
+}
+
+export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
+  const { t } = useTranslation('flow-io');
+
+  // Internal draft state so edits are immediately visible without requiring
+  // the parent to re-render the controlled prop. On every mutation we call
+  // onChange so the parent stays in sync.
+  const [fields, setFields] = useState<FlowIoFieldDTO[]>(fieldsProp);
+
+  function commit(next: FlowIoFieldDTO[]): void {
+    setFields(next);
+    onChange(next);
+  }
+
+  // Detect duplicate names (case-sensitive); empty names are not considered duplicates.
+  const nameCounts = fields.reduce<Record<string, number>>((acc, f) => {
+    if (f.name !== '') {
+      acc[f.name] = (acc[f.name] ?? 0) + 1;
+    }
+    return acc;
+  }, {});
+
+  function addField(): void {
+    commit([...fields, { name: '', type: FlowIoTypeENUM.STRING, required: false }]);
+  }
+
+  function removeField(index: number): void {
+    commit(fields.filter((_, i) => i !== index));
+  }
+
+  function patchField(index: number, patch: Partial<FlowIoFieldDTO>): void {
+    commit(fields.map((f, i) => (i === index ? { ...f, ...patch } : f)));
+  }
+
+  function handleEnumValuesChange(index: number, raw: string): void {
+    const enumValues = raw
+      .split(',')
+      .map((v) => v.trim())
+      .filter((v) => v.length > 0);
+    patchField(index, { enumValues: enumValues.length > 0 ? enumValues : undefined });
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {fields.length > 0 && (
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr className="text-left text-xs font-medium text-muted-fg border-b border-border">
+              <th className="pb-1 pr-2">{t('field.name', 'Name')}</th>
+              <th className="pb-1 pr-2">{t('field.type', 'Type')}</th>
+              <th className="pb-1 pr-2">{t('field.required', 'Req.')}</th>
+              <th className="pb-1 pr-2">{t('field.description', 'Description')}</th>
+              <th className="pb-1 pr-2">{t('field.default', 'Default')}</th>
+              <th className="pb-1" />
+            </tr>
+          </thead>
+          <tbody>
+            {fields.map((field, i) => {
+              const nameInvalid = !isValidFieldName(field.name);
+              const nameDuplicate = field.name !== '' && (nameCounts[field.name] ?? 0) > 1;
+              const hasNameError = nameInvalid || nameDuplicate;
+
+              return (
+                <tr key={i} className="align-top border-b border-border last:border-0">
+                  <td className="py-1.5 pr-2">
+                    <div className="flex flex-col gap-0.5">
+                      <input
+                        data-testid={`flow-io-name-${i}`}
+                        className={[
+                          'rounded border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-28',
+                          hasNameError ? 'border-red-500' : 'border-border',
+                        ].join(' ')}
+                        placeholder={t('field.namePlaceholder', 'field_name')}
+                        value={field.name}
+                        onChange={(e) => patchField(i, { name: e.target.value })}
+                      />
+                      {hasNameError && (
+                        <span
+                          data-testid={`flow-io-name-error-${i}`}
+                          className="text-[10px] text-red-600"
+                        >
+                          {nameDuplicate
+                            ? t('field.nameErrorDuplicate', 'Duplicate name')
+                            : t('field.nameErrorInvalid', 'Letter-first (a–z, 0–9, _)')}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-1.5 pr-2">
+                    <select
+                      data-testid={`flow-io-type-${i}`}
+                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
+                      value={field.type}
+                      onChange={(e) =>
+                        patchField(i, { type: e.target.value as FlowIoTypeENUM })
+                      }
+                    >
+                      {Object.values(FlowIoTypeENUM).map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                    {field.type === FlowIoTypeENUM.ENUM && (
+                      <input
+                        data-testid={`flow-io-enum-values-${i}`}
+                        className="mt-1 rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-full"
+                        placeholder={t('field.enumValuesPlaceholder', 'val1, val2, …')}
+                        value={(field.enumValues ?? []).join(', ')}
+                        onChange={(e) => handleEnumValuesChange(i, e.target.value)}
+                      />
+                    )}
+                  </td>
+                  <td className="py-1.5 pr-2 text-center">
+                    <input
+                      data-testid={`flow-io-required-${i}`}
+                      type="checkbox"
+                      className="pointer-events-auto"
+                      checked={field.required}
+                      onChange={(e) => patchField(i, { required: e.target.checked })}
+                    />
+                  </td>
+                  <td className="py-1.5 pr-2">
+                    <input
+                      data-testid={`flow-io-description-${i}`}
+                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-32"
+                      placeholder={t('field.descriptionPlaceholder', 'Optional description')}
+                      value={field.description ?? ''}
+                      onChange={(e) =>
+                        patchField(i, { description: e.target.value || undefined })
+                      }
+                    />
+                  </td>
+                  <td className="py-1.5 pr-2">
+                    <input
+                      data-testid={`flow-io-default-${i}`}
+                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
+                      placeholder={t('field.defaultPlaceholder', 'Default')}
+                      value={field.default !== undefined ? String(field.default) : ''}
+                      onChange={(e) =>
+                        patchField(i, { default: e.target.value || undefined })
+                      }
+                    />
+                  </td>
+                  <td className="py-1.5">
+                    <button
+                      data-testid={`flow-io-remove-${i}`}
+                      type="button"
+                      className="rounded px-1.5 py-0.5 text-xs text-muted-fg hover:text-red-600 pointer-events-auto"
+                      onClick={() => removeField(i)}
+                      aria-label={t('field.remove', 'Remove field')}
+                    >
+                      ✕
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+
+      <button
+        data-testid="flow-io-add-field"
+        type="button"
+        className="self-start rounded border border-border bg-card-bg px-3 py-1 text-xs text-fg hover:bg-border pointer-events-auto"
+        onClick={addField}
+      >
+        {t('field.addField', '+ Add field')}
+      </button>
+    </div>
+  );
+}
