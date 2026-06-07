@@ -76,6 +76,12 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
       return t('saveErrors.templateLoopParentOverflow', { nodeId: shortId(e.nodeId), inputName: e.inputName, parentCount: e.parentCount, nestingDepth: e.nestingDepth });
     case 'TEMPLATE_LOOP_UNKNOWN_FIELD':
       return t('saveErrors.templateLoopUnknownField', { nodeId: shortId(e.nodeId), inputName: e.inputName, fieldName: e.fieldName });
+    case 'FLOW_INTERFACE_INVALID_FIELD_NAME':
+      return t('saveErrors.flowInterfaceInvalidFieldName', { nodeId: shortId(e.nodeId), fieldName: e.fieldName });
+    case 'FLOW_INTERFACE_DUPLICATE_FIELD':
+      return t('saveErrors.flowInterfaceDuplicateField', { nodeId: shortId(e.nodeId), fieldName: e.fieldName });
+    case 'FLOW_INTERFACE_ENUM_MISSING_VALUES':
+      return t('saveErrors.flowInterfaceEnumMissingValues', { nodeId: shortId(e.nodeId), fieldName: e.fieldName });
     case 'EMPTY_GRAPH':
       return t('saveErrors.emptyGraph', { reason: e.reason });
   }
