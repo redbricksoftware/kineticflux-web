@@ -48,6 +48,11 @@ const AssistOrgConfigPage = lazy(() =>
     default: m.AssistOrgConfigPage,
   })),
 );
+const MyAssistConfigPage = lazy(() =>
+  import('@/pages/settings/MyAssistConfigPage/MyAssistConfigPage').then((m) => ({
+    default: m.MyAssistConfigPage,
+  })),
+);
 const UsageAndBudgetPage = lazy(() =>
   import('@/pages/settings/UsageAndBudgetPage').then((m) => ({ default: m.UsageAndBudgetPage })),
 );
@@ -345,6 +350,14 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.ASSIST_ORG_CONFIGURE]}>
                 <AssistOrgConfigPage />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="my-assist"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.FLOW_EDIT]}>
+                <MyAssistConfigPage />
               </RequirePermission>,
             )}
           />

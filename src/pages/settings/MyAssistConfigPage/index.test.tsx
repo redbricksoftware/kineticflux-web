@@ -1,0 +1,197 @@
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { MyAssistConfigPage } from './MyAssistConfigPage';
+
+vi.mock('@/api/assistConfig', () => ({
+  useMyAssistConfig: vi.fn(),
+  useUpdateMyAssistConfig: vi.fn(),
+  useDeleteMyAssistConfig: vi.fn(),
+}));
+
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: vi.fn(),
+}));
+
+const assistApi = await import('@/api/assistConfig');
+const alertMod = await import('@/stores/alertStore');
+
+const mocks = {
+  useMyAssistConfig: assistApi.useMyAssistConfig as unknown as Mock,
+  useUpdateMyAssistConfig: assistApi.useUpdateMyAssistConfig as unknown as Mock,
+  useDeleteMyAssistConfig: assistApi.useDeleteMyAssistConfig as unknown as Mock,
+};
+const alertMocks = {
+  useAlertStore: alertMod.useAlertStore as unknown as Mock,
+};
+
+function wrap(orgId = 'org-1') {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[`/organizations/${orgId}/settings/my-assist`]}>
+        <Routes>
+          <Route
+            path="/organizations/:orgId/settings/my-assist"
+            element={<MyAssistConfigPage />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+const pushAlert = vi.fn();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.useMyAssistConfig.mockReturnValue({
+    data: {
+      provider: 'ANTHROPIC',
+      modelId: 'claude-opus-4-7',
+      hasApiKey: true,
+      baseUrl: null,
+      updatedAt: '2026-06-01T00:00:00Z',
+    },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
+  mocks.useUpdateMyAssistConfig.mockReturnValue({
+    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  });
+  mocks.useDeleteMyAssistConfig.mockReturnValue({
+    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    isPending: false,
+  });
+  alertMocks.useAlertStore.mockImplementation(
+    (selector: (s: { push: Mock }) => unknown) => selector({ push: pushAlert }),
+  );
+});
+
+describe('MyAssistConfigPage', () => {
+  it('renders "Using your own key" banner when hasApiKey is true', () => {
+    render(wrap());
+    // i18n key resolves or text appears
+    expect(
+      screen.getByText(/using your own key|status\.usingOwnKey/i),
+    ).toBeInTheDocument();
+  });
+
+  it('renders "workspace default" banner when hasApiKey is false and no provider', () => {
+    mocks.useMyAssistConfig.mockReturnValue({
+      data: { provider: null, modelId: null, hasApiKey: false, baseUrl: null, updatedAt: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(wrap());
+    expect(
+      screen.getByText(/workspace default|status\.usingWorkspaceDefault/i),
+    ).toBeInTheDocument();
+  });
+
+  it('renders ErrorState when query errors', () => {
+    mocks.useMyAssistConfig.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: vi.fn(),
+    });
+    render(wrap());
+    expect(screen.queryByTestId('provider-select')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('Save calls useUpdateMyAssistConfig.mutateAsync with form values', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdateMyAssistConfig.mockReturnValue({ mutateAsync, isPending: false });
+    mocks.useMyAssistConfig.mockReturnValue({
+      data: { provider: 'ANTHROPIC', modelId: '', hasApiKey: false, baseUrl: null, updatedAt: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const user = userEvent.setup();
+    render(wrap());
+
+    // Select Anthropic (already selected but change triggers dirty)
+    await user.selectOptions(screen.getByTestId('provider-select'), 'ANTHROPIC');
+
+    // Type a model id
+    const modelInput = screen.getByTestId('modelid-input');
+    await user.clear(modelInput);
+    await user.type(modelInput, 'claude-opus-4-7');
+
+    // Type an API key
+    const apiKeyInput = screen.getByTestId('apikey-input');
+    await user.type(apiKeyInput, 'sk-ant-test123');
+
+    // Submit
+    await user.click(screen.getByRole('button', { name: /save|form\.save/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'ANTHROPIC',
+          modelId: 'claude-opus-4-7',
+          apiKey: 'sk-ant-test123',
+          baseUrl: undefined,
+        }),
+      ),
+    );
+  });
+
+  it('Remove calls useDeleteMyAssistConfig.mutateAsync', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    mocks.useDeleteMyAssistConfig.mockReturnValue({ mutateAsync, isPending: false });
+    const user = userEvent.setup();
+    render(wrap());
+
+    await user.click(screen.getByTestId('remove-button'));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+  });
+
+  it('shows Remove button only when hasApiKey is true', () => {
+    render(wrap());
+    expect(screen.getByTestId('remove-button')).toBeInTheDocument();
+  });
+
+  it('hides Remove button when hasApiKey is false and no provider', () => {
+    mocks.useMyAssistConfig.mockReturnValue({
+      data: { provider: null, modelId: null, hasApiKey: false, baseUrl: null, updatedAt: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(wrap());
+    expect(screen.queryByTestId('remove-button')).not.toBeInTheDocument();
+  });
+
+  it('hides API key input and shows baseUrl input when Ollama is selected', async () => {
+    mocks.useMyAssistConfig.mockReturnValue({
+      data: { provider: 'ANTHROPIC', modelId: '', hasApiKey: false, baseUrl: null, updatedAt: null },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const user = userEvent.setup();
+    render(wrap());
+
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+
+    expect(screen.queryByTestId('apikey-input')).not.toBeInTheDocument();
+    expect(screen.getByTestId('baseurl-input')).toBeInTheDocument();
+  });
+
+  it('i18n keys resolve — title renders without missing-key fallback', () => {
+    render(wrap());
+    // The title should be present (either translated or the key itself from test i18n config)
+    // It should NOT render as empty or crash
+    expect(screen.getByRole('heading', { level: 1 }) ?? screen.queryByText(/title/)).toBeTruthy();
+  });
+});

@@ -1,0 +1,28 @@
+{
+  "title": "Mi clave de Assist",
+  "description": "Usa tu propia clave de proveedor de IA para Assist. Las ejecuciones con tu clave personal evitan el límite presupuestario del espacio de trabajo.",
+  "status": {
+    "usingOwnKey": "Usando tu propia clave",
+    "usingWorkspaceDefault": "Usando la configuración predeterminada del espacio de trabajo"
+  },
+  "form": {
+    "provider": "Proveedor",
+    "provider.anthropic": "Anthropic",
+    "provider.ollama": "Ollama (local)",
+    "model": "Modelo",
+    "model.placeholder": "ej. claude-opus-4-7",
+    "apiKey": "Clave API",
+    "apiKey.placeholder": "sk-ant-…",
+    "apiKey.maskedPlaceholder": "Clave API actual (enmascarada)",
+    "apiKey.rotate": "Rotar clave",
+    "baseUrl": "URL base de Ollama",
+    "baseUrl.placeholder": "http://localhost:11434"
+  },
+  "save": "Guardar",
+  "remove": "Eliminar mi clave",
+  "toast": {
+    "saved": "Clave personal de Assist guardada",
+    "removed": "Clave personal de Assist eliminada — usando la configuración predeterminada del espacio de trabajo",
+    "error": "Error al guardar. Inténtalo de nuevo."
+  }
+}

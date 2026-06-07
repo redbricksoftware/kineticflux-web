@@ -4,6 +4,7 @@
   "state.retry": "Retry",
   "nav.profile": "Profile",
   "nav.assist": "Assist",
+  "nav.myAssistKey": "My Assist Key",
   "nav.usage": "Token usage",
   "nav.connectors": "Connectors",
   "nav.agents": "Agents",

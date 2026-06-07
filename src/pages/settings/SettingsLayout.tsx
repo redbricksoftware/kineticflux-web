@@ -13,6 +13,7 @@ export function SettingsLayout() {
   const items = [
     { to: 'profile',    label: tSettings('nav.profile'),    visible: !orgId },
     { to: 'assist',     label: tSettings('nav.assist'),     visible: !!orgId && has(orgId, PermissionENUM.ASSIST_ORG_CONFIGURE) },
+    { to: 'my-assist',  label: tSettings('nav.myAssistKey'), visible: !!orgId && has(orgId, PermissionENUM.FLOW_EDIT) },
     { to: 'usage',      label: tSettings('nav.usage'),      visible: !!orgId && has(orgId, PermissionENUM.ORGANIZATION_READ) },
     { to: 'connectors', label: tSettings('nav.connectors'), visible: !!orgId && has(orgId, PermissionENUM.CONNECTOR_MANAGE) },
     { to: 'agents',     label: tSettings('nav.agents'),     visible: !!orgId && has(orgId, PermissionENUM.AGENT_READ) },

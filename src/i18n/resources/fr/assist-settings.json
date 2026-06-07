@@ -1,0 +1,28 @@
+{
+  "title": "Ma clé Assist",
+  "description": "Utilisez votre propre clé de fournisseur IA pour Assist. Les exécutions sur votre clé personnelle contournent le plafond budgétaire de l'espace de travail.",
+  "status": {
+    "usingOwnKey": "Utilisation de votre propre clé",
+    "usingWorkspaceDefault": "Utilisation du paramètre par défaut de l'espace de travail"
+  },
+  "form": {
+    "provider": "Fournisseur",
+    "provider.anthropic": "Anthropic",
+    "provider.ollama": "Ollama (local)",
+    "model": "Modèle",
+    "model.placeholder": "ex. claude-opus-4-7",
+    "apiKey": "Clé API",
+    "apiKey.placeholder": "sk-ant-…",
+    "apiKey.maskedPlaceholder": "Clé API actuelle (masquée)",
+    "apiKey.rotate": "Faire tourner la clé",
+    "baseUrl": "URL de base Ollama",
+    "baseUrl.placeholder": "http://localhost:11434"
+  },
+  "save": "Enregistrer",
+  "remove": "Supprimer ma clé",
+  "toast": {
+    "saved": "Clé Assist personnelle enregistrée",
+    "removed": "Clé Assist personnelle supprimée — utilisation du paramètre par défaut de l'espace de travail",
+    "error": "Échec de l'enregistrement. Veuillez réessayer."
+  }
+}

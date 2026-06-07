@@ -1,0 +1,28 @@
+{
+  "title": "My Assist Key",
+  "description": "Use your own AI provider key for Assist. Runs you start on your own key bypass the workspace budget cap.",
+  "status": {
+    "usingOwnKey": "Using your own key",
+    "usingWorkspaceDefault": "Using the workspace default"
+  },
+  "form": {
+    "provider": "Provider",
+    "provider.anthropic": "Anthropic",
+    "provider.ollama": "Ollama (local)",
+    "model": "Model",
+    "model.placeholder": "e.g. claude-opus-4-7",
+    "apiKey": "API key",
+    "apiKey.placeholder": "sk-ant-…",
+    "apiKey.maskedPlaceholder": "Current API key (masked)",
+    "apiKey.rotate": "Rotate key",
+    "baseUrl": "Ollama base URL",
+    "baseUrl.placeholder": "http://localhost:11434"
+  },
+  "save": "Save",
+  "remove": "Remove my key",
+  "toast": {
+    "saved": "Personal Assist key saved",
+    "removed": "Personal Assist key removed — using workspace default",
+    "error": "Failed to save. Please try again."
+  }
+}

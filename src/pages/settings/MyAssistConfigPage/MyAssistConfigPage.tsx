@@ -1,0 +1,58 @@
+import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useMyAssistConfig, useUpdateMyAssistConfig, useDeleteMyAssistConfig } from '@/api/assistConfig';
+import { messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
+import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
+import { MyAssistKeyForm } from './MyAssistKeyForm';
+
+export function MyAssistConfigPage() {
+  const { t } = useTranslation(['assist-settings', 'settings']);
+  const { orgId = '' } = useParams<{ orgId: string }>();
+  const cfg = useMyAssistConfig(orgId);
+  const update = useUpdateMyAssistConfig(orgId);
+  const remove = useDeleteMyAssistConfig(orgId);
+  const pushAlert = useAlertStore((s) => s.push);
+
+  if (cfg.isPending) return <LoadingState label={t('settings:state.loading')} />;
+  if (cfg.isError)
+    return (
+      <ErrorState
+        title={t('settings:state.networkError')}
+        action={
+          <SecondaryButton type="button" onClick={() => void cfg.refetch()}>
+            {t('settings:state.retry')}
+          </SecondaryButton>
+        }
+      />
+    );
+
+  return (
+    <div className="space-y-8">
+      <PageHeader title={t('title')} description={t('description')} />
+      <Section>
+        <MyAssistKeyForm
+          initial={cfg.data}
+          isPending={update.isPending}
+          isRemoving={remove.isPending}
+          onSubmit={async ({ provider, modelId, apiKey, baseUrl }) => {
+            try {
+              await update.mutateAsync({ provider, modelId, apiKey, baseUrl });
+              pushAlert({ variant: 'success', title: t('toast.saved') });
+            } catch (err: unknown) {
+              pushAlert({ variant: 'error', title: messageFor(err, t) });
+            }
+          }}
+          onRemove={async () => {
+            try {
+              await remove.mutateAsync();
+              pushAlert({ variant: 'success', title: t('toast.removed') });
+            } catch (err: unknown) {
+              pushAlert({ variant: 'error', title: messageFor(err, t) });
+            }
+          }}
+        />
+      </Section>
+    </div>
+  );
+}

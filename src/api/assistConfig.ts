@@ -7,6 +7,10 @@ import type {
   AssistPlatformConfigViewDTO,
   UpdateAssistPlatformConfigDTO,
 } from '@kineticflux/shared-dto/assist/assistPlatformConfig.entity';
+import type {
+  AssistUserConfigViewDTO,
+  UpdateAssistUserConfigDTO,
+} from '@kineticflux/shared-dto/assist/assistUserConfig.dto';
 import { client } from '@/api/client';
 
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
@@ -101,5 +105,39 @@ export function useUpdateOrgAssistConfig(orgId: string) {
       return res.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ORG_KEY(orgId) }),
+  });
+}
+
+const MY_KEY = (orgId: string) => ['assistConfig', 'me', orgId] as const;
+
+export function useMyAssistConfig(orgId: string | undefined) {
+  return useQuery({
+    queryKey: orgId ? MY_KEY(orgId) : ['assistConfig', 'me', '__none__'],
+    queryFn: async (): Promise<AssistUserConfigViewDTO> => {
+      const res = await client.get<AssistUserConfigViewDTO>(`/organizations/${orgId}/assist-config/me`);
+      return res.data;
+    },
+    enabled: Boolean(orgId),
+  });
+}
+
+export function useUpdateMyAssistConfig(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: UpdateAssistUserConfigDTO): Promise<AssistUserConfigViewDTO> => {
+      const res = await client.patch<AssistUserConfigViewDTO>(`/organizations/${orgId}/assist-config/me`, body);
+      return res.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
+  });
+}
+
+export function useDeleteMyAssistConfig(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<void> => {
+      await client.delete(`/organizations/${orgId}/assist-config/me`);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: MY_KEY(orgId) }),
   });
 }
