@@ -3,6 +3,8 @@ import type {
   AssistConversationDTO,
   AssistMessageDTO,
   AssistFormSubmissionValues,
+  AssistUndoAvailability,
+  AssistUndoResult,
 } from './types';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
@@ -70,6 +72,26 @@ export async function postSecretFromForm(
   const r = await client.post<{ variableName: string }>(
     `/organizations/${orgId}/flows/${flowId}/assist/secrets/from-form`,
     body,
+  );
+  return r.data;
+}
+
+export async function fetchUndoAvailability(
+  orgId: string,
+  flowId: string,
+): Promise<AssistUndoAvailability> {
+  const r = await client.get<AssistUndoAvailability>(
+    `/organizations/${orgId}/flows/${flowId}/assist/undo`,
+  );
+  return r.data;
+}
+
+export async function postUndo(
+  orgId: string,
+  flowId: string,
+): Promise<AssistUndoResult> {
+  const r = await client.post<AssistUndoResult>(
+    `/organizations/${orgId}/flows/${flowId}/assist/undo`,
   );
   return r.data;
 }
