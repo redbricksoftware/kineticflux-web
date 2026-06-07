@@ -273,3 +273,49 @@ describe('ComponentNode — normal components unaffected by flow-io branches', (
     expect(handles).toHaveLength(2);
   });
 });
+
+describe('ComponentNode — handle dedupe for bad data shapes', () => {
+  it('dedupes duplicate __inputs names and drops empty names', () => {
+    const { container } = render(
+      <ComponentNode
+        {...baseProps}
+        data={{
+          componentId: 'generic.flow_input_trigger',
+          __inputs: [
+            { name: 'a', type: 'STRING', required: false },
+            { name: 'a', type: 'STRING', required: false }, // duplicate — should be dropped
+            { name: '', type: 'STRING', required: false },  // empty — should be dropped
+          ],
+        }}
+      />,
+      { wrapper },
+    );
+
+    const handles = container.querySelectorAll('.react-flow__handle');
+    // Only 1 unique non-empty name: 'a'
+    expect(handles).toHaveLength(1);
+    expect(handles[0]?.getAttribute('data-handleid')).toBe('a');
+  });
+
+  it('dedupes duplicate __fields names and drops empty names for FlowReturn', () => {
+    const { container } = render(
+      <ComponentNode
+        {...baseProps}
+        data={{
+          componentId: 'core.flow_return',
+          __fields: [
+            { name: 'x', type: 'STRING', required: false },
+            { name: 'x', type: 'STRING', required: false }, // duplicate — dropped
+            { name: '', type: 'STRING', required: false },  // empty — dropped
+          ],
+        }}
+      />,
+      { wrapper },
+    );
+
+    const handles = container.querySelectorAll('.react-flow__handle');
+    // Only 1 unique non-empty name: 'x'
+    expect(handles).toHaveLength(1);
+    expect(handles[0]?.getAttribute('data-handleid')).toBe('x');
+  });
+});

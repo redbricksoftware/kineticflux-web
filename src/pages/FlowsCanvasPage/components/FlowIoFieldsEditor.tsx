@@ -6,8 +6,10 @@ import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 /** Validates that a field name starts with a letter and contains only letters, numbers, underscores. */
 const FIELD_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 
-function isValidFieldName(name: string): boolean {
-  return name === '' || FIELD_NAME_RE.test(name);
+function isPersistable(list: FlowIoFieldDTO[]): boolean {
+  const names = list.map((f) => f.name);
+  if (names.some((n) => n === '' || !FIELD_NAME_RE.test(n))) return false;
+  return new Set(names).size === names.length; // no duplicates
 }
 
 interface Props {
@@ -19,13 +21,23 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
   const { t } = useTranslation('flow-io');
 
   // Internal draft state so edits are immediately visible without requiring
-  // the parent to re-render the controlled prop. On every mutation we call
-  // onChange so the parent stays in sync.
+  // the parent to re-render the controlled prop. We only call onChange when the
+  // set is valid (isPersistable) to prevent persisting invalid field names.
   const [fields, setFields] = useState<FlowIoFieldDTO[]>(fieldsProp);
+
+  // Render-time prop-sync: if the parent patches fieldsProp externally (e.g.
+  // Assist), pick it up immediately. Sentinel starts undefined so a
+  // mount-with-data still syncs (see adjust-state-during-render-sentinel-init).
+  const [syncedSig, setSyncedSig] = useState<string | undefined>(undefined);
+  const propSig = JSON.stringify(fieldsProp);
+  if (propSig !== syncedSig) {
+    setFields(fieldsProp);
+    setSyncedSig(propSig);
+  }
 
   function commit(next: FlowIoFieldDTO[]): void {
     setFields(next);
-    onChange(next);
+    if (isPersistable(next)) onChange(next);
   }
 
   // Detect duplicate names (case-sensitive); empty names are not considered duplicates.
@@ -72,9 +84,10 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
           </thead>
           <tbody>
             {fields.map((field, i) => {
-              const nameInvalid = !isValidFieldName(field.name);
-              const nameDuplicate = field.name !== '' && (nameCounts[field.name] ?? 0) > 1;
-              const hasNameError = nameInvalid || nameDuplicate;
+              const nameEmpty = field.name === '';
+              const nameInvalid = !nameEmpty && !FIELD_NAME_RE.test(field.name);
+              const nameDuplicate = !nameEmpty && (nameCounts[field.name] ?? 0) > 1;
+              const hasNameError = nameEmpty || nameInvalid || nameDuplicate;
 
               return (
                 <tr key={i} className="align-top border-b border-border last:border-0">
@@ -95,9 +108,11 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                           data-testid={`flow-io-name-error-${i}`}
                           className="text-[10px] text-red-600"
                         >
-                          {nameDuplicate
-                            ? t('field.nameErrorDuplicate', 'Duplicate name')
-                            : t('field.nameErrorInvalid', 'Letter-first (a–z, 0–9, _)')}
+                          {nameEmpty
+                            ? t('field.nameRequired', 'Name required')
+                            : nameDuplicate
+                              ? t('field.nameErrorDuplicate', 'Duplicate name')
+                              : t('field.nameErrorInvalid', 'Letter-first (a–z, 0–9, _)')}
                         </span>
                       )}
                     </div>

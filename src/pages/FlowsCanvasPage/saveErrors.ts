@@ -82,6 +82,8 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
       return t('saveErrors.flowInterfaceDuplicateField', { nodeId: shortId(e.nodeId), fieldName: e.fieldName });
     case 'FLOW_INTERFACE_ENUM_MISSING_VALUES':
       return t('saveErrors.flowInterfaceEnumMissingValues', { nodeId: shortId(e.nodeId), fieldName: e.fieldName });
+    case 'FLOW_INTERFACE_MULTIPLE_TRIGGERS':
+      return t('saveErrors.flowInterfaceMultipleTriggers', { nodeId: shortId(e.nodeId) });
     case 'EMPTY_GRAPH':
       return t('saveErrors.emptyGraph', { reason: e.reason });
   }

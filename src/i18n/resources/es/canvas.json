@@ -485,6 +485,7 @@
   "saveErrors.flowInterfaceInvalidFieldName": "Nodo {{nodeId}}: nombre de campo inválido \"{{fieldName}}\". Use un nombre que comience con una letra (letras, números, _).",
   "saveErrors.flowInterfaceDuplicateField": "Nodo {{nodeId}}: nombre de campo duplicado \"{{fieldName}}\".",
   "saveErrors.flowInterfaceEnumMissingValues": "Nodo {{nodeId}}: el campo enum \"{{fieldName}}\" necesita al menos un valor permitido.",
+  "saveErrors.flowInterfaceMultipleTriggers": "El flujo tiene más de un nodo de entrada ({{nodeId}}). Solo se permite uno.",
   "saveErrors.emptyGraph": "el flujo no tiene nodos ejecutables ({{reason}})",
   "run.status.building": "Construyendo",
   "run.status.built": "Construido",

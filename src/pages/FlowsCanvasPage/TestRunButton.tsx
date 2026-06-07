@@ -123,6 +123,7 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
 
       {hasTypedInputs && (
         <RunWithInputsDialog
+          key={inputFields.map((f) => f.name).join(',')}
           open={inputsDialogOpen}
           fields={inputFields}
           onSubmit={(values) => {

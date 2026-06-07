@@ -485,6 +485,7 @@
   "saveErrors.flowInterfaceInvalidFieldName": "Node {{nodeId}}: invalid field name \"{{fieldName}}\". Use a letter-first name (letters, numbers, _).",
   "saveErrors.flowInterfaceDuplicateField": "Node {{nodeId}}: duplicate field name \"{{fieldName}}\".",
   "saveErrors.flowInterfaceEnumMissingValues": "Node {{nodeId}}: enum field \"{{fieldName}}\" needs at least one allowed value.",
+  "saveErrors.flowInterfaceMultipleTriggers": "Flow has more than one Flow Input node ({{nodeId}}). Only one is allowed.",
   "saveErrors.emptyGraph": "flow has no runnable nodes ({{reason}})",
   "run.status.building": "Building",
   "run.status.built": "Built",

@@ -141,6 +141,7 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
 
       {hasTypedInputs && (
         <RunWithInputsDialog
+          key={inputFields.map((f) => f.name).join(',')}
           open={inputsDialogOpen}
           fields={inputFields}
           onSubmit={(values) => {

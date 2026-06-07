@@ -21,11 +21,8 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
 
   // Track raw string values for each field (booleans stored as 'true'/'false').
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(fields.map((f) => [f.name, ''])),
+    Object.fromEntries(fields.map((f) => [f.name, f.type === FlowIoTypeENUM.BOOLEAN ? 'false' : ''])),
   );
-
-  // Reset state when fields change (e.g. dialog re-opened with new schema).
-  // We do this with a key on the Dialog instead — see below.
 
   function setValue(name: string, raw: string): void {
     setValues((prev) => ({ ...prev, [name]: raw }));
@@ -76,7 +73,7 @@ export function RunWithInputsDialog({ open, fields, onSubmit, onClose }: Props) 
         </div>
       </DialogBody>
       <DialogActions>
-        <CancelButton onClick={onClose}>{t('run.submit' /* cancel label — keep it minimal */)}</CancelButton>
+        <CancelButton onClick={onClose}>{t('run.cancel')}</CancelButton>
         <PrimaryButton
           type="button"
           data-testid="run-submit"

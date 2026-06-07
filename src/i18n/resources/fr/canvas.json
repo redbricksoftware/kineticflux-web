@@ -485,6 +485,7 @@
   "saveErrors.flowInterfaceInvalidFieldName": "Nœud {{nodeId}} : nom de champ invalide « {{fieldName}} ». Utilisez un nom commençant par une lettre (lettres, chiffres, _).",
   "saveErrors.flowInterfaceDuplicateField": "Nœud {{nodeId}} : nom de champ en double « {{fieldName}} ».",
   "saveErrors.flowInterfaceEnumMissingValues": "Nœud {{nodeId}} : le champ enum « {{fieldName}} » doit avoir au moins une valeur autorisée.",
+  "saveErrors.flowInterfaceMultipleTriggers": "Le flux comporte plusieurs nœuds d'entrée ({{nodeId}}). Un seul est autorisé.",
   "saveErrors.emptyGraph": "le flux n'a pas de nœuds exécutables ({{reason}})",
   "run.status.building": "En cours",
   "run.status.built": "Construit",
