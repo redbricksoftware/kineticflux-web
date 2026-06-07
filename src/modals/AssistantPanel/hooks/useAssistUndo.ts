@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchUndoAvailability, postUndo } from '../../../api/assist';
+import { flowQueryKey } from '../../../api/flows/useFlow';
 import { useAssistantStore } from '../../../stores/assistantStore';
 
 /**
@@ -23,7 +24,7 @@ export function useAssistUndo(orgId: string, flowId: string) {
     mutationFn: () => postUndo(orgId, flowId),
     onSuccess: (res) => {
       setLatestFlowSnapshot(res.revertedGraph);
-      void qc.invalidateQueries({ queryKey: ['flow', orgId, flowId] });
+      void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: ['assist-undo', orgId, flowId] });
     },
     // 409 (undo_conflict / no_undo): refetch availability so the button hides;

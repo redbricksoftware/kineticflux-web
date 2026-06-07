@@ -15,6 +15,7 @@ vi.mock('../../../../api/assist', () => ({
 }));
 
 import { fetchUndoAvailability, postUndo } from '../../../../api/assist';
+import { flowQueryKey } from '../../../../api/flows/useFlow';
 
 // ---------------------------------------------------------------------------
 // Fixture data
@@ -106,7 +107,7 @@ describe('useAssistUndo', () => {
       });
 
       // Both query keys were invalidated
-      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['flow', ORG_ID, FLOW_ID] });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowQueryKey(ORG_ID, FLOW_ID) });
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['assist-undo', ORG_ID, FLOW_ID] });
     });
   });
@@ -141,7 +142,7 @@ describe('useAssistUndo', () => {
       expect(useAssistantStore.getState().latestFlowSnapshot).toBeNull();
 
       // The flow query was NOT invalidated
-      expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['flow', ORG_ID, FLOW_ID] });
+      expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: flowQueryKey(ORG_ID, FLOW_ID) });
     });
   });
 
