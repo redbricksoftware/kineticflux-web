@@ -9,6 +9,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { NodeInputForm } from './nodes/NodeInputForm';
 import { AdvancedPanel } from './nodes/AdvancedPanel';
 import { ConnectorToolsetConfigPanel } from './nodes/ConnectorToolsetConfigPanel';
+import { FlowInputTriggerConfigPanel } from './nodes/FlowInputTriggerConfigPanel';
 import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
 import { useRunEventsContext } from './runs/RunEventsContext';
 import { useNodePlaceholders } from './useNodePlaceholders';
@@ -292,6 +293,10 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
         manifestsById={manifestsById}
       />
     );
+  }
+
+  if (manifest.name === 'flow_input_trigger') {
+    return <FlowInputTriggerConfigPanel data={data} onChange={onChange} />;
   }
 
   const nonAdvanced = manifest.inputs.filter(

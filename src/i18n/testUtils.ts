@@ -18,6 +18,7 @@ import platformQueueHealthEn from './resources/en/platform-queue-health.json';
 import platformWebhookDeliverabilityEn from './resources/en/platform-webhook-deliverability.json';
 import templatePickerEn from './resources/en/template-picker.json';
 import componentsEn from './resources/en/components.json';
+import flowIoEn from './resources/en/flow-io.json';
 
 /**
  * Initialize the test i18n instance with real English resources.
@@ -54,6 +55,7 @@ export function setupI18nForTests(): void {
         'platform-webhook-deliverability': platformWebhookDeliverabilityEn,
         'template-picker': templatePickerEn,
         components: componentsEn,
+        'flow-io': flowIoEn,
       },
     },
     interpolation: { escapeValue: false },
