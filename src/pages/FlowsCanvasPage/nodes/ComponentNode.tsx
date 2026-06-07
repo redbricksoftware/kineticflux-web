@@ -424,6 +424,46 @@ export const ComponentNode = React.memo(function ComponentNode({
             />
           );
         })}
+
+        {/* Per-instance source handles for FlowInputTrigger.
+            The static manifest declares no outputs; handles are derived from
+            data.__inputs (the user-defined input fields of the subflow). */}
+        {componentId === 'generic.flow_input_trigger' &&
+          ((data as { __inputs?: { name: string }[] }).__inputs ?? []).map((field, idx) => (
+            <Handle
+              key={field.name}
+              id={field.name}
+              type="source"
+              position={Position.Right}
+              style={{
+                top: HEADER_HEIGHT_PX + 8 + idx * 24,
+                background: handleColor('data'),
+                width: 14,
+                height: 14,
+                border: '2px solid var(--color-card-bg)',
+              }}
+            />
+          ))}
+
+        {/* Per-instance target handles for FlowReturn.
+            The static manifest declares no inputs; handles are derived from
+            data.__fields (the user-defined output fields of the subflow). */}
+        {componentId === 'core.flow_return' &&
+          ((data as { __fields?: { name: string }[] }).__fields ?? []).map((field, idx) => (
+            <Handle
+              key={field.name}
+              id={field.name}
+              type="target"
+              position={Position.Left}
+              style={{
+                top: HEADER_HEIGHT_PX + 8 + idx * 24,
+                background: handleColor('data'),
+                width: 12,
+                height: 12,
+                border: '2px solid var(--color-card-bg)',
+              }}
+            />
+          ))}
       </div>
 
       {/* Output preview modal */}
