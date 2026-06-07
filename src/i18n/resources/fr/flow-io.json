@@ -1,0 +1,19 @@
+{
+  "inputs.label": "Entrées",
+  "outputs.label": "Sorties",
+  "field.name": "Nom",
+  "field.type": "Type",
+  "field.required": "Requis",
+  "field.description": "Description",
+  "field.default": "Défaut",
+  "field.enumValues": "Valeurs autorisées",
+  "field.add": "Ajouter un champ",
+  "field.remove": "Supprimer",
+  "error.name": "Utilisez un nom commençant par une lettre (lettres, chiffres, _).",
+  "error.duplicate": "Nom de champ en double.",
+  "return.title": "Retour",
+  "return.help": "Connectez chaque sortie déclarée à ce nœud. Déclarez les sorties sur le nœud d'entrée du flux.",
+  "run.title": "Exécuter avec les entrées",
+  "run.submit": "Exécuter",
+  "run.missingRequired": "Remplissez toutes les entrées requises."
+}

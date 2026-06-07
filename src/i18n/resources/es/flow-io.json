@@ -1,0 +1,19 @@
+{
+  "inputs.label": "Entradas",
+  "outputs.label": "Salidas",
+  "field.name": "Nombre",
+  "field.type": "Tipo",
+  "field.required": "Requerido",
+  "field.description": "Descripción",
+  "field.default": "Predeterminado",
+  "field.enumValues": "Valores permitidos",
+  "field.add": "Agregar campo",
+  "field.remove": "Eliminar",
+  "error.name": "Use un nombre que comience con una letra (letras, números, _).",
+  "error.duplicate": "Nombre de campo duplicado.",
+  "return.title": "Retorno",
+  "return.help": "Conecte cada salida declarada a este nodo. Declare las salidas en el nodo de entrada del flujo.",
+  "run.title": "Ejecutar con entradas",
+  "run.submit": "Ejecutar",
+  "run.missingRequired": "Complete todas las entradas requeridas."
+}

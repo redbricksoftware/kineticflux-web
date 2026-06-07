@@ -11,6 +11,7 @@ import errorsEn from './resources/en/errors.json';
 import vaultEn from './resources/en/vault.json';
 import authEn from './resources/en/auth.json';
 import canvasEn from './resources/en/canvas.json';
+import flowIoEn from './resources/en/flow-io.json';
 import platformEn from './resources/en/platform.json';
 import platformConnectorVendorHealthEn from './resources/en/platform-connector-vendor-health.json';
 import platformCostUsageEn from './resources/en/platform-cost-usage.json';
@@ -29,6 +30,7 @@ import errorsFr from './resources/fr/errors.json';
 import vaultFr from './resources/fr/vault.json';
 import authFr from './resources/fr/auth.json';
 import canvasFr from './resources/fr/canvas.json';
+import flowIoFr from './resources/fr/flow-io.json';
 import platformFr from './resources/fr/platform.json';
 import platformConnectorVendorHealthFr from './resources/fr/platform-connector-vendor-health.json';
 import platformCostUsageFr from './resources/fr/platform-cost-usage.json';
@@ -47,6 +49,7 @@ import errorsEs from './resources/es/errors.json';
 import vaultEs from './resources/es/vault.json';
 import authEs from './resources/es/auth.json';
 import canvasEs from './resources/es/canvas.json';
+import flowIoEs from './resources/es/flow-io.json';
 import platformEs from './resources/es/platform.json';
 import platformConnectorVendorHealthEs from './resources/es/platform-connector-vendor-health.json';
 import platformCostUsageEs from './resources/es/platform-cost-usage.json';
@@ -84,6 +87,7 @@ i18n.use(initReactI18next).init({
       vault: vaultEn,
       auth: authEn,
       canvas: canvasEn,
+      'flow-io': flowIoEn,
       platform: platformEn,
       'platform-connector-vendor-health': platformConnectorVendorHealthEn,
       'platform-cost-usage': platformCostUsageEn,
@@ -103,6 +107,7 @@ i18n.use(initReactI18next).init({
       vault: vaultFr,
       auth: authFr,
       canvas: canvasFr,
+      'flow-io': flowIoFr,
       platform: platformFr,
       'platform-connector-vendor-health': platformConnectorVendorHealthFr,
       'platform-cost-usage': platformCostUsageFr,
@@ -122,6 +127,7 @@ i18n.use(initReactI18next).init({
       vault: vaultEs,
       auth: authEs,
       canvas: canvasEs,
+      'flow-io': flowIoEs,
       platform: platformEs,
       'platform-connector-vendor-health': platformConnectorVendorHealthEs,
       'platform-cost-usage': platformCostUsageEs,

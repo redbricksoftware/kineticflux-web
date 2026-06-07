@@ -1,0 +1,19 @@
+{
+  "inputs.label": "Inputs",
+  "outputs.label": "Outputs",
+  "field.name": "Name",
+  "field.type": "Type",
+  "field.required": "Required",
+  "field.description": "Description",
+  "field.default": "Default",
+  "field.enumValues": "Allowed values",
+  "field.add": "Add field",
+  "field.remove": "Remove",
+  "error.name": "Use a letter-first name (letters, numbers, _).",
+  "error.duplicate": "Duplicate field name.",
+  "return.title": "Return",
+  "return.help": "Wire each declared output into this node. Declare outputs on the Flow Input node.",
+  "run.title": "Run with inputs",
+  "run.submit": "Run",
+  "run.missingRequired": "Fill all required inputs."
+}
