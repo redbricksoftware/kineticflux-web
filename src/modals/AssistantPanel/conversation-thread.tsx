@@ -11,6 +11,11 @@ import { ConfirmationBlock } from './blocks/ConfirmationBlock';
 import { ProServiceQuoteSuggestionCard } from '../../components/proServiceQuote/ProServiceQuoteSuggestionCard';
 import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { humanizeAssistError } from './humanizeAssistError';
+import {
+  summarizeToolGroup,
+  type SummaryFragment,
+  type ToolPairForSummary,
+} from './lib/summarizeToolGroup';
 import { AssistToolNameENUM } from '../../api/assist/types';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
@@ -231,7 +236,20 @@ function renderItem(
   return null;
 }
 
-function ToolGroup({
+// Translates + joins summary fragments into the collapsed tool-group label.
+// Lower-case clause strings are authored in i18n; the first letter is upper-cased here.
+function renderToolSummary(
+  fragments: SummaryFragment[],
+  t: ReturnType<typeof useTranslation>['t'],
+): string {
+  const parts = fragments.map((f) =>
+    t(`panel.thread.summary.${f.key}`, { count: f.count, ...(f.vars ?? {}) }),
+  );
+  const joined = parts.join(' · ');
+  return joined.length > 0 ? joined.charAt(0).toUpperCase() + joined.slice(1) : joined;
+}
+
+export function ToolGroup({
   pairs,
   t,
 }: {
@@ -243,6 +261,14 @@ function ToolGroup({
   const hasError = pairs.some(
     (p) => p.result && extractToolResultError(p.result.result) !== null,
   );
+
+  const summaryPairs: ToolPairForSummary[] = pairs.map((p) => ({
+    toolName: p.call.toolName,
+    hasResult: Boolean(p.result),
+    isFailed: p.result ? extractToolResultError(p.result.result) !== null : false,
+    result: p.result?.result,
+  }));
+  const summaryFragments = summarizeToolGroup(summaryPairs);
 
   return (
     <details
@@ -257,7 +283,11 @@ function ToolGroup({
           className="transition-transform group-open:rotate-90"
         />
         <Wrench size={12} aria-hidden="true" />
-        <span>{t('panel.thread.toolGroup', { count: pairs.length })}</span>
+        <span>
+          {summaryFragments.length > 0
+            ? renderToolSummary(summaryFragments, t)
+            : t('panel.thread.toolGroup', { count: pairs.length })}
+        </span>
       </summary>
       <ul className="mt-1 space-y-0.5">
         {pairs.map((p) => {

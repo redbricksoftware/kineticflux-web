@@ -117,7 +117,9 @@ describe('ConversationThread tool grouping', () => {
     const { container } = renderThread();
     const groups = container.querySelectorAll('[data-testid="assist-tool-group"]');
     expect(groups.length).toBe(1);
-    expect(groups[0]!.textContent).toContain('3 tool calls');
+    // With the summary feature, graph-mutation tools render a recap; SEARCH_COMPONENTS
+    // is read-only so only ADD_NODE + ADD_EDGE contribute → "Added 1 node · added 1 connection".
+    expect(groups[0]!.textContent).toContain('Added 1 node');
     const pairs = groups[0]!.querySelectorAll('[data-testid="assist-tool-pair"]');
     expect(pairs.length).toBe(3);
   });
@@ -147,8 +149,10 @@ describe('ConversationThread tool grouping', () => {
     const { container } = renderThread();
     const groups = container.querySelectorAll('[data-testid="assist-tool-group"]');
     expect(groups.length).toBe(2);
+    // First group: SEARCH_COMPONENTS only (read-only) → count fallback.
     expect(groups[0]!.textContent).toContain('1 tool call');
-    expect(groups[1]!.textContent).toContain('2 tool calls');
+    // Second group: ADD_NODE + ADD_EDGE → action recap.
+    expect(groups[1]!.textContent).toContain('Added 1 node');
   });
 
   it('shows pending pulse for an unresolved tool-call (no matching result yet)', () => {
