@@ -1,8 +1,11 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Wrench, Check, AlertTriangle } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
+import { useAlertStore } from '../../stores/alertStore';
+import { IconButton } from '@/components/ui';
 import { TextBlock } from './blocks/TextBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
@@ -16,6 +19,9 @@ import {
   type SummaryFragment,
   type ToolPairForSummary,
 } from './lib/summarizeToolGroup';
+import { diffFlowGraphs } from './lib/diffFlowGraphs';
+import type { FlowGraphDiff } from './lib/diffFlowGraphs';
+import { useAssistUndo } from './hooks/useAssistUndo';
 import { AssistToolNameENUM } from '../../api/assist/types';
 import type { AssistMessageBlock } from '../../api/assist/types';
 
@@ -106,6 +112,8 @@ export function ConversationThread({ orgId, flowId }: Props) {
   const messages = useAssistantStore((s) => s.messages);
   const streaming = useAssistantStore((s) => s.streaming);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const undo = useAssistUndo(orgId, flowId);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [pinnedToBottom, setPinnedToBottom] = useState(true);
@@ -128,6 +136,16 @@ export function ConversationThread({ orgId, flowId }: Props) {
 
   const openQuoteModal = useCallback(() => setQuoteModalOpen(true), []);
 
+  // Refetch undo availability when a streaming turn completes so the button
+  // appears / disappears promptly after each Assist response.
+  const wasStreaming = useRef(false);
+  useEffect(() => {
+    if (wasStreaming.current && !streaming) {
+      void queryClient.invalidateQueries({ queryKey: ['assist-undo', orgId, flowId] });
+    }
+    wasStreaming.current = Boolean(streaming);
+  }, [streaming, queryClient, orgId, flowId]);
+
   // Show "Thinking…" while a turn is in flight unless a form is awaiting user
   // input — then the user, not the model, is the one expected to act.
   const showThinking = Boolean(streaming && !streaming.pendingFormCallId);
@@ -138,6 +156,17 @@ export function ConversationThread({ orgId, flowId }: Props) {
         {messages.map((m) => {
           const isUser = m.role === 'USER';
           const items = groupBlocks(m.blocks);
+
+          // Identify the last tool-group index so we only attach the undo
+          // handle to that single group (not all groups in the message).
+          const undoForMsg = undo.available && undo.messageId === m.id ? undo : undefined;
+          const toolGroupIdxs = items
+            .map((it, i) => (it.kind === 'tool-group' ? i : -1))
+            .filter((i) => i >= 0);
+          const lastToolGroupIdx = toolGroupIdxs.length
+            ? toolGroupIdxs[toolGroupIdxs.length - 1]
+            : -1;
+
           return (
             <div
               key={m.id}
@@ -152,7 +181,16 @@ export function ConversationThread({ orgId, flowId }: Props) {
                 }
               >
                 {items.map((it, i) =>
-                  renderItem(it, m.id, orgId, flowId, i, openQuoteModal, t),
+                  renderItem(
+                    it,
+                    m.id,
+                    orgId,
+                    flowId,
+                    i,
+                    openQuoteModal,
+                    t,
+                    i === lastToolGroupIdx ? undoForMsg : undefined,
+                  ),
                 )}
               </div>
             </div>
@@ -193,9 +231,10 @@ function renderItem(
   idx: number,
   onRequestQuote: () => void,
   t: ReturnType<typeof useTranslation>['t'],
+  undo?: ReturnType<typeof useAssistUndo>,
 ) {
   if (it.kind === 'tool-group') {
-    return <ToolGroup key={idx} pairs={it.pairs} t={t} />;
+    return <ToolGroup key={idx} pairs={it.pairs} t={t} undo={undo} />;
   }
   if (it.kind === 'pro-quote') {
     return (
@@ -252,9 +291,11 @@ function renderToolSummary(
 export function ToolGroup({
   pairs,
   t,
+  undo,
 }: {
   pairs: ToolPair[];
   t: ReturnType<typeof useTranslation>['t'];
+  undo?: ReturnType<typeof useAssistUndo>;
 }) {
   // Auto-expand the group when any pair has a failed result so the user sees
   // the reason without having to click to open the disclosure.
@@ -269,6 +310,44 @@ export function ToolGroup({
     result: p.result?.result,
   }));
   const summaryFragments = summarizeToolGroup(summaryPairs);
+
+  // Compute the structural diff once — only when undo is available and both
+  // graphs are present.
+  const diff: FlowGraphDiff | null =
+    undo?.available && undo.preGraph && undo.currentGraph
+      ? diffFlowGraphs(undo.preGraph, undo.currentGraph)
+      : null;
+
+  const undoChangeCount = diff
+    ? diff.nodesAdded.length +
+      diff.nodesRemoved.length +
+      diff.nodesChanged.length +
+      diff.edgesAdded.length +
+      diff.edgesRemoved.length
+    : 0;
+
+  const handleUndoClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    void undo!
+      .performUndo()
+      .then(() => {
+        useAlertStore.getState().push({
+          variant: 'success',
+          title: t('panel.thread.undo.success', { count: undoChangeCount }),
+        });
+      })
+      .catch((err: unknown) => {
+        const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+        useAlertStore.getState().push({
+          variant: 'error',
+          title:
+            code === 'undo_conflict' || code === 'no_undo'
+              ? t('panel.thread.undo.conflict')
+              : t('panel.thread.undo.error'),
+        });
+      });
+  };
 
   return (
     <details
@@ -288,7 +367,67 @@ export function ToolGroup({
             ? renderToolSummary(summaryFragments, t)
             : t('panel.thread.toolGroup', { count: pairs.length })}
         </span>
+        {undo?.available && (
+          <IconButton
+            data-testid="assist-undo-button"
+            className="ml-auto rounded px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+            title={t('panel.thread.undo.tooltip')}
+            disabled={undo.isUndoing}
+            onClick={handleUndoClick}
+          >
+            {undo.isUndoing ? t('panel.thread.undo.busy') : t('panel.thread.undo.button')}
+          </IconButton>
+        )}
       </summary>
+      {diff !== null && (
+        <div data-testid="assist-undo-diff" className="mt-1 space-y-0.5 border-t border-border/50 pt-1">
+          <p className="font-semibold text-[10px] text-muted-fg">{t('panel.thread.diff.heading')}</p>
+          <ul className="space-y-0.5 text-[10px] text-muted-fg">
+            {diff.nodesAdded.length > 0 && (
+              <li>{t('panel.thread.diff.nodesAdded', { count: diff.nodesAdded.length })}</li>
+            )}
+            {diff.nodesRemoved.length > 0 && (
+              <li>{t('panel.thread.diff.nodesRemoved', { count: diff.nodesRemoved.length })}</li>
+            )}
+            {diff.nodesChanged.length > 0 && (
+              <>
+                <li>{t('panel.thread.diff.nodesChanged', { count: diff.nodesChanged.length })}</li>
+                {diff.nodesChanged.map((nc) =>
+                  nc.fieldChanges.map((fc) => (
+                    <li key={`${nc.id}-${fc.field}`} className="pl-3">
+                      {t('panel.thread.diff.fieldChange', {
+                        field: fc.field,
+                        old: String(fc.old ?? ''),
+                        new: String(fc.new ?? ''),
+                      })}
+                    </li>
+                  )),
+                )}
+              </>
+            )}
+            {diff.edgesAdded.length > 0 && (
+              <>
+                <li>{t('panel.thread.diff.edgesAdded', { count: diff.edgesAdded.length })}</li>
+                {diff.edgesAdded.map((e) => (
+                  <li key={e.id} className="pl-3">
+                    {t('panel.thread.diff.edge', { source: e.sourceLabel, target: e.targetLabel })}
+                  </li>
+                ))}
+              </>
+            )}
+            {diff.edgesRemoved.length > 0 && (
+              <>
+                <li>{t('panel.thread.diff.edgesRemoved', { count: diff.edgesRemoved.length })}</li>
+                {diff.edgesRemoved.map((e) => (
+                  <li key={e.id} className="pl-3">
+                    {t('panel.thread.diff.edge', { source: e.sourceLabel, target: e.targetLabel })}
+                  </li>
+                ))}
+              </>
+            )}
+          </ul>
+        </div>
+      )}
       <ul className="mt-1 space-y-0.5">
         {pairs.map((p) => {
           const toolError = p.result ? extractToolResultError(p.result.result) : null;

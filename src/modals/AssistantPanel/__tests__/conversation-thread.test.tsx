@@ -10,6 +10,17 @@ import type { AssistMessageBlock } from '../../../api/assist/types';
 vi.mock('../hooks/useAssistConversation', () => ({
   useAssistConversation: vi.fn(),
 }));
+// Default: undo unavailable so it doesn't affect the T1 tool-group tests.
+vi.mock('../hooks/useAssistUndo', () => ({
+  useAssistUndo: vi.fn(() => ({
+    available: false,
+    messageId: undefined,
+    preGraph: undefined,
+    currentGraph: undefined,
+    performUndo: vi.fn(),
+    isUndoing: false,
+  })),
+}));
 vi.mock('../blocks/TextBlock', () => ({ TextBlock: () => <div data-testid="text-block" /> }));
 vi.mock('../blocks/ErrorBlock', () => ({ ErrorBlock: () => <div data-testid="error-block" /> }));
 vi.mock('../blocks/FormPromptBlock', () => ({ FormPromptBlock: () => null }));
