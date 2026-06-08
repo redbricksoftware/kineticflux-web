@@ -5,6 +5,7 @@ import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import * as useListRunsModule from '@/api/runs/useListRuns';
 import { LogsPage } from '../LogsPage';
 
@@ -22,6 +23,13 @@ vi.mock('react-router', async () => {
 
 vi.mock('@/auth/useActiveOrgId', () => ({
   useActiveOrgId: () => 'org-1',
+}));
+
+// The inline Cancel button is gated on FLOW_EXECUTE (commit dd2bcdd). Grant it so
+// the button renders and the row-navigation guard below is actually exercised.
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: <T,>(sel: (s: { hasPermission: (orgId: string | null, p: PermissionENUM) => boolean }) => T) =>
+    sel({ hasPermission: (_orgId, p) => p === PermissionENUM.FLOW_EXECUTE }),
 }));
 
 const mockRuns = [
