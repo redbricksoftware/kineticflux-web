@@ -14,6 +14,14 @@
       <li><strong>Scope:</strong> whole-flow context (trigger + downstream components + graph intent).</li>
       <li><strong>Access:</strong> controlled by org/platform assistant configuration and user permissions.</li>
     </ul>
+    <p>
+      <strong>Bring your own key.</strong> By default the assistant runs on the provider and API key your
+      workspace administrator configured. Under <em>Settings → My Assist key</em> you can optionally store
+      your own provider, model, and API key (or a self-hosted Ollama endpoint); your assistant turns then
+      run on your personal key and bypass the workspace budget cap (your usage is still recorded). Remove it
+      at any time to fall back to the workspace default. If an administrator has disabled Assist for the
+      workspace entirely, a personal key does not re-enable it.
+    </p>
 
     <h3 id="assistants-component">Component Assistant (Node-level)</h3>
     <p>
