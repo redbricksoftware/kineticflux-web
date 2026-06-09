@@ -114,23 +114,34 @@
     <h3 id="assistants-fix-loop">Fix loop (run → diagnose → fix → re-run)</h3>
     <p>
       Beyond reporting a failure, the AI Assistant can <strong>work a flow toward a passing test</strong>:
-      it runs a test, reads the failure, proposes a fix, and — once you approve it — applies the change
-      and re-runs, repeating until the flow passes, you decline, or it reaches an automatic limit.
+      it runs a test, reads the failure, proposes a fix, applies the change, and re-runs — repeating
+      until the flow passes, you decline, or it reaches an automatic limit. By default each fix is
+      confirmed; you can also let it run <strong>autonomously</strong> with a single up‑front approval.
     </p>
     <ul>
-      <li><strong>Every fix is confirmed.</strong> Nothing is changed on your flow without your approval.
-        Each proposed fix appears as a <strong>Confirm / Cancel</strong> card describing the change
-        (which field on which step, and why). The edit is applied only after you confirm; declining
-        leaves the flow untouched and the assistant proposes an alternative or asks how to proceed.</li>
+      <li><strong>Two ways to run it.</strong> By default every proposed fix appears as a
+        <strong>Confirm / Cancel</strong> card describing the change (which field on which step, and why)
+        and is applied only after you approve. Or — when you ask the assistant to “fix it
+        autonomously” (or click <strong>Fix autonomously</strong> on a failed step) — it shows
+        a single <strong>consent card</strong> first; once you approve that, it applies <em>safe
+        configuration fixes</em> on its own without asking before each one, narrating every change as it
+        goes.</li>
+      <li><strong>What auto‑applies, and what still asks.</strong> In an autonomous session only
+        straightforward field edits (a setting value, a corrected reference) apply automatically.
+        Anything sensitive still stops for you: a missing credential or connector is collected through the
+        encrypted secret form, and structural changes (re‑wiring, adding a trigger) are still
+        confirmed. Production runs and publishing are never part of the loop.</li>
       <li><strong>Test runs only.</strong> The loop uses sandboxed <em>test</em> runs. It never starts a
         production run or publishes as part of fixing — those always require a separate, explicit
         confirmation.</li>
-      <li><strong>Secrets stay safe.</strong> A fix can never carry a raw secret value. Missing
-        credentials are captured through the encrypted secret form (as <code>{variableName}</code>
-        references), never proposed inline.</li>
-      <li><strong>Bounded autonomy.</strong> If the assistant can't get the flow green after a few
-        automatic test runs, it stops on its own and hands back a summary of what it changed and what
-        still fails, rather than looping indefinitely.</li>
+      <li><strong>Secrets stay safe.</strong> A fix can never carry a raw secret value — in autonomous
+        mode too. Missing credentials are captured through the encrypted secret form (as
+        <code>{variableName}</code> references), never proposed inline.</li>
+      <li><strong>Bounded autonomy, with one‑tap Undo.</strong> If the assistant can’t get the
+        flow green after a few automatic test runs it stops on its own and hands back a summary of what it
+        changed and what still fails, rather than looping indefinitely. Everything it applied in the
+        session can be reverted with a single <strong>Undo</strong>. A workspace admin can tune the limits
+        under <em>Settings → Assist</em> (max autonomous test runs and max loop duration).</li>
       <li><strong>Watch it work.</strong> In the fullscreen Assistant, each run is reflected live in the
         Pipeline Pane borders, and the chat narrates every iteration (run → failure → proposed fix →
         re-run).</li>
