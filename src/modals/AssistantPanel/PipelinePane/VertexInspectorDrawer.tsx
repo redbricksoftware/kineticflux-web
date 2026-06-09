@@ -51,6 +51,7 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
   const { data: flow } = useFlow(orgId, flowId);
   const latestFlowSnapshot = useAssistantStore((s) => s.latestFlowSnapshot);
   const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
+  const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const { testRunId, vertexStatus, vertexError, vertexDurationMs } = usePipelineRunContext();
   const accessToken = useAuthStore((s) => s.accessToken);
   void accessToken; // keep subscription so a token refresh re-fetches if needed
@@ -113,6 +114,11 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
       inputJson: JSON.stringify(inputJson ?? {}, null, 2),
     });
     setComposerDraft(template);
+  };
+
+  const onFixAutonomously = () => {
+    setComposerDraft(t('pipeline.autonomousFix.template', { vertexName }));
+    setComposerAutoSend(true);
   };
 
   const hasNoRun = !testRunId;
@@ -180,14 +186,24 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
                 : t('pipeline.drawer.durationUnknown')}
             </span>
             {isFailed && (
-              <SecondaryButton
-                type="button"
-                data-testid="ask-assist-to-fix"
-                onClick={onAskAssist}
-                className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs hover:bg-muted"
-              >
-                {t('pipeline.drawer.askAssist')}
-              </SecondaryButton>
+              <div className="flex gap-2 pointer-events-auto">
+                <SecondaryButton
+                  type="button"
+                  data-testid="ask-assist-to-fix"
+                  onClick={onAskAssist}
+                  className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs hover:bg-muted"
+                >
+                  {t('pipeline.drawer.askAssist')}
+                </SecondaryButton>
+                <SecondaryButton
+                  type="button"
+                  data-testid="fix-autonomously"
+                  onClick={onFixAutonomously}
+                  className="rounded-md border border-border bg-card-bg px-2 py-1 text-xs hover:bg-muted"
+                >
+                  {t('pipeline.drawer.fixAutonomously')}
+                </SecondaryButton>
+              </div>
             )}
           </footer>
         </>

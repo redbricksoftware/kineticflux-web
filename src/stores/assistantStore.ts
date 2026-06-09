@@ -34,6 +34,12 @@ interface AssistantStoreState {
    * cleared after the Composer's onSubmit fires.
    */
   composerDraft: string;
+  /**
+   * When true, the Composer drains `composerDraft` and sends it immediately
+   * without the user pressing Enter. Set by the "Fix autonomously" button in
+   * VertexInspectorDrawer; reset to false by the Composer after it fires.
+   */
+  composerAutoSend: boolean;
 
   setActiveFlow(flowId: string | null): void;
   open(mode: 'panel' | 'fullscreen'): void;
@@ -43,6 +49,7 @@ interface AssistantStoreState {
   appendMessage(m: AssistMessageDTO): void;
   setTestRunId(id: string | null): void;
   setComposerDraft(s: string): void;
+  setComposerAutoSend(v: boolean): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
    * subscribers re-render. SSE handlers must use this for per-event updates
@@ -66,6 +73,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   latestFlowSnapshot: null,
   testRunId: null,
   composerDraft: '',
+  composerAutoSend: false,
 
   setActiveFlow(flowId) {
     if (flowId === get().flowId) return;
@@ -126,5 +134,8 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   },
   setComposerDraft(s) {
     set({ composerDraft: s });
+  },
+  setComposerAutoSend(v) {
+    set({ composerAutoSend: v });
   },
 }));

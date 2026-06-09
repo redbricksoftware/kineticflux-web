@@ -18,6 +18,8 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const { t } = useTranslation('assist');
   const draft = useAssistantStore((s) => s.composerDraft);
   const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
+  const composerAutoSend = useAssistantStore((s) => s.composerAutoSend);
+  const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const streaming = useAssistantStore((s) => s.streaming);
   const { sendUserText, abort } = useAssistStream(orgId, flowId);
   const disabled = streaming !== null;
@@ -36,6 +38,16 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
       inputRef.current?.focus();
     }
   }, [draft.length]);
+
+  // Drain the auto-send flag: when composerAutoSend flips true and there is
+  // a non-empty draft, send immediately then clear both flag and draft.
+  useEffect(() => {
+    if (!composerAutoSend) return;
+    const text = useAssistantStore.getState().composerDraft.trim();
+    setComposerAutoSend(false);
+    setComposerDraft('');
+    if (text) void sendUserText(text);
+  }, [composerAutoSend, sendUserText, setComposerAutoSend, setComposerDraft]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

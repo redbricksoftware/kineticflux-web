@@ -134,6 +134,28 @@ describe('VertexInspectorDrawer', () => {
     });
   });
 
+  it('Fix autonomously button is present on failed vertices', () => {
+    renderDrawer(
+      'failed',
+      { vertexError: new Map([['v-1', { errorType: 'HTTPError', code: null, message: 'connect ECONNREFUSED', retryable: false, userMessage: null }]]) },
+    );
+    expect(screen.getByTestId('fix-autonomously')).toBeInTheDocument();
+  });
+
+  it('Fix autonomously button sets composerAutoSend=true and writes the canned template to composerDraft', async () => {
+    renderDrawer(
+      'failed',
+      { vertexError: new Map([['v-1', { errorType: 'HTTPError', code: null, message: 'connect ECONNREFUSED', retryable: false, userMessage: null }]]) },
+    );
+    await userEvent.click(screen.getByTestId('fix-autonomously'));
+    await waitFor(() => {
+      const state = useAssistantStore.getState();
+      expect(state.composerAutoSend).toBe(true);
+      expect(state.composerDraft).toContain('Fix this flow autonomously');
+      expect(state.composerDraft).toContain('HTTP Call');
+    });
+  });
+
   it('shows the empty-state copy when no run has been kicked off', () => {
     renderDrawer(undefined, { testRunId: null });
     expect(screen.getByText(/run the flow/i)).toBeInTheDocument();
