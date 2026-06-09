@@ -37,6 +37,14 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
   const [apiKey, setApiKey] = useState<string>('');
   const [baseUrl, setBaseUrl] = useState<string>(initial.baseUrl ?? 'http://localhost:11434');
   const [rotating, setRotating] = useState(false);
+  const [maxRuns, setMaxRuns] = useState<string>(
+    initial.autonomyMaxSelfDrivenRuns?.toString() ?? '',
+  );
+  const [maxLoopSeconds, setMaxLoopSeconds] = useState<string>(
+    initial.autonomyMaxLoopWallClockMs != null
+      ? Math.round(initial.autonomyMaxLoopWallClockMs / 1000).toString()
+      : '',
+  );
 
   const isOllama = provider === AssistProviderENUM.OLLAMA;
   // Debounce the baseUrl so the Ollama probe doesn't fire per-keystroke
@@ -51,13 +59,27 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
     setProvider((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC);
     setModelId(initial.modelId ?? '');
     setBaseUrl(initial.baseUrl ?? 'http://localhost:11434');
+    setMaxRuns(initial.autonomyMaxSelfDrivenRuns?.toString() ?? '');
+    setMaxLoopSeconds(
+      initial.autonomyMaxLoopWallClockMs != null
+        ? Math.round(initial.autonomyMaxLoopWallClockMs / 1000).toString()
+        : '',
+    );
   }
+
+  const initialMaxRuns = initial.autonomyMaxSelfDrivenRuns?.toString() ?? '';
+  const initialMaxLoopSeconds =
+    initial.autonomyMaxLoopWallClockMs != null
+      ? Math.round(initial.autonomyMaxLoopWallClockMs / 1000).toString()
+      : '';
 
   const dirty =
     provider !== ((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC) ||
     modelId !== (initial.modelId ?? '') ||
     apiKey.length > 0 ||
-    (isOllama && baseUrl !== (initial.baseUrl ?? 'http://localhost:11434'));
+    (isOllama && baseUrl !== (initial.baseUrl ?? 'http://localhost:11434')) ||
+    maxRuns !== initialMaxRuns ||
+    maxLoopSeconds !== initialMaxLoopSeconds;
 
   return (
     <form
@@ -68,6 +90,8 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
           modelId,
           apiKey: (!isOllama && apiKey) ? apiKey : undefined,
           baseUrl: isOllama ? baseUrl : undefined,
+          autonomyMaxSelfDrivenRuns: maxRuns === '' ? null : parseInt(maxRuns, 10),
+          autonomyMaxLoopWallClockMs: maxLoopSeconds === '' ? null : parseInt(maxLoopSeconds, 10) * 1000,
         });
         // success side-effects only — parent's onSubmit throws on error
         setApiKey('');
@@ -180,6 +204,32 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
           )}
         </Field>
       )}
+
+      <Field>
+        <Label>{t('assist.orgConfig.form.maxAutonomousTestRuns')}</Label>
+        <Input
+          type="number"
+          min={1}
+          max={10}
+          data-testid="autonomy-runs"
+          value={maxRuns}
+          onChange={(e) => setMaxRuns(e.target.value)}
+          placeholder="3"
+        />
+      </Field>
+
+      <Field>
+        <Label>{t('assist.orgConfig.form.maxAutonomousLoopSeconds')}</Label>
+        <Input
+          type="number"
+          min={30}
+          max={300}
+          data-testid="autonomy-seconds"
+          value={maxLoopSeconds}
+          onChange={(e) => setMaxLoopSeconds(e.target.value)}
+          placeholder="120"
+        />
+      </Field>
 
       <SaveButton disabled={!dirty || isPending}>
         {t('assist.orgConfig.form.save')}

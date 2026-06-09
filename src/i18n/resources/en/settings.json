@@ -68,6 +68,8 @@
   "assist.orgConfig.form.apiKey.newPlaceholder": "New API key",
   "assist.orgConfig.form.apiKey.placeholder": "sk-ant-…",
   "assist.orgConfig.form.save": "Save",
+  "assist.orgConfig.form.maxAutonomousTestRuns": "Max autonomous test runs",
+  "assist.orgConfig.form.maxAutonomousLoopSeconds": "Max autonomous loop (seconds)",
   "secrets.page.title": "Secrets",
   "secrets.page.description": "Manage credentials used by your flows.",
   "secrets.page.noOrgHint": "Select or impersonate an organization to create and view secrets.",

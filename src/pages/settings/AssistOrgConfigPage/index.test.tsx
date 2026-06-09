@@ -148,6 +148,52 @@ describe('AssistOrgConfigPage', () => {
     expect(screen.getByTestId('baseurl-input')).toBeInTheDocument();
   });
 
+  it('OrgKeyForm: shows autonomyMaxSelfDrivenRuns value in runs field', () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: {
+        mode: 'ORG_KEY',
+        provider: 'ANTHROPIC',
+        modelId: 'claude-opus-4-7',
+        hasApiKey: true,
+        updatedAt: null,
+        baseUrl: null,
+        autonomyMaxSelfDrivenRuns: 5,
+        autonomyMaxLoopWallClockMs: null,
+      },
+      isLoading: false,
+    });
+    render(wrap());
+    const runsInput = screen.getByTestId('autonomy-runs') as HTMLInputElement;
+    expect(runsInput.value).toBe('5');
+  });
+
+  it('OrgKeyForm: submits autonomyMaxLoopWallClockMs as ms when seconds entered', async () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: {
+        mode: 'ORG_KEY',
+        provider: 'ANTHROPIC',
+        modelId: '',
+        hasApiKey: false,
+        updatedAt: null,
+        baseUrl: null,
+        autonomyMaxSelfDrivenRuns: null,
+        autonomyMaxLoopWallClockMs: null,
+      },
+      isLoading: false,
+    });
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
+    const user = userEvent.setup();
+    render(wrap());
+    await user.type(screen.getByTestId('autonomy-seconds'), '120');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        autonomyMaxLoopWallClockMs: 120000,
+      }),
+    );
+  });
+
   it('OrgKeyForm: submits correct payload when Ollama is selected', async () => {
     mocks.useOrgAssistConfig.mockReturnValue({
       data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
