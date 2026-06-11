@@ -45,7 +45,9 @@ export function RecentVendorFailuresTable({ rows }: Props) {
                   >
                     <td className="px-4 py-2 tabular-nums text-zinc-500">
                       {canDrill ? (
-                        <AppLink href={`/organizations/${r.organizationId}/flows/${r.flowId}/runs/${r.flowRunId}`}>
+                        // web-32-F1: use the registered run-detail route
+                        // /organizations/:orgId/runs/:flowRunId/inspect (routes.tsx:319)
+                        <AppLink href={`/organizations/${r.organizationId}/runs/${r.flowRunId}/inspect`}>
                           {fmtTime(r.createdAt)}
                         </AppLink>
                       ) : (
@@ -59,7 +61,8 @@ export function RecentVendorFailuresTable({ rows }: Props) {
                     </td>
                     <td className="px-4 py-2">
                       {r.flowId && r.flowName ? (
-                        <AppLink href={`/organizations/${r.organizationId}/flows/${r.flowId}`}>
+                        // web-32-F1: use the registered canvas route /flows/:id (routes.tsx:286)
+                        <AppLink href={`/flows/${r.flowId}`}>
                           {r.flowName}
                         </AppLink>
                       ) : (
