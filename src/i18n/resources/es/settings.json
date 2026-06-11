@@ -66,6 +66,8 @@
   "assist.orgConfig.form.apiKey.rotate": "Rotar clave",
   "assist.orgConfig.form.apiKey.newPlaceholder": "Nueva clave de API",
   "assist.orgConfig.form.apiKey.placeholder": "sk-ant-…",
+  "assist.orgConfig.form.maxAutonomousTestRuns": "Máximo de ejecuciones de prueba autónomas",
+  "assist.orgConfig.form.maxAutonomousLoopSeconds": "Bucle autónomo máximo (segundos)",
   "assist.orgConfig.form.save": "Guardar",
   "secrets.page.title": "Secretos",
   "secrets.page.description": "Administra las credenciales que usan tus flujos.",

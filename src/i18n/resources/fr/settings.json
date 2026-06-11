@@ -66,6 +66,8 @@
   "assist.orgConfig.form.apiKey.rotate": "Faire pivoter la clé",
   "assist.orgConfig.form.apiKey.newPlaceholder": "Nouvelle clé d'API",
   "assist.orgConfig.form.apiKey.placeholder": "sk-ant-…",
+  "assist.orgConfig.form.maxAutonomousTestRuns": "Nombre max d'exécutions de test autonomes",
+  "assist.orgConfig.form.maxAutonomousLoopSeconds": "Boucle autonome max (secondes)",
   "assist.orgConfig.form.save": "Enregistrer",
   "secrets.page.title": "Secrets",
   "secrets.page.description": "Gérez les identifiants utilisés par vos flux.",
