@@ -83,9 +83,15 @@ export function PlatformRoleSection({ userId, memberships }: PlatformRoleSection
           <h3 className="text-lg font-semibold leading-none tracking-tight">{t('userDetail.platformRoles.title')}</h3>
           <p className="mt-1 text-sm text-muted-fg">{t('userDetail.platformRoles.description')}</p>
         </div>
-        <SecondaryButton type="button" onClick={() => setGrantOpen(true)}>
-          {t('userDetail.platformRoles.grantButton')}
-        </SecondaryButton>
+        {/* web-31-F1: The svc POST /admin/users/:userId/platform-role requires
+            SUPER_ADMIN_SUPER_ADMIN for ANY grant (not just the SUPER_ADMIN option).
+            Hide the button entirely for non-super callers to avoid a guaranteed-403
+            dead-end.  Revoke is handled per-row below with its own canRevoke guard. */}
+        {callerIsSuper && (
+          <SecondaryButton type="button" onClick={() => setGrantOpen(true)}>
+            {t('userDetail.platformRoles.grantButton')}
+          </SecondaryButton>
+        )}
       </div>
       <div className="p-6 pt-0">
         {platformMemberships.length === 0 ? (

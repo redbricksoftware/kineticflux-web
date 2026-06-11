@@ -14,6 +14,7 @@ import {
 import { useListUsers } from '@/api/admin-users/useListUsers';
 import { useAddMember } from '@/api/memberships/useAddMember';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import type { AdminUserSummary } from '@/api/admin-users/types';
 
 export interface AddMemberModalProps {
@@ -28,7 +29,7 @@ export function AddMemberModal(props: AddMemberModalProps) {
 }
 
 function AddMemberModalInner({ orgId, open, onOpenChange }: AddMemberModalProps) {
-  const { t } = useTranslation('admin');
+  const { t } = useTranslation(['admin', 'errors']);
   const addMember = useAddMember(orgId);
   const pushAlert = useAlertStore((s) => s.push);
   const [searchInput, setSearchInput] = useState('');
@@ -69,9 +70,9 @@ function AddMemberModalInner({ orgId, open, onOpenChange }: AddMemberModalProps)
       pushAlert({ variant: 'success', title: t('members.added') });
       onOpenChange(false);
     } catch (e: unknown) {
-      const status = (e as { response?: { status?: number; data?: { message?: string } } })
-        ?.response;
-      setServerError(status?.data?.message ?? t('members.couldNotAdd'));
+      // Use the shared messageFor helper so 5xx bodies are never echoed verbatim
+      // and the message is localized (web-30-F1).
+      setServerError(messageFor(e, t));
     }
   }
 

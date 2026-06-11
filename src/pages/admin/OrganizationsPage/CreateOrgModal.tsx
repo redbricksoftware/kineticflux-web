@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { useCreateOrg } from '@/api/organizations/useCreateOrg';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 
 interface CreateOrgForm {
   name: string;
@@ -31,7 +32,7 @@ export function CreateOrgModal(props: CreateOrgModalProps) {
 }
 
 function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
-  const { t } = useTranslation('admin');
+  const { t } = useTranslation(['admin', 'errors']);
   const createOrg = useCreateOrg();
   const pushAlert = useAlertStore((s) => s.push);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -66,9 +67,9 @@ function CreateOrgModalInner({ open, onOpenChange }: CreateOrgModalProps) {
       pushAlert({ variant: 'success', title: t('orgs.create.created') });
       onOpenChange(false);
     } catch (e: unknown) {
-      const status = (e as { response?: { status?: number; data?: { message?: string } } })
-        ?.response;
-      setServerError(status?.data?.message ?? t('orgs.create.couldNotCreate'));
+      // Use the shared messageFor helper so 5xx bodies are never echoed verbatim
+      // and the message is localized (web-30-F1).
+      setServerError(messageFor(e, t));
     }
   });
 

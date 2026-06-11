@@ -27,6 +27,7 @@ import { useUnarchiveTemplate } from '@/api/templates/useUnarchiveTemplate';
 import { useDeleteTemplate } from '@/api/templates/useDeleteTemplate';
 import { useListCategories } from '@/api/categories/useListCategories';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import { TemplateScopeENUM } from '@/api/templates/types';
 import { TemplateStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import type { TemplateRowDTO, PatchTemplateDTO } from '@/api/templates/types';
@@ -50,7 +51,7 @@ function CategoryChip({ name, icon, color }: { name: string; icon: string; color
 }
 
 export function TemplatesAdminPage() {
-  const { t } = useTranslation('admin');
+  const { t } = useTranslation(['admin', 'errors']);
   const push = useAlertStore((s) => s.push);
 
   // Server-side: always fetch all templates including archived
@@ -82,18 +83,31 @@ export function TemplatesAdminPage() {
   }, [listQuery.data, scopeFilter, showArchived, categoryFilter, nameSearch]);
 
   const handleSave = async (templateId: string, body: PatchTemplateDTO) => {
-    await patch.mutateAsync({ templateId, body });
-    setEditing(null);
-    push({ variant: 'success', title: t('templates.saved') });
+    // web-31-F2: wrap in try/catch so errors surface as a toast rather than
+    // silently swallowed as an unhandled rejection.
+    try {
+      await patch.mutateAsync({ templateId, body });
+      setEditing(null);
+      push({ variant: 'success', title: t('templates.saved') });
+    } catch (err) {
+      push({ variant: 'error', title: messageFor(err, t) });
+      console.error('[TemplatesAdminPage] save error', err);
+    }
   };
 
   const handleArchiveToggle = async (row: TemplateRowDTO) => {
-    if (row.status === TemplateStatusENUM.ARCHIVED) {
-      await unarchive.mutateAsync(row.templateId);
-      push({ variant: 'success', title: t('templates.unarchived', { name: row.name }) });
-    } else {
-      await archive.mutateAsync(row.templateId);
-      push({ variant: 'success', title: t('templates.archivedMsg', { name: row.name }) });
+    // web-31-F2: wrap in try/catch so errors surface as a toast.
+    try {
+      if (row.status === TemplateStatusENUM.ARCHIVED) {
+        await unarchive.mutateAsync(row.templateId);
+        push({ variant: 'success', title: t('templates.unarchived', { name: row.name }) });
+      } else {
+        await archive.mutateAsync(row.templateId);
+        push({ variant: 'success', title: t('templates.archivedMsg', { name: row.name }) });
+      }
+    } catch (err) {
+      push({ variant: 'error', title: messageFor(err, t) });
+      console.error('[TemplatesAdminPage] archive toggle error', err);
     }
   };
 
