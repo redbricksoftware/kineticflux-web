@@ -103,8 +103,11 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     const periodKey = PERIOD_KEY[period];
     const suffix = PERIOD_BODY_SUFFIX[period];
     const capCents = errData.cap?.[periodKey] ?? null;
-    const currentCents = errData.remaining?.[periodKey] ?? '0';
-    const currentUsd = (Number(currentCents) / 100).toFixed(2);
+    const remainingCents = Number(errData.remaining?.[periodKey] ?? '0');
+    // Derive used = cap - remaining so the toast shows "X used of Y", not "X remaining of Y".
+    // BudgetExceededErrorDTO.remaining is "cents remaining" (not consumed). See web-03-F1.
+    const usedCents = capCents != null ? Number(capCents) - remainingCents : 0;
+    const currentUsd = (usedCents / 100).toFixed(2);
     const capUsd = capCents != null ? (Number(capCents) / 100).toFixed(2) : null;
     const bodyKey = capUsd != null
       ? `runs:errors.budgetExceeded.body${suffix}`
