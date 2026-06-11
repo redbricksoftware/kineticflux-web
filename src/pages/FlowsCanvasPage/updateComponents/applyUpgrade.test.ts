@@ -63,4 +63,41 @@ describe('applyUpgrade', () => {
     expect(out.node.id).toBe('v1');
     expect(out.node.position).toEqual({ x: 0, y: 0 });
   });
+
+  it('preserves a CONNECTOR_INSTANCE binding across upgrade (web-27-F1 regression guard)', () => {
+    const connectorManifest: ComponentManifestDTO = {
+      ...liveManifest,
+      inputs: [
+        { name: 'message', type: InputTypeENUM.STRING, required: true, displayName: 'Message' },
+        { name: 'connectorInstanceId', type: InputTypeENUM.CONNECTOR_INSTANCE, required: true, displayName: 'Connector' },
+      ],
+    };
+    const connectorNode: Node<ComponentNodeData> = {
+      ...node,
+      data: { componentId: 'test.x', componentVersion: 1, message: 'hi', connectorInstanceId: 'abc-123' },
+    };
+    const out = applyUpgrade(connectorNode, connectorManifest);
+    expect((out.node.data as Record<string, unknown>).connectorInstanceId).toBe('abc-123');
+    expect(out.requiresReview).not.toContain('connectorInstanceId');
+    expect(out.droppedInputs).not.toContain('connectorInstanceId');
+  });
+
+  it('preserves a JSON_SCHEMA input value across upgrade (web-27-F1 regression guard)', () => {
+    const schemaManifest: ComponentManifestDTO = {
+      ...liveManifest,
+      inputs: [
+        { name: 'message', type: InputTypeENUM.STRING, required: true, displayName: 'Message' },
+        { name: 'schema', type: InputTypeENUM.JSON_SCHEMA, required: false, displayName: 'Schema' },
+      ],
+    };
+    const schemaValue = { type: 'object', properties: { id: { type: 'string' } } };
+    const schemaNode: Node<ComponentNodeData> = {
+      ...node,
+      data: { componentId: 'test.x', componentVersion: 1, message: 'hi', schema: schemaValue },
+    };
+    const out = applyUpgrade(schemaNode, schemaManifest);
+    expect((out.node.data as Record<string, unknown>).schema).toEqual(schemaValue);
+    expect(out.requiresReview).not.toContain('schema');
+    expect(out.droppedInputs).not.toContain('schema');
+  });
 });

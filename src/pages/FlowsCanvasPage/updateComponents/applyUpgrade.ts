@@ -23,7 +23,10 @@ export interface ApplyUpgradeResult {
 
 type JsType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'any' | 'absent';
 
-const COMPATIBLE_JS_TYPES: Record<string, JsType> = {
+// Record<InputTypeENUM, JsType> enforces exhaustiveness — the compiler will error if a
+// new InputTypeENUM member is added without a corresponding entry here (mirrors
+// runner/src/engine/upgradeVertex.ts which uses the same exhaustive map).
+const COMPATIBLE_JS_TYPES: Record<InputTypeENUM, JsType> = {
   [InputTypeENUM.STRING]: 'string',
   [InputTypeENUM.MULTILINE_STRING]: 'string',
   [InputTypeENUM.SECRET]: 'string',
@@ -37,6 +40,11 @@ const COMPATIBLE_JS_TYPES: Record<string, JsType> = {
   [InputTypeENUM.TABLE]: 'array',
   [InputTypeENUM.DATA_MAPPER_CONFIG]: 'object',
   [InputTypeENUM.HANDLE]: 'any',
+  // These two were previously missing; the runner canonical reference includes them.
+  // Their absence caused connector bindings (CONNECTOR_INSTANCE) and JSON schemas
+  // (JSON_SCHEMA) to be silently nulled during upgrade.
+  [InputTypeENUM.CONNECTOR_INSTANCE]: 'string',
+  [InputTypeENUM.JSON_SCHEMA]: 'object',
 };
 
 function jsTypeOf(value: unknown): JsType {
