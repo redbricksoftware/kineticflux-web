@@ -1,6 +1,8 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVaultEventSource, type VaultSSEEvent } from '@/api/vaultEvents';
+import { useVaultOperationPoller } from '../hooks/useVaultOperationPoller';
+import type { VaultStatusView } from '@/api/orgVault';
 
 interface Props {
   orgId: string;
@@ -19,6 +21,10 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
   const [total, setTotal] = useState(0);
   const [started, setStarted] = useState(false);
 
+  // Guard: once resolved (SSE fast-path or poll backstop), suppress duplicate
+  // calls from the other path arriving late.
+  const resolvedRef = useRef(false);
+
   const handleEvent = useCallback((event: VaultSSEEvent) => {
     if (event.operationId !== operationId) return;
 
@@ -32,19 +38,50 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
         setTotal(event.total as number);
         break;
       case 'rotation.completed':
-        onCompleted({
-          shares: event.shares as string[] | undefined,
-          threshold: event.threshold as number | undefined,
-          totalShares: event.totalShares as number | undefined,
-        });
+        if (!resolvedRef.current) {
+          resolvedRef.current = true;
+          onCompleted({
+            shares: event.shares as string[] | undefined,
+            threshold: event.threshold as number | undefined,
+            totalShares: event.totalShares as number | undefined,
+          });
+        }
         break;
       case 'rotation.failed':
-        onFailed(event.error as string);
+        if (!resolvedRef.current) {
+          resolvedRef.current = true;
+          onFailed(event.error as string);
+        }
         break;
     }
   }, [operationId, onCompleted, onFailed]);
 
+  // SSE fast path — real-time progress events.
   useVaultEventSource(orgId, true, handleEvent);
+
+  // Poll backstop — detects terminal state from authoritative server status,
+  // resolves the view even if the terminal SSE event was lost (H50 / web-35-F1).
+  // When the poll fires, pendingKekVersion is null meaning rotation finished.
+  // The SSE `rotation.completed` event carries shares/threshold/totalShares
+  // metadata; the poll path cannot retrieve those, so it calls onCompleted({})
+  // which the wizard handles gracefully (no step-8 share display, which is
+  // correct — the user already saved the shares from the preview step).
+  const isRotationComplete = useCallback(
+    (status: VaultStatusView) => status.pendingKekVersion === null,
+    [],
+  );
+  const handlePollCompleted = useCallback(() => {
+    if (resolvedRef.current) return;
+    resolvedRef.current = true;
+    onCompleted({});
+  }, [onCompleted]);
+
+  useVaultOperationPoller({
+    orgId,
+    enabled: true,
+    isCompleted: isRotationComplete,
+    onCompleted: handlePollCompleted,
+  });
 
   const pct = total > 0 ? Math.round((rewrapped / total) * 100) : 0;
 

@@ -1,6 +1,8 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVaultEventSource, type VaultSSEEvent } from '@/api/vaultEvents';
+import { useVaultOperationPoller } from '../hooks/useVaultOperationPoller';
+import type { VaultStatusView } from '@/api/orgVault';
 
 interface Props {
   orgId: string;
@@ -15,6 +17,16 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   const [total, setTotal] = useState(0);
   const [started, setStarted] = useState(false);
 
+  // Guard: once resolved (SSE fast-path or poll backstop), suppress duplicate
+  // calls from the other path arriving late.
+  const resolvedRef = useRef(false);
+
+  const safeOnCompleted = useCallback(() => {
+    if (resolvedRef.current) return;
+    resolvedRef.current = true;
+    onCompleted();
+  }, [onCompleted]);
+
   const handleEvent = useCallback((event: VaultSSEEvent) => {
     if (event.operationId !== operationId) return;
 
@@ -28,15 +40,32 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
         setTotal(event.total as number);
         break;
       case 'migration.completed':
-        onCompleted();
+        safeOnCompleted();
         break;
       case 'migration.failed':
-        onFailed(event.error as string);
+        if (!resolvedRef.current) {
+          resolvedRef.current = true;
+          onFailed(event.error as string);
+        }
         break;
     }
-  }, [operationId, onCompleted, onFailed]);
+  }, [operationId, safeOnCompleted, onFailed]);
 
+  // SSE fast path — real-time progress events.
   useVaultEventSource(orgId, true, handleEvent);
+
+  // Poll backstop — detects terminal state from authoritative server status,
+  // resolves the view even if the terminal SSE event was lost (H50 / web-35-F1).
+  const isMigrationComplete = useCallback(
+    (status: VaultStatusView) => status.migrationPendingCount === 0,
+    [],
+  );
+  useVaultOperationPoller({
+    orgId,
+    enabled: true,
+    isCompleted: isMigrationComplete,
+    onCompleted: safeOnCompleted,
+  });
 
   const pct = total > 0 ? Math.round((migrated / total) * 100) : 0;
 
