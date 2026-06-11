@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { JsonTree } from './JsonTree';
 
 describe('JsonTree', () => {
@@ -66,10 +66,20 @@ describe('JsonTree', () => {
   it('shows a failure toast when clipboard write fails', async () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'));
     Object.assign(navigator, { clipboard: { writeText } });
+
+    // Spy on the alert store so we can assert the error toast was pushed (web-26-F1).
+    const { useAlertStore } = await import('@/stores/alertStore');
+    const pushSpy = vi.fn();
+    useAlertStore.setState({ push: pushSpy, alerts: [] });
+
     render(<JsonTree value={{ a: 1 }} />);
-    // Click triggers copy — any rejection must be caught and not propagate.
     fireEvent.click(screen.getByLabelText('Copy to clipboard'));
-    // Awaiting the microtask queue lets the .catch() run without throwing.
-    await Promise.resolve();
+
+    // Wait for the clipboard rejection to settle and the .catch() callback to fire.
+    await waitFor(() => {
+      expect(pushSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error' }),
+      );
+    });
   });
 });
