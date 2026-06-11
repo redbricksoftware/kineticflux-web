@@ -95,6 +95,22 @@ describe('inferSchemaFromSample', () => {
     expect((outSym as { kind: 'scalar'; scalarType: string }).scalarType).toBe('null');
   });
 
+  it('silently omits __proto__ key and does not corrupt prototype chain (web-22-F1)', () => {
+    // JSON.parse can legitimately produce an object with an own __proto__ key.
+    // Bracket-assigning it mutates the prototype chain instead of creating a field.
+    const parsed = JSON.parse('{"__proto__": {"injected": true}, "normal": "a"}') as Record<string, unknown>;
+    const out = inferSchemaFromSample(parsed);
+    expect(out.kind).toBe('object');
+    if (out.kind === 'object') {
+      // __proto__ must NOT appear as an inferred field
+      expect(Object.prototype.hasOwnProperty.call(out.fields, '__proto__')).toBe(false);
+      // normal field must still be inferred
+      expect(out.fields.normal).toEqual({ kind: 'scalar', scalarType: 'string', optional: false });
+      // The prototype chain of the fields object must not have been corrupted
+      expect(Object.getPrototypeOf(out.fields)).toBeNull();
+    }
+  });
+
   it('handles array-of-undefined — useUpstreamSourceSync sparse path', () => {
     // Array whose first element is undefined (simulates empty upstream payload)
     const out = inferSchemaFromSample([undefined]);

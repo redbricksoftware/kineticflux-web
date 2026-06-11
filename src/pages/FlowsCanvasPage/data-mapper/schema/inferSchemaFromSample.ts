@@ -4,6 +4,15 @@ import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapp
 const VALID_SCALAR_TYPES = new Set(['string', 'number', 'boolean', 'null']);
 
 /**
+ * Keys that must never become fields in an inferred schema: assigning
+ * `__proto__` via bracket notation silently invokes the setter and corrupts the
+ * prototype chain instead of creating an own property; `constructor` and
+ * `prototype` can also cause unexpected behaviour.  See runtimePreview.ts:72
+ * for the same guard on the data-flow path.  (web-22-F1)
+ */
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
  * Pure JSON schema inference for the Data Mapper paste-sample flow.
  *
  * Walks an arbitrary JSON value and returns a `SchemaTreeDTO`:
@@ -39,8 +48,13 @@ export function inferSchemaFromSample(value: unknown, makeOptional = false): Sch
     };
   }
   if (typeof value === 'object') {
-    const fields: Record<string, SchemaTreeDTO> = {};
+    // Use a null-prototype object so that bracket assignment of `__proto__`
+    // creates an own property instead of invoking the setter.  Also skip
+    // keys from the reserved set as an extra safety net (mirrors the guard
+    // in runtimePreview.ts).  See web-22-F1.
+    const fields: Record<string, SchemaTreeDTO> = Object.create(null) as Record<string, SchemaTreeDTO>;
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (RESERVED_KEYS.has(k)) continue;
       fields[k] = inferSchemaFromSample(v);
     }
     return { kind: 'object', optional: makeOptional, fields };
