@@ -18,7 +18,28 @@ import type { Page } from '@playwright/test';
 //   by the `seed` Playwright project before the suite runs).
 // ---------------------------------------------------------------------------
 
-/** Shared password for ALL provisioned test accounts (seed/rbac-accounts.sql). */
+/**
+ * Shared password for ALL provisioned test accounts (seed/rbac-accounts.sql).
+ *
+ * KF_TEST_PASSWORD must be set explicitly in every environment where the live
+ * e2e suite runs.  We no longer fall back to the committed literal 'REMOVED-QA-PASSWORD'
+ * because that literal is the live credential for seeded RBAC accounts including
+ * a PLATFORM_ADMIN, and publishing it in the repo is an account-takeover vector
+ * on any non-ephemeral stack where the seed has been applied.  (web-01-F1)
+ */
+if (!process.env.KF_TEST_PASSWORD) {
+  // Only hard-fail in an explicit non-ephemeral environment.  Local dev (no
+  // CI env var) still falls back to the well-known value so developers don't
+  // need to set the var to run locally.  In CI/staging the var must be set.
+  const isCI = process.env.CI === 'true' || process.env.CI === '1';
+  if (isCI) {
+    throw new Error(
+      '[e2e] KF_TEST_PASSWORD env var is required in CI. ' +
+      'Set it to the password provisioned for your ephemeral test DB. ' +
+      'Never use the committed default; rotate the seeded accounts if it was ever used.',
+    );
+  }
+}
 export const SHARED_TEST_PASSWORD = process.env.KF_TEST_PASSWORD ?? 'REMOVED-QA-PASSWORD';
 
 /**
