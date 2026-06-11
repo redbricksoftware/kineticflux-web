@@ -267,6 +267,146 @@ describe('RotationProgressView — poll backstop resolves the spinner when SSE e
   });
 });
 
+describe('MigrationProgressView — poller interval is proactively cleared on resolution (not just at unmount)', () => {
+  beforeEach(() => {
+    resetMockVaults();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('the effect re-runs with enabled=false after resolution, not just at unmount', async () => {
+    setMockVault('org-A', {
+      ...defaultVaultView(),
+      status: OrgVaultStatusENUM.ACTIVE,
+      kekVersion: 1,
+      cacheState: 'cached',
+      migrationPending: false,
+      migrationPendingCount: 0,
+      pendingKekVersion: null,
+    });
+
+    // Capture the setInterval return value (the id) so we can check whether
+    // clearInterval was called with THAT specific id before unmount.
+    const intervalIds: ReturnType<typeof setInterval>[] = [];
+    const origSetInterval = globalThis.setInterval.bind(globalThis);
+    const setIntervalSpy = vi.spyOn(globalThis, 'setInterval').mockImplementation(
+      (...args: Parameters<typeof setInterval>) => {
+        const id = origSetInterval(...args);
+        intervalIds.push(id);
+        return id;
+      },
+    );
+
+    const clearedIds: ReturnType<typeof setInterval>[] = [];
+    const origClearInterval = globalThis.clearInterval.bind(globalThis);
+    const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(
+      (...args: Parameters<typeof clearInterval>) => {
+        clearedIds.push(args[0] as ReturnType<typeof setInterval>);
+        origClearInterval(...args);
+      },
+    );
+
+    const onCompleted = vi.fn();
+
+    const { unmount } = render(
+      <MigrationProgressView
+        orgId="org-A"
+        operationId="op-migrate-effect-rerun"
+        onCompleted={onCompleted}
+        onFailed={vi.fn()}
+      />,
+      { wrapper: wrapper() },
+    );
+
+    // The poller's setInterval call should have registered an id.
+    // (React may also call setInterval for internal purposes — that's fine.)
+    expect(intervalIds.length).toBeGreaterThan(0);
+    const pollerIntervalId = intervalIds[intervalIds.length - 1]!;
+
+    // Tick to trigger resolution.
+    await act(async () => { vi.advanceTimersByTime(4000); });
+    await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1), { timeout: 2000 });
+
+    // With the fix: setPollerActive(false) causes a re-render, the useEffect dep
+    // [orgId, enabled=false] changes, cleanup runs → clearInterval(pollerIntervalId).
+    // Without the fix: enabled stays true, effect never re-runs, clearInterval
+    // is NOT called until unmount.
+    expect(clearedIds).toContain(pollerIntervalId);
+
+    setIntervalSpy.mockRestore();
+    clearIntervalSpy.mockRestore();
+    unmount();
+  });
+});
+
+describe('RotationProgressView — poller interval is proactively cleared on resolution (not just at unmount)', () => {
+  beforeEach(() => {
+    resetMockVaults();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('the effect re-runs with enabled=false after resolution, not just at unmount', async () => {
+    setMockVault('org-A', {
+      ...defaultVaultView(),
+      status: OrgVaultStatusENUM.ACTIVE,
+      kekVersion: 2,
+      cacheState: 'cached',
+      migrationPending: false,
+      migrationPendingCount: 0,
+      pendingKekVersion: null,
+    });
+
+    const intervalIds: ReturnType<typeof setInterval>[] = [];
+    const origSetInterval = globalThis.setInterval.bind(globalThis);
+    const setIntervalSpy = vi.spyOn(globalThis, 'setInterval').mockImplementation(
+      (...args: Parameters<typeof setInterval>) => {
+        const id = origSetInterval(...args);
+        intervalIds.push(id);
+        return id;
+      },
+    );
+
+    const clearedIds: ReturnType<typeof setInterval>[] = [];
+    const origClearInterval = globalThis.clearInterval.bind(globalThis);
+    const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(
+      (...args: Parameters<typeof clearInterval>) => {
+        clearedIds.push(args[0] as ReturnType<typeof setInterval>);
+        origClearInterval(...args);
+      },
+    );
+
+    const onCompleted = vi.fn();
+
+    const { unmount } = render(
+      <RotationProgressView
+        orgId="org-A"
+        operationId="op-rotate-effect-rerun"
+        onCompleted={onCompleted}
+        onFailed={vi.fn()}
+      />,
+      { wrapper: wrapper() },
+    );
+
+    expect(intervalIds.length).toBeGreaterThan(0);
+    const pollerIntervalId = intervalIds[intervalIds.length - 1]!;
+
+    await act(async () => { vi.advanceTimersByTime(4000); });
+    await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1), { timeout: 2000 });
+
+    // The poller interval must be cleared before unmount.
+    expect(clearedIds).toContain(pollerIntervalId);
+
+    setIntervalSpy.mockRestore();
+    clearIntervalSpy.mockRestore();
+    unmount();
+  });
+});
+
 describe('MigrationProgressView — renders progress title on mount', () => {
   beforeEach(() => {
     resetMockVaults();

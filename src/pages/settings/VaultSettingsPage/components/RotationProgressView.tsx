@@ -21,6 +21,11 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
   const [total, setTotal] = useState(0);
   const [started, setStarted] = useState(false);
 
+  // Flipping this to false causes the poller's useEffect dep [orgId, enabled]
+  // to change → the effect cleanup runs → clearInterval fires → no post-terminal
+  // polling. A useState (not a ref) is required so the dep actually changes.
+  const [pollerActive, setPollerActive] = useState(true);
+
   // Guard: once resolved (SSE fast-path or poll backstop), suppress duplicate
   // calls from the other path arriving late.
   const resolvedRef = useRef(false);
@@ -40,6 +45,7 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
       case 'rotation.completed':
         if (!resolvedRef.current) {
           resolvedRef.current = true;
+          setPollerActive(false); // proactively stop the interval before unmount
           onCompleted({
             shares: event.shares as string[] | undefined,
             threshold: event.threshold as number | undefined,
@@ -50,6 +56,7 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
       case 'rotation.failed':
         if (!resolvedRef.current) {
           resolvedRef.current = true;
+          setPollerActive(false); // proactively stop the interval before unmount
           onFailed(event.error as string);
         }
         break;
@@ -73,12 +80,13 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
   const handlePollCompleted = useCallback(() => {
     if (resolvedRef.current) return;
     resolvedRef.current = true;
+    setPollerActive(false); // proactively stop the interval before unmount
     onCompleted({});
   }, [onCompleted]);
 
   useVaultOperationPoller({
     orgId,
-    enabled: true,
+    enabled: pollerActive,
     isCompleted: isRotationComplete,
     onCompleted: handlePollCompleted,
   });

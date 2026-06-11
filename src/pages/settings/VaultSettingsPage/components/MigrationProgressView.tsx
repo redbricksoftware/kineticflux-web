@@ -17,6 +17,11 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   const [total, setTotal] = useState(0);
   const [started, setStarted] = useState(false);
 
+  // Flipping this to false causes the poller's useEffect dep [orgId, enabled]
+  // to change → the effect cleanup runs → clearInterval fires → no post-terminal
+  // polling. A useState (not a ref) is required so the dep actually changes.
+  const [pollerActive, setPollerActive] = useState(true);
+
   // Guard: once resolved (SSE fast-path or poll backstop), suppress duplicate
   // calls from the other path arriving late.
   const resolvedRef = useRef(false);
@@ -24,6 +29,7 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   const safeOnCompleted = useCallback(() => {
     if (resolvedRef.current) return;
     resolvedRef.current = true;
+    setPollerActive(false); // proactively stop the interval before unmount
     onCompleted();
   }, [onCompleted]);
 
@@ -62,7 +68,7 @@ export function MigrationProgressView({ orgId, operationId, onCompleted, onFaile
   );
   useVaultOperationPoller({
     orgId,
-    enabled: true,
+    enabled: pollerActive,
     isCompleted: isMigrationComplete,
     onCompleted: safeOnCompleted,
   });
