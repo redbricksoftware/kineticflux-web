@@ -23,6 +23,22 @@ import { formatDuration } from '@/lib/format/duration';
 import { formatUsdCents } from '@/lib/format/money';
 import { IconButton, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
 
+/**
+ * Escape a single CSV cell value.
+ *
+ * - Doubles any embedded double-quotes per RFC 4180.
+ * - Neutralizes formula injection (web-28-F1): cells starting with = + - @ \t \r
+ *   are prefixed with a tab so spreadsheet apps never interpret them as formulas.
+ *
+ * @internal exported for unit testing
+ */
+export function escapeCsvCell(value: string): string {
+  // CSV injection guard: Excel/Google Sheets strip surrounding quotes and evaluate
+  // a leading = + - @ as a formula (DDE / HYPERLINK / cmd).  Prefix with \t.
+  const safe = /^[=+\-@\t\r]/.test(value) ? '\t' + value : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
 
 // svc caps the runs list at 200 (ListRunsQueryDTO @Max(200)); all filter/sort/
@@ -237,7 +253,7 @@ export function LogsPage() {
         absoluteTime(r.startedAt),
         absoluteTime(r.finishedAt),
         dur,
-      ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      ].map((v) => escapeCsvCell(String(v))).join(',');
     });
     const csv = '﻿' + [header.join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
