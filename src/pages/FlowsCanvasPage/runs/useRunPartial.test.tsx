@@ -1,8 +1,9 @@
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { useRunPartial } from './useRunPartial';
+import { useAlertStore } from '@/stores/alertStore';
 
 const wrap = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
@@ -11,6 +12,10 @@ const wrap = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('useRunPartial', () => {
+  beforeEach(() => {
+    useAlertStore.setState({ alerts: [] });
+  });
+
   it('POSTs targetVertexId to /partial and returns flowRunId', async () => {
     let capturedBody: unknown;
     server.use(
@@ -72,5 +77,45 @@ describe('useRunPartial', () => {
 
     const { result } = renderHook(() => useRunPartial({ orgId: 'o', flowId: 'f' }), { wrapper: wrap });
     await expect(result.current.mutateAsync({ targetVertexId: 'trig-1' })).rejects.toThrow();
+  });
+
+  // web-24-F1: rejected partial-run mutation must push an error toast via alertStore
+  it('pushes an error toast on 422 validation failure (web-24-F1)', async () => {
+    server.use(
+      http.post('/organizations/:orgId/flows/:flowId/runs/partial', () =>
+        HttpResponse.json({ message: 'Vertex not found in flow' }, { status: 422 }),
+      ),
+    );
+
+    const { result } = renderHook(() => useRunPartial({ orgId: 'o', flowId: 'f' }), { wrapper: wrap });
+    await act(async () => {
+      result.current.mutate({ targetVertexId: 'v-missing' });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.variant).toBe('error');
+    expect(alerts[0]!.title).toBeTruthy();
+  });
+
+  it('pushes an error toast on 5xx server failure (web-24-F1)', async () => {
+    server.use(
+      http.post('/organizations/:orgId/flows/:flowId/runs/partial', () =>
+        HttpResponse.json({ message: 'Internal error' }, { status: 500 }),
+      ),
+    );
+
+    const { result } = renderHook(() => useRunPartial({ orgId: 'o', flowId: 'f' }), { wrapper: wrap });
+    await act(async () => {
+      result.current.mutate({ targetVertexId: 'v-A' });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.variant).toBe('error');
   });
 });

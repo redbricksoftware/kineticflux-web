@@ -1,5 +1,8 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, MutationCache } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import i18n from '@/i18n';
+import { messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
 
 // Many pages in this app are SSE-paired: a live EventSource pushes the
 // authoritative updates while react-query holds the initial/replay snapshot.
@@ -32,7 +35,29 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
   return failureCount < MAX_QUERY_RETRIES;
 }
 
+/**
+ * Global mutation error sink. Fires for every mutation that does NOT define its
+ * own hook-level `onError`. Mutations that define their own onError take
+ * responsibility for the toast — this guard skips them to prevent a double-toast.
+ *
+ * Closes web-20-F1/F2 and web-24-F1 for any future mutation hook that forgets to
+ * add error handling. Currently useRunFlow and useRunPartial each define their own
+ * onError for run-specific messaging; this handles the long tail.
+ */
+function globalMutationOnError(error: unknown, _variables: unknown, _context: unknown, mutation: { options: { onError?: unknown } }): void {
+  // Skip if the hook already defines its own error handler — let that handler take
+  // responsibility for the user-facing message.
+  if (mutation.options.onError != null) return;
+
+  const t = i18n.t.bind(i18n);
+  useAlertStore.getState().push({
+    variant: 'error',
+    title: messageFor(error, t),
+  });
+}
+
 export const queryClient = new QueryClient({
+  mutationCache: new MutationCache({ onError: globalMutationOnError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
