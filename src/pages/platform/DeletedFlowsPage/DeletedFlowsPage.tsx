@@ -93,16 +93,17 @@ function OrgSelector({ value, onChange }: OrgSelectorProps) {
 
 interface RestoreButtonProps {
   row: DeletedFlowRow;
+  orgId: string;
 }
 
-function RestoreButton({ row }: RestoreButtonProps) {
+function RestoreButton({ row, orgId }: RestoreButtonProps) {
   const { t } = useTranslation('admin');
   const toast = useToast();
   const restore = useRestoreFlow();
 
   function handleRestore() {
     restore.mutate(
-      { orgId: row.organizationId, flowId: row.flowId },
+      { orgId, flowId: row.flowId },
       {
         onSuccess: () => {
           toast.success(t('deletedFlows.restoreSuccess', { name: row.name }));
@@ -196,7 +197,7 @@ export function DeletedFlowsPage() {
                 <TableRow key={row.flowId}>
                   <TableCell className="font-medium">{row.name}</TableCell>
                   <TableCell>
-                    <span>{row.organizationName}</span>
+                    {row.organizationName && <span>{row.organizationName}</span>}
                     {row.externalOrgId && (
                       <span className="ml-2 text-xs text-zinc-500">({row.externalOrgId})</span>
                     )}
@@ -210,7 +211,7 @@ export function DeletedFlowsPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <RestoreButton row={row} />
+                    <RestoreButton row={row} orgId={selectedOrgId} />
                   </TableCell>
                 </TableRow>
               ))}
