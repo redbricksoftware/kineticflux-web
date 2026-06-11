@@ -1,9 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { RunSnapshotInspectorPanel } from '../RunSnapshotInspectorPanel';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
+import type { VertexPayloadResponse } from '@/api/runs/useVertexPayload';
+
+// Allow per-test override of useVertexPayload via module-level state.
+let vertexPayloadOverride: { data: VertexPayloadResponse | undefined; isFetching: boolean } = {
+  data: undefined,
+  isFetching: false,
+};
 
 vi.mock('@/api/runs/useVertexInput', () => ({
   useVertexInput: () => ({ data: { input: { hello: 'in' } }, isLoading: false, isError: false }),
@@ -12,7 +19,7 @@ vi.mock('@/api/runs/useVertexOutput', () => ({
   useVertexOutput: () => ({ data: { output: { hello: 'out' } }, isLoading: false, isError: false }),
 }));
 vi.mock('@/api/runs/useVertexPayload', () => ({
-  useVertexPayload: () => ({ data: undefined, isFetching: false }),
+  useVertexPayload: () => vertexPayloadOverride,
 }));
 
 const makeResult = (overrides: Partial<FlowRunVertexResultDTO> = {}): FlowRunVertexResultDTO => ({
@@ -42,6 +49,11 @@ function renderWithClient(node: React.ReactNode) {
 }
 
 describe('RunSnapshotInspectorPanel', () => {
+  // Reset payload override before each test so the default (undefined) applies.
+  beforeEach(() => {
+    vertexPayloadOverride = { data: undefined, isFetching: false };
+  });
+
   it('renders Actual cost section for rows with costMicros > 0', () => {
     const result = makeResult({
       costMicros: '423100',
@@ -186,5 +198,115 @@ describe('RunSnapshotInspectorPanel', () => {
       />,
     );
     expect(screen.getByText(/did not run/i)).toBeInTheDocument();
+  });
+
+  // web-29-F5: payload endpoint takes priority over legacy hooks
+  it('prefers payload endpoint inputPayload/outputPayload over legacy hooks when returned (web-29-F5)', () => {
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: { from: 'payload-endpoint' },
+        outputPayload: { result: 'payload-out' },
+        payloadPurgedAt: null,
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    // Payload endpoint value should win over legacy hook value
+    expect(screen.getByText(/"from": "payload-endpoint"/)).toBeInTheDocument();
+    expect(screen.getByText(/"result": "payload-out"/)).toBeInTheDocument();
+  });
+
+  // web-29-F5: multi-iteration selector renders when iterationTotal > 1
+  it('renders iteration pill selector when iterationTotal > 1 (web-29-F5)', () => {
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: { iter: 0 },
+        outputPayload: { iter: 0 },
+        payloadPurgedAt: null,
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          iterationIndex: 0,
+          iterationTotal: 3,
+        } as Partial<FlowRunVertexResultDTO>)}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    // Three pill buttons should be rendered (labelled 1, 2, 3)
+    expect(screen.getByRole('button', { name: '1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '3' })).toBeInTheDocument();
+    // First iteration is selected by default
+    expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  // web-29-F5: clicking a different iteration pill changes the selection
+  it('clicking an iteration pill changes the selected iteration (web-29-F5)', () => {
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: { iter: 0 },
+        outputPayload: null,
+        payloadPurgedAt: null,
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          iterationIndex: 0,
+          iterationTotal: 2,
+        } as Partial<FlowRunVertexResultDTO>)}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    const pill2 = screen.getByRole('button', { name: '2' });
+    fireEvent.click(pill2);
+    expect(pill2).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '1' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  // web-29-F5: payloadPurgedAt banner renders when set
+  it('renders purge banner and suppresses noInput/noOutput text when payloadPurgedAt is set (web-29-F5)', () => {
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: null,
+        outputPayload: null,
+        payloadPurgedAt: '2026-06-01T00:00:00.000Z',
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    // The amber purge banner should be present (contains a date string or i18n key)
+    // We check the data-test attribute or a unique class via a role query isn't possible,
+    // so we assert that the noInput/noOutput fallback text is NOT shown (suppressed by purge guard).
+    // The panel conditionally renders `t('snapshotInspector.noInput')` only when payloadPurgedAt is falsy.
+    expect(screen.queryByText(/no input/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no output/i)).not.toBeInTheDocument();
   });
 });

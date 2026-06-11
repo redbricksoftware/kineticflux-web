@@ -85,4 +85,40 @@ describe('applyBuiltinInBrowser parity', () => {
     );
     expect(result).toBe('2026-01-02 03:04:05');
   });
+
+  // web-23-F1: browser FORMAT_DATE now matches runner's first-occurrence-only behaviour
+  it('FORMAT_DATE: repeated token — matches runner first-occurrence-only semantics (web-23-F1)', () => {
+    // runner: 'MM/MM' on 2026-05-03 → '05/MM' (first MM replaced, second left as-is)
+    const result = applyBuiltinInBrowser(
+      BuiltinOpENUM.FORMAT_DATE,
+      '2026-05-03T00:00:00Z',
+      { format: 'MM/MM' },
+    );
+    expect(result).toBe('05/MM');
+  });
+
+  // web-23-F2: TRIM/LOWERCASE/UPPERCASE now use toStringSafe so objects JSON-encode
+  it('LOWERCASE on an object returns the JSON string (web-23-F2 toStringSafe parity)', () => {
+    const result = applyBuiltinInBrowser(BuiltinOpENUM.LOWERCASE, { key: 'VAL' }, undefined);
+    expect(result).toBe('{"key":"val"}');
+  });
+
+  it('TRIM on an object returns the JSON string trimmed (web-23-F2 toStringSafe parity)', () => {
+    const result = applyBuiltinInBrowser(BuiltinOpENUM.TRIM, [1, 2], undefined);
+    expect(result).toBe('[1,2]');
+  });
+
+  // web-23-F2: REGEX_REPLACE now enforces runner's flag allowlist
+  it('REGEX_REPLACE: disallowed flags throw (web-23-F2 flag-allowlist parity)', () => {
+    expect(() =>
+      applyBuiltinInBrowser(BuiltinOpENUM.REGEX_REPLACE, 'abc', { pattern: 'a', flags: 'x', replacement: 'z' }),
+    ).toThrow(/invalid flags/);
+  });
+
+  it('REGEX_REPLACE: pattern > 500 chars throws (web-23-F2 length-cap parity)', () => {
+    const longPattern = 'a'.repeat(501);
+    expect(() =>
+      applyBuiltinInBrowser(BuiltinOpENUM.REGEX_REPLACE, 'abc', { pattern: longPattern, replacement: 'z' }),
+    ).toThrow(/pattern exceeds/);
+  });
 });

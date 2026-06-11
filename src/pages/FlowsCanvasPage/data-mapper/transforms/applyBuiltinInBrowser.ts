@@ -2,11 +2,30 @@ import { BuiltinOpENUM } from '@kineticflux/shared-dto/components/data-mapper/bu
 
 type Args = Record<string, unknown> | undefined;
 
+// web-23-F2: mirror runner's toStringSafe so object/array inputs JSON-encode
+// instead of producing '[object Object]'.
+function toStringSafe(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+  try {
+    return JSON.stringify(value) ?? Object.prototype.toString.call(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+}
+
+// web-23-F2: mirror runner's REGEX_REPLACE validation limits.
+const REGEX_PATTERN_MAX = 500;
+const REGEX_FLAGS_ALLOWED = /^[gimsuy]*$/;
+
 export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: Args): unknown {
   switch (op) {
-    case BuiltinOpENUM.TRIM: return (value ?? '').toString().trim();
-    case BuiltinOpENUM.LOWERCASE: return (value ?? '').toString().toLowerCase();
-    case BuiltinOpENUM.UPPERCASE: return (value ?? '').toString().toUpperCase();
+    case BuiltinOpENUM.TRIM: return toStringSafe(value).trim();
+    case BuiltinOpENUM.LOWERCASE: return toStringSafe(value).toLowerCase();
+    case BuiltinOpENUM.UPPERCASE: return toStringSafe(value).toUpperCase();
     case BuiltinOpENUM.IF_BLANK: {
       const r = args?.['replacement'];
       if (typeof r !== 'string') throw new Error('IF_BLANK requires args.replacement: string');
@@ -32,23 +51,17 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
       const d = new Date(String(value));
       if (Number.isNaN(d.getTime())) throw new Error(`FORMAT_DATE: invalid date — ${String(value)}`);
       const pad = (n: number, w = 2) => String(n).padStart(w, '0');
-      // R3 finding #4: single-pass tokenizer so overlapping tokens (e.g. 'MM' vs 'M',
-      // or 'mm' inside 'HH:mm') are each consumed exactly once and never re-hit.
-      // The regex matches the longest token first (YYYY before YY, MM before M, etc.)
-      // and replaces them left-to-right in one pass.
-      const TOKEN_RE = /YYYY|MM|DD|HH|mm|ss/g;
-      const replacer = (token: string): string => {
-        switch (token) {
-          case 'YYYY': return String(d.getUTCFullYear());
-          case 'MM':   return pad(d.getUTCMonth() + 1);
-          case 'DD':   return pad(d.getUTCDate());
-          case 'HH':   return pad(d.getUTCHours());
-          case 'mm':   return pad(d.getUTCMinutes());
-          case 'ss':   return pad(d.getUTCSeconds());
-          default:     return token;
-        }
-      };
-      return fmt.replace(TOKEN_RE, replacer);
+      // web-23-F1: use sequential first-occurrence .replace() to match the runner's
+      // formatDate() exactly (runner/src/components/data-mapper/transforms/builtins.ts).
+      // A global-regex tokenizer replaces ALL occurrences of each token while the runner
+      // only replaces the FIRST — they diverge on repeated tokens like 'MM/MM'.
+      return fmt
+        .replace('YYYY', String(d.getUTCFullYear()))
+        .replace('MM', pad(d.getUTCMonth() + 1))
+        .replace('DD', pad(d.getUTCDate()))
+        .replace('HH', pad(d.getUTCHours()))
+        .replace('mm', pad(d.getUTCMinutes()))
+        .replace('ss', pad(d.getUTCSeconds()));
     }
     case BuiltinOpENUM.REGEX_REPLACE: {
       const pattern = args?.['pattern'];
@@ -56,10 +69,19 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
       const flags = args?.['flags'];
       if (typeof pattern !== 'string') throw new Error('REGEX_REPLACE requires args.pattern: string');
       if (typeof replacement !== 'string') throw new Error('REGEX_REPLACE requires args.replacement: string');
+      // web-23-F2: mirror runner validation so browser preview matches run-time
+      // pass/fail exactly (runner enforces a 500-char pattern cap and flag allowlist).
+      if (pattern.length > REGEX_PATTERN_MAX) {
+        throw new Error(`REGEX_REPLACE: pattern exceeds ${REGEX_PATTERN_MAX} chars`);
+      }
+      const flagsStr = typeof flags === 'string' ? flags : '';
+      if (!REGEX_FLAGS_ALLOWED.test(flagsStr)) {
+        throw new Error(`REGEX_REPLACE: invalid flags '${flagsStr}' (allowed: g,i,m,s,u,y)`);
+      }
       let re: RegExp;
-      try { re = new RegExp(pattern, typeof flags === 'string' ? flags : ''); }
+      try { re = new RegExp(pattern, flagsStr); }
       catch (err) { throw new Error(`REGEX_REPLACE: invalid pattern '${pattern}': ${(err as Error).message}`, { cause: err }); }
-      return (value ?? '').toString().replace(re, replacement);
+      return toStringSafe(value).replace(re, replacement);
     }
     default: { const _ex: never = op; throw new Error(`unhandled op ${_ex}`); }
   }
