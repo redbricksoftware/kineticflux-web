@@ -12,7 +12,7 @@ export function useCreateFlow(orgId: string) {
       return res.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
     },
   });
 }

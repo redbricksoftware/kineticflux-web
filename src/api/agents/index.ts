@@ -28,6 +28,10 @@ export interface CreateAgentDto {
   egressIpAllowlist?: string[];
 }
 
+// NOTE (web-02-F5): svc GET /organizations/:orgId/agents returns a bare array
+// today (not the {items,nextCursor} envelope). Agent count is bounded per org
+// by the license model so unbounded growth is not a current concern. If the
+// route ever adopts pagination, update this to read the envelope.
 export async function listAgents(orgId: string): Promise<AgentResponseDto[]> {
   const res = await client.get<AgentResponseDto[]>(
     `/organizations/${orgId}/agents`,

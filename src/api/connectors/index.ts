@@ -147,7 +147,8 @@ export async function startGoogleOauth(orgId: string): Promise<{ authorizeUrl: s
 }
 
 export async function fetchCredentialSchema(vendor: string): Promise<CredentialSchemaDTO> {
-  const res = await client.get<CredentialSchemaDTO>(`/connectors/${vendor}/credential-schema`);
+  // vendor is an enum-like slug (no path-unsafe chars today) — encodeURIComponent for consistency
+  const res = await client.get<CredentialSchemaDTO>(`/connectors/${encodeURIComponent(vendor)}/credential-schema`);
   return res.data;
 }
 
@@ -157,7 +158,7 @@ export async function testCredentials(
   fields: Record<string, string | number>,
 ): Promise<CredentialTestResponseDTO> {
   const res = await client.post<CredentialTestResponseDTO>(
-    `/organizations/${orgId}/connectors/${vendor}/credential-test`,
+    `/organizations/${orgId}/connectors/${encodeURIComponent(vendor)}/credential-test`,
     { fields },
   );
   return res.data;
@@ -180,7 +181,7 @@ export async function testCredentialsForInstance(
   fields: Record<string, string | number>,
 ): Promise<CredentialTestResponseDTO> {
   const res = await client.post<CredentialTestResponseDTO>(
-    `/organizations/${orgId}/connectors/${vendor}/instances/${instanceId}/credential-test`,
+    `/organizations/${orgId}/connectors/${encodeURIComponent(vendor)}/instances/${encodeURIComponent(instanceId)}/credential-test`,
     { fields },
   );
   return res.data;
@@ -193,7 +194,7 @@ export async function updateConnectorInstanceForVendor(
   patch: UpdateConnectorInstanceDTO,
 ): Promise<ConnectorInstanceRowDTO> {
   const res = await client.patch<ConnectorInstanceRowDTO>(
-    `/organizations/${orgId}/connectors/${vendor}/instances/${instanceId}`,
+    `/organizations/${orgId}/connectors/${encodeURIComponent(vendor)}/instances/${encodeURIComponent(instanceId)}`,
     patch,
   );
   return res.data;

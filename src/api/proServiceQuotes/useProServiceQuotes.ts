@@ -81,6 +81,8 @@ export function usePatchProServiceQuote(): UseMutationResult<
       proServiceQuotesApi.patch(orgId, id, body),
     onSuccess: (updated, { orgId, id }) => {
       qc.setQueryData(proServiceQuoteDetailQueryKey(orgId, id), updated);
+      // Intentional broad-prefix invalidation: bust the org-scoped list + all
+      // detail entries under proServiceQuotesQueryKey(orgId, *) (web-07-F7).
       void qc.invalidateQueries({
         queryKey: ['proServiceQuotes', orgId],
       });
@@ -136,6 +138,8 @@ export function usePatchAdminProServiceQuote(): UseMutationResult<
       proServiceQuotesAdminApi.patch(id, body),
     onSuccess: (updated, { id }) => {
       qc.setQueryData(proServiceQuoteAdminDetailQueryKey(id), updated);
+      // Intentional broad-prefix invalidation: bust all admin list + detail
+      // entries under proServiceQuotesAdminQueryKey (web-07-F7).
       void qc.invalidateQueries({
         queryKey: ['proServiceQuotes', 'admin'],
       });

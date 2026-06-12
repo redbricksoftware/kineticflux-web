@@ -24,7 +24,7 @@ export function useRotatePollingSecret(orgId: string, flowId: string) {
   return useMutation<TriggerWithSecretDTO, AxiosError<unknown>, { vertexId: string }>({
     mutationFn: async ({ vertexId }) => {
       const res = await client.patch<TriggerWithSecretDTO>(
-        `/organizations/${orgId}/flows/${flowId}/triggers/by-vertex/${vertexId}/rotate`,
+        `/organizations/${encodeURIComponent(orgId)}/flows/${encodeURIComponent(flowId)}/triggers/by-vertex/${encodeURIComponent(vertexId)}/rotate`,
         { target: 'polling' },
       );
       return res.data;
@@ -35,8 +35,7 @@ export function useRotatePollingSecret(orgId: string, flowId: string) {
       }
     },
     onError: (err) => {
-      const axiosErr = err as AxiosError<unknown>;
-      if (axiosErr.response?.status === 404) {
+      if (err.response?.status === 404) {
         push({
           variant: 'error',
           title: 'Save the flow first',

@@ -9,7 +9,12 @@ export interface MembershipSummary {
   userId: string;
   name: string;
   emailOrUserName: string;
-  roleENUM: RoleENUM;
+  /**
+   * null when the member has a custom/non-built-in role. UI must render a
+   * distinct 'unknown role' state and prevent accidental reassignment rather
+   * than defaulting to MEMBER (web-05-F1).
+   */
+  roleENUM: RoleENUM | null;
   isActive: boolean;
   createdAt: string;
 }

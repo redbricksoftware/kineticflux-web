@@ -13,9 +13,10 @@ interface RawAdminUser {
   createdAt?: string;
   standardFields?: { createdDate?: string };
   platformRole?: AdminUserSummary['platformRole'];
-  // The real backend currently leaks the full User entity (including
-  // hashedPassword). We deliberately don't extract sensitive fields here so
-  // they don't sit in React Query cache. Backend should DTO-map this.
+  // The svc endpoint (/admin/users) returns a DTO projection via
+  // toAdminSummary() in adminUser.service.ts — only whitelisted fields are
+  // included; hashedPassword is NOT sent. This adapter keeps the explicit
+  // field whitelist as defence-in-depth in case the projection ever regresses.
 }
 
 function adaptUser(raw: RawAdminUser): AdminUserSummary {

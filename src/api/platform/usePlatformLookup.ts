@@ -7,12 +7,14 @@ import type {
 } from '@kineticflux/shared-dto/platform/platformLookup.dto';
 
 export function useLookupUsers(q: string) {
+  // Trim once so key + request both use the clean value (web-06-F3).
+  const query = q.trim();
   return useQuery<PlatformLookupUserListDTO>({
-    queryKey: ['platform', 'lookup', 'users', q],
-    enabled: q.trim().length >= 2,
+    queryKey: ['platform', 'lookup', 'users', query],
+    enabled: query.length >= 2,
     queryFn: async () => {
       const r = await client.get<PlatformLookupUserListDTO>('/platform/lookup/users', {
-        params: { q, limit: 10 },
+        params: { q: query, limit: 10 },
       });
       return r.data;
     },
@@ -20,12 +22,14 @@ export function useLookupUsers(q: string) {
 }
 
 export function useLookupOrgs(q: string) {
+  // Trim once so key + request both use the clean value (web-06-F3).
+  const query = q.trim();
   return useQuery<PlatformLookupOrgListDTO>({
-    queryKey: ['platform', 'lookup', 'orgs', q],
-    enabled: q.trim().length >= 2,
+    queryKey: ['platform', 'lookup', 'orgs', query],
+    enabled: query.length >= 2,
     queryFn: async () => {
       const r = await client.get<PlatformLookupOrgListDTO>('/platform/lookup/organizations', {
-        params: { q, limit: 10 },
+        params: { q: query, limit: 10 },
       });
       return r.data;
     },

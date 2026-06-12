@@ -40,9 +40,9 @@ export function useUpdateFlow(orgId: string, flowId: string) {
         }));
         cache.bulkSet(entries);
       }
-      qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
-      qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
-      qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
+      void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
+      void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      void qc.invalidateQueries({ queryKey: flowTriggersQueryKey(orgId, flowId) });
     },
   });
 }

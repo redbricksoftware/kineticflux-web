@@ -26,14 +26,17 @@ interface DeletedFlowsEnvelope {
   offset: number;
 }
 
-export function useDeletedFlows(orgId: string | null) {
+export function useDeletedFlows(orgId: string | null, limit = 100) {
   return useQuery<DeletedFlowRow[]>({
-    queryKey: ['platform', 'deletedFlows', orgId],
+    queryKey: ['platform', 'deletedFlows', orgId, limit],
     enabled: !!orgId,
     staleTime: 30_000,
     queryFn: async () => {
+      // Send an explicit limit so orgs with >25 deleted flows are not silently
+      // truncated (svc default is 25; web-06-F2).
       const r = await client.get<DeletedFlowsEnvelope>(
         `/admin/organizations/${orgId}/flows/deleted`,
+        { params: { limit, offset: 0 } },
       );
       return r.data.items;
     },

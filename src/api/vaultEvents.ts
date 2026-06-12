@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { z } from 'zod';
 import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
 
 // VITE_API_BASE_URL is the canonical base used by every other client
@@ -23,6 +24,15 @@ const VAULT_EVENT_TYPES = new Set<string>([
   'migration.started', 'migration.progress', 'migration.completed', 'migration.failed',
   'vault.locked', 'vault.unlocked', 'shares.replaced',
 ]);
+
+/**
+ * Runtime shape guard for untrusted SSE payloads (web-08-F3).
+ * The `timestamp` field is required by VaultSSEEvent; an absent or non-string
+ * value would cause downstream sort/render bugs. Drop malformed events.
+ */
+const vaultSsePayloadSchema = z.object({
+  timestamp: z.string(),
+}).passthrough();
 
 /**
  * Subscribe to the vault operations SSE stream for an org.
@@ -60,10 +70,17 @@ export function useVaultEventSource(
           onmessage(ev) {
             if (!ev.event || !ev.data || !VAULT_EVENT_TYPES.has(ev.event)) return;
             try {
-              const data = JSON.parse(ev.data) as VaultSSEEvent;
+              const parsed = JSON.parse(ev.data);
+              const result = vaultSsePayloadSchema.safeParse(parsed);
+              if (!result.success) {
+                // Payload missing required fields (e.g. timestamp) — drop it
+                // rather than dispatching an event with undefined fields.
+                return;
+              }
+              const data = result.data as VaultSSEEvent;
               onEventRef.current({ ...data, type: ev.event });
             } catch {
-              // ignore malformed events
+              // ignore JSON parse errors
             }
           },
           onerror(err) {

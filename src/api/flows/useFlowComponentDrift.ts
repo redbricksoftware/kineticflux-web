@@ -14,7 +14,9 @@ export function useFlowComponentDrift(orgId: string, flowId: string, enabled = t
       );
       return res.data;
     },
-    enabled,
+    // Guard against empty orgId/flowId to avoid sending a malformed URL
+    // (GET /organizations//flows//component-drift → 404).
+    enabled: enabled && Boolean(orgId && flowId),
     staleTime: 0,
   });
 }

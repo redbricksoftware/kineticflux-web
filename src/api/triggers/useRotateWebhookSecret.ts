@@ -25,7 +25,7 @@ export function useRotateWebhookSecret(orgId: string, flowId: string) {
   return useMutation<TriggerWithSecretDTO, AxiosError<unknown>, { vertexId: string }>({
     mutationFn: async ({ vertexId }) => {
       const res = await client.patch<TriggerWithSecretDTO>(
-        `/organizations/${orgId}/flows/${flowId}/triggers/by-vertex/${vertexId}/rotate`,
+        `/organizations/${encodeURIComponent(orgId)}/flows/${encodeURIComponent(flowId)}/triggers/by-vertex/${encodeURIComponent(vertexId)}/rotate`,
       );
       return res.data;
     },
@@ -33,9 +33,10 @@ export function useRotateWebhookSecret(orgId: string, flowId: string) {
       if (data.signingSecret && cache) {
         cache.setSigning(vertexId, data.signingSecret);
       }
-      if (data.pollingSecret && cache) {
-        cache.setPolling(vertexId, data.pollingSecret);
-      }
+      // Note: this bare PATCH sends no body, so svc defaults target='signing'
+      // and pollingSecret is always null in the response. The pollingSecret
+      // branch would never execute here — polling rotation has its own hook
+      // (useRotatePollingSecret). Dead branch removed (web-08-F1).
     },
     onError: (err) => {
       if (err.response?.status === 404) {

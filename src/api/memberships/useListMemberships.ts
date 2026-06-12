@@ -22,7 +22,11 @@ function adaptMembership(raw: RawOrgMembership): MembershipSummary {
     userId: raw.userId,
     name: raw.user?.name ?? '',
     emailOrUserName: raw.user?.emailOrUserName ?? '',
-    roleENUM: raw.role?.roleENUM ?? RoleENUM.MEMBER,
+    // Do not default a null roleENUM to MEMBER — that silently downgrades
+    // custom-role users. Use null to surface an 'unknown role' display state
+    // in the UI so an admin can see the real role rather than accidentally
+    // acting on a fake MEMBER display.
+    roleENUM: raw.role?.roleENUM ?? null,
     isActive: raw.isActive,
     createdAt: raw.createdAt ?? raw.standardFields?.createdDate ?? '',
   };

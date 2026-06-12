@@ -20,7 +20,9 @@ export function useFlowTriggers(orgId: string, flowId: string) {
   return useQuery({
     queryKey: flowTriggersQueryKey(orgId, flowId),
     queryFn: async (): Promise<Trigger[]> => {
-      const res = await client.get<Trigger[]>(`/organizations/${orgId}/flows/${flowId}/triggers`);
+      const res = await client.get<Trigger[]>(
+        `/organizations/${encodeURIComponent(orgId)}/flows/${encodeURIComponent(flowId)}/triggers`,
+      );
       return res.data;
     },
     enabled: Boolean(orgId && flowId),

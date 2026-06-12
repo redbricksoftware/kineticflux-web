@@ -18,7 +18,7 @@ export function useCancelRun(orgId: string) {
       return res.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['runs', orgId] });
+      void qc.invalidateQueries({ queryKey: ['runs', orgId] });
     },
   });
 }
