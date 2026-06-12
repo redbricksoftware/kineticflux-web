@@ -11,9 +11,17 @@ export function DataInput({ value, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setRaw(value === undefined ? '' : JSON.stringify(value, null, 2));
-    setError(null);
+    // web-24-F3: only resync when the serialized value ACTUALLY changed vs what
+    // is already in `raw`. A referentially-new but semantically-equal `value`
+    // (e.g. node data rebuilt on an unrelated field change) must not clobber
+    // in-progress JSON the user is typing.
+    const incoming = value === undefined ? '' : JSON.stringify(value, null, 2);
+    if (incoming !== raw) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRaw(incoming);
+      setError(null);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   return (
