@@ -52,6 +52,29 @@ vi.mock('react-router', () => ({
   useLocation: () => ({ pathname: '/flows' }),
 }));
 
+// ── useActiveOrgId dependency isolation (web-18-F4) ──────────────────────────
+//
+// useActiveOrgId resolves the active org through four steps:
+//   1. :orgId URL param   — useParams (mocked above → {})
+//   2. Impersonation      — useImpersonationCurrent (mocked below → no session)
+//   3. Explicit selection — useActiveOrgStore (mocked below → null)
+//   4. First membership   — from authStore.userPermissions (mocked above → org-1)
+//
+// Without mocks for (2) and (3) the test would depend on live Zustand state
+// and a potentially-enabled React Query fetch, making org-1 resolution
+// accidental rather than driven by controlled inputs.  The POST URL assertion
+// (expect.stringContaining('/organizations/org-1/flows')) can only be
+// authoritative when BOTH upstream mocks are pinned.
+
+vi.mock('@/api/platform/useImpersonationCurrent', () => ({
+  useImpersonationCurrent: () => ({ data: null }),
+}));
+
+vi.mock('@/stores/activeOrgStore', () => ({
+  useActiveOrgStore: (sel: (s: { explicitOrgId: null }) => unknown) =>
+    sel({ explicitOrgId: null }),
+}));
+
 // ── API client mock ───────────────────────────────────────────────────────────
 
 const mockClientPost = vi.fn();
