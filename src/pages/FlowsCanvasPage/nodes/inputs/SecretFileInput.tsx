@@ -34,8 +34,17 @@ export function SecretFileInput({ organizationId, value, onChange }: Props) {
     );
   }
 
+  // web-25-F4: guard against accidentally selecting a huge file (e.g. a DB dump)
+  // that would buffer the entire content in the browser heap and ship it as a
+  // secret value. Certificate/key material is always a few KB at most.
+  const MAX_FILE_BYTES = 512 * 1024; // 512 KB
+
   const onSelect = async (file: File) => {
     setUploadError(null);
+    if (file.size > MAX_FILE_BYTES) {
+      setUploadError(t('input.secretFile.fileTooLarge', { maxKb: MAX_FILE_BYTES / 1024 }));
+      return;
+    }
     try {
       const text = await file.text();
       const created = await create.mutateAsync({

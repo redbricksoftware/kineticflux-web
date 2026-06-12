@@ -59,6 +59,7 @@
   "input.secretFile.dropOrClick": "drop a file or click to select…",
   "input.secretFile.uploading": "Uploading…",
   "input.secretFile.uploadError": "Upload failed. Please try again.",
+  "input.secretFile.fileTooLarge": "File too large (max {{maxKb}} KB). Select a smaller file.",
   "input.webhookSecret.masked": "•••••• (hidden — click Rotate to reveal a new one)",
   "input.pollingKey.label": "Polling API key",
   "input.pollingKey.info": "Send as X-Api-Key on GET /webhooks/:flowId/:triggerId/runs/:flowRunId",

@@ -89,32 +89,19 @@ describe('SecretFileInput — error path', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('disables the file input while upload is pending (pointer-events-auto not needed — label is hidden)', async () => {
-    // Simulate a pending upload that completes after we assert.
-    mockHookResult.mutateAsync = vi.fn().mockResolvedValue({
-      secretRefId: 'done-id',
-      organizationId: 'o',
-      name: 'key.pem',
-      kind: 'GENERIC',
-      vaultPath: 'p',
-      isActive: true,
-    });
+  it('disables the file input while upload is pending (web-25-F3 regression guard)', () => {
+    // Directly set isPending = true to assert the disabled guard without
+    // racing the async upload — the component reads create.isPending synchronously.
+    mockHookResult.isPending = true;
 
-    const onChange = vi.fn();
-    render(<SecretFileInput organizationId="o" value={undefined} onChange={onChange} />);
+    render(<SecretFileInput organizationId="o" value={undefined} onChange={vi.fn()} />);
 
-    // Before upload: input is enabled
+    // When isPending is true the input must be disabled and show 'Uploading…'
     const input = screen.getByTestId('secret-file-input') as HTMLInputElement;
-    expect(input).not.toBeDisabled();
+    expect(input).toBeDisabled();
+    expect(screen.getByText(/uploading/i)).toBeInTheDocument();
 
-    const file = new File(['content'], 'key.pem');
-    Object.defineProperty(file, 'text', { value: async () => 'content' });
-    Object.defineProperty(input, 'files', { value: [file] });
-    fireEvent.change(input);
-
-    // Wait for the upload to complete
-    await waitFor(() => {
-      expect(mockHookResult.mutateAsync).toHaveBeenCalled();
-    });
+    // Reset for subsequent tests
+    mockHookResult.isPending = false;
   });
 });
