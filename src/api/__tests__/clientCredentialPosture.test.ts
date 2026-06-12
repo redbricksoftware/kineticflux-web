@@ -36,10 +36,10 @@ describe('client credential posture (CSRF/CORS regression guard)', () => {
     // Negative: no ambient-cookie posture on the built config object.
     // A regression that added withCredentials here would re-open the CSRF
     // surface these header-mode clients were designed to avoid.
-    const cfgAny = cfg as Record<string, unknown>;
+    const cfgAny = cfg as unknown as Record<string, unknown>;
     expect(cfgAny['withCredentials']).toBeFalsy();
     // auth object must not carry any cookie-based field
-    const authAny = cfg.auth as Record<string, unknown>;
+    const authAny = cfg.auth as unknown as Record<string, unknown>;
     expect(authAny['cookieName']).toBeUndefined();
     expect(authAny['withCredentials']).toBeUndefined();
   });
@@ -47,9 +47,9 @@ describe('client credential posture (CSRF/CORS regression guard)', () => {
   it('evalSvc client uses Bearer header auth — no withCredentials or cookie posture', () => {
     const cfg = buildEvalSvcConfig({ onError: () => {} });
     expect(cfg.auth.mode).toBe('header');
-    const cfgAny = cfg as Record<string, unknown>;
+    const cfgAny = cfg as unknown as Record<string, unknown>;
     expect(cfgAny['withCredentials']).toBeFalsy();
-    const authAny = cfg.auth as Record<string, unknown>;
+    const authAny = cfg.auth as unknown as Record<string, unknown>;
     expect(authAny['cookieName']).toBeUndefined();
     expect(authAny['withCredentials']).toBeUndefined();
   });

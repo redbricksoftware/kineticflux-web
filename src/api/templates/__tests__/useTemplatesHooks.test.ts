@@ -10,6 +10,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
+import type { CreateTemplateDTO } from '../types';
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -49,35 +50,38 @@ describe('useCreateTemplate — org-vs-platform URL branch', () => {
     updatedAt: '2024-01-01T00:00:00.000Z',
   };
 
+  // Minimal valid DTO for testing — the client is mocked so DTO validation
+  // doesn't run; we only care about which URL is used.
+  const minimalBody = { name: 'T', sourceFlowId: 'flow-1' } as unknown as CreateTemplateDTO;
+
   it('uses org-scoped URL when orgId is provided', async () => {
     vi.mocked(client.post).mockResolvedValueOnce({ data: mockTemplate });
 
     const { result } = renderHook(() => useCreateTemplate(), { wrapper });
 
     await act(async () => {
-      result.current.mutate({ orgId: 'org-1', body: { name: 'My Template' } });
+      result.current.mutate({ orgId: 'org-1', body: minimalBody });
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(client.post).toHaveBeenCalledWith(
-      '/organizations/org-1/templates',
-      { name: 'My Template' },
-    );
+    const url = vi.mocked(client.post).mock.calls[0]![0] as string;
+    expect(url).toBe('/organizations/org-1/templates');
   });
 
   it('uses platform URL when orgId is absent', async () => {
-    vi.mocked(client.post).mockResolvedValueOnce({ data: { ...mockTemplate, scope: 'PLATFORM', organizationId: null } });
+    vi.mocked(client.post).mockResolvedValueOnce({ data: { ...mockTemplate, organizationId: null } });
 
     const { result } = renderHook(() => useCreateTemplate(), { wrapper });
 
     await act(async () => {
-      result.current.mutate({ body: { name: 'Platform Template', scope: 'PLATFORM' } });
+      result.current.mutate({ body: minimalBody });
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(client.post).toHaveBeenCalledWith('/templates', { name: 'Platform Template', scope: 'PLATFORM' });
+    const url = vi.mocked(client.post).mock.calls[0]![0] as string;
+    expect(url).toBe('/templates');
   });
 
   it('encodes orgId in the URL path', async () => {
@@ -86,7 +90,7 @@ describe('useCreateTemplate — org-vs-platform URL branch', () => {
     const { result } = renderHook(() => useCreateTemplate(), { wrapper });
 
     await act(async () => {
-      result.current.mutate({ orgId: 'org-with-special', body: { name: 'T' } });
+      result.current.mutate({ orgId: 'org-with-special', body: minimalBody });
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

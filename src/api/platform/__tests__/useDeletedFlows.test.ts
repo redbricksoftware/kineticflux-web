@@ -100,6 +100,11 @@ describe('useDeletedFlows', () => {
 
     await waitFor(() => expect(vi.mocked(client.get)).toHaveBeenCalled());
 
-    expect(client.get).toHaveBeenCalledWith('/admin/organizations/my-org-id/flows/deleted');
+    // web-06-F2: hook now sends explicit limit=100/offset=0 so orgs with >25
+    // deleted flows are not silently truncated (svc default is 25).
+    expect(client.get).toHaveBeenCalledWith(
+      '/admin/organizations/my-org-id/flows/deleted',
+      { params: { limit: 100, offset: 0 } },
+    );
   });
 });
