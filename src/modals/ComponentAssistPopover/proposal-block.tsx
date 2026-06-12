@@ -3,6 +3,40 @@ import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { PrimaryButton, CancelButton } from '@/components/ui';
 
+/**
+ * SECURITY INVARIANT (web-17-F4): component-assist patches MUST NOT contain
+ * resolved secret values. The server uses secret-ref placeholders (e.g.
+ * "__secretref_...") rather than inline secrets. This client-side redactor is a
+ * defence-in-depth backstop: it scrubs any patch field whose key matches
+ * common secret-typed names before rendering the patch JSON in the <pre> block.
+ *
+ * Key-based only (mirrors the logger/errorConsole redaction contract): class
+ * instances and message strings are NOT scrubbed. Nested objects ARE walked one
+ * level — the typical patch shape is a flat Record<string, unknown>.
+ *
+ * --- SECURITY REVIEWER NOTE ---
+ * Flag for mandatory review: this redactor is the only client-side guard against
+ * a future server regression that inadvertently includes a resolved credential in
+ * a proposal patch. The server-side invariant (never include resolved secrets in
+ * patches) must hold independently; this is a belt-and-suspenders client guard.
+ */
+const SECRET_KEY_PATTERN = /(?:^|_)(token|secret|password|key|authorization|apikey|api_key|credential|bearer)(?:_|$)/i;
+
+function redactPatch(patch: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (SECRET_KEY_PATTERN.test(k)) {
+      result[k] = '[redacted]';
+    } else if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+      // Walk one level of nesting (typical patch shape is flat but guard anyway)
+      result[k] = redactPatch(v as Record<string, unknown>);
+    } else {
+      result[k] = v;
+    }
+  }
+  return result;
+}
+
 interface Props {
   vertexId: string;
   proposal: { callId: string; patch: Record<string, unknown>; rationale: string };
@@ -60,8 +94,10 @@ export function ProposalBlock({ vertexId, proposal, onApplyPatch }: Props) {
   return (
     <div className="space-y-2 border-t border-border p-2">
       <div className="text-xs text-muted-fg">{proposal.rationale}</div>
+      {/* web-17-F4: render the redacted patch (secret-typed keys → '[redacted]').
+           React escapes the string — no dangerouslySetInnerHTML. */}
       <pre className="rounded bg-bg p-2 text-[10px] text-fg">
-        {JSON.stringify(proposal.patch, null, 2)}
+        {JSON.stringify(redactPatch(proposal.patch), null, 2)}
       </pre>
       <div className="flex gap-2">
         <PrimaryButton
