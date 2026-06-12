@@ -28,6 +28,12 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
   function handleCopyId() {
     // web-29-F2: add a .catch so a denied/missing clipboard does not produce
     // an unhandled rejection. reportError surfaces the toast without rethrowing.
+    // guard: navigator.clipboard is undefined in non-secure (HTTP) contexts;
+    // accessing .writeText() there throws a synchronous TypeError that .catch() never sees.
+    if (!navigator.clipboard) {
+      reportError({ id: 'copy-run-id', boundary: 'run', error: new Error('Clipboard API unavailable') });
+      return;
+    }
     void navigator.clipboard.writeText(run.flowRunId).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
