@@ -11,10 +11,14 @@ export function useComponentManifests(orgId: string) {
     queryKey: componentsQueryKey(orgId),
     queryFn: () => getComponents(orgId),
     enabled: Boolean(orgId),
-    staleTime: Infinity,
+    // web-20-F5: allow refetch on mount so a new canvas session picks up newly
+    // deployed components; staleTime of 5 min prevents unnecessary re-fetches
+    // within a single session but won't hide a component deployed after a tab
+    // reload.
+    staleTime: 5 * 60 * 1000,
     gcTime: Infinity,
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    refetchOnMount: true,
   });
 }
 

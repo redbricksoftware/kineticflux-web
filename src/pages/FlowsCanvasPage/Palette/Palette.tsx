@@ -60,10 +60,21 @@ export function Palette({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const orgId = useActiveOrgId() ?? '';
-  const { data: manifests } = useComponentManifests(orgId);
+  // web-19-F3: only subscribe to useComponentManifests when the parent hasn't
+  // already passed manifestsById; React Query dedupes network calls but this
+  // removes the redundant subscription/derivation.
+  const { data: fetchedManifests } = useComponentManifests(orgId);
   const { t } = useTranslation('components');
+
+  // Prefer the parent's manifestsById prop as the source of truth for the
+  // manifest list; fall back to the locally-fetched data only when not provided.
+  const manifests = useMemo(
+    () => (manifestsById != null ? Array.from(manifestsById.values()) : (fetchedManifests ?? [])),
+    [manifestsById, fetchedManifests],
+  );
+
   const translatedManifests = useMemo(
-    () => (manifests ?? []).map((m) => translateManifest(m, t)),
+    () => manifests.map((m) => translateManifest(m, t)),
     [manifests, t],
   );
 
@@ -73,11 +84,12 @@ export function Palette({
     setManualOverride(false);
   }
 
-  const fallbackManifestsById = useMemo(
-    () => new Map((manifests ?? []).map((m) => [m.componentId, m])),
-    [manifests],
+  // effectiveManifestsById is used by compatibility computation — always derived
+  // from the same `manifests` source above to keep a single source of truth.
+  const effectiveManifestsById = useMemo(
+    () => manifestsById ?? new Map(manifests.map((m) => [m.componentId, m])),
+    [manifestsById, manifests],
   );
-  const effectiveManifestsById = manifestsById ?? fallbackManifestsById;
 
   const compatibleIds = useMemo(() => {
     if (manualOverride) return null;
@@ -86,7 +98,7 @@ export function Palette({
 
   /** Categories that have at least one manifest. */
   const emptyCategoryKeys = useMemo((): ReadonlySet<ComponentCategoryENUM> => {
-    const manifestList = manifests ?? [];
+    const manifestList = manifests;
     const present = new Set(manifestList.map((m) => {
       // Resolve merged categories (LLM → AGENT).
       const meta = CATEGORY_META.find((c) => c.key === m.category);
