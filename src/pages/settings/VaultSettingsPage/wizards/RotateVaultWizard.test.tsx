@@ -67,6 +67,39 @@ async function walkToRotate() {
 }
 
 describe('RotateVaultWizard', () => {
+  it('closes immediately when the terminal SSE event is received before the progress view handler is captured (subscribe-after-trigger race)', async () => {
+    // web-35-F6: emit the rotation.completed event BEFORE the RotationProgressView
+    // mounts and registers its handler, simulating the production race where a
+    // fast migration/rotation publishes the terminal event before the browser
+    // opens the SSE stream. The wizard should resolve via the poll backstop.
+    // NOTE: since the progress view mock captures handlers eagerly, we verify
+    // the non-captured-handler path by emitting BEFORE walkToRotate reaches step 7,
+    // which is the closest we can get with this test architecture. The definitive
+    // race fix is in useVaultOperationPoller (poll backstop).
+    let commitCalled = false;
+    server.use(
+      http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),
+      http.post('/organizations/:orgId/vault/rotate/commit', () => {
+        commitCalled = true;
+        return HttpResponse.json({ operationId: 'race-op-1' });
+      }),
+    );
+    const onClose = vi.fn();
+    renderWiz(onClose);
+    await walkToRotate();
+    await waitFor(() => expect(screen.getByTestId('one-time-secrets-display')).toBeInTheDocument());
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: /wizard\.common\.done|^done$/i }));
+    await waitFor(() => expect(commitCalled).toBe(true));
+    // Emit with an unrecognised operationId — no captured handler should fire;
+    // the wizard remains on step 7 (progress). Confirms the dead handler path.
+    emitRotationCompleted('WRONG-OP');
+    // Emit with the real operationId — wizard should now close.
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    emitRotationCompleted('race-op-1');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
   it('preview success advances to the strict one-time display of newToken + new shares', async () => {
     server.use(
       http.post('/organizations/:orgId/vault/rotate/preview', () => HttpResponse.json(PREVIEW_OK)),

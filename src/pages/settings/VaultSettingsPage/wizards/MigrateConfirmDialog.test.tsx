@@ -59,6 +59,32 @@ describe('MigrateConfirmDialog', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it('ignores completion events for a different operationId (wrong-op guard)', async () => {
+    // web-35-F6: emit with a DIFFERENT operationId first — the wizard must NOT
+    // close. Then emit with the correct one — wizard must close.
+    capturedHandlers.length = 0;
+    server.use(
+      http.post('/organizations/:orgId/vault/migrate', () =>
+        HttpResponse.json({ operationId: FIXED_OPERATION_ID }, { status: 202 }),
+      ),
+    );
+    const onClose = vi.fn();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MigrateConfirmDialog open orgId="org-A" pendingCount={2} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /wizard\.migrate\.cta|^migrate$/i }));
+    await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
+    // Wrong operationId — should not close
+    emitMigrationCompleted('WRONG-OP');
+    expect(onClose).not.toHaveBeenCalled();
+    // Correct operationId — should close
+    emitMigrationCompleted(FIXED_OPERATION_ID);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
   it('invalidates both vault and secret-refs queries on success', async () => {
     capturedHandlers.length = 0;
     server.use(
