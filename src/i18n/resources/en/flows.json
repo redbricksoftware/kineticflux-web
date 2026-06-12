@@ -52,6 +52,7 @@
   "templates.modal.flowDetails.create": "Create",
   "templates.modal.flowDetails.creating": "Creating…",
   "templates.modal.errorCreate": "Failed to create flow",
+  "templates.modal.errorInvalidSelection": "Could not identify the selected template. Please try again.",
   "templates.modal.errorLoadDetail": "Failed to load template details",
   "templates.modal.errorLoad": "Failed to load templates.",
   "templates.modal.retry": "Retry",

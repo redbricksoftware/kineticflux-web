@@ -49,6 +49,7 @@
   "templates.modal.flowDetails.create": "Créer",
   "templates.modal.flowDetails.creating": "Création…",
   "templates.modal.errorCreate": "Échec de la création du flux",
+  "templates.modal.errorInvalidSelection": "Impossible d'identifier le modèle sélectionné. Veuillez réessayer.",
   "templates.modal.errorLoadDetail": "Échec du chargement des détails du modèle",
   "templates.modal.errorLoad": "Échec du chargement des modèles.",
   "templates.modal.retry": "Réessayer",

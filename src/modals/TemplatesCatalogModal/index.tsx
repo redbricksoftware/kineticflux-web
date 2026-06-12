@@ -98,7 +98,12 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     }
 
     const templateId = extractTemplateId(selectedKey);
-    if (!templateId) return null;
+    if (!templateId) {
+      // web-18-F3: malformed selectedKey — surface an error instead of silently
+      // returning null and leaving the user with a frozen-looking UI.
+      pushAlert({ variant: 'error', title: t('templates.modal.errorInvalidSelection') });
+      return null;
+    }
 
     let detail = selectedTemplateDetail;
     if (!detail) {

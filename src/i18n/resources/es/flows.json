@@ -49,6 +49,7 @@
   "templates.modal.flowDetails.create": "Crear",
   "templates.modal.flowDetails.creating": "Creando…",
   "templates.modal.errorCreate": "Error al crear el flujo",
+  "templates.modal.errorInvalidSelection": "No se pudo identificar la plantilla seleccionada. Por favor, inténtelo de nuevo.",
   "templates.modal.errorLoadDetail": "Error al cargar los detalles de la plantilla",
   "templates.modal.errorLoad": "Error al cargar las plantillas.",
   "templates.modal.retry": "Reintentar",
