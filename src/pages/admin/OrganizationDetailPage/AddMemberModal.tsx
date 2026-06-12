@@ -38,12 +38,14 @@ function AddMemberModalInner({ orgId, open, onOpenChange }: AddMemberModalProps)
   const [role, setRole] = useState<RoleENUM>(RoleENUM.VIEWER);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const ORG_ROLE_OPTIONS: { value: RoleENUM; label: string }[] = [
-    { value: RoleENUM.VIEWER, label: 'Viewer' },
-    { value: RoleENUM.MEMBER, label: 'Member' },
-    { value: RoleENUM.OPERATOR, label: 'Operator' },
-    { value: RoleENUM.ADMIN, label: 'Admin' },
-    { value: RoleENUM.OWNER, label: 'Owner' },
+  // web-30-F2: use t(`orgRole.${value}`) to match MembersTab and the en/fr/es
+  // admin.json translations, rather than hard-coded English literals.
+  const ORG_ROLE_OPTIONS: { value: RoleENUM }[] = [
+    { value: RoleENUM.VIEWER },
+    { value: RoleENUM.MEMBER },
+    { value: RoleENUM.OPERATOR },
+    { value: RoleENUM.ADMIN },
+    { value: RoleENUM.OWNER },
   ];
 
   useEffect(() => {
@@ -148,7 +150,7 @@ function AddMemberModalInner({ orgId, open, onOpenChange }: AddMemberModalProps)
           >
             {ORG_ROLE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(`orgRole.${o.value}`)}
               </option>
             ))}
           </Select>
