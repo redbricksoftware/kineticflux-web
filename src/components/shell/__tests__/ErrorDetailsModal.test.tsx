@@ -66,4 +66,38 @@ describe('<ErrorDetailsModal />', () => {
     render(<ErrorDetailsModal />);
     expect(screen.getByRole('button', { name: /open in error console/i })).toBeInTheDocument();
   });
+
+  // web-11-F3: non-admins must NOT see raw error text (which could contain
+  // internal stack detail / identifiers from svc error messages).
+  it('does NOT show raw error detail to non-admins (non-validation entry)', () => {
+    const internalEntry: ErrorConsoleEntry = {
+      id: 'http.500',
+      boundary: 'http',
+      summary: 'HTTP 500',
+      error: new Error('Internal: db-connection-pool-exhausted at svc/src/db/pool.ts:42'),
+      at: Date.now(),
+      count: 1,
+    };
+    useErrorModalStore.getState().show(internalEntry);
+    render(<ErrorDetailsModal />);
+    // Summary is always shown (it is already sanitized by summarizeError)
+    expect(screen.getByText('HTTP 500')).toBeInTheDocument();
+    // Raw <pre> block must NOT be rendered for non-admins
+    expect(screen.queryByText(/db-connection-pool-exhausted/)).toBeNull();
+  });
+
+  it('shows raw error detail to PLATFORM_ADMIN (non-validation entry)', () => {
+    setPlatformAdmin(true);
+    const internalEntry: ErrorConsoleEntry = {
+      id: 'http.500',
+      boundary: 'http',
+      summary: 'HTTP 500',
+      error: new Error('Internal: db-connection-pool-exhausted at svc/src/db/pool.ts:42'),
+      at: Date.now(),
+      count: 1,
+    };
+    useErrorModalStore.getState().show(internalEntry);
+    render(<ErrorDetailsModal />);
+    expect(screen.getByText(/db-connection-pool-exhausted/)).toBeInTheDocument();
+  });
 });
