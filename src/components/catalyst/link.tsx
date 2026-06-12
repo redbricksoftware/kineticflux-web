@@ -10,14 +10,15 @@ export const Link = forwardRef(function Link(
   return (
     <Headless.DataInteractive>
       {external ? (
-        // web-09-F2: default rel="noopener noreferrer" for all external links so
-        // the opened page cannot access window.opener (reverse-tabnabbing). A
-        // caller-supplied rel is merged with the default rather than replacing it.
+        // web-09-F2 (SEV-M fix): rel MUST come AFTER {...props} so the spread
+        // cannot override it. A caller-supplied rel value is APPENDED (not
+        // replaced) so that extra tokens like "noreferrer" or "nofollow" can
+        // still be passed while "noopener noreferrer" is always present.
         <a
-          rel={`noopener noreferrer${props.rel ? ` ${props.rel}` : ''}`}
           {...props}
           href={href}
           ref={ref}
+          rel={`noopener noreferrer${props.rel ? ` ${props.rel}` : ''}`}
         />
       ) : (
         <RouterLink {...props} to={href} ref={ref} />
