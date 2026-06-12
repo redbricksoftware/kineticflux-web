@@ -74,10 +74,17 @@ export function FieldTree({
     dynamic: false,
   }));
 
-  // Merge dynamic top-level keys from last-run output JSON
+  // Merge dynamic top-level keys from last-run output JSON.
+  // web-25-F2: skip keys that contain '.' — the template grammar has no
+  // quoting/bracket form for dotted property names.  fieldNameToPathSteps()
+  // below splits on '.' so a key like "user.name" would emit {{node.user.name}}
+  // which resolves to a nested path, not the literal top-level key.  Omitting
+  // such keys avoids building template expressions that silently resolve to
+  // undefined at run time.
   if (lastRunData?.outputJson && typeof lastRunData.outputJson === 'object' && !Array.isArray(lastRunData.outputJson)) {
     const runtimeKeys = Object.keys(lastRunData.outputJson as Record<string, unknown>);
     for (const key of runtimeKeys) {
+      if (key.includes('.')) continue; // not representable in the grammar (web-25-F2)
       if (!fields.some((f) => f.name === key)) {
         fields.push({ name: key, displayName: key, type: t('dynamic_type'), dynamic: true });
       }

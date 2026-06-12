@@ -2,15 +2,21 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { PasteSampleDialog } from './PasteSampleDialog';
 
+// i18n is initialized globally by src/test/setup.ts (setupI18nForTests()),
+// so the full EN bundle is available in every test without a per-file call.
+
 describe('PasteSampleDialog', () => {
-  it('rejects invalid JSON', () => {
+  it('rejects invalid JSON and shows a localized error (web-22-F3/F6)', () => {
     const onAccept = vi.fn();
     render(<PasteSampleDialog open onOpenChange={() => {}} onAccept={onAccept} />);
     fireEvent.change(screen.getByTestId('paste-sample-textarea'), {
       target: { value: '{invalid' },
     });
     fireEvent.click(screen.getByTestId('paste-sample-accept'));
-    expect(screen.getByText(/Invalid JSON/)).toBeInTheDocument();
+    // Assert via i18n key — not a literal English string (web-22-F6).
+    // The full EN bundle is loaded by setupI18nForTests so the resolved value
+    // matches the canvas.json key rather than falling back to the key itself.
+    expect(screen.getByText(/invalid json/i)).toBeInTheDocument();
     expect(onAccept).not.toHaveBeenCalled();
   });
 
@@ -38,7 +44,7 @@ describe('PasteSampleDialog', () => {
     const ta = screen.getByTestId('paste-sample-textarea') as HTMLTextAreaElement;
     fireEvent.change(ta, { target: { value: '{invalid' } });
     fireEvent.click(screen.getByTestId('paste-sample-accept'));
-    expect(screen.getByText(/Invalid JSON/)).toBeInTheDocument();
+    expect(screen.getByText(/invalid json/i)).toBeInTheDocument();
 
     // Close via the wrapped handler (e.g., Escape, overlay, Cancel button).
     // We trigger the handler by firing a Cancel click — Radix's Dialog.Close
@@ -48,7 +54,7 @@ describe('PasteSampleDialog', () => {
 
     // Re-open and verify state is fresh.
     rerender(<PasteSampleDialog open onOpenChange={onOpenChange} onAccept={vi.fn()} />);
-    expect(screen.queryByText(/Invalid JSON/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/invalid json/i)).not.toBeInTheDocument();
     expect((screen.getByTestId('paste-sample-textarea') as HTMLTextAreaElement).value).toBe('');
   });
 
@@ -57,8 +63,8 @@ describe('PasteSampleDialog', () => {
     const ta = screen.getByTestId('paste-sample-textarea');
     fireEvent.change(ta, { target: { value: '{invalid' } });
     fireEvent.click(screen.getByTestId('paste-sample-accept'));
-    expect(screen.getByText(/Invalid JSON/)).toBeInTheDocument();
+    expect(screen.getByText(/invalid json/i)).toBeInTheDocument();
     fireEvent.change(ta, { target: { value: '{invalid more' } });
-    expect(screen.queryByText(/Invalid JSON/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/invalid json/i)).not.toBeInTheDocument();
   });
 });

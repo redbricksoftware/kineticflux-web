@@ -17,8 +17,14 @@ function toStringSafe(value: unknown): string {
   }
 }
 
-// web-23-F2: mirror runner's REGEX_REPLACE validation limits.
+// web-23-F2 / XC-injection-sandbox-F11: mirror runner's REGEX_REPLACE caps
+// (runner/src/components/data-mapper/transforms/builtins.ts).  The pattern cap
+// prevents catastrophic-backtracking regex patterns from hanging the tab
+// (client-side ReDoS).  The input cap prevents the browser from locking up on
+// a multi-MB string.  NOTE: do NOT import from the runner package — it pulls in
+// Node.js / NestJS / TypeORM which crash the browser.
 const REGEX_PATTERN_MAX = 500;
+const REGEX_INPUT_MAX = 1_000_000; // 1 MB — mirrors runner constant
 const REGEX_FLAGS_ALLOWED = /^[gimsuy]*$/;
 
 export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: Args): unknown {
@@ -81,7 +87,14 @@ export function applyBuiltinInBrowser(op: BuiltinOpENUM, value: unknown, args: A
       let re: RegExp;
       try { re = new RegExp(pattern, flagsStr); }
       catch (err) { throw new Error(`REGEX_REPLACE: invalid pattern '${pattern}': ${(err as Error).message}`, { cause: err }); }
-      return toStringSafe(value).replace(re, replacement);
+      // XC-injection-sandbox-F11: cap input length to prevent a catastrophic
+      // pattern from hanging the tab indefinitely (client-side ReDoS).  Mirrors
+      // the runner's REGEX_INPUT_MAX guard so preview and run-time fail the same way.
+      const input = toStringSafe(value);
+      if (input.length > REGEX_INPUT_MAX) {
+        throw new Error(`REGEX_REPLACE: input exceeds ${REGEX_INPUT_MAX} chars`);
+      }
+      return input.replace(re, replacement);
     }
     default: { const _ex: never = op; throw new Error(`unhandled op ${_ex}`); }
   }

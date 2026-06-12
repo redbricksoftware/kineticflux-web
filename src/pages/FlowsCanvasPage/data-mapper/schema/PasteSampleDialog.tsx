@@ -19,8 +19,9 @@ export function PasteSampleDialog({ open, onOpenChange, onAccept }: Props) {
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
-    } catch (e) {
-      setError(`Invalid JSON: ${(e as Error).message}`);
+    } catch {
+      // web-22-F3: route the error through i18n — no naked English literals.
+      setError(t('dataMapper.pasteSample.invalidJson'));
       return;
     }
     const inferred = inferSchemaFromSample(parsed);

@@ -357,6 +357,8 @@
   "dataMapper.pasteSample.description": "Pega un ejemplo de carga útil. El esquema se inferirá de él. Los arrays de objetos se detectan automáticamente — cada registro se convierte en una fila de vista previa en el mapeador.",
   "dataMapper.pasteSample.cancel": "Cancelar",
   "dataMapper.pasteSample.useAsSource": "Usar como fuente",
+  "dataMapper.pasteSample.invalidJson": "JSON no válido — por favor revisa tu entrada.",
+  "dataMapper.swagger.parseError": "No se pudo analizar el spec — revisa el JSON/YAML e inténtalo de nuevo.",
   "dataMapper.modeManual": "Manual",
   "dataMapper.modeAi": "IA",
   "dataMapper.scopeRoot": "Raíz",

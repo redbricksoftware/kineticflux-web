@@ -15,13 +15,26 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedOpenApi | null>(null);
+  // web-22-F2: snapshot the text that produced the current parse result so
+  // that accept() always stores the exact spec the user parsed, not any edits
+  // made afterward without re-clicking Parse.
+  const [parsedFromText, setParsedFromText] = useState<string>('');
   const [endpointKey, setEndpointKey] = useState<string>('');
   const [status, setStatus] = useState<string>('');
 
   const tryParse = () => {
     setError(null);
-    try { setParsed(parseOpenApi(text)); }
-    catch (e) { setError((e as Error).message); }
+    // web-22-F2: capture the text version at parse-time; reset selections.
+    const currentText = text;
+    try {
+      setParsed(parseOpenApi(currentText));
+      setParsedFromText(currentText);
+      setEndpointKey('');
+      setStatus('');
+    } catch {
+      // web-22-F4: surface a localized error instead of the raw parser message.
+      setError(t('dataMapper.swagger.parseError'));
+    }
   };
 
   const endpoints = useMemo(() => parsed?.endpoints ?? [], [parsed]);
@@ -34,8 +47,10 @@ export function SwaggerImportDialog({ open, onOpenChange, onAccept }: Props) {
     if (!parsed || !selected) return;
     const inferred = parsed.schemas.get(`${selected.path}|${selected.method}|${status}`);
     if (!inferred) { setError(t('dataMapper.swagger.noSchema')); return; }
+    // web-22-F2: use parsedFromText (the snapshot at parse-time) instead of
+    // the live textarea value so spec and inferred always correspond.
     onAccept({
-      kind: 'swagger', spec: text,
+      kind: 'swagger', spec: parsedFromText,
       path: selected.path, method: selected.method, status, inferred,
     });
     onOpenChange(false);

@@ -357,6 +357,8 @@
   "dataMapper.pasteSample.description": "Collez un exemple de charge utile. Le schéma sera inféré à partir de celui-ci. Les tableaux d'objets sont détectés automatiquement — chaque enregistrement devient une ligne d'aperçu dans le mappeur.",
   "dataMapper.pasteSample.cancel": "Annuler",
   "dataMapper.pasteSample.useAsSource": "Utiliser comme source",
+  "dataMapper.pasteSample.invalidJson": "JSON invalide — veuillez vérifier votre saisie.",
+  "dataMapper.swagger.parseError": "Impossible d'analyser le spec — vérifiez le JSON/YAML et réessayez.",
   "dataMapper.modeManual": "Manuel",
   "dataMapper.modeAi": "IA",
   "dataMapper.scopeRoot": "Racine",

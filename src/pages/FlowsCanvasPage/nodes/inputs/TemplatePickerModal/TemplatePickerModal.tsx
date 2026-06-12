@@ -177,7 +177,9 @@ export function TemplatePickerModal({
           <div className="w-52 shrink-0 border-r border-border flex flex-col">
             <div className="px-3 py-2 border-b border-border">
               <span className="text-[10px] font-medium text-muted-fg uppercase tracking-wide">
-                {t('upstream_nodes_count', { count: upstreamNodes.length })}
+                {/* web-25-F5: count must match the list below (allPickerNodes),
+                    which includes the $loop virtual node when inside a loop. */}
+                {t('upstream_nodes_count', { count: allPickerNodes.length })}
               </span>
             </div>
             <div className="flex-1 overflow-y-auto">
