@@ -387,13 +387,13 @@
   "deletedFlows.restoreError": "No se pudo restaurar el flujo",
   "deletedFlows.unknownActor": "Desconocido",
   "dependencyGraph": {
-    "title": "Dependency Atlas",
-    "subtitle": "Connector instances, secrets, and the flows that depend on them.",
+    "title": "Atlas de dependencias",
+    "subtitle": "Instancias de conectores, secretos y los flujos que dependen de ellos.",
     "filters": {
-      "nodeType": "Show node types",
-      "flow": "Flows",
-      "connectorInstance": "Connector instances",
-      "secretRef": "Secrets"
+      "nodeType": "Mostrar tipos de nodo",
+      "flow": "Flujos",
+      "connectorInstance": "Instancias de conectores",
+      "secretRef": "Secretos"
     },
     "nodeLabels": {
       "flow": "Flujo",
@@ -403,35 +403,35 @@
       "deletedTargetHint": "Esta entidad fue eliminada pero un flujo todavía la referencia."
     },
     "sidePanel": {
-      "inbound": "Inbound dependencies",
-      "outbound": "Outbound dependencies",
-      "empty": "No dependencies recorded for this node yet."
+      "inbound": "Dependencias entrantes",
+      "outbound": "Dependencias salientes",
+      "empty": "No hay dependencias registradas para este nodo todavía."
     },
     "reconcile": {
-      "button": "Reconcile now",
-      "running": "Reconciling…",
-      "success": "Reconcile complete — {{flowsScanned}} flows scanned, {{edgesAdded}} added, {{edgesRemoved}} removed.",
-      "drift": "Drift detected and repaired."
+      "button": "Reconciliar ahora",
+      "running": "Reconciliando…",
+      "success": "Reconciliación completada — {{flowsScanned}} flujos analizados, {{edgesAdded}} añadidos, {{edgesRemoved}} eliminados.",
+      "drift": "Deriva detectada y corregida."
     },
     "dependents": {
-      "blocked": "Cannot delete — {{count}} flow(s) still depend on this. Remove the references or use the admin force-delete.",
-      "blockedTitle": "Cannot delete",
-      "forceTitle": "Force delete {{name}}?",
-      "forceDescription_one": "{{count}} flow will break:",
-      "forceDescription_other": "{{count}} flows will break:",
-      "forceDeleteButton": "Force delete and break {{count}} flow(s)",
-      "confirmType": "Type the name to confirm",
-      "perFlow": "{{componentName}} in flow {{flowId}}"
+      "blocked": "No se puede eliminar — {{count}} flujo(s) todavía dependen de esto. Elimina las referencias o usa la eliminación forzada del administrador.",
+      "blockedTitle": "No se puede eliminar",
+      "forceTitle": "¿Forzar eliminación de {{name}}?",
+      "forceDescription_one": "{{count}} flujo se romperá:",
+      "forceDescription_other": "{{count}} flujos se romperán:",
+      "forceDeleteButton": "Forzar eliminación y romper {{count}} flujo(s)",
+      "confirmType": "Escribe el nombre para confirmar",
+      "perFlow": "{{componentName}} en el flujo {{flowId}}"
     },
     "perFlowPane": {
-      "title": "Dependencies",
+      "title": "Dependencias",
       "loading": "Cargando dependencias…",
-      "groupConnectorInstances": "Connector instances",
-      "groupSecretRefs": "Secrets",
-      "empty": "This flow has no recorded dependencies."
+      "groupConnectorInstances": "Instancias de conectores",
+      "groupSecretRefs": "Secretos",
+      "empty": "Este flujo no tiene dependencias registradas."
     },
     "errors": {
-      "loadFailed": "Failed to load the dependency graph. Try again."
+      "loadFailed": "No se pudo cargar el grafo de dependencias. Inténtalo de nuevo."
     }
   },
   "assist.modelOption": "{{label}} ({{inPrice}} $ entrada / {{outPrice}} $ salida por MTok)",
