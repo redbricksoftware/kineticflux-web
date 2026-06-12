@@ -18,13 +18,18 @@ export function OrgSwitcherModal({ open, onClose, currentOrgId }: OrgSwitcherMod
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
 
+  const PAGE_SIZE = 50;
+
   const { data, isLoading, isError } = useListOrgs({
     search: deferredSearch.trim() || undefined,
-    pageSize: 50,
+    pageSize: PAGE_SIZE,
     isActive: 'true',
   });
 
   const orgs = data?.items ?? [];
+  // web-11-F4: show a hint when the result is at the page cap so the admin
+  // knows to refine their search rather than assuming the list is complete.
+  const isAtPageCap = !isLoading && !isError && orgs.length === PAGE_SIZE;
 
   function handleSelect(orgId: string): void {
     onClose();
@@ -66,6 +71,11 @@ export function OrgSwitcherModal({ open, onClose, currentOrgId }: OrgSwitcherMod
         )}
         {!isLoading && !isError && orgs.length === 0 && (
           <p className="px-2 py-3 text-sm text-zinc-500">{t('orgSwitcher.empty')}</p>
+        )}
+        {isAtPageCap && (
+          <p className="px-2 py-1 text-xs text-zinc-500">
+            {t('orgSwitcher.truncated', { count: PAGE_SIZE })}
+          </p>
         )}
         {!isLoading && !isError && orgs.length > 0 && (
           <ul className="flex flex-col">

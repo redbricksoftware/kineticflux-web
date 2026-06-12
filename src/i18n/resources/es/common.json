@@ -150,6 +150,7 @@
   "orgSwitcher.empty": "Ninguna organización coincide con su búsqueda.",
   "orgSwitcher.loading": "Cargando organizaciones…",
   "orgSwitcher.error": "No se pudieron cargar las organizaciones.",
+  "orgSwitcher.truncated": "Mostrando los primeros {{count}} — refine su búsqueda para ver más.",
   "orgSwitcher.member.title": "Cambiar de organización",
   "orgSwitcher.member.description": "Elige en qué organización trabajar.",
   "table.selectRow": "Seleccionar fila",

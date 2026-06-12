@@ -158,6 +158,7 @@
   "orgSwitcher.empty": "No organizations match your search.",
   "orgSwitcher.loading": "Loading organizations…",
   "orgSwitcher.error": "Couldn't load organizations.",
+  "orgSwitcher.truncated": "Showing first {{count}} — refine your search to find more.",
   "orgSwitcher.member.title": "Switch organization",
   "orgSwitcher.member.description": "Choose which organization to work in.",
   "table.selectRow": "Select row",
