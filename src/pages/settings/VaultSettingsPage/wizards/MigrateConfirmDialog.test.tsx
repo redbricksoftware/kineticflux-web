@@ -61,11 +61,25 @@ describe('MigrateConfirmDialog', () => {
 
   it('ignores completion events for a different operationId (wrong-op guard)', async () => {
     // web-35-F6: emit with a DIFFERENT operationId first — the wizard must NOT
-    // close. Then emit with the correct one — wizard must close.
+    // close from SSE. Then emit with the correct one — wizard must close.
+    // Note: set migrationPendingCount > 0 so the poll backstop does not fire
+    // immediately and confound the SSE operationId filter test.
     capturedHandlers.length = 0;
     server.use(
       http.post('/organizations/:orgId/vault/migrate', () =>
         HttpResponse.json({ operationId: FIXED_OPERATION_ID }, { status: 202 }),
+      ),
+      // Keep pending > 0 so the poller backstop does not call onCompleted
+      // before we exercise the wrong-op SSE path.
+      http.get('/organizations/:orgId/vault/status', () =>
+        HttpResponse.json({
+          status: 'ACTIVE',
+          kekVersion: 1,
+          cacheState: 'cached',
+          migrationPending: true,
+          migrationPendingCount: 4,
+          pendingKekVersion: null,
+        }),
       ),
     );
     const onClose = vi.fn();
@@ -77,10 +91,12 @@ describe('MigrateConfirmDialog', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: /wizard\.migrate\.cta|^migrate$/i }));
     await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
-    // Wrong operationId — should not close
+    // Wrong operationId — handler should filter it out, wizard must NOT close
     emitMigrationCompleted('WRONG-OP');
+    // Give React a tick to process any state changes from the wrong-op emission
+    await new Promise((r) => setTimeout(r, 50));
     expect(onClose).not.toHaveBeenCalled();
-    // Correct operationId — should close
+    // Correct operationId — wizard must close
     emitMigrationCompleted(FIXED_OPERATION_ID);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
