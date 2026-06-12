@@ -70,6 +70,7 @@
   "saveAsTemplate.overwriteBody2": "Cela remplace le contenu du modèle. Les flux existants clonés à partir de celui-ci ne sont pas affectés.",
   "saveAsTemplate.overwriteLastUpdated": "Dernière mise à jour {{when}}",
   "saveAsTemplate.errorNameExists": "Un modèle avec ce nom existe déjà.",
+  "saveAsTemplate.errorNameTaken": "Un modèle avec ce nom existe déjà et ne peut pas être écrasé (vous n'en êtes pas l'auteur).",
   "saveAsTemplate.errorSave": "Échec de l'enregistrement du modèle",
   "saveAsTemplate.errorOverwrite": "Échec de l'écrasement du modèle",
   "saveAsTemplate.missingFlowId": "ID du flux manquant",

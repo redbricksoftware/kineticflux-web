@@ -88,9 +88,12 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
   // ── Data hooks ─────────────────────────────────────────────────────────────
 
+  const currentUserId = useAuthStore((s) => s.user?.userId);
   const createTemplate = useCreateTemplate();
   const updateTemplate = useUpdateTemplate();
-  const { data: templatesList } = useListTemplates({ createdByMe: true });
+  // web-18-F2: load all templates (not just createdByMe) so a 409 conflict
+  // against a shared/platform template authored by a teammate is also resolved.
+  const { data: allTemplatesList } = useListTemplates();
   const { data: categoriesData } = useListCategories();
   const categories = categoriesData ?? [];
 
@@ -131,12 +134,19 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 409) {
-        const existing = templatesList?.find(
+        // web-18-F2: search the full template list (not just createdByMe) so
+        // conflicts with shared/platform templates authored by a teammate are
+        // also resolved. Only offer the overwrite dialog when the current user
+        // owns the conflicting template; otherwise surface a clear "name taken"
+        // message that avoids a confusing dead-end.
+        const existing = allTemplatesList?.find(
           (tpl) => tpl.name.trim().toLowerCase() === dto.name.toLowerCase(),
         );
-        if (existing) {
+        if (existing && existing.createdBy === currentUserId) {
           setConflict(existing);
           setConfirmOpen(true);
+        } else if (existing) {
+          setNameError(t('saveAsTemplate.errorNameTaken'));
         } else {
           setNameError(t('saveAsTemplate.errorNameExists'));
         }

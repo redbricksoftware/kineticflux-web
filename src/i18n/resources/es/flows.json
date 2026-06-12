@@ -70,6 +70,7 @@
   "saveAsTemplate.overwriteBody2": "Esto reemplaza el contenido de la plantilla. Los flujos existentes clonados a partir de ella no se ven afectados.",
   "saveAsTemplate.overwriteLastUpdated": "Última actualización {{when}}",
   "saveAsTemplate.errorNameExists": "Ya existe una plantilla con ese nombre.",
+  "saveAsTemplate.errorNameTaken": "Ya existe una plantilla con ese nombre y no se puede sobrescribir (no eres el autor).",
   "saveAsTemplate.errorSave": "Error al guardar la plantilla",
   "saveAsTemplate.errorOverwrite": "Error al sobrescribir la plantilla",
   "saveAsTemplate.missingFlowId": "Falta el ID del flujo",

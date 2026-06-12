@@ -73,6 +73,7 @@
   "saveAsTemplate.overwriteBody2": "This replaces the template's content. Existing flows that were cloned from it are unaffected.",
   "saveAsTemplate.overwriteLastUpdated": "Last updated {{when}}",
   "saveAsTemplate.errorNameExists": "A template with that name already exists.",
+  "saveAsTemplate.errorNameTaken": "A template with that name already exists and cannot be overwritten (you are not the author).",
   "saveAsTemplate.errorSave": "Failed to save template",
   "saveAsTemplate.errorOverwrite": "Failed to overwrite template",
   "saveAsTemplate.missingFlowId": "Flow ID is missing",
