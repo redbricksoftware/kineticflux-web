@@ -57,8 +57,11 @@ test.describe('Connectors page', () => {
       const optionCount = await vendorSelect.locator('option').count();
       expect(optionCount).toBeGreaterThan(1);
     } else {
-      // Catalog might render as cards/buttons — just confirm dialog rendered content.
-      await expect(dialog.locator('body, [role="option"], button, label')).toBeTruthy();
+      // Catalog renders as cards/chips — assert at least one interactive element
+      // is visible (web-01-F4: a Locator is always truthy; use toBeVisible()).
+      await expect(
+        dialog.locator('[role="option"], button, label').first(),
+      ).toBeVisible({ timeout: 5_000 });
     }
 
     // Close dialog.

@@ -106,8 +106,10 @@ test.describe('Navigation — authenticated route smoke', () => {
   test('unknown route shows 404 page, not /login', async ({ page }) => {
     await page.goto('/this-route-does-not-exist-xyz');
     await expect(page).not.toHaveURL(/\/login/);
-    // The app renders a NotFoundPage — look for a 404-ish message.
-    // Accept either "not found" text or the page simply not crashing.
-    await expect(page.locator('body')).toBeVisible();
+    // web-01-F9: assert the NotFound page ACTUALLY rendered, not just that
+    // the shell didn't crash. Mirror the positive assertion in 14-cross-cutting.spec.ts.
+    await expect(
+      page.getByText(/page not found|not found/i),
+    ).toBeVisible({ timeout: 8_000 });
   });
 });

@@ -37,6 +37,13 @@ test.use({ storageState: { cookies: [], origins: [] } });
 // more robust than asserting on the <Heading> role.
 const NOT_AUTHORIZED = /don't have permission to view this page/i;
 
+// web-01-F10: HARD PRECONDITION — svc MUST run with NODE_ENV=test (disables
+// the auth rate-limiter). Without it, the rapid per-role loginAs() sequence in
+// the RBAC matrix can trigger throttling (429 → stay on /login) and either the
+// allow/deny assertions reach the page before the session is established
+// (false pass) or the test fails spuriously. The e2e:live:* npm scripts are
+// expected to guarantee this via the local dev stack setup.
+//
 // Let the app's on-load /auth/refresh_token settle before the next navigation —
 // goto-ing again while a refresh is in flight can reuse a just-rotated token and
 // trip svc's refresh reuse-detection (whole session revoked → bounce to /login).

@@ -118,13 +118,10 @@ test.describe('Flow canvas page', () => {
     expect(diag.networkErrors, `5xx:\n${diag.networkErrors.join('\n')}`).toHaveLength(0);
   });
 
-  test('unsaved-changes guard fires when navigating away dirty', async ({ page }) => {
-    // Simulate dirty state by injecting a node via dataTransfer drop is brittle.
-    // Instead verify the guard mechanism: when the canvas IS clean, navigating
-    // away should NOT show a blocker dialog. We test the guard indirectly via
-    // the beforeunload event being registered (the hook wires it).
-    // A full dirty→navigate test would require either programmatic node injection
-    // or a fixture that accepts a pre-populated graph.
+  // web-01-F5: This test covers the CLEAN path only (no dirty state simulated).
+  // A full dirty→navigate→blocker test requires programmatic node injection
+  // or a pre-populated graph fixture.  Renamed to reflect actual coverage.
+  test('unsaved-changes guard: clean canvas navigates away WITHOUT a blocker', async ({ page }) => {
     const diag = attachDiagnostics(page);
 
     await page.goto(`/flows/${flowId}`);

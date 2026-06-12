@@ -30,6 +30,52 @@ function renderWithClient(ui: React.ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
+/**
+ * web-01-F6: Secret-masking invariant.
+ *
+ * The e2e live test at e2e/live/04-secrets.spec.ts is VAULT-BLOCKED
+ * (the Acme org vault is sealed in the test env).  This component-level
+ * test asserts the invariant without a real backend: when a secret row
+ * is returned by the API the plaintext value MUST NOT appear in the DOM,
+ * and the masked placeholder (••••••••) MUST be shown.
+ */
+describe('SecretsPage — secret value masking (web-01-F6)', () => {
+  const PLAINTEXT = 'super-secret-api-key-12345';
+
+  beforeEach(() => {
+    mockUseActiveOrgId.mockReturnValue('org-abc');
+    mockListSecretRefs.mockResolvedValue([
+      {
+        secretRefId: 'sr-1',
+        organizationId: 'org-abc',
+        name: 'MY_SECRET',
+        kind: 'API_KEY',
+        createdAt: '2026-01-01T00:00:00Z',
+        // Some API implementations may erroneously include the value in the
+        // list response.  The UI must never render it regardless.
+        value: PLAINTEXT,
+      },
+    ]);
+  });
+
+  it('never renders the plaintext secret value in the table', async () => {
+    renderWithClient(<SecretsPage />);
+    // Wait for the data to load (the secret name must appear).
+    await waitFor(() => expect(screen.getByText('MY_SECRET')).toBeInTheDocument());
+    // The plaintext must NOT appear anywhere in the rendered output.
+    expect(screen.queryByText(PLAINTEXT)).not.toBeInTheDocument();
+    // No substring of the value should appear verbatim (even in hidden elements).
+    expect(document.body.textContent).not.toContain(PLAINTEXT);
+  });
+
+  it('renders the masked placeholder (••••••••) for the value column', async () => {
+    renderWithClient(<SecretsPage />);
+    await waitFor(() => expect(screen.getByText('MY_SECRET')).toBeInTheDocument());
+    // The •-placeholder must be visible for every secret row.
+    expect(screen.getByText('••••••••')).toBeInTheDocument();
+  });
+});
+
 describe('SecretsPage — empty-orgId guard', () => {
   beforeEach(() => {
     mockListSecretRefs.mockReset();
