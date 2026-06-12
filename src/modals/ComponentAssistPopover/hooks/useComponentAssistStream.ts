@@ -155,6 +155,10 @@ export function useComponentAssistStream(orgId: string, flowId: string) {
         // consume() may have already replaced it.
         const current = useComponentAssistStore.getState().abortController;
         if (current === controller) {
+          // web-17-F2: clear streaming here so a server close without a 'done'
+          // event (e.g. proxy drops the trailing frame) still settles the UI
+          // rather than leaving the 'Thinking…' indicator stuck forever.
+          useComponentAssistStore.getState().setStreaming(false);
           useComponentAssistStore.getState().setAbortController(null);
         }
       }
