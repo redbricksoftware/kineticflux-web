@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogTitle,
   DialogDescription,
-  DialogBody,
   DialogActions,
 } from '@/components/ui';
 
@@ -45,7 +44,6 @@ export function ConfirmDialog({
     <Dialog open={open} onClose={() => onOpenChange(false)}>
       <DialogTitle>{title}</DialogTitle>
       {description && <DialogDescription>{description}</DialogDescription>}
-      <DialogBody />
       <DialogActions>
         <CancelButton
           type="button"

@@ -153,11 +153,9 @@ export function ErrorConsoleDock() {
                             );
                             setCopied(true);
                             const timer = window.setTimeout(() => setCopied(false), 1500);
-                            // Store timer id in the effect-cleanup mechanism by closing over it.
-                            // React does not need to track this directly — the 1.5s window is
-                            // short-lived and the user must keep the panel open to see the label
-                            // revert, so we store it in module scope for cleanup if the component
-                            // unmounts before the timer fires.
+                            // Store the timer id in copiedTimerRef so the effect cleanup
+                            // (lines ~60-66) can cancel it on unmount and prevent a
+                            // setState-after-unmount warning.
                             copiedTimerRef.current = timer;
                           } catch {
                             // Clipboard unavailable; ignore.

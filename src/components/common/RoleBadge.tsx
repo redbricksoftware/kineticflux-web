@@ -16,7 +16,7 @@ export interface RoleBadgeProps {
 const ROLE_STYLES: Record<RoleENUM, React.ComponentProps<typeof Badge>['color']> = {
   [RoleENUM.OWNER]: 'amber',
   [RoleENUM.ADMIN]: 'blue',
-  [RoleENUM.OPERATOR]: 'indigo' as React.ComponentProps<typeof Badge>['color'],
+  [RoleENUM.OPERATOR]: 'indigo',
   [RoleENUM.MEMBER]: 'zinc',
   [RoleENUM.VIEWER]: 'zinc',
   [RoleENUM.PLATFORM_ADMIN]: 'purple',
