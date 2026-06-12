@@ -106,4 +106,60 @@ describe('parseOpenApi', () => {
     }));
     expect(out.schemas.get('/x|GET|200')?.kind).toBe('array');
   });
+
+  // Security: a crafted spec whose properties block contains "__proto__" (or
+  // "constructor"/"prototype") must not pollute Object.prototype and the key
+  // must be silently dropped from the inferred schema.  Mirrors the guard in
+  // inferSchemaFromSample.ts (web-22-F1).
+  it('drops __proto__/constructor/prototype property names and does not pollute Object.prototype', () => {
+    const proto = Object.prototype as Record<string, unknown>;
+    const before = Object.keys(proto).length;
+
+    const spec = {
+      openapi: '3.0.0',
+      paths: {
+        '/x': {
+          get: {
+            responses: {
+              '200': {
+                content: {
+                  'application/json': {
+                    schema: {
+                      type: 'object',
+                      properties: {
+                        // Dangerous keys that must be filtered out
+                        __proto__: { type: 'object', properties: { injected: { type: 'string' } } },
+                        constructor: { type: 'string' },
+                        prototype: { type: 'string' },
+                        // A normal field that must survive
+                        name: { type: 'string' },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const out = parseOpenApi(JSON.stringify(spec));
+    const schema = out.schemas.get('/x|GET|200');
+    expect(schema?.kind).toBe('object');
+    if (schema?.kind === 'object') {
+      // Dangerous keys must not appear in the inferred fields
+      expect(Object.prototype.hasOwnProperty.call(schema.fields, '__proto__')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(schema.fields, 'constructor')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(schema.fields, 'prototype')).toBe(false);
+      // Normal field must still be present
+      expect(schema.fields['name']).toBeDefined();
+      // The fields object itself must use a null prototype (no inherited keys)
+      expect(Object.getPrototypeOf(schema.fields)).toBeNull();
+    }
+
+    // Object.prototype must not have been polluted
+    expect(Object.keys(proto).length).toBe(before);
+    expect((proto as Record<string, unknown>)['injected']).toBeUndefined();
+  });
 });

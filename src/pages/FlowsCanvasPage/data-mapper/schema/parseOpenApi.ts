@@ -48,6 +48,15 @@ export function parseOpenApi(text: string): ParsedOpenApi {
   return { endpoints, schemas, raw: doc };
 }
 
+/**
+ * Keys that must never become fields in an inferred schema.
+ * Mirrors the same guard in inferSchemaFromSample.ts (web-22-F1).
+ * A crafted OpenAPI spec with a "__proto__" property name would otherwise
+ * invoke the Object.prototype.__proto__ setter when assigned via bracket
+ * notation into a plain-object `fields` record.
+ */
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 // R3 finding #3: use per-path cycle detection (a path-local visited set),
 // not one global set. A single shared `seen` set incorrectly collapses
 // legitimate sibling $refs: two different fields that both reference the same
@@ -68,9 +77,13 @@ function schemaToTree(node: any, components: any, seen = new Set<string>()): Sch
     return schemaToTree(components[m[1]!], components, childSeen);
   }
   if (node.type === 'object' || node.properties) {
-    const fields: Record<string, SchemaTreeDTO> = {};
+    // Use a null-prototype object (mirrors inferSchemaFromSample.ts) so that a
+    // crafted spec with "__proto__" in properties does not invoke the setter.
+    // Also skip RESERVED_KEYS as a belt-and-suspenders guard.
+    const fields: Record<string, SchemaTreeDTO> = Object.create(null) as Record<string, SchemaTreeDTO>;
     const required = new Set<string>(node.required ?? []);
     for (const [k, v] of Object.entries(node.properties ?? {})) {
+      if (RESERVED_KEYS.has(k)) continue; // drop dangerous property names
       const t = schemaToTree(v, components, seen);
       if (t) fields[k] = { ...t, optional: !required.has(k) };
     }
