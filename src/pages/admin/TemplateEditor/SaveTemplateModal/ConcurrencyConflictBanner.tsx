@@ -17,12 +17,19 @@ export function ConcurrencyConflictBanner({
   const { t } = useTranslation('admin');
   return (
     <div role="alert" className="rounded border border-amber-400 bg-amber-50 p-3 text-sm">
+      {/* web-30-F4: use separate translation keys so the "by <user>" connector
+          is localizable rather than an English literal concatenated at runtime. */}
       <p>
-        {t('templateEditor.conflict.message', {
-          by: lastUpdatedByUserId ? ` by ${lastUpdatedByUserId}` : '',
-          current: currentLockVersion,
-          yours: yourLockVersion,
-        })}
+        {lastUpdatedByUserId
+          ? t('templateEditor.conflict.messageByUser', {
+              user: lastUpdatedByUserId,
+              current: currentLockVersion,
+              yours: yourLockVersion,
+            })
+          : t('templateEditor.conflict.message', {
+              current: currentLockVersion,
+              yours: yourLockVersion,
+            })}
       </p>
       <p className="mt-1">{t('templateEditor.conflict.lostWarning')}</p>
       <SecondaryButton
