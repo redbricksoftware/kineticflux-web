@@ -35,10 +35,15 @@ import { RotationProgressView } from '../components/RotationProgressView';
 //   7 — Spinner while /commit is in flight (rewrap + finalize + share-meta
 //        replacement). A failure here is recoverable — the user already
 //        saved the new token from step 6.
+//        NOTE: step-8 (share display from SSE `rotation.completed`) is
+//        intentionally removed — svc's VaultEventBusService.stripShareData()
+//        strips `shares` from every SSE event before it reaches the wire, so
+//        `event.shares` is ALWAYS undefined. The user already saved shares
+//        from the HTTP preview response at step 6. (web-35-F2)
 //   commit-failed — terminal state when /commit threw and we couldn't
 //        retry transparently. The user still holds the token from step 6
 //        so they can /resume-rotation from the vault status banner.
-type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 'commit-failed';
+type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 'commit-failed';
 
 interface Props {
   open: boolean;
@@ -57,7 +62,6 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
   const [newValidity, setNewValidity] = useState<TokenValidity>({ valid: false, length: 0, score: 0 });
   const [previewResp, setPreviewResp] = useState<RotatePreviewResponse | null>(null);
   const [operationId, setOperationId] = useState<string | null>(null);
-  const [commitShares, setCommitShares] = useState<{ shares?: string[]; threshold?: number; totalShares?: number } | null>(null);
   const [currentError, setCurrentError] = useState(false);
   const [topError, setTopError] = useState<string | null>(null);
 
@@ -112,13 +116,13 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
     // one-time display is showing unsaved secrets (the OneTimeSecretsDisplay
     // gates this internally via beforeunload + useBlocker, but we also
     // gate at the wizard level for clarity).
-    if (step === 5 || step === 7 || step === 8) return;
+    if (step === 5 || step === 7) return;
     if (step === 6) return;
     onClose();
   }
 
-  // Steps 6, 7, 8: one-time secrets or SSE-driven — footer managed by child or empty
-  const hasOwnFooter = step === 6 || step === 7 || step === 8;
+  // Steps 6, 7: one-time secrets or SSE-driven — footer managed by child or empty
+  const hasOwnFooter = step === 6 || step === 7;
 
   const footer = hasOwnFooter ? <></> : (
     <>
@@ -256,31 +260,17 @@ export function RotateVaultWizard({ open, orgId, onClose }: Props) {
           <RotationProgressView
             orgId={orgId}
             operationId={operationId}
-            onCompleted={(data) => {
-              setCommitShares(data);
-              if (data.shares && data.shares.length > 0) {
-                setStep(8);
-              } else {
-                useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
-                onClose();
-              }
+            onCompleted={() => {
+              // SSE strips `shares` from rotation.completed by design
+              // (svc VaultEventBusService.stripShareData); the user already
+              // saved the new token + shares from the preview HTTP body at
+              // step 6. No step-8 share display is needed. (web-35-F2)
+              useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
+              onClose();
             }}
             onFailed={(error) => {
               setTopError(error);
               setStep('commit-failed');
-            }}
-          />
-        )}
-
-        {step === 8 && commitShares?.shares && (
-          <OneTimeSecretsDisplay
-            shares={commitShares.shares}
-            threshold={commitShares.threshold ?? 0}
-            totalShares={commitShares.totalShares ?? 0}
-            holderHints={previewResp?.holderHints ?? []}
-            onDone={() => {
-              useAlertStore.getState().push({ variant: 'success', title: t('wizard.rotate.toast.success') });
-              onClose();
             }}
           />
         )}

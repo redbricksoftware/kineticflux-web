@@ -120,6 +120,7 @@
   "oneTime.copyFailed": "No se pudo copiar al portapapeles. Selecciona el valor y cópialo manualmente.",
   "oneTime.shares": "Partes de recuperación ({{threshold}}-de-{{total}})",
   "oneTime.download": "Descargar como .txt",
+  "oneTime.downloadWarning": "El archivo descargado es texto plano sin cifrar. Guárdalo en un gestor de contraseñas y elimínalo de tu carpeta de descargas después de transferirlo.",
   "oneTime.checkboxLabel": "He guardado estos valores. Entiendo que no se podrán recuperar de nuevo.",
   "oneTime.beforeUnload": "Si te vas ahora, el token y las partes se perderán para siempre.",
   "smoke.adminInitDeclined": "El admin de la organización debe inicializar",

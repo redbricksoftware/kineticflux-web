@@ -139,6 +139,13 @@ export function OneTimeSecretsDisplay({
   return `${label}\n${share}${i < shares.length - 1 ? '\n\n' : ''}`;
 }).join('')}
           </pre>
+          {/* web-35-F4: warn before download that the file is unencrypted plaintext */}
+          <div
+            role="alert"
+            className="rounded border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-900"
+          >
+            {t('oneTime.downloadWarning')}
+          </div>
           <div className="flex">
             <SecondaryButton
               type="button"

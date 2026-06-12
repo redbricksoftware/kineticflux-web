@@ -119,6 +119,7 @@
   "oneTime.copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement.",
   "oneTime.shares": "Parts de récupération ({{threshold}}-sur-{{total}})",
   "oneTime.download": "Télécharger en .txt",
+  "oneTime.downloadWarning": "Le fichier téléchargé est en texte brut non chiffré. Conservez-le dans un gestionnaire de mots de passe et supprimez-le de votre dossier Téléchargements après le transfert.",
   "oneTime.checkboxLabel": "J'ai enregistré ces valeurs. Je comprends qu'elles ne pourront plus être récupérées.",
   "oneTime.beforeUnload": "Si vous partez maintenant, le jeton et les parts seront perdus pour toujours.",
   "smoke.adminInitDeclined": "L'administrateur de l'organisation doit initialiser",

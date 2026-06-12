@@ -120,6 +120,7 @@
   "oneTime.copyFailed": "Could not copy to clipboard. Select the value and copy it manually.",
   "oneTime.shares": "Recovery shares ({{threshold}}-of-{{total}})",
   "oneTime.download": "Download as .txt",
+  "oneTime.downloadWarning": "The downloaded file is unencrypted plaintext. Store it in a password manager and delete it from your Downloads folder after transferring.",
   "oneTime.checkboxLabel": "I have saved these values. I understand they cannot be retrieved again.",
   "oneTime.beforeUnload": "If you leave now, the token and shares will be lost forever.",
   "smoke.adminInitDeclined": "Org admin must initialize",

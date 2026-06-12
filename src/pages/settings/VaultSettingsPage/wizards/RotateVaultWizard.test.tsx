@@ -117,7 +117,8 @@ describe('RotateVaultWizard', () => {
     await waitFor(() => expect(commitCalled).toBe(true));
 
     // RotationProgressView is now visible (step 7). Emit the SSE completion
-    // event with no shares so the wizard calls onClose directly.
+    // event. SSE strips `shares` by design (svc stripShareData), so the wizard
+    // calls onClose directly without a step-8 share display (web-35-F2).
     await waitFor(() => expect(capturedHandlers.length).toBeGreaterThan(0));
     emitRotationCompleted('mock-commit-op-1');
 

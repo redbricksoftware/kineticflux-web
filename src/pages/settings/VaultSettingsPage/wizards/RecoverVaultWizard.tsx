@@ -175,14 +175,27 @@ export function RecoverVaultWizard({ open, orgId, minShares, maxShares, onClose 
           // Falls back to the old "no shares" notice when the org somehow
           // had no shares configured pre-recover (degenerate case). See meta
           // task #36.
+          //
+          // web-35-F5: RecoverVaultResponse does not yet return authoritative
+          // threshold/totalShares. Use newShares.length as the actual total
+          // (the server always regenerates exactly that many shares) and
+          // minShares (from GET /vault/status recoveryThreshold) as the
+          // threshold. In the rare case where the server regenerated with a
+          // different threshold than the cached status value the label can
+          // be slightly off — a svc change to include threshold/totalShares
+          // in RecoverVaultResponse is the proper fix.
           const newShares = response.newShares ?? [];
           const hasShares = newShares.length > 0;
+          // Use actual newShares count as total; minShares is the best
+          // threshold proxy we have until the svc DTO is extended.
+          const displayTotal = hasShares ? newShares.length : 0;
+          const displayThreshold = hasShares ? minShares : 0;
           return (
             <OneTimeSecretsDisplay
               token={response.generatedToken}
               shares={newShares}
-              threshold={hasShares ? minShares : 0}
-              totalShares={hasShares ? newShares.length : 0}
+              threshold={displayThreshold}
+              totalShares={displayTotal}
               holderHints={hasShares ? new Array(newShares.length).fill('') : []}
               notice={hasShares ? undefined : t('wizard.recover.warning.noShares')}
               onDone={() => {

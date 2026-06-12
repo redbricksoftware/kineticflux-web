@@ -7,11 +7,14 @@ import type { VaultStatusView } from '@/api/orgVault';
 interface Props {
   orgId: string;
   operationId: string;
-  onCompleted: (data: {
-    shares?: string[];
-    threshold?: number;
-    totalShares?: number;
-  }) => void;
+  /**
+   * Called when the rotation SSE stream signals completion (or the poll
+   * backstop detects it). Note: SSE strips `shares` from every
+   * `rotation.completed` event (svc VaultEventBusService.stripShareData), so
+   * no share material is available here — the caller must have already saved
+   * shares from the rotate-preview HTTP response. (web-35-F2)
+   */
+  onCompleted: () => void;
   onFailed: (error: string) => void;
 }
 
@@ -46,11 +49,8 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
         if (!resolvedRef.current) {
           resolvedRef.current = true;
           setPollerActive(false); // proactively stop the interval before unmount
-          onCompleted({
-            shares: event.shares as string[] | undefined,
-            threshold: event.threshold as number | undefined,
-            totalShares: event.totalShares as number | undefined,
-          });
+          // SSE strips `shares` from this event by design — no share data here.
+          onCompleted();
         }
         break;
       case 'rotation.failed':
@@ -81,7 +81,7 @@ export function RotationProgressView({ orgId, operationId, onCompleted, onFailed
     if (resolvedRef.current) return;
     resolvedRef.current = true;
     setPollerActive(false); // proactively stop the interval before unmount
-    onCompleted({});
+    onCompleted();
   }, [onCompleted]);
 
   useVaultOperationPoller({

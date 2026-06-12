@@ -12,6 +12,10 @@ import {
 } from '@/components/ui';
 import { useAddRecoveryShares } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
+// Minimum acceptable org token length for the AddRecoveryShares wizard.
+// The server performs a proper canary-verify; this client gate is UX-only.
+// Must align with the minimum enforced in TokenInputWithStrengthMeter (32).
+export const MIN_ORG_TOKEN_LENGTH = 32;
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
@@ -88,7 +92,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
         <>
           <CancelButton onClick={onClose}>{t('wizard.common.cancel')}</CancelButton>
           <PrimaryButton
-            disabled={orgToken.length < 32}
+            disabled={orgToken.length < MIN_ORG_TOKEN_LENGTH}
             onClick={() => setStep(2)}
           >
             {t('wizard.common.continue')}
