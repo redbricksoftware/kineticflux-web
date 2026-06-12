@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import axios from 'axios';
+import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { useErrorConsoleStore, RING_CAP, DEDUP_WINDOW_MS } from '../errorConsoleStore';
 
 const MUTE_KEY = 'kf_error_console_muted';
@@ -72,5 +74,95 @@ describe('errorConsoleStore', () => {
     useErrorConsoleStore.getState().clear();
     expect(useErrorConsoleStore.getState().entries).toEqual([]);
     expect(useErrorConsoleStore.getState().muted.has('z')).toBe(true);
+  });
+
+  // SEV-H regression: an AxiosError carries .config.headers.Authorization
+  // with a live Bearer token. The store must project it to a safe plain shape
+  // BEFORE storage so JSON.stringify(storedEntry) — used by the clipboard copy
+  // path in ErrorConsoleDock — never emits the token.
+  it('projects an AxiosError — JSON.stringify of the stored entry contains no Bearer token', () => {
+    const SENTINEL = 'SENTINEL-TOKEN-xyz-should-never-appear';
+
+    // Build a real AxiosError with a credential in config.headers.
+    const axiosErr = new axios.AxiosError(
+      'Request failed with status code 401',
+      'ERR_BAD_RESPONSE',
+      // config — contains the Authorization header with the live token.
+      // Cast via unknown to avoid strict InternalAxiosRequestConfig header typing.
+      { headers: { Authorization: `Bearer ${SENTINEL}` } } as unknown as InternalAxiosRequestConfig,
+      // request
+      {},
+      // response — carries validation errors to verify they still render
+      {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: {} as InternalAxiosRequestConfig,
+        data: {
+          errors: [
+            { code: 'UNKNOWN_INPUT', nodeId: 'node-1', inputName: 'apiKey' },
+          ],
+        },
+      } as AxiosResponse,
+    );
+
+    useErrorConsoleStore.getState().push({
+      id: 'http.axios-test',
+      boundary: 'http',
+      summary: 'HTTP 401',
+      error: axiosErr,
+      at: Date.now(),
+    });
+
+    const entry = useErrorConsoleStore.getState().entries[0]!;
+    const serialized = JSON.stringify(entry);
+
+    // PRIMARY ASSERTION: the sentinel token must NOT appear anywhere in the
+    // serialized entry (this would fail without the projectError() call because
+    // JSON.stringify would walk the AxiosError's config.headers).
+    expect(serialized).not.toContain(SENTINEL);
+    expect(serialized).not.toContain('Bearer');
+
+    // SECONDARY: the projected error retains safe fields (message, status).
+    const storedErr = entry.error as { message?: string; status?: number; data?: unknown };
+    expect(storedErr.message).toContain('401');
+    expect(storedErr.status).toBe(401);
+
+    // SECONDARY: validation errors are preserved in the projected data field
+    // so that ErrorDetailsModal can still display them.
+    const data = storedErr.data as { errors?: Array<{ code: string }> };
+    expect(Array.isArray(data?.errors)).toBe(true);
+    expect(data.errors![0]!.code).toBe('UNKNOWN_INPUT');
+  });
+
+  it('still redacts credential keys in the AxiosError response body after projection', () => {
+    const axiosErr = new axios.AxiosError(
+      'Request failed',
+      'ERR_BAD_RESPONSE',
+      {} as InternalAxiosRequestConfig,
+      {},
+      {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: {} as InternalAxiosRequestConfig,
+        data: { apiKey: 'sk_live_exposed', userId: 'u-123' },
+      } as AxiosResponse,
+    );
+
+    useErrorConsoleStore.getState().push({
+      id: 'http.body-secret',
+      boundary: 'http',
+      summary: 'Response 200',
+      error: axiosErr,
+      at: Date.now(),
+    });
+
+    const storedErr = useErrorConsoleStore.getState().entries[0]!.error as {
+      data: Record<string, unknown>;
+    };
+    // The apiKey in the response body is redacted by the post-projection pass.
+    expect(storedErr.data['apiKey']).toBe('[redacted]');
+    expect(storedErr.data['userId']).toBe('u-123');
   });
 });

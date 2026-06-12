@@ -100,4 +100,33 @@ describe('<ErrorDetailsModal />', () => {
     render(<ErrorDetailsModal />);
     expect(screen.getByText(/db-connection-pool-exhausted/)).toBeInTheDocument();
   });
+
+  // SEV-H: after projectError() flattens an AxiosError, validation errors live
+  // at entry.error.data.errors (projected shape), not entry.error.response.data.errors.
+  // Verify extractValidationErrors reads the projected shape correctly.
+  it('renders validation errors from a projected AxiosError (data.errors shape)', () => {
+    const projectedEntry: ErrorConsoleEntry = {
+      id: 'canvas.save.projected',
+      boundary: 'save',
+      summary: 'Save failed — 1 validation error',
+      // This simulates the plain shape projectError() produces from an AxiosError:
+      // { message, code, status, data: redactCredentials(response.data) }
+      error: {
+        message: 'Request failed with status code 422',
+        code: 'ERR_BAD_RESPONSE',
+        status: 422,
+        data: {
+          errors: [
+            { code: 'UNKNOWN_INPUT', nodeId: 'abc123', inputName: 'componentVersion' },
+          ],
+        },
+      },
+      at: Date.now(),
+      count: 1,
+    };
+    useErrorModalStore.getState().show(projectedEntry);
+    render(<ErrorDetailsModal />);
+    expect(screen.getByText('Save failed — 1 validation error')).toBeInTheDocument();
+    expect(screen.getAllByText(/unknown input 'componentVersion'/)).toHaveLength(1);
+  });
 });

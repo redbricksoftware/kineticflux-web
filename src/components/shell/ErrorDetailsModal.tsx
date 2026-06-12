@@ -15,14 +15,30 @@ import {
   PrimaryButton,
 } from '@/components/ui';
 
-interface AxiosLikeErrorPayload {
+/**
+ * After errorConsoleStore.push() projects an AxiosError, validation errors
+ * live at entry.error.data.errors (the projected shape), NOT at
+ * entry.error.response.data.errors (the original AxiosError shape which is
+ * dropped to prevent .config header leaks — SEV-H fix).
+ *
+ * Plain-object errors passed directly by callers also land here unchanged,
+ * so we check both shapes: projected ({data:{errors}}) takes priority.
+ */
+interface ProjectedAxiosPayload {
+  /** Present after projectError() flattens an AxiosError. */
+  data?: { errors?: ValidationError[] };
+  /** Present on un-projected plain-object errors (legacy callers). */
   response?: { data?: { errors?: ValidationError[] } };
 }
 
 function extractValidationErrors(entry: ErrorConsoleEntry): ValidationError[] {
-  const payload = entry.error as AxiosLikeErrorPayload | undefined;
-  const errors = payload?.response?.data?.errors;
-  return Array.isArray(errors) ? errors : [];
+  const payload = entry.error as ProjectedAxiosPayload | undefined;
+  // Projected shape first (post-SEV-H AxiosError projection)
+  const projectedErrors = payload?.data?.errors;
+  if (Array.isArray(projectedErrors)) return projectedErrors;
+  // Fallback: plain-object errors with the original response.data.errors shape
+  const legacyErrors = payload?.response?.data?.errors;
+  return Array.isArray(legacyErrors) ? legacyErrors : [];
 }
 
 export function ErrorDetailsModal() {

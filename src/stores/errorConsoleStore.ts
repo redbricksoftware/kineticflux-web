@@ -1,5 +1,34 @@
 import { create } from 'zustand';
+import { isAxiosError } from 'axios';
 import { redactCredentials } from '@/lib/redactCredentials';
+
+/**
+ * SEV-H fix: project an AxiosError to a safe plain-object shape BEFORE
+ * redactCredentials runs.  AxiosError is a class instance so redactCredentials
+ * (plain-object-only contract) would pass it through untouched, leaving
+ * `.config.headers.Authorization = 'Bearer <live-token>'` intact.
+ * JSON.stringify(entry) in the clipboard copy path would then emit the token.
+ *
+ * The projection keeps the fields needed by the UI:
+ *   - message / code — shown in ErrorConsoleDock pre-block
+ *   - status         — shown in the dock boundary label
+ *   - data           — passed through redactCredentials (holds response body;
+ *                      validation errors live at data.errors after projection)
+ *
+ * Everything else (.config, .request, .stack, prototype chain) is dropped.
+ * After projection redactCredentials scrubs any residual credential keys in data.
+ */
+function projectError(err: unknown): unknown {
+  if (isAxiosError(err)) {
+    return {
+      message: err.message,
+      code: err.code,
+      status: err.response?.status,
+      data: redactCredentials(err.response?.data),
+    };
+  }
+  return err;
+}
 
 export type ErrorBoundary = 'save' | 'load' | 'run' | 'http' | 'storage' | 'stream' | 'render';
 
@@ -46,13 +75,14 @@ export const useErrorConsoleStore = create<ErrorConsoleState>((set, get) => ({
   push(entry) {
     const { muted, entries } = get();
     if (muted.has(entry.id)) return;
-    // XC-secrets-F3: redact credential-shaped keys from the raw payload and
-    // error object before storing, so the console never holds a raw secret.
-    // Mirrors the @kineticflux/logger key-based redaction contract:
-    //   - plain objects and arrays are traversed recursively.
-    //   - class instances (Error, AxiosError, etc.) pass through untouched.
-    const safeError = redactCredentials(entry.error);
-    const safeRaw = entry.raw !== undefined ? redactCredentials(entry.raw) : undefined;
+    // XC-secrets-F3 / SEV-H: project AxiosErrors to a safe plain shape first
+    // (drops .config/.request that carry Authorization headers), THEN run
+    // redactCredentials to scrub any residual credential keys in the response
+    // body.  Plain objects and Error instances go straight to redactCredentials.
+    const safeError = redactCredentials(projectError(entry.error));
+    const safeRaw = entry.raw !== undefined
+      ? redactCredentials(projectError(entry.raw))
+      : undefined;
     const existing = entries.find(
       (e) => e.id === entry.id && entry.at - e.at <= DEDUP_WINDOW_MS,
     );
