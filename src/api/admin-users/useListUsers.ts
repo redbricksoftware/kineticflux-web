@@ -14,9 +14,12 @@ interface RawAdminUser {
   standardFields?: { createdDate?: string };
   platformRole?: AdminUserSummary['platformRole'];
   // The svc endpoint (/admin/users) returns a DTO projection via
-  // toAdminSummary() in adminUser.service.ts — only whitelisted fields are
-  // included; hashedPassword is NOT sent. This adapter keeps the explicit
-  // field whitelist as defence-in-depth in case the projection ever regresses.
+  // toAdminSummary() in adminUser.service.ts — only whitelisted safe fields are
+  // included (userId, emailOrUserName, name, isAccountActive, prefs,
+  // platformRole). hashedPassword is NOT sent (web-30-F3: backend remediated,
+  // svc/src/auth/services/adminUser.service.ts confirmed). This adapter retains
+  // an explicit field whitelist as defence-in-depth so any future projection
+  // regression on the svc side does not silently forward new fields to the UI.
 }
 
 function adaptUser(raw: RawAdminUser): AdminUserSummary {
