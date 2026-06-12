@@ -43,6 +43,7 @@ import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from './saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
+import { CANVAS_TERMINAL_RUN_STATUSES } from './runs/runStatus';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
@@ -156,6 +157,8 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     nodeId: string;
     pairedId: string;
     bodyCount: number;
+    /** All node IDs requested for deletion in this batch (web-19-F1: carry full batch) */
+    pendingRemoveIds: ReadonlySet<string>;
   } | null>(null);
 
   const clearPublishFailed = useCallback((nodeId: string) => {
@@ -301,7 +304,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               : pairedId;
           const loopEndId = loopId === nodeId ? pairedId : nodeId;
           const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
-          setLoopDeletePending({ nodeId, pairedId, bodyCount });
+          setLoopDeletePending({ nodeId, pairedId, bodyCount, pendingRemoveIds: deletedIds });
           return; // Don't apply any removes yet — wait for user confirmation.
         }
       }
@@ -314,10 +317,16 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   const confirmLoopDelete = useCallback(() => {
     if (!loopDeletePending) return;
-    const { nodeId, pairedId } = loopDeletePending;
-    // Remove both vertices and any edges connected to either.
-    setNodes((nds) => nds.filter((n) => n.id !== nodeId && n.id !== pairedId));
-    setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId && e.source !== pairedId && e.target !== pairedId));
+    const { nodeId, pairedId, pendingRemoveIds } = loopDeletePending;
+    // Remove ALL nodes from the pending batch (loop pair + any other
+    // nodes multi-selected in the same removal — web-19-F1 fix).
+    // The loop pair's edges must also be removed.
+    setNodes((nds) => nds.filter((n) => !pendingRemoveIds.has(n.id)));
+    setEdges((eds) => eds.filter(
+      (e) => !pendingRemoveIds.has(e.source) && !pendingRemoveIds.has(e.target)
+        && e.source !== nodeId && e.target !== nodeId
+        && e.source !== pairedId && e.target !== pairedId,
+    ));
     setDirty(true);
     setLoopDeletePending(null);
   }, [loopDeletePending, setNodes, setEdges]);
@@ -1038,9 +1047,7 @@ function CanvasLogPanel({ selectedVertexId }: { selectedVertexId: string | null 
 // Clears the ?run= search param once a run reaches a terminal status so that
 // stale completed-run affordances don't persist (finding #3).
 // Must be rendered INSIDE RunEventsProvider so it can read runStatus from context.
-const TERMINAL_RUN_STATUSES: ReadonlySet<string> = new Set([
-  'succeeded', 'failed', 'cancelled', 'timed_out',
-]);
+// Uses isTerminalRunStatus from @/api/runs/runStatus (web-19-F2: no duplicated literal set).
 function RunParamClearer({
   activeFlowRunId,
   setSearchParams,
@@ -1051,7 +1058,7 @@ function RunParamClearer({
   const { runStatus } = useRunEventsContext();
   useEffect(() => {
     if (!activeFlowRunId) return;
-    if (!TERMINAL_RUN_STATUSES.has(runStatus)) return;
+    if (!CANVAS_TERMINAL_RUN_STATUSES.has(runStatus)) return;
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete('run');
