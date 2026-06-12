@@ -82,6 +82,23 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  // web-01-F7: include the SSE gateway origin in dev connect-src so SSE works
+  // when VITE_SSE_GATEWAY_URL is configured on a distinct origin (e.g. a local
+  // dev instance on a different port). Without this entry the browser blocks the
+  // EventSource connection with a CSP violation. The prod CSP must include the
+  // gateway origin too — see the deployment runbook (docs/security-audit/).
+  const sseGatewayOrigin = (() => {
+    const raw = process.env.VITE_SSE_GATEWAY_URL ?? '';
+    if (!raw) return '';
+    try {
+      const { origin } = new URL(raw);
+      // Same origin as the Vite dev server is already covered by 'self'.
+      return origin === 'http://localhost:5173' ? '' : origin;
+    } catch {
+      return '';
+    }
+  })();
+
   return {
   plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(), serveManualDirIndexPlugin()],
   resolve: {
@@ -149,7 +166,7 @@ export default defineConfig(({ mode }) => {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: blob:",
-        "connect-src 'self' ws: http://localhost:3000",
+        `connect-src 'self' ws: http://localhost:3000${sseGatewayOrigin ? ` ${sseGatewayOrigin}` : ''}`,
         "frame-ancestors 'none'",
         "object-src 'none'",
         "base-uri 'self'",
