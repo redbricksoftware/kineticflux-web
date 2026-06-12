@@ -1,5 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Activity } from 'lucide-react';
+import {
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeader,
+  TableCell,
+} from '@/components/ui';
 import type { ConnectorVendorRowDTO } from '@/api/platform/platformConnectorVendorHealth.types';
 
 interface Props {
@@ -21,49 +29,49 @@ export function VendorBreakdownTable({ vendors }: Props) {
       {vendors.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted-fg">{t('vendors.empty')}</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-fg">
-              <th className="px-4 py-2 font-medium">{t('vendors.col.vendor')}</th>
-              <th className="px-4 py-2 font-medium text-right">{t('vendors.col.total')}</th>
-              <th className="px-4 py-2 font-medium text-right">{t('vendors.col.succeeded')}</th>
-              <th className="px-4 py-2 font-medium text-right">{t('vendors.col.failed')}</th>
-              <th className="px-4 py-2 font-medium text-right">{t('vendors.col.failedHandled')}</th>
-              <th className="px-4 py-2 font-medium text-right">{t('vendors.col.timedOut')}</th>
-              <th className="px-4 py-2 font-medium text-right">{t('vendors.col.errorRate')}</th>
-              <th className="px-4 py-2 font-medium">{t('vendors.col.topErrorCode')}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeader>{t('vendors.col.vendor')}</TableHeader>
+              <TableHeader className="text-right">{t('vendors.col.total')}</TableHeader>
+              <TableHeader className="text-right">{t('vendors.col.succeeded')}</TableHeader>
+              <TableHeader className="text-right">{t('vendors.col.failed')}</TableHeader>
+              <TableHeader className="text-right">{t('vendors.col.failedHandled')}</TableHeader>
+              <TableHeader className="text-right">{t('vendors.col.timedOut')}</TableHeader>
+              <TableHeader className="text-right">{t('vendors.col.errorRate')}</TableHeader>
+              <TableHeader>{t('vendors.col.topErrorCode')}</TableHeader>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {vendors.map((v) => (
-              <tr key={v.vendor} className="border-b border-border last:border-b-0">
-                <td className="px-4 py-2">
+              <TableRow key={v.vendor}>
+                <TableCell>
                   <div className="flex items-center gap-2">
                     <Activity size={14} className="text-muted-fg" />
                     <span className="font-medium">{v.vendor}</span>
                   </div>
-                </td>
-                <td className="px-4 py-2 text-right tabular-nums">{v.total.toLocaleString()}</td>
-                <td className="px-4 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{v.total.toLocaleString()}</TableCell>
+                <TableCell className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                   {v.succeeded.toLocaleString()}
-                </td>
-                <td className="px-4 py-2 text-right tabular-nums text-red-600 dark:text-red-400">
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-red-600 dark:text-red-400">
                   {v.failed.toLocaleString()}
-                </td>
-                <td className="px-4 py-2 text-right tabular-nums text-amber-600 dark:text-amber-400">
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-amber-600 dark:text-amber-400">
                   {v.failedHandled.toLocaleString()}
-                </td>
-                <td className="px-4 py-2 text-right tabular-nums text-amber-600 dark:text-amber-400">
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-amber-600 dark:text-amber-400">
                   {v.timedOut.toLocaleString()}
-                </td>
-                <td className="px-4 py-2 text-right tabular-nums">{pct(v.errorRate)}</td>
-                <td className="px-4 py-2 text-muted-fg">
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{pct(v.errorRate)}</TableCell>
+                <TableCell className="text-muted-fg">
                   {v.topErrorCode ?? t('vendors.noError')}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </section>
   );
