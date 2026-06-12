@@ -12,6 +12,24 @@ let listener: Listener | null = null;
 // modal is open all await this same promise and receive the same resolved
 // reason — we never open a second modal or null-out an earlier caller. Once it
 // settles it is cleared so the next distinct call opens a fresh prompt.
+//
+// AUDIT-FIDELITY NOTE (web-09-F1): this is a TIME-WINDOW annotation model.
+// The admin-supplied justification text covers all impersonation writes that
+// occur within the ELEVATION_REASON_CACHE_TTL_MS window (30 s in client.ts)
+// — not just the single action described in the modal. A second, different
+// write that arrives while the modal is open joins the same promise and its
+// X-Impersonation-Reason header will carry the justification that was entered
+// for the first action's description.
+//
+// This is an intentional UX tradeoff: requiring a separate approval for every
+// concurrent write would be disruptive and could result in aborted operations
+// while still open modals stack. The trade-off is explicit here rather than
+// silently implicit.
+//
+// The modal copy should be updated to reflect this time-window semantics
+// (e.g. "your reason will cover all admin writes for the next 30 seconds").
+// A future improvement could re-prompt when describeRequest() differs from the
+// in-flight description, or restrict coalescing to same-resource operations.
 let inFlight: Promise<string | null> | null = null;
 
 export function registerElevationPromptListener(cb: Listener): () => void {
