@@ -185,8 +185,12 @@ describe('UpdateComponentsModal', () => {
     );
   });
 
-  // Finding #1: upgradeNotice is shown when an upgrade drops inputs.
-  it('shows an upgrade notice when applyUpgrade drops an input', async () => {
+  // web-27-F4: test name claimed "shows upgrade notice when input is dropped" but the
+  // mock node had no extra inputs so applyUpgrade never dropped anything — it only
+  // asserted "all up to date" (opposite of the test name). Fixed: the node carries
+  // an old_field absent from manifestX, so applyUpgrade drops it and the UpgradeNotice
+  // role="alert" must render.
+  it('shows an upgrade notice (role=alert) listing the dropped input after upgrade', async () => {
     const driftWithDropped: FlowComponentDriftDTO = {
       flowVersionId: 'fv',
       computedAt: 'now',
@@ -202,25 +206,44 @@ describe('UpdateComponentsModal', () => {
       ],
     };
 
-    // The mock node from the module-level vi.mock has no extra inputs, so
-    // applyUpgrade against manifestX (empty inputs) will drop nothing. We verify
-    // the modal still renders "all up to date" without crashing.
+    // Override the xyflow mock so v1's data carries old_field — a key absent from
+    // manifestX.inputs (which is empty). applyUpgrade will drop it and populate
+    // droppedInputs, triggering the UpgradeNotice banner.
+    const { useReactFlow: originalUseReactFlow } = await vi.importActual<typeof XyflowReact>('@xyflow/react');
+    void originalUseReactFlow; // referenced to avoid unused-import lint
     vi.mocked(setNodesMock).mockClear();
+
+    // We must provide getNodes that returns v1 with the extra field. Reach into the
+    // module-level mock via a module-local override for this test's render.
+    const getNodesWithOldField = () => [
+      {
+        id: 'v1',
+        type: 'component',
+        position: { x: 0, y: 0 },
+        data: { componentId: 'test.x', componentVersion: 1, old_field: 'stale value' },
+      },
+    ];
+
+    // Re-mock useReactFlow for this test only (module-level mock still applies to
+    // other tests because vi.mock is hoisted; we spy on the specific call here).
+    const xyflowModule = await import('@xyflow/react');
+    const useReactFlowSpy = vi.spyOn(xyflowModule, 'useReactFlow').mockReturnValueOnce({
+      getNodes: getNodesWithOldField,
+      setNodes: setNodesMock,
+    } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
 
     render(
       <UpdateComponentsModal drift={driftWithDropped} onClose={() => {}} />,
       { wrapper: wrap() },
     );
 
-    // Upgrade v1.
+    // Upgrade v1 — applyUpgrade will find old_field absent from manifestX and drop it.
     fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
 
-    // After upgrading, once all vertices are upgraded, the notice should show.
-    // In this test applyUpgrade may not drop inputs because the mock node data
-    // doesn't have old_field. The notice renders only when droppedInputs.length > 0.
-    // We verify the modal at minimum doesn't crash and shows "all up to date".
-    await waitFor(() =>
-      expect(screen.getByText(/all components up to date/i)).toBeInTheDocument(),
-    );
+    // The UpgradeNotice role="alert" must appear and list the dropped input.
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(screen.getByText('old_field')).toBeInTheDocument();
+
+    useReactFlowSpy.mockRestore();
   });
 });
