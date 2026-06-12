@@ -22,8 +22,15 @@ test('platform admin walks the AdminConsole happy path', async ({ page }) => {
   await page.getByRole('link', { name: /^Keys$/ }).click();
   await page.getByPlaceholder(/key label/i).fill('demo');
   await page.getByRole('button', { name: /issue key/i }).click();
-  // The freshly issued plaintext is shown exactly once.
+  // The freshly issued plaintext is shown exactly once (web-02-F4: show-once secrecy).
   await expect(page.getByText('tok_live_DEMO_PLAINTEXT')).toBeVisible();
+
+  // web-02-F4: assert show-once invariant — navigate away (to Billing) and back;
+  // the plaintext must no longer be visible (the UI only surfaces it in the
+  // one-time creation response, never in the listing).
+  await page.getByRole('link', { name: /^Billing$/ }).click();
+  await page.getByRole('link', { name: /^Keys$/ }).click();
+  await expect(page.getByText('tok_live_DEMO_PLAINTEXT')).not.toBeVisible();
 
   // 4. trigger billing-export — navigate to Billing sub-tab, type period, submit.
   await page.getByRole('link', { name: /^Billing$/ }).click();
