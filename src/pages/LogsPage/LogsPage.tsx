@@ -39,6 +39,23 @@ function parseStatusParam(raw: string | null): Set<RunStatusENUM> {
   return new Set(parts.filter((p) => valid.has(p)));
 }
 
+// web-28-F2: validate URL params against known enum/literal sets — fallback to
+// '' / default values on unknown input, mirroring parseStatusParam.
+const VALID_TRIGGERS = new Set(Object.values(RunTriggerENUM));
+function parseTriggerParam(raw: string | null): RunTriggerENUM | '' {
+  if (!raw) return '';
+  return VALID_TRIGGERS.has(raw as RunTriggerENUM) ? (raw as RunTriggerENUM) : '';
+}
+
+const VALID_SORT_KEYS: ReadonlySet<string> = new Set<SortKey>(['enqueuedAt', 'status', 'triggeredBy']);
+const VALID_SORT_DIRS: ReadonlySet<string> = new Set<SortDir>(['asc', 'desc']);
+function parseSortKeyParam(raw: string | null): SortKey {
+  return VALID_SORT_KEYS.has(raw ?? '') ? (raw as SortKey) : 'enqueuedAt';
+}
+function parseSortDirParam(raw: string | null): SortDir {
+  return VALID_SORT_DIRS.has(raw ?? '') ? (raw as SortDir) : 'desc';
+}
+
 function flowHue(flowId: string): number {
   let hash = 0;
   for (let i = 0; i < flowId.length; i++) {
@@ -136,12 +153,14 @@ export function LogsPage() {
     parseStatusParam(searchParams.get('status')),
   );
   const [filterTrigger, setFilterTrigger] = useState<RunTriggerENUM | ''>(
-    () => (searchParams.get('trigger') as RunTriggerENUM | '') ?? '',
+    // web-28-F2: validate against RunTriggerENUM before accepting
+    () => parseTriggerParam(searchParams.get('trigger')),
   );
   const [filterFlowId, setFilterFlowId] = useState(() => searchParams.get('flowId') ?? '');
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>(() => ({
-    key: (searchParams.get('sortKey') as SortKey | null) ?? 'enqueuedAt',
-    dir: (searchParams.get('sortDir') as SortDir | null) ?? 'desc',
+    // web-28-F2: clamp to known literal sets
+    key: parseSortKeyParam(searchParams.get('sortKey')),
+    dir: parseSortDirParam(searchParams.get('sortDir')),
   }));
   const [cancelTarget, setCancelTarget] = useState<FlowRun | null>(null);
 
