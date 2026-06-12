@@ -24,6 +24,9 @@ function makeMessage(overrides: Partial<AssistMessageDTO> = {}): AssistMessageDT
 
 describe('assistantStore', () => {
   beforeEach(() => {
+    // web-36-F2: explicitly include latestFlowSnapshot and composerAutoSend so
+    // the partial reset covers every piece of data state, preventing cross-test
+    // leakage if a prior test mutates those fields.
     useAssistantStore.setState({
       flowId: null,
       layoutMode: 'closed',
@@ -31,8 +34,10 @@ describe('assistantStore', () => {
       messages: [],
       streaming: null,
       totalCostUsd: 0,
+      latestFlowSnapshot: null,
       testRunId: null,
       composerDraft: '',
+      composerAutoSend: false,
     });
   });
 

@@ -86,6 +86,9 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       latestFlowSnapshot: null,
       testRunId: null,
       composerDraft: '',
+      // web-36-F3: reset composerAutoSend for symmetry with composerDraft — an
+      // auto-send latch must not carry across a flow navigation.
+      composerAutoSend: false,
     });
   },
   open(mode) {
