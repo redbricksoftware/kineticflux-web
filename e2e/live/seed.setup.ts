@@ -2,6 +2,7 @@ import { test as setup, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { assertSeedAllowed } from '../../src/lib/e2eSeedGuard';
 
 // ---------------------------------------------------------------------------
 // seed.setup.ts — Playwright `setup` project. Runs ONCE before the chromium
@@ -15,29 +16,25 @@ import path from 'node:path';
 // Assumes the local docker stack (container `postgresdb`) — the same assumption
 // the whole live suite + README §2 already make. Override the container/db with
 // KF_PG_CONTAINER / KF_PG_DB if your stack differs.
+//
+// web-01-F2: Fail-closed guard — ALL THREE conditions must be satisfied:
+//   (a) KF_PG_DB must end with "_test"
+//   (b) NODE_ENV must not be "production" or "staging"
+//   (c) KF_ALLOW_SEED=1 must be explicitly set
+// See src/lib/e2eSeedGuard.ts for the unit-tested guard logic.
 // ---------------------------------------------------------------------------
 
 const PG_CONTAINER = process.env.KF_PG_CONTAINER ?? 'postgresdb';
 const PG_DB = process.env.KF_PG_DB ?? 'kineticflux';
 const PG_USER = process.env.KF_PG_USER ?? 'postgres';
 
-// web-02-F1 / web-01-F2: Refuse to seed against what looks like a production or
-// shared database.  The seed injects known-credential privileged accounts (incl.
-// PLATFORM_ADMIN) and must never run against a non-throwaway DB.
-// Allow: local DB names that end in _test, or an explicit KF_ALLOW_SEED=1 env flag.
-// Block: the generic 'kineticflux' DB name without explicit opt-in.
-const ALLOW_SEED = process.env.KF_ALLOW_SEED === '1';
-if (!ALLOW_SEED && !PG_DB.endsWith('_test') && PG_DB !== 'postgres') {
-  // In CI this must always be opted into explicitly via KF_ALLOW_SEED=1.
-  // In local dev, a developer who hasn't set KF_PG_DB to a *_test name gets a
-  // hard error rather than silently mutating their dev DB.
-  throw new Error(
-    `[seed.setup] Refusing to run against DB "${PG_DB}". ` +
-    'This seed injects known-credential privileged accounts. ' +
-    'Either set KF_PG_DB to a *_test database name, or set KF_ALLOW_SEED=1 ' +
-    'to confirm you are targeting a disposable local DB.',
-  );
-}
+// web-01-F2: Fail-closed guard — throws if ANY of the three safety conditions
+// is not met. See src/lib/e2eSeedGuard.ts for the full logic and unit tests.
+assertSeedAllowed({
+  dbName: PG_DB,
+  nodeEnv: process.env.NODE_ENV,
+  allowSeed: process.env.KF_ALLOW_SEED === '1',
+});
 
 setup('provision RBAC role accounts + cross-org fixtures', () => {
   // e2e:live runs from web/, so the SQL is resolvable from cwd.
