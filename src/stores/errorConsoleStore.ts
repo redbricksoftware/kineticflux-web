@@ -83,8 +83,10 @@ export const useErrorConsoleStore = create<ErrorConsoleState>((set, get) => ({
     const safeRaw = entry.raw !== undefined
       ? redactCredentials(projectError(entry.raw))
       : undefined;
+    // web-36-F4: use Math.abs so an out-of-order or clock-adjusted 'at' value
+    // (where entry.at < e.at) is not incorrectly treated as within the window.
     const existing = entries.find(
-      (e) => e.id === entry.id && entry.at - e.at <= DEDUP_WINDOW_MS,
+      (e) => e.id === entry.id && Math.abs(entry.at - e.at) <= DEDUP_WINDOW_MS,
     );
     if (existing) {
       const updated: ErrorConsoleEntry = {

@@ -49,6 +49,20 @@ describe('errorConsoleStore', () => {
     expect(useErrorConsoleStore.getState().entries).toHaveLength(2);
   });
 
+  // web-36-F4: out-of-order timestamps (entry.at < existing.at) must still
+  // dedup if they fall within the window. The old `entry.at - e.at` check was
+  // negative → still ≤ DEDUP_WINDOW_MS, which was accidentally correct, but
+  // Math.abs makes the invariant explicit and documented.
+  it('dedups when a push arrives with an earlier timestamp than the stored entry', () => {
+    const t0 = 10_000;
+    pushEntry('canvas.save', t0);
+    // Push with an earlier timestamp that is still within the window.
+    pushEntry('canvas.save', t0 - (DEDUP_WINDOW_MS - 1));
+    const entries = useErrorConsoleStore.getState().entries;
+    expect(entries).toHaveLength(1);
+    expect(entries[0]!.count).toBe(2);
+  });
+
   it('mute prevents future inserts and persists to sessionStorage', () => {
     useErrorConsoleStore.getState().mute('canvas.save');
     pushEntry('canvas.save');
