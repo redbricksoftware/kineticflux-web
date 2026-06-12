@@ -206,7 +206,7 @@ function isInterpolationOnly(s: string): boolean {
     .replace(/\bms\b|\bmin\b|\bhr\b|\bpx\b/g, '') // unit suffixes
     .replace(/^v\b/g, '')            // leading version prefix "v"
     .replace(/\bv\d/g, '')           // "v123" version numbers
-    .replace(/[→›·×✗🔒–—…»«]/g, '') // special symbols / arrows
+    .replace(/[→›·×✗🔒–—…»«]/gu, '') // special symbols / arrows
     .replace(/[\s:.,;!?|()[\]{}<>/*+\-=_@#$%^&~`"'\\]/g, '');
   return stripped.length === 0;
 }
