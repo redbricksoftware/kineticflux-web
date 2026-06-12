@@ -20,19 +20,7 @@ import {
   TableCell,
   useToast,
 } from '@/components/ui';
-
-function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const secs = Math.floor(diff / 1000);
-  if (secs < 60) return `${secs}s ago`;
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-}
+import { formatRelativeTime } from '@/lib/format/relativeTime';
 
 interface OrgSelectorProps {
   value: string;
@@ -203,7 +191,7 @@ export function DeletedFlowsPage() {
                     )}
                   </TableCell>
                   <TableCell className="tabular-nums text-zinc-500" title={row.deletedAt}>
-                    {formatRelativeTime(row.deletedAt)}
+                    {formatRelativeTime(row.deletedAt, t)}
                   </TableCell>
                   <TableCell className="text-zinc-500">
                     {row.deletedByEmail ?? (
