@@ -188,10 +188,17 @@ describe('MyAssistConfigPage', () => {
     expect(screen.getByTestId('baseurl-input')).toBeInTheDocument();
   });
 
-  it('i18n keys resolve — title renders without missing-key fallback', () => {
+  it('i18n keys resolve — title renders non-empty text that is not a raw i18n key', () => {
+    // web-34-F4: the previous assertion (getByRole(...) ?? queryByText(...)) was
+    // tautological — getByRole throws synchronously when absent so the ?? branch
+    // is dead, and toBeTruthy() on an element is always true.
+    // Assert that the h1 text is non-empty and does NOT look like a raw key
+    // (i.e. it does not contain a dot-namespaced key like "assist.orgConfig.page.title").
     render(wrap());
-    // The title should be present (either translated or the key itself from test i18n config)
-    // It should NOT render as empty or crash
-    expect(screen.getByRole('heading', { level: 1 }) ?? screen.queryByText(/title/)).toBeTruthy();
+    const heading = screen.getByRole('heading', { level: 1 });
+    const text = heading.textContent ?? '';
+    expect(text.length).toBeGreaterThan(0);
+    // Raw i18n keys are dot-separated; a translated value should not look like one
+    expect(text).not.toMatch(/^[\w]+(\.\w+){2,}$/);
   });
 });

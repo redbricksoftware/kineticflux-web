@@ -169,6 +169,7 @@
   "usage.budget.form.errorPairRequired": "Set both warning and cutoff for this period, or leave both blank.",
   "usage.budget.form.errorWarningGtCutoff": "Warning must be less than or equal to cutoff.",
   "usage.budget.form.errorYearlyRequired": "Yearly warning and cutoff are required.",
+  "usage.budget.form.errorNotInteger": "Enter a whole number (e.g. 10000 for $100.00).",
   "usage.dashboard.projection.title": "Spend projection",
   "usage.dashboard.projection.subtitle.onTrack": "{{spent}} spent of {{cap}} ({{pct}}%) — on track",
   "usage.dashboard.projection.subtitle.crosses": "{{projected}} projected of {{cap}} cap ({{pct}}%) — crosses cap on {{date}}",

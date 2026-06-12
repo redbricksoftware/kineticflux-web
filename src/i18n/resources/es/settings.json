@@ -168,6 +168,7 @@
   "usage.budget.form.errorPairRequired": "Establece aviso Y corte para este período, o deja ambos en blanco.",
   "usage.budget.form.errorWarningGtCutoff": "El aviso debe ser menor o igual al corte.",
   "usage.budget.form.errorYearlyRequired": "El aviso y el corte anuales son obligatorios.",
+  "usage.budget.form.errorNotInteger": "Introduce un número entero (p. ej. 10000 para $100,00).",
   "usage.dashboard.projection.title": "Proyección de gasto",
   "usage.dashboard.projection.subtitle.onTrack": "{{spent}} gastado de {{cap}} ({{pct}}%) — en buen camino",
   "usage.dashboard.projection.subtitle.crosses": "{{projected}} proyectado del límite de {{cap}} ({{pct}}%) — supera el {{date}}",

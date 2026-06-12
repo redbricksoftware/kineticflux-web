@@ -168,6 +168,7 @@
   "usage.budget.form.errorPairRequired": "Définissez l'alerte ET l'arrêt pour cette période, ou laissez les deux vides.",
   "usage.budget.form.errorWarningGtCutoff": "L'alerte doit être inférieure ou égale à l'arrêt.",
   "usage.budget.form.errorYearlyRequired": "L'alerte et l'arrêt annuels sont obligatoires.",
+  "usage.budget.form.errorNotInteger": "Entrez un nombre entier (ex. 10000 pour 100,00 $).",
   "usage.dashboard.projection.title": "Projection des dépenses",
   "usage.dashboard.projection.subtitle.onTrack": "{{spent}} dépensé sur {{cap}} ({{pct}}%) — dans les temps",
   "usage.dashboard.projection.subtitle.crosses": "{{projected}} projeté sur le plafond de {{cap}} ({{pct}}%) — dépasse le {{date}}",

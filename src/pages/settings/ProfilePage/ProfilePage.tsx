@@ -5,6 +5,7 @@ import { useProfile } from '@/api/auth/useProfile';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useChangePassword } from '@/api/auth/useChangePassword';
 import { useAlertStore } from '@/stores/alertStore';
+import { messageFor } from '@/lib/httpError';
 import { useThemeStore, type ThemePref } from '@/stores/themeStore';
 import {
   SaveButton,
@@ -89,9 +90,11 @@ export function ProfilePage() {
       passwordForm.reset();
       pushAlert({ variant: 'success', title: t('password.toast.changed') });
     } catch (e: unknown) {
-      const status = (e as { response?: { status?: number } })?.response?.status;
-      if (status === 400) setPwError(t('password.error.currentIncorrect'));
-      else setPwError(t('password.error.generic'));
+      // web-34-F3: a 400 can mean current password wrong OR new password fails
+      // server-side policy (complexity, reuse). Use messageFor() for 4xx so the
+      // server-provided message is shown (e.g. "new password too similar to old"),
+      // rather than always reporting "current password incorrect" for every 400.
+      setPwError(messageFor(e, t));
     }
   });
 

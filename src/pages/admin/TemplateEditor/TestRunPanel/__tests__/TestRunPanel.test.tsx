@@ -4,9 +4,14 @@ import type { GraphPayloadDTO } from '@kineticflux/shared-dto/templates/graphPay
 import { TestRunPanel } from '../index';
 
 const startMutate = vi.fn();
+// web-31-F4: track which orgId useStartTemplateTestRunMutation was constructed with
+let capturedOrgId = '';
 
 vi.mock('../../api/useStartTemplateTestRunMutation', () => ({
-  useStartTemplateTestRunMutation: () => ({ mutate: startMutate, isPending: false }),
+  useStartTemplateTestRunMutation: (orgId: string) => {
+    capturedOrgId = orgId;
+    return { mutate: startMutate, isPending: false };
+  },
 }));
 
 vi.mock('../../hooks/useTestRunSSE', () => ({
@@ -47,6 +52,29 @@ describe('TestRunPanel', () => {
     render(<TestRunPanel {...baseProps} runFlowOrgs={[]} />);
     const btn = screen.getByRole('button', { name: /Start test run/i });
     expect(btn).toBeDisabled();
+  });
+
+  it('constructs the start mutation with the currently selected orgId so runs target the right tenant', () => {
+    // web-31-F4: assert that the start mutation is constructed with the selected orgId.
+    // This pins the org-targeting wiring — a regression that passed the wrong org
+    // would be caught here.
+    capturedOrgId = '';
+    render(
+      <TestRunPanel
+        {...baseProps}
+        runFlowOrgs={[
+          { orgId: 'org-acme', orgName: 'Acme' },
+          { orgId: 'org-beta', orgName: 'Beta' },
+        ]}
+      />,
+    );
+    // Initially the first org is selected
+    expect(capturedOrgId).toBe('org-acme');
+    // Switch to org-beta
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'org-beta' } });
+    // After switching, the mutation should be constructed with org-beta
+    expect(capturedOrgId).toBe('org-beta');
   });
 
   it('re-enables Start after switching orgs (run state resets)', () => {

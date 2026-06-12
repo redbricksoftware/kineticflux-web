@@ -79,6 +79,8 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
     });
   }, [data, reset]);
 
+  const INTEGER_CENTS_RE = /^\d+$/;
+
   const onSubmit = (values: FormValues) => {
     // Reset any setError-driven validation messages from prior submits
     for (const p of PERIODS) {
@@ -93,6 +95,20 @@ export function OrgBudgetSettingsForm({ orgId }: OrgBudgetSettingsFormProps) {
       const c = values[cKey];
       const wPresent = w !== '' && w != null;
       const cPresent = c !== '' && c != null;
+
+      // web-34-F1: browser number inputs can yield decimals/exponents (e.g. '1.5',
+      // '1e3'). The shared-dto UpdateOrgBudgetConfigDTO requires @Matches(/^\d+$/)
+      // (digits only). Validate client-side to surface a field-level error before
+      // the network call so the user gets clear guidance instead of an opaque 400.
+      if (wPresent && !INTEGER_CENTS_RE.test(w!)) {
+        setError(wKey, { type: 'integer', message: t('settings:usage.budget.form.errorNotInteger') });
+        invalid = true;
+      }
+      if (cPresent && !INTEGER_CENTS_RE.test(c!)) {
+        setError(cKey, { type: 'integer', message: t('settings:usage.budget.form.errorNotInteger') });
+        invalid = true;
+      }
+
       if (wPresent !== cPresent) {
         const field = wPresent ? cKey : wKey;
         setError(field, {

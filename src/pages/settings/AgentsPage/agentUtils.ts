@@ -44,8 +44,12 @@ export function sortAgents(agents: AgentResponseDto[]): AgentResponseDto[] {
   });
 }
 
-const CIDR_V4 = /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/;
-const CIDR_V6 = /^[0-9a-fA-F:]+\/\d{1,3}$/;
+// web-34-F2: bound octets to 0-255 and prefix to 0-32 for IPv4;
+// IPv6 prefix bounded to 0-128. These are UX-only client-side checks;
+// the server is the authoritative validator.
+const OCTET = '(25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)';
+const CIDR_V4 = new RegExp(`^(${OCTET}\\.){3}${OCTET}\\/(3[0-2]|[12]?\\d)$`);
+const CIDR_V6 = /^[0-9a-fA-F:]+\/(12[0-8]|1[01]\d|[1-9]?\d)$/;
 
 export function parseCidrLines(text: string): {
   valid: string[];
