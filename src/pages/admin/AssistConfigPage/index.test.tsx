@@ -140,4 +140,37 @@ describe('AssistConfigPage', () => {
       }),
     );
   });
+
+  // web-29-F8: assert that the rotated apiKey is actually forwarded in the
+  // payload for Anthropic, and suppressed (undefined) for Ollama.
+  it('sends the rotated apiKey in the payload when provider is Anthropic', async () => {
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdatePlatformAssistConfig.mockReturnValue({ mutateAsync: mutate, isPending: false });
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    await user.click(screen.getByText('Rotate key'));
+    await user.type(screen.getByTestId('apikey-input'), 'sk-ant-newkey123');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith(
+        expect.objectContaining({ apiKey: 'sk-ant-newkey123' }),
+      ),
+    );
+  });
+
+  it('suppresses apiKey from payload even when provider is switched to Ollama before submit', async () => {
+    const mutate = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdatePlatformAssistConfig.mockReturnValue({ mutateAsync: mutate, isPending: false });
+    const user = userEvent.setup();
+    render(wrap(<AssistConfigPage />));
+    // Switch to Ollama — this makes the form dirty (provider changed from Anthropic)
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OLLAMA');
+    await user.selectOptions(screen.getByTestId('model-select'), 'gemma4:latest');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith(
+        expect.objectContaining({ apiKey: undefined }),
+      ),
+    );
+  });
 });

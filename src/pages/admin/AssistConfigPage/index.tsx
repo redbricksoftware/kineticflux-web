@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import {
@@ -30,8 +30,20 @@ export function AssistConfigPage() {
   const [baseUrl, setBaseUrl] = useState<string>('http://localhost:11434');
   const [rotating, setRotating] = useState(false);
 
+  // web-29-F4: debounce the baseUrl before feeding it to useOllamaModels so a
+  // keystroke storm does not fire a server-side probe on every character.
+  // The definitive SSRF fix (DNS-resolving blocklist in all deployed envs) is
+  // SVC-SIDE; this debounce is a web-side amplification guard only.
+  // See: svc/src/assist-config/services/assist-config.service.ts listOllamaModels
+  const OLLAMA_PROBE_DEBOUNCE_MS = 500;
+  const [debouncedBaseUrl, setDebouncedBaseUrl] = useState(baseUrl);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedBaseUrl(baseUrl), OLLAMA_PROBE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [baseUrl]);
+
   const isOllama = provider === AssistProviderENUM.OLLAMA;
-  const ollamaModels = useOllamaModels(baseUrl, isOllama);
+  const ollamaModels = useOllamaModels(debouncedBaseUrl, isOllama);
 
   // Sync the editable fields from the loaded config (adjust during render, not
   // an effect): re-syncs whenever cfg.data is a new reference and converges
