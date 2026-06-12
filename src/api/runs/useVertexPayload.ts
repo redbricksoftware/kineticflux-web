@@ -27,6 +27,9 @@ export function useVertexPayload(params: Params): UseQueryResult<VertexPayloadRe
       return res.data;
     },
     enabled: enabled && Boolean(orgId && flowRunId && vertexId),
-    staleTime: Infinity,
+    // web-07-F6: staleTime:Infinity prevented purged payloads from ever
+    // refetching. Use a 5-minute window so long-lived tabs eventually reflect
+    // server-side retention/purge, while still avoiding per-keystroke fetches.
+    staleTime: 5 * 60 * 1000,
   });
 }

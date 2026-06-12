@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ReactFlow,
@@ -187,13 +187,22 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
       }));
   }, [flowSnapshot.edges, collapsedVertexIds]);
 
-  // Fit view on first render. Capture the timer id so we can clear it if the
-  // component unmounts before the 50ms delay fires (prevents fitView from
-  // running on an already-unmounted ReactFlow instance).
-  const onInit = useCallback(() => {
-    const timerId = setTimeout(() => fitView({ padding: 0.2, duration: 300 }), 50);
+  // web-29-F1: xyflow types OnInit as `(instance) => void` — the return value
+  // is discarded, so the cleanup closure pattern doesn't work. Move the timer
+  // into a real useEffect so React's cleanup fires on unmount.
+  const fitViewRef = useRef(fitView);
+  fitViewRef.current = fitView;
+
+  useEffect(() => {
+    const timerId = setTimeout(() => fitViewRef.current({ padding: 0.2, duration: 300 }), 50);
     return () => clearTimeout(timerId);
-  }, [fitView]);
+    // Run once on mount — fitView is stable after the provider initializes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onInit = useCallback(() => {
+    // no-op: fitView is handled by the useEffect above
+  }, []);
 
   return (
     <div className="relative h-full w-full">

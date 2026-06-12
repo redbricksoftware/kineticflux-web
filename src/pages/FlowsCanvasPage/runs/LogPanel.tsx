@@ -25,11 +25,17 @@ export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
     ? logs.filter((l) => l.vertexId === selectedVertexId)
     : logs;
 
+  // web-26-F5: keying only on filtered.length misses content changes when the
+  // capped ring buffer replaces the oldest entry with a new one (length stays
+  // constant at MAX_LOG_ENTRIES) or when the user switches selectedVertexId to
+  // a vertex with the same log count. Include the newest entry's seq so any
+  // real content change triggers a scroll.
+  const latestSeq = filtered.length > 0 ? filtered[filtered.length - 1]?.seq : undefined;
   useEffect(() => {
     if (expanded) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [filtered.length, expanded]);
+  }, [filtered.length, latestSeq, expanded]);
 
   if (filtered.length === 0 && !expanded) return null;
 

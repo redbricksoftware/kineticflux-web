@@ -13,7 +13,15 @@ export function JsonTree({ value, rootLabel = 'root' }: Props) {
   const { t } = useTranslation('canvas');
   const pushAlert = useAlertStore((s) => s.push);
   const handleCopyAll = () => {
-    navigator.clipboard?.writeText(JSON.stringify(value, null, 2)).catch(() => {
+    // web-26-F2: navigator.clipboard is undefined in insecure contexts (HTTP /
+    // restricted webviews). Optional-chaining short-circuits the whole chain,
+    // leaving the user with no feedback. Detect the missing API explicitly and
+    // show the same error toast so the user knows the copy failed.
+    if (!navigator.clipboard) {
+      pushAlert({ variant: 'error', title: t('run.jsonTree.copyFailed') });
+      return;
+    }
+    navigator.clipboard.writeText(JSON.stringify(value, null, 2)).catch(() => {
       pushAlert({ variant: 'error', title: t('run.jsonTree.copyFailed') });
     });
   };

@@ -53,9 +53,12 @@ export function RotateApiKeyButton({ orgId, flowId, vertexId }: Props) {
         cancelLabel={t('rotate.cancelLabel')}
         danger
         busy={rotate.isPending}
-        onConfirm={async () => {
+        onConfirm={() => {
+          // web-20-F3: use mutate() (fire-and-forget) rather than mutateAsync
+          // so the hook's own onError handler owns the error toast — no
+          // unhandled-rejection noise on key-rotation failures.
           setOpen(false);
-          await rotate.mutateAsync({ vertexId });
+          rotate.mutate({ vertexId });
         }}
       />
     </>

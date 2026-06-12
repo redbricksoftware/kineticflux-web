@@ -288,6 +288,7 @@
   "dataMapper.source.upstreamCaptured": "From {{vertexId}} › {{outputName}} · captured {{when}} · {{count}} field(s)",
   "dataMapper.source.upstreamNoRunYet": "From {{vertexId}} › {{outputName}} · no run yet — click Test run to capture",
   "dataMapper.source.upstreamRefresh": "Refresh from latest run",
+  "dataMapper.source.upstreamRefreshFailed": "Failed to refresh upstream schema — showing cached data.",
   "dataMapper.source.resetToUpstream": "Use upstream",
   "dataMapper.source.resetToUpstreamTitle": "Use the wired upstream output as the source schema",
   "dataMapper.target.schema": "Schema",

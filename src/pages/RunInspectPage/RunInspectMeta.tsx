@@ -21,9 +21,14 @@ function formatTime(date: Date | string | null | undefined): string {
 }
 
 function computeDuration(run: FlowRun): string {
-  if (!run.startedAt) return '—';
+  // web-29-F3: RunInspectMeta has no timer, so Date.now() as the fallback for
+  // a running run would show a frozen (stale) duration. RunInspectPage only
+  // renders this component after the terminal-status guard anyway, so
+  // finishedAt is always set at the real call site. Return '—' for the
+  // not-yet-finished edge case so we don't silently show stale data.
+  if (!run.startedAt || !run.finishedAt) return '—';
   const start = new Date(run.startedAt).getTime();
-  const end = run.finishedAt ? new Date(run.finishedAt).getTime() : Date.now();
+  const end = new Date(run.finishedAt).getTime();
   const s = (end - start) / 1000;
   return `${s.toFixed(1)}s`;
 }

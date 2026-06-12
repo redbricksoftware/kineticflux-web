@@ -28,12 +28,19 @@ const CUSTOM_BY_HINT = new Map<string, ContentBlockRenderer>();
 
 /**
  * Register a renderer for a custom `rendererHint` value. Called via side-effect
- * imports (see `renderers/index.ts`). Throws on duplicate registration to catch
- * accidental double-imports at development time.
+ * imports (see `renderers/index.ts`).
+ *
+ * web-29-F9: Previously threw on duplicate registration. Vite HMR and test
+ * module re-evaluation can re-run side-effect imports, causing a thrown error
+ * at import time that blanks the Steps tab. Now warn-and-skip on duplicates
+ * so HMR/test reimports are safe. Accidental double-registration during dev is
+ * visible in the console without taking down the tab.
  */
 export function registerCustomRenderer(hint: string, fn: ContentBlockRenderer): void {
   if (CUSTOM_BY_HINT.has(hint)) {
-    throw new Error(`[StepsTab] Duplicate renderer registered for hint: "${hint}"`);
+    // eslint-disable-next-line no-console
+    console.warn(`[StepsTab] Duplicate renderer for hint "${hint}" — skipping re-registration.`);
+    return;
   }
   CUSTOM_BY_HINT.set(hint, fn);
 }

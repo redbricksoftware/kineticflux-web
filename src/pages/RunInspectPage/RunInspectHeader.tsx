@@ -26,9 +26,13 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
   const canRerun = isTerminalRunStatus(run.status) && !rerunning;
 
   function handleCopyId() {
+    // web-29-F2: add a .catch so a denied/missing clipboard does not produce
+    // an unhandled rejection. reportError surfaces the toast without rethrowing.
     void navigator.clipboard.writeText(run.flowRunId).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }).catch((err: unknown) => {
+      reportError({ id: 'copy-run-id', boundary: 'run', error: err });
     });
   }
 

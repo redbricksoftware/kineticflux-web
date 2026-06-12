@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import type { SchemaConfigUpstreamDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import { getLatestVertexOutput } from '@/api/flows';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useAlertStore } from '@/stores/alertStore';
+import { httpStatusOf } from '@/lib/httpError';
 import { useRunEventsContext } from '../runs/RunEventsContext';
 import { inferSchemaFromSample } from './schema/inferSchemaFromSample';
 
@@ -28,6 +31,8 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
   const { id: flowId = '' } = useParams<{ id: string }>();
   const orgId = useActiveOrgId() ?? '';
   const runEvents = useRunEventsContext();
+  const { t } = useTranslation('canvas');
+  const pushAlert = useAlertStore((s) => s.push);
 
   // Stable callback into the latest props so the effect doesn't refire on
   // every parent render. Update in useLayoutEffect (synchronous, before paint)
@@ -64,11 +69,21 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
         capturedFromRunId: res.flowRunId,
         capturedAt: res.capturedAt,
       });
-    } catch {
-      // Soft-fail: keep the current cached schema. The Source pane already
-      // renders gracefully when `data` is null.
+    } catch (err: unknown) {
+      // web-23-F3: distinguish benign no-output cases (null / 404) from real
+      // errors. 404 means no run yet for this vertex — silently keep the cached
+      // schema. For anything else (401, 403, 5xx) surface a non-blocking toast
+      // so the user knows the Source pane may be stale.
+      const status = httpStatusOf(err);
+      if (status !== 404) {
+        pushAlert({
+          variant: 'warning',
+          title: t('dataMapper.source.upstreamRefreshFailed'),
+        });
+      }
+      // Always keep the previously cached schema so the user can continue.
     }
-  }, [orgId, flowId]);
+  }, [orgId, flowId, t, pushAlert]);
 
   // Fire on modal open transition.
   const prevOpenRef = useRef(false);

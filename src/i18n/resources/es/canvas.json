@@ -287,6 +287,7 @@
   "dataMapper.source.upstreamCaptured": "De {{vertexId}} › {{outputName}} · capturado {{when}} · {{count}} campo(s)",
   "dataMapper.source.upstreamNoRunYet": "De {{vertexId}} › {{outputName}} · aún sin ejecución — haz clic en Probar para capturar",
   "dataMapper.source.upstreamRefresh": "Actualizar desde la última ejecución",
+  "dataMapper.source.upstreamRefreshFailed": "Error al actualizar el esquema de origen — se muestran los datos en caché.",
   "dataMapper.source.resetToUpstream": "Usar upstream",
   "dataMapper.source.resetToUpstreamTitle": "Usar la salida del upstream conectado como esquema de origen",
   "dataMapper.target.schema": "Esquema",
