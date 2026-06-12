@@ -7,6 +7,7 @@ import { DashboardGrid } from './DashboardGrid';
 import { RefreshedStamp } from './RefreshedStamp';
 import { TimeRangeSelector } from './TimeRangeSelector';
 import { useDashboardRange } from './hooks/useDashboardRange';
+import { useDashboardKpis } from '@/api/dashboard/useDashboardKpis';
 import { KpiStrip } from './widgets/KpiStrip/KpiStrip';
 import { ThroughputChart } from './widgets/ThroughputChart/ThroughputChart';
 import { ConnectorHealthDonut } from './widgets/ConnectorHealthDonut/ConnectorHealthDonut';
@@ -20,6 +21,11 @@ export function HomePage() {
   const orgId = useActiveOrgId() ?? '';
   const hasDashboardView = useAuthStore((s) => s.hasPermission(orgId || null, PermissionENUM.DASHBOARD_VIEW));
   const [range, setRange] = useDashboardRange();
+  // Subscribe to the KPI query here so RefreshedStamp reflects the real last
+  // data-fetch timestamp rather than component-mount time (web-27-F6). React
+  // Query deduplicates the network request — KpiStrip's own useDashboardKpis
+  // call shares the same cache entry, so no extra fetch is issued.
+  const { dataUpdatedAt } = useDashboardKpis(orgId || '', range);
 
   if (!orgId) {
     return (
@@ -44,7 +50,7 @@ export function HomePage() {
         title={t('nav.home')}
         actions={
           <div className="flex items-center gap-3">
-            <RefreshedStamp />
+            <RefreshedStamp dataUpdatedAt={dataUpdatedAt} />
             <TimeRangeSelector value={range} onChange={setRange} />
           </div>
         }
