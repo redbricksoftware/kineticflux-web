@@ -28,7 +28,23 @@ export async function getOrgId(page: Page): Promise<string> {
   return cachedOrgId;
 }
 
-/** Per-worker access-token cache (avoids exhausting the single-use refresh token). */
+/**
+ * Per-worker access-token cache (avoids exhausting the single-use refresh token).
+ *
+ * web-01-F3 DESIGN CONSTRAINT: this cache is keyed only on the worker lifetime —
+ * it assumes ALL tests within a given worker share the same login session and
+ * account identity (i.e. the default super-admin fixture account).
+ *
+ * DO NOT use getCachedAccessToken in tests that call loginAs() to switch
+ * roles or that need a fresh, role-specific token. Use getAccessToken() per
+ * test body instead (each test's page object is a fresh context and its own
+ * refresh-token state is independent).
+ *
+ * Limitation: if a test runs past the access-token TTL (~15 min) and a later
+ * test in the same worker calls this, it will receive the expired (but not
+ * yet invalid) token. Mitigation: the live suite is short enough that TTL
+ * expiry is not a practical issue.
+ */
 let cachedToken: string | null = null;
 
 export async function getCachedAccessToken(page: Page): Promise<string> {
@@ -36,4 +52,13 @@ export async function getCachedAccessToken(page: Page): Promise<string> {
     cachedToken = await getAccessToken(page);
   }
   return cachedToken;
+}
+
+/**
+ * Reset the per-worker token cache. Call in beforeEach/afterEach when a test
+ * switches accounts via loginAs() and subsequent tests may re-enter this file's
+ * helpers with a different session.
+ */
+export function resetCachedToken(): void {
+  cachedToken = null;
 }
