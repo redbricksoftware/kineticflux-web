@@ -10,8 +10,8 @@ vi.mock('@/api/client', () => ({
 
 const navigate = vi.fn();
 vi.mock('react-router', async () => {
-  const actual = await vi.importActual<typeof import('react-router')>('react-router');
-  return { ...actual, useNavigate: () => navigate };
+  const actual = await vi.importActual<{ default: unknown }>('react-router');
+  return { ...(actual as Record<string, unknown>), useNavigate: () => navigate };
 });
 
 import { client } from '@/api/client';

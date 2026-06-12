@@ -13,16 +13,17 @@ interface Props {
 
 export function RefreshedStamp({ dataUpdatedAt }: Props) {
   const { t } = useTranslation('common');
-  // Track a re-render ticker so the elapsed seconds stay live.
-  const [, setTick] = useState(0);
+  // Track now in state so the re-render stays pure (no Date.now() calls during
+  // render — react-hooks/purity forbids impure functions in the render body).
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const id = window.setInterval(() => setTick((n) => n + 1), 1000);
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  const since = dataUpdatedAt ?? Date.now();
-  const seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const since = dataUpdatedAt ?? now;
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
 
   return <span className="text-xs text-muted-fg">{t('dashboard.refreshedAgo', { seconds })}</span>;
 }
