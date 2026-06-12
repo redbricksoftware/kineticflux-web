@@ -56,6 +56,7 @@ setup('provision RBAC role accounts + cross-org fixtures', () => {
     throw new Error(
       `RBAC seed failed. Is the '${PG_CONTAINER}' Postgres container up?\n` +
         `${e.stderr ?? ''}${e.stdout ?? ''}${e.message}`,
+      { cause: err },
     );
   }
 

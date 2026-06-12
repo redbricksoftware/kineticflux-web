@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { makeAxiosError } from '@/test/makeAxiosError';
 import { shouldRetryQuery, queryClient } from './queryClient';
@@ -65,7 +65,6 @@ describe('globalMutationOnError (MutationCache safety net)', () => {
     useAlertStore.setState({ alerts: [] });
 
     // Use the shared queryClient singleton via a throwaway mutation registered on it.
-    const { MutationCache: RQMutationCache } = await import('@tanstack/react-query');
     const { useMutation } = await import('@tanstack/react-query');
 
     // Build a local QC with the same globalMutationOnError by cloning the cache config.

@@ -95,7 +95,7 @@ export async function loginAs(
       return;
     } catch (err) {
       if (attempt === maxAttempts) {
-        throw new Error(`loginAs(${email}) failed after ${maxAttempts} attempts (throttled or bad creds): ${String(err)}`);
+        throw new Error(`loginAs(${email}) failed after ${maxAttempts} attempts (throttled or bad creds): ${String(err)}`, { cause: err });
       }
       // Likely throttled (429) or a slow response — back off past the 60s window edge.
       await page.waitForTimeout(7_000);

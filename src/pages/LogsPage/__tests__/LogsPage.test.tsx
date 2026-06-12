@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { escapeCsvCell } from '../LogsPage';
+import { escapeCsvCell } from '@/lib/csvExport';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';

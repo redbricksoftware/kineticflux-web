@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { Input, Select, IconButton, SecondaryButton } from '@/components/ui';
 
 /** Validates that a field name starts with a letter and contains only letters, numbers, underscores. */
 const FIELD_NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -93,14 +94,15 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                 <tr key={i} className="align-top border-b border-border last:border-0">
                   <td className="py-1.5 pr-2">
                     <div className="flex flex-col gap-0.5">
-                      <input
+                      <Input
                         data-testid={`flow-io-name-${i}`}
                         className={[
-                          'rounded border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-28',
-                          hasNameError ? 'border-red-500' : 'border-border',
+                          'rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-28',
+                          hasNameError ? 'border-red-500' : '',
                         ].join(' ')}
                         placeholder={t('field.namePlaceholder', 'field_name')}
                         value={field.name}
+                        invalid={hasNameError}
                         onChange={(e) => patchField(i, { name: e.target.value })}
                       />
                       {hasNameError && (
@@ -118,9 +120,9 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                     </div>
                   </td>
                   <td className="py-1.5 pr-2">
-                    <select
+                    <Select
                       data-testid={`flow-io-type-${i}`}
-                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
+                      className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
                       value={field.type}
                       onChange={(e) =>
                         patchField(i, { type: e.target.value as FlowIoTypeENUM })
@@ -131,11 +133,11 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                           {v}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {field.type === FlowIoTypeENUM.ENUM && (
-                      <input
+                      <Input
                         data-testid={`flow-io-enum-values-${i}`}
-                        className="mt-1 rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-full"
+                        className="mt-1 rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-full"
                         placeholder={t('field.enumValuesPlaceholder', 'val1, val2, …')}
                         value={(field.enumValues ?? []).join(', ')}
                         onChange={(e) => handleEnumValuesChange(i, e.target.value)}
@@ -143,6 +145,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                     )}
                   </td>
                   <td className="py-1.5 pr-2 text-center">
+                    {/* eslint-disable-next-line no-restricted-syntax -- RHF-bound native checkbox; Checkbox from @/components/ui requires react-hook-form control */}
                     <input
                       data-testid={`flow-io-required-${i}`}
                       type="checkbox"
@@ -152,9 +155,9 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                     />
                   </td>
                   <td className="py-1.5 pr-2">
-                    <input
+                    <Input
                       data-testid={`flow-io-description-${i}`}
-                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-32"
+                      className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-32"
                       placeholder={t('field.descriptionPlaceholder', 'Optional description')}
                       value={field.description ?? ''}
                       onChange={(e) =>
@@ -163,9 +166,9 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                     />
                   </td>
                   <td className="py-1.5 pr-2">
-                    <input
+                    <Input
                       data-testid={`flow-io-default-${i}`}
-                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
+                      className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
                       placeholder={t('field.defaultPlaceholder', 'Default')}
                       value={field.default !== undefined ? String(field.default) : ''}
                       onChange={(e) =>
@@ -174,15 +177,15 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                     />
                   </td>
                   <td className="py-1.5">
-                    <button
+                    <IconButton
                       data-testid={`flow-io-remove-${i}`}
                       type="button"
                       className="rounded px-1.5 py-0.5 text-xs text-muted-fg hover:text-red-600 pointer-events-auto"
                       onClick={() => removeField(i)}
                       aria-label={t('field.remove', 'Remove field')}
                     >
-                      ✕
-                    </button>
+                      {t('field.removeLabel', '✕')}
+                    </IconButton>
                   </td>
                 </tr>
               );
@@ -191,14 +194,14 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
         </table>
       )}
 
-      <button
+      <SecondaryButton
         data-testid="flow-io-add-field"
         type="button"
-        className="self-start rounded border border-border bg-card-bg px-3 py-1 text-xs text-fg hover:bg-border pointer-events-auto"
+        className="self-start pointer-events-auto"
         onClick={addField}
       >
         {t('field.addField', '+ Add field')}
-      </button>
+      </SecondaryButton>
     </div>
   );
 }

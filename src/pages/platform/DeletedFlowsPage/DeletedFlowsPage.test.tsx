@@ -24,6 +24,7 @@ let mockDeletedFlowsState: {
 };
 
 vi.mock('@/api/platform/useDeletedFlows', async (importActual) => {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- vitest importActual generic requires inline import() type
   const actual = await importActual<typeof import('@/api/platform/useDeletedFlows')>();
   return {
     ...actual,
