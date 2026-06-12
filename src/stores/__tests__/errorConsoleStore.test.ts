@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import axios from 'axios';
 import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { useErrorConsoleStore, RING_CAP, DEDUP_WINDOW_MS } from '../errorConsoleStore';
@@ -10,10 +10,6 @@ describe('errorConsoleStore', () => {
     sessionStorage.clear();
     useErrorConsoleStore.setState({ entries: [], muted: new Set<string>() });
   });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   function pushEntry(id: string, at = Date.now()) {
     useErrorConsoleStore.getState().push({
       id,
