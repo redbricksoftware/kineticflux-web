@@ -77,7 +77,7 @@ export function useUpstreamSourceSync({ open, source, onResolved }: Args): { ref
       const status = httpStatusOf(err);
       if (status !== 404) {
         pushAlert({
-          variant: 'warning',
+          variant: 'error',
           title: t('dataMapper.source.upstreamRefreshFailed'),
         });
       }

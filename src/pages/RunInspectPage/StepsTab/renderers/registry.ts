@@ -38,7 +38,6 @@ const CUSTOM_BY_HINT = new Map<string, ContentBlockRenderer>();
  */
 export function registerCustomRenderer(hint: string, fn: ContentBlockRenderer): void {
   if (CUSTOM_BY_HINT.has(hint)) {
-    // eslint-disable-next-line no-console
     console.warn(`[StepsTab] Duplicate renderer for hint "${hint}" — skipping re-registration.`);
     return;
   }

@@ -48,16 +48,7 @@ function wrap(
     ...controls,
   };
   const qc = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: {
-        retry: false,
-        // Suppress unhandled-rejection noise: VertexRunButton uses `void executeRun()`
-        // which swallows mutation errors (web-24-F1 tracked in cluster #11).
-        // Without this, rejected mutateAsync surfaces as a test-environment error.
-        onError: () => { /* handled by component's future error surfacing */ },
-      },
-    },
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return {
     value,
@@ -152,8 +143,7 @@ describe('VertexRunButton', () => {
     fireEvent.click(screen.getByTestId('vertex-run-button'));
     // Wait for the mutation to settle (button re-enables after the failed POST).
     await waitFor(() => expect(screen.getByTestId('vertex-run-button')).not.toBeDisabled());
-    // The component currently swallows the mutation error (web-24-F1, tracked in
-    // cluster #11). For now, just assert onRunStarted is never called on failure.
+    // onRunStarted must never be called when the POST fails.
     expect(value.onRunStarted).not.toHaveBeenCalled();
   });
 });

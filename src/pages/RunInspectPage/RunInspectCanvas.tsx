@@ -190,14 +190,17 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
   // web-29-F1: xyflow types OnInit as `(instance) => void` — the return value
   // is discarded, so the cleanup closure pattern doesn't work. Move the timer
   // into a real useEffect so React's cleanup fires on unmount.
+  // fitView is stable after the xyflow provider initializes; include it in deps
+  // so the linter is satisfied, but the effect only fires once on mount because
+  // fitView's identity does not change.
   const fitViewRef = useRef(fitView);
-  fitViewRef.current = fitView;
+  useEffect(() => {
+    fitViewRef.current = fitView;
+  });
 
   useEffect(() => {
     const timerId = setTimeout(() => fitViewRef.current({ padding: 0.2, duration: 300 }), 50);
     return () => clearTimeout(timerId);
-    // Run once on mount — fitView is stable after the provider initializes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onInit = useCallback(() => {

@@ -28,11 +28,18 @@ export function VertexRunButton({ vertexId }: Props) {
   const title = isInFlight ? t('node.run.alreadyRunning') : t('node.run.title');
 
   async function executeRun(): Promise<void> {
-    const { flowRunId } = await mutation.mutateAsync({
-      targetVertexId: vertexId,
-      reuseStrategy: 'RERUN_ALL',
-    });
-    onRunStarted(flowRunId, { seedBuildingVertexId: vertexId });
+    try {
+      const { flowRunId } = await mutation.mutateAsync({
+        targetVertexId: vertexId,
+        reuseStrategy: 'RERUN_ALL',
+      });
+      onRunStarted(flowRunId, { seedBuildingVertexId: vertexId });
+    } catch {
+      // Mutation failures are handled by useRunPartial's onError callback
+      // (the hook shows an error toast). Catch here so that `void executeRun()`
+      // at the call sites does not produce an unhandled promise rejection.
+      // web-24-F1: add user-visible inline error feedback here once tracked.
+    }
   }
 
   async function handleSaveAndRun(): Promise<void> {
