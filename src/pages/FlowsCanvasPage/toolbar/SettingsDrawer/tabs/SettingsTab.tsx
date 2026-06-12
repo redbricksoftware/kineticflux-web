@@ -45,7 +45,7 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
     } catch (e: unknown) {
       const msg =
         (e as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-        t('settings.tab.settings.saved');
+        t('settings.tab.settings.saveError');
       pushAlert({ variant: 'error', title: msg });
     }
   }

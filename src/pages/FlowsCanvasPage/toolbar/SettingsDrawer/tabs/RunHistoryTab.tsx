@@ -7,6 +7,7 @@ import { useFlowRuns } from '@/api/runs/useFlowRuns';
 import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog } from '@/components/ui';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
+import { useAlertStore } from '@/stores/alertStore';
 
 export interface RunHistoryTabProps {
   orgId: string;
@@ -74,6 +75,7 @@ function formatRunDuration(startedAt: Date | null, finishedAt: Date | null): str
 export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHistoryTabProps) {
   const { t } = useTranslation('canvas');
   const navigate = useNavigate();
+  const pushAlert = useAlertStore((s) => s.push);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [pendingRunId, setPendingRunId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -115,9 +117,12 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
       await onSave();
       setDialogOpen(false);
       navigate(`/organizations/${orgId}/runs/${pendingRunId}/inspect`);
+      setPendingRunId(null);
+    } catch {
+      // Keep the dialog open so the user can retry or discard.
+      pushAlert({ variant: 'error', title: t('settings.tab.runHistory.saveError') });
     } finally {
       setSaving(false);
-      setPendingRunId(null);
     }
   }
 

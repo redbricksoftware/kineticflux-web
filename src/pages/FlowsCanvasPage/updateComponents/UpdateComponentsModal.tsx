@@ -6,10 +6,20 @@ import type { TFunction } from 'i18next';
 import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { AlertTriangle, X } from 'lucide-react';
-import { applyUpgrade, type ApplyUpgradeResult } from './applyUpgrade';
+import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
 import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
+
+/**
+ * Lightweight summary used for the UpgradeNotice banner. We keep only
+ * the fields the notice needs — avoiding the `node` field so upgradeAll
+ * does not fabricate a misleading node reference (web-27-F3).
+ */
+interface UpgradeNoticeSummary {
+  requiresReview: string[];
+  droppedInputs: string[];
+}
 
 interface Props {
   drift: FlowComponentDriftDTO;
@@ -25,8 +35,8 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
     initialVertexId ?? drift.drift[0]?.vertexId,
   );
   const [remaining, setRemaining] = useState<FlowComponentDriftRow[]>(drift.drift);
-  /** Last upgrade result — surfaces requiresReview / droppedInputs to the user. */
-  const [lastUpgradeResult, setLastUpgradeResult] = useState<ApplyUpgradeResult | null>(null);
+  /** Last upgrade notice — surfaces requiresReview / droppedInputs to the user. */
+  const [lastUpgradeResult, setLastUpgradeResult] = useState<UpgradeNoticeSummary | null>(null);
   const rf = useReactFlow<Node<ComponentNodeData>>();
   // useTranslatedManifests returns a Map<string, ComponentManifestDTO> directly
   const manifestsById = useTranslatedManifests();
@@ -41,7 +51,9 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
     const result = applyUpgrade(node as Node<ComponentNodeData>, live);
     rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
     setLastUpgradeResult(
-      result.requiresReview.length > 0 || result.droppedInputs.length > 0 ? result : null,
+      result.requiresReview.length > 0 || result.droppedInputs.length > 0
+        ? { requiresReview: result.requiresReview, droppedInputs: result.droppedInputs }
+        : null,
     );
     // Compute next selection from the freshly-filtered list, not the stale closure.
     setRemaining((rs) => {
@@ -69,12 +81,11 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
       if (result.droppedInputs.length > 0) allDropped.push(...result.droppedInputs);
     }
     if (allReview.length > 0 || allDropped.length > 0) {
-      // Synthesize a combined result for the "all upgraded" notice.
-      setLastUpgradeResult({
-        node: rf.getNodes()[0] as Node<ComponentNodeData>,
-        requiresReview: allReview,
-        droppedInputs: allDropped,
-      });
+      // Synthesize a combined notice — only requiresReview/droppedInputs are
+      // needed by UpgradeNotice; we do NOT store an arbitrary node reference
+      // (web-27-F3: fabricating getNodes()[0] was misleading and unsafe on
+      // an empty canvas).
+      setLastUpgradeResult({ requiresReview: allReview, droppedInputs: allDropped });
     } else {
       setLastUpgradeResult(null);
     }
@@ -190,7 +201,7 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
  * type-incompatible values. Surfaces the breaking-change impact so the user
  * knows which inputs need attention.
  */
-function UpgradeNotice({ result, t }: { result: ApplyUpgradeResult; t: TFunction }) {
+function UpgradeNotice({ result, t }: { result: UpgradeNoticeSummary; t: TFunction }) {
   const hasDropped = result.droppedInputs.length > 0;
   const hasReview = result.requiresReview.length > 0;
   if (!hasDropped && !hasReview) return null;
