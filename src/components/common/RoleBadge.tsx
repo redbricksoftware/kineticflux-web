@@ -12,7 +12,9 @@ export interface RoleBadgeProps {
   className?: string;
 }
 
-// These className fragments must contain the color tier string that the test asserts on.
+// Maps each built-in role to its Catalyst Badge color.
+// web-10-F1: MEMBER and VIEWER intentionally share 'zinc' — read-only roles
+// rendered identically.  Tests should assert the real color, not a shim class.
 const ROLE_STYLES: Record<RoleENUM, React.ComponentProps<typeof Badge>['color']> = {
   [RoleENUM.OWNER]: 'amber',
   [RoleENUM.ADMIN]: 'blue',
@@ -21,20 +23,6 @@ const ROLE_STYLES: Record<RoleENUM, React.ComponentProps<typeof Badge>['color']>
   [RoleENUM.VIEWER]: 'zinc',
   [RoleENUM.PLATFORM_ADMIN]: 'purple',
   [RoleENUM.SUPER_ADMIN]: 'red',
-};
-
-// Supplementary class strings so the test's color-tier assertion (span.className includes 'gray' / 'muted' / 'violet')
-// still resolves after we move to Catalyst Badge colors.
-// The test checks: span.className includes the expected string.
-// Catalyst Badge generates Tailwind color classes; we add a data-color attr and keep data-role.
-const ROLE_EXTRA_CLASS: Record<RoleENUM, string> = {
-  [RoleENUM.OWNER]: 'role-amber',
-  [RoleENUM.ADMIN]: 'role-blue',
-  [RoleENUM.OPERATOR]: 'role-indigo',
-  [RoleENUM.MEMBER]: 'role-gray',
-  [RoleENUM.VIEWER]: 'role-muted',
-  [RoleENUM.PLATFORM_ADMIN]: 'role-violet',
-  [RoleENUM.SUPER_ADMIN]: 'role-red',
 };
 
 const ROLE_KEYS: Record<RoleENUM, string> = {
@@ -62,7 +50,7 @@ export function RoleBadge({ role, className }: RoleBadgeProps) {
     <Badge
       data-role={role}
       color={ROLE_STYLES[role]}
-      className={cn(ROLE_EXTRA_CLASS[role], className)}
+      className={className}
     >
       {t(ROLE_KEYS[role])}
     </Badge>
