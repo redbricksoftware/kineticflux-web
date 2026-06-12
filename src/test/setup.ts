@@ -56,5 +56,9 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  // web-36-F1: clear localStorage after every test so persisted UI state
+  // (e.g. zustand persist stores like themeStore) cannot bleed between tests
+  // and cause order-dependent flakiness.
+  localStorage.clear();
 });
 afterAll(() => server.close());
