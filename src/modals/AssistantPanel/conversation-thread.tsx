@@ -53,7 +53,19 @@ function extractToolResultError(
   if (err !== null && typeof err === 'object') {
     const e = err as Record<string, unknown>;
     const code = typeof e['code'] === 'string' ? e['code'] : null;
-    const message = typeof e['message'] === 'string' ? e['message'] : String(err);
+    // web-16-F4: String(err) on a plain object yields '[object Object]'.
+    // Fall back to JSON.stringify so the caller gets something useful, or a
+    // generic sentinel if that also fails.
+    let message: string;
+    if (typeof e['message'] === 'string') {
+      message = e['message'];
+    } else {
+      try {
+        message = JSON.stringify(err);
+      } catch {
+        message = 'Unknown error';
+      }
+    }
     return { code, message };
   }
   return null;

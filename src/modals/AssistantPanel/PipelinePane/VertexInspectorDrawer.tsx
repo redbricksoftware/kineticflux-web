@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
-import { useAuthStore } from '@/auth/authStore';
 import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
@@ -53,8 +52,10 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
   const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const { testRunId, vertexStatus, vertexError, vertexDurationMs } = usePipelineRunContext();
-  const accessToken = useAuthStore((s) => s.accessToken);
-  void accessToken; // keep subscription so a token refresh re-fetches if needed
+  // web-16-F3: removed the `void accessToken` subscription that served no
+  // purpose. useVertexOutput's query key does not include the token, and the
+  // axios client reads the live token on each request independently — no
+  // store subscription is needed to trigger a refetch on token rotation.
 
   const status = vertexStatus.get(vertexId);
   const isFailed = status === 'failed' || status === 'failed-handled';

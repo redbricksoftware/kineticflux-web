@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunEvent, RunErrorSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
-import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
+import { authenticatedFetchEventSource } from '@/api/sse/authenticatedFetchEventSource';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
@@ -132,8 +132,14 @@ export function usePipelineRun(orgId: string, flowId: string): PipelineRunContex
               // ignore malformed frames
             }
           },
-          onerror(err) {
-            if (err instanceof FatalError) throw err;
+          // web-16-F2: authenticatedFetchEventSource re-throws FatalError itself
+          // before invoking the caller's onerror, so this guard is unreachable
+          // dead code. The wrapper owns FatalError propagation; errors that reach
+          // here are transient (network) and are silently swallowed per the catch
+          // below — that's intentional for a background streaming connection.
+          onerror(_err) {
+            // No-op: FatalError is handled by the wrapper; transient errors are
+            // swallowed and the stream tears down (final catch handles cleanup).
           },
         });
       } catch {

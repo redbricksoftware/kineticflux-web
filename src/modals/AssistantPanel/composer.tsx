@@ -41,13 +41,16 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
 
   // Drain the auto-send flag: when composerAutoSend flips true and there is
   // a non-empty draft, send immediately then clear both flag and draft.
+  // web-16-F1: guard on `disabled` (streaming !== null) — same gate the manual
+  // submit path uses — so "Fix autonomously" can't interrupt an in-flight turn.
   useEffect(() => {
     if (!composerAutoSend) return;
+    if (disabled) return; // don't interrupt an active stream
     const text = useAssistantStore.getState().composerDraft.trim();
     setComposerAutoSend(false);
     setComposerDraft('');
     if (text) void sendUserText(text);
-  }, [composerAutoSend, sendUserText, setComposerAutoSend, setComposerDraft]);
+  }, [composerAutoSend, disabled, sendUserText, setComposerAutoSend, setComposerDraft]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
