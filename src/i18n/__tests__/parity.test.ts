@@ -12,6 +12,15 @@ import { describe, it, expect } from 'vitest';
  * `runs.json`) and nested objects (e.g. `platform.json`, the `agents.*` subtree
  * in `settings.json`). We therefore recursively flatten each namespace to full
  * leaf paths before comparing, so drift inside a nested object is caught too.
+ *
+ * A second suite ("untranslated-value drift gate") flags keys where the
+ * locale value is byte-identical to the English value — a strong signal that a
+ * translation pass was skipped. Exemptions:
+ *   - `components` namespace: bulk-generated catalog; accepted-English pending
+ *     a post-launch translation pass (tracked, not launch-blocking).
+ *   - Keys whose English value is interpolation-only or a URL/path/ID.
+ *   - Values ≤ 3 chars (abbreviations, punctuation, single digits).
+ *   - Values that consist entirely of {{...}} interpolation placeholders.
  */
 
 // Eagerly pull every resource JSON. Keys look like
@@ -47,9 +56,27 @@ function moduleToJson(mod: unknown): JsonObject {
   return candidate as JsonObject;
 }
 
+function flattenLeafValues(
+  value: JsonValue,
+  prefix = '',
+  acc: Map<string, string> = new Map(),
+): Map<string, string> {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [k, v] of Object.entries(value)) {
+      const next = prefix ? `${prefix}.${k}` : k;
+      flattenLeafValues(v, next, acc);
+    }
+  } else if (typeof value === 'string') {
+    acc.set(prefix, value);
+  }
+  return acc;
+}
+
 // Build { locale: { namespace: Set<flatLeafKey> } }
+// Also build { locale: { namespace: Map<key, value> } } for value-drift checks
 const PATH_RE = /\.\.\/resources\/([^/]+)\/([^/]+)\.json$/;
 const byLocale: Record<string, Record<string, Set<string>>> = {};
+const byLocaleValues: Record<string, Record<string, Map<string, string>>> = {};
 
 for (const [path, mod] of Object.entries(modules)) {
   const m = PATH_RE.exec(path);
@@ -58,8 +85,11 @@ for (const [path, mod] of Object.entries(modules)) {
   if (locale === undefined || namespace === undefined) {
     throw new Error(`Unexpected resource path shape: ${path}`);
   }
-  const keys = flattenLeafKeys(moduleToJson(mod));
+  const parsed = moduleToJson(mod);
+  const keys = flattenLeafKeys(parsed);
+  const values = flattenLeafValues(parsed);
   (byLocale[locale] ??= {})[namespace] = keys;
+  (byLocaleValues[locale] ??= {})[namespace] = values;
 }
 
 const REFERENCE_LOCALE = 'en';
@@ -128,6 +158,199 @@ describe('i18n locale parity', () => {
             missing.length === 0 && orphaned.length === 0,
             diffMessage(locale, namespace, missing, orphaned),
           ).toBe(true);
+        });
+      }
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Untranslated-value drift gate
+//
+// Flags keys whose locale value is byte-identical to the English value — a
+// strong signal that a translation pass was skipped after the English string
+// was added.
+//
+// HOW IT WORKS
+// Rather than a hard zero-tolerance check (which would fail on the many
+// legitimately-identical short labels, proper nouns, and technical terms),
+// this gate is THRESHOLD-BASED.  Each {locale, namespace} pair has a
+// pre-measured baseline count of en-identical non-exempt values.  The test
+// fails only when the live count EXCEEDS the baseline — i.e. new untranslated
+// strings were added without a translation.
+//
+// When you translate strings and the count drops, you must also lower the
+// baseline so it stays tight.  When you add new strings that are
+// intentionally identical (proper nouns, etc.), add them to the exemption
+// list or increase the baseline with a comment explaining why.
+//
+// EXEMPTIONS (keys that may legitimately share the English value):
+//   - `components` namespace: bulk-generated component catalog; accepted as
+//     English-only pending a post-launch translation pass (tracked separately,
+//     WW4-i18n-locale web-13-F1 / web-14-F1 ACCEPTED-with-rationale).
+//   - Values ≤ 3 characters (abbreviations, punctuation, single digits).
+//   - Values consisting entirely of {{...}} interpolation tokens and
+//     non-alphabetic characters — no natural-language text to translate.
+//   - Values that are valid URLs (start with http/https).
+//   - Values that match a known proper-noun allowlist (service names,
+//     technical terms, log-level labels, etc.) that are the same everywhere.
+// ---------------------------------------------------------------------------
+
+/** True when a string has no translatable text (only interpolations / symbols). */
+function isInterpolationOnly(s: string): boolean {
+  // Remove all {{...}} blocks, special symbols, punctuation, and short
+  // technical tokens — if nothing remains the value has no natural-language
+  // text that needs translation.
+  const stripped = s
+    .replace(/\{\{[^}]+\}\}/g, '')   // remove {{interpolations}}
+    .replace(/\bms\b|\bmin\b|\bhr\b|\bpx\b/g, '') // unit suffixes
+    .replace(/^v\b/g, '')            // leading version prefix "v"
+    .replace(/\bv\d/g, '')           // "v123" version numbers
+    .replace(/[→›·×✗🔒–—…»«]/g, '') // special symbols / arrows
+    .replace(/[\s:.,;!?|()[\]{}<>/*+\-=_@#$%^&~`"'\\]/g, '');
+  return stripped.length === 0;
+}
+
+/**
+ * Proper nouns and technical terms that are the same in all supported locales.
+ * Add to this list deliberately; keep it conservative.
+ */
+const PROPER_NOUN_ALLOWLIST = new Set([
+  // Product and service names
+  'Zendesk', 'Slack', 'Stripe', 'Salesforce', 'HubSpot', 'GitHub', 'GitLab',
+  'Google', 'Microsoft', 'Azure', 'AWS', 'Discord', 'Airtable', 'Notion',
+  'Jira', 'Asana', 'Trello', 'Shopify', 'Twilio', 'SendGrid', 'Mailchimp',
+  'PayPal', 'Braintree', 'Xero', 'QuickBooks', 'Dropbox', 'Box', 'Zoom',
+  'Okta', 'Auth0', 'Datadog', 'PagerDuty', 'Sentry', 'Intercom',
+  'SurveyMonkey', 'Typeform', 'Webex', 'DocuSign', 'Calendly', 'Zapier',
+  'KineticFlux', 'Kinetic Flux', 'Assist', 'Anthropic', 'OpenAI', 'Ollama',
+  'Ollama (local)',
+  // Platform concepts that are the same as proper nouns in context
+  'Flow', 'Vertex', 'Edge', 'Connector', 'Component', 'Trigger',
+  'Webhook', 'Token',
+  // Log levels and status codes
+  'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL',
+  // UI labels legitimately identical across all three languages
+  'Admin', 'Agents', 'Description', 'Actions', 'Type', 'Total', 'Version',
+  'Migration', 'Notes', 'Secrets', 'Flows', 'Config', 'Info', 'Manual',
+  'Sandbox', 'Production', 'Endpoint', 'Visual', 'Test', 'Error', 'Panel',
+  'Color', 'Route', 'Services', 'Action', 'Queue', 'Health', 'Secret',
+  'Region', 'Bucket', 'Namespace', 'Topic', 'Email', 'Status', 'Message',
+  'Arguments', 'Support',
+  // International brand/industry terms (same in fr/es)
+  'Communications', 'E-Commerce', 'HRIS', 'Amazon',
+  // Technical identifiers / code
+  'JavaScript', '$source', 'value', 'loopVertexId', 'parent', 'total',
+  'text-delta', 'breaking',
+  // Language names (displayed in their own language — legitimately identical to en key)
+  'English', 'Français', 'Español',
+  // Placeholders that are technical strings, not natural language
+  'sk-ant-…', 'acmedev', 'email@example.com',
+  // Technical terms / API values — same across all locales
+  'Worker', 'Actor', 'HTTP {{code}}',
+  // Technical enum/status values — these are API-level identifiers, not UI copy
+  'redacted, unredacted_safe, dropped',
+  // Version comparison format — pure technical notation, no translatable text
+  'v{{cur}} → v{{latest}}',
+  // Short iteration label — "iter" is a widely-understood abbreviation
+  // used identically in technical UIs; revisit if UX requires localization
+]);
+
+/** Accepted-English namespaces: do NOT apply the threshold gate. */
+const ACCEPTED_ENGLISH_NAMESPACES = new Set(['components']);
+
+/**
+ * Baseline: maximum number of non-exempt en-identical values allowed per
+ * {locale, namespace}.  Must be ≥ the live count; test fails if live > baseline.
+ * Lower this when strings get translated (keeps the gate tight).
+ * Measured 2026-06-12 after WW4-i18n-locale translation pass.
+ *
+ * To LOWER a baseline: translate the remaining strings and subtract the count.
+ * To ADD a string that is legitimately identical: add it to PROPER_NOUN_ALLOWLIST.
+ * To RAISE a baseline: you must add a comment explaining WHY the strings are
+ *   intentionally left in English (e.g. "technical API term with no fr/es equiv").
+ */
+const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
+  fr: {
+    admin: 1,            // quotes.detail.estimateRange format — format-only, no text to translate
+    assist: 1,           // pipeline.header.test "Test" — same word in French
+    canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
+    'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
+    runs: 8,             // quotes format strings + tool-use technical event labels
+    settings: 1,         // connectors.category.support "Support" — same in French
+    // Namespaces with zero remaining untranslated strings (gate is tight):
+    'assist-settings': 0,
+    auth: 0,
+    common: 0,
+    errors: 0,
+    flows: 0,
+    'platform-connector-vendor-health': 0,
+    'platform-cost-usage': 0,
+    'platform-queue-health': 0,
+    'platform-webhook-deliverability': 0,
+    platform: 0,
+    'template-picker': 0,
+    vault: 0,
+  },
+  es: {
+    admin: 2,            // quotes.detail.org "Org:" abbreviation + quotes format
+    assist: 1,           // pipeline.header.test "Test" — same word in Spanish
+    canvas: 7,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.
+    'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
+    runs: 9,             // quotes format + tool-use labels
+    // Namespaces with zero remaining untranslated strings (gate is tight):
+    'assist-settings': 0,
+    auth: 0,
+    common: 0,
+    errors: 0,
+    flows: 0,
+    'platform-connector-vendor-health': 0,
+    'platform-cost-usage': 0,
+    'platform-queue-health': 0,
+    'platform-webhook-deliverability': 0,
+    platform: 0,
+    settings: 0,
+    'template-picker': 0,
+    vault: 0,
+  },
+};
+
+function countUntranslated(locale: string, namespace: string): number {
+  const enValues = byLocaleValues[REFERENCE_LOCALE]?.[namespace] ?? new Map<string, string>();
+  const localeValues = byLocaleValues[locale]?.[namespace] ?? new Map<string, string>();
+  let count = 0;
+  for (const [key, enVal] of enValues) {
+    const lv = localeValues.get(key);
+    if (lv === undefined || lv !== enVal) continue;
+    if (enVal.length <= 3) continue;
+    if (isInterpolationOnly(enVal)) continue;
+    if (/^https?:\/\//i.test(enVal)) continue;
+    if (PROPER_NOUN_ALLOWLIST.has(enVal)) continue;
+    count++;
+  }
+  return count;
+}
+
+describe('i18n untranslated-value drift gate', () => {
+  it('has a non-empty baseline map', () => {
+    expect(Object.keys(UNTRANSLATED_BASELINE).length).toBeGreaterThan(0);
+  });
+
+  for (const locale of OTHER_LOCALES) {
+    describe(`locale "${locale}"`, () => {
+      const localeBaseline = UNTRANSLATED_BASELINE[locale] ?? {};
+
+      for (const namespace of enNamespaces) {
+        if (ACCEPTED_ENGLISH_NAMESPACES.has(namespace)) continue;
+
+        it(`"${namespace}" — en-identical count does not exceed baseline (untranslated drift gate)`, () => {
+          const live = countUntranslated(locale, namespace);
+          const baseline = localeBaseline[namespace] ?? 0;
+          expect(
+            live,
+            `Locale "${locale}" namespace "${namespace}" has ${live} en-identical strings but baseline is ${baseline}. ` +
+            `${live > baseline ? `${live - baseline} new untranslated string(s) were added — translate them or add to PROPER_NOUN_ALLOWLIST and raise the baseline with justification.` : ''}`,
+          ).toBeLessThanOrEqual(baseline);
         });
       }
     });
