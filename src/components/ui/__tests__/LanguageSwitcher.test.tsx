@@ -2,20 +2,24 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-// Mock the API client so useUpdateProfile doesn't make real requests.
-vi.mock('@/api/client', () => ({
-  client: {
-    get: vi.fn(),
-    post: vi.fn(),
-    patch: vi.fn().mockResolvedValue({ data: {} }),
-    delete: vi.fn(),
-  },
+// Mock useUpdateProfile so we can control mutate/isPending per test.
+const mockMutate = vi.fn();
+vi.mock('@/api/auth/useUpdateProfile', () => ({
+  useUpdateProfile: () => ({ mutate: mockMutate, isPending: false }),
 }));
 
-// Mock authStore to control isAuthenticated.
+// Mock alertStore so pushAlert calls are captured.
+const mockPushAlert = vi.fn();
+vi.mock('@/stores/alertStore', () => ({
+  useAlertStore: (sel: (s: { push: typeof mockPushAlert }) => unknown) =>
+    sel({ push: mockPushAlert }),
+}));
+
+// Auth store — default unauthenticated; individual tests override this.
+let mockIsAuthenticated = false;
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: (selector: (s: { isAuthenticated: boolean }) => unknown) =>
-    selector({ isAuthenticated: false }),
+    selector({ isAuthenticated: mockIsAuthenticated }),
 }));
 
 import { LanguageSwitcher } from '../LanguageSwitcher';
@@ -30,6 +34,9 @@ function renderWithQuery(ui: React.ReactElement) {
 
 beforeEach(() => {
   localStorage.clear();
+  mockMutate.mockReset();
+  mockPushAlert.mockReset();
+  mockIsAuthenticated = false;
   // Reset i18n to 'en' between tests.
   i18n.changeLanguage('en');
 });
@@ -64,20 +71,83 @@ describe('LanguageSwitcher', () => {
     changeLangSpy.mockRestore();
   });
 
-  it('awaits i18n.changeLanguage before returning (no floating-promise)', async () => {
-    // changeLanguage returns a promise; our handler now awaits it. Confirm the
-    // spy is called (the await itself is verified by the fact that no unhandled
-    // rejection surfaces during the test run).
-    const changeLangSpy = vi.spyOn(i18n, 'changeLanguage').mockResolvedValueOnce(i18n.t);
-    renderWithQuery(<LanguageSwitcher />);
+  it('awaits i18n.changeLanguage before returning — deferred promise ensures serialized execution', async () => {
+    // web-11-F2: previous test only verified the spy was called, not ordering.
+    // Now: changeLanguage resolves after a microtask; assert it resolves before
+    // the mutate call (because mutate is only called after await i18n.changeLanguage).
+    let resolveChangeLang!: () => void;
+    const deferred = new Promise<typeof i18n.t>((res) => {
+      resolveChangeLang = () => res(i18n.t);
+    });
+    const changeLangSpy = vi.spyOn(i18n, 'changeLanguage').mockReturnValueOnce(deferred);
+    mockIsAuthenticated = true;
 
+    renderWithQuery(<LanguageSwitcher />);
     const select = screen.getByRole('combobox', { name: /preferred language/i });
     fireEvent.change(select, { target: { value: 'fr' } });
 
-    await waitFor(() => {
-      expect(changeLangSpy).toHaveBeenCalledWith('fr');
-    });
+    // Before changeLanguage resolves, mutate should NOT have been called.
+    expect(mockMutate).not.toHaveBeenCalled();
+
+    // Resolve the deferred changeLanguage call.
+    resolveChangeLang();
+    await waitFor(() => expect(changeLangSpy).toHaveBeenCalledWith('fr'));
+    // After resolution, mutate should be invoked with the new locale.
+    await waitFor(() =>
+      expect(mockMutate).toHaveBeenCalledWith(
+        { preferredLanguage: 'fr' },
+        expect.objectContaining({ onError: expect.any(Function) }),
+      ),
+    );
 
     changeLangSpy.mockRestore();
+  });
+
+  // web-11-F1: authenticated profile-update path + error handler was untested.
+  describe('authenticated profile persistence (web-11-F1)', () => {
+    it('calls updateProfile.mutate with preferredLanguage when authenticated', async () => {
+      mockIsAuthenticated = true;
+      renderWithQuery(<LanguageSwitcher />);
+
+      const select = screen.getByRole('combobox', { name: /preferred language/i });
+      fireEvent.change(select, { target: { value: 'fr' } });
+
+      await waitFor(() =>
+        expect(mockMutate).toHaveBeenCalledWith(
+          { preferredLanguage: 'fr' },
+          expect.objectContaining({ onError: expect.any(Function) }),
+        ),
+      );
+    });
+
+    it('does NOT call updateProfile.mutate when unauthenticated', async () => {
+      mockIsAuthenticated = false;
+      renderWithQuery(<LanguageSwitcher />);
+
+      const select = screen.getByRole('combobox', { name: /preferred language/i });
+      fireEvent.change(select, { target: { value: 'fr' } });
+
+      // Give the async handler a tick to settle.
+      await waitFor(() => expect(localStorage.getItem('kf_locale')).toBe('fr'));
+      expect(mockMutate).not.toHaveBeenCalled();
+    });
+
+    it('pushes an error alert when updateProfile.mutate onError fires', async () => {
+      mockIsAuthenticated = true;
+      renderWithQuery(<LanguageSwitcher />);
+
+      const select = screen.getByRole('combobox', { name: /preferred language/i });
+      fireEvent.change(select, { target: { value: 'fr' } });
+
+      await waitFor(() => expect(mockMutate).toHaveBeenCalled());
+
+      // Invoke the onError callback that was registered.
+      const [[, opts]] = mockMutate.mock.calls as [[unknown, { onError: (err: Error) => void }]];
+      opts.onError(new Error('Network error'));
+
+      expect(mockPushAlert).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error' }),
+      );
+    });
   });
 });
