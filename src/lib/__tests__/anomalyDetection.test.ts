@@ -38,4 +38,71 @@ describe('findAnomalies', () => {
     const tinySpike = day('2026-05-12', 50);                                                          // 50¢ — under $1 threshold
     expect(findAnomalies([...baseline, tinySpike])).toEqual([]);
   });
+
+  // web-14-F7: NaN / non-numeric totalCostCents must not crash or produce false flags.
+  it('skips days whose totalCostCents is NaN (non-numeric string)', () => {
+    const baseline = ['04','05','06','07','08','09','10','11'].map((d) => day(`2026-05-${d}`, 100));
+    const nanDay = { date: '2026-05-12', totalCostCents: 'not-a-number', eventCount: '1' };
+    // The NaN day itself is skipped; no false anomaly reported.
+    expect(findAnomalies([...baseline, nanDay])).toEqual([]);
+  });
+
+  it('skips NaN days in the rolling window without crashing and does not flag a normal-spend day', () => {
+    // One day in the baseline window is NaN. The values filter removes it;
+    // the remaining finite days are 100 each (mean=100, stddev=0, threshold=100).
+    // The new day at exactly 100 is NOT above the threshold → not flagged.
+    const baseline = ['04','05','06','07','08','09','10','11'].map((d) =>
+      d === '08'
+        ? { date: `2026-05-${d}`, totalCostCents: 'garbage', eventCount: '1' }
+        : day(`2026-05-${d}`, 100),
+    );
+    const normalDay = day('2026-05-12', 100);
+    // 100 === threshold (mean + 0*stddev = 100) — not strictly greater, so no flag.
+    expect(findAnomalies([...baseline, normalDay])).toEqual([]);
+  });
+
+  it('handles a window that is entirely NaN (values filter leaves empty array)', () => {
+    const allNan = ['04','05','06','07','08','09','10','11'].map((d) => ({
+      date: `2026-05-${d}`,
+      totalCostCents: 'NaN',
+      eventCount: '1',
+    }));
+    const spike = day('2026-05-12', 50_000);
+    // Window is all-NaN → values.length === 0 → guard continues → no flag
+    expect(findAnomalies([...allNan, spike])).toEqual([]);
+  });
+
+  // web-14-F7: sustained multi-day spike — prior anomalous days inflate the
+  // rolling mean and may suppress later flags (real behavioral subtlety).
+  it('a sustained multi-day spike gradually raises the mean and may suppress later flags', () => {
+    // Baseline: 7 days at 100 cents.
+    const baseline = ['01','02','03','04','05','06','07'].map((d) => day(`2026-05-${d}`, 100));
+    // Sustained high spend: all well above the initial baseline mean.
+    const sustained = ['08','09','10','11','12','13','14'].map((d) => day(`2026-05-${d}`, 10_000));
+    const allDays = [...baseline, ...sustained];
+    const flags = findAnomalies(allDays);
+    // The first sustained-spike day (08) should be flagged against the quiet baseline window.
+    expect(flags).toContain('2026-05-08');
+    // By day 14 the rolling window is all spikes; the new spike equals the mean
+    // → not anomalous relative to its own elevated window.
+    // (behavioral assertion: later days in a fully-elevated window are not flagged)
+    expect(flags).not.toContain('2026-05-14');
+  });
+
+  it('handles a window containing a mix of finite and non-finite values', () => {
+    const mixed = [
+      day('2026-05-04', 100),
+      { date: '2026-05-05', totalCostCents: '', eventCount: '1' },   // empty string → NaN
+      day('2026-05-06', 100),
+      { date: '2026-05-07', totalCostCents: 'abc', eventCount: '1' },
+      day('2026-05-08', 100),
+      day('2026-05-09', 100),
+      day('2026-05-10', 100),
+      day('2026-05-11', 100),
+    ];
+    const spike = day('2026-05-12', 10_000);
+    const flags = findAnomalies([...mixed, spike]);
+    // NaN entries are filtered from the window; the spike is still detected.
+    expect(flags).toContain('2026-05-12');
+  });
 });
