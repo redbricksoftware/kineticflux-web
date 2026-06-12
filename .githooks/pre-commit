@@ -28,8 +28,9 @@ min=$(echo "$cur" | cut -d. -f2)
 pat=$(echo "$cur" | cut -d. -f3)
 new="$maj.$min.$((pat + 1))"
 
-# Replace ONLY the first "version" line so all other formatting/key order is preserved.
-awk -v old="\"$cur\"" -v new="\"$new\"" '!done && index($0, "\"version\"") && index($0, old) { sub(old, new); done = 1 } 1' "$PKG" > "$PKG.tmp" && mv "$PKG.tmp" "$PKG"
+# Replace ONLY the top-level "version" key line so dependency pins with the same
+# version string are never accidentally bumped. Anchored to ^\s*"version"\s*:.
+awk -v old="\"$cur\"" -v new="\"$new\"" '!done && /^\s*"version"\s*:/ && index($0, old) { sub(old, new); done = 1 } 1' "$PKG" > "$PKG.tmp" && mv "$PKG.tmp" "$PKG"
 git add "$PKG"
 echo "pre-commit: bumped version $cur -> $new" >&2
 exit 0
