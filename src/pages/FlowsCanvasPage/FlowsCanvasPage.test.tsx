@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
@@ -758,9 +758,22 @@ describe('FlowsCanvasPage', () => {
       setPermissions(['FLOW_EDIT']);
       (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
       const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-      const { container } = render(
+
+      // web-19-F4: use a location-probe component inside the MemoryRouter (but
+      // outside the Routes block) to directly observe the URL search param
+      // change rather than the tautological RunErrorPill-absence proxy.
+      let capturedSearch = '?run=fr-1';
+      function LocationProbe() {
+        const { search } = useLocation();
+        capturedSearch = search;
+        return null;
+      }
+
+      render(
         <QueryClientProvider client={qc}>
           <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+            {/* LocationProbe sits outside Routes so it renders on every location change */}
+            <LocationProbe />
             <Routes>
               <Route path="/flows/:id" element={<FlowsCanvasPage />} />
             </Routes>
@@ -768,14 +781,8 @@ describe('FlowsCanvasPage', () => {
         </QueryClientProvider>,
       );
       await screen.findByTestId('react-flow');
-      // The RunParamClearer should have cleared ?run= since status is terminal.
-      // The MemoryRouter doesn't expose current URL via screen, but we can check
-      // that RunErrorPill is NOT rendered (it only renders when activeFlowRunId
-      // is set, i.e., ?run= is present).
-      await waitFor(() =>
-        expect(screen.queryByTestId('run-error-pill')).not.toBeInTheDocument(),
-      );
-      void container;
+      // Wait for RunParamClearer to delete the ?run= param on terminal status.
+      await waitFor(() => expect(capturedSearch).not.toContain('run='));
     });
   });
 

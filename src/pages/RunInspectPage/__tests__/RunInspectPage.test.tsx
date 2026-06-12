@@ -127,13 +127,18 @@ vi.mock('@/pages/RunInspectPage/RunSnapshotInspectorPanel', () => ({
   ),
 }));
 
-// ── Canvas mock — exposes onInspect via a button ──────────────────────────────
+// ── Canvas mock — exposes onInspect via two buttons (v1 + v2) ─────────────────
+// web-29-F6: the per-test vi.mock at line ~336 was a hoisted dead re-mock;
+// both inspect buttons are exposed at the module level so every test has access.
 
 vi.mock('@/pages/RunInspectPage/RunInspectCanvas', () => ({
   RunInspectCanvas: (props: { onInspect: (vertexId: string) => void; truncated: boolean }) => (
     <div data-testid="react-flow">
       <button type="button" onClick={() => props.onInspect('v1')}>
         inspect-v1
+      </button>
+      <button type="button" onClick={() => props.onInspect('v2')}>
+        inspect-v2
       </button>
       {props.truncated && <span data-testid="truncated-banner">truncated</span>}
     </div>
@@ -332,15 +337,9 @@ describe('RunInspectPage', () => {
   });
 
   it('mounts inspector panel with key={vertexId} so switching vertices remounts fresh state (PATTERN-KEYREMOUNT)', async () => {
-    // Canvas mock exposes two inspect buttons
-    vi.mock('@/pages/RunInspectPage/RunInspectCanvas', () => ({
-      RunInspectCanvas: (props: { onInspect: (vertexId: string) => void }) => (
-        <div data-testid="react-flow">
-          <button type="button" onClick={() => props.onInspect('v1')}>inspect-v1</button>
-          <button type="button" onClick={() => props.onInspect('v2')}>inspect-v2</button>
-        </div>
-      ),
-    }));
+    // web-29-F6: the per-test vi.mock was hoisted and competed with the module-level
+    // mock, producing dead scaffolding. The module-level mock now exposes both
+    // inspect-v1 and inspect-v2 so this test works without an inline factory.
 
     // Two vertex results
     const twoResults = [
