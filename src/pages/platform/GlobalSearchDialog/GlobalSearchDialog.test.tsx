@@ -52,4 +52,35 @@ describe('GlobalSearchDialog navigation guard', () => {
 
     expect(navigate).toHaveBeenCalledWith('/organizations/org-1/flows/2');
   });
+
+  // web-32-F4: open-redirect guard must also block protocol-relative (//host/path)
+  // and backslash-relative (/\host/path) bypasses — the most common ways to
+  // regress the guard without touching the absolute-URL check.
+  it('refuses to navigate to a protocol-relative (// prefix) result url', () => {
+    searchData = {
+      items: [{ type: 'flow', id: '3', url: '//evil.test/steal', label: 'Phishy2' }],
+      nextCursor: null,
+      interpretedAs: 'text',
+    };
+    render(<GlobalSearchDialog open onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('option'));
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(reportError).toHaveBeenCalled();
+  });
+
+  it('refuses to navigate to a backslash-relative (/\\ prefix) result url', () => {
+    searchData = {
+      items: [{ type: 'flow', id: '4', url: '/\\evil.test/steal', label: 'Phishy3' }],
+      nextCursor: null,
+      interpretedAs: 'text',
+    };
+    render(<GlobalSearchDialog open onClose={() => {}} />);
+
+    fireEvent.click(screen.getByRole('option'));
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(reportError).toHaveBeenCalled();
+  });
 });

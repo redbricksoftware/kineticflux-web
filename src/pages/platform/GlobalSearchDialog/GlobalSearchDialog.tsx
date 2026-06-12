@@ -93,9 +93,15 @@ export function GlobalSearchDialog({ open, onClose }: GlobalSearchDialogProps) {
               aria-selected={false}
               onClick={() => {
                 // Open-redirect guard: search results must navigate within the
-                // app. Refuse absolute/external URLs (a poisoned result must not
-                // become a one-click redirect to an attacker origin).
-                if (!result.url.startsWith('/') || result.url.startsWith('//')) {
+                // app. Refuse absolute/external URLs and known bypass forms:
+                //   //host/path  — protocol-relative (parsed as //host by browsers)
+                //   /\host/path — backslash bypass (treated as //host by some browsers)
+                const { url } = result;
+                const isUnsafe =
+                  !url.startsWith('/') ||
+                  url.startsWith('//') ||
+                  url.startsWith('/\\');
+                if (isUnsafe) {
                   reportError({
                     id: `global-search-bad-url:${result.id}`,
                     boundary: 'render',
