@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { useRunArtifacts, runArtifactsQueryKey } from '../useRunArtifacts';
 
@@ -21,7 +22,7 @@ import { client } from '@/api/client';
 let sharedQc: QueryClient;
 
 function wrapper({ children }: { children: ReactNode }) {
-  return QueryClientProvider({ client: sharedQc, children });
+  return createElement(QueryClientProvider, { client: sharedQc }, children);
 }
 
 beforeEach(() => {

@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -73,7 +74,7 @@ describe('globalMutationOnError (MutationCache safety net)', () => {
     const freshQC = queryClient;
 
     function wrapper({ children }: { children: ReactNode }) {
-      return QueryClientProvider({ client: freshQC, children });
+      return createElement(QueryClientProvider, { client: freshQC }, children);
     }
 
     // A mutation with NO onError defined at the hook level
@@ -104,7 +105,7 @@ describe('globalMutationOnError (MutationCache safety net)', () => {
     const { useMutation } = await import('@tanstack/react-query');
 
     function wrapper({ children }: { children: ReactNode }) {
-      return QueryClientProvider({ client: queryClient, children });
+      return createElement(QueryClientProvider, { client: queryClient }, children);
     }
 
     let hookOnErrorFired = false;

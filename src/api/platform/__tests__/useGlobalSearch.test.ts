@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 
 vi.mock('@/api/client', () => ({
@@ -17,7 +18,7 @@ import { useGlobalSearch } from '../useGlobalSearch';
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return QueryClientProvider({ client: qc, children });
+  return createElement(QueryClientProvider, { client: qc }, children);
 }
 
 beforeEach(() => {
@@ -68,12 +69,30 @@ describe('useGlobalSearch — trim gate', () => {
     );
   });
 
-  it('"foo " and "foo" share the same query key (no cache fragmentation)', () => {
-    // Both inputs trim to "foo". Both should produce the same key ['platform','search','foo'].
-    // We verify by checking the trimmed value goes into the key, not the raw input.
-    // (Covered by the params assertion above — the queryKey uses query not q.)
-    // This is an explanatory assertion to document the intent.
-    const trimmed = 'foo '.trim();
-    expect(trimmed).toBe('foo');
+  it('"foo " and "foo" send the same trimmed request param (no cache fragmentation)', async () => {
+    // Both inputs trim to "foo". The hook uses the trimmed value in the key
+    // and request so padded and non-padded queries hit the same cache entry.
+    // Assert both inputs produce an identical GET call (trimmed q='foo').
+    vi.mocked(client.get).mockResolvedValue({ data: { items: [] } });
+
+    renderHook(() => useGlobalSearch('foo'), { wrapper });
+    await waitFor(() => expect(vi.mocked(client.get)).toHaveBeenCalled());
+
+    const firstCall = vi.mocked(client.get).mock.calls[0];
+    expect(firstCall![1]).toEqual(
+      expect.objectContaining({ params: expect.objectContaining({ q: 'foo' }) }),
+    );
+
+    vi.clearAllMocks();
+    vi.mocked(client.get).mockResolvedValue({ data: { items: [] } });
+
+    renderHook(() => useGlobalSearch('foo '), { wrapper });
+    await waitFor(() => expect(vi.mocked(client.get)).toHaveBeenCalled());
+
+    const secondCall = vi.mocked(client.get).mock.calls[0];
+    // Padded variant must also send q='foo', not q='foo '
+    expect(secondCall![1]).toEqual(
+      expect.objectContaining({ params: expect.objectContaining({ q: 'foo' }) }),
+    );
   });
 });

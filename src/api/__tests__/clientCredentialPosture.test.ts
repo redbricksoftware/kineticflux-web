@@ -23,20 +23,34 @@ import { buildEvalSvcConfig } from '@/api/evalSvc';
 // ---------------------------------------------------------------------------
 
 describe('client credential posture (CSRF/CORS regression guard)', () => {
-  it('core axios client rides with credentials (refresh cookie)', () => {
+  it('core axios client rides with credentials (refresh cookie) — drop this and auth refresh breaks', () => {
+    // The kf_refresh HttpOnly cookie rides only when withCredentials is true.
+    // Removing this causes the refresh-token flow to 401 on every tab.
     expect(client.defaults.withCredentials).toBe(true);
   });
 
-  it('tokenSvc client uses Bearer header auth, not ambient cookies', () => {
+  it('tokenSvc client uses Bearer header auth — no withCredentials or cookie posture', () => {
     const cfg = buildTokenSvcConfig({ onError: () => {} });
+    // Positive: must use Bearer header mode (access token from heap).
     expect(cfg.auth.mode).toBe('header');
-    // No cookie/credentials posture on a header-mode config.
-    expect((cfg.auth as Record<string, unknown>).mode).not.toBe('cookie');
+    // Negative: no ambient-cookie posture on the built config object.
+    // A regression that added withCredentials here would re-open the CSRF
+    // surface these header-mode clients were designed to avoid.
+    const cfgAny = cfg as Record<string, unknown>;
+    expect(cfgAny['withCredentials']).toBeFalsy();
+    // auth object must not carry any cookie-based field
+    const authAny = cfg.auth as Record<string, unknown>;
+    expect(authAny['cookieName']).toBeUndefined();
+    expect(authAny['withCredentials']).toBeUndefined();
   });
 
-  it('evalSvc client uses Bearer header auth, not ambient cookies', () => {
+  it('evalSvc client uses Bearer header auth — no withCredentials or cookie posture', () => {
     const cfg = buildEvalSvcConfig({ onError: () => {} });
     expect(cfg.auth.mode).toBe('header');
-    expect((cfg.auth as Record<string, unknown>).mode).not.toBe('cookie');
+    const cfgAny = cfg as Record<string, unknown>;
+    expect(cfgAny['withCredentials']).toBeFalsy();
+    const authAny = cfg.auth as Record<string, unknown>;
+    expect(authAny['cookieName']).toBeUndefined();
+    expect(authAny['withCredentials']).toBeUndefined();
   });
 });

@@ -34,6 +34,7 @@ vi.mock('@/auth/authStore', () => ({
 }));
 
 import { useAuthenticatedSSE } from './useAuthenticatedSSE';
+import { FatalError } from './authenticatedFetchEventSource';
 
 function eventStreamResponse(status: number) {
   return {
@@ -98,5 +99,60 @@ describe('useAuthenticatedSSE', () => {
     // Give the effect a tick to (not) fire.
     await new Promise((r) => setTimeout(r, 5));
     expect(captured.length).toBe(0);
+  });
+
+  // web-07-F5: SSE hook reconnect/FatalError/cleanup paths.
+  // NOTE on test approach: the captured `init` is from authenticatedFetchEventSource
+  // (our wrapper), not from useAuthenticatedSSE directly. The wrapper's onerror
+  // re-throws FatalError; the hook's onerror only sees non-fatal errors. We test
+  // the hook's state transitions by observing the status changes caused by each.
+  it('transitions to "reconnecting" on a non-fatal onerror', async () => {
+    const { result } = renderHook(() =>
+      useAuthenticatedSSE({ url: '/platform/health/events', onEvent: () => {} }),
+    );
+    await waitFor(() => expect(captured.length).toBe(1));
+    // Call the wrapper's onerror with a transient error (not a FatalError).
+    // The wrapper forwards non-FatalErrors to the hook's onerror which sets
+    // status='reconnecting'.
+    try {
+      captured[0]!.init.onerror!(new Error('network flap'));
+    } catch {
+      // The wrapper may rethrow — ignore here; we only care about the status.
+    }
+    await waitFor(() => expect(result.current.status).toBe('reconnecting'));
+  });
+
+  it('onopen with a permanent 4xx (403) throws a FatalError (fail-closed)', async () => {
+    // When onopen receives a non-retryable 4xx (e.g. 403), handleAuthedOpen throws
+    // FatalError. The library is expected to NOT reconnect. We assert the FatalError
+    // shape so the fail-closed contract is pinned. The hook's async IIFE catches
+    // it and stops reconnecting; status eventually becomes 'error' via the real
+    // library but the mock returns a pending Promise so we assert on the throw.
+    renderHook(() =>
+      useAuthenticatedSSE({ url: '/platform/health/events', onEvent: () => {} }),
+    );
+    await waitFor(() => expect(captured.length).toBe(1));
+    // A 403 must throw a FatalError (fail-closed: no reconnect storm)
+    await expect(
+      captured[0]!.init.onopen!({
+        ok: false,
+        status: 403,
+        headers: { get: () => null },
+      })
+    ).rejects.toThrow(FatalError);
+  });
+
+  it('does not call onEvent after unmount (cleanup aborts connection)', async () => {
+    const onEvent = vi.fn();
+    const { unmount } = renderHook(() =>
+      useAuthenticatedSSE({ url: '/platform/health/events', onEvent }),
+    );
+    await waitFor(() => expect(captured.length).toBe(1));
+    // Unmount to trigger cleanup (sets cancelled=true, aborts controller)
+    unmount();
+    // Deliver a message AFTER unmount — should NOT fire onEvent because
+    // the cancelled flag suppresses it.
+    captured[0]!.init.onmessage!({ event: 'test', data: '{"x":2}' });
+    expect(onEvent).not.toHaveBeenCalled();
   });
 });

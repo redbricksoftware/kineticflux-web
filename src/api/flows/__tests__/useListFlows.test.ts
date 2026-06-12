@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useListFlows, flowsQueryKey } from '../useListFlows';
@@ -35,7 +36,7 @@ import { client } from '@/api/client';
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return QueryClientProvider({ client: qc, children });
+  return createElement(QueryClientProvider, { client: qc }, children);
 }
 
 beforeEach(() => {

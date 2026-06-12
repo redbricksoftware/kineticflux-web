@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { SecretKindENUM } from '@kineticflux/shared-dto/enums/secretKind.enum';
 import { useCreateSecretRef, useDeleteSecretRef, secretRefsKey } from '../useSecretRefs';
@@ -38,7 +39,7 @@ function makeWrapper() {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   function wrapper({ children }: { children: ReactNode }) {
-    return QueryClientProvider({ client: qc, children });
+    return createElement(QueryClientProvider, { client: qc }, children);
   }
   return { wrapper, qc };
 }

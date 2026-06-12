@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { useRunFlow } from '../useRunFlow';
 import { useAlertStore } from '@/stores/alertStore';
@@ -18,7 +19,7 @@ import { client } from '@/api/client';
 
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return QueryClientProvider({ client: qc, children });
+  return createElement(QueryClientProvider, { client: qc }, children);
 }
 
 beforeEach(() => {
@@ -72,7 +73,7 @@ describe('useRunFlow', () => {
     const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
 
     function qcWrapper({ children }: { children: ReactNode }) {
-      return QueryClientProvider({ client: qc, children });
+      return createElement(QueryClientProvider, { client: qc }, children);
     }
 
     const { result } = renderHook(() => useRunFlow('org-1', 'flow-1'), { wrapper: qcWrapper });

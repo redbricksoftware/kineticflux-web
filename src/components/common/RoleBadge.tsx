@@ -4,7 +4,11 @@ import { Badge } from '@/components/catalyst/badge';
 import { cn } from '@/lib/utils';
 
 export interface RoleBadgeProps {
-  role: RoleENUM;
+  /**
+   * Accepts null for custom/non-built-in roles — renders an 'Unknown' badge
+   * rather than silently defaulting to MEMBER (web-05-F1).
+   */
+  role: RoleENUM | null;
   className?: string;
 }
 
@@ -45,6 +49,15 @@ const ROLE_KEYS: Record<RoleENUM, string> = {
 
 export function RoleBadge({ role, className }: RoleBadgeProps) {
   const { t } = useTranslation('admin');
+  // null = custom/non-built-in role — show a neutral 'unknown' badge so admins
+  // can tell the member has a role that isn't one of the standard built-ins.
+  if (role === null) {
+    return (
+      <Badge data-role="unknown" color="zinc" className={cn('role-unknown', className)}>
+        {t('roles.label.unknown', 'Unknown')}
+      </Badge>
+    );
+  }
   return (
     <Badge
       data-role={role}

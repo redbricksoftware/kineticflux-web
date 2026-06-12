@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useCreateFlow } from '../useCreateFlow';
@@ -48,7 +49,7 @@ import { client } from '@/api/client';
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   function wrapper({ children }: { children: ReactNode }) {
-    return QueryClientProvider({ client: qc, children });
+    return createElement(QueryClientProvider, { client: qc }, children);
   }
   return { wrapper, qc };
 }

@@ -58,4 +58,48 @@ describe('useUpdateFlow', () => {
     await result.current.mut.mutateAsync({ name: 'x' });
     expect(result.current.cache.get('wh1')).toBeUndefined();
   });
+
+  // SECURITY (web-04-F4): plaintext webhook secrets MUST stay heap-only.
+  // They must never be written to localStorage/sessionStorage (XSS-readable).
+  // This test locks the heap-only contract — a regression that persisted the
+  // cache to storage would fail here.
+  it('webhook secrets are NEVER written to localStorage or sessionStorage after bulkSet', async () => {
+    const signingSecret = 'sig-plaintext-secret-value';
+    const pollingSecret = 'poll-plaintext-secret-value';
+    (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: {
+        flowId: 'f1',
+        triggerSecrets: {
+          wh1: { signingSecret, pollingSecret },
+        },
+      },
+    });
+    const { result } = renderHook(() => {
+      const mut = useUpdateFlow('org1', 'f1');
+      const cache = useWebhookSecretCache();
+      return { mut, cache };
+    }, { wrapper });
+
+    await result.current.mut.mutateAsync({ name: 'x' });
+    await waitFor(() => expect(result.current.cache.get('wh1')?.signing).toBe(signingSecret));
+
+    // Assert secrets are NOT in any browser storage (heap-only contract).
+    const lsSnapshot = JSON.stringify(
+      Object.keys(localStorage).reduce<Record<string, string>>((acc, k) => {
+        acc[k] = localStorage.getItem(k) ?? '';
+        return acc;
+      }, {}),
+    );
+    expect(lsSnapshot).not.toContain(signingSecret);
+    expect(lsSnapshot).not.toContain(pollingSecret);
+
+    const ssSnapshot = JSON.stringify(
+      Object.keys(sessionStorage).reduce<Record<string, string>>((acc, k) => {
+        acc[k] = sessionStorage.getItem(k) ?? '';
+        return acc;
+      }, {}),
+    );
+    expect(ssSnapshot).not.toContain(signingSecret);
+    expect(ssSnapshot).not.toContain(pollingSecret);
+  });
 });

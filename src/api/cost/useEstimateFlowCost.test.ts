@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
@@ -31,7 +32,7 @@ describe('useEstimateFlowCost', () => {
     });
     const qc = makeQC();
     const wrapper = ({ children }: { children: ReactNode }) =>
-      QueryClientProvider({ client: qc, children });
+      createElement(QueryClientProvider, { client: qc }, children);
 
     const { result } = renderHook(() => useEstimateFlowCost(), { wrapper });
 
@@ -52,7 +53,7 @@ describe('useEstimateFlowCost', () => {
     });
     const qc = makeQC();
     const wrapper = ({ children }: { children: ReactNode }) =>
-      QueryClientProvider({ client: qc, children });
+      createElement(QueryClientProvider, { client: qc }, children);
 
     const { result } = renderHook(() => useEstimateFlowCost(), { wrapper });
 

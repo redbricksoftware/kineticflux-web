@@ -301,7 +301,10 @@ function ChangeRoleDialog({ target, onClose, onSubmit, isPending }: ChangeRoleDi
   // Initialised from the target's current role; the parent re-mounts this
   // component (via `key`) when it switches to a different membership, which
   // keeps the form state in sync without a setState-in-effect.
-  const [role, setRole] = useState<RoleENUM>(target.roleENUM);
+  // Fall back to MEMBER when the target has a custom/null role so the
+  // dropdown has a valid initial value; the 'Save' button stays enabled so the
+  // admin explicitly assigns a built-in role (web-05-F1).
+  const [role, setRole] = useState<RoleENUM>(target.roleENUM ?? RoleENUM.MEMBER);
 
   return (
     <FormDialog

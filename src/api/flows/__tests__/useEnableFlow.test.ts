@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import { useEnableFlow } from '../useEnableFlow';
@@ -31,7 +32,7 @@ import { client } from '@/api/client';
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return function wrapper({ children }: { children: ReactNode }) {
-    return QueryClientProvider({ client: qc, children });
+    return createElement(QueryClientProvider, { client: qc }, children);
   };
 }
 
@@ -65,7 +66,7 @@ describe('useEnableFlow', () => {
 
     const { result } = renderHook(() => useEnableFlow('org-1'), {
       wrapper: ({ children }: { children: ReactNode }) =>
-        QueryClientProvider({ client: qc, children }),
+        createElement(QueryClientProvider, { client: qc }, children),
     });
 
     await act(async () => {
@@ -85,7 +86,7 @@ describe('useEnableFlow', () => {
 
     const { result } = renderHook(() => useEnableFlow('org-1'), {
       wrapper: ({ children }: { children: ReactNode }) =>
-        QueryClientProvider({ client: qc, children }),
+        createElement(QueryClientProvider, { client: qc }, children),
     });
 
     await act(async () => {
