@@ -17,7 +17,10 @@ function decodeBearer(authHeader: string | null): { sub: string } | null {
   if (!authHeader?.startsWith('Bearer ')) return null;
   const token = authHeader.slice('Bearer '.length);
   try {
-    const payload = JSON.parse(atob(token.split('.')[1] ?? ''));
+    const payload = JSON.parse(atob(token.split('.')[1] ?? '')) as { sub?: string };
+    // Guard empty/missing sub (mirrors _auth.ts line 22) so a malformed token
+    // returns a clean 401 rather than 404 (web-15-F3).
+    if (!payload.sub) return null;
     return { sub: payload.sub };
   } catch {
     return null;

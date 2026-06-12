@@ -73,12 +73,14 @@ function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
     const graph = resolveGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown } | undefined, latestFlowSnapshot);
     if (!graph) return { nodes: [] as Node[], edges: [] as Edge[] };
     // Re-type each node to MINI_CANVAS_NODE_TYPE and inject onSelect so the
-    // node renderer can fire the container callback. We avoid stuffing
-    // onSelect into xyflow's data on every render by referencing it from a
-    // stable callback in MiniCanvasNode's parent context — but xyflow
-    // requires plain serializable data, so we pass the function through
-    // here. React Flow accepts it; the function identity is stable across
-    // renders because the parent uses setSelectedVertexId as the callback.
+    // node renderer can fire the container callback. onSelect IS embedded in
+    // each node's data object — this memo only stays stable because the
+    // caller (PipelinePane) passes the referentially-stable setSelectedVertexId
+    // state setter as the prop. If onSelect identity changes on every parent
+    // render the memo will recompute on every render, forcing a full re-layout.
+    // Callers MUST pass a stable (e.g. useState setter or useCallback) reference
+    // (web-15-F2: the old comment claimed to avoid stuffing the function but the
+    // code has always done exactly that).
     const layoutNodes: Node[] = (graph.nodes ?? []).map((n) => ({
       ...n,
       type: MINI_CANVAS_NODE_TYPE,
@@ -87,10 +89,13 @@ function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
       connectable: false,
       data: { ...(n.data as MiniCanvasNodeData), onSelect: onSelectVertex } satisfies MiniCanvasNodeData,
     }));
+    // Pass edges through as-is. Edge interactivity is already governed at the
+    // ReactFlow component level via elementsSelectable, nodesConnectable, and the
+    // absence of an onEdgeClick handler — setting type:undefined here was a dead
+    // override (it only selects xyflow's default bezier renderer, not interactivity)
+    // and would silently drop any meaningful custom edge type (web-15-F1).
     const layoutEdges: Edge[] = (graph.edges ?? []).map((e) => ({
       ...e,
-      // Edges are not interactive
-      type: undefined,
       animated: false,
     }));
     return { nodes: layoutTopDown(layoutNodes, layoutEdges), edges: layoutEdges };
