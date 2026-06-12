@@ -87,6 +87,7 @@
   "run.errorModal.loading": "Chargement…",
   "run.errorModal.failedToLoad": "Échec du chargement de l'erreur.",
   "run.errorModal.jumpToVertex": "Aller au nœud en échec",
+  "run.stackTrace.show": "Afficher la trace de pile",
   "run.preview.loading": "Chargement…",
   "run.preview.failed": "Échec du chargement de la sortie.",
   "run.preview.noData": "Aucune donnée de sortie.",

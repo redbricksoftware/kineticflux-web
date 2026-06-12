@@ -88,6 +88,7 @@
   "run.errorModal.loading": "Loading…",
   "run.errorModal.failedToLoad": "Failed to load error.",
   "run.errorModal.jumpToVertex": "Jump to failing vertex",
+  "run.stackTrace.show": "Show stack trace",
   "run.preview.loading": "Loading…",
   "run.preview.failed": "Failed to load output.",
   "run.preview.noData": "No output data.",

@@ -87,6 +87,7 @@
   "run.errorModal.loading": "Cargando…",
   "run.errorModal.failedToLoad": "Error al cargar el error.",
   "run.errorModal.jumpToVertex": "Ir al nodo fallido",
+  "run.stackTrace.show": "Mostrar seguimiento de pila",
   "run.preview.loading": "Cargando…",
   "run.preview.failed": "Error al cargar la salida.",
   "run.preview.noData": "Sin datos de salida.",
