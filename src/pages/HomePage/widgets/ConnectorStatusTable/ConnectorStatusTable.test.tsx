@@ -8,12 +8,19 @@ vi.mock('@/api/client', () => ({
   client: { get: vi.fn() },
 }));
 
+const navigate = vi.fn();
+vi.mock('react-router', async () => {
+  const actual = await vi.importActual<typeof import('react-router')>('react-router');
+  return { ...actual, useNavigate: () => navigate };
+});
+
 import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
 import { ConnectorStatusTable } from './ConnectorStatusTable';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  navigate.mockReset();
 });
 
 function renderWithClient(ui: React.ReactElement) {
@@ -51,21 +58,23 @@ describe('ConnectorStatusTable', () => {
     await waitFor(() => expect(screen.getByText(/Couldn't load connector status/)).toBeInTheDocument());
   });
 
-  it('connector rows are keyboard-operable (role=button, tabIndex=0, Enter handler)', async () => {
+  it('connector rows are keyboard-operable: Enter and Space trigger navigation', async () => {
     vi.mocked(client.get).mockResolvedValueOnce(axiosResponse([
       { vendor: 'slack', displayName: 'Slack', status: ConnectorHealthStatusENUM.HEALTHY, errorRatePct: 0.5, p50LatencyMs: 120, totalRuns: 250 },
     ]));
     renderWithClient(<ConnectorStatusTable orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText('Slack')).toBeInTheDocument());
 
-    // The row must have role="button" and be focusable via tabIndex=0
     const row = screen.getByRole('button');
-    expect(row).toBeInTheDocument();
     expect(row).toHaveAttribute('tabindex', '0');
 
-    // Space key should trigger navigation (preventDefault + handleNav)
+    // Space key — web-28-F4: previous test fired the event but never asserted navigation.
     fireEvent.keyDown(row, { key: ' ' });
-    // We can't assert navigation in unit tests, but the handler is attached
-    // and the row is keyboard-focusable.
+    expect(navigate).toHaveBeenCalledWith('/flows?connector=slack');
+    navigate.mockReset();
+
+    // Enter key should also trigger navigation.
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(navigate).toHaveBeenCalledWith('/flows?connector=slack');
   });
 });
