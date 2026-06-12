@@ -180,4 +180,91 @@ describe('usePipelineRun', () => {
     await waitFor(() => expect(fetchCalls).toHaveLength(2));
     expect(fetchCalls[1]?.headers?.['Last-Event-ID']).toBeUndefined();
   });
+
+  // web-16-F5: coverage for cancelled/skipped status + duration, testRunId
+  // reset clearing the maps, and AbortController cleanup on unmount.
+
+  it('vertex-cancelled sets status and duration', async () => {
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    const { result } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
+
+    act(() => {
+      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-c', ts: '2026-05-15T10:00:00.000Z', category: 'terminal' });
+    });
+    act(() => {
+      pushEvent({ type: 'vertex-cancelled', runId: 'run-abc', vertexId: 'v-c', ts: '2026-05-15T10:00:00.300Z', category: 'terminal' });
+    });
+    await waitFor(() => {
+      expect(result.current.vertexStatus.get('v-c')).toBe('cancelled');
+      expect(result.current.vertexDurationMs.get('v-c')).toBe(300);
+    });
+  });
+
+  it('vertex-skipped sets status and duration', async () => {
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    const { result } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
+
+    act(() => {
+      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-s', ts: '2026-05-15T10:00:00.000Z', category: 'terminal' });
+    });
+    act(() => {
+      pushEvent({
+        type: 'vertex-skipped',
+        runId: 'run-abc',
+        vertexId: 'v-s',
+        ts: '2026-05-15T10:00:00.100Z',
+        reason: 'upstream-failed',
+        category: 'terminal',
+      } as RunEvent);
+    });
+    await waitFor(() => {
+      expect(result.current.vertexStatus.get('v-s')).toBe('skipped');
+      expect(result.current.vertexDurationMs.get('v-s')).toBe(100);
+    });
+  });
+
+  it('setting testRunId back to null resets the maps to INITIAL', async () => {
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    const { result } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(sseHooks.onmessage).toBeDefined());
+
+    // Populate some state
+    act(() => {
+      pushEvent({ type: 'vertex-started', runId: 'run-abc', vertexId: 'v-1', ts: '2026-05-15T10:00:00.000Z', category: 'terminal' });
+    });
+    await waitFor(() => expect(result.current.vertexStatus.size).toBeGreaterThan(0));
+
+    // Clearing testRunId must reset to INITIAL
+    act(() => {
+      useAssistantStore.setState({ testRunId: null });
+    });
+    await waitFor(() => {
+      expect(result.current.vertexStatus.size).toBe(0);
+      expect(result.current.vertexError.size).toBe(0);
+      expect(result.current.vertexDurationMs.size).toBe(0);
+      expect(result.current.runStatus).toBe('idle');
+    });
+  });
+
+  it('unmount aborts the AbortController (stream is torn down)', async () => {
+    useAssistantStore.setState({ testRunId: 'run-abc' });
+    // Capture the signal passed to the mock so we can assert it was aborted on unmount.
+    let capturedSignal: AbortSignal | null = null;
+    const { fetchEventSource: mockFes } = await import('@microsoft/fetch-event-source');
+    (mockFes as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      async (_url: string, opts: { signal?: AbortSignal }) => {
+        capturedSignal = opts.signal ?? null;
+        return new Promise<void>(() => {}); // hold open
+      },
+    );
+
+    const { unmount } = renderHook(() => usePipelineRun('org-1', 'flow-1'), { wrapper });
+    await waitFor(() => expect(capturedSignal).not.toBeNull());
+
+    unmount();
+    // React's useEffect cleanup runs synchronously on unmount
+    expect(capturedSignal!.aborted).toBe(true);
+  });
 });

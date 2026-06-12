@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import i18n from '../../i18n';
-import { ToolGroup } from './conversation-thread';
-import { AssistToolNameENUM } from '../../api/assist/types';
+import i18n from '@/i18n';
+import { ToolGroup } from '../conversation-thread';
+import { AssistToolNameENUM } from '@/api/assist/types';
 
 const t = i18n.getFixedT('en', 'assist');
 
