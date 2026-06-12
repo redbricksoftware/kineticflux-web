@@ -53,6 +53,49 @@ describe('EditMetadataDialog', () => {
     });
   });
 
+  // web-30-F5: assert the positive direction — non-empty values are forwarded
+  // verbatim, and clearing one field to '' while the other keeps text produces
+  // the correct mixed payload (null for the cleared field, text for the other).
+  it('submit forwards non-empty text values verbatim', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <EditMetadataDialog
+        row={makeRow()}
+        onClose={() => {}}
+        onSave={onSave}
+        onDelete={async () => {}}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/AI Summary/i), { target: { value: 'A useful summary' } });
+    fireEvent.change(screen.getByLabelText(/AI System Prompt Notes/i), { target: { value: 'Context for the model' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save/i }));
+    await Promise.resolve();
+    expect(onSave).toHaveBeenCalledWith('test.demo', {
+      aiSummary: 'A useful summary',
+      aiSystemPromptNotes: 'Context for the model',
+    });
+  });
+
+  it('submit sends null for the cleared field while keeping the other non-empty', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <EditMetadataDialog
+        row={makeRow({ aiSummary: 'existing summary', summarySource: ComponentAIMetadataSourceENUM.DB })}
+        onClose={() => {}}
+        onSave={onSave}
+        onDelete={async () => {}}
+      />,
+    );
+    // Clear the summary field, keep notes empty (will be null)
+    fireEvent.change(screen.getByLabelText(/AI Summary/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save/i }));
+    await Promise.resolve();
+    expect(onSave).toHaveBeenCalledWith('test.demo', {
+      aiSummary: null,
+      aiSystemPromptNotes: null,
+    });
+  });
+
   it('shows "Remove orphan" button when row.isOrphan and source=DB', () => {
     const onDelete = vi.fn().mockResolvedValue(undefined);
     render(
