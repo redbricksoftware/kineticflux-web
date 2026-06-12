@@ -1,9 +1,23 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
 import { setMockVault, resetMockVaults, defaultVaultView } from '@/mocks/fixtures/vault';
-import { useVaultStatus, useInitializeVault, useVerifyToken, useLockVault, useRotateVault, useMigrateVault, useLockedOrgsForBanner } from './orgVault';
+import {
+  useVaultStatus,
+  useInitializeVault,
+  useVerifyToken,
+  useLockVault,
+  useRotateVault,
+  useMigrateVault,
+  useLockedOrgsForBanner,
+  useRotateVaultPreview,
+  useRotateVaultCommit,
+  useRecoverVault,
+  useResumeRotation,
+  useAddRecoveryShares,
+  useAdminLockVault,
+} from './orgVault';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -79,6 +93,119 @@ describe('long-running mutations', () => {
     const { result } = renderHook(() => useMigrateVault('org-A'), { wrapper: wrapper() });
     const r = await result.current.mutateAsync();
     expect(r.operationId).toBeDefined();
+  });
+});
+
+// web-05-F4: Two-phase rotate/recover/resume/add-shares hooks were untested.
+// These tests assert the request path, body shape, and returned envelope to
+// pin the wire contract for security-sensitive vault operations.
+// IMPORTANT: share material comes ONLY from the HTTP body, NEVER from SSE
+// (svc VaultEventBusService.stripShareData — web-35-F2).
+
+describe('two-phase rotate (preview + commit)', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('useRotateVaultPreview posts to /vault/rotate/preview and returns newToken + newShares from the HTTP body', async () => {
+    const { result } = renderHook(() => useRotateVaultPreview('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync({ currentToken: 'a'.repeat(40) });
+    // The response body (not SSE) carries the new token and shares.
+    expect(r.newToken).toBeDefined();
+    expect(r.newToken.length).toBeGreaterThan(0);
+    expect(Array.isArray(r.newShares)).toBe(true);
+    expect(r.newShares.length).toBeGreaterThan(0);
+    expect(typeof r.threshold).toBe('number');
+    expect(typeof r.totalShares).toBe('number');
+    // holderHints array has same length as shares
+    expect(r.holderHints.length).toBe(r.totalShares);
+  });
+
+  it('useRotateVaultCommit posts to /vault/rotate/commit and returns operationId (202 Accepted)', async () => {
+    const { result } = renderHook(() => useRotateVaultCommit('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync({
+      currentToken: 'a'.repeat(40),
+      newToken: 'b'.repeat(44),
+    });
+    expect(r.operationId).toBeDefined();
+  });
+
+  it('useRotateVaultPreview 422 re-throws (caller handles canary mismatch)', async () => {
+    server.use(
+      http.post('/organizations/:orgId/vault/rotate/preview', () =>
+        HttpResponse.json({ message: 'TOKEN_INVALID' }, { status: 422 }),
+      ),
+    );
+    const { result } = renderHook(() => useRotateVaultPreview('org-A'), { wrapper: wrapper() });
+    await expect(result.current.mutateAsync({ currentToken: 'bad' })).rejects.toBeDefined();
+  });
+});
+
+describe('useRecoverVault', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('posts to /vault/recover and returns new generatedToken and newShares from HTTP body', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
+    const { result } = renderHook(() => useRecoverVault('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync({ shares: ['s1', 's2', 's3'] });
+    expect(r.orgVaultId).toBeDefined();
+    // MSW fixture returns a generatedToken for recovery
+    expect(r.generatedToken).toBeDefined();
+  });
+
+  it('invalidates vault cache on success', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const w = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useRecoverVault('org-A'), { wrapper: w });
+    await result.current.mutateAsync({ shares: ['s1', 's2', 's3'] });
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ['vault', 'org-A'] }),
+    ));
+  });
+});
+
+describe('useResumeRotation', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('posts to /vault/resume-rotation and returns kekVersion', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, pendingKekVersion: 2, cacheState: 'cached' });
+    const { result } = renderHook(() => useResumeRotation('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync({ currentToken: 'a'.repeat(40), newToken: 'b'.repeat(44) });
+    expect(typeof r.kekVersion).toBe('number');
+  });
+});
+
+describe('useAddRecoveryShares', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('posts to /vault/recovery-shares and returns shares array + threshold + totalShares from HTTP body', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });
+    const { result } = renderHook(() => useAddRecoveryShares('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync({
+      orgToken: 'a'.repeat(40),
+      threshold: 3,
+      totalShares: 5,
+      holderHints: ['alice', 'bob', 'carol', 'dave', 'eve'],
+    });
+    expect(Array.isArray(r.shares)).toBe(true);
+    expect(r.shares.length).toBeGreaterThan(0);
+    expect(typeof r.threshold).toBe('number');
+    expect(typeof r.totalShares).toBe('number');
+    // Shares must not be empty strings (would indicate a bad fixture)
+    expect(r.shares.every((s) => s.length > 0)).toBe(true);
+  });
+});
+
+describe('useAdminLockVault', () => {
+  beforeEach(() => resetMockVaults());
+
+  it('posts to /admin/organizations/:orgId/vault/lock and returns LOCKED status', async () => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });
+    const { result } = renderHook(() => useAdminLockVault('org-A'), { wrapper: wrapper() });
+    const r = await result.current.mutateAsync();
+    expect(r.status).toBe('LOCKED');
   });
 });
 

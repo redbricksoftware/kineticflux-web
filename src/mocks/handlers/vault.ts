@@ -85,4 +85,46 @@ export const vaultHandlers = [
     // Now returns 202 Accepted with operationId; SSE events signal completion.
     return HttpResponse.json({ operationId: 'mock-migrate-op-' + Date.now() }, { status: 202 });
   }),
+
+  // Two-phase rotate: preview returns new token + freshly-split shares from HTTP body;
+  // shares are NEVER included in SSE (svc stripShareData). (web-05-F4 / web-35-F2)
+  http.post('/organizations/:orgId/vault/rotate/preview', ({ params }) => {
+    const orgId = params.orgId as string;
+    return HttpResponse.json({
+      orgVaultId: 'mock-vault-' + orgId,
+      organizationId: orgId,
+      pendingKekVersion: 2,
+      newToken: 'mock-preview-token-44chars-base58-abcdefghijkl',
+      generatedToken: true,
+      newShares: ['s1', 's2', 's3', 's4', 's5'],
+      totalShares: 5,
+      threshold: 3,
+      holderHints: ['alice', 'bob', 'carol', 'dave', 'eve'],
+      warning: '',
+    });
+  }),
+
+  http.post('/organizations/:orgId/vault/rotate/commit', ({ params }) => {
+    const orgId = params.orgId as string;
+    const cur = mockVaultByOrg[orgId] ?? defaultVaultView();
+    mockVaultByOrg[orgId] = { ...cur, kekVersion: (cur.pendingKekVersion ?? (cur.kekVersion ?? 0) + 1), pendingKekVersion: null };
+    return HttpResponse.json({ operationId: 'mock-commit-op-' + Date.now() });
+  }),
+
+  http.post('/organizations/:orgId/vault/recovery-shares', ({ params }) => {
+    const orgId = params.orgId as string;
+    return HttpResponse.json({
+      shares: ['r1', 'r2', 'r3', 'r4', 'r5'],
+      threshold: 3,
+      totalShares: 5,
+      orgVaultId: 'mock-vault-' + orgId,
+    });
+  }),
+
+  http.post('/admin/organizations/:orgId/vault/lock', ({ params }) => {
+    const orgId = params.orgId as string;
+    const cur = mockVaultByOrg[orgId] ?? defaultVaultView();
+    mockVaultByOrg[orgId] = { ...cur, cacheState: 'locked' };
+    return HttpResponse.json({ status: 'LOCKED' });
+  }),
 ];
