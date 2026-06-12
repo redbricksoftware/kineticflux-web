@@ -1,6 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { it, expect, vi, describe } from 'vitest';
+import { setupI18nForTests } from '@/i18n/testUtils';
+import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { FlowIoFieldsEditor } from './FlowIoFieldsEditor';
+
+setupI18nForTests();
 
 it('adds a field and rejects an invalid name', () => {
   const onChange = vi.fn();
@@ -12,7 +16,15 @@ it('adds a field and rejects an invalid name', () => {
 });
 
 it('flags a duplicate field name', () => {
-  render(<FlowIoFieldsEditor fields={[{ name: 'a', type: 'STRING' as never, required: true }, { name: 'a', type: 'STRING' as never, required: true }]} onChange={vi.fn()} />);
+  render(
+    <FlowIoFieldsEditor
+      fields={[
+        { name: 'a', type: FlowIoTypeENUM.STRING, required: true },
+        { name: 'a', type: FlowIoTypeENUM.STRING, required: true },
+      ]}
+      onChange={vi.fn()}
+    />,
+  );
   expect(screen.getAllByTestId(/flow-io-name-error-/).length).toBeGreaterThan(0);
 });
 
@@ -22,8 +34,8 @@ describe('FlowIoFieldsEditor — invalid data not persisted', () => {
     render(
       <FlowIoFieldsEditor
         fields={[
-          { name: 'alpha', type: 'STRING' as never, required: false },
-          { name: 'beta', type: 'STRING' as never, required: false },
+          { name: 'alpha', type: FlowIoTypeENUM.STRING, required: false },
+          { name: 'beta', type: FlowIoTypeENUM.STRING, required: false },
         ]}
         onChange={onChange}
       />,
@@ -40,8 +52,8 @@ describe('FlowIoFieldsEditor — invalid data not persisted', () => {
     render(
       <FlowIoFieldsEditor
         fields={[
-          { name: 'alpha', type: 'STRING' as never, required: false },
-          { name: 'beta', type: 'STRING' as never, required: false },
+          { name: 'alpha', type: FlowIoTypeENUM.STRING, required: false },
+          { name: 'beta', type: FlowIoTypeENUM.STRING, required: false },
         ]}
         onChange={onChange}
       />,
@@ -61,7 +73,7 @@ describe('FlowIoFieldsEditor — invalid data not persisted', () => {
     const onChange = vi.fn();
     render(
       <FlowIoFieldsEditor
-        fields={[{ name: 'alpha', type: 'STRING' as never, required: false }]}
+        fields={[{ name: 'alpha', type: FlowIoTypeENUM.STRING, required: false }]}
         onChange={onChange}
       />,
     );
@@ -69,5 +81,37 @@ describe('FlowIoFieldsEditor — invalid data not persisted', () => {
     fireEvent.change(screen.getByTestId('flow-io-name-0'), { target: { value: '' } });
     expect(screen.getByTestId('flow-io-name-error-0')).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('coerces NUMBER default to a number (web-21-F1 regression guard)', () => {
+    const onChange = vi.fn();
+    render(
+      <FlowIoFieldsEditor
+        fields={[{ name: 'count', type: FlowIoTypeENUM.NUMBER, required: false }]}
+        onChange={onChange}
+      />,
+    );
+    onChange.mockClear();
+    fireEvent.change(screen.getByTestId('flow-io-default-0'), { target: { value: '42' } });
+    expect(onChange).toHaveBeenCalled();
+    const fields = onChange.mock.calls[onChange.mock.calls.length - 1]?.[0] as { default: unknown }[];
+    expect(typeof fields[0]!.default).toBe('number');
+    expect(fields[0]!.default).toBe(42);
+  });
+
+  it('coerces BOOLEAN default "true" to a boolean (web-21-F1 regression guard)', () => {
+    const onChange = vi.fn();
+    render(
+      <FlowIoFieldsEditor
+        fields={[{ name: 'flag', type: FlowIoTypeENUM.BOOLEAN, required: false }]}
+        onChange={onChange}
+      />,
+    );
+    onChange.mockClear();
+    // Type 'true' as the default
+    fireEvent.change(screen.getByTestId('flow-io-default-0'), { target: { value: 'true' } });
+    expect(onChange).toHaveBeenCalled();
+    const fields = onChange.mock.calls[onChange.mock.calls.length - 1]?.[0] as { default: unknown }[];
+    expect(fields[0]!.default).toBe(true);
   });
 });

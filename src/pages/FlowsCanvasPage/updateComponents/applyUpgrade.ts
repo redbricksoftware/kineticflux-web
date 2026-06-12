@@ -55,7 +55,7 @@ function jsTypeOf(value: unknown): JsType {
 
 function isCompatible(inputType: string, value: unknown): boolean {
   if (value === null || value === undefined) return true;
-  const expected = COMPATIBLE_JS_TYPES[inputType];
+  const expected = (COMPATIBLE_JS_TYPES as Record<string, JsType | undefined>)[inputType];
   if (expected === 'any') return true;
   return jsTypeOf(value) === expected;
 }

@@ -69,7 +69,7 @@ describe('applyUpgrade', () => {
       ...liveManifest,
       inputs: [
         { name: 'message', type: InputTypeENUM.STRING, required: true, displayName: 'Message' },
-        { name: 'connectorInstanceId', type: InputTypeENUM.CONNECTOR_INSTANCE, required: true, displayName: 'Connector' },
+        { name: 'connectorInstanceId', type: InputTypeENUM.CONNECTOR_INSTANCE, required: true, displayName: 'Connector', vendor: 'slack' },
       ],
     };
     const connectorNode: Node<ComponentNodeData> = {

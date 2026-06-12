@@ -69,6 +69,32 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
     patchField(index, { enumValues: enumValues.length > 0 ? enumValues : undefined });
   }
 
+  /**
+   * Coerce the raw string from the Default input to the declared field type
+   * (web-21-F1). Mirrors CredentialModal.coerceFieldValuesForApi pattern.
+   */
+  function coerceDefault(raw: string, type: FlowIoTypeENUM): unknown {
+    if (!raw) return undefined;
+    if (type === FlowIoTypeENUM.NUMBER) {
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : raw; // fall back to string on bad input
+    }
+    if (type === FlowIoTypeENUM.BOOLEAN) {
+      if (raw === 'true') return true;
+      if (raw === 'false') return false;
+      return raw;
+    }
+    if (type === FlowIoTypeENUM.OBJECT || type === FlowIoTypeENUM.ARRAY) {
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return raw; // keep raw on invalid JSON — editor stays usable
+      }
+    }
+    // STRING / ENUM — keep as string
+    return raw;
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {fields.length > 0 && (
@@ -172,7 +198,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                       placeholder={t('field.defaultPlaceholder', 'Default')}
                       value={field.default !== undefined ? String(field.default) : ''}
                       onChange={(e) =>
-                        patchField(i, { default: e.target.value || undefined })
+                        patchField(i, { default: coerceDefault(e.target.value, field.type) })
                       }
                     />
                   </td>
