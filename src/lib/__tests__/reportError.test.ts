@@ -131,4 +131,63 @@ describe('reportError', () => {
     expect(title).not.toMatch(/1234-5678/);
     expect(title).toMatch(/422/);
   });
+
+  // web-14-F6: status-less errors (network layer, plain Error with a
+  // credential in .message) must not leak into the toast summary.
+  it('does not echo a credential from Error.message in the summary (status-less error)', () => {
+    const err = new Error('fetch failed: token=sk_live_supersecret');
+    reportError({ id: 'stream.error', boundary: 'stream', error: err });
+
+    const title = useAlertStore.getState().alerts[0]!.title;
+    expect(title).not.toMatch(/sk_live_supersecret/);
+    expect(title).not.toMatch(/token/i);
+    // Falls back to the localized unknown string.
+    expect(title).toMatch(/wrong|unknown|error/i);
+  });
+
+  it('does not echo a credential embedded in a non-axios .message (status-less error)', () => {
+    const err = { message: 'Network error — Authorization: Bearer eyJhbGciSECRET' };
+    reportError({ id: 'http.network', boundary: 'http', error: err });
+
+    const title = useAlertStore.getState().alerts[0]!.title;
+    expect(title).not.toMatch(/Bearer/i);
+    expect(title).not.toMatch(/eyJhbGci/i);
+  });
+
+  // XC-secrets-F3: the raw payload stored in the error console must never
+  // contain a raw credential value — it should be [redacted].
+  it('redacts credential keys in the raw payload stored in the error console', () => {
+    const raw = {
+      apiKey: 'sk_live_SECRETKEY',
+      status: 401,
+      body: { accessToken: 'eyJhbGciOiJIUZI1NiIsInR5cCI6IkpXVCJ9', userId: 'u-1' },
+    };
+    reportError({ id: 'http.raw', boundary: 'http', error: new Error('failed'), raw });
+
+    const entry = useErrorConsoleStore.getState().entries[0]!;
+    const storedRaw = entry.raw as Record<string, unknown>;
+    expect(storedRaw['apiKey']).toBe('[redacted]');
+    expect((storedRaw['body'] as Record<string, unknown>)['accessToken']).toBe('[redacted]');
+    // Non-sensitive fields preserved
+    expect(storedRaw['status']).toBe(401);
+    expect((storedRaw['body'] as Record<string, unknown>)['userId']).toBe('u-1');
+  });
+
+  it('redacts credential keys in a plain-object error stored in the error console', () => {
+    const error = {
+      response: {
+        status: 403,
+        data: { password: 'hunter2', message: 'Forbidden' },
+      },
+    };
+    reportError({ id: 'http.cred', boundary: 'http', error });
+
+    const entry = useErrorConsoleStore.getState().entries[0]!;
+    const storedErr = entry.error as {
+      response: { status: number; data: Record<string, unknown> };
+    };
+    expect(storedErr.response.data['password']).toBe('[redacted]');
+    expect(storedErr.response.data['message']).toBe('Forbidden');
+    expect(storedErr.response.status).toBe(403);
+  });
 });

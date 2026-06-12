@@ -9,6 +9,14 @@ import { useErrorModalStore } from '@/stores/errorModalStore';
 
 const SUMMARY_MAX = 120;
 
+// web-14-F6: the message-fallback branch of summarizeError must not echo a
+// raw message that may contain a credential (e.g. a failed-fetch URL with a
+// signed query param, or a network error whose message includes an auth header).
+// Pattern mirrors the logger SENSITIVE_KEYS list (key-based heuristic applied to
+// the message string as a last-resort guard).
+const SENSITIVE_MESSAGE_PATTERN =
+  /token|secret|password|apikey|api_key|authorization|bearer|credential/i;
+
 interface AxiosLikeError {
   response?: {
     status?: number;
@@ -43,10 +51,20 @@ export function summarizeError(error: unknown, boundary: ErrorBoundary): string 
   }
 
   if (error instanceof Error && error.message) {
+    // web-14-F6: if the message looks like it could carry a credential/PII,
+    // fall through to the generic unknown string rather than leaking it into
+    // the visible toast. This is defense-in-depth — svc should never embed
+    // secrets in error messages, but we guard the client-side path too.
+    if (SENSITIVE_MESSAGE_PATTERN.test(error.message)) {
+      return i18n.t('unknown', { ns: 'errors' });
+    }
     return truncate(error.message);
   }
 
   if (typeof ax?.message === 'string' && ax.message) {
+    if (SENSITIVE_MESSAGE_PATTERN.test(ax.message)) {
+      return i18n.t('unknown', { ns: 'errors' });
+    }
     return truncate(ax.message);
   }
 

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { redactCredentials } from '@/lib/redactCredentials';
 
 export type ErrorBoundary = 'save' | 'load' | 'run' | 'http' | 'storage' | 'stream' | 'render';
 
@@ -45,6 +46,13 @@ export const useErrorConsoleStore = create<ErrorConsoleState>((set, get) => ({
   push(entry) {
     const { muted, entries } = get();
     if (muted.has(entry.id)) return;
+    // XC-secrets-F3: redact credential-shaped keys from the raw payload and
+    // error object before storing, so the console never holds a raw secret.
+    // Mirrors the @kineticflux/logger key-based redaction contract:
+    //   - plain objects and arrays are traversed recursively.
+    //   - class instances (Error, AxiosError, etc.) pass through untouched.
+    const safeError = redactCredentials(entry.error);
+    const safeRaw = entry.raw !== undefined ? redactCredentials(entry.raw) : undefined;
     const existing = entries.find(
       (e) => e.id === entry.id && entry.at - e.at <= DEDUP_WINDOW_MS,
     );
@@ -52,8 +60,8 @@ export const useErrorConsoleStore = create<ErrorConsoleState>((set, get) => ({
       const updated: ErrorConsoleEntry = {
         ...existing,
         at: entry.at,
-        error: entry.error,
-        raw: entry.raw,
+        error: safeError,
+        raw: safeRaw,
         summary: entry.summary,
         count: existing.count + 1,
       };
@@ -62,7 +70,7 @@ export const useErrorConsoleStore = create<ErrorConsoleState>((set, get) => ({
       });
       return;
     }
-    const inserted: ErrorConsoleEntry = { ...entry, count: 1 };
+    const inserted: ErrorConsoleEntry = { ...entry, error: safeError, raw: safeRaw, count: 1 };
     set({ entries: [inserted, ...entries].slice(0, RING_CAP) });
   },
   clear() {
