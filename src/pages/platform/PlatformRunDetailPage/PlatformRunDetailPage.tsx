@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlatformRun, type PlatformRunDetail } from '@/api/platform/usePlatformRun';
 import { StatusBadge } from '@/components/runs/StatusBadge';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
+import { httpStatusOf } from '@/lib/httpError';
 import {
   PageHeader,
   LoadingState,
@@ -161,7 +162,7 @@ export function PlatformRunDetailPage() {
 
   if (isError) {
     // Treat 404 as empty rather than a hard error
-    const status = (error as { response?: { status?: number } })?.response?.status;
+    const status = httpStatusOf(error);
     if (status === 404) {
       return <EmptyState title={t('runDetail.notFound')} description={flowRunId} />;
     }

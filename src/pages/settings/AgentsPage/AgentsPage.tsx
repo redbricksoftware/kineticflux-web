@@ -4,7 +4,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
-import { messageFor } from '@/lib/httpError';
+import { messageFor, httpStatusOf } from '@/lib/httpError';
 import {
   PrimaryButton,
   FormDialog,
@@ -56,7 +56,7 @@ export function AgentsPage() {
     regenerateMutation.mutate(agentId, {
       onSuccess: (data) => setOttData(data),
       onError: (err: unknown) => {
-        const status = (err as { response?: { status?: number } }).response?.status;
+        const status = httpStatusOf(err);
         if (status === 400 || status === 409) {
           pushAlert({ variant: 'error', title: t('agents.error.regenerateWrongStatus') });
         } else {
@@ -83,7 +83,7 @@ export function AgentsPage() {
       deleteMutation.mutate(agentId, {
         onSuccess: () => setConfirmAction(null),
         onError: (err: unknown) => {
-          const status = (err as { response?: { status?: number } }).response?.status;
+          const status = httpStatusOf(err);
           if (status === 409) {
             pushAlert({ variant: 'error', title: t('agents.error.inUse') });
           } else {
