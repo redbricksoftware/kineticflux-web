@@ -35,7 +35,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
-import { findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
+import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
@@ -290,22 +290,24 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // batch targets a Loop or LoopEnd, we intercept (not just single-removal).
     const removeChanges = changes.filter((c): c is NodeRemoveChange => c.type === 'remove');
     if (removeChanges.length > 0) {
-      // Find the first Loop/LoopEnd in the batch that has a paired partner NOT
-      // already being deleted in the same batch.
       const deletedIds = new Set(removeChanges.map((c) => c.id));
-      for (const rc of removeChanges) {
-        const nodeId = rc.id;
-        const pairedId = findPairedLoopVertex(nodeId, nodes);
-        if (pairedId !== null && !deletedIds.has(pairedId)) {
-          // At least one loop-pair member will be orphaned. Show the dialog.
-          const loopId =
-            (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
-              ? nodeId
-              : pairedId;
-          const loopEndId = loopId === nodeId ? pairedId : nodeId;
-          const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
-          setLoopDeletePending({ nodeId, pairedId, bodyCount, pendingRemoveIds: deletedIds });
-          return; // Don't apply any removes yet — wait for user confirmation.
+      // Use the shared canonical predicate (same logic the test exercises).
+      if (batchLoopDeleteRequired(deletedIds, nodes)) {
+        // Find the first Loop/LoopEnd whose partner is not in the batch — used
+        // to populate the confirmation dialog payload (loopId, loopEndId, bodyCount).
+        for (const rc of removeChanges) {
+          const nodeId = rc.id;
+          const pairedId = findPairedLoopVertex(nodeId, nodes);
+          if (pairedId !== null && !deletedIds.has(pairedId)) {
+            const loopId =
+              (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
+                ? nodeId
+                : pairedId;
+            const loopEndId = loopId === nodeId ? pairedId : nodeId;
+            const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
+            setLoopDeletePending({ nodeId, pairedId, bodyCount, pendingRemoveIds: deletedIds });
+            return; // Don't apply any removes yet — wait for user confirmation.
+          }
         }
       }
     }

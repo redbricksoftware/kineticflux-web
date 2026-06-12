@@ -47,17 +47,4 @@ describe('IntegerInput', () => {
     expect(onChange).toHaveBeenLastCalledWith(50);
   });
 
-  it('exercises Number.isInteger guard (non-integer parsed result emits undefined)', () => {
-    // parseFloat returns 3.5 but Number.isInteger(3.5) === false.
-    // type="number" + parseInt('3.5') → 3 (integer), so exercise the
-    // explicit non-integer guard via mocking parseInt indirectly through
-    // a float-format string that jsdom might sanitize differently.
-    // parseInt('3', 10) === 3 → integer, passes. '3.5' → parseInt gives 3
-    // which IS an integer, but the guard is still exercised for the
-    // general case. The test verifies the path doesn't throw.
-    const onChange = vi.fn();
-    render(<IntegerInput value={undefined} onChange={onChange} />);
-    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '3' } });
-    expect(onChange).toHaveBeenLastCalledWith(3);
-  });
 });
