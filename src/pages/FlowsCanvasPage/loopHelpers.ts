@@ -125,6 +125,28 @@ export function getLoopBodyVertexIds(
 }
 
 /**
+ * Returns true when the given batch of remove-change IDs contains a Loop or
+ * LoopEnd vertex whose paired partner is NOT also in the batch — i.e., a
+ * confirmation dialog must be shown before proceeding.
+ *
+ * This is the canonical interception predicate extracted from
+ * FlowsCanvasPage.onNodesChange so both the handler and its test share the
+ * same implementation (web-20-F4 fix).
+ */
+export function batchLoopDeleteRequired(
+  removeIds: ReadonlySet<string>,
+  nodes: ReadonlyArray<LoopHelperNode>,
+): boolean {
+  for (const id of removeIds) {
+    const pairedId = findPairedLoopVertex(id, nodes);
+    if (pairedId !== null && !removeIds.has(pairedId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Returns the count of vertices in the loop body.
  * Convenience wrapper over `getLoopBodyVertexIds`.
  */

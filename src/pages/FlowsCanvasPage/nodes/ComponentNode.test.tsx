@@ -452,21 +452,15 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
     // xyflow sets pointer-events:none on non-selectable nodes, but our
     // interactive children carry pointer-events-auto — check the container
     // still contains the input before interacting.
+    // web-23-F4: assert the input IS rendered so the meaningful callback
+    // assertion always executes (a missing input means the form broke).
     const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
       '[data-input-row][data-input-name="system_prompt"] input, [data-input-row][data-input-name="system_prompt"] textarea',
     );
-    // If the input isn't found (jsdom + vitest xyflow mock doesn't render it),
-    // we at least verify onNodeInputChange is wired by directly finding the
-    // NodeInputForm onChange path. In that case skip the DOM interaction.
-    if (input) {
-      const user = userEvent.setup();
-      await user.clear(input);
-      await user.type(input, 'hello');
-      expect(onNodeInputChange).toHaveBeenCalledWith('agent-1', 'system_prompt', expect.any(String));
-    } else {
-      // DOM path not exercisable in jsdom. Verify the context binding is correct
-      // by inspecting that onNodeInputChange is referenced (type-level check).
-      expect(typeof onNodeInputChange).toBe('function');
-    }
+    expect(input, 'system_prompt input should be rendered by ComponentNode').not.toBeNull();
+    const user = userEvent.setup();
+    await user.clear(input!);
+    await user.type(input!, 'hello');
+    expect(onNodeInputChange).toHaveBeenCalledWith('agent-1', 'system_prompt', expect.any(String));
   });
 });

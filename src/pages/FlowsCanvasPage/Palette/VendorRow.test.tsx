@@ -23,9 +23,11 @@ const child = (over: Partial<ComponentManifestDTO>): ComponentManifestDTO => ({
 });
 
 describe('VendorRow', () => {
+  // Use distinctive multi-word display names so stripped labels are unambiguous
+  // (web-19-F5: single-char 'A'/'B' can collide with incidental text).
   const children = [
-    child({ componentId: 'slack.a', displayName: 'Slack A' }),
-    child({ componentId: 'slack.b', displayName: 'Slack B' }),
+    child({ componentId: 'slack.add_reaction', displayName: 'Slack Add Reaction' }),
+    child({ componentId: 'slack.send_message', displayName: 'Slack Send Message' }),
   ];
 
   it('renders the vendor display name and count', () => {
@@ -52,8 +54,8 @@ describe('VendorRow', () => {
         onToggle={() => {}}
       />,
     );
-    expect(screen.queryByText('A')).not.toBeInTheDocument();
-    expect(screen.queryByText('B')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add Reaction')).not.toBeInTheDocument();
+    expect(screen.queryByText('Send Message')).not.toBeInTheDocument();
   });
 
   it('shows children with vendor prefix stripped when collapsed=false', () => {
@@ -66,9 +68,11 @@ describe('VendorRow', () => {
         onToggle={() => {}}
       />,
     );
-    expect(screen.getByText('A')).toBeInTheDocument();
-    expect(screen.getByText('B')).toBeInTheDocument();
-    expect(screen.queryByText('Slack A')).not.toBeInTheDocument();
+    // Stripped label: 'Slack Add Reaction' → 'Add Reaction'
+    expect(screen.getByText('Add Reaction')).toBeInTheDocument();
+    expect(screen.getByText('Send Message')).toBeInTheDocument();
+    // Full prefixed names must NOT appear (prefix is stripped)
+    expect(screen.queryByText('Slack Add Reaction')).not.toBeInTheDocument();
   });
 
   it('clicking the header toggles onToggle', () => {
