@@ -95,7 +95,12 @@ describe('useEventLogStream — SSE parse guard', () => {
     }
   });
 
-  it('keeps ring-buffer capped at 999 entries', () => {
+  // web-05-F3: the ring-buffer slice is slice(-999), which keeps the last 999
+  // OLD entries then appends 1 new entry → max 1000 per append, stabilizing at
+  // exactly 1000 after the buffer saturates.  The previous test name said "999"
+  // and asserted toBeLessThanOrEqual(1000) — both were imprecise and would not
+  // catch an off-by-one regression that dropped the slice entirely.
+  it('keeps ring-buffer capped at exactly 1000 entries after saturation', () => {
     const goodRow = {
       platformEventLogId: 'evt-x',
       organizationId: 'org-1',
@@ -118,8 +123,8 @@ describe('useEventLogStream — SSE parse guard', () => {
       }
     });
 
-    // The slice(-999) means at most 999 entries survive each append; after
-    // 1002 pushes the list should be capped.
-    expect(result.current.entries.length).toBeLessThanOrEqual(1000);
+    // After 1002 pushes:  slice(-999) keeps 999, + 1 new = 1000 per iteration.
+    // The exact cap is 1000 — toBe() catches off-by-one regressions.
+    expect(result.current.entries.length).toBe(1000);
   });
 });
