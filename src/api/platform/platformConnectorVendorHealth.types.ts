@@ -1,6 +1,7 @@
 // Browser-safe re-export. Importing from the shared-dto root barrel
-// transitively pulls NestJS/TypeORM and crashes Vite. Always go through
-// the dist subpath. Enum runtime values live in dist/shared/enums.
+// transitively pulls NestJS/TypeORM and crashes Vite. Always use the
+// public exports subpath (e.g. '@kineticflux/shared-dto/<feature>/<file>');
+// never the root barrel, never /dist/... (the exports field rejects it post-ESM).
 export type {
   ConnectorVendorHealthSnapshotDTO,
   VendorFailureRowDTO,
