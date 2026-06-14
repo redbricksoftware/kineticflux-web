@@ -1,0 +1,547 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { Send, Square, RotateCcw } from 'lucide-react';
+import { fetchOrgConversation, postOrgGreet, postOrgReset } from '@/api/orgAssist';
+import { useOrgAssistStore } from '@/stores/orgAssistStore';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useOrgAssistStream } from './useOrgAssistStream';
+import { TextBlock } from '@/modals/AssistantPanel/blocks/TextBlock';
+import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
+import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
+import { ToolGroup } from '@/modals/AssistantPanel/conversation-thread';
+import { Input, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, IconButton, Select } from '@/components/ui';
+import { useAlertStore } from '@/stores/alertStore';
+import type {
+  AssistMessageBlock,
+  AssistFormSubmissionValues,
+  AssistConfirmationSubmission,
+  AssistFormDescriptor,
+} from '@/api/assist/types';
+import { AssistMessageRoleENUM } from '@/api/assist/types';
+import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+
+// ---------------------------------------------------------------------------
+// Tool-result rendering seam for DU11
+// DU11 will replace the default branch below with card renderers for
+// specific tool names (list_flows, list_runs, start_flow_build, etc.).
+// ---------------------------------------------------------------------------
+function renderToolResult(toolName: string, result: unknown): React.ReactNode {
+  // DU11 seam: plug in FlowsCard / RunsCard / StartBuildCard here by matching
+  // `toolName` and returning the appropriate card component. For now all
+  // tool-results fall through to the ToolGroup generic renderer (hidden inside
+  // the collapsible disclosure), which renders at the message level; this
+  // function is called per-pair at a finer granularity only when DU11 wires it.
+  void toolName;
+  void result;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Inline form-prompt block scoped to the org stream
+// ---------------------------------------------------------------------------
+
+interface OrgFormPromptBlockProps {
+  messageId: string;
+  callId: string;
+  form: AssistFormDescriptor;
+  orgId: string;
+  submitForm: (callId: string, values: AssistFormSubmissionValues | AssistConfirmationSubmission) => void;
+}
+
+function OrgFormPromptBlock({ messageId: _messageId, callId, form, orgId, submitForm }: OrgFormPromptBlockProps) {
+  const { t } = useTranslation(['org-assist', 'assist']);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { data: connectorInstances } = useConnectorInstances(orgId);
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const payload: AssistFormSubmissionValues = {};
+      for (const f of form.fields) {
+        const raw = values[f.name];
+        // Note: secret fields on the org surface are submitted as plain text
+        // (no /assist/secrets/from-form endpoint exists at org scope yet).
+        // DU11 will wire up org-scoped secret storage if needed.
+        if (!raw && f.required) {
+          throw new Error(t('assist:panel.form.fieldRequired', { label: f.label }));
+        }
+        if (raw !== undefined) payload[f.name] = raw;
+      }
+      await submitForm(callId, payload);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="my-2 rounded-lg border border-border bg-card-bg p-3 shadow-sm"
+    >
+      {form.title && <div className="mb-1 text-sm font-semibold text-fg">{form.title}</div>}
+      {form.description && (
+        <div className="mb-2 text-xs text-muted-fg">{form.description}</div>
+      )}
+      <div className="space-y-2.5">
+        {form.fields.map((f) => (
+          <label key={f.name} className="block text-sm">
+            <span className="font-medium text-fg">
+              {f.label}
+              {f.required ? <span className="ml-0.5 text-destructive">*</span> : ''}
+            </span>
+            {f.description && (
+              <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
+            )}
+            {f.kind === 'select' ? (
+              <Select
+                className="mt-1"
+                value={values[f.name] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              >
+                <option value="" disabled>
+                  {t('assist:panel.form.choose')}
+                </option>
+                {f.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            ) : f.kind === 'connectorInstance' ? (
+              <Select
+                className="mt-1"
+                value={values[f.name] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              >
+                <option value="" disabled>
+                  {t('assist:panel.form.choose')}
+                </option>
+                {(connectorInstances ?? [])
+                  .filter((i) => i.connectorVendor === f.vendor && i.enabled)
+                  .map((i) => (
+                    <option key={i.connectorInstanceId} value={i.connectorInstanceId}>
+                      {i.name}
+                    </option>
+                  ))}
+              </Select>
+            ) : (
+              <Input
+                type={f.kind === 'secret' ? 'password' : 'text'}
+                autoComplete={f.kind === 'secret' ? 'off' : 'on'}
+                className="mt-1"
+                value={values[f.name] ?? ''}
+                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+              />
+            )}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <Banner intent="danger" role="alert" className="mt-2">
+          {error}
+        </Banner>
+      )}
+      <SaveButton type="submit" disabled={submitting} className="mt-3">
+        {submitting ? t('assist:panel.form.submitting') : (form.submitLabel ?? t('assist:panel.form.submit'))}
+      </SaveButton>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Inline confirmation block scoped to the org stream
+// ---------------------------------------------------------------------------
+
+interface OrgConfirmationBlockProps {
+  callId: string;
+  summary: { title: string; detail: string };
+  submitForm: (callId: string, values: AssistConfirmationSubmission) => void;
+}
+
+function OrgConfirmationBlock({ callId, summary, submitForm }: OrgConfirmationBlockProps) {
+  const { t } = useTranslation('assist');
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleAction = (confirmed: boolean) => {
+    if (submitted) return;
+    setSubmitted(true);
+    submitForm(callId, { __confirmation: true, confirmed });
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={t('panel.confirmation.ariaLabel')}
+      className="my-2 max-w-sm rounded-lg border border-border bg-card-bg p-3 shadow-sm"
+    >
+      <div className="mb-1 text-sm font-semibold text-fg">{summary.title}</div>
+      <div className="mb-3 text-xs text-muted-fg">{summary.detail}</div>
+      <div className="flex gap-2">
+        <PrimaryButton type="button" disabled={submitted} onClick={() => handleAction(true)}>
+          {t('panel.confirmation.confirm')}
+        </PrimaryButton>
+        <CancelButton type="button" disabled={submitted} onClick={() => handleAction(false)}>
+          {t('panel.confirmation.cancel')}
+        </CancelButton>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Conversation thread (reads from orgAssistStore)
+// ---------------------------------------------------------------------------
+
+type ToolCallBlockT = Extract<AssistMessageBlock, { kind: 'tool-call' }>;
+type ToolResultBlockT = Extract<AssistMessageBlock, { kind: 'tool-result' }>;
+type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
+
+type RenderItem =
+  | { kind: 'block'; block: AssistMessageBlock }
+  | { kind: 'tool-group'; pairs: ToolPair[] };
+
+function groupBlocks(blocks: AssistMessageBlock[]): RenderItem[] {
+  const out: RenderItem[] = [];
+  let current: ToolPair[] | null = null;
+
+  for (const b of blocks) {
+    if (b.kind === 'tool-call') {
+      if (!current) {
+        current = [];
+        out.push({ kind: 'tool-group', pairs: current });
+      }
+      current.push({ call: b });
+      continue;
+    }
+    if (b.kind === 'tool-result') {
+      // DU11 seam: check if this tool has a custom card renderer
+      const customCard = renderToolResult(
+        current?.find((p) => p.call.callId === b.callId)?.call.toolName ?? '',
+        b.result,
+      );
+      if (customCard) {
+        // DU11 will push a { kind: 'tool-card', node: customCard } item here.
+        // For now fall through to the ToolGroup pairing.
+      }
+      const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
+      if (slot) slot.result = b;
+      continue;
+    }
+    current = null;
+    out.push({ kind: 'block', block: b });
+  }
+  return out;
+}
+
+interface OrgConversationThreadProps {
+  orgId: string;
+  submitForm: (callId: string, values: AssistFormSubmissionValues | AssistConfirmationSubmission) => void;
+}
+
+function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps) {
+  const { t } = useTranslation('org-assist');
+  // assistT is scoped to the 'assist' namespace so it can be passed to ToolGroup,
+  // which uses keys like panel.thread.toolGroup from that namespace.
+  const { t: assistT } = useTranslation('assist');
+  const messages = useOrgAssistStore((s) => s.messages);
+  const streaming = useOrgAssistStore((s) => s.streaming);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [pinnedToBottom, setPinnedToBottom] = useState(true);
+
+  const lastBlocksLength = messages.at(-1)?.blocks.length ?? 0;
+
+  useEffect(() => {
+    if (pinnedToBottom && containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [messages, lastBlocksLength, pinnedToBottom, streaming]);
+
+  const onScroll = () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setPinnedToBottom(distanceFromBottom < 50);
+  };
+
+  const showThinking = Boolean(streaming && !streaming.pendingFormCallId);
+
+  return (
+    <div
+      ref={containerRef}
+      onScroll={onScroll}
+      className="flex-1 space-y-3 overflow-y-auto p-4"
+      data-testid="org-assist-thread"
+    >
+      {messages.length === 0 && !streaming && (
+        <p
+          className="mt-8 text-center text-sm text-muted-fg"
+          data-testid="org-assist-empty-state"
+        >
+          {t('org-assist:page.emptyState')}
+        </p>
+      )}
+      {messages.map((m) => {
+        const isUser = m.role === AssistMessageRoleENUM.USER;
+        const items = groupBlocks(m.blocks);
+
+        return (
+          <div
+            key={m.id}
+            data-role={m.role}
+            className={isUser ? 'flex flex-col items-end' : 'flex flex-col items-start'}
+          >
+            <div
+              className={
+                isUser
+                  ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-fg shadow-sm'
+                  : 'max-w-[95%] text-sm text-fg'
+              }
+            >
+              {items.map((it, i) => {
+                if (it.kind === 'tool-group') {
+                  return <ToolGroup key={i} pairs={it.pairs} t={assistT} />;
+                }
+                const b = it.block;
+                switch (b.kind) {
+                  case 'text':
+                    return <TextBlock key={i} text={b.text} />;
+                  case 'form-prompt':
+                    return (
+                      <OrgFormPromptBlock
+                        key={i}
+                        messageId={m.id}
+                        callId={b.callId}
+                        form={b.form}
+                        orgId={orgId}
+                        submitForm={submitForm}
+                      />
+                    );
+                  case 'confirmation-required':
+                    return (
+                      <OrgConfirmationBlock
+                        key={i}
+                        callId={b.callId}
+                        summary={b.summary}
+                        submitForm={submitForm}
+                      />
+                    );
+                  case 'form-submission':
+                    return <FormSubmissionBlock key={i} values={b.values} />;
+                  case 'error':
+                    return <ErrorBlock key={i} code={b.code} message={b.message} />;
+                  default:
+                    return null;
+                }
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {showThinking && (
+        <div
+          data-testid="org-assist-thinking"
+          className="flex items-center gap-2 px-1 py-1 text-xs text-muted-fg"
+        >
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+          </span>
+          <span>{t('org-assist:thread.thinking')}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Composer scoped to the org stream
+// ---------------------------------------------------------------------------
+
+interface OrgComposerProps {
+  orgId: string;
+  sendUserText: (text: string) => void;
+  abort: () => void;
+  onRefetch: () => void;
+}
+
+function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
+  const { t } = useTranslation('org-assist');
+  const draft = useOrgAssistStore((s) => s.composerDraft);
+  const setComposerDraft = useOrgAssistStore((s) => s.setComposerDraft);
+  const streaming = useOrgAssistStore((s) => s.streaming);
+  const disabled = streaming !== null;
+  const streamingNoForm = streaming !== null && !streaming.pendingFormCallId;
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draft.trim() || disabled) return;
+    const msg = draft;
+    setComposerDraft('');
+    sendUserText(msg);
+  };
+
+  const onStop = () => {
+    abort();
+    onRefetch();
+  };
+
+  const placeholder = streaming?.pendingFormCallId
+    ? t('composer.disabledPlaceholder')
+    : streaming
+      ? t('composer.streamingPlaceholder')
+      : t('composer.placeholder');
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="flex gap-2 border-t border-border bg-sidebar-bg p-3"
+      data-testid="org-assist-composer"
+    >
+      <Input
+        ref={inputRef}
+        type="text"
+        value={draft}
+        onChange={(e) => setComposerDraft(e.target.value)}
+        disabled={disabled}
+        placeholder={placeholder}
+        className="flex-1"
+        data-testid="org-assist-input"
+      />
+      {streamingNoForm ? (
+        <DeleteButton
+          type="button"
+          onClick={onStop}
+          aria-label={t('composer.stopAriaLabel')}
+        >
+          <Square size={13} aria-hidden="true" />
+          {t('composer.stop')}
+        </DeleteButton>
+      ) : (
+        <PrimaryButton
+          type="submit"
+          disabled={disabled || !draft.trim()}
+          aria-label={t('composer.send')}
+        >
+          <Send size={13} aria-hidden="true" />
+          {t('composer.send')}
+        </PrimaryButton>
+      )}
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main page
+// ---------------------------------------------------------------------------
+
+export function OrgAssistPage() {
+  const { t } = useTranslation('org-assist');
+  const orgId = useActiveOrgId() ?? '';
+  const setConversation = useOrgAssistStore((s) => s.setConversation);
+  const resetConversation = useOrgAssistStore((s) => s.resetConversation);
+  const { sendUserText, submitForm, abort } = useOrgAssistStream(orgId);
+
+  // Load the conversation on mount and feed it into the store
+  const q = useQuery({
+    queryKey: ['org-assist-conversation', orgId],
+    queryFn: () => fetchOrgConversation(orgId),
+    enabled: Boolean(orgId),
+    staleTime: Infinity,
+  });
+
+  useEffect(() => {
+    if (q.data) setConversation(q.data.id, q.data.messages);
+  }, [q.data, setConversation]);
+
+  // Auto-greet: fire once after the conversation loads.
+  // Reads messages from getState() (not the React selector) so it sees the
+  // value set by the concurrent setConversation effect — avoids firing greet
+  // when the conversation already contains an assistant message.
+  const appendMessage = useOrgAssistStore((s) => s.appendMessage);
+  useEffect(() => {
+    if (!q.isSuccess || !orgId) return;
+    // Re-check from the store's live state — the setConversation effect may
+    // have already written loaded messages into the store by the time this
+    // effect fires, even though the React `messages` selector snapshot used
+    // for rendering may be stale if both effects batched.
+    const alreadyGreeted = useOrgAssistStore
+      .getState()
+      .messages.some((m) => m.role === AssistMessageRoleENUM.ASSISTANT);
+    if (alreadyGreeted) return;
+    let cancelled = false;
+    const greet = async () => {
+      try {
+        const m = await postOrgGreet(orgId);
+        if (!cancelled) appendMessage(m);
+      } catch (e) {
+        const status = (e as { response?: { status?: number } }).response?.status;
+        if (status === 409) return; // already greeted — conversation reload will surface it
+        console.warn('[OrgAssistPage] failed to auto-greet', e);
+      }
+    };
+    void greet();
+    return () => {
+      cancelled = true;
+    };
+    // Intentionally omit `messages` from deps — we read getState() to avoid
+    // the batching race; re-running whenever messages changes would re-greet.
+  }, [q.isSuccess, orgId, appendMessage]);
+
+  // Reset conversation
+  const handleReset = useCallback(async () => {
+    if (!window.confirm(t('reset.confirm'))) return;
+    try {
+      const conv = await postOrgReset(orgId);
+      setConversation(conv.id, conv.messages);
+    } catch {
+      useAlertStore.getState().push({ variant: 'error', title: t('error.loadFailed') });
+    }
+  }, [orgId, t, setConversation]);
+
+  // Clean up store when orgId changes (stale messages from prior org)
+  const prevOrgIdRef = useRef(orgId);
+  useEffect(() => {
+    if (prevOrgIdRef.current !== orgId) {
+      prevOrgIdRef.current = orgId;
+      resetConversation();
+    }
+  }, [orgId, resetConversation]);
+
+  return (
+    <div className="flex h-full flex-col" data-testid="org-assist-page">
+      {/* Header */}
+      <header className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-bg px-4">
+        <h1 className="text-sm font-semibold text-fg">{t('page.title')}</h1>
+        <IconButton
+          type="button"
+          aria-label={t('reset.ariaLabel')}
+          onClick={handleReset}
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+          data-testid="org-assist-reset"
+        >
+          <RotateCcw size={12} aria-hidden="true" />
+          {t('reset.button')}
+        </IconButton>
+      </header>
+
+      {/* Thread */}
+      <OrgConversationThread orgId={orgId} submitForm={submitForm} />
+
+      {/* Composer */}
+      <OrgComposer
+        orgId={orgId}
+        sendUserText={sendUserText}
+        abort={abort}
+        onRefetch={() => void q.refetch()}
+      />
+    </div>
+  );
+}

@@ -84,7 +84,7 @@ function NavItem({ to, icon: Icon, label, end }: NavItemProps) {
 }
 
 export function Sidebar() {
-  const { t } = useTranslation(['common', 'admin', 'settings', 'flows', 'platform']);
+  const { t } = useTranslation(['common', 'admin', 'settings', 'flows', 'platform', 'org-assist']);
   const has = useAuthStore((s) => s.hasPermission);
   const primaryOrgId = useActiveOrgId() ?? '';
   const isImpersonating = Boolean(useImpersonationCurrent().data?.session);
@@ -99,6 +99,7 @@ export function Sidebar() {
   const [platformOpen, setPlatformOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const canReadFlows = has(primaryOrgId, PermissionENUM.FLOW_READ);
   const canConfigureAssist = has(primaryOrgId, PermissionENUM.ASSIST_ORG_CONFIGURE);
   const canManageSecrets = has(primaryOrgId, PermissionENUM.SECRET_MANAGE);
   const canManageConnectors = has(primaryOrgId, PermissionENUM.CONNECTOR_MANAGE);
@@ -115,6 +116,9 @@ export function Sidebar() {
       <SectionHeader label={t('common:nav.workspace')} />
       <NavItem to="/home" icon={Home} label={t('common:nav.home')} end />
       <NavItem to="/logs" icon={ScrollText} label={t('common:nav.runsAndLogs')} />
+      {canReadFlows && (
+        <NavItem to="/assist" icon={Sparkles} label={t('org-assist:navLabel')} />
+      )}
 
       <SectionHeader label={t('common:nav.workflows')} />
 

@@ -20,6 +20,7 @@ import platformWebhookDeliverabilityEn from './resources/en/platform-webhook-del
 import templatePickerEn from './resources/en/template-picker.json';
 import componentsEn from './resources/en/components.json';
 import assistSettingsEn from './resources/en/assist-settings.json';
+import orgAssistEn from './resources/en/org-assist.json';
 
 import commonFr from './resources/fr/common.json';
 import flowsFr from './resources/fr/flows.json';
@@ -40,6 +41,7 @@ import platformWebhookDeliverabilityFr from './resources/fr/platform-webhook-del
 import templatePickerFr from './resources/fr/template-picker.json';
 import componentsFr from './resources/fr/components.json';
 import assistSettingsFr from './resources/fr/assist-settings.json';
+import orgAssistFr from './resources/fr/org-assist.json';
 
 import commonEs from './resources/es/common.json';
 import flowsEs from './resources/es/flows.json';
@@ -60,6 +62,7 @@ import platformWebhookDeliverabilityEs from './resources/es/platform-webhook-del
 import templatePickerEs from './resources/es/template-picker.json';
 import componentsEs from './resources/es/components.json';
 import assistSettingsEs from './resources/es/assist-settings.json';
+import orgAssistEs from './resources/es/org-assist.json';
 
 export const SUPPORTED_LOCALES = ['en', 'fr', 'es'] as const;
 export type LocaleCode = (typeof SUPPORTED_LOCALES)[number];
@@ -99,6 +102,7 @@ i18n.use(initReactI18next).init({
       'template-picker': templatePickerEn,
       components: componentsEn,
       'assist-settings': assistSettingsEn,
+      'org-assist': orgAssistEn,
     },
     fr: {
       common: commonFr,
@@ -120,6 +124,7 @@ i18n.use(initReactI18next).init({
       'template-picker': templatePickerFr,
       components: componentsFr,
       'assist-settings': assistSettingsFr,
+      'org-assist': orgAssistFr,
     },
     es: {
       common: commonEs,
@@ -141,6 +146,7 @@ i18n.use(initReactI18next).init({
       'template-picker': templatePickerEs,
       components: componentsEs,
       'assist-settings': assistSettingsEs,
+      'org-assist': orgAssistEs,
     },
   },
   lng: normalizeLocale(savedLocale),

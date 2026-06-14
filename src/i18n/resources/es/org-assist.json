@@ -1,0 +1,17 @@
+{
+  "navLabel": "Asistente",
+  "page.title": "Asistente",
+  "page.emptyState": "Pregúntame sobre los flujos de tu organización, ejecuciones recientes o para iniciar una nueva integración.",
+  "composer.placeholder": "Pregunta al Asistente…",
+  "composer.disabledPlaceholder": "Envía el formulario de arriba para continuar…",
+  "composer.streamingPlaceholder": "El Asistente está trabajando — presiona Detener para interrumpir…",
+  "composer.send": "Enviar",
+  "composer.stop": "Detener",
+  "composer.stopAriaLabel": "Detener el asistente",
+  "thread.thinking": "Pensando…",
+  "reset.button": "Restablecer",
+  "reset.ariaLabel": "Restablecer conversación",
+  "reset.confirm": "¿Restablecer esta conversación? Se borrará todo el historial.",
+  "error.loadFailed": "Error al cargar la conversación. Por favor, actualiza la página.",
+  "error.streamFatal": "Se perdió la conexión — por favor, inténtalo de nuevo."
+}

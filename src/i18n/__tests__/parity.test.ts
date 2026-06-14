@@ -217,6 +217,7 @@ function isInterpolationOnly(s: string): boolean {
  */
 const PROPER_NOUN_ALLOWLIST = new Set([
   // Product and service names
+  'Assistant',  // same spelling in English and French (fr nav label + page title)
   'Zendesk', 'Slack', 'Stripe', 'Salesforce', 'HubSpot', 'GitHub', 'GitLab',
   'Google', 'Microsoft', 'Azure', 'AWS', 'Discord', 'Airtable', 'Notion',
   'Jira', 'Asana', 'Trello', 'Shopify', 'Twilio', 'SendGrid', 'Mailchimp',
@@ -284,6 +285,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     common: 0,
     errors: 0,
     flows: 0,
+    'org-assist': 0,
     'platform-connector-vendor-health': 0,
     'platform-cost-usage': 0,
     'platform-queue-health': 0,
@@ -304,6 +306,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     common: 0,
     errors: 0,
     flows: 0,
+    'org-assist': 0,
     'platform-connector-vendor-health': 0,
     'platform-cost-usage': 0,
     'platform-queue-health': 0,

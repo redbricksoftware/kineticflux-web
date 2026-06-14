@@ -1,0 +1,17 @@
+{
+  "navLabel": "Assistant",
+  "page.title": "Assistant",
+  "page.emptyState": "Ask me anything about your organization's flows, recent runs, or to start building a new integration.",
+  "composer.placeholder": "Ask the Assistant…",
+  "composer.disabledPlaceholder": "Submit the form above to continue…",
+  "composer.streamingPlaceholder": "Assistant is working — press Stop to interrupt…",
+  "composer.send": "Send",
+  "composer.stop": "Stop",
+  "composer.stopAriaLabel": "Stop the assistant",
+  "thread.thinking": "Thinking…",
+  "reset.button": "Reset",
+  "reset.ariaLabel": "Reset conversation",
+  "reset.confirm": "Reset this conversation? All history will be cleared.",
+  "error.loadFailed": "Failed to load the conversation. Please refresh.",
+  "error.streamFatal": "Lost connection — please try again."
+}

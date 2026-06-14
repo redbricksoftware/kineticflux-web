@@ -16,6 +16,7 @@ import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
+import { OrgAssistPage } from '@/pages/OrgAssist/OrgAssistPage';
 import { HomePage } from '@/pages/HomePage/HomePage';
 import { LogsPage } from '@/pages/LogsPage/LogsPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
@@ -274,6 +275,14 @@ export const router = createBrowserRouter(
         {/* SECURITY (audit web-M6): client-side route guards as defense-in-
             depth alongside the svc-side @RequirePermissions guards. Server
             remains the source of truth — these only hide the page shell. */}
+        <Route
+          path="/assist"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <OrgAssistPage />
+            </RequirePermission>
+          }
+        />
         <Route
           path="/flows"
           element={

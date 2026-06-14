@@ -1,0 +1,17 @@
+{
+  "navLabel": "Assistant",
+  "page.title": "Assistant",
+  "page.emptyState": "Posez-moi une question sur les flux, les exécutions récentes ou pour démarrer une nouvelle intégration.",
+  "composer.placeholder": "Interrogez l'Assistant…",
+  "composer.disabledPlaceholder": "Envoyez le formulaire ci-dessus pour continuer…",
+  "composer.streamingPlaceholder": "L'Assistant travaille — appuyez sur Arrêter pour interrompre…",
+  "composer.send": "Envoyer",
+  "composer.stop": "Arrêter",
+  "composer.stopAriaLabel": "Arrêter l'assistant",
+  "thread.thinking": "Réflexion…",
+  "reset.button": "Réinitialiser",
+  "reset.ariaLabel": "Réinitialiser la conversation",
+  "reset.confirm": "Réinitialiser cette conversation ? Tout l'historique sera effacé.",
+  "error.loadFailed": "Échec du chargement de la conversation. Veuillez actualiser.",
+  "error.streamFatal": "Connexion perdue — veuillez réessayer."
+}

@@ -1,0 +1,271 @@
+import { useCallback, useRef } from 'react';
+import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { orgMessagesUrl } from '@/api/orgAssist';
+import { useOrgAssistStore } from '@/stores/orgAssistStore';
+import {
+  AssistMessageRoleENUM,
+  type AssistStreamEvent,
+  type AssistMessageDTO,
+  type AssistMessageBlock,
+  type AssistFormSubmissionValues,
+  type AssistConfirmationSubmission,
+} from '@/api/assist/types';
+import { useAuthStore } from '@/auth/authStore';
+import { reportError } from '@/lib/reportError';
+
+class RetriableError extends Error {}
+class FatalError extends Error {}
+
+const DEV = import.meta.env.DEV;
+function devLog(...args: unknown[]): void {
+  if (DEV) console.debug('[org-assist]', ...args);
+}
+
+/**
+ * SSE consumer for /organizations/:orgId/assist/messages.
+ *
+ * Mirrors `useAssistStream` but targets `orgAssistStore` instead of
+ * `assistantStore`, and uses `orgMessagesUrl(orgId)` instead of
+ * `messagesUrl(orgId, flowId)`.
+ *
+ * We chose the "sibling hook" approach (option b) over parameterizing the
+ * flow panel's hook to avoid any risk of regressing the flow panel's
+ * `flow-snapshot` / undo / composerAutoSend mechanics. The two surfaces share
+ * the event-dispatch pattern but live independently.
+ *
+ * Note: `flow-snapshot` events do NOT appear on the org surface (there is no
+ * canvas to update), so that event type is intentionally omitted.
+ */
+export function useOrgAssistStream(orgId: string) {
+  const abortRef = useRef<AbortController | null>(null);
+
+  const consume = useCallback(
+    async (body: {
+      text?: string;
+      formSubmission?: { callId: string; values: AssistFormSubmissionValues | AssistConfirmationSubmission };
+    }) => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      const { appendMessage, updateMessage, setStreaming, addCost } =
+        useOrgAssistStore.getState();
+      let inflight: AssistMessageDTO | null = null;
+      const assistantBlocks: AssistMessageBlock[] = [];
+      setStreaming({ messageId: '', pendingFormCallId: null });
+      devLog('consume start', body);
+
+      const ensureInflight = (messageId: string): AssistMessageDTO => {
+        if (inflight) return inflight;
+        const msg: AssistMessageDTO = {
+          id: messageId || `local-error-${Date.now()}`,
+          conversationId: '',
+          organizationId: '',
+          role: AssistMessageRoleENUM.ASSISTANT,
+          blocks: [],
+          inputTokens: null,
+          outputTokens: null,
+          cacheCreationTokens: null,
+          cacheReadTokens: null,
+          costUsd: null,
+          modelId: null,
+          createdAt: new Date().toISOString(),
+        };
+        inflight = msg;
+        appendMessage(msg);
+        return msg;
+      };
+
+      function buildHeaders(): Record<string, string> {
+        const hdrs: Record<string, string> = { 'Content-Type': 'application/json' };
+        const token = useAuthStore.getState().accessToken;
+        if (token) hdrs.Authorization = `Bearer ${token}`;
+        return hdrs;
+      }
+
+      try {
+        await fetchEventSource(orgMessagesUrl(orgId), {
+          method: 'POST',
+          headers: buildHeaders(),
+          body: JSON.stringify(body),
+          openWhenHidden: true,
+          signal: controller.signal,
+          async onopen(res) {
+            const contentType = res.headers.get('content-type') ?? '';
+            devLog('onopen', { status: res.status, contentType });
+            if (res.ok && contentType.startsWith('text/event-stream')) return;
+            if (res.status === 401) {
+              await useAuthStore.getState().refreshAccessToken();
+              throw new RetriableError('auth refreshed, retry');
+            }
+            if (res.ok) {
+              throw new FatalError(`SSE wrong content-type: ${contentType || '(none)'}`);
+            }
+            if (res.status >= 400 && res.status < 500) {
+              throw new FatalError(`SSE rejected: ${res.status}`);
+            }
+            throw new RetriableError(`SSE non-OK: ${res.status}`);
+          },
+          onmessage(ev) {
+            if (!ev.event || !ev.data) return;
+            let event: AssistStreamEvent;
+            try {
+              event = { type: ev.event, ...JSON.parse(ev.data) } as AssistStreamEvent;
+            } catch (e) {
+              reportError({ id: 'org-assist-stream-parse', boundary: 'stream', error: e, toast: false });
+              return;
+            }
+            devLog('event', event.type, event);
+            if (event.type === 'text-delta') {
+              const msg = ensureInflight(event.messageId);
+              const last = assistantBlocks.at(-1);
+              if (last && last.kind === 'text') last.text += event.delta;
+              else assistantBlocks.push({ kind: 'text', text: event.delta });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'tool-call') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'tool-call',
+                callId: event.callId,
+                toolName: event.toolName,
+                args: event.args,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'tool-result') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'tool-result',
+                callId: event.callId,
+                result: event.result,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'form-prompt') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'form-prompt',
+                callId: event.callId,
+                form: event.form,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              setStreaming({ messageId: msg.id, pendingFormCallId: event.callId });
+            } else if (event.type === 'confirmation-required') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'confirmation-required',
+                callId: event.callId,
+                toolName: event.toolName,
+                summary: event.summary,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              setStreaming({ messageId: msg.id, pendingFormCallId: event.callId });
+            } else if (event.type === 'form-submission') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'form-submission',
+                callId: event.callId,
+                values: event.values,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'usage') {
+              if (inflight) {
+                updateMessage(inflight.id, {
+                  inputTokens: event.inputTokens,
+                  outputTokens: event.outputTokens,
+                  costUsd: event.costUsd,
+                  modelId: event.modelId,
+                });
+                if (event.costUsd) {
+                  const n = Number.parseFloat(event.costUsd);
+                  if (Number.isFinite(n)) addCost(n);
+                }
+              }
+            } else if (event.type === 'error') {
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'error',
+                code: event.code,
+                message: event.message,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'done') {
+              const last = assistantBlocks.at(-1);
+              const pending =
+                last && (last.kind === 'form-prompt' || last.kind === 'confirmation-required')
+                  ? last.callId
+                  : null;
+              setStreaming(
+                pending
+                  ? { messageId: inflight?.id ?? '', pendingFormCallId: pending }
+                  : null,
+              );
+            }
+          },
+          onclose() {
+            devLog('stream closed by server');
+          },
+          onerror(err) {
+            if (controller.signal.aborted) return;
+            devLog('stream onerror', err);
+            if (err instanceof FatalError) {
+              if (DEV) console.error('[org-assist] fatal stream error', err);
+              const msg = ensureInflight('');
+              assistantBlocks.push({
+                kind: 'error',
+                code: 'stream_fatal',
+                message: err.message,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              setStreaming(null);
+              throw err;
+            }
+          },
+        });
+        devLog('consume completed');
+      } catch (err) {
+        if (DEV && !controller.signal.aborted) {
+          console.error('[org-assist] consume threw', err);
+        }
+      } finally {
+        const cur = useOrgAssistStore.getState().streaming;
+        if (cur && !cur.pendingFormCallId) setStreaming(null);
+        if (abortRef.current === controller) abortRef.current = null;
+      }
+    },
+    [orgId],
+  );
+
+  const sendUserText = useCallback(
+    (text: string) => {
+      useOrgAssistStore.getState().appendMessage({
+        id: `local-${Date.now()}`,
+        conversationId: '',
+        organizationId: '',
+        role: AssistMessageRoleENUM.USER,
+        blocks: [{ kind: 'text', text }],
+        inputTokens: null,
+        outputTokens: null,
+        cacheCreationTokens: null,
+        cacheReadTokens: null,
+        costUsd: null,
+        modelId: null,
+        createdAt: new Date().toISOString(),
+      });
+      return consume({ text });
+    },
+    [consume],
+  );
+
+  const submitForm = useCallback(
+    (callId: string, values: AssistFormSubmissionValues | AssistConfirmationSubmission) => {
+      return consume({ formSubmission: { callId, values } });
+    },
+    [consume],
+  );
+
+  const abort = useCallback(() => {
+    abortRef.current?.abort();
+    useOrgAssistStore.getState().setStreaming(null);
+  }, []);
+
+  return { sendUserText, submitForm, abort };
+}
