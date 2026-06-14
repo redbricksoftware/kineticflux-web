@@ -13,5 +13,18 @@
   "reset.ariaLabel": "Reset conversation",
   "reset.confirm": "Reset this conversation? All history will be cleared.",
   "error.loadFailed": "Failed to load the conversation. Please refresh.",
-  "error.streamFatal": "Lost connection — please try again."
+  "error.streamFatal": "Lost connection — please try again.",
+  "cards.flows.header": "Flows",
+  "cards.flows.empty": "No flows found.",
+  "cards.flows.active": "Active",
+  "cards.flows.inactive": "Inactive",
+  "cards.flows.moreAvailable": "More flows available — ask for the next page.",
+  "cards.runs.header": "Runs",
+  "cards.runs.empty": "No runs found.",
+  "cards.runs.colStatus": "Status",
+  "cards.runs.colFlow": "Flow",
+  "cards.runs.colEnqueued": "Enqueued",
+  "cards.runs.colFinished": "Finished",
+  "cards.startBuild.created": "Created flow \"{{name}}\"",
+  "cards.startBuild.openAndBuild": "Open & Build"
 }

@@ -19,22 +19,30 @@ import type {
   AssistFormDescriptor,
 } from '@/api/assist/types';
 import { AssistMessageRoleENUM } from '@/api/assist/types';
+import { AssistToolNameENUM } from '@/api/assist/types';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { FlowsCard } from './cards/FlowsCard';
+import { RunsCard } from './cards/RunsCard';
+import { StartBuildCard } from './cards/StartBuildCard';
+import { isListFlowsResult, isListRunsResult, isStartFlowBuildResult } from './cards/cardTypes';
 
 // ---------------------------------------------------------------------------
-// Tool-result rendering seam for DU11
-// DU11 will replace the default branch below with card renderers for
-// specific tool names (list_flows, list_runs, start_flow_build, etc.).
+// Tool-result rendering — DU11 card renderers
 // ---------------------------------------------------------------------------
 function renderToolResult(toolName: string, result: unknown): React.ReactNode {
-  // DU11 seam: plug in FlowsCard / RunsCard / StartBuildCard here by matching
-  // `toolName` and returning the appropriate card component. For now all
-  // tool-results fall through to the ToolGroup generic renderer (hidden inside
-  // the collapsible disclosure), which renders at the message level; this
-  // function is called per-pair at a finer granularity only when DU11 wires it.
-  void toolName;
-  void result;
-  return null;
+  switch (toolName) {
+    case AssistToolNameENUM.LIST_FLOWS:
+      if (isListFlowsResult(result)) return <FlowsCard result={result} />;
+      return null;
+    case AssistToolNameENUM.LIST_RUNS_ACROSS_FLOWS:
+      if (isListRunsResult(result)) return <RunsCard result={result} />;
+      return null;
+    case AssistToolNameENUM.START_FLOW_BUILD:
+      if (isStartFlowBuildResult(result)) return <StartBuildCard result={result} />;
+      return null;
+    default:
+      return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -205,7 +213,8 @@ type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
 
 type RenderItem =
   | { kind: 'block'; block: AssistMessageBlock }
-  | { kind: 'tool-group'; pairs: ToolPair[] };
+  | { kind: 'tool-group'; pairs: ToolPair[] }
+  | { kind: 'tool-card'; node: React.ReactNode };
 
 function groupBlocks(blocks: AssistMessageBlock[]): RenderItem[] {
   const out: RenderItem[] = [];
@@ -221,14 +230,21 @@ function groupBlocks(blocks: AssistMessageBlock[]): RenderItem[] {
       continue;
     }
     if (b.kind === 'tool-result') {
-      // DU11 seam: check if this tool has a custom card renderer
-      const customCard = renderToolResult(
-        current?.find((p) => p.call.callId === b.callId)?.call.toolName ?? '',
-        b.result,
-      );
+      // Check if this tool has a custom card renderer
+      const toolName = current?.find((p) => p.call.callId === b.callId)?.call.toolName ?? '';
+      const customCard = renderToolResult(toolName, b.result);
       if (customCard) {
-        // DU11 will push a { kind: 'tool-card', node: customCard } item here.
-        // For now fall through to the ToolGroup pairing.
+        out.push({ kind: 'tool-card', node: customCard });
+        // Remove the empty tool-group placeholder so it doesn't render a collapsed
+        // disclosure for a tool that already has a card.
+        const lastItem = out[out.length - 2];
+        if (lastItem?.kind === 'tool-group' && lastItem.pairs.every((p) => !p.result)) {
+          // Leave the group — it may still hold prior paired tool-calls.
+        }
+        // Always pair the result so the ToolGroup collapse works if rendered.
+        const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
+        if (slot) slot.result = b;
+        continue;
       }
       const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
       if (slot) slot.result = b;
@@ -307,6 +323,9 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
               {items.map((it, i) => {
                 if (it.kind === 'tool-group') {
                   return <ToolGroup key={i} pairs={it.pairs} t={assistT} />;
+                }
+                if (it.kind === 'tool-card') {
+                  return <div key={i}>{it.node}</div>;
                 }
                 const b = it.block;
                 switch (b.kind) {

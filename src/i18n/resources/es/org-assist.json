@@ -13,5 +13,18 @@
   "reset.ariaLabel": "Restablecer conversación",
   "reset.confirm": "¿Restablecer esta conversación? Se borrará todo el historial.",
   "error.loadFailed": "Error al cargar la conversación. Por favor, actualiza la página.",
-  "error.streamFatal": "Se perdió la conexión — por favor, inténtalo de nuevo."
+  "error.streamFatal": "Se perdió la conexión — por favor, inténtalo de nuevo.",
+  "cards.flows.header": "Flujos",
+  "cards.flows.empty": "No se encontraron flujos.",
+  "cards.flows.active": "Activo",
+  "cards.flows.inactive": "Inactivo",
+  "cards.flows.moreAvailable": "Hay más flujos disponibles — pide la página siguiente.",
+  "cards.runs.header": "Ejecuciones",
+  "cards.runs.empty": "No se encontraron ejecuciones.",
+  "cards.runs.colStatus": "Estado",
+  "cards.runs.colFlow": "Flujo",
+  "cards.runs.colEnqueued": "En cola",
+  "cards.runs.colFinished": "Finalizado",
+  "cards.startBuild.created": "Flujo «{{name}}» creado",
+  "cards.startBuild.openAndBuild": "Abrir y crear"
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   ReactFlow, ReactFlowProvider,
@@ -203,6 +203,33 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setActiveFlow(flowId);
     return () => setActiveFlow(null);
   }, [flowId, setActiveFlow]);
+
+  // ---------------------------------------------------------------------------
+  // Assist seed from org-level assistant (StartBuildCard redirect)
+  // When the org Assist navigates here with `state.assistSeedPrompt`, open the
+  // panel and prefill the composer. Fires once on mount; clears router state so
+  // a page refresh does not re-trigger.
+  // ---------------------------------------------------------------------------
+  const location = useLocation();
+  const seedConsumedRef = useRef(false);
+  const openAssistPanel = useAssistantStore((s) => s.open);
+  const setAssistComposerDraft = useAssistantStore((s) => s.setComposerDraft);
+  const setAssistComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
+  useEffect(() => {
+    if (seedConsumedRef.current) return;
+    const state = location.state as Record<string, unknown> | null | undefined;
+    const seedPrompt = typeof state?.['assistSeedPrompt'] === 'string' ? state['assistSeedPrompt'] : null;
+    if (!seedPrompt) return;
+    seedConsumedRef.current = true;
+    // Open the panel and prefill the composer
+    openAssistPanel('panel');
+    setAssistComposerDraft(seedPrompt);
+    setAssistComposerAutoSend(true);
+    // Clear the router state so a refresh does not re-trigger
+    window.history.replaceState({ ...window.history.state, usr: {} }, '');
+  // Run only on mount (empty dep array is intentional — we read location.state once)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Live-apply assist tool snapshots so per-tool mutations render on the
   // canvas as they happen — but NOT while the user has in-flight edits.

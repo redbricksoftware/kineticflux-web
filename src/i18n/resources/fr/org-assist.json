@@ -13,5 +13,18 @@
   "reset.ariaLabel": "Réinitialiser la conversation",
   "reset.confirm": "Réinitialiser cette conversation ? Tout l'historique sera effacé.",
   "error.loadFailed": "Échec du chargement de la conversation. Veuillez actualiser.",
-  "error.streamFatal": "Connexion perdue — veuillez réessayer."
+  "error.streamFatal": "Connexion perdue — veuillez réessayer.",
+  "cards.flows.header": "Flux",
+  "cards.flows.empty": "Aucun flux trouvé.",
+  "cards.flows.active": "Actif",
+  "cards.flows.inactive": "Inactif",
+  "cards.flows.moreAvailable": "D'autres flux sont disponibles — demandez la page suivante.",
+  "cards.runs.header": "Exécutions",
+  "cards.runs.empty": "Aucune exécution trouvée.",
+  "cards.runs.colStatus": "Statut",
+  "cards.runs.colFlow": "Flux",
+  "cards.runs.colEnqueued": "Mis en file",
+  "cards.runs.colFinished": "Terminé",
+  "cards.startBuild.created": "Flux « {{name}} » créé",
+  "cards.startBuild.openAndBuild": "Ouvrir et créer"
 }
