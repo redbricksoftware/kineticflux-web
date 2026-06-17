@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
-import { TextField } from '../fields'
+import { TextField, TextareaField } from '../fields'
 
 function Harness() {
   const { control, handleSubmit } = useForm({ defaultValues: { name: '' } })
@@ -31,5 +31,45 @@ describe('TextField', () => {
     await screen.findByText('Name is required')
     // Headless UI Input renders data-invalid="" when invalid={true}.
     expect(input).toHaveAttribute('data-invalid')
+  })
+
+  // A form that omits defaultValues (e.g. LoginPage) gives react-hook-form a
+  // `field.value` of `undefined`, which makes the underlying <input> uncontrolled
+  // until the first keystroke — React then logs "changing an uncontrolled input
+  // to be controlled". The shared field wrapper must coerce value so the control
+  // is controlled from the first render regardless of whether the parent set
+  // defaultValues.
+  it('does not warn uncontrolled→controlled when the form omits defaultValues', async () => {
+    const captured: string[] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      captured.push(args.map(String).join(' '))
+    })
+    function NoDefaultsHarness() {
+      const { control } = useForm<{ name: string }>()
+      return <TextField control={control} name="name" label="Name" />
+    }
+    render(<NoDefaultsHarness />)
+    await userEvent.type(screen.getByLabelText('Name'), 'abc')
+    spy.mockRestore()
+    expect(
+      captured.some((m) => m.includes('changing an uncontrolled input to be controlled')),
+    ).toBe(false)
+  })
+
+  it('TextareaField does not warn uncontrolled→controlled without defaultValues', async () => {
+    const captured: string[] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      captured.push(args.map(String).join(' '))
+    })
+    function NoDefaultsHarness() {
+      const { control } = useForm<{ bio: string }>()
+      return <TextareaField control={control} name="bio" label="Bio" />
+    }
+    render(<NoDefaultsHarness />)
+    await userEvent.type(screen.getByLabelText('Bio'), 'hi')
+    spy.mockRestore()
+    expect(
+      captured.some((m) => m.includes('changing an uncontrolled')),
+    ).toBe(false)
   })
 })

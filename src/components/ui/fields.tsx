@@ -41,7 +41,11 @@ export function TextField<T extends FieldValues>({
     <Field>
       <Label>{label}</Label>
       {description ? <Description>{description}</Description> : null}
-      <Input {...input} type={type} {...field} invalid={!!fieldState.error} />
+      {/* Coerce value so the input is controlled from the first render even when
+          the parent useForm omits defaultValues (field.value would be undefined,
+          which makes React treat the input as uncontrolled until first input and
+          then warn "changing an uncontrolled input to be controlled"). */}
+      <Input {...input} type={type} {...field} value={field.value ?? ''} invalid={!!fieldState.error} />
       {fieldState.error ? <ErrorMessage>{fieldState.error.message}</ErrorMessage> : null}
     </Field>
   )
@@ -60,7 +64,7 @@ export function TextareaField<T extends FieldValues>({
     <Field>
       <Label>{label}</Label>
       {description ? <Description>{description}</Description> : null}
-      <Textarea {...rest} {...field} invalid={!!fieldState.error} />
+      <Textarea {...rest} {...field} value={field.value ?? ''} invalid={!!fieldState.error} />
       {fieldState.error ? <ErrorMessage>{fieldState.error.message}</ErrorMessage> : null}
     </Field>
   )
