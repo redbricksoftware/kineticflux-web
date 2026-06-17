@@ -8,8 +8,13 @@ export function useListFlows(orgId: string) {
   return useQuery({
     queryKey: flowsQueryKey(orgId),
     queryFn: async (): Promise<FlowRowDTO[]> => {
-      const res = await client.get<FlowRowDTO[]>(`/organizations/${orgId}/flows`);
-      return res.data;
+      // svc paginates this endpoint and returns a `{ items, nextCursor }`
+      // envelope (svc flow.controller.ts), NOT a bare array. Unwrap `.items`
+      // here so every consumer keeps receiving a flat `FlowRowDTO[]`.
+      const res = await client.get<{ items: FlowRowDTO[]; nextCursor: string | null }>(
+        `/organizations/${orgId}/flows`,
+      );
+      return res.data.items;
     },
     enabled: Boolean(orgId),
     // The Sidebar mounts this on every navigation; without a staleTime the list

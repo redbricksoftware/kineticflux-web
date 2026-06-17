@@ -44,8 +44,14 @@ beforeEach(() => {
 });
 
 describe('useListFlows', () => {
-  it('GETs the right URL and returns rows', async () => {
-    vi.mocked(client.get).mockResolvedValueOnce({ data: mockFlows });
+  it('GETs the right URL and unwraps the { items, nextCursor } envelope into a flat array', async () => {
+    // svc paginates this endpoint: it returns `{ items, nextCursor }`, not a
+    // bare array (see svc flow.controller.ts). The hook must unwrap `.items` so
+    // every consumer (Sidebar, LogsPage, RunInspectPage, FlowsListPage) keeps
+    // receiving a `FlowRowDTO[]`.
+    vi.mocked(client.get).mockResolvedValueOnce({
+      data: { items: mockFlows, nextCursor: null },
+    });
 
     const { result } = renderHook(() => useListFlows('org-1'), { wrapper });
 
