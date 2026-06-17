@@ -31,7 +31,7 @@ export function LoginPage() {
     register,
     handleSubmit,
     formState: { isSubmitting, errors },
-  } = useForm<FormValues>();
+  } = useForm<FormValues>({ defaultValues: { emailOrUserName: '', password: '' } });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);

@@ -45,6 +45,7 @@ describe('TextField', () => {
       captured.push(args.map(String).join(' '))
     })
     function NoDefaultsHarness() {
+      // eslint-disable-next-line no-restricted-syntax -- intentionally omits defaultValues; this is the exact scenario under test
       const { control } = useForm<{ name: string }>()
       return <TextField control={control} name="name" label="Name" />
     }
@@ -62,6 +63,7 @@ describe('TextField', () => {
       captured.push(args.map(String).join(' '))
     })
     function NoDefaultsHarness() {
+      // eslint-disable-next-line no-restricted-syntax -- intentionally omits defaultValues; this is the exact scenario under test
       const { control } = useForm<{ bio: string }>()
       return <TextareaField control={control} name="bio" label="Bio" />
     }

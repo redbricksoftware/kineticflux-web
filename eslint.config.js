@@ -62,6 +62,18 @@ export default defineConfig([
           message:
             'Do not read primary orgId from JWT userPermissions directly — it ignores active impersonation sessions and produces cross-org 403s. Use `useActiveOrgId()` from `@/auth/useActiveOrgId` instead. See bug #40 + spec docs/superpowers/specs/2026-05-18-platform-admin-v2a-impersonation-and-audit-deep-reads-design.md.',
         },
+        {
+          // react-hook-form: always pass defaultValues so every field starts as a
+          // controlled '' instead of undefined. Without it the underlying input
+          // is uncontrolled until the first keystroke, and React logs "changing
+          // an uncontrolled input to be controlled". The shared TextField wrapper
+          // also coerces value, but enforcing defaultValues keeps form state
+          // explicit and covers register()-bound and raw fields too.
+          selector:
+            "CallExpression[callee.name='useForm']:not(:has(Property[key.name='defaultValues']))",
+          message:
+            'useForm(...) must specify defaultValues so all fields are controlled from the first render (avoids React "changing an uncontrolled input to be controlled" warnings).',
+        },
       ],
     },
   },
@@ -217,6 +229,15 @@ export default defineConfig([
         {
           selector: "JSXOpeningElement[name.name='textarea']",
           message: "Use TextareaField/Textarea from '@/components/ui'.",
+        },
+        {
+          // See the global block note: useForm must pass defaultValues so fields
+          // are controlled from the first render. Re-included here because this
+          // block's no-restricted-syntax replaces the global one for pages/modals.
+          selector:
+            "CallExpression[callee.name='useForm']:not(:has(Property[key.name='defaultValues']))",
+          message:
+            'useForm(...) must specify defaultValues so all fields are controlled from the first render (avoids React "changing an uncontrolled input to be controlled" warnings).',
         },
       ],
     },

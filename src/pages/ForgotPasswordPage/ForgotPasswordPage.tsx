@@ -21,7 +21,7 @@ export function ForgotPasswordPage() {
     control,
     handleSubmit,
     formState: { isSubmitting },
-  } = useForm<FormValues>();
+  } = useForm<FormValues>({ defaultValues: { emailOrUserName: '' } });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);

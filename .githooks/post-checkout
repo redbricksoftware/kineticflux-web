@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# On branch switch, warn if package-lock.json differs between the two refs so
+# node_modules don't silently go stale (see post-merge for the full rationale).
+# Args: $1=prev HEAD  $2=new HEAD  $3=1 for a branch checkout, 0 for a file checkout.
+# Activate after a fresh clone: npm run hooks:install
+[ "$3" = "1" ] || exit 0
+if git diff --name-only "$1" "$2" 2>/dev/null | grep -q '^package-lock\.json$'; then
+  printf '\n\033[33m⚠  package-lock.json differs on this branch.\033[0m Run \033[1mnpm ci\033[0m to sync node_modules.\n\n'
+fi

@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# After a merge/pull, warn if package-lock.json changed so you don't keep
+# building/running against stale node_modules. npm does NOT auto-repull
+# @kineticflux/* github-URL deps on a plain `npm install`, so a bumped
+# shared-dto pin silently produces phantom TypeScript errors and runtime
+# crashes until you run `npm ci`.
+#
+# Warn-only by design — we never auto-run `npm ci` (it would surprise you
+# mid-rebase and is slow). Activate after a fresh clone: npm run hooks:install
+if git diff-tree -r --name-only --no-commit-id ORIG_HEAD HEAD 2>/dev/null | grep -q '^package-lock\.json$'; then
+  printf '\n\033[33m⚠  package-lock.json changed in this pull/merge.\033[0m\n'
+  printf '   Run \033[1mnpm ci\033[0m to sync node_modules — a stale @kineticflux/* pin causes phantom type errors.\n\n'
+fi

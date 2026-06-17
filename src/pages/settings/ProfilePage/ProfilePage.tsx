@@ -46,7 +46,9 @@ export function ProfilePage() {
   const profileForm = useForm<ProfileForm>({
     defaultValues: { name: '', preferredTheme: 'light' },
   });
-  const passwordForm = useForm<PasswordForm>();
+  const passwordForm = useForm<PasswordForm>({
+    defaultValues: { oldPassword: '', newPassword: '', confirmPassword: '' },
+  });
 
   // PATTERN-RENDERSYNC: sync profile → form at render time with a sentinel
   // starting undefined so cache-hit / mount-with-data doesn't skip the first sync.
