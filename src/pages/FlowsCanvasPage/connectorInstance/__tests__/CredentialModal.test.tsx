@@ -257,6 +257,11 @@ describe('CredentialModal', () => {
       name: 'My ADP',
       environment: ConnectorEnvironmentENUM.PRODUCTION,
       credsJson: { clientId: 'cid', clientSecret: 'csec' },
+      // #7b regression: the create body carries the connector's authType (from the
+      // catalog when the schema has no explicit authType discriminator field). svc
+      // rejects creates of multi-auth connectors (slack, zendesk, generic_http)
+      // without it. adp's catalog authType is API_KEY — same shape as slack BOT_TOKEN.
+      authType: 'API_KEY',
     });
     expect(onSaved).toHaveBeenCalledWith(created);
   });

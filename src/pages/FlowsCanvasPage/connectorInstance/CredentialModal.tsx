@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, Paperclip } from 'lucide-react';
 import {
+  ConnectorAuthTypeENUM,
   ConnectorEnvironmentENUM,
   CredentialTestStatusENUM,
 } from '@kineticflux/shared-dto/enums/index';
@@ -548,11 +549,26 @@ export function CredentialModal({
     }
 
     // CREATE mode
+    // Multi-auth connectors (allowedAuthTypes.length > 1 — e.g. slack BOT_TOKEN+OAUTH2,
+    // zendesk, generic_http) require an explicit authType on create; svc rejects the
+    // call otherwise (resolveEffectiveAuthType → AUTHTYPE_REQUIRED). Derive it from the
+    // schema's own "authType" discriminator field when the schema declares one
+    // (generic_http lets the user pick the mode); otherwise fall back to the connector's
+    // default authType from the catalog (slack's credential form is always BOT_TOKEN —
+    // its OAUTH2 path is the separate Connect-with-Slack button; single-auth vendors
+    // simply echo their only authType, which svc accepts).
+    const catalogConnector = catalogQuery.data?.find((c) => c.vendor === vendor);
+    const discriminatorAuthType = schema.fields.some((f) => f.key === 'authType')
+      ? ((fieldValues['authType'] as ConnectorAuthTypeENUM | undefined) || undefined)
+      : undefined;
+    const authType = discriminatorAuthType ?? catalogConnector?.authType;
+
     const body: CreateConnectorInstanceDTO = {
       connectorId,
       name,
       environment,
       credsJson,
+      ...(authType ? { authType } : {}),
     };
     // lastTestStatus/lastTestedAt are server-managed (shared-dto M21) and were
     // removed from CreateConnectorInstanceDTO — they can no longer be set on create.
