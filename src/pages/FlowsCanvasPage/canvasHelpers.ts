@@ -21,6 +21,49 @@ export function isInputActive(input: InputDefinitionDTO, data: Record<string, un
   return Object.entries(activeWhen).every(([k, v]) => data[k] === v);
 }
 
+/**
+ * Drop edges that reference a missing node or a HANDLE that won't render, so a
+ * malformed graph cannot crash <ReactFlow> on render (the editor's error
+ * boundary would otherwise take down the whole page). The crash vector is an
+ * assistant-streamed snapshot wiring into a NON-wirable input — e.g. a Data
+ * Mapper's `config` (DATA_MAPPER_CONFIG), which renders no target Handle — so
+ * xyflow can't resolve the edge's target handle element.
+ *
+ * Conservative on purpose: only removes an edge whose endpoint node is missing,
+ * or whose source/target handle is absent or non-wirable (no rendered Handle) on
+ * a KNOWN component manifest. A type-MISMATCHED edge into a valid, rendered
+ * handle is KEPT — it renders fine and surfaces through normal save-time
+ * validation. Lenient while a manifest hasn't loaded yet (keep) and for
+ * non-component nodes such as triggers (keep).
+ */
+export function sanitizeGraphEdges(
+  nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
+  manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+  edges: ReadonlyArray<Edge>,
+): Edge[] {
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  return edges.filter((e) => {
+    const src = nodeById.get(e.source);
+    const tgt = nodeById.get(e.target);
+    if (!src || !tgt) return false;
+    if (tgt.type === COMPONENT_NODE_TYPE) {
+      const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
+      if (tgtM) {
+        const inp = tgtM.inputs.find((i) => i.name === (e.targetHandle ?? null));
+        if (!inp || effectiveAcceptsForInputDef(inp) === null) return false;
+      }
+    }
+    if (src.type === COMPONENT_NODE_TYPE) {
+      const srcM = manifestsById.get((src.data as ComponentNodeData).componentId);
+      if (srcM) {
+        const out = srcM.outputs.find((o) => o.name === (e.sourceHandle ?? null));
+        if (!out || effectiveSourceTypeForOutput(out) === null) return false;
+      }
+    }
+    return true;
+  });
+}
+
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,

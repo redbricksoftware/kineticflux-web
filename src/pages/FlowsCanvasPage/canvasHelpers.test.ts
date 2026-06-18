@@ -4,7 +4,7 @@ import type { Edge } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, isInputActive, findEnclosingLoopId } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, isInputActive, findEnclosingLoopId, sanitizeGraphEdges } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -24,14 +24,24 @@ const STRING_CONSUMER: ComponentManifestDTO = {
   ...CONSUMER, componentId: 'cs',
   inputs: [{ type: InputTypeENUM.STRING, name: 'inp', displayName: 'In' }],
 };
+// A Data Mapper-like component: a wirable `source` HANDLE + a non-wirable
+// `config` (DATA_MAPPER_CONFIG renders no Handle).
+const CONFIG_CONSUMER: ComponentManifestDTO = {
+  ...CONSUMER, componentId: 'dm',
+  inputs: [
+    { type: InputTypeENUM.HANDLE, name: 'source', displayName: 'Source', accepts: 'json' },
+    { type: InputTypeENUM.DATA_MAPPER_CONFIG, name: 'config', displayName: 'Config' },
+  ],
+};
 const manifestsById = new Map<string, ComponentManifestDTO>([
-  ['p', PRODUCER], ['c', CONSUMER], ['cs', STRING_CONSUMER],
+  ['p', PRODUCER], ['c', CONSUMER], ['cs', STRING_CONSUMER], ['dm', CONFIG_CONSUMER],
 ]);
 
 const nodes = [
   { id: 'np', type: COMPONENT_NODE_TYPE, data: { componentId: 'p' } },
   { id: 'nc', type: COMPONENT_NODE_TYPE, data: { componentId: 'c' } },
   { id: 'ns', type: COMPONENT_NODE_TYPE, data: { componentId: 'cs' } },
+  { id: 'ndm', type: COMPONENT_NODE_TYPE, data: { componentId: 'dm' } },
   { id: 'nl', type: 'httpRequest', data: { method: 'GET' } },
 ];
 
@@ -56,6 +66,39 @@ describe('buildIsValidConnection', () => {
 
   it('returns true (defers to server) when either side is legacy', () => {
     expect(ok({ source: 'np', target: 'nl', sourceHandle: 'out', targetHandle: null })).toBe(true);
+  });
+});
+
+describe('sanitizeGraphEdges', () => {
+  const e = (o: Partial<Edge>): Edge => ({ id: 'e', source: 'np', target: 'nc', sourceHandle: 'out', targetHandle: 'inp', ...o }) as Edge;
+
+  it('keeps a valid component-to-component edge', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({})])).toHaveLength(1);
+  });
+  it('drops an edge wired into a non-wirable DATA_MAPPER_CONFIG input (the crash vector)', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ target: 'ndm', targetHandle: 'config' })])).toEqual([]);
+  });
+  it('keeps an edge into the wirable source HANDLE of the same node', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ target: 'ndm', targetHandle: 'source' })])).toHaveLength(1);
+  });
+  it('drops an edge to a missing node', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ target: 'ghost' })])).toEqual([]);
+  });
+  it('drops an edge with an unknown target handle', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ targetHandle: 'nope' })])).toEqual([]);
+  });
+  it('drops an edge with an unknown source handle', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ sourceHandle: 'nope' })])).toEqual([]);
+  });
+  it('keeps a type-mismatched edge into a valid rendered handle (defers to save-time validation)', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ target: 'ns', targetHandle: 'inp' })])).toHaveLength(1);
+  });
+  it('keeps an edge touching a legacy/non-component node', () => {
+    expect(sanitizeGraphEdges(nodes, manifestsById, [e({ target: 'nl', targetHandle: null })])).toHaveLength(1);
+  });
+  it('is lenient when the target manifest has not loaded yet', () => {
+    const empty = new Map<string, ComponentManifestDTO>();
+    expect(sanitizeGraphEdges(nodes, empty, [e({ target: 'ndm', targetHandle: 'config' })])).toHaveLength(1);
   });
 });
 

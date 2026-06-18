@@ -34,7 +34,7 @@ import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
-import { buildIsValidConnection, buildOnDrop, onDragOver } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
 import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
@@ -258,9 +258,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // Skip live-apply while the user has unsaved edits or a node editor is open
     // — preserving their in-flight work over the assistant's snapshot.
     if (liveApplyGateRef.current.dirty || liveApplyGateRef.current.panelOpen) return;
-    setNodes(latestFlowSnapshot.nodes as Node[]);
-    setEdges(latestFlowSnapshot.edges as Edge[]);
-  }, [latestFlowSnapshot, setNodes, setEdges]);
+    const snapshotNodes = latestFlowSnapshot.nodes as Node[];
+    setNodes(snapshotNodes);
+    // Sanitize before handing to <ReactFlow>: an assistant snapshot can wire into
+    // a non-wirable input (renders no Handle) and crash the canvas on render.
+    setEdges(sanitizeGraphEdges(snapshotNodes, manifestsById, latestFlowSnapshot.edges as Edge[]));
+  }, [latestFlowSnapshot, manifestsById, setNodes, setEdges]);
 
   useEffect(() => {
     if (!flow) return;
@@ -281,6 +284,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     const flippedNodes = applyUpstreamFlipOnLoad(sourceNodes, graph.edges as Edge[]);
     const didFlip = flippedNodes !== sourceNodes;
     setNodes(flippedNodes as Node[]);
+    // Persisted graphs are pre-validated by svc (no edges into non-wirable
+    // handles), so the load path needs no sanitize — the crash vector is the
+    // assistant live-apply snapshot above, which IS sanitized.
     setEdges(graph.edges as Edge[]);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- load effect seeds multiple state slices atomically; didFlip marks dirty only when the upstream-flip migration mutated nodes on load
     setDirty(didFlip);
