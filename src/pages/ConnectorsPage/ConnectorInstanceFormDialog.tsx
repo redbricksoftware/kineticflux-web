@@ -64,8 +64,15 @@ export function ConnectorInstanceFormDialog({
   const [prevSig, setPrevSig] = useState(sig);
   if (prevSig !== sig) {
     setPrevSig(sig);
-    setConnectorId('');
-    setPickerComplete(false);
+    // Only reset picker state when the dialog is (re)opening. Resetting on the
+    // close transition (open → false) flips the visible content back to the
+    // connector picker mid close-animation after a successful save — it reads as
+    // "the form jumped back to the list" (#8). On close we leave the content as
+    // it was; the next open resets it.
+    if (open) {
+      setConnectorId('');
+      setPickerComplete(false);
+    }
   }
 
   const selectedConnector = catalog.find((c) => c.connectorId === connectorId) ?? null;
