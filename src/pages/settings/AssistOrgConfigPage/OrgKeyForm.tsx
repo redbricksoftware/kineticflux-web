@@ -6,7 +6,7 @@ import type {
   AssistOrgConfigViewDTO,
   UpdateAssistOrgConfigDTO,
 } from '@kineticflux/shared-dto/assist/assistOrgConfig.entity';
-import { useAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
+import { useOrgAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { formatPricePerMTok } from '@/i18n/formatters';
 import {
@@ -29,7 +29,7 @@ interface Props {
 export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
   const { t } = useTranslation('settings');
   const { orgId = '' } = useParams<{ orgId: string }>();
-  const models = useAssistModels();
+  const models = useOrgAssistModels(orgId);
   const [provider, setProvider] = useState<AssistProviderENUM>(
     (initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC,
   );

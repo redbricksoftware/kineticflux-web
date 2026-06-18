@@ -16,6 +16,7 @@ import { client } from '@/api/client';
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
 const ORG_KEY = (orgId: string) => ['assistConfig', 'org', orgId] as const;
 const MODELS_KEY = ['assistConfig', 'models'] as const;
+const ORG_MODELS_KEY = (orgId: string) => ['assistConfig', 'orgModels', orgId] as const;
 const OLLAMA_MODELS_KEY = (baseUrl: string) => ['assistConfig', 'ollamaModels', baseUrl] as const;
 const ORG_OLLAMA_MODELS_KEY = (orgId: string, baseUrl: string) => ['assistConfig', 'orgOllamaModels', orgId, baseUrl] as const;
 
@@ -43,6 +44,22 @@ export function useAssistModels() {
       const res = await client.get<AssistModelEntry[]>('/admin/assist-config/models');
       return res.data;
     },
+    staleTime: 5 * 60_000,
+  });
+}
+
+// Org-scoped model catalog — same curated registry as the platform endpoint,
+// but readable by an org admin holding ASSIST_ORG_CONFIGURE (the platform
+// `/admin/assist-config/models` route 403s for non-platform-admins, which left
+// the org "use our own key" model dropdown empty and unsavable).
+export function useOrgAssistModels(orgId: string) {
+  return useQuery({
+    queryKey: ORG_MODELS_KEY(orgId),
+    queryFn: async (): Promise<AssistModelEntry[]> => {
+      const res = await client.get<AssistModelEntry[]>(`/organizations/${orgId}/assist-config/models`);
+      return res.data;
+    },
+    enabled: Boolean(orgId),
     staleTime: 5 * 60_000,
   });
 }

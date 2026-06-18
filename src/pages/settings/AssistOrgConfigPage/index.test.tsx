@@ -8,7 +8,7 @@ import { AssistOrgConfigPage } from './AssistOrgConfigPage';
 vi.mock('@/api/assistConfig', () => ({
   useOrgAssistConfig: vi.fn(),
   useUpdateOrgAssistConfig: vi.fn(),
-  useAssistModels: vi.fn(),
+  useOrgAssistModels: vi.fn(),
   useOrgOllamaModels: vi.fn(),
 }));
 
@@ -24,7 +24,7 @@ const mocks = {
   useOrgAssistConfig: assistApi.useOrgAssistConfig as unknown as Mock,
   useUpdateOrgAssistConfig: assistApi.useUpdateOrgAssistConfig as unknown as Mock,
   useOrgOllamaModels: assistApi.useOrgOllamaModels as unknown as Mock,
-  useAssistModels: assistApi.useAssistModels as unknown as Mock,
+  useOrgAssistModels: assistApi.useOrgAssistModels as unknown as Mock,
 };
 const auth = {
   useAuthStore: authMod.useAuthStore as unknown as Mock,
@@ -62,7 +62,7 @@ beforeEach(() => {
     mutateAsync: vi.fn().mockResolvedValue(undefined),
   });
   mocks.useOrgOllamaModels.mockReturnValue({ data: ['gemma4:latest'], isLoading: false });
-  mocks.useAssistModels.mockReturnValue({ data: [], isLoading: false });
+  mocks.useOrgAssistModels.mockReturnValue({ data: [], isLoading: false });
   // Default: not a platform admin
   auth.useAuthStore.mockImplementation(
     (selector: (s: { hasPermission: (orgId: string | null, perm: string) => boolean }) => unknown) =>
