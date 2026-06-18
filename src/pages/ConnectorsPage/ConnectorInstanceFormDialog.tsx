@@ -111,7 +111,7 @@ export function ConnectorInstanceFormDialog({
             the user can still fall through to the credential form
             below. */}
         {!isEdit && pickerComplete && selectedConnector?.vendor === 'slack' && (
-          <div className="mb-4 rounded-md border border-border p-4">
+          <div className="mb-4 rounded-md border border-border p-4 empty:hidden">
             <ConnectWithSlackButton
               orgId={orgId}
               onConnected={(_instanceId, _workspaceName) => {
@@ -122,7 +122,7 @@ export function ConnectorInstanceFormDialog({
         )}
 
         {!isEdit && pickerComplete && selectedConnector?.vendor === 'google' && (
-          <div className="mb-4 rounded-md border border-border p-4">
+          <div className="mb-4 rounded-md border border-border p-4 empty:hidden">
             <SignInWithGoogleButton
               orgId={orgId}
               onConnected={(_instanceId, _accountEmail) => {
@@ -133,7 +133,7 @@ export function ConnectorInstanceFormDialog({
         )}
 
         {!isEdit && pickerComplete && selectedConnector?.vendor === 'zendesk' && (
-          <div className="mb-4 rounded-md border border-border p-4">
+          <div className="mb-4 rounded-md border border-border p-4 empty:hidden">
             <ConnectWithZendeskButton
               orgId={orgId}
               onConnected={(_instanceId, _subdomain) => {
