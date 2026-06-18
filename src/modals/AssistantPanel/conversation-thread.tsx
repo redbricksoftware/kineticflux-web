@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Wrench, Check, AlertTriangle } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAlertStore } from '../../stores/alertStore';
+import { flowQueryKey } from '@/api/flows/useFlow';
 import { IconButton } from '@/components/ui';
 import { TextBlock } from './blocks/TextBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
@@ -154,6 +155,13 @@ export function ConversationThread({ orgId, flowId }: Props) {
   useEffect(() => {
     if (wasStreaming.current && !streaming) {
       void queryClient.invalidateQueries({ queryKey: ['assist-undo', orgId, flowId] });
+      // #6: an assist turn may have mutated the flow graph server-side (the tools
+      // write a new draft version). Invalidate the flow query so the canvas
+      // refetches and the flow-load effect re-renders the new nodes/edges —
+      // otherwise the canvas stays on the pre-turn graph until a manual page
+      // reload. react-query structural sharing makes this a no-op render when the
+      // turn didn't actually change the graph.
+      void queryClient.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
     }
     wasStreaming.current = Boolean(streaming);
   }, [streaming, queryClient, orgId, flowId]);
