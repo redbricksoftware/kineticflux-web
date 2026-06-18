@@ -123,7 +123,7 @@ export function MappingCanvas({
         const s = sourceMap.get(m.sourcePath);
         const t = targetMap.get(m.targetPath);
         if (!s || !t) return null;
-        const hasTransforms = m.transforms.length > 0;
+        const hasTransforms = (m.transforms?.length ?? 0) > 0;
         // W13: use CSS custom properties from the design system instead of magic hex
         const stroke = hasTransforms ? 'var(--color-amber-400, #f59e0b)' : 'var(--color-zinc-400, #a1a1aa)';
         const midX = (s.x + t.x) / 2;

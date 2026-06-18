@@ -11,7 +11,10 @@ export function DataMapperNodeBody({ config, onOpen }: Props) {
   const { t } = useTranslation('canvas');
   const mappings = config?.mappings ?? [];
   const fields = mappings.length;
-  const logic = mappings.filter(m => m.transforms.length > 0).length;
+  // `transforms` is contractually a required array, but guard against
+  // malformed/legacy configs where a mapping lacks it — a raw `.length` here
+  // would crash the whole node via the error boundary.
+  const logic = mappings.filter(m => (m.transforms?.length ?? 0) > 0).length;
   const dynamic = config?.dynamicFields?.length ?? 0;
   const sourceFields = config?.source.inferred.kind === 'object' ? Object.keys(config.source.inferred.fields).length : 0;
   const targetFields = config?.target.inferred.kind === 'object' ? Object.keys(config.target.inferred.fields).length : 0;
