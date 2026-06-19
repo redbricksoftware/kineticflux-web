@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Send, Square, RotateCcw } from 'lucide-react';
 import { fetchOrgConversation, postOrgGreet, postOrgReset } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
@@ -464,21 +465,50 @@ function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
 export function OrgAssistPage() {
   const { t } = useTranslation('org-assist');
   const orgId = useActiveOrgId() ?? '';
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const setConversation = useOrgAssistStore((s) => s.setConversation);
   const resetConversation = useOrgAssistStore((s) => s.resetConversation);
   const { sendUserText, submitForm, abort } = useOrgAssistStream(orgId);
 
-  // Load the conversation on mount and feed it into the store
+  // Load the conversation on mount and feed it into the store.
+  // `refetchOnMount: 'always'` + `staleTime: 0` so that *returning* to this page
+  // (e.g. after an auto-build handoff into the canvas) reflects the server's
+  // current active conversation instead of a stale cached snapshot from before a
+  // reset — the bug where /assist reopened a previous chat.
   const q = useQuery({
     queryKey: ['org-assist-conversation', orgId],
     queryFn: () => fetchOrgConversation(orgId),
     enabled: Boolean(orgId),
-    staleTime: Infinity,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   useEffect(() => {
-    if (q.data) setConversation(q.data.id, q.data.messages);
-  }, [q.data, setConversation]);
+    // Apply only settled server data: skip while a refetch is in flight (so a
+    // stale cached value can't flash in), never clobber an in-flight stream, and
+    // never shrink the same conversation's in-memory view (the store is fed live
+    // by SSE and can be ahead of a lagging fetch).
+    if (!q.isSuccess || q.isFetching || !q.data) return;
+    const st = useOrgAssistStore.getState();
+    if (st.streaming) return;
+    if (st.conversationId === q.data.id && st.messages.length > q.data.messages.length) return;
+    setConversation(q.data.id, q.data.messages);
+  }, [q.isSuccess, q.isFetching, q.data, setConversation]);
+
+  // Auto-build handoff: when the assistant runs start_flow_build, the stream
+  // hook stashes `pendingBuild`. Once the org turn finishes streaming, navigate
+  // into the flow builder seeded with the prompt so the canvas auto-opens and
+  // auto-sends it. Waiting for the stream to end avoids unmounting mid-turn.
+  const pendingBuild = useOrgAssistStore((s) => s.pendingBuild);
+  const clearPendingBuild = useOrgAssistStore((s) => s.clearPendingBuild);
+  const streaming = useOrgAssistStore((s) => s.streaming);
+  useEffect(() => {
+    if (!pendingBuild || streaming) return;
+    const { flowId, seedPrompt } = pendingBuild;
+    clearPendingBuild();
+    void navigate(`/flows/${flowId}`, { state: { assistSeedPrompt: seedPrompt } });
+  }, [pendingBuild, streaming, clearPendingBuild, navigate]);
 
   // Auto-greet: fire once after the conversation loads.
   // Reads messages from getState() (not the React selector) so it sees the
@@ -519,11 +549,14 @@ export function OrgAssistPage() {
     if (!window.confirm(t('reset.confirm'))) return;
     try {
       const conv = await postOrgReset(orgId);
+      // Keep the react-query cache in lockstep with the store so a later remount
+      // can't resurrect the pre-reset conversation from a stale cache entry.
+      queryClient.setQueryData(['org-assist-conversation', orgId], conv);
       setConversation(conv.id, conv.messages);
     } catch {
       useAlertStore.getState().push({ variant: 'error', title: t('error.loadFailed') });
     }
-  }, [orgId, t, setConversation]);
+  }, [orgId, t, setConversation, queryClient]);
 
   // Clean up store when orgId changes (stale messages from prior org)
   const prevOrgIdRef = useRef(orgId);

@@ -4,12 +4,14 @@ import { orgMessagesUrl } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import {
   AssistMessageRoleENUM,
+  AssistToolNameENUM,
   type AssistStreamEvent,
   type AssistMessageDTO,
   type AssistMessageBlock,
   type AssistFormSubmissionValues,
   type AssistConfirmationSubmission,
 } from '@/api/assist/types';
+import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 
@@ -139,6 +141,25 @@ export function useOrgAssistStream(orgId: string) {
                 result: event.result,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              // Auto-build handoff: when the org assistant kicks off a flow
+              // build, stash the result so OrgAssistPage can navigate into the
+              // canvas builder seeded with the prompt once this turn finishes.
+              // Match the originating tool-call by callId (the result frame
+              // carries no toolName).
+              const originatingCall = assistantBlocks.find(
+                (b): b is Extract<AssistMessageBlock, { kind: 'tool-call' }> =>
+                  b.kind === 'tool-call' && b.callId === event.callId,
+              );
+              if (
+                originatingCall?.toolName === AssistToolNameENUM.START_FLOW_BUILD &&
+                isStartFlowBuildResult(event.result)
+              ) {
+                useOrgAssistStore.getState().setPendingBuild({
+                  flowId: event.result.flowId,
+                  name: event.result.name,
+                  seedPrompt: event.result.seedPrompt,
+                });
+              }
             } else if (event.type === 'form-prompt') {
               const msg = ensureInflight(event.messageId);
               assistantBlocks.push({

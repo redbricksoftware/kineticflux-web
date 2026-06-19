@@ -15,6 +15,13 @@ vi.mock('@/auth/useActiveOrgId', () => ({
   useActiveOrgId: () => 'org-1',
 }));
 
+// Spy on navigation while keeping MemoryRouter and the rest of react-router.
+const navigateMock = vi.fn();
+vi.mock('react-router', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return { ...actual, useNavigate: () => navigateMock };
+});
+
 const fetchOrgConversationMock = vi.fn();
 const postOrgGreetMock = vi.fn();
 const postOrgResetMock = vi.fn();
@@ -102,6 +109,7 @@ describe('OrgAssistPage', () => {
     fetchOrgConversationMock.mockReset();
     postOrgGreetMock.mockReset();
     postOrgResetMock.mockReset();
+    navigateMock.mockReset();
 
     fetchOrgConversationMock.mockResolvedValue(emptyConversation());
     postOrgGreetMock.mockResolvedValue(
@@ -239,5 +247,72 @@ describe('OrgAssistPage', () => {
   it('renders the Reset button', async () => {
     renderPage();
     expect(await screen.findByTestId('org-assist-reset')).toBeInTheDocument();
+  });
+
+  // -------------------------------------------------------------------------
+  // Bug A — auto-build handoff: navigate into the canvas builder once the org
+  // turn finishes streaming.
+  // -------------------------------------------------------------------------
+  it('navigates into the flow builder with the seed once a build is pending and streaming has ended', async () => {
+    useOrgAssistStore.setState({
+      pendingBuild: { flowId: 'flow-9', name: 'My Flow', seedPrompt: 'seed me' },
+      streaming: null,
+    });
+    renderPage();
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith('/flows/flow-9', {
+        state: { assistSeedPrompt: 'seed me' },
+      }),
+    );
+    expect(useOrgAssistStore.getState().pendingBuild).toBeNull();
+  });
+
+  it('does NOT navigate while the org turn is still streaming', async () => {
+    useOrgAssistStore.setState({
+      pendingBuild: { flowId: 'flow-9', name: 'My Flow', seedPrompt: 'seed me' },
+      streaming: { messageId: 'm-inflight', pendingFormCallId: null },
+    });
+    renderPage();
+    await screen.findByTestId('org-assist-page');
+    await new Promise((r) => setTimeout(r, 40));
+    expect(navigateMock).not.toHaveBeenCalled();
+    // The intent is retained so it can fire when streaming clears.
+    expect(useOrgAssistStore.getState().pendingBuild).not.toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // Bug B — returning to /assist must reflect the server's current active
+  // conversation, not a stale cached pre-reset one.
+  // -------------------------------------------------------------------------
+  it('reflects the current server conversation on remount instead of a stale cached chat', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (
+      <MemoryRouter initialEntries={['/assist']}>
+        <QueryClientProvider client={qc}>
+          <OrgAssistPage />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+    // First visit: server returns the "old" conversation.
+    fetchOrgConversationMock.mockResolvedValue({
+      ...emptyConversation(),
+      id: 'conv-old',
+      messages: [makeMessage({ id: 'mo', blocks: [{ kind: 'text' as const, text: 'OLD chat' }] })],
+    });
+    const first = render(ui);
+    expect(await screen.findByText('OLD chat')).toBeInTheDocument();
+    first.unmount();
+
+    // Server now has a different active conversation (e.g. after reset + build).
+    fetchOrgConversationMock.mockResolvedValue({
+      ...emptyConversation(),
+      id: 'conv-new',
+      messages: [makeMessage({ id: 'mn', blocks: [{ kind: 'text' as const, text: 'NEW chat' }] })],
+    });
+    render(ui);
+    expect(await screen.findByText('NEW chat')).toBeInTheDocument();
+    expect(screen.queryByText('OLD chat')).not.toBeInTheDocument();
+    expect(useOrgAssistStore.getState().conversationId).toBe('conv-new');
   });
 });
