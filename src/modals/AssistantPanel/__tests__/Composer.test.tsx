@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { StrictMode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Composer } from '../composer';
@@ -28,6 +29,9 @@ describe('Composer', () => {
       messages: [],
       streaming: null,
       totalCostUsd: 0,
+      composerDraft: '',
+      composerAutoSend: false,
+      pendingSeedPrompt: null,
     });
   });
 
@@ -70,6 +74,38 @@ describe('Composer', () => {
     expect(screen.getByPlaceholderText(/assist is working/i)).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^send$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /stop the assistant/i })).toBeEnabled();
+  });
+
+  it('drains pendingSeedPrompt: auto-sends the build seed once, then clears it', async () => {
+    useAssistantStore.setState({ pendingSeedPrompt: 'Build a CSV to SFTP flow' });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    await waitFor(() =>
+      expect(sendUserTextMock).toHaveBeenCalledWith('Build a CSV to SFTP flow'),
+    );
+    expect(sendUserTextMock).toHaveBeenCalledTimes(1);
+    expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
+  });
+
+  it('drains pendingSeedPrompt exactly once under StrictMode (no double send)', async () => {
+    useAssistantStore.setState({ pendingSeedPrompt: 'Build it once' });
+    render(
+      <StrictMode>
+        <Composer orgId="org-1" flowId="flow-1" />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(sendUserTextMock).toHaveBeenCalledWith('Build it once'));
+    expect(sendUserTextMock).toHaveBeenCalledTimes(1);
+    expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
+  });
+
+  it('does NOT drain pendingSeedPrompt while a stream is active', () => {
+    useAssistantStore.setState({
+      pendingSeedPrompt: 'seed',
+      streaming: { messageId: 'm-1', pendingFormCallId: null },
+    });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+    expect(useAssistantStore.getState().pendingSeedPrompt).toBe('seed');
   });
 
   it('Stop click calls useAssistStream.abort and onRefetchConversation', async () => {

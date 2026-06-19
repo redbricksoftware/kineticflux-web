@@ -40,6 +40,16 @@ interface AssistantStoreState {
    * VertexInspectorDrawer; reset to false by the Composer after it fires.
    */
   composerAutoSend: boolean;
+  /**
+   * One-shot build instruction handed off from the org-level Assist when it
+   * navigates into this flow's canvas (start_flow_build). The Composer drains
+   * it (sends it, then clears) once mounted. Kept SEPARATE from
+   * composerDraft/composerAutoSend, and deliberately NOT reset by
+   * `setActiveFlow`, because the seed is set while navigating INTO the flow —
+   * setActiveFlow's flow-change reset (plus React StrictMode's mount
+   * run→cleanup→run) would otherwise wipe it before the Composer ever sees it.
+   */
+  pendingSeedPrompt: string | null;
 
   setActiveFlow(flowId: string | null): void;
   open(mode: 'panel' | 'fullscreen'): void;
@@ -50,6 +60,7 @@ interface AssistantStoreState {
   setTestRunId(id: string | null): void;
   setComposerDraft(s: string): void;
   setComposerAutoSend(v: boolean): void;
+  setPendingSeedPrompt(v: string | null): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
    * subscribers re-render. SSE handlers must use this for per-event updates
@@ -74,6 +85,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   testRunId: null,
   composerDraft: '',
   composerAutoSend: false,
+  pendingSeedPrompt: null,
 
   setActiveFlow(flowId) {
     if (flowId === get().flowId) return;
@@ -89,6 +101,10 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       // web-36-F3: reset composerAutoSend for symmetry with composerDraft — an
       // auto-send latch must not carry across a flow navigation.
       composerAutoSend: false,
+      // NOTE: pendingSeedPrompt is intentionally NOT reset here. It is set while
+      // navigating INTO this flow; resetting it on flow-change would race the
+      // StrictMode mount cycle and wipe the seed before the Composer drains it.
+      // The Composer clears it after sending.
     });
   },
   open(mode) {
@@ -140,5 +156,8 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   },
   setComposerAutoSend(v) {
     set({ composerAutoSend: v });
+  },
+  setPendingSeedPrompt(v) {
+    set({ pendingSeedPrompt: v });
   },
 }));

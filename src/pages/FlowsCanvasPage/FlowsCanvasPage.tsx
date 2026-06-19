@@ -213,18 +213,19 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const location = useLocation();
   const seedConsumedRef = useRef(false);
   const openAssistPanel = useAssistantStore((s) => s.open);
-  const setAssistComposerDraft = useAssistantStore((s) => s.setComposerDraft);
-  const setAssistComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
+  const setPendingSeedPrompt = useAssistantStore((s) => s.setPendingSeedPrompt);
   useEffect(() => {
     if (seedConsumedRef.current) return;
     const state = location.state as Record<string, unknown> | null | undefined;
     const seedPrompt = typeof state?.['assistSeedPrompt'] === 'string' ? state['assistSeedPrompt'] : null;
     if (!seedPrompt) return;
     seedConsumedRef.current = true;
-    // Open the panel and prefill the composer
+    // Open the panel and hand the build instruction to the Composer via the
+    // dedicated `pendingSeedPrompt` field (NOT composerDraft/composerAutoSend —
+    // setActiveFlow's flow-change reset would wipe those under StrictMode before
+    // the Composer mounts and drains them).
     openAssistPanel('panel');
-    setAssistComposerDraft(seedPrompt);
-    setAssistComposerAutoSend(true);
+    setPendingSeedPrompt(seedPrompt);
     // Clear the router state so a refresh does not re-trigger
     window.history.replaceState({ ...window.history.state, usr: {} }, '');
   // Run only on mount (empty dep array is intentional — we read location.state once)

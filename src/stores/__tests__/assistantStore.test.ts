@@ -96,6 +96,17 @@ describe('assistantStore', () => {
     expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
+  it('pendingSeedPrompt is NOT cleared on flow change (survives the build handoff)', () => {
+    // The org-Assist build seed is set while navigating INTO a flow; setActiveFlow
+    // must not wipe it (or the StrictMode mount cycle drops the build).
+    useAssistantStore.getState().setActiveFlow('flow-1');
+    useAssistantStore.getState().setPendingSeedPrompt('build me a flow');
+    useAssistantStore.getState().setActiveFlow('flow-2');
+    expect(useAssistantStore.getState().pendingSeedPrompt).toBe('build me a flow');
+    useAssistantStore.getState().setPendingSeedPrompt(null);
+    expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
+  });
+
   it('NaN-safe: malformed costUsd does not poison totalCostUsd', () => {
     useAssistantStore.getState().setConversation('c-1', [
       makeMessage({ id: 'm-1', costUsd: 'abc' }),

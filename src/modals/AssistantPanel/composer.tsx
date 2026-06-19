@@ -20,6 +20,8 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
   const composerAutoSend = useAssistantStore((s) => s.composerAutoSend);
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
+  const pendingSeedPrompt = useAssistantStore((s) => s.pendingSeedPrompt);
+  const setPendingSeedPrompt = useAssistantStore((s) => s.setPendingSeedPrompt);
   const streaming = useAssistantStore((s) => s.streaming);
   const { sendUserText, abort } = useAssistStream(orgId, flowId);
   const disabled = streaming !== null;
@@ -51,6 +53,19 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
     setComposerDraft('');
     if (text) void sendUserText(text);
   }, [composerAutoSend, disabled, sendUserText, setComposerAutoSend, setComposerDraft]);
+
+  // Drain the org-Assist build seed: when start_flow_build hands a flow off to
+  // this canvas, FlowsCanvasPage sets `pendingSeedPrompt`. Send it once, then
+  // clear. Reading the live store value (not the closure) + clearing before the
+  // send makes this single-fire under StrictMode's double-invoke — same shape as
+  // the auto-send drain above.
+  useEffect(() => {
+    if (!pendingSeedPrompt) return;
+    if (disabled) return; // wait until any active stream finishes
+    const text = useAssistantStore.getState().pendingSeedPrompt?.trim() ?? '';
+    setPendingSeedPrompt(null);
+    if (text) void sendUserText(text);
+  }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
