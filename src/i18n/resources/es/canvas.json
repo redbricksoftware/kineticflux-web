@@ -483,7 +483,6 @@
   "saveErrors.templateUnreachableNode": "nodo {{nodeId}}: '{{inputName}}' hace referencia a un nodo inaccesible {{referencedNodeId}}",
   "saveErrors.templateUnknownPath": "nodo {{nodeId}}: '{{inputName}}' ruta '{{path}}' no encontrada en el nodo {{referencedNodeId}}",
   "saveErrors.templateDataJsonInvalid": "nodo {{nodeId}}: '{{inputName}}' JSON inválido — {{message}}",
-  "saveErrors.edgeConflictsWithInlineTemplate": "nodo {{nodeId}}: '{{inputName}}' tiene una arista entrante y una plantilla en línea — la arista anula la plantilla en tiempo de ejecución. Elimina una.",
   "saveErrors.templatePathUnresolved": "nodo {{nodeId}}: '{{inputName}}' ruta '{{path}}' en el nodo {{referencedNodeId}} no se resolvió",
   "saveErrors.templateObjectInString": "nodo {{nodeId}}: '{{inputName}}' ruta '{{path}}' en el nodo {{referencedNodeId}} es {{actualType}}, no una cadena",
   "saveErrors.templateJsonParseAfterResolve": "nodo {{nodeId}}: '{{inputName}}' JSON inválido después de resolver — {{message}}",

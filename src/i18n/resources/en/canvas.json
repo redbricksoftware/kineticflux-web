@@ -483,7 +483,6 @@
   "saveErrors.templateUnreachableNode": "node {{nodeId}}: '{{inputName}}' references unreachable node {{referencedNodeId}}",
   "saveErrors.templateUnknownPath": "node {{nodeId}}: '{{inputName}}' path '{{path}}' not found on node {{referencedNodeId}}",
   "saveErrors.templateDataJsonInvalid": "node {{nodeId}}: '{{inputName}}' invalid JSON — {{message}}",
-  "saveErrors.edgeConflictsWithInlineTemplate": "node {{nodeId}}: '{{inputName}}' has both an incoming edge and an inline template — the edge overrides the template at run time. Remove one.",
   "saveErrors.templatePathUnresolved": "node {{nodeId}}: '{{inputName}}' path '{{path}}' on node {{referencedNodeId}} did not resolve",
   "saveErrors.templateObjectInString": "node {{nodeId}}: '{{inputName}}' path '{{path}}' on node {{referencedNodeId}} is {{actualType}}, not a string",
   "saveErrors.templateJsonParseAfterResolve": "node {{nodeId}}: '{{inputName}}' invalid JSON after resolve — {{message}}",
