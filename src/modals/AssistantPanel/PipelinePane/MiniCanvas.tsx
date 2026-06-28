@@ -13,6 +13,7 @@ import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVers
 import { useFlow } from '@/api/flows/useFlow';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { MiniCanvasNode, MINI_CANVAS_NODE_TYPE, type MiniCanvasNodeData } from './MiniCanvasNode';
+import { toMiniCanvasEdges } from './miniCanvasEdges';
 
 const nodeTypes = { [MINI_CANVAS_NODE_TYPE]: MiniCanvasNode } as const;
 
@@ -89,15 +90,12 @@ function MiniCanvasInner({ orgId, flowId, onSelectVertex }: Props) {
       connectable: false,
       data: { ...(n.data as MiniCanvasNodeData), onSelect: onSelectVertex } satisfies MiniCanvasNodeData,
     }));
-    // Pass edges through as-is. Edge interactivity is already governed at the
+    // Normalize edges for the mini canvas: strip per-port handle refs so each
+    // edge anchors to the mini node's single default handle pair (see
+    // toMiniCanvasEdges). Edge interactivity is already governed at the
     // ReactFlow component level via elementsSelectable, nodesConnectable, and the
-    // absence of an onEdgeClick handler — setting type:undefined here was a dead
-    // override (it only selects xyflow's default bezier renderer, not interactivity)
-    // and would silently drop any meaningful custom edge type (web-15-F1).
-    const layoutEdges: Edge[] = (graph.edges ?? []).map((e) => ({
-      ...e,
-      animated: false,
-    }));
+    // absence of an onEdgeClick handler.
+    const layoutEdges: Edge[] = toMiniCanvasEdges(graph.edges ?? []);
     return { nodes: layoutTopDown(layoutNodes, layoutEdges), edges: layoutEdges };
   }, [flow, latestFlowSnapshot, onSelectVertex]);
 
