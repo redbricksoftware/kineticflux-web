@@ -4,6 +4,7 @@ import { Braces } from 'lucide-react';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
+import { MultilineStringInput } from './inputs/MultilineStringInput';
 import { renderInput } from './inputs/inputRenderer';
 import { useWebhookSecret, useWebhookPollingKey } from '../WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
@@ -81,6 +82,12 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   const webhookSecret = useWebhookSecret(nodeId ?? '');
   const webhookPollingKey = useWebhookPollingKey(nodeId ?? '');
 
+  // Connector webhook triggers (ADP, Slack Events) declare webhookSignature: true
+  // but have NO apiKey canvas input — they get a dedicated signing-secret reveal block.
+  // The generic webhook_trigger keeps its apiKey-input reveal path unchanged.
+  const providesSigningSecret = manifest.webhookSignature === true;
+  const hasApiKeyInput = manifest.inputs.some((i: InputDefinitionDTO) => i.name === 'apiKey');
+
   if (isManualTrigger) {
     return (
       <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-border">
@@ -106,7 +113,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
     <div data-input-form className="flex flex-col gap-2 px-2.5 py-2 border-b border-border">
       {visible.map((input) => {
         const incoming = incomingByInput?.get(input.name);
-        const isApiKey = isWebhookTrigger && input.name === 'apiKey';
+        const isApiKey = providesSigningSecret && input.name === 'apiKey';
         const rotateSlot = isApiKey && nodeId && flowId
           ? <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
           : undefined;
@@ -199,6 +206,33 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                 </p>
               )}
               <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
+            </div>
+          </InputRow>
+        </div>
+      )}
+
+      {/* Signing-secret reveal block — for connector webhook triggers (ADP, Slack)
+          that declare webhookSignature but have no apiKey canvas input. The generic
+          webhook trigger keeps its apiKey-input reveal path above. */}
+      {providesSigningSecret && !hasApiKeyInput && nodeId && flowId && (
+        <div data-input-row data-input-name="signingSecret" data-testid="signing-secret-block" className="flex flex-col gap-1">
+          <InputRow
+            label={t('input.signingSecret.label')}
+            required={false}
+            info={t('input.signingSecret.info')}
+          >
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <MultilineStringInput
+                  value={webhookSecret ?? ''}
+                  placeholder={webhookSecret ? undefined : t('input.webhookSecret.masked')}
+                  onChange={() => {}}
+                  readOnly
+                  copyButton={!!webhookSecret}
+                  aria-label={t('input.signingSecret.label')}
+                />
+              </div>
+              <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
             </div>
           </InputRow>
         </div>

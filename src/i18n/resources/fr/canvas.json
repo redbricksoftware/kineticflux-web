@@ -60,6 +60,8 @@
   "input.secretFile.uploadError": "Échec du téléversement. Veuillez réessayer.",
   "input.secretFile.fileTooLarge": "Fichier trop volumineux (max {{maxKb}} Ko). Sélectionnez un fichier plus petit.",
   "input.webhookSecret.masked": "•••••• (caché — cliquez Régénérer pour révéler un nouveau)",
+  "input.signingSecret.label": "Secret de signature",
+  "input.signingSecret.info": "Configurez-le comme secret partagé dans les paramètres de notification d'événements de votre fournisseur. Affiché une seule fois — cliquez sur Régénérer pour en créer un nouveau.",
   "input.pollingKey.label": "Clé d'API d'interrogation",
   "input.pollingKey.info": "Envoyez en tant que X-Api-Key sur GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Pas encore générée. Cliquez Régénérer pour en créer une.",

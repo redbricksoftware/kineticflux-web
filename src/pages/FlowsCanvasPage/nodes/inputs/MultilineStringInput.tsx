@@ -13,9 +13,12 @@ interface Props {
   /** HTML placeholder forwarded to the underlying textarea. Used for the
    *  masked-secret hint on the webhook trigger apiKey field. */
   placeholder?: string;
+  /** Forwarded to the underlying textarea as aria-label. Used when the field
+   *  is rendered outside an associable <label> or role="group" context. */
+  'aria-label'?: string;
 }
 
-export function MultilineStringInput({ value, onChange, readOnly, copyButton, placeholder }: Props) {
+export function MultilineStringInput({ value, onChange, readOnly, copyButton, placeholder, 'aria-label': ariaLabel }: Props) {
   const { t } = useTranslation('canvas');
   const v = typeof value === 'string' ? value : '';
   const [copied, setCopied] = useState(false);
@@ -46,6 +49,7 @@ export function MultilineStringInput({ value, onChange, readOnly, copyButton, pl
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
         placeholder={placeholder}
+        aria-label={ariaLabel}
         rows={3}
         className={
           'rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono w-full ' +
