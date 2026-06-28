@@ -483,6 +483,7 @@
   "saveErrors.templateUnreachableNode": "nœud {{nodeId}} : '{{inputName}}' référence un nœud inaccessible {{referencedNodeId}}",
   "saveErrors.templateUnknownPath": "nœud {{nodeId}} : '{{inputName}}' chemin '{{path}}' introuvable sur le nœud {{referencedNodeId}}",
   "saveErrors.templateDataJsonInvalid": "nœud {{nodeId}} : '{{inputName}}' JSON invalide — {{message}}",
+  "saveErrors.edgeConflictsWithInlineTemplate": "nœud {{nodeId}} : '{{inputName}}' a une arête entrante et un modèle en ligne — l'arête remplace le modèle à l'exécution. Supprimez-en un.",
   "saveErrors.templatePathUnresolved": "nœud {{nodeId}} : '{{inputName}}' chemin '{{path}}' sur le nœud {{referencedNodeId}} n'a pas été résolu",
   "saveErrors.templateObjectInString": "nœud {{nodeId}} : '{{inputName}}' chemin '{{path}}' sur le nœud {{referencedNodeId}} est {{actualType}}, pas une chaîne",
   "saveErrors.templateJsonParseAfterResolve": "nœud {{nodeId}} : '{{inputName}}' JSON invalide après résolution — {{message}}",

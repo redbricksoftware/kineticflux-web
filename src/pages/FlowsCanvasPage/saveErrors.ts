@@ -64,6 +64,8 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
       return t('saveErrors.templateUnknownPath', { nodeId: shortId(e.nodeId), inputName: e.inputName, path: e.path, referencedNodeId: shortId(e.referencedNodeId) });
     case 'TEMPLATE_DATA_JSON_INVALID':
       return t('saveErrors.templateDataJsonInvalid', { nodeId: shortId(e.nodeId), inputName: e.inputName, message: e.message });
+    case 'EDGE_CONFLICTS_WITH_INLINE_TEMPLATE':
+      return t('saveErrors.edgeConflictsWithInlineTemplate', { nodeId: shortId(e.nodeId), inputName: e.inputName });
     case 'TEMPLATE_PATH_UNRESOLVED':
       return t('saveErrors.templatePathUnresolved', { nodeId: shortId(e.nodeId), inputName: e.inputName, path: e.path, referencedNodeId: shortId(e.referencedNodeId) });
     case 'TEMPLATE_OBJECT_IN_STRING':
