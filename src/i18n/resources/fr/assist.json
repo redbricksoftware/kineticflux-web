@@ -116,5 +116,10 @@
   "panel.thread.diff.edgesRemoved_one": "{{count}} connexion supprimée",
   "panel.thread.diff.edgesRemoved_other": "{{count}} connexions supprimées",
   "panel.thread.diff.fieldChange": "{{field}} : {{old}} → {{new}}",
-  "panel.thread.diff.edge": "{{source}} → {{target}}"
+  "panel.thread.diff.edge": "{{source}} → {{target}}",
+  "panel.triggerSecret.title": "Secret de signature",
+  "panel.triggerSecret.body": "Configurez-le comme secret partagé dans les paramètres de notification d'événements de votre fournisseur. Affiché une seule fois — ouvrez le déclencheur et cliquez sur Régénérer pour en créer un nouveau.",
+  "panel.triggerSecret.delivered": "Un secret de signature vous a été remis ici (affiché une seule fois). Ouvrez le déclencheur et cliquez sur Régénérer pour en créer un nouveau.",
+  "panel.triggerSecret.copy": "Copier dans le presse-papiers",
+  "panel.triggerSecret.copied": "Copié !"
 }

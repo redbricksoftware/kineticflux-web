@@ -116,5 +116,10 @@
   "panel.thread.diff.edgesRemoved_one": "{{count}} connection removed",
   "panel.thread.diff.edgesRemoved_other": "{{count}} connections removed",
   "panel.thread.diff.fieldChange": "{{field}}: {{old}} → {{new}}",
-  "panel.thread.diff.edge": "{{source}} → {{target}}"
+  "panel.thread.diff.edge": "{{source}} → {{target}}",
+  "panel.triggerSecret.title": "Signing secret",
+  "panel.triggerSecret.body": "Configure this as the shared secret in your provider's event-notification settings. Shown once — open the trigger and click Rotate to mint a new one.",
+  "panel.triggerSecret.delivered": "A signing secret was delivered to you here (shown once). Open the trigger and click Rotate to mint a new one.",
+  "panel.triggerSecret.copy": "Copy to clipboard",
+  "panel.triggerSecret.copied": "Copied!"
 }

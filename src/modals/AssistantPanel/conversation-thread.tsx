@@ -12,6 +12,7 @@ import { ErrorBlock } from './blocks/ErrorBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
 import { ConfirmationBlock } from './blocks/ConfirmationBlock';
+import { TriggerSecretRevealBlock } from './blocks/TriggerSecretRevealBlock';
 import { ProServiceQuoteSuggestionCard } from '../../components/proServiceQuote/ProServiceQuoteSuggestionCard';
 import { ProServiceQuoteSubmitModal } from '../../components/proServiceQuote/ProServiceQuoteSubmitModal';
 import { humanizeAssistError } from './humanizeAssistError';
@@ -24,7 +25,7 @@ import { diffFlowGraphs } from './lib/diffFlowGraphs';
 import type { FlowGraphDiff } from './lib/diffFlowGraphs';
 import { useAssistUndo } from './hooks/useAssistUndo';
 import { AssistToolNameENUM } from '../../api/assist/types';
-import type { AssistMessageBlock } from '../../api/assist/types';
+import type { AssistMessageBlock, PanelBlock } from '../../api/assist/types';
 
 interface Props {
   orgId: string;
@@ -261,7 +262,9 @@ function renderItem(
       <ProServiceQuoteSuggestionCard key={idx} reason={it.reason} onRequest={onRequestQuote} />
     );
   }
-  const b = it.block;
+  // Cast to PanelBlock to handle the live-only `trigger-secret` variant (which
+  // carries the plaintext signing secret and is never persisted by the server).
+  const b = it.block as PanelBlock;
   switch (b.kind) {
     case 'text':
       return <TextBlock key={idx} text={b.text} />;
@@ -291,6 +294,18 @@ function renderItem(
       return <FormSubmissionBlock key={idx} values={b.values} />;
     case 'error':
       return <ErrorBlock key={idx} code={b.code} message={b.message} />;
+    case 'trigger-secret':
+      // Live-only: plaintext delivered via SSE, never persisted by web.
+      return (
+        <TriggerSecretRevealBlock
+          key={idx}
+          componentId={b.componentId}
+          signingSecret={b.signingSecret}
+        />
+      );
+    case 'trigger-secret-delivered':
+      // Persisted marker (no plaintext): renders the muted "shown once" note.
+      return <TriggerSecretRevealBlock key={idx} componentId={b.componentId} />;
   }
   return null;
 }

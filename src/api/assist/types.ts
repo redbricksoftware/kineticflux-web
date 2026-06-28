@@ -17,6 +17,14 @@ export { AssistToolNameENUM } from '@kineticflux/shared-dto/assist/assist-tool-n
 
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
+// Web-local block type that extends shared-dto's AssistMessageBlock with the
+// live-only `trigger-secret` variant (which carries the plaintext signing
+// secret). This variant is NEVER persisted — on reload the server sends the
+// plaintext-free `trigger-secret-delivered` block from shared-dto instead.
+export type PanelBlock =
+  | AssistMessageBlock
+  | { kind: 'trigger-secret'; vertexId: string; componentId: string; signingSecret: string };
+
 export interface AssistUndoAvailability {
   available: boolean;
   messageId?: string;

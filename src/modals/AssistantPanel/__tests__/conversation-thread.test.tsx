@@ -252,6 +252,46 @@ describe('ConversationThread tool grouping', () => {
   });
 });
 
+describe('ConversationThread signing-secret blocks', () => {
+  beforeEach(resetStore);
+
+  it('renders the signing secret from a trigger-secret block and hides it on the delivered marker', () => {
+    // Live reveal block (in-memory only — plaintext present)
+    useAssistantStore.setState({
+      messages: [
+        makeMessage('m-1', [
+          {
+            kind: 'trigger-secret',
+            vertexId: 'v1',
+            componentId: 'adp.adp_trigger',
+            signingSecret: 'sig-xyz',
+          } as unknown as AssistMessageBlock,
+        ]),
+      ],
+    });
+    const { getByText, getByRole, queryByText } = renderThread();
+    expect(getByText('sig-xyz')).toBeInTheDocument();
+    expect(getByRole('button', { name: /copy/i })).toBeInTheDocument();
+
+    // Switch to the persisted delivered-marker (no plaintext)
+    act(() => {
+      useAssistantStore.setState({
+        messages: [
+          makeMessage('m-2', [
+            {
+              kind: 'trigger-secret-delivered',
+              vertexId: 'v1',
+              componentId: 'adp.adp_trigger',
+            } as AssistMessageBlock,
+          ]),
+        ],
+      });
+    });
+    expect(queryByText('sig-xyz')).toBeNull();
+    expect(getByText(/shown once/i)).toBeInTheDocument();
+  });
+});
+
 describe('ConversationThread thinking indicator', () => {
   beforeEach(resetStore);
 

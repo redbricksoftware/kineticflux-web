@@ -195,6 +195,18 @@ export function useAssistStream(orgId: string, flowId: string) {
                 messageId: msg.id,
                 pendingFormCallId: event.callId,
               });
+            } else if (event.type === 'trigger-secret') {
+              // Reveal-once: keep the plaintext in the in-memory block only
+              // (never persisted by web). On reload the server sends the
+              // plaintext-free `trigger-secret-delivered` block instead.
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'trigger-secret',
+                vertexId: event.vertexId,
+                componentId: event.componentId,
+                signingSecret: event.signingSecret,
+              } as unknown as AssistMessageBlock);
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'form-submission') {
               const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
