@@ -172,7 +172,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
 
   return (
     <>
-      <div ref={containerRef} onScroll={onScroll} className="space-y-3 overflow-y-auto p-4">
+      <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {messages.map((m) => {
           const isUser = m.role === 'USER';
           const items = groupBlocks(m.blocks);

@@ -53,25 +53,35 @@ function AssistantPanelInner() {
     <aside
       className={
         isFullscreen
-          ? 'fixed bottom-0 left-52 right-0 top-11 z-50 grid grid-cols-3 bg-bg'
+          ? // grid-rows-1 == grid-template-rows: minmax(0,1fr): bounds the single
+            // row to the fixed-height aside so each column gets a definite height
+            // its inner scroll regions can shrink within (without it the row is
+            // auto-sized to content and overflows the viewport).
+            'fixed bottom-0 left-52 right-0 top-11 z-50 grid grid-cols-3 grid-rows-1 bg-bg'
           : 'fixed bottom-0 right-0 top-11 z-40 flex w-[400px] flex-col border-l border-border bg-bg shadow-lg'
       }
     >
+      {/* min-h-0 is required on this flex/grid child: without it the default
+          min-height:auto sizes it to its content (all messages), which pushes the
+          Composer off the bottom of the fixed aside and stops the thread from
+          scrolling. */}
       <div
         className={
           isFullscreen
-            ? 'col-span-2 flex flex-col border-r border-border'
-            : 'flex flex-1 flex-col'
+            ? 'col-span-2 flex min-h-0 flex-col border-r border-border'
+            : 'flex min-h-0 flex-1 flex-col'
         }
       >
         <Header orgId={orgId} flowId={flowId} />
-        <div className="flex-1 overflow-y-auto">
+        {/* Bounded flex passthrough; ConversationThread's inner div is the single
+            scroller (it carries the ref + auto-scroll logic). */}
+        <div className="flex min-h-0 flex-1 flex-col">
           <ConversationThread orgId={orgId} flowId={flowId} />
         </div>
         <Composer orgId={orgId} flowId={flowId} onRefetchConversation={q.refetch} />
       </div>
       {isFullscreen && (
-        <div className="col-span-1 bg-sidebar-bg">
+        <div className="col-span-1 min-h-0 overflow-y-auto bg-sidebar-bg">
           <PipelinePane orgId={orgId} flowId={flowId} />
         </div>
       )}
