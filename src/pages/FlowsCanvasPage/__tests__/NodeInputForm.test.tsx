@@ -153,7 +153,8 @@ describe('NodeInputForm — signing-secret reveal block', () => {
     expect(screen.queryByRole('textbox', { name: /signing secret/i })).toBeNull();
   });
 
-  it('does not render the dedicated signing-secret block for generic.webhook_trigger (has apiKey input)', () => {
+  it('does not render the dedicated signing-secret block for generic.webhook_trigger (has apiKey input)', async () => {
+    mockFlowWithVertex('v1');
     // generic.webhook_trigger uses the apiKey-input reveal path, not the dedicated block
     const manifest = makeManifest({
       componentId: 'generic.webhook_trigger',
@@ -161,8 +162,13 @@ describe('NodeInputForm — signing-secret reveal block', () => {
       webhookSignature: true,
       inputs: [{ name: 'apiKey', type: 'multilineString', displayName: 'API Key' } as unknown as ComponentManifestDTO['inputs'][number]],
     });
-    renderInForm(manifest, { nodeId: 'v1', flowId: 'f1' });
+    const { seedSecret } = renderInForm(manifest, { nodeId: 'v1', flowId: 'f1' });
+    // Seed the cache to make the apiKey-reveal path active
+    seedSecret('v1', 'sig-456');
     // The generic trigger has apiKey input — the dedicated block must NOT render
     expect(screen.queryByTestId('signing-secret-block')).toBeNull();
+    // But the Rotate button from the apiKey-input path MUST render
+    // (if webhookSignature is ever dropped from generic.webhook_trigger, this assertion will fail)
+    expect(await screen.findByRole('button', { name: /rotate/i })).toBeInTheDocument();
   });
 });
