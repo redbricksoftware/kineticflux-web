@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, ChevronDown, ChevronRight, Play, AlertTriangle, Loader2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { usePipelineRunContext } from './PipelineRunContext';
 import { PrimaryButton, SecondaryButton, Banner, Textarea } from '@/components/ui';
+import { PublishButton } from '@/pages/FlowsCanvasPage/PublishButton';
+import { useFlow, flowQueryKey } from '@/api/flows/useFlow';
+import { useAuthStore } from '@/auth/authStore';
 
 function isValidJson(s: string): boolean {
   if (!s.trim()) return false;
@@ -19,9 +25,13 @@ function isValidJson(s: string): boolean {
  * JSON-inputs accordion. JSON validation gates the button (disabled on
  * invalid input); inline error renders under the textarea.
  */
-export function TestHeader() {
+export function TestHeader({ orgId, flowId }: { orgId: string; flowId: string }) {
   const { t } = useTranslation('assist');
   const run = usePipelineRunContext();
+  const qc = useQueryClient();
+  const flow: Flow | undefined = useFlow(orgId, flowId).data;
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canPublish = hasPermission(orgId, PermissionENUM.FLOW_PUBLISH);
   const [inputs, setInputs] = useState('{}');
   const [accordionOpen, setAccordionOpen] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
@@ -69,6 +79,16 @@ export function TestHeader() {
           {accordionOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
           {t('pipeline.header.inputs')}
         </SecondaryButton>
+
+        <PublishButton
+          orgId={orgId}
+          flowId={flowId}
+          dirty={false}
+          draftVersionId={flow?.draftVersionId ?? null}
+          publishedVersionId={flow?.publishedVersionId ?? null}
+          canPublish={canPublish}
+          onPublished={() => void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) })}
+        />
 
         <div className="ml-auto flex items-center gap-1 text-xs">
           {!run.isInFlight && run.runStatus === 'succeeded' && (

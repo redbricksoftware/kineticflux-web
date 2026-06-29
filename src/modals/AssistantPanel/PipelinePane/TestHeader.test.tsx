@@ -4,6 +4,34 @@ import userEvent from '@testing-library/user-event';
 import { TestHeader } from './TestHeader';
 import { PipelineRunContext, type PipelineRunContextValue } from './PipelineRunContext';
 
+// TestHeader renders the canvas PublishButton; stub it to capture the wired props
+// (PublishButton's own behavior is covered by PublishButton.test.tsx).
+vi.mock('@/pages/FlowsCanvasPage/PublishButton', () => ({
+  PublishButton: (p: Record<string, unknown>) => (
+    <div
+      data-testid="publish-button-stub"
+      data-dirty={String(p.dirty)}
+      data-can-publish={String(p.canPublish)}
+      data-draft={String(p.draftVersionId)}
+      data-published={String(p.publishedVersionId)}
+    />
+  ),
+}));
+let mockFlow: { draftVersionId: string | null; publishedVersionId: string | null } | undefined;
+vi.mock('@/api/flows/useFlow', () => ({
+  useFlow: () => ({ data: mockFlow }),
+  flowQueryKey: (o: string, f: string) => ['flow', o, f],
+}));
+let mockCanPublish = true;
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: (sel: (s: { hasPermission: (o: string, p: string) => boolean }) => unknown) =>
+    sel({ hasPermission: () => mockCanPublish }),
+}));
+vi.mock('@tanstack/react-query', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, useQueryClient: () => ({ invalidateQueries: vi.fn() }) };
+});
+
 const kickOffMock = vi.fn<(s: string) => Promise<string>>();
 
 function makeCtx(over: Partial<PipelineRunContextValue> = {}): PipelineRunContextValue {
@@ -22,7 +50,7 @@ function makeCtx(over: Partial<PipelineRunContextValue> = {}): PipelineRunContex
 function renderHeader(over?: Partial<PipelineRunContextValue>) {
   return render(
     <PipelineRunContext.Provider value={makeCtx(over)}>
-      <TestHeader />
+      <TestHeader orgId="org1" flowId="flow1" />
     </PipelineRunContext.Provider>,
   );
 }
@@ -31,6 +59,8 @@ describe('TestHeader', () => {
   beforeEach(() => {
     kickOffMock.mockReset();
     kickOffMock.mockResolvedValue('run-123');
+    mockCanPublish = true;
+    mockFlow = { draftVersionId: 'd1', publishedVersionId: 'p1' };
   });
 
   it('renders the Test button enabled when default {} input is valid', () => {
@@ -69,5 +99,20 @@ describe('TestHeader', () => {
   it('shows failure icon on terminal failure', () => {
     renderHeader({ runStatus: 'failed' });
     expect(screen.getByLabelText(/run failed/i)).toBeInTheDocument();
+  });
+
+  it('wires PublishButton with dirty=false, version ids, and canPublish', () => {
+    renderHeader();
+    const btn = screen.getByTestId('publish-button-stub');
+    expect(btn).toHaveAttribute('data-dirty', 'false');
+    expect(btn).toHaveAttribute('data-can-publish', 'true');
+    expect(btn).toHaveAttribute('data-draft', 'd1');
+    expect(btn).toHaveAttribute('data-published', 'p1');
+  });
+
+  it('passes canPublish=false when the user lacks FLOW_PUBLISH', () => {
+    mockCanPublish = false;
+    renderHeader();
+    expect(screen.getByTestId('publish-button-stub')).toHaveAttribute('data-can-publish', 'false');
   });
 });

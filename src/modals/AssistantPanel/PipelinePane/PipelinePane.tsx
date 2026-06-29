@@ -22,7 +22,7 @@ export function PipelinePane({ orgId, flowId }: Props) {
   return (
     <PipelineRunContext.Provider value={run}>
       <div className="flex h-full flex-col" data-testid="pipeline-pane">
-        <TestHeader />
+        <TestHeader orgId={orgId} flowId={flowId} />
         <div className="relative flex-1">
           <MiniCanvas
             orgId={orgId}
