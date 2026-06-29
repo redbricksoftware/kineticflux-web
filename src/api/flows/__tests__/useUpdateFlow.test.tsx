@@ -6,6 +6,7 @@ import { useUpdateFlow } from '../useUpdateFlow';
 import { WebhookSecretCacheProvider } from '@/pages/FlowsCanvasPage/WebhookSecretCacheProvider';
 import { useWebhookSecretCache } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
 import { client } from '@/api/client';
+import { flowComponentDriftQueryKey } from '../useFlowComponentDrift';
 
 vi.mock('@/api/client', () => ({
   client: { patch: vi.fn() },
@@ -101,5 +102,23 @@ describe('useUpdateFlow', () => {
     );
     expect(ssSnapshot).not.toContain(signingSecret);
     expect(ssSnapshot).not.toContain(pollingSecret);
+  });
+
+  // Invalidate the component-drift query on save so the canvas "Updates N" badge
+  // refetches the server-computed drift after an Upgrade All + Save (no refresh).
+  it('invalidates the component-drift query on success', async () => {
+    (client.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { flowId: 'f1' } });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const driftWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>
+        <WebhookSecretCacheProvider>{children}</WebhookSecretCacheProvider>
+      </QueryClientProvider>
+    );
+    const { result } = renderHook(() => useUpdateFlow('org1', 'f1'), { wrapper: driftWrapper });
+    await result.current.mutateAsync({ name: 'x' });
+    await waitFor(() =>
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowComponentDriftQueryKey('org1', 'f1') }),
+    );
   });
 });
