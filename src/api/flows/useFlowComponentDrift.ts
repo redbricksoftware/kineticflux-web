@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { FlowComponentDriftDTO } from '@kineticflux/shared-dto/components/component-drift.dto';
+import type { FlowComponentDriftReportDTO } from '@kineticflux/shared-dto/components/component-drift.dto';
 import { client } from '@/api/client';
 
 export const flowComponentDriftQueryKey = (orgId: string, flowId: string) =>
@@ -8,8 +8,8 @@ export const flowComponentDriftQueryKey = (orgId: string, flowId: string) =>
 export function useFlowComponentDrift(orgId: string, flowId: string, enabled = true) {
   return useQuery({
     queryKey: flowComponentDriftQueryKey(orgId, flowId),
-    queryFn: async (): Promise<FlowComponentDriftDTO> => {
-      const res = await client.get<FlowComponentDriftDTO>(
+    queryFn: async (): Promise<FlowComponentDriftReportDTO> => {
+      const res = await client.get<FlowComponentDriftReportDTO>(
         `/organizations/${orgId}/flows/${flowId}/component-drift`,
       );
       return res.data;

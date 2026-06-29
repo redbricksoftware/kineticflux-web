@@ -59,7 +59,7 @@ function useIsOutdated(vertexId: string): boolean {
   const { id: flowId = '' } = useParams<{ id: string }>();
   const orgId = useActiveOrgId() ?? '';
   const { data } = useFlowComponentDrift(orgId, flowId, Boolean(orgId && flowId));
-  return data?.drift.some((d) => d.vertexId === vertexId) ?? false;
+  return data?.draft.drift.some((d) => d.vertexId === vertexId) ?? false;
 }
 
 export const ComponentNode = React.memo(function ComponentNode({

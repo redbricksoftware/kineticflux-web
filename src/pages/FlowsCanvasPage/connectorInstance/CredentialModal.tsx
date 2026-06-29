@@ -1,11 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info, Paperclip } from 'lucide-react';
-import {
-  ConnectorAuthTypeENUM,
-  ConnectorEnvironmentENUM,
-  CredentialTestStatusENUM,
-} from '@kineticflux/shared-dto/enums/index';
+import { ConnectorEnvironmentENUM, CredentialTestStatusENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ConnectorAuthTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type {
   CredentialFieldDTO,
   CredentialSchemaDTO,

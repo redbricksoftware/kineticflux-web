@@ -17,9 +17,12 @@ function wrap() {
 }
 
 describe('useFlowComponentDrift', () => {
-  it('calls GET /component-drift and returns the DTO', async () => {
+  it('calls GET /component-drift and returns the report DTO', async () => {
     (client.get as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: { flowVersionId: 'fv', computedAt: 'now', drift: [] },
+      data: {
+        draft: { flowVersionId: 'fv', computedAt: 'now', drift: [] },
+        published: { flowVersionId: null, computedAt: 'now', drift: [] },
+      },
     });
 
     const { result } = renderHook(() => useFlowComponentDrift('org', 'flow'), {
@@ -30,7 +33,7 @@ describe('useFlowComponentDrift', () => {
     expect(client.get).toHaveBeenCalledWith(
       '/organizations/org/flows/flow/component-drift',
     );
-    expect(result.current.data?.drift).toEqual([]);
+    expect(result.current.data?.draft.drift).toEqual([]);
   });
 
   it('is disabled when enabled=false', () => {
