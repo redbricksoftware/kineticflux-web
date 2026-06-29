@@ -16,6 +16,9 @@ export { AssistMessageRoleENUM } from '@kineticflux/shared-dto/assist/assist-mes
 export { AssistToolNameENUM } from '@kineticflux/shared-dto/assist/assist-tool-name.enum';
 
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+// Local binding (the line-6 `export type` only re-exports it; PanelBlock below
+// needs AssistMessageBlock in local scope).
+import type { AssistMessageBlock } from '@kineticflux/shared-dto/assist/assist-message-block.dto';
 
 // Web-local block type that extends shared-dto's AssistMessageBlock with the
 // live-only `trigger-secret` variant (which carries the plaintext signing
