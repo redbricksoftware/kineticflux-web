@@ -155,6 +155,19 @@ describe('UpdateComponentsModal', () => {
     expect(screen.getByText(/all components up to date/i)).toBeInTheDocument();
   });
 
+  it('shows an enabled Done button (not Upgrade all) when up to date, and Done closes', () => {
+    const onClose = vi.fn();
+    render(
+      <UpdateComponentsModal drift={{ ...drift, drift: [] }} onClose={onClose} />,
+      { wrapper: wrap() },
+    );
+    expect(screen.queryByRole('button', { name: /upgrade all/i })).toBeNull();
+    const done = screen.getByRole('button', { name: /^done$/i });
+    expect(done).toBeEnabled();
+    fireEvent.click(done);
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('calls onUpgraded when upgrading a vertex', () => {
     const onUpgraded = vi.fn();
     render(

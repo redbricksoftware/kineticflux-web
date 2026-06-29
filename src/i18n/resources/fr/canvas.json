@@ -390,6 +390,7 @@
   "updateComponents.upgradeThis": "Mettre à jour ce sommet",
   "updateComponents.cancel": "Annuler",
   "updateComponents.upgradeAll": "Tout mettre à jour",
+  "updateComponents.done": "Terminé",
   "updateComponents.breaking": "breaking",
   "updateComponents.badgeAriaLabel": "Mise à jour disponible pour ce composant",
   "updateComponents.badgeTitle": "Une nouvelle version de ce composant est disponible — ouvrez Mettre à jour les composants pour mettre à niveau.",

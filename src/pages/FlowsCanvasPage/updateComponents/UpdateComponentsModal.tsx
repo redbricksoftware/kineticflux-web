@@ -177,19 +177,22 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
         )}
 
         <footer className="flex items-center justify-end gap-2 p-3 border-t">
-          <CancelButton
-            type="button"
-            onClick={onClose}
-          >
-            {t('updateComponents.cancel')}
-          </CancelButton>
-          <PrimaryButton
-            type="button"
-            onClick={upgradeAll}
-            disabled={remaining.length === 0}
-          >
-            {t('updateComponents.upgradeAll')}
-          </PrimaryButton>
+          {remaining.length === 0 ? (
+            // Nothing left to upgrade (all up to date, or just finished an upgrade):
+            // a single enabled "Done" that closes — not a disabled "Upgrade all".
+            <PrimaryButton type="button" onClick={onClose}>
+              {t('updateComponents.done')}
+            </PrimaryButton>
+          ) : (
+            <>
+              <CancelButton type="button" onClick={onClose}>
+                {t('updateComponents.cancel')}
+              </CancelButton>
+              <PrimaryButton type="button" onClick={upgradeAll}>
+                {t('updateComponents.upgradeAll')}
+              </PrimaryButton>
+            </>
+          )}
         </footer>
       </div>
     </div>

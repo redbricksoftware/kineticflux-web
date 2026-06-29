@@ -391,6 +391,7 @@
   "updateComponents.upgradeThis": "Upgrade this vertex",
   "updateComponents.cancel": "Cancel",
   "updateComponents.upgradeAll": "Upgrade all",
+  "updateComponents.done": "Done",
   "updateComponents.breaking": "breaking",
   "updateComponents.badgeAriaLabel": "Component update available",
   "updateComponents.badgeTitle": "A newer version of this component is available — open Update Components to upgrade.",
