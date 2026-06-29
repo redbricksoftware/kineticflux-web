@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import { flowQueryKey } from './useFlow';
+import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 
 export interface PublishFlowResult {
   flowId: string;
@@ -18,6 +19,11 @@ export function usePublishFlow(orgId: string, flowId: string) {
       );
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
+      // Refresh the canvas "Updates N" drift badge — drift is computed against
+      // the published version, so publishing an upgrade should clear it live.
+      void qc.invalidateQueries({ queryKey: flowComponentDriftQueryKey(orgId, flowId) });
+    },
   });
 }

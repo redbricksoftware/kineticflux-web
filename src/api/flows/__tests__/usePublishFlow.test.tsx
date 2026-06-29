@@ -1,0 +1,31 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { usePublishFlow } from '../usePublishFlow';
+import { flowComponentDriftQueryKey } from '../useFlowComponentDrift';
+import { flowQueryKey } from '../useFlow';
+import { client } from '@/api/client';
+
+vi.mock('@/api/client', () => ({ client: { post: vi.fn() } }));
+
+describe('usePublishFlow', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  it('invalidates the flow and component-drift queries on success', async () => {
+    (client.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { flowId: 'f1', publishedVersionId: 'v2', publishedVersionNumber: 2, publishedAt: 'now' },
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => usePublishFlow('org1', 'f1'), { wrapper });
+    await result.current.mutateAsync();
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowQueryKey('org1', 'f1') });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: flowComponentDriftQueryKey('org1', 'f1') });
+    });
+  });
+});
