@@ -75,7 +75,7 @@ export function UpdateComponentsButton({ onUpgraded }: Props) {
       </SecondaryButton>
       {open && (
         <UpdateComponentsModal
-          drift={data.draft}
+          report={data}
           onClose={() => setOpen(false)}
           onUpgraded={onUpgraded}
         />

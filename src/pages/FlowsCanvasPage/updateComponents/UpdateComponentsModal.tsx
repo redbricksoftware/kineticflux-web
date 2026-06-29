@@ -3,13 +3,16 @@ import { useReactFlow } from '@xyflow/react';
 import type { Node } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
+import { useParams } from 'react-router';
+import type { FlowComponentDriftReportDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { AlertTriangle, X } from 'lucide-react';
 import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
 import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { usePublishFlow } from '@/api/flows/usePublishFlow';
 
 /**
  * Lightweight summary used for the UpgradeNotice banner. We keep only
@@ -22,24 +25,30 @@ interface UpgradeNoticeSummary {
 }
 
 interface Props {
-  drift: FlowComponentDriftDTO;
+  report: FlowComponentDriftReportDTO;
   initialVertexId?: string;
   onClose: () => void;
   /** Called when at least one upgrade was applied, so the parent can mark the flow dirty. */
   onUpgraded?: () => void;
 }
 
-export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgraded }: Props) {
+export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgraded }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedId, setSelectedId] = useState<string | undefined>(
-    initialVertexId ?? drift.drift[0]?.vertexId,
+    initialVertexId ?? report.draft.drift[0]?.vertexId,
   );
-  const [remaining, setRemaining] = useState<FlowComponentDriftRow[]>(drift.drift);
+  const [remaining, setRemaining] = useState<FlowComponentDriftRow[]>(report.draft.drift);
   /** Last upgrade notice — surfaces requiresReview / droppedInputs to the user. */
   const [lastUpgradeResult, setLastUpgradeResult] = useState<UpgradeNoticeSummary | null>(null);
   const rf = useReactFlow<Node<ComponentNodeData>>();
   // useTranslatedManifests returns a Map<string, ComponentManifestDTO> directly
   const manifestsById = useTranslatedManifests();
+
+  const publishedBehind = report.published.drift;
+  const publishedBreaking = publishedBehind.some((r) => r.hasBreaking);
+  const orgId = useActiveOrgId() ?? '';
+  const { id: flowId = '' } = useParams<{ id: string }>();
+  const publish = usePublishFlow(orgId, flowId);
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
 
@@ -119,60 +128,91 @@ export function UpdateComponentsModal({ drift, initialVertexId, onClose, onUpgra
             )}
           </div>
         ) : (
-          <div className="flex-1 grid grid-cols-[280px_1fr] overflow-hidden">
-            <ul
-              className="border-r overflow-y-auto"
-              role="listbox"
-              aria-label={t('updateComponents.outdatedList')}
-            >
-              {remaining.map((row) => (
-                <li key={row.vertexId}>
-                  {/* eslint-disable-next-line no-restricted-syntax -- aria-selected option inside role="listbox"; must remain native button to carry aria-selected (rule d) */}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(row.vertexId)}
-                    aria-selected={selectedId === row.vertexId}
-                    className={`w-full text-left p-3 hover:bg-muted ${
-                      selectedId === row.vertexId ? 'bg-muted' : ''
-                    }`}
-                  >
-                    <div className="font-medium text-sm">
-                      {manifestsById.get(row.componentId)?.displayName ?? row.componentId}
-                    </div>
-                    <div className="text-xs text-muted-fg flex items-center gap-1">
-                      {t('updateComponents.versionArrow', { from: row.stampedVersion, to: row.liveVersion })}
-                      {row.hasBreaking && (
-                        <AlertTriangle size={12} className="text-orange-500" />
-                      )}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <div className="overflow-y-auto p-4">
-              {lastUpgradeResult && (
-                <UpgradeNotice result={lastUpgradeResult} t={t} />
-              )}
-              {selected && (
-                <>
-                  <h3 className="text-base font-semibold mb-3">
-                    {manifestsById.get(selected.componentId)?.displayName ?? selected.componentId}
-                    {' '}— {t('updateComponents.versionArrow', { from: selected.stampedVersion, to: selected.liveVersion })}
-                  </h3>
-                  {selected.entries.map((e) => (
-                    <ChangelogEntryView key={e.version} entry={e} />
-                  ))}
-                  <PrimaryButton
-                    type="button"
-                    onClick={() => upgradeOne(selected)}
-                    className="mt-3"
-                  >
-                    {t('updateComponents.upgradeThis')}
-                  </PrimaryButton>
-                </>
-              )}
+          <>
+            <div className="px-4 pt-3 pb-1">
+              <h3 className="text-sm font-semibold">{t('updateComponents.section.draft')}</h3>
             </div>
+            <div className="flex-1 grid grid-cols-[280px_1fr] overflow-hidden">
+              <ul
+                className="border-r overflow-y-auto"
+                role="listbox"
+                aria-label={t('updateComponents.outdatedList')}
+              >
+                {remaining.map((row) => (
+                  <li key={row.vertexId}>
+                    {/* eslint-disable-next-line no-restricted-syntax -- aria-selected option inside role="listbox"; must remain native button to carry aria-selected (rule d) */}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(row.vertexId)}
+                      aria-selected={selectedId === row.vertexId}
+                      className={`w-full text-left p-3 hover:bg-muted ${
+                        selectedId === row.vertexId ? 'bg-muted' : ''
+                      }`}
+                    >
+                      <div className="font-medium text-sm">
+                        {manifestsById.get(row.componentId)?.displayName ?? row.componentId}
+                      </div>
+                      <div className="text-xs text-muted-fg flex items-center gap-1">
+                        {t('updateComponents.versionArrow', { from: row.stampedVersion, to: row.liveVersion })}
+                        {row.hasBreaking && (
+                          <AlertTriangle size={12} className="text-orange-500" />
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="overflow-y-auto p-4">
+                {lastUpgradeResult && (
+                  <UpgradeNotice result={lastUpgradeResult} t={t} />
+                )}
+                {selected && (
+                  <>
+                    <h3 className="text-base font-semibold mb-3">
+                      {manifestsById.get(selected.componentId)?.displayName ?? selected.componentId}
+                      {' '}— {t('updateComponents.versionArrow', { from: selected.stampedVersion, to: selected.liveVersion })}
+                    </h3>
+                    {selected.entries.map((e) => (
+                      <ChangelogEntryView key={e.version} entry={e} />
+                    ))}
+                    <PrimaryButton
+                      type="button"
+                      onClick={() => upgradeOne(selected)}
+                      className="mt-3"
+                    >
+                      {t('updateComponents.upgradeThis')}
+                    </PrimaryButton>
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {publishedBehind.length > 0 && (
+          <div className="border-t p-4">
+            <h3 className="text-sm font-semibold">{t('updateComponents.section.published')}</h3>
+            {publishedBreaking ? (
+              <div role="alert" className="mt-2 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <AlertTriangle size={14} aria-hidden="true" />
+                  {t('updateComponents.publishedBreakingCallout')}
+                </div>
+                <PrimaryButton
+                  type="button"
+                  className="mt-2"
+                  disabled={publish.isPending}
+                  onClick={() => void publish.mutateAsync()}
+                >
+                  {publish.isPending ? t('updateComponents.publishing') : t('updateComponents.publish')}
+                </PrimaryButton>
+              </div>
+            ) : (
+              <p className="mt-1 text-xs text-muted-fg">
+                {t('updateComponents.publishedBehind', { count: publishedBehind.length })}
+              </p>
+            )}
           </div>
         )}
 

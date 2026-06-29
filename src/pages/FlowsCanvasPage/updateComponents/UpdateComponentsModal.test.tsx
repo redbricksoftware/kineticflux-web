@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
 import type * as XyflowReact from '@xyflow/react';
+import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
@@ -69,6 +70,15 @@ vi.mock('@xyflow/react', async () => {
   };
 });
 
+vi.mock('@/auth/useActiveOrgId', () => ({ useActiveOrgId: () => 'org1' }));
+vi.mock('@/api/flows/usePublishFlow', () => ({
+  usePublishFlow: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock('react-router', async () => {
+  const actual = await vi.importActual<typeof ReactRouter>('react-router');
+  return { ...actual, useParams: () => ({ id: 'f1' }) };
+});
+
 const drift: FlowComponentDriftDTO = {
   flowVersionId: 'fv',
   computedAt: 'now',
@@ -110,6 +120,12 @@ const driftTwo: FlowComponentDriftDTO = {
   ],
 };
 
+const emptyPublished: FlowComponentDriftDTO = {
+  flowVersionId: 'pv',
+  computedAt: 'now',
+  drift: [],
+};
+
 function wrap() {
   const qc = new QueryClient();
   return ({ children }: { children: ReactNode }) => (
@@ -121,9 +137,13 @@ function wrap() {
 
 describe('UpdateComponentsModal', () => {
   it('renders the drift row and the changelog detail', () => {
-    render(<UpdateComponentsModal drift={drift} onClose={() => {}} />, {
-      wrapper: wrap(),
-    });
+    render(
+      <UpdateComponentsModal
+        report={{ draft: drift, published: emptyPublished }}
+        onClose={() => {}}
+      />,
+      { wrapper: wrap() },
+    );
     expect(screen.getByRole('dialog', { name: /update components/i })).toBeInTheDocument();
     expect(screen.getAllByText(/v1 → v2/).length).toBeGreaterThan(0);
     expect(screen.getByText(/added retries/)).toBeInTheDocument();
@@ -131,25 +151,36 @@ describe('UpdateComponentsModal', () => {
 
   it('calls onClose on Cancel', () => {
     const onClose = vi.fn();
-    render(<UpdateComponentsModal drift={drift} onClose={onClose} />, {
-      wrapper: wrap(),
-    });
+    render(
+      <UpdateComponentsModal
+        report={{ draft: drift, published: emptyPublished }}
+        onClose={onClose}
+      />,
+      { wrapper: wrap() },
+    );
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalled();
   });
 
   it('calls onClose on the close (X) button', () => {
     const onClose = vi.fn();
-    render(<UpdateComponentsModal drift={drift} onClose={onClose} />, {
-      wrapper: wrap(),
-    });
+    render(
+      <UpdateComponentsModal
+        report={{ draft: drift, published: emptyPublished }}
+        onClose={onClose}
+      />,
+      { wrapper: wrap() },
+    );
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalled();
   });
 
   it('shows "all up to date" when drift is empty', () => {
     render(
-      <UpdateComponentsModal drift={{ ...drift, drift: [] }} onClose={() => {}} />,
+      <UpdateComponentsModal
+        report={{ draft: { ...drift, drift: [] }, published: emptyPublished }}
+        onClose={() => {}}
+      />,
       { wrapper: wrap() },
     );
     expect(screen.getByText(/all components up to date/i)).toBeInTheDocument();
@@ -158,7 +189,10 @@ describe('UpdateComponentsModal', () => {
   it('shows an enabled Done button (not Upgrade all) when up to date, and Done closes', () => {
     const onClose = vi.fn();
     render(
-      <UpdateComponentsModal drift={{ ...drift, drift: [] }} onClose={onClose} />,
+      <UpdateComponentsModal
+        report={{ draft: { ...drift, drift: [] }, published: emptyPublished }}
+        onClose={onClose}
+      />,
       { wrapper: wrap() },
     );
     expect(screen.queryByRole('button', { name: /upgrade all/i })).toBeNull();
@@ -171,7 +205,11 @@ describe('UpdateComponentsModal', () => {
   it('calls onUpgraded when upgrading a vertex', () => {
     const onUpgraded = vi.fn();
     render(
-      <UpdateComponentsModal drift={drift} onClose={() => {}} onUpgraded={onUpgraded} />,
+      <UpdateComponentsModal
+        report={{ draft: drift, published: emptyPublished }}
+        onClose={() => {}}
+        onUpgraded={onUpgraded}
+      />,
       { wrapper: wrap() },
     );
     fireEvent.click(screen.getByRole('button', { name: /upgrade this vertex/i }));
@@ -183,7 +221,10 @@ describe('UpdateComponentsModal', () => {
   // next item.
   it('auto-selects the next item (Test Y) after upgrading Test X', async () => {
     render(
-      <UpdateComponentsModal drift={driftTwo} onClose={() => {}} />,
+      <UpdateComponentsModal
+        report={{ draft: driftTwo, published: emptyPublished }}
+        onClose={() => {}}
+      />,
       { wrapper: wrap() },
     );
     // v1 (Test X) is selected initially — verify the heading shows it.
@@ -246,7 +287,10 @@ describe('UpdateComponentsModal', () => {
     } as unknown as ReturnType<typeof xyflowModule.useReactFlow>);
 
     render(
-      <UpdateComponentsModal drift={driftWithDropped} onClose={() => {}} />,
+      <UpdateComponentsModal
+        report={{ draft: driftWithDropped, published: emptyPublished }}
+        onClose={() => {}}
+      />,
       { wrapper: wrap() },
     );
 
@@ -258,5 +302,18 @@ describe('UpdateComponentsModal', () => {
     expect(screen.getByText('old_field')).toBeInTheDocument();
 
     useReactFlowSpy.mockRestore();
+  });
+
+  it('shows the running (published) breaking callout + Publish only when published has a breaking row', () => {
+    const report = {
+      draft: { flowVersionId: 'dv', computedAt: 'now', drift: [] as FlowComponentDriftDTO['drift'] },
+      published: { flowVersionId: 'pv', computedAt: 'now', drift: [
+        { vertexId: 'v1', componentId: 'test.x', stampedVersion: 1, liveVersion: 2, hasBreaking: true,
+          entries: [{ version: 2, breaking: true, summary: 'x breaking', releasedAt: '2026-05-15' }] },
+      ] },
+    };
+    render(<UpdateComponentsModal report={report} onClose={() => {}} />, { wrapper: wrap() });
+    expect(screen.getByText(/running.*missing a breaking/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /publish/i })).toBeInTheDocument();
   });
 });
