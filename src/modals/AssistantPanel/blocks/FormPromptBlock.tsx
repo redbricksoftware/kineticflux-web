@@ -18,6 +18,16 @@ interface Props {
 }
 
 /**
+ * Sentinel submitted when the user picks "Create new connection" in a
+ * connectorInstance picker. It round-trips to the assistant as the field value;
+ * the assistant recognizes it (see the svc system prompt) and runs the
+ * credential→connection flow instead of binding an existing instance.
+ * MUST stay in sync with the literal documented in
+ * svc/src/assist/prompts/system-prompt.template.ts.
+ */
+const CREATE_NEW_CONNECTION_VALUE = '__assist_create_new_connection__';
+
+/**
  * Renders a form requested by the assistant via the `request_user_input` tool.
  *
  * SECURITY INVARIANT: secret-kind fields NEVER traverse the LLM. On submit:
@@ -129,6 +139,11 @@ export function FormPromptBlock({
                       {i.name}
                     </option>
                   ))}
+                {/* Always offer creating a fresh connection — covers the empty-list
+                    case and lets the user use different credentials per component. */}
+                <option value={CREATE_NEW_CONNECTION_VALUE}>
+                  {t('panel.form.createNewConnection')}
+                </option>
               </Select>
             ) : (
               <Input

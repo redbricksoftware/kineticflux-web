@@ -1,15 +1,18 @@
 import { useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { messagesUrl } from '../../../api/assist';
 import { useAssistantStore } from '../../../stores/assistantStore';
 import {
   AssistMessageRoleENUM,
+  AssistToolNameENUM,
   type AssistStreamEvent,
   type AssistMessageDTO,
   type AssistMessageBlock,
   type AssistFormSubmissionValues,
   type AssistConfirmationSubmission,
 } from '../../../api/assist/types';
+import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 
@@ -38,6 +41,7 @@ export function useAssistStream(orgId: string, flowId: string) {
   // the older stream's `onmessage` handler keeps mutating the assistant store
   // (text-delta accumulation, block pushes), producing visibly garbled blocks.
   const abortRef = useRef<AbortController | null>(null);
+  const queryClient = useQueryClient();
 
   const consume = useCallback(
     async (body: {
@@ -162,6 +166,15 @@ export function useAssistStream(orgId: string, flowId: string) {
                 result: event.result,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+              // A create_connector_instance result means a new connection now exists
+              // server-side. Invalidate the connector-instances cache so the NEXT
+              // connectorInstance picker form shows it immediately — otherwise the 30s
+              // React Query staleTime hides it (the original bug: the second component's
+              // dropdown was empty right after the first created its connection).
+              const callBlock = assistantBlocks.find((b): b is Extract<AssistMessageBlock, { kind: 'tool-call' }> => b.kind === 'tool-call' && b.callId === event.callId);
+              if (callBlock?.toolName === AssistToolNameENUM.CREATE_CONNECTOR_INSTANCE) {
+                void queryClient.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
+              }
             } else if (event.type === 'flow-snapshot') {
               // Server pushed the working flow graph after a successful
               // mutation tool. Stash it on the store; the canvas observes and
@@ -298,7 +311,7 @@ export function useAssistStream(orgId: string, flowId: string) {
         if (abortRef.current === controller) abortRef.current = null;
       }
     },
-    [orgId, flowId],
+    [orgId, flowId, queryClient],
   );
 
   const sendUserText = useCallback(

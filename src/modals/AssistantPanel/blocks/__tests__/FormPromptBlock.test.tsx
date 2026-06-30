@@ -192,5 +192,48 @@ describe('FormPromptBlock', () => {
         expect(submitFormMock).toHaveBeenCalledWith('c-1', { connection: 'ci-staging' }),
       );
     });
+
+    it('always offers a "Create new connection" option, even for a vendor with no existing instances', () => {
+      render(
+        <FormPromptBlock
+          messageId="00000000-0000-0000-0000-000000000001"
+          callId="c-1"
+          orgId="org-1"
+          flowId="flow-1"
+          form={{
+            fields: [
+              { name: 'connection', label: 'ADP connection', kind: 'connectorInstance', vendor: 'adp', required: true },
+            ],
+          }}
+        />,
+      );
+      // No ADP instances exist, but the create-new affordance is still present.
+      expect(screen.queryByRole('option', { name: /production s3/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /create new connection/i })).toBeInTheDocument();
+    });
+
+    it('submits the create-new sentinel when the user picks "Create new connection"', async () => {
+      render(
+        <FormPromptBlock
+          messageId="00000000-0000-0000-0000-000000000001"
+          callId="c-1"
+          orgId="org-1"
+          flowId="flow-1"
+          form={{
+            fields: [
+              { name: 'connection', label: 'S3 connection', kind: 'connectorInstance', vendor: 's3', required: true },
+            ],
+          }}
+        />,
+      );
+      await userEvent.selectOptions(
+        screen.getByLabelText(/s3 connection/i),
+        '__assist_create_new_connection__',
+      );
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() =>
+        expect(submitFormMock).toHaveBeenCalledWith('c-1', { connection: '__assist_create_new_connection__' }),
+      );
+    });
   });
 });

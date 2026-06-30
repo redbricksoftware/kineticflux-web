@@ -41,6 +41,7 @@
   "panel.header.closeAriaLabel": "Close",
   "panel.header.cost": "Cost: {{amount}}",
   "panel.form.choose": "Choose…",
+  "panel.form.createNewConnection": "+ Create new connection…",
   "panel.form.fieldRequired": "{{label}} is required",
   "panel.form.submit": "Submit",
   "panel.form.submitting": "Submitting…",

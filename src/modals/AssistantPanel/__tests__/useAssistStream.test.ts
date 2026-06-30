@@ -66,7 +66,17 @@ vi.mock('@/lib/reportError', () => ({
   reportError: (input: unknown) => mockReportError(input),
 }));
 
+// useQueryClient stub — the hook invalidates the connector-instances query on a
+// create_connector_instance tool-result (matches the TestHeader.test.tsx pattern).
+const { mockInvalidateQueries } = vi.hoisted(() => ({ mockInvalidateQueries: vi.fn() }));
+vi.mock('@tanstack/react-query', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, useQueryClient: () => ({ invalidateQueries: mockInvalidateQueries }) };
+});
+
 import { useAssistStream } from '../hooks/useAssistStream';
+import { AssistToolNameENUM } from '../../../api/assist/types';
+import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 
 beforeEach(() => {
   captured.length = 0;
@@ -75,6 +85,7 @@ beforeEach(() => {
   mockAppendMessage.mockClear();
   mockUpdateMessage.mockClear();
   mockReportError.mockClear();
+  mockInvalidateQueries.mockClear();
 });
 
 // ---------------------------------------------------------------------------
@@ -227,5 +238,31 @@ describe('useAssistStream', () => {
       });
     });
     expect(mockUpdateMessage).toHaveBeenCalled();
+  });
+
+  it('invalidates the connector-instances cache on a create_connector_instance tool-result', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('add an ADP node');
+    });
+    const { onmessage } = captured[0]!.init;
+    act(() => {
+      onmessage!({ event: 'tool-call', data: JSON.stringify({ messageId: 'm-1', callId: 'c-ci', toolName: AssistToolNameENUM.CREATE_CONNECTOR_INSTANCE, args: {} }) });
+      onmessage!({ event: 'tool-result', data: JSON.stringify({ messageId: 'm-1', callId: 'c-ci', result: { connectorInstanceId: 'ci-1', name: 'ADP', vendor: 'adp' } }) });
+    });
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: connectorInstancesQueryKey('org-1') });
+  });
+
+  it('does NOT invalidate the connector-instances cache for an unrelated tool-result', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('search components');
+    });
+    const { onmessage } = captured[0]!.init;
+    act(() => {
+      onmessage!({ event: 'tool-call', data: JSON.stringify({ messageId: 'm-1', callId: 'c-x', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} }) });
+      onmessage!({ event: 'tool-result', data: JSON.stringify({ messageId: 'm-1', callId: 'c-x', result: { items: [] } }) });
+    });
+    expect(mockInvalidateQueries).not.toHaveBeenCalled();
   });
 });
