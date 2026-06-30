@@ -10,6 +10,7 @@ import { client } from '@/api/client';
 import { flowsQueryKey } from '@/api/flows/useListFlows';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
+import { useDuplicateFlow } from '@/api/flows/useDuplicateFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
@@ -38,6 +39,7 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
 
   const disableFlow = useDisableFlow(row.organizationId);
   const enableFlow = useEnableFlow(row.organizationId);
+  const duplicateFlow = useDuplicateFlow(row.organizationId);
 
   const deleteFlow = useMutation({
     mutationFn: async () => {
@@ -62,6 +64,15 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
   function handleMenuToggle(e: React.MouseEvent) {
     e.stopPropagation();
     setMenuOpen((prev) => !prev);
+  }
+
+  function handleDuplicate(e: React.MouseEvent) {
+    e.stopPropagation();
+    setMenuOpen(false);
+    duplicateFlow
+      .mutateAsync(row.flowId)
+      .then(() => pushAlert({ variant: 'success', title: t('flows:row.duplicateSuccess') }))
+      .catch(() => pushAlert({ variant: 'error', title: t('flows:row.duplicateError') }));
   }
 
   function handleMenuAction(e: React.MouseEvent) {
@@ -185,6 +196,16 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
                 className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t('flows:row.menu.editInfo')}
+              </button>
+              {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleDuplicate}
+                disabled={duplicateFlow.isPending}
+                className="w-full px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {duplicateFlow.isPending ? t('common:status.loading') : t('flows:row.menu.duplicate')}
               </button>
               {/* eslint-disable-next-line no-restricted-syntax -- role="menuitem" inside a custom dropdown; no intent-button maps to a native ARIA menu item */}
               <button

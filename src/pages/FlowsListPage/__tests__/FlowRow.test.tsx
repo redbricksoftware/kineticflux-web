@@ -45,6 +45,10 @@ vi.mock('@/api/flows/useDisableFlow', () => ({
 vi.mock('@/api/flows/useEnableFlow', () => ({
   useEnableFlow: () => ({ mutateAsync: enableMutateAsync, isPending: false }),
 }));
+const duplicateMutateAsync = vi.fn();
+vi.mock('@/api/flows/useDuplicateFlow', () => ({
+  useDuplicateFlow: () => ({ mutateAsync: duplicateMutateAsync, isPending: false }),
+}));
 
 // ── Component under test (imported after mocks) ───────────────────────────────
 
@@ -170,6 +174,33 @@ describe('FlowRow', () => {
     renderRow(activeRow, false);
     // Menu button itself isn't rendered when canEdit is false.
     expect(screen.queryByRole('button', { name: /menu/i })).not.toBeInTheDocument();
+  });
+
+  // ── Duplicate menu item ───────────────────────────────────────────────────
+
+  it('shows "Duplicate" menu item and calls duplicate on click', async () => {
+    duplicateMutateAsync.mockResolvedValueOnce(undefined);
+    renderRow(activeRow);
+
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /duplicate/i }));
+
+    expect(duplicateMutateAsync).toHaveBeenCalledWith('flow-abc');
+    await waitFor(() =>
+      expect(mockPushAlert).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' })),
+    );
+  });
+
+  it('surfaces an error toast when duplicate rejects', async () => {
+    duplicateMutateAsync.mockRejectedValueOnce(new Error('copy failed'));
+    renderRow(activeRow);
+
+    fireEvent.click(screen.getByRole('button', { name: /open menu/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /duplicate/i }));
+
+    await waitFor(() =>
+      expect(mockPushAlert).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' })),
+    );
   });
 
   // ── Test 7: Enable error surfaces a toast ─────────────────────────────────
