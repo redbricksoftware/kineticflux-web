@@ -249,6 +249,26 @@ describe('FormPromptBlock', () => {
     );
   });
 
+  it('surfaces an error when submitForm itself rejects (does not fail silently)', async () => {
+    (api.postSecretFromForm as unknown as { mockResolvedValueOnce: (v: unknown) => void }).mockResolvedValueOnce({ variableName: 'KF_VAR_ok' });
+    submitFormMock.mockRejectedValueOnce(makeAxiosError(500));
+    render(
+      <FormPromptBlock
+        messageId="00000000-0000-0000-0000-000000000001"
+        callId="c-1"
+        orgId="org-1"
+        flowId="flow-1"
+        form={{ fields: [{ name: 'apiKey', label: 'API Key', kind: 'secret', required: true }] }}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText(/api key/i), 'bbb');
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+    // The secret saved, then submitForm rejected — the user must see an error, not a silent reset.
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    // Button returns to an enabled "Submit" (not stuck disabled / on "Submitting").
+    expect(screen.getByRole('button', { name: /submit/i })).toBeEnabled();
+  });
+
   describe('connectorInstance field-kind', () => {
     it('renders a select listing only the vendor-matching instances', () => {
       render(

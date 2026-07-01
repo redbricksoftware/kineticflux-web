@@ -174,6 +174,8 @@ export function FormPromptBlock({
 
     try {
       await submitForm(callId, payload);
+    } catch (err) {
+      setError(serverErrorText(err, t));
     } finally {
       setSubmitting(false);
     }
@@ -296,7 +298,7 @@ export function FormPromptBlock({
               </div>
             )}
             {fieldErrors[f.name] ? (
-              <span role="alert" className="mt-0.5 block text-[11px] text-destructive">
+              <span className="mt-0.5 block text-[11px] text-destructive">
                 {fieldErrors[f.name]}
               </span>
             ) : savedRefs[f.name] ? (
