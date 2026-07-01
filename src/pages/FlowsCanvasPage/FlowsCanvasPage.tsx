@@ -934,7 +934,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 {t('canvas.requestProServices')}
               </SecondaryButton>
             )}
-            <UpdateComponentsButton onUpgraded={() => setDirty(true)} />
+            <UpdateComponentsButton onUpgraded={() => setDirty(true)} dirty={dirty} />
             <AssistToggleButton />
             {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle pill; no intent toggle variant exists */}
             <button

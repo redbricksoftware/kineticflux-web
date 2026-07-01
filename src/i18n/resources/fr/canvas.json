@@ -404,6 +404,7 @@
   "updateComponents.section.published": "En cours d'exécution (publié)",
   "updateComponents.publishedBehind": "{{count}} composant(s) en retard sur la version en cours d'exécution.",
   "updateComponents.publishedBreakingCallout": "Il manque une mise à jour cassante/de sécurité à la version en cours d'exécution. Publiez pour l'appliquer.",
+  "updateComponents.publishAfterUpgrade": "Mettez à jour les composants ci-dessus et Enregistrez d'abord, puis Publiez pour mettre à jour la version en cours d'exécution.",
   "updateComponents.publish": "Publier",
   "updateComponents.publishing": "Publication…",
   "llmExtract.schema.tabVisual": "Visuel",

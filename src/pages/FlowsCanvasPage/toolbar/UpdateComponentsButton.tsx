@@ -9,9 +9,11 @@ import { SecondaryButton } from '@/components/ui';
 
 interface Props {
   onUpgraded?: () => void;
+  /** Canvas dirty state — forwarded to the modal's inline Publish gating. */
+  dirty?: boolean;
 }
 
-export function UpdateComponentsButton({ onUpgraded }: Props) {
+export function UpdateComponentsButton({ onUpgraded, dirty }: Props) {
   const { t } = useTranslation('canvas');
   const orgId = useActiveOrgId() ?? '';
   const { id: flowId = '' } = useParams<{ id: string }>();
@@ -78,6 +80,7 @@ export function UpdateComponentsButton({ onUpgraded }: Props) {
           report={data}
           onClose={() => setOpen(false)}
           onUpgraded={onUpgraded}
+          dirty={dirty ?? false}
         />
       )}
     </>

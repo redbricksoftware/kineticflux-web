@@ -6,13 +6,15 @@ import type { TFunction } from 'i18next';
 import { useParams } from 'react-router';
 import type { FlowComponentDriftReportDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { AlertTriangle, X } from 'lucide-react';
 import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
+import { PublishButton } from '../PublishButton';
 import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-import { usePublishFlow } from '@/api/flows/usePublishFlow';
+import { useAuthStore } from '@/auth/authStore';
 
 /**
  * Lightweight summary used for the UpgradeNotice banner. We keep only
@@ -30,9 +32,12 @@ interface Props {
   onClose: () => void;
   /** Called when at least one upgrade was applied, so the parent can mark the flow dirty. */
   onUpgraded?: () => void;
+  /** Canvas dirty state (in-memory != last save) — gates the inline Publish so it
+   *  can never publish a stale draft (shows "Save first" until the upgrade is saved). */
+  dirty?: boolean;
 }
 
-export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgraded }: Props) {
+export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgraded, dirty = false }: Props) {
   const { t } = useTranslation('canvas');
   const [selectedId, setSelectedId] = useState<string | undefined>(
     initialVertexId ?? report.draft.drift[0]?.vertexId,
@@ -48,7 +53,8 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   const publishedBreaking = publishedBehind.some((r) => r.hasBreaking);
   const orgId = useActiveOrgId() ?? '';
   const { id: flowId = '' } = useParams<{ id: string }>();
-  const publish = usePublishFlow(orgId, flowId);
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canPublish = hasPermission(orgId, PermissionENUM.FLOW_PUBLISH);
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
 
@@ -199,14 +205,25 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                   <AlertTriangle size={14} aria-hidden="true" />
                   {t('updateComponents.publishedBreakingCallout')}
                 </div>
-                <PrimaryButton
-                  type="button"
-                  className="mt-2"
-                  disabled={publish.isPending}
-                  onClick={() => void publish.mutateAsync()}
-                >
-                  {publish.isPending ? t('updateComponents.publishing') : t('updateComponents.publish')}
-                </PrimaryButton>
+                {/* Only offer Publish once the draft is actually ahead of the running
+                    version (draft has no drift). Until then the draft must be upgraded +
+                    saved first, so show guidance instead of a confusing "Published" button. */}
+                <div className="mt-2">
+                  {report.draft.drift.length === 0 ? (
+                    <PublishButton
+                      orgId={orgId}
+                      flowId={flowId}
+                      dirty={dirty}
+                      draftVersionId={report.draft.flowVersionId}
+                      publishedVersionId={report.published.flowVersionId}
+                      canPublish={canPublish}
+                    />
+                  ) : (
+                    <span className="text-xs text-red-700 dark:text-red-300">
+                      {t('updateComponents.publishAfterUpgrade')}
+                    </span>
+                  )}
+                </div>
               </div>
             ) : (
               <p className="mt-1 text-xs text-muted-fg">

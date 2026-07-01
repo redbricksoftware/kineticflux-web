@@ -78,6 +78,23 @@ vi.mock('react-router', async () => {
   const actual = await vi.importActual<typeof ReactRouter>('react-router');
   return { ...actual, useParams: () => ({ id: 'f1' }) };
 });
+// Stub the shared PublishButton to capture the props the modal wires (its own
+// gating/confirm/toast behavior is covered by PublishButton.test.tsx).
+vi.mock('../PublishButton', () => ({
+  PublishButton: (p: Record<string, unknown>) => (
+    <div
+      data-testid="modal-publish-stub"
+      data-dirty={String(p.dirty)}
+      data-draft={String(p.draftVersionId)}
+      data-published={String(p.publishedVersionId)}
+      data-canpublish={String(p.canPublish)}
+    />
+  ),
+}));
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: (sel: (s: { hasPermission: (o: string, p: string) => boolean }) => unknown) =>
+    sel({ hasPermission: () => true }),
+}));
 
 const drift: FlowComponentDriftDTO = {
   flowVersionId: 'fv',
@@ -312,8 +329,27 @@ describe('UpdateComponentsModal', () => {
           entries: [{ version: 2, breaking: true, summary: 'x breaking', releasedAt: '2026-05-15' }] },
       ] },
     };
-    render(<UpdateComponentsModal report={report} onClose={() => {}} />, { wrapper: wrap() });
+    render(<UpdateComponentsModal report={report} dirty={false} onClose={() => {}} />, { wrapper: wrap() });
     expect(screen.getByText(/running.*missing a breaking/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /publish/i })).toBeInTheDocument();
+    // The Publish action is the gated shared PublishButton, wired with the
+    // report's version ids + FLOW_PUBLISH permission (not a raw mutateAsync).
+    const pub = screen.getByTestId('modal-publish-stub');
+    expect(pub).toHaveAttribute('data-draft', 'dv');
+    expect(pub).toHaveAttribute('data-published', 'pv');
+    expect(pub).toHaveAttribute('data-canpublish', 'true');
+  });
+
+  it('shows upgrade-first guidance (not the Publish button) when the draft is still behind', () => {
+    const breakingRow = {
+      vertexId: 'v1', componentId: 'test.x', stampedVersion: 1, liveVersion: 2, hasBreaking: true,
+      entries: [{ version: 2, breaking: true, summary: 'x breaking', releasedAt: '2026-05-15' }],
+    };
+    const report = {
+      draft: { flowVersionId: 'dv', computedAt: 'now', drift: [breakingRow] },
+      published: { flowVersionId: 'pv', computedAt: 'now', drift: [breakingRow] },
+    };
+    render(<UpdateComponentsModal report={report} dirty={false} onClose={() => {}} />, { wrapper: wrap() });
+    expect(screen.getByText(/upgrade the components above/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('modal-publish-stub')).toBeNull();
   });
 });

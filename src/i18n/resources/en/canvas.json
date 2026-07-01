@@ -405,6 +405,7 @@
   "updateComponents.section.published": "Running (published)",
   "updateComponents.publishedBehind": "{{count}} component(s) behind on the running version.",
   "updateComponents.publishedBreakingCallout": "The running version is missing a breaking/security update. Publish to apply it.",
+  "updateComponents.publishAfterUpgrade": "Upgrade the components above and Save first, then Publish to update the running version.",
   "updateComponents.publish": "Publish",
   "updateComponents.publishing": "Publishing…",
   "llmExtract.schema.tabVisual": "Visual",

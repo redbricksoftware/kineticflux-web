@@ -404,6 +404,7 @@
   "updateComponents.section.published": "En ejecución (publicado)",
   "updateComponents.publishedBehind": "{{count}} componente(s) por detrás en la versión en ejecución.",
   "updateComponents.publishedBreakingCallout": "A la versión en ejecución le falta una actualización importante/de seguridad. Publica para aplicarla.",
+  "updateComponents.publishAfterUpgrade": "Actualiza los componentes de arriba y Guarda primero, luego Publica para actualizar la versión en ejecución.",
   "updateComponents.publish": "Publicar",
   "updateComponents.publishing": "Publicando…",
   "llmExtract.schema.tabVisual": "Visual",
