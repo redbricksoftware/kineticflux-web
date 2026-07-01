@@ -176,6 +176,7 @@ export function useAssistStream(orgId: string, flowId: string) {
                 kind: 'tool-result',
                 callId: event.callId,
                 result: event.result,
+                isError: event.isError,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
               // A create_connector_instance result means a new connection now exists

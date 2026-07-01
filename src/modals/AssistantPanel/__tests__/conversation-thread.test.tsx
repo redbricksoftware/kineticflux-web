@@ -185,6 +185,7 @@ describe('ConversationThread tool grouping', () => {
         kind: 'tool-result',
         callId: 'c1',
         result: { error: { code: 'tool_permission_denied', message: 'Not allowed' } },
+        isError: true,
       },
     ];
     useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
@@ -208,6 +209,7 @@ describe('ConversationThread tool grouping', () => {
         kind: 'tool-result',
         callId: 'c1',
         result: { error: 'Something went wrong internally' },
+        isError: true,
       },
     ];
     useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
@@ -242,6 +244,7 @@ describe('ConversationThread tool grouping', () => {
         kind: 'tool-result',
         callId: 'c1',
         result: { error: { code: 'tool_permission_denied', message: 'Denied' } },
+        isError: true,
       },
     ];
     useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });

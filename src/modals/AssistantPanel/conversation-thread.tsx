@@ -36,9 +36,14 @@ type ToolCallBlockT = Extract<AssistMessageBlock, { kind: 'tool-call' }>;
 type ToolResultBlockT = Extract<AssistMessageBlock, { kind: 'tool-result' }>;
 type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
 
+/** Failure is an envelope-level fact: the tool-result block's `isError` flag. */
+function toolResultFailed(resultBlock: { isError?: boolean } | undefined): boolean {
+  return resultBlock?.isError === true;
+}
+
 /**
  * Extracts a human-readable error message from a tool-result's `result` field
- * if the result signals failure. Returns null when the result is a success.
+ * for display purposes. Called only when `toolResultFailed` returns true.
  *
  * Covers two wire shapes:
  *   - `{ error: { code: string; message: string } }` — per-tool RBAC gate
@@ -334,14 +339,12 @@ export function ToolGroup({
 }) {
   // Auto-expand the group when any pair has a failed result so the user sees
   // the reason without having to click to open the disclosure.
-  const hasError = pairs.some(
-    (p) => p.result && extractToolResultError(p.result.result) !== null,
-  );
+  const hasError = pairs.some((p) => toolResultFailed(p.result));
 
   const summaryPairs: ToolPairForSummary[] = pairs.map((p) => ({
     toolName: p.call.toolName,
     hasResult: Boolean(p.result),
-    isFailed: p.result ? extractToolResultError(p.result.result) !== null : false,
+    isFailed: toolResultFailed(p.result),
     result: p.result?.result,
   }));
   const summaryFragments = summarizeToolGroup(summaryPairs);
@@ -465,12 +468,10 @@ export function ToolGroup({
       )}
       <ul className="mt-1 space-y-0.5">
         {pairs.map((p) => {
-          const toolError = p.result ? extractToolResultError(p.result.result) : null;
-          const isFailed = toolError !== null;
+          const isFailed = toolResultFailed(p.result);
+          const toolError = isFailed && p.result ? extractToolResultError(p.result.result) : null;
           const errorMessage = isFailed
-            ? (toolError.code
-                ? humanizeAssistError(toolError.code, t)
-                : toolError.message)
+            ? (toolError?.code ? humanizeAssistError(toolError.code, t) : (toolError?.message ?? t('error.generic', { code: 'tool_error' })))
             : null;
 
           return (
