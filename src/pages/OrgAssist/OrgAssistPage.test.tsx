@@ -174,6 +174,27 @@ describe('OrgAssistPage', () => {
     });
   });
 
+  it('submits on Enter without Shift', async () => {
+    renderPage();
+    const input = await screen.findByTestId('org-assist-input');
+    await userEvent.type(input, 'List my flows{enter}');
+    expect(sendUserTextMock).toHaveBeenCalledWith('List my flows');
+  });
+
+  it('Shift+Enter inserts a newline and does NOT submit', async () => {
+    renderPage();
+    const input = await screen.findByTestId('org-assist-input');
+    await userEvent.type(input, 'a{Shift>}{Enter}{/Shift}b');
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+    expect((input as HTMLTextAreaElement).value).toContain('\n');
+  });
+
+  it('renders the composer as a textarea (multi-line capable)', async () => {
+    renderPage();
+    const input = await screen.findByTestId('org-assist-input');
+    expect(input.tagName).toBe('TEXTAREA');
+  });
+
   it('disables the composer and shows a Stop button while streaming', async () => {
     useOrgAssistStore.setState({
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },

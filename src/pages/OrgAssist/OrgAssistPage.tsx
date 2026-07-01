@@ -11,7 +11,8 @@ import { TextBlock } from '@/modals/AssistantPanel/blocks/TextBlock';
 import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
 import { ToolGroup } from '@/modals/AssistantPanel/conversation-thread';
-import { Input, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, IconButton, Select } from '@/components/ui';
+import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, IconButton, Select } from '@/components/ui';
+import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
 import { useAlertStore } from '@/stores/alertStore';
 import type {
   AssistMessageBlock,
@@ -398,14 +399,19 @@ function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
   const streaming = useOrgAssistStore((s) => s.streaming);
   const disabled = streaming !== null;
   const streamingNoForm = streaming !== null && !streaming.pendingFormCallId;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useAutosizeTextarea(inputRef, draft);
 
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = () => {
     if (!draft.trim() || disabled) return;
     const msg = draft;
     setComposerDraft('');
     sendUserText(msg);
+  };
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submit();
   };
 
   const onStop = () => {
@@ -422,14 +428,21 @@ function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
   return (
     <form
       onSubmit={onSubmit}
-      className="flex gap-2 border-t border-border bg-sidebar-bg p-3"
+      className="flex items-end gap-2 border-t border-border bg-sidebar-bg p-3"
       data-testid="org-assist-composer"
     >
-      <Input
+      <Textarea
         ref={inputRef}
-        type="text"
+        rows={1}
+        resizable={false}
         value={draft}
         onChange={(e) => setComposerDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            submit();
+          }
+        }}
         disabled={disabled}
         placeholder={placeholder}
         className="flex-1"
