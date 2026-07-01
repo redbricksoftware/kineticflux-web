@@ -253,6 +253,28 @@ describe('useAssistStream', () => {
     expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: connectorInstancesQueryKey('org-1') });
   });
 
+  it('starts a NEW message when the server messageId changes mid-stream (resume echo → assistant form-prompt)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.submitForm('c-picker', { adp_connection: '__assist_create_new_connection__' });
+    });
+    const { onmessage } = captured[0]!.init;
+    act(() => {
+      // A resumed turn emits the TOOL form-submission echo FIRST (its own message id)...
+      onmessage!({ event: 'form-submission', data: JSON.stringify({ messageId: 'tool-msg', callId: 'c-picker', values: { adp_connection: '__assist_create_new_connection__' } }) });
+      // ...then the assistant credential form-prompt under a DIFFERENT message id.
+      onmessage!({ event: 'form-prompt', data: JSON.stringify({ messageId: 'assistant-msg', callId: 'c-creds', form: { title: 'ADP Credentials', fields: [] } }) });
+    });
+    // Two distinct messages were appended (echo + assistant), not collapsed into one.
+    const appendedIds = mockAppendMessage.mock.calls.map((c) => (c[0] as { id: string }).id);
+    expect(appendedIds).toContain('tool-msg');
+    expect(appendedIds).toContain('assistant-msg');
+    // The form-prompt pending state is keyed off the REAL assistant message id, so the
+    // rendered FormPromptBlock POSTs the correct messageId to secret-from-form (the bug:
+    // it inherited the echo's id and 404'd).
+    expect(mockSetStreaming).toHaveBeenLastCalledWith({ messageId: 'assistant-msg', pendingFormCallId: 'c-creds' });
+  });
+
   it('does NOT invalidate the connector-instances cache for an unrelated tool-result', async () => {
     const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
     await act(async () => {

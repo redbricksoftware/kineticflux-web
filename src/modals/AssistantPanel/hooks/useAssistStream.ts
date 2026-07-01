@@ -55,7 +55,7 @@ export function useAssistStream(orgId: string, flowId: string) {
 
       const { appendMessage, updateMessage, setStreaming, addCost, setLatestFlowSnapshot } = useAssistantStore.getState();
       let inflight: AssistMessageDTO | null = null;
-      const assistantBlocks: AssistMessageBlock[] = [];
+      let assistantBlocks: AssistMessageBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
       devLog('consume start', body);
 
@@ -63,10 +63,21 @@ export function useAssistStream(orgId: string, flowId: string) {
       // store. Used by both `text-delta` (first delta of a normal turn) and
       // `error` (terminal errors that fire before any delta — without this,
       // the error block would be pushed to a local array and never rendered).
+      //
+      // A single stream can carry MORE THAN ONE server message: a resumed turn
+      // emits a TOOL `form-submission` echo message BEFORE the assistant message.
+      // Each server message MUST keep its own real id, because the web keys
+      // per-block actions off it (e.g. the secret-from-form POST from a
+      // FormPromptBlock). So we start a fresh message whenever the server switches
+      // to a different, non-empty messageId — and reuse the current one when the
+      // id is unchanged or the event carries no messageId (a lazily-allocated
+      // error/onerror block). Collapsing the two messages into the first id made
+      // the credential form-prompt inherit the echo's id and 404 on submit.
       const ensureInflight = (messageId: string): AssistMessageDTO => {
-        if (inflight) return inflight;
+        const targetId = messageId || inflight?.id || `local-error-${Date.now()}`;
+        if (inflight && inflight.id === targetId) return inflight;
         const msg: AssistMessageDTO = {
-          id: messageId || `local-error-${Date.now()}`,
+          id: targetId,
           conversationId: '',
           organizationId: '',
           role: AssistMessageRoleENUM.ASSISTANT,
@@ -80,6 +91,7 @@ export function useAssistStream(orgId: string, flowId: string) {
           createdAt: new Date().toISOString(),
         };
         inflight = msg;
+        assistantBlocks = [];
         appendMessage(msg);
         return msg;
       };
