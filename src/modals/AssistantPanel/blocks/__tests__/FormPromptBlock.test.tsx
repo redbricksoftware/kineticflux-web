@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormPromptBlock } from '../FormPromptBlock';
 import * as api from '../../../../api/assist';
@@ -133,6 +133,44 @@ describe('FormPromptBlock', () => {
         channel: '#general',
         apiKey: { variableName: 'KF_VAR_apiKey_xyz' },
       }),
+    );
+  });
+
+  it('reads a secret from an uploaded file (preserving newlines) and POSTs the file content', async () => {
+    (
+      api.postSecretFromForm as unknown as { mockResolvedValueOnce: (v: unknown) => void }
+    ).mockResolvedValueOnce({ variableName: 'KF_VAR_certificate_pem_xyz' });
+    const { container } = render(
+      <FormPromptBlock
+        messageId="00000000-0000-0000-0000-000000000001"
+        callId="c-1"
+        orgId="org-1"
+        flowId="flow-1"
+        form={{
+          fields: [{ name: 'certificatePem', label: 'Client Certificate', kind: 'secret', required: true }],
+        }}
+      />,
+    );
+    // The upload affordance is offered for secret fields (paste mangles PEM newlines).
+    expect(screen.getByRole('button', { name: /upload a file/i })).toBeInTheDocument();
+
+    const pem = '-----BEGIN CERTIFICATE-----\nLINE1\nLINE2\n-----END CERTIFICATE-----';
+    const file = new File([pem], 'apic-cert.pem', { type: 'application/x-pem-file' });
+    // jsdom's File.text() is not always implemented — stub it deterministically.
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(pem) });
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    // Filename chip confirms the file was loaded (input is hidden behind it now).
+    expect(await screen.findByText('apic-cert.pem')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+    await waitFor(() =>
+      expect(api.postSecretFromForm).toHaveBeenCalledWith(
+        'org-1',
+        'flow-1',
+        expect.objectContaining({ fieldName: 'certificatePem', secretValue: pem }),
+      ),
     );
   });
 

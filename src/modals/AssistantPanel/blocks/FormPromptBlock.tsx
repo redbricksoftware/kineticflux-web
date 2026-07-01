@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Paperclip } from 'lucide-react';
 import type {
   AssistFormDescriptor,
   AssistFormSubmissionValues,
@@ -7,7 +8,11 @@ import type {
 import { postSecretFromForm } from '../../../api/assist';
 import { useAssistStream } from '../hooks/useAssistStream';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
-import { SaveButton, Banner, Select, Input } from '@/components/ui';
+import { SaveButton, SecondaryButton, Banner, Select, Input } from '@/components/ui';
+
+// Mirror the connector-settings CredentialModal cap: a secret pasted from a file
+// (mTLS cert/key PEM, service-account JSON) is small; anything larger is a mis-select.
+const MAX_ASSIST_SECRET_FILE_BYTES = 256 * 1024; // 256 KB
 
 interface Props {
   messageId: string;
@@ -48,10 +53,41 @@ export function FormPromptBlock({
 }: Props) {
   const { t } = useTranslation('assist');
   const [values, setValues] = useState<Record<string, string>>({});
+  // Per-secret-field filename when the value was loaded from a file (vs typed).
+  // A pasted PEM loses its newlines in a single-line input, so cert/key fields are
+  // read from a file instead — file.text() preserves the block exactly.
+  const [fileNames, setFileNames] = useState<Record<string, string>>({});
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { submitForm } = useAssistStream(orgId, flowId);
   const { data: connectorInstances } = useConnectorInstances(orgId);
+
+  const onSecretFile = async (fieldName: string, file: File) => {
+    setError(null);
+    if (file.size > MAX_ASSIST_SECRET_FILE_BYTES) {
+      setError(t('panel.form.fileTooLarge', { max: '256 KB' }));
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setError(t('panel.form.fileReadFailed'));
+      return;
+    }
+    setValues((v) => ({ ...v, [fieldName]: text }));
+    setFileNames((n) => ({ ...n, [fieldName]: file.name }));
+  };
+
+  const clearSecretFile = (fieldName: string) => {
+    setFileNames((n) => {
+      const next = { ...n };
+      delete next[fieldName];
+      return next;
+    });
+    setValues((v) => ({ ...v, [fieldName]: '' }));
+  };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -98,64 +134,112 @@ export function FormPromptBlock({
       )}
       <div className="space-y-2.5">
         {form.fields.map((f) => (
-          <label key={f.name} className="block text-sm">
-            <span className="font-medium text-fg">
-              {f.label}
-              {f.required ? <span className="ml-0.5 text-destructive">*</span> : ''}
-            </span>
-            {f.description && (
-              <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
-            )}
-            {f.kind === 'select' ? (
-              <Select
-                value={values[f.name] ?? ''}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, [f.name]: e.target.value }))
-                }
-              >
-                <option value="" disabled>
-                  {t('panel.form.choose')}
-                </option>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
+          <div key={f.name} className="text-sm">
+            <label className="block">
+              <span className="font-medium text-fg">
+                {f.label}
+                {f.required ? <span className="ml-0.5 text-destructive">*</span> : ''}
+              </span>
+              {f.description && (
+                <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
+              )}
+              {f.kind === 'select' ? (
+                <Select
+                  value={values[f.name] ?? ''}
+                  onChange={(e) =>
+                    setValues((v) => ({ ...v, [f.name]: e.target.value }))
+                  }
+                >
+                  <option value="" disabled>
+                    {t('panel.form.choose')}
                   </option>
-                ))}
-              </Select>
-            ) : f.kind === 'connectorInstance' ? (
-              <Select
-                value={values[f.name] ?? ''}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, [f.name]: e.target.value }))
-                }
-              >
-                <option value="" disabled>
-                  {t('panel.form.choose')}
-                </option>
-                {(connectorInstances ?? [])
-                  .filter((i) => i.connectorVendor === f.vendor && i.enabled)
-                  .map((i) => (
-                    <option key={i.connectorInstanceId} value={i.connectorInstanceId}>
-                      {i.name}
+                  {f.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
-                {/* Always offer creating a fresh connection — covers the empty-list
-                    case and lets the user use different credentials per component. */}
-                <option value={CREATE_NEW_CONNECTION_VALUE}>
-                  {t('panel.form.createNewConnection')}
-                </option>
-              </Select>
-            ) : (
-              <Input
-                type={f.kind === 'secret' ? 'password' : 'text'}
-                autoComplete={f.kind === 'secret' ? 'off' : 'on'}
-                value={values[f.name] ?? ''}
-                onChange={(e) =>
-                  setValues((v) => ({ ...v, [f.name]: e.target.value }))
-                }
-              />
+                </Select>
+              ) : f.kind === 'connectorInstance' ? (
+                <Select
+                  value={values[f.name] ?? ''}
+                  onChange={(e) =>
+                    setValues((v) => ({ ...v, [f.name]: e.target.value }))
+                  }
+                >
+                  <option value="" disabled>
+                    {t('panel.form.choose')}
+                  </option>
+                  {(connectorInstances ?? [])
+                    .filter((i) => i.connectorVendor === f.vendor && i.enabled)
+                    .map((i) => (
+                      <option key={i.connectorInstanceId} value={i.connectorInstanceId}>
+                        {i.name}
+                      </option>
+                    ))}
+                  {/* Always offer creating a fresh connection — covers the empty-list
+                      case and lets the user use different credentials per component. */}
+                  <option value={CREATE_NEW_CONNECTION_VALUE}>
+                    {t('panel.form.createNewConnection')}
+                  </option>
+                </Select>
+              ) : f.kind === 'secret' && fileNames[f.name] ? (
+                // Value loaded from a file — show the filename chip instead of a
+                // masked single-line input (a multi-line PEM would render as one row
+                // of dots and can't be verified).
+                <div className="mt-0.5 flex items-center gap-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs text-emerald-900">
+                  <Paperclip size={12} aria-hidden="true" />
+                  <span className="truncate">{fileNames[f.name]}</span>
+                  <SecondaryButton
+                    type="button"
+                    className="ml-auto"
+                    onClick={() => clearSecretFile(f.name)}
+                  >
+                    {t('panel.form.replaceFile')}
+                  </SecondaryButton>
+                </div>
+              ) : (
+                <Input
+                  type={f.kind === 'secret' ? 'password' : 'text'}
+                  autoComplete={f.kind === 'secret' ? 'off' : 'on'}
+                  value={values[f.name] ?? ''}
+                  onChange={(e) =>
+                    setValues((v) => ({ ...v, [f.name]: e.target.value }))
+                  }
+                />
+              )}
+            </label>
+            {/* Secret fields accept a file (PEM cert/key, JSON key) so newline-bearing
+                values survive intact — pasting them into a single-line input strips
+                the line breaks. Rendered outside the <label> so it doesn't shadow the
+                field's input for label-association. */}
+            {f.kind === 'secret' && !fileNames[f.name] && (
+              <div className="mt-1">
+                <SecondaryButton
+                  type="button"
+                  className="inline-flex items-center gap-1"
+                  onClick={() => fileInputRefs.current[f.name]?.click()}
+                >
+                  <Paperclip size={11} aria-hidden="true" />
+                  {t('panel.form.uploadFile')}
+                </SecondaryButton>
+                {/* eslint-disable-next-line no-restricted-syntax -- hidden file input triggered by the button above; no intent file-upload component exists */}
+                <input
+                  ref={(el) => {
+                    fileInputRefs.current[f.name] = el;
+                  }}
+                  type="file"
+                  className="hidden"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) void onSecretFile(f.name, file);
+                  }}
+                />
+              </div>
             )}
-          </label>
+          </div>
         ))}
       </div>
       {error && (
