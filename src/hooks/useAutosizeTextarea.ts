@@ -16,8 +16,9 @@ export function useAutosizeTextarea(
     const el = ref.current;
     if (!el) return;
     el.style.height = 'auto';
-    const next = Math.min(el.scrollHeight, maxPx);
+    const sh = el.scrollHeight;
+    const next = Math.min(sh, maxPx);
     if (next > 0) el.style.height = `${next}px`;
-    el.style.overflowY = el.scrollHeight > maxPx ? 'auto' : 'hidden';
+    el.style.overflowY = sh > maxPx ? 'auto' : 'hidden';
   }, [ref, value, maxPx]);
 }

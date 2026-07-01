@@ -170,7 +170,7 @@ describe('OrgAssistPage', () => {
     await userEvent.type(input, 'Hello');
     await userEvent.click(screen.getByRole('button', { name: /send/i }));
     await waitFor(() => {
-      expect((input as HTMLInputElement).value).toBe('');
+      expect((input as HTMLTextAreaElement).value).toBe('');
     });
   });
 
