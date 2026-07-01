@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paperclip } from 'lucide-react';
+import { isAxiosError } from 'axios';
+import type { TFunction } from 'i18next';
 import type {
   AssistFormDescriptor,
   AssistFormSubmissionValues,
@@ -33,6 +35,31 @@ interface Props {
 const CREATE_NEW_CONNECTION_VALUE = '__assist_create_new_connection__';
 
 /**
+ * Prefer the server's human-readable message (NestJS puts validation/conflict
+ * detail in `response.data.message`) so the user sees *why* a field failed —
+ * "Secret exceeds 64,000 characters" — instead of the generic axios text.
+ * Falls back to a localized "couldn't save" string for network / 5xx / no-body.
+ *
+ * NB: we deliberately do NOT use the shared `messageFor` helper here — its
+ * non-4xx branches return raw i18n keys (`errors.network`, …) that don't resolve
+ * in this app's flat-keyed namespaces.
+ */
+function serverErrorText(err: unknown, t: TFunction): string {
+  if (isAxiosError(err)) {
+    const data = err.response?.data;
+    if (data && typeof data === 'object') {
+      const m = (data as { message?: unknown }).message;
+      if (typeof m === 'string' && m.length > 0) return m;
+      if (Array.isArray(m)) {
+        const joined = m.filter((x): x is string => typeof x === 'string').join(', ');
+        if (joined) return joined;
+      }
+    }
+  }
+  return t('panel.form.saveFailed');
+}
+
+/**
  * Renders a form requested by the assistant via the `request_user_input` tool.
  *
  * SECURITY INVARIANT: secret-kind fields NEVER traverse the LLM. On submit:
@@ -60,6 +87,8 @@ export function FormPromptBlock({
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savedRefs, setSavedRefs] = useState<Record<string, string>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const { submitForm } = useAssistStream(orgId, flowId);
   const { data: connectorInstances } = useConnectorInstances(orgId);
 
@@ -93,15 +122,25 @@ export function FormPromptBlock({
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    try {
-      const payload: AssistFormSubmissionValues = {};
-      for (const f of form.fields) {
-        const raw = values[f.name];
-        if (f.kind === 'secret') {
-          if (!raw) {
-            if (f.required) throw new Error(t('panel.form.fieldRequired', { label: f.label }));
-            continue;
-          }
+
+    const payload: AssistFormSubmissionValues = {};
+    const nextSaved: Record<string, string> = { ...savedRefs };
+    const nextErrors: Record<string, string> = {};
+
+    for (const f of form.fields) {
+      const raw = values[f.name];
+      if (f.kind === 'secret') {
+        // Reuse an already-saved ref (idempotent skip on retry) — no re-POST.
+        const already = nextSaved[f.name];
+        if (already) {
+          payload[f.name] = { variableName: already };
+          continue;
+        }
+        if (!raw) {
+          if (f.required) nextErrors[f.name] = t('panel.form.fieldRequired', { label: f.label });
+          continue;
+        }
+        try {
           const r = await postSecretFromForm(orgId, flowId, {
             messageId,
             callId,
@@ -109,15 +148,32 @@ export function FormPromptBlock({
             secretValue: raw,
             displayName: f.label,
           });
+          nextSaved[f.name] = r.variableName;
           payload[f.name] = { variableName: r.variableName };
-        } else {
-          if (!raw && f.required) throw new Error(t('panel.form.fieldRequired', { label: f.label }));
-          if (raw !== undefined) payload[f.name] = raw;
+        } catch (err) {
+          nextErrors[f.name] = serverErrorText(err, t);
         }
+      } else {
+        if (!raw && f.required) {
+          nextErrors[f.name] = t('panel.form.fieldRequired', { label: f.label });
+          continue;
+        }
+        if (raw !== undefined) payload[f.name] = raw;
       }
+    }
+
+    setSavedRefs(nextSaved);
+    setFieldErrors(nextErrors);
+
+    const errorCount = Object.keys(nextErrors).length;
+    if (errorCount > 0) {
+      setError(t('panel.form.someFieldsFailed', { count: errorCount }));
+      setSubmitting(false);
+      return;
+    }
+
+    try {
       await submitForm(callId, payload);
-    } catch (err) {
-      setError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -239,6 +295,15 @@ export function FormPromptBlock({
                 />
               </div>
             )}
+            {fieldErrors[f.name] ? (
+              <span role="alert" className="mt-0.5 block text-[11px] text-destructive">
+                {fieldErrors[f.name]}
+              </span>
+            ) : savedRefs[f.name] ? (
+              <span className="mt-0.5 block text-[11px] text-green-600 dark:text-green-400">
+                {t('panel.form.saved')}
+              </span>
+            ) : null}
           </div>
         ))}
       </div>

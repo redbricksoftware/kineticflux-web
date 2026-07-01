@@ -2,6 +2,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormPromptBlock } from '../FormPromptBlock';
 import * as api from '../../../../api/assist';
+import { makeAxiosError } from '@/test/makeAxiosError';
 
 vi.mock('../../../../api/assist', async () => {
   const real =
@@ -171,6 +172,80 @@ describe('FormPromptBlock', () => {
         'flow-1',
         expect.objectContaining({ fieldName: 'certificatePem', secretValue: pem }),
       ),
+    );
+  });
+
+  it('attempts every secret field; a failed field shows the server message inline, and submitForm is withheld', async () => {
+    const post = api.postSecretFromForm as unknown as {
+      mockRejectedValueOnce: (v: unknown) => void;
+      mockResolvedValueOnce: (v: unknown) => void;
+    };
+    post.mockRejectedValueOnce(makeAxiosError(400, { message: 'Secret exceeds 64,000 characters' }));
+    post.mockResolvedValueOnce({ variableName: 'KF_VAR_two' });
+    render(
+      <FormPromptBlock
+        messageId="00000000-0000-0000-0000-000000000001"
+        callId="c-1"
+        orgId="org-1"
+        flowId="flow-1"
+        form={{
+          fields: [
+            { name: 'clientId', label: 'Client ID', kind: 'secret', required: true },
+            { name: 'clientSecret', label: 'Client Secret', kind: 'secret', required: true },
+          ],
+        }}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText(/client id/i), 'aaa');
+    await userEvent.type(screen.getByLabelText(/client secret/i), 'bbb');
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+
+    // Try-all: both fields were attempted, not stop-on-first.
+    await waitFor(() => expect(api.postSecretFromForm).toHaveBeenCalledTimes(2));
+    // The failed field surfaces the server's message, not the axios generic.
+    expect(screen.getByText(/secret exceeds 64,000 characters/i)).toBeInTheDocument();
+    // submitForm is withheld while any field errored.
+    expect(submitFormMock).not.toHaveBeenCalled();
+  });
+
+  it('on retry, reuses already-saved fields and calls submitForm once all are saved', async () => {
+    const post = api.postSecretFromForm as unknown as {
+      mockRejectedValueOnce: (v: unknown) => void;
+      mockResolvedValueOnce: (v: unknown) => void;
+    };
+    // First submit: clientId fails, clientSecret saves.
+    post.mockRejectedValueOnce(makeAxiosError(500));
+    post.mockResolvedValueOnce({ variableName: 'KF_VAR_secret' });
+    // Retry: clientId now saves; clientSecret must NOT be POSTed again.
+    post.mockResolvedValueOnce({ variableName: 'KF_VAR_id' });
+    render(
+      <FormPromptBlock
+        messageId="00000000-0000-0000-0000-000000000001"
+        callId="c-1"
+        orgId="org-1"
+        flowId="flow-1"
+        form={{
+          fields: [
+            { name: 'clientId', label: 'Client ID', kind: 'secret', required: true },
+            { name: 'clientSecret', label: 'Client Secret', kind: 'secret', required: true },
+          ],
+        }}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText(/client id/i), 'aaa');
+    await userEvent.type(screen.getByLabelText(/client secret/i), 'bbb');
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+    await waitFor(() => expect(api.postSecretFromForm).toHaveBeenCalledTimes(2));
+    expect(submitFormMock).not.toHaveBeenCalled();
+
+    // Retry: clientId re-POSTed (3rd call), clientSecret skipped (still 3).
+    await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+    await waitFor(() => expect(api.postSecretFromForm).toHaveBeenCalledTimes(3));
+    await waitFor(() =>
+      expect(submitFormMock).toHaveBeenCalledWith('c-1', {
+        clientId: { variableName: 'KF_VAR_id' },
+        clientSecret: { variableName: 'KF_VAR_secret' },
+      }),
     );
   });
 
