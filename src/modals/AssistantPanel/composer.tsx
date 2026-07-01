@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Send, Square } from 'lucide-react';
 import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistStream } from './hooks/useAssistStream';
-import { PrimaryButton, DeleteButton, Input } from '@/components/ui';
+import { PrimaryButton, DeleteButton, Textarea } from '@/components/ui';
+import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
 
 interface Props {
   orgId: string;
@@ -26,7 +27,8 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const { sendUserText, abort } = useAssistStream(orgId, flowId);
   const disabled = streaming !== null;
   const streamingNoForm = streaming !== null && !streaming.pendingFormCallId;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useAutosizeTextarea(inputRef, draft);
 
   // Focus the input whenever a non-empty draft is written from outside
   // (e.g. the PipelinePane "Ask Assist to fix" button). We watch the
@@ -67,12 +69,16 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
     if (text) void sendUserText(text);
   }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     if (!draft.trim() || disabled) return;
     const msg = draft;
     setComposerDraft('');
     await sendUserText(msg);
+  };
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submit();
   };
 
   const onStop = () => {
@@ -87,12 +93,19 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
       : t('panel.composer.askAssist');
 
   return (
-    <form onSubmit={onSubmit} className="flex gap-2 border-t border-border bg-sidebar-bg p-3">
-      <Input
+    <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-border bg-sidebar-bg p-3">
+      <Textarea
         ref={inputRef}
-        type="text"
+        rows={1}
+        resizable={false}
         value={draft}
         onChange={(e) => setComposerDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            void submit();
+          }
+        }}
         disabled={disabled}
         placeholder={placeholder}
         className="flex-1"

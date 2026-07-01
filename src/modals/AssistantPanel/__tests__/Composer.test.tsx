@@ -62,8 +62,27 @@ describe('Composer', () => {
     await userEvent.type(input, 'hello');
     await userEvent.click(screen.getByRole('button', { name: /send/i }));
     await waitFor(() => {
-      expect((input as HTMLInputElement).value).toBe('');
+      expect((input as HTMLTextAreaElement).value).toBe('');
     });
+  });
+
+  it('renders a textarea (multi-line capable), not a single-line input', () => {
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByPlaceholderText(/ask assist/i).tagName).toBe('TEXTAREA');
+  });
+
+  it('submits on Enter without Shift', async () => {
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    await userEvent.type(screen.getByPlaceholderText(/ask assist/i), 'hello{enter}');
+    expect(sendUserTextMock).toHaveBeenCalledWith('hello');
+  });
+
+  it('Shift+Enter inserts a newline and does NOT submit', async () => {
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    const input = screen.getByPlaceholderText(/ask assist/i);
+    await userEvent.type(input, 'line1{Shift>}{Enter}{/Shift}line2');
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+    expect((input as HTMLTextAreaElement).value).toContain('\n');
   });
 
   it('streaming-without-form disables the input and swaps Send to Stop', () => {
