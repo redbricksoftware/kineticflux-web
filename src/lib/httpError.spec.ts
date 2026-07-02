@@ -1,12 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import type { TFunction } from 'i18next';
+import i18n from 'i18next';
+import { setupI18nForTests } from '@/i18n/testUtils';
 import { makeAxiosError } from '@/test/makeAxiosError';
 import { httpStatusOf, messageFor } from './httpError';
 
-// Minimal TFunction stand-in: echoes the key back so we can assert the chosen
-// key without coupling to the actual copy. The cast mirrors the relativeTime
-// spec's `i18n.t.bind(i18n) as TFunction` pattern.
-const t = ((key: string) => key) as unknown as TFunction;
+// Real i18next `t`, bound to the global instance (initialized once by
+// src/test/setup.ts / setupI18nForTests, safe to call again here). A
+// key-echoing stub would certify a broken `t('errors.network')`-style path as
+// correct, since it never actually resolves anything (see WEB-XUX-001 /
+// WEB-TEST-001) — so these tests assert the real, resolved English copy.
+setupI18nForTests();
+const t = i18n.t.bind(i18n);
 
 describe('httpStatusOf', () => {
   it('returns the numeric status from an axios error with a response', () => {
@@ -32,26 +36,30 @@ describe('httpStatusOf', () => {
 });
 
 describe('messageFor', () => {
-  it('maps a network error (undefined status) to errors.network', () => {
-    expect(messageFor(makeAxiosError(), t)).toBe('errors.network');
+  it('maps a network error (undefined status) to the resolved errors:network copy', () => {
+    expect(messageFor(makeAxiosError(), t)).toBe(
+      "Can't reach the server. Check your connection and try again.",
+    );
   });
 
-  it('maps a non-axios error to errors.network (no status → treat as outage)', () => {
-    expect(messageFor(new Error('weird'), t)).toBe('errors.network');
+  it('maps a non-axios error to errors:network copy (no status → treat as outage)', () => {
+    expect(messageFor(new Error('weird'), t)).toBe(
+      "Can't reach the server. Check your connection and try again.",
+    );
   });
 
-  it('maps 401 and 403 to errors.unauthorized', () => {
-    expect(messageFor(makeAxiosError(401), t)).toBe('errors.unauthorized');
-    expect(messageFor(makeAxiosError(403), t)).toBe('errors.unauthorized');
+  it('maps 401 and 403 to the resolved errors:unauthorized copy', () => {
+    expect(messageFor(makeAxiosError(401), t)).toBe("You don't have permission to do that.");
+    expect(messageFor(makeAxiosError(403), t)).toBe("You don't have permission to do that.");
   });
 
-  it('maps 404 to errors.notFound', () => {
-    expect(messageFor(makeAxiosError(404), t)).toBe('errors.notFound');
+  it('maps 404 to the resolved errors:notFound copy', () => {
+    expect(messageFor(makeAxiosError(404), t)).toBe("We couldn't find what you were looking for.");
   });
 
-  it('maps other 4xx to errors.badRequest when no server message is present', () => {
-    expect(messageFor(makeAxiosError(400), t)).toBe('errors.badRequest');
-    expect(messageFor(makeAxiosError(422), t)).toBe('errors.badRequest');
+  it('maps other 4xx to the resolved errors:badRequest copy when no server message is present', () => {
+    expect(messageFor(makeAxiosError(400), t)).toBe("That request couldn't be completed.");
+    expect(messageFor(makeAxiosError(422), t)).toBe("That request couldn't be completed.");
   });
 
   it('prefers a safe server-provided message for other 4xx when present', () => {
@@ -60,20 +68,40 @@ describe('messageFor', () => {
     );
   });
 
-  it('ignores a non-string server message and falls back to errors.badRequest', () => {
+  it('ignores a non-string server message and falls back to the resolved errors:badRequest copy', () => {
     expect(messageFor(makeAxiosError(400, { message: { nested: true } }), t)).toBe(
-      'errors.badRequest',
+      "That request couldn't be completed.",
     );
-    expect(messageFor(makeAxiosError(400, { message: '' }), t)).toBe('errors.badRequest');
+    expect(messageFor(makeAxiosError(400, { message: '' }), t)).toBe(
+      "That request couldn't be completed.",
+    );
   });
 
-  it('maps 5xx to errors.serverError', () => {
-    expect(messageFor(makeAxiosError(500), t)).toBe('errors.serverError');
-    expect(messageFor(makeAxiosError(503), t)).toBe('errors.serverError');
+  it('maps 5xx to the resolved errors:serverError copy', () => {
+    expect(messageFor(makeAxiosError(500), t)).toBe(
+      'The server ran into a problem. Please try again shortly.',
+    );
+    expect(messageFor(makeAxiosError(503), t)).toBe(
+      'The server ran into a problem. Please try again shortly.',
+    );
   });
 
-  it('falls back to errors.generic for an unexpected status (1xx/2xx/3xx)', () => {
-    expect(messageFor(makeAxiosError(204), t)).toBe('errors.generic');
-    expect(messageFor(makeAxiosError(302), t)).toBe('errors.generic');
+  it('falls back to the resolved errors:generic copy for an unexpected status (1xx/2xx/3xx)', () => {
+    expect(messageFor(makeAxiosError(204), t)).toBe('Something went wrong. Please try again.');
+    expect(messageFor(makeAxiosError(302), t)).toBe('Something went wrong. Please try again.');
+  });
+
+  it('never returns an unresolved i18n key path (regression guard for WEB-XUX-001)', () => {
+    const cases: unknown[] = [
+      makeAxiosError(),
+      makeAxiosError(401),
+      makeAxiosError(404),
+      makeAxiosError(400),
+      makeAxiosError(500),
+      makeAxiosError(204),
+    ];
+    for (const err of cases) {
+      expect(messageFor(err, t)).not.toMatch(/^errors\./);
+    }
   });
 });

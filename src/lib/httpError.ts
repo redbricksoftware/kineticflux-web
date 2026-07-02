@@ -35,26 +35,31 @@ function serverMessageOf(err: unknown): string | undefined {
 /**
  * Derive a localized, user-facing message from an unknown error.
  *
- *   - undefined status (network / timeout / non-axios) → errors.network
- *   - 401 / 403                                        → errors.unauthorized
- *   - 404                                              → errors.notFound
+ *   - undefined status (network / timeout / non-axios) → errors:network
+ *   - 401 / 403                                        → errors:unauthorized
+ *   - 404                                              → errors:notFound
  *   - other 4xx                                        → server-provided message
- *                                                        if safe, else errors.badRequest
- *   - 5xx                                              → errors.serverError
- *   - anything else (1xx/2xx/3xx)                      → errors.generic
+ *                                                        if safe, else errors:badRequest
+ *   - 5xx                                              → errors:serverError
+ *   - anything else (1xx/2xx/3xx)                      → errors:generic
  *
- * `t` is the i18next translate fn; keys live in the `errors` namespace and are
- * mirrored across en/fr/es (locale-parity test enforces this).
+ * `t` is the i18next translate fn. The keys live as FLAT entries in the
+ * `errors` namespace (mirrored across en/fr/es; locale-parity test enforces
+ * this), so every call passes `{ ns: 'errors' }` explicitly rather than a
+ * dotted path — i18next's key separator is '.', not the namespace separator,
+ * so `t('errors.network')` would resolve inside the CALLER's bound namespace
+ * and never find the flat `network` key (mirrors the working pattern in
+ * `reportError.ts`).
  */
 export function messageFor(err: unknown, t: TFunction): string {
   const status = httpStatusOf(err);
 
-  if (status === undefined) return t('errors.network');
-  if (status === 401 || status === 403) return t('errors.unauthorized');
-  if (status === 404) return t('errors.notFound');
+  if (status === undefined) return t('network', { ns: 'errors' });
+  if (status === 401 || status === 403) return t('unauthorized', { ns: 'errors' });
+  if (status === 404) return t('notFound', { ns: 'errors' });
   if (status >= 400 && status < 500) {
-    return serverMessageOf(err) ?? t('errors.badRequest');
+    return serverMessageOf(err) ?? t('badRequest', { ns: 'errors' });
   }
-  if (status >= 500) return t('errors.serverError');
-  return t('errors.generic');
+  if (status >= 500) return t('serverError', { ns: 'errors' });
+  return t('generic', { ns: 'errors' });
 }
