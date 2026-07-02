@@ -266,11 +266,33 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setEdges(sanitizeGraphEdges(snapshotNodes, manifestsById, latestFlowSnapshot.edges as Edge[]));
   }, [latestFlowSnapshot, manifestsById, setNodes, setEdges]);
 
+  // Guards the destructive reseed below against re-firing on a `flow` refetch
+  // that leaves the loaded graph unchanged. useFlow has staleTime 0 and
+  // useLockFlow/useUnlockFlow/useUpdateFlow all invalidate the flow query, so
+  // `flow` gets a fresh object reference (React Query structural sharing
+  // still produces a new top-level object whenever ANY field — e.g.
+  // isLocked/lockedAt from a Lock toggle — changes) far more often than the
+  // canvas graph itself actually changes. Compares the resolved version
+  // identity (draft, falling back to published — the same precedence
+  // `resolveFlowGraph` uses) rather than `dirty`: an explicit Revert (see
+  // VersionHistoryPanel's `useRevertFlow`, which repoints both
+  // draftVersionId/publishedVersionId server-side and relies entirely on
+  // this effect to reload the canvas) must still apply even when the user
+  // has unsaved edits — that is the whole point of reverting. Starts at a
+  // sentinel that cannot equal a real version id, so the first load — with
+  // no unsaved edits to protect — still seeds unconditionally (WEB-BUG-001).
+  const lastSeededVersionIdRef = useRef<string | null | undefined>(undefined);
+
   useEffect(() => {
     if (!flow) return;
     // After Phase 1, graph lives in draftVersion (or publishedVersion fallback).
     const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
     if (!graph) return;
+
+    const versionId = draftVersionId ?? publishedVersionId;
+    if (versionId === lastSeededVersionIdRef.current) return;
+    lastSeededVersionIdRef.current = versionId;
+
     // Migrate older flows: when an edge was already wired to a Data Mapper's
     // `source` input before the upstream-source feature shipped, the saved
     // node still has `source.kind: 'sample'`. The on-connect auto-flip never
@@ -295,7 +317,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // which fires when the loaded targets become derivable (after manifests
     // resolve) and the canvas is still clean — see that effect for why this is
     // resolution-order-independent.
-  }, [flow, setNodes, setEdges]);
+  }, [flow, setNodes, setEdges, draftVersionId, publishedVersionId]);
 
   useEffect(() => {
     if (rfInstance && initialViewport) rfInstance.setViewport(initialViewport);

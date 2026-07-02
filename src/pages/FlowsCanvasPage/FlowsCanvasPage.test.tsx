@@ -223,6 +223,7 @@ vi.mock('./canvasHelpers', async (importOriginal) => {
     onDragOver: vi.fn(),
   };
 });
+import { buildOnDrop } from './canvasHelpers';
 
 // ------------------------------------------------------------------
 // Mock useUnsavedChangesGuard — useBlocker needs a data router which
@@ -279,6 +280,30 @@ vi.mock('@/auth/authStore', () => ({
 import * as authMock from '@/auth/authStore';
 const setPermissions = (perms: string[]) =>
   (authMock as unknown as { __setPermissions: (p: string[]) => void }).__setPermissions(perms);
+
+// jsdom's DragEvent defines `dataTransfer` as a getter-only accessor, so
+// fireEvent.drop(target, { dataTransfer: {...} }) silently fails to attach it
+// (Object.assign onto a getter-only prop is a no-op in sloppy mode). Build
+// the event by hand and force the property, per the testing-library drag
+// recipe: https://testing-library.com/docs/example-drag/
+// `buildOnDrop` is globally stubbed to a no-op above (most tests don't care
+// about drag-and-drop and the real implementation needs jsdom DragEvent/
+// DataTransfer support the test environment doesn't provide). For the tests
+// below, which need a genuine "user dropped a new node" state change,
+// mockImplementationOnce swaps in a minimal real-ish drop for exactly one
+// call — self-cleaning, so it can't leak the override into other tests.
+function primeNextDrop(componentId: string): void {
+  vi.mocked(buildOnDrop).mockImplementationOnce((deps) => () => {
+    deps.setNodes((nds) =>
+      nds.concat({
+        id: `dropped-${componentId}`,
+        position: { x: 0, y: 0 },
+        data: { componentId },
+      }),
+    );
+    deps.setDirty(true);
+  });
+}
 
 // ------------------------------------------------------------------
 // Test fixtures
@@ -844,6 +869,128 @@ describe('FlowsCanvasPage', () => {
       expect(
         useAlertStore.getState().alerts.some((a) => a.title.includes('another user')),
       ).toBe(false);
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // WEB-BUG-001: a content-unchanged flow refetch (e.g. Lock toggle) must not
+  // clobber unsaved canvas edits or reset dirty.
+  // ------------------------------------------------------------------
+  describe('flow-load seed effect vs. a content-unchanged refetch', () => {
+    it('preserves a dropped node and dirty state across a Lock-toggle-style refetch', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      await screen.findByTestId('react-flow');
+      // Clean load: exactly the one persisted node, Save disabled ("Saved").
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1);
+      expect(await screen.findByTestId('save-button')).toHaveTextContent('Saved');
+
+      // Simulate the user dropping a new component onto the canvas —
+      // in-flight, unsaved work the flow query knows nothing about.
+      const dropTarget = screen.getByTestId('flow-canvas-drop');
+      primeNextDrop('test.comp');
+      await act(async () => {
+        fireEvent.drop(dropTarget);
+      });
+
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+      expect(screen.getByTestId('save-button')).toHaveTextContent('Save');
+
+      // A Lock toggle invalidates the flow query; useLockFlow's server
+      // response changes isLocked/lockedByUserId but NOT
+      // draftVersionId/publishedVersionId — the underlying graph is
+      // unchanged. Before the fix, this refetch re-ran the seed effect and
+      // silently replaced the canvas with the (still one-node) persisted
+      // graph, discarding the drop and resetting dirty to false.
+      // lockedByUserId matches the mocked auth user (empty string, since
+      // this test's authStore mock carries no `user`), so isLockedByMe is
+      // true and the canvas stays editable — isolating the assertion to the
+      // seed-effect bug rather than the separate isLockedByOther read-only path.
+      const lockToggle = screen.getByTestId('lock-toggle');
+      const titleBeforeLock = lockToggle.getAttribute('title');
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...flowWithNode,
+        isLocked: true,
+        lockedByUserId: '',
+      });
+      await act(async () => {
+        await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });
+      });
+
+      // Confirm the refetch's fresh isLocked value actually reached a commit
+      // (TanStack Query's observer notification needs a real timer tick to
+      // flush here; waitFor's real-timer polling absorbs that) before
+      // asserting on the canvas state that same commit produced — otherwise
+      // a no-op wait would trivially "pass" without exercising the refetch.
+      await waitFor(() =>
+        expect(screen.getByTestId('lock-toggle').getAttribute('title')).not.toBe(titleBeforeLock),
+      );
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      expect(screen.getByTestId('save-button')).toHaveTextContent('Save');
+    });
+
+    it('DOES reload the canvas when the version identity changes (Revert), even while dirty', async () => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      await screen.findByTestId('react-flow');
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1);
+
+      // Make an unsaved edit (dirty=true), then invalidate with a flow whose
+      // draftVersionId/publishedVersionId actually changed — mirroring what
+      // VersionHistoryPanel's useRevertFlow does server-side (repoints both
+      // pointers at the target version). Reverting is an explicit request to
+      // discard local edits and load the server's (reverted) graph, so the
+      // seed effect MUST still apply even though the canvas is dirty.
+      const dropTarget = screen.getByTestId('flow-canvas-drop');
+      primeNextDrop('test.comp');
+      await act(async () => {
+        fireEvent.drop(dropTarget);
+      });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+      expect(screen.getByTestId('save-button')).toHaveTextContent('Save');
+
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...flowWithNode,
+        draftVersionId: 'v2',
+        publishedVersionId: 'v2',
+        draftVersion: {
+          flowVersionId: 'v2',
+          versionNumber: 2,
+          data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+        },
+      });
+      await act(async () => {
+        await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });
+      });
+
+      // The reverted (empty) graph replaced the dirty canvas, and dirty was
+      // cleared — matching handleDiscard's own "load server state" contract.
+      await waitFor(() => expect(screen.queryAllByTestId(/^mock-node-/)).toHaveLength(0));
+      expect(screen.getByTestId('save-button')).toHaveTextContent('Saved');
     });
   });
 
