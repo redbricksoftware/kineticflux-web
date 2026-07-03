@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { formatDateOnly } from '@/i18n/formatters';
 import { useAllFlows, type AllFlowsFilters, type PlatformFlowRow } from '@/api/platform/useAllFlows';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+
+// WEB-PERF-013: the search/org/vendor text filters are debounced before
+// joining the committed `filters` object — useAllFlows keys its query on
+// `filters` content, so an undebounced commit fired a new server query on
+// every keystroke.
+const FILTER_DEBOUNCE_MS = 400;
 import {
   PageHeader,
   LoadingState,
@@ -31,11 +38,28 @@ import {
 export function FlowsInventoryPage() {
   const { t } = useTranslation('platform');
   const navigate = useNavigate();
-  const [filters, setFilters] = useState<AllFlowsFilters>({});
+  const [searchInput, setSearchInput] = useState('');
+  const [orgInput, setOrgInput] = useState('');
+  const [vendorInput, setVendorInput] = useState('');
+  const [isActive, setIsActive] = useState<boolean | undefined>(undefined);
   const [impersonateUser, setImpersonateUser] = useState<ImpersonationTargetUser | null>(null);
   const [impersonateOrg, setImpersonateOrg] = useState<ImpersonationTargetOrg | null>(null);
   const [impersonateOpen, setImpersonateOpen] = useState(false);
   const { data: currentSession } = useImpersonationCurrent();
+
+  const search = useDebouncedValue(searchInput, FILTER_DEBOUNCE_MS);
+  const organizationId = useDebouncedValue(orgInput, FILTER_DEBOUNCE_MS);
+  const connectorVendor = useDebouncedValue(vendorInput, FILTER_DEBOUNCE_MS);
+
+  const filters = useMemo<AllFlowsFilters>(
+    () => ({
+      search: search || undefined,
+      organizationId: organizationId || undefined,
+      connectorVendor: connectorVendor || undefined,
+      isActive,
+    }),
+    [search, organizationId, connectorVendor, isActive],
+  );
 
   const {
     data,
@@ -51,24 +75,9 @@ export function FlowsInventoryPage() {
 
   const rows = data?.pages.flatMap((p) => p.items) ?? [];
 
-  function handleSearch(value: string) {
-    setFilters((prev) => ({ ...prev, search: value || undefined }));
-  }
-
-  function handleOrgFilter(value: string) {
-    setFilters((prev) => ({ ...prev, organizationId: value || undefined }));
-  }
-
-  function handleVendorFilter(value: string) {
-    setFilters((prev) => ({ ...prev, connectorVendor: value || undefined }));
-  }
-
   function handleActiveToggle(e: React.ChangeEvent<HTMLSelectElement>) {
     const v = e.target.value;
-    setFilters((prev) => ({
-      ...prev,
-      isActive: v === '' ? undefined : v === 'true',
-    }));
+    setIsActive(v === '' ? undefined : v === 'true');
   }
 
   function handleRowClick(row: PlatformFlowRow) {
@@ -107,7 +116,7 @@ export function FlowsInventoryPage() {
           <Input
             type="text"
             placeholder={t('flows.filter.search')}
-            onChange={(e) => handleSearch(e.target.value)}
+            onChange={(e) => setSearchInput(e.target.value)}
             aria-label={t('flows.filter.search')}
           />
         </Field>
@@ -116,7 +125,7 @@ export function FlowsInventoryPage() {
           <Input
             type="text"
             placeholder={t('flows.filter.org')}
-            onChange={(e) => handleOrgFilter(e.target.value)}
+            onChange={(e) => setOrgInput(e.target.value)}
             aria-label={t('flows.filter.org')}
           />
         </Field>
@@ -125,7 +134,7 @@ export function FlowsInventoryPage() {
           <Input
             type="text"
             placeholder={t('flows.filter.vendor')}
-            onChange={(e) => handleVendorFilter(e.target.value)}
+            onChange={(e) => setVendorInput(e.target.value)}
             aria-label={t('flows.filter.vendor')}
           />
         </Field>
