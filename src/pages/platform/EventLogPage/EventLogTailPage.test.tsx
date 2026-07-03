@@ -1,13 +1,18 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { setupI18nForTests } from '@/i18n/testUtils';
 
 setupI18nForTests();
 
 const mockEntries: Array<{ kind: 'log' | 'gap'; row?: { id: string; occurredAt: string; eventName: string; organization?: { name: string } | null; actor?: { email: string } | null }; droppedCount?: number; at: number }> = [];
 
+const useEventLogStreamMock = vi.fn((_filters: Record<string, string | undefined>) => ({
+  entries: mockEntries,
+  status: 'streaming' as const,
+}));
+
 vi.mock('../../../api/platform/useEventLogStream', () => ({
-  useEventLogStream: () => ({ entries: mockEntries, status: 'streaming' }),
+  useEventLogStream: (filters: Record<string, string | undefined>) => useEventLogStreamMock(filters),
 }));
 
 import { EventLogTailPage } from './EventLogTailPage';
@@ -62,5 +67,56 @@ describe('EventLogTailPage stable keys (W10)', () => {
 
     render(<EventLogTailPage />);
     expect(screen.getByText('5 events dropped')).toBeInTheDocument();
+  });
+});
+
+describe('EventLogTailPage filter debounce (WEB-PERF-012)', () => {
+  beforeEach(() => {
+    useEventLogStreamMock.mockClear();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('does not re-invoke useEventLogStream with a new filters object on every keystroke', async () => {
+    render(<EventLogTailPage />);
+
+    useEventLogStreamMock.mockClear();
+    const input = screen.getByPlaceholderText('Event name (e.g. run.*)');
+
+    // Simulate keystrokes one at a time, advancing fake time by less than the
+    // debounce window between each so the debounce timer keeps resetting.
+    const text = 'run.completed';
+    for (let i = 1; i <= text.length; i++) {
+      act(() => {
+        fireEvent.change(input, { target: { value: text.slice(0, i) } });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+    }
+
+    // Every keystroke re-renders the component, but the filters object passed
+    // to useEventLogStream must stay referentially/structurally the same
+    // (still empty) until the debounce window elapses — otherwise the
+    // underlying SSE connection reopens per keystroke.
+    for (const call of useEventLogStreamMock.mock.calls) {
+      expect(call[0]).toEqual({});
+    }
+    expect(useEventLogStreamMock.mock.calls.length).toBeGreaterThan(0);
+
+    useEventLogStreamMock.mockClear();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+
+    // After the debounce window elapses, a committed filters value is passed
+    // through with the fully-typed eventName.
+    const committedCalls = useEventLogStreamMock.mock.calls.filter(
+      (call) => (call[0] as { eventName?: string }).eventName === 'run.completed',
+    );
+    expect(committedCalls.length).toBeGreaterThan(0);
   });
 });

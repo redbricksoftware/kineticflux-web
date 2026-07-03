@@ -1,8 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UseEventLogStreamFilters, StreamStatus } from '../../../api/platform/useEventLogStream';
 import { useEventLogStream } from '../../../api/platform/useEventLogStream';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { PageHeader, Field, Label, Input } from '@/components/ui';
+
+// WEB-PERF-012: filter inputs are debounced before being committed to the
+// `filters` object that drives useEventLogStream — that hook re-opens the SSE
+// connection on every reference change, so an undebounced per-keystroke
+// commit was tearing down and reopening the live stream on each character.
+const FILTER_DEBOUNCE_MS = 400;
 
 function capitalizeFirst(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -14,7 +21,26 @@ function statusKey(status: StreamStatus): string {
 
 export function EventLogTailPage() {
   const { t } = useTranslation('platform');
-  const [filters, setFilters] = useState<UseEventLogStreamFilters>({});
+  const [eventNameInput, setEventNameInput] = useState('');
+  const [orgInput, setOrgInput] = useState('');
+  const [actorInput, setActorInput] = useState('');
+  const [redactionInput, setRedactionInput] = useState('');
+
+  const eventName = useDebouncedValue(eventNameInput, FILTER_DEBOUNCE_MS);
+  const organizationId = useDebouncedValue(orgInput, FILTER_DEBOUNCE_MS);
+  const actorUserId = useDebouncedValue(actorInput, FILTER_DEBOUNCE_MS);
+  const redactionStatus = useDebouncedValue(redactionInput, FILTER_DEBOUNCE_MS);
+
+  const filters = useMemo<UseEventLogStreamFilters>(
+    () => ({
+      eventName: eventName || undefined,
+      organizationId: organizationId || undefined,
+      actorUserId: actorUserId || undefined,
+      redactionStatus: redactionStatus || undefined,
+    }),
+    [eventName, organizationId, actorUserId, redactionStatus],
+  );
+
   const { entries, status } = useEventLogStream(filters);
 
   return (
@@ -31,36 +57,28 @@ export function EventLogTailPage() {
           <Label className="sr-only">{t('eventLog.filters.eventNamePlaceholder')}</Label>
           <Input
             placeholder={t('eventLog.filters.eventNamePlaceholder')}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, eventName: e.target.value || undefined }))
-            }
+            onChange={(e) => setEventNameInput(e.target.value)}
           />
         </Field>
         <Field>
           <Label className="sr-only">{t('eventLog.filters.orgUuidPlaceholder')}</Label>
           <Input
             placeholder={t('eventLog.filters.orgUuidPlaceholder')}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, organizationId: e.target.value || undefined }))
-            }
+            onChange={(e) => setOrgInput(e.target.value)}
           />
         </Field>
         <Field>
           <Label className="sr-only">{t('eventLog.filters.actorUuidPlaceholder')}</Label>
           <Input
             placeholder={t('eventLog.filters.actorUuidPlaceholder')}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, actorUserId: e.target.value || undefined }))
-            }
+            onChange={(e) => setActorInput(e.target.value)}
           />
         </Field>
         <Field>
           <Label className="sr-only">{t('eventLog.tailFilterRedactionStatus')}</Label>
           <Input
             placeholder={t('eventLog.tailFilterRedactionStatus')}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, redactionStatus: e.target.value || undefined }))
-            }
+            onChange={(e) => setRedactionInput(e.target.value)}
           />
         </Field>
       </div>
