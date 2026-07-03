@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Dialog } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { VertexStatus } from '../runs/runStatus';
@@ -61,17 +61,24 @@ export function OutputPreviewModal({
       : fullOutput;
   const rootLabel = portKey ?? 'output';
 
-  // Rendered via createPortal to document.body so the modal escapes its
-  // xyflow-node ancestor — that ancestor is transformed (`translate(x,y)`)
-  // which silently re-anchors `position: fixed` and lets wheel events bubble
-  // back into the ReactFlow viewport. Portalling also makes text selection /
-  // copy-out work without inheriting `user-select: none` from node styling.
-  return createPortal(
-    <div
+  // WEB-XUX-007: uses headlessui's Dialog (the same primitive backing
+  // FormDialog/ConfirmDialog elsewhere) rather than a hand-rolled <div>, so
+  // this gets role="dialog"/aria-modal, Escape-to-close, and a focus
+  // trap + restore-on-close for free. Dialog portals to document.body on its
+  // own, which is also what escapes this modal's xyflow-node ancestor — that
+  // ancestor is transformed (`translate(x,y)`) which would otherwise silently
+  // re-anchor `position: fixed` and let wheel events bubble back into the
+  // ReactFlow viewport. Portalling also makes text selection / copy-out work
+  // without inheriting `user-select: none` from node styling.
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      aria-label={displayName}
       data-testid="output-preview-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
       onClick={onClose}
-      onWheel={(e) => e.stopPropagation()}
+      onWheel={(e: React.WheelEvent) => e.stopPropagation()}
     >
       <div
         className="relative w-120 max-h-[70vh] flex flex-col rounded-lg border border-border bg-card-bg shadow-xl select-text"
@@ -130,7 +137,6 @@ export function OutputPreviewModal({
           )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </Dialog>
   );
 }

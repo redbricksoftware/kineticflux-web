@@ -115,7 +115,13 @@ describe('OutputPreviewModal', () => {
         onClose={() => {}}
       />,
     );
-    expect(await screen.findByText('output')).toBeInTheDocument();
+    // Wait for the (unique) resolved value first — 'output' itself matches
+    // both the JsonTree root label AND the always-rendered 'Output' tab
+    // button, and findAllByText resolves on the FIRST match it sees (the tab
+    // button, present from the initial render), not once every match exists.
+    await screen.findByText('"world"');
+    const outputMatches = screen.getAllByText('output');
+    expect(outputMatches.some((el) => el.tagName !== 'BUTTON')).toBe(true);
   });
 
   it('Input tab fetches /input and renders the reconstructed input (bug #6)', async () => {
@@ -137,8 +143,12 @@ describe('OutputPreviewModal', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /input/i }));
     });
-    expect(await screen.findByText('input')).toBeInTheDocument();
-    expect(screen.getByText('"https://api.example.com"')).toBeInTheDocument();
+    // Wait for the (unique) resolved value first — see the note in the
+    // 'falls back to the whole output' test above for why 'input' alone
+    // can't be waited on directly.
+    await screen.findByText('"https://api.example.com"');
+    const inputMatches = screen.getAllByText('input');
+    expect(inputMatches.some((el) => el.tagName !== 'BUTTON')).toBe(true);
     // Confirm the URL was the second call (Input tab triggered the fetch).
     expect(vi.mocked(client.get)).toHaveBeenLastCalledWith(
       '/organizations/org-1/runs/fr-1/vertices/v-1/input',
@@ -179,5 +189,41 @@ describe('OutputPreviewModal', () => {
     );
     fireEvent.click(screen.getByTestId('output-preview-modal'));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  // WEB-XUX-007: this was a hand-rolled <div> with no dialog role, aria-modal,
+  // Escape-to-close, or focus management. Now backed by headlessui's Dialog.
+  describe('accessibility (WEB-XUX-007)', () => {
+    it('exposes role="dialog", aria-modal, and an accessible name', () => {
+      renderWith(
+        <OutputPreviewModal
+          orgId="org-1"
+          flowRunId="fr-1"
+          vertexId="v-1"
+          displayName="HTTP Request"
+          status="built"
+          onClose={() => {}}
+        />,
+      );
+      const modal = screen.getByRole('dialog', { name: 'HTTP Request' });
+      expect(modal).toHaveAttribute('aria-modal', 'true');
+      expect(modal).toBe(screen.getByTestId('output-preview-modal'));
+    });
+
+    it('calls onClose on Escape', () => {
+      const onClose = vi.fn();
+      renderWith(
+        <OutputPreviewModal
+          orgId="org-1"
+          flowRunId="fr-1"
+          vertexId="v-1"
+          displayName="HTTP Request"
+          status="built"
+          onClose={onClose}
+        />,
+      );
+      fireEvent.keyDown(screen.getByTestId('output-preview-modal'), { key: 'Escape' });
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 });
