@@ -133,8 +133,10 @@
   "wizard.recoveryShares.step2.title": "Configure new shares",
   "wizard.recoveryShares.step3.title": "Confirm replacement",
   "wizard.recoveryShares.step3.warning": "This will replace ALL existing recovery shares with a new {{threshold}}-of-{{totalShares}} set. Existing share holders must be notified. Continue?",
+  "wizard.recoveryShares.step3.body": "This will replace ALL existing recovery shares with a new {{threshold}}-of-{{totalShares}} set. Existing share holders must be notified. Continue?",
   "wizard.recoveryShares.step4.body": "Generating new recovery shares…",
   "wizard.recoveryShares.cta.generate": "Generate shares",
+  "wizard.recoveryShares.cta.confirm": "Replace shares",
   "wizard.recoveryShares.toast.success": "Recovery shares replaced successfully.",
   "wizard.recoveryShares.errors.conflict": "Cannot replace shares while a rotation is in progress.",
 
