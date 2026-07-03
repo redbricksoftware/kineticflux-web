@@ -50,72 +50,108 @@ export interface UseMapperConfigResult {
  * This avoids the foot-gun of a `useEffect` reseed clobbering in-modal edits
  * whenever a parent re-renders and creates a fresh `initial` object reference.
  */
+/**
+ * draft + snapshot live in ONE combined state object (not two independent
+ * useState calls). `syncSourceSilently` needs to read both atomically to
+ * decide whether the modal was clean *before* the silent sync — two separate
+ * setters each produce their own fresh spread object even when the modal was
+ * clean, which would make draft/snapshot reference-diverge (and isDirty
+ * incorrectly flip true) purely as an artifact of two independent updates,
+ * never an actual edit. A single state object rules that out structurally.
+ */
+interface MapperConfigPair {
+  draft: DataMapperConfigDTO;
+  snapshot: DataMapperConfigDTO;
+}
+
 export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigResult {
-  const [draft, setDraft] = useState<DataMapperConfigDTO>(initial);
-  const [snapshot, setSnapshot] = useState<DataMapperConfigDTO>(initial);
+  const [{ draft, snapshot }, setPair] = useState<MapperConfigPair>({ draft: initial, snapshot: initial });
 
   const setSource = useCallback(
-    (s: SchemaConfigDTO) => setDraft((d) => ({ ...d, source: s })),
+    (s: SchemaConfigDTO) => setPair((p) => ({ ...p, draft: { ...p.draft, source: s } })),
     [],
   );
   const syncSourceSilently = useCallback((s: SchemaConfigDTO) => {
-    setDraft((d) => ({ ...d, source: s }));
-    setSnapshot((d) => ({ ...d, source: s }));
+    setPair((p) => {
+      const wasClean = p.draft === p.snapshot;
+      const nextSnapshot = { ...p.snapshot, source: s };
+      // Clean modal: advance draft to the SAME reference as the new snapshot
+      // so isDirty (reference equality) correctly stays false. Dirty modal:
+      // keep the pending edit in draft, just refresh its source field.
+      const nextDraft = wasClean ? nextSnapshot : { ...p.draft, source: s };
+      return { draft: nextDraft, snapshot: nextSnapshot };
+    });
   }, []);
   const setTarget = useCallback(
-    (t: SchemaConfigDTO) => setDraft((d) => ({ ...d, target: t })),
+    (t: SchemaConfigDTO) => setPair((p) => ({ ...p, draft: { ...p.draft, target: t } })),
     [],
   );
   const addMapping = useCallback(
-    (m: FieldMappingDTO) => setDraft((d) => ({ ...d, mappings: [...d.mappings, m] })),
+    (m: FieldMappingDTO) =>
+      setPair((p) => ({ ...p, draft: { ...p.draft, mappings: [...p.draft.mappings, m] } })),
     [],
   );
   const removeMapping = useCallback(
     (id: string) =>
-      setDraft((d) => ({ ...d, mappings: d.mappings.filter((x) => x.id !== id) })),
+      setPair((p) => ({
+        ...p,
+        draft: { ...p.draft, mappings: p.draft.mappings.filter((x) => x.id !== id) },
+      })),
     [],
   );
   const updateMapping = useCallback(
     (id: string, patch: Partial<FieldMappingDTO>) =>
-      setDraft((d) => ({
-        ...d,
-        mappings: d.mappings.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+      setPair((p) => ({
+        ...p,
+        draft: {
+          ...p.draft,
+          mappings: p.draft.mappings.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+        },
       })),
     [],
   );
   const reset = useCallback((next: DataMapperConfigDTO) => {
-    setDraft(next);
-    setSnapshot(next);
+    setPair({ draft: next, snapshot: next });
   }, []);
   /** Snapshots the current draft; returns it for the caller to persist. `isDirty` clears on the next render. */
   const commit = useCallback(() => {
-    setSnapshot(draft);
+    setPair((p) => ({ draft: p.draft, snapshot: p.draft }));
     return draft;
   }, [draft]);
 
   const addDynamicField = useCallback(
-    (f: DynamicFieldDTO) => setDraft((d) => ({ ...d, dynamicFields: [...d.dynamicFields, f] })),
+    (f: DynamicFieldDTO) =>
+      setPair((p) => ({ ...p, draft: { ...p.draft, dynamicFields: [...p.draft.dynamicFields, f] } })),
     [],
   );
   const removeDynamicField = useCallback(
     (id: string) =>
-      setDraft((d) => ({ ...d, dynamicFields: d.dynamicFields.filter((x: DynamicFieldDTO) => x.id !== id) })),
+      setPair((p) => ({
+        ...p,
+        draft: {
+          ...p.draft,
+          dynamicFields: p.draft.dynamicFields.filter((x: DynamicFieldDTO) => x.id !== id),
+        },
+      })),
     [],
   );
   const updateDynamicField = useCallback(
     (id: string, patch: Partial<DynamicFieldDTO>) =>
-      setDraft((d) => ({
-        ...d,
-        dynamicFields: d.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)),
+      setPair((p) => ({
+        ...p,
+        draft: {
+          ...p.draft,
+          dynamicFields: p.draft.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)),
+        },
       })),
     [],
   );
   const setMode = useCallback(
-    (mode: 'manual' | 'ai') => setDraft((d) => ({ ...d, mode })),
+    (mode: 'manual' | 'ai') => setPair((p) => ({ ...p, draft: { ...p.draft, mode } })),
     [],
   );
   const setAiConfig = useCallback(
-    (ai: AiConfigDTO) => setDraft((d) => ({ ...d, ai })),
+    (ai: AiConfigDTO) => setPair((p) => ({ ...p, draft: { ...p.draft, ai } })),
     [],
   );
 
