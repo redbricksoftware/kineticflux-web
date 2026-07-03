@@ -84,15 +84,43 @@ describe('OneTimeSecretsDisplay', () => {
   });
 
   it('downloads a .txt blob with token + shares', async () => {
-    const created: string[] = [];
+    // WEB-TEST-013: previously only asserted the blob's MIME type — a
+    // regression that emptied the download, dropped shares, or leaked the
+    // wrong values would still have passed. Capture the actual Blob and read
+    // its text so the download's real content is verified.
+    const capturedBlobs: Blob[] = [];
     const realCreateObjectURL = URL.createObjectURL;
-    URL.createObjectURL = vi.fn((b: Blob) => { created.push((b as Blob).type); return 'blob:mock'; });
+    URL.createObjectURL = vi.fn((b: Blob) => { capturedBlobs.push(b); return 'blob:mock'; });
     URL.revokeObjectURL = vi.fn();
     renderWithRouter(
-      <OneTimeSecretsDisplay token="TOK" shares={['S1', 'S2']} threshold={2} totalShares={2} holderHints={['', '']} onDone={() => {}} />,
+      <OneTimeSecretsDisplay
+        token="ORG-VAULT-TOKEN-TOK"
+        shares={['SHARE-ONE', 'SHARE-TWO']}
+        threshold={2}
+        totalShares={2}
+        holderHints={['CTO', 'Sec Ops']}
+        onDone={() => {}}
+      />,
     );
     await userEvent.click(screen.getByRole('button', { name: /oneTime\.download|download as \.txt/i }));
-    expect(created[0]).toBe('text/plain');
+
+    expect(capturedBlobs).toHaveLength(1);
+    const blob = capturedBlobs[0]!;
+    expect(blob.type).toBe('text/plain');
+
+    const text = await blob.text();
+    expect(text).toContain('ORG-VAULT-TOKEN-TOK');
+    expect(text).toContain('SHARE-ONE');
+    expect(text).toContain('SHARE-TWO');
+    expect(text).toContain('CTO');
+    expect(text).toContain('Sec Ops');
+    expect(text).toContain('2-of-2');
+    // The token line must precede the shares section, and each share must
+    // appear exactly once (a duplication/omission regression would fail this).
+    expect(text.indexOf('ORG-VAULT-TOKEN-TOK')).toBeLessThan(text.indexOf('SHARE-ONE'));
+    expect(text.split('SHARE-ONE')).toHaveLength(2);
+    expect(text.split('SHARE-TWO')).toHaveLength(2);
+
     URL.createObjectURL = realCreateObjectURL;
   });
 
