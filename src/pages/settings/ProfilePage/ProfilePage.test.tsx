@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAlertStore } from '@/stores/alertStore';
 
 /**
  * ProfilePage render-sync tests.
@@ -95,5 +97,101 @@ describe('ProfilePage render-sync', () => {
 
     const nameInput = screen.getByLabelText(/profile\.field\.name|^name$/i) as HTMLInputElement;
     expect(nameInput.value).toBe('');
+  });
+});
+
+// WEB-TEST-012: the change-password form was mocked but never actually
+// exercised anywhere — no test drove a real submit through the mismatch /
+// too-short / too-weak validation gates or the success/error paths.
+describe('ProfilePage change password', () => {
+  // A random-looking 16-char mixed passphrase; zxcvbn scores this >= 3.
+  const STRONG_PASSWORD = 'Tqm7!v9Lp$4Zx2Rw';
+  // Long enough to pass the length gate but a repeated character, so
+  // zxcvbn scores it 0 — exercises the "too weak" branch distinctly from
+  // "too short".
+  const WEAK_BUT_LONG_PASSWORD = 'aaaaaaaaaaaaaaaaaaaa';
+
+  async function fillPasswordForm(current: string, next: string, confirm: string) {
+    await userEvent.type(screen.getByLabelText(/password\.field\.current|current password/i), current);
+    await userEvent.type(screen.getByLabelText(/password\.field\.new|^new password$/i), next);
+    await userEvent.type(screen.getByLabelText(/password\.field\.confirm|confirm/i), confirm);
+  }
+
+  beforeEach(() => {
+    mocks.useProfile.mockReturnValue({ data: PROFILE_DATA } as never);
+    useAlertStore.setState({ alerts: [] });
+  });
+
+  it('shows a mismatch error and does not call changePassword when new/confirm differ', async () => {
+    const mutateAsync = vi.fn();
+    mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
+    renderPage();
+
+    await fillPasswordForm('old-password-1', STRONG_PASSWORD, `${STRONG_PASSWORD}x`);
+    await userEvent.click(screen.getByRole('button', { name: /password\.actions\.change|^change password$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Passwords don't match");
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('shows a too-short error for a new password under the minimum length', async () => {
+    const mutateAsync = vi.fn();
+    mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
+    renderPage();
+
+    await fillPasswordForm('old-password-1', 'short1!', 'short1!');
+    await userEvent.click(screen.getByRole('button', { name: /password\.actions\.change|^change password$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Password must be at least 12 characters');
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('shows a too-weak error for a long but low-entropy new password', async () => {
+    const mutateAsync = vi.fn();
+    mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
+    renderPage();
+
+    await fillPasswordForm('old-password-1', WEAK_BUT_LONG_PASSWORD, WEAK_BUT_LONG_PASSWORD);
+    await userEvent.click(screen.getByRole('button', { name: /password\.actions\.change|^change password$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('too easy to guess');
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('calls changePassword with the entered values, resets the form, and shows a success toast', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
+    renderPage();
+
+    await fillPasswordForm('old-password-1', STRONG_PASSWORD, STRONG_PASSWORD);
+    await userEvent.click(screen.getByRole('button', { name: /password\.actions\.change|^change password$/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        oldPassword: 'old-password-1',
+        newPassword: STRONG_PASSWORD,
+      }),
+    );
+    await waitFor(() =>
+      expect(useAlertStore.getState().alerts.some((a) => a.title === 'Password changed')).toBe(true),
+    );
+
+    const currentInput = screen.getByLabelText(/password\.field\.current|current password/i) as HTMLInputElement;
+    expect(currentInput.value).toBe('');
+  });
+
+  it('surfaces the server-provided message when changePassword rejects with a 400', async () => {
+    const rejection = Object.assign(new Error('bad request'), {
+      isAxiosError: true,
+      response: { status: 400, data: { message: 'Current password is incorrect' } },
+    });
+    const mutateAsync = vi.fn().mockRejectedValue(rejection);
+    mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
+    renderPage();
+
+    await fillPasswordForm('wrong-old-password', STRONG_PASSWORD, STRONG_PASSWORD);
+    await userEvent.click(screen.getByRole('button', { name: /password\.actions\.change|^change password$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
   });
 });
