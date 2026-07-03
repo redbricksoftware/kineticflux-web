@@ -112,10 +112,10 @@ export function RunInspectPage() {
   const flowDeleted = flows !== undefined && matchedFlow === undefined;
   const flowName = matchedFlow?.name ?? flowRun.flowId;
 
-  // flowVersionNumber is not on the FlowRun DTO type; read it defensively as an
-  // optional field rather than widening the whole object to `any`.
-  const flowVersionNumber = (flowRun as { flowVersionNumber?: number })
-    .flowVersionNumber;
+  // WEB-ARCH-003: flowVersionNumber is now a declared field on FlowRun (shared-dto),
+  // populated by svc's run-detail query from the joined flowVersion relation — no
+  // structural cast needed.
+  const flowVersionNumber = flowRun.flowVersionNumber;
   const flowVersionId = flowRun?.flowVersionId ?? undefined;
 
   const allVersions = versionsData?.pages?.flatMap((p) => p.items) ?? [];
