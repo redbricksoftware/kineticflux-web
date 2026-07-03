@@ -156,4 +156,15 @@ i18n.use(initReactI18next).init({
   debug: import.meta.env.DEV,
 });
 
+// WCAG 3.1.1 (Language of Page): react-i18next does not sync the DOM `lang`
+// attribute on its own — set it from the resolved initial locale and keep it
+// in sync on every switch (LanguageSwitcher only calls i18n.changeLanguage(),
+// it doesn't touch the DOM).
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = i18n.resolvedLanguage ?? i18n.language;
+  i18n.on('languageChanged', (lng) => {
+    document.documentElement.lang = lng;
+  });
+}
+
 export default i18n;
