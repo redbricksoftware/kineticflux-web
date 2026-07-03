@@ -247,7 +247,6 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           nodes={allNodes}
           edges={allEdges}
           manifests={manifests}
-          caretOffset={pickerState.caretOffset}
           onInsert={(expr) => {
             const inputName = pickerState.inputName;
             const existing = typeof data[inputName] === 'string' ? data[inputName] as string : '';

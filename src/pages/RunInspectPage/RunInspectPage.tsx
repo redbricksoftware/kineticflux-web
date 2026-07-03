@@ -18,11 +18,10 @@ import { useRunSnapshot, isTerminalRunStatus } from './useRunSnapshot';
 const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
 
 interface ErrorStatePageProps {
-  orgId: string;
   statusCode?: number;
 }
 
-function ErrorStatePage({ orgId: _orgId, statusCode }: ErrorStatePageProps) {
+function ErrorStatePage({ statusCode }: ErrorStatePageProps) {
   const { t } = useTranslation('runs');
   if (statusCode === 403) {
     return (
@@ -103,10 +102,10 @@ export function RunInspectPage() {
 
   if (error) {
     const statusCode = (error as { response?: { status?: number } }).response?.status;
-    return <ErrorStatePage orgId={orgId} statusCode={statusCode} />;
+    return <ErrorStatePage statusCode={statusCode} />;
   }
 
-  if (!flowRun) return <ErrorStatePage orgId={orgId} statusCode={404} />;
+  if (!flowRun) return <ErrorStatePage statusCode={404} />;
 
   const matchedFlow = flows?.find((f) => f.flowId === flowRun.flowId);
   const flowDeleted = flows !== undefined && matchedFlow === undefined;

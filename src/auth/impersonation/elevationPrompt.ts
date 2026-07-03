@@ -60,10 +60,6 @@ export function promptElevationReason(actionDescription: string): Promise<string
   return inFlight;
 }
 
-export class CanceledByUserError extends Error {
-  constructor() { super('Elevation canceled by user'); this.name = 'CanceledByUserError'; }
-}
-
 /** Test-only: clear module state between cases. */
 export function __resetElevationPromptForTests(): void {
   pending = null;

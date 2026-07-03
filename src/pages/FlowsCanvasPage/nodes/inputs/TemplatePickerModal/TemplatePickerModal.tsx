@@ -18,10 +18,6 @@ interface TemplatePickerModalProps {
   nodes: Array<{ id: string; type?: string; data: Record<string, unknown> }>;
   edges: Array<{ source: string; target: string }>;
   manifests: ReadonlyMap<string, ComponentManifestDTO>;
-  /** @deprecated Unused — the modal does not need the caret position. Kept for
-   *  backward compatibility with NodeInputForm callers; will be removed once
-   *  NodeInputForm is updated. */
-  caretOffset?: number;
   onInsert: (expression: string) => void;
   orgId: string;
   flowId: string;
