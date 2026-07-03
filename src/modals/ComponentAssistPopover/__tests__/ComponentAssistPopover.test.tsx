@@ -57,6 +57,9 @@ describe('ComponentAssistPopover', () => {
 
     expect(screen.getByRole('dialog', { name: /component assist/i })).toBeInTheDocument();
     const textarea = screen.getByPlaceholderText(/what should i do for this node/i);
+    // WEB-XUX-003: the placeholder disappears on input and isn't a
+    // substitute for an accessible name (WCAG 4.1.2 / 3.3.2).
+    expect(textarea).toHaveAccessibleName('Message Assist about this node');
     await userEvent.type(textarea, 'fill out method as POST');
     await userEvent.click(screen.getByRole('button', { name: /^ask$/i }));
 

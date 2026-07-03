@@ -8,6 +8,7 @@
   "composer.send": "Send",
   "composer.stop": "Stop",
   "composer.stopAriaLabel": "Stop the assistant",
+  "composer.inputAriaLabel": "Message the Assistant",
   "thread.thinking": "Thinking…",
   "reset.button": "Reset",
   "reset.ariaLabel": "Reset conversation",

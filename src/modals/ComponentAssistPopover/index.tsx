@@ -141,6 +141,7 @@ export function ComponentAssistPopover({
             ref={textareaRef}
             rows={3}
             placeholder={t('popover.placeholder')}
+            aria-label={t('popover.inputAriaLabel')}
             value={userPrompt}
             onChange={(e) => setUserPrompt(e.target.value)}
             onKeyDown={(e) => {

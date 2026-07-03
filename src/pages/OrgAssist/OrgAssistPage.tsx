@@ -445,6 +445,7 @@ function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
         }}
         disabled={disabled}
         placeholder={placeholder}
+        aria-label={t('composer.inputAriaLabel')}
         className="flex-1"
         data-testid="org-assist-input"
       />

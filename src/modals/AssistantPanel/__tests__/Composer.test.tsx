@@ -35,6 +35,14 @@ describe('Composer', () => {
     });
   });
 
+  // WEB-XUX-003: the composer's only descriptive text used to be a
+  // placeholder, which disappears on input and isn't a substitute for an
+  // accessible name (WCAG 4.1.2 / 3.3.2).
+  it('has an accessible name via aria-label (not placeholder-only)', () => {
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByRole('textbox', { name: 'Message Assist' })).toBeInTheDocument();
+  });
+
   it('disables when streaming has a pendingFormCallId (placeholder swaps to submit-the-form copy)', () => {
     useAssistantStore.setState({
       streaming: { messageId: 'm-1', pendingFormCallId: 'c-1' },

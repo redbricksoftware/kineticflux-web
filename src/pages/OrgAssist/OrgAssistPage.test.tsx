@@ -133,6 +133,15 @@ describe('OrgAssistPage', () => {
     expect(screen.getByTestId('org-assist-input')).toBeInTheDocument();
   });
 
+  // WEB-XUX-003: the composer input's only descriptive text used to be a
+  // placeholder, which disappears on input and isn't a substitute for an
+  // accessible name (WCAG 4.1.2 / 3.3.2).
+  it('composer input has an accessible name via aria-label', async () => {
+    renderPage();
+    await screen.findByTestId('org-assist-page');
+    expect(screen.getByRole('textbox', { name: 'Message the Assistant' })).toBeInTheDocument();
+  });
+
   it('shows the empty state when there are no messages', async () => {
     // Prevent greet from resolving so the empty state remains visible
     postOrgGreetMock.mockReturnValue(new Promise(() => { /* never resolves */ }));

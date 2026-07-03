@@ -108,6 +108,7 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
         }}
         disabled={disabled}
         placeholder={placeholder}
+        aria-label={t('panel.composer.inputAriaLabel')}
         className="flex-1"
       />
       {streamingNoForm ? (

@@ -9,6 +9,7 @@ interface CapturedCall {
   url: string;
   init: {
     headers?: Record<string, string>;
+    fetch?: typeof fetch;
     onopen?: (res: { ok: boolean; status: number; headers: { get: (k: string) => string | null } }) => Promise<void>;
     onmessage?: (ev: { event: string; data: string; id?: string }) => void;
     onerror?: (err: unknown) => void;
@@ -26,11 +27,16 @@ vi.mock('@microsoft/fetch-event-source', () => ({
 }));
 
 const mockRefreshAccessToken = vi.fn().mockResolvedValue(undefined);
+// Mutable so tests can simulate a refresh rotating the token (WEB-BUG-005:
+// the fix reads this LIVE via a custom fetch, not a one-time header snapshot).
+let mockAccessToken = 'initial-token';
 
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: {
     getState: () => ({
-      accessToken: 'initial-token',
+      get accessToken() {
+        return mockAccessToken;
+      },
       refreshAccessToken: mockRefreshAccessToken,
     }),
   },
@@ -80,7 +86,9 @@ import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstanc
 
 beforeEach(() => {
   captured.length = 0;
+  mockAccessToken = 'initial-token';
   mockRefreshAccessToken.mockClear();
+  mockRefreshAccessToken.mockResolvedValue(undefined);
   mockSetStreaming.mockClear();
   mockAppendMessage.mockClear();
   mockUpdateMessage.mockClear();
@@ -121,6 +129,39 @@ describe('useAssistStream', () => {
       void result.current.sendUserText('hello');
     });
     expect(captured[0]?.init.headers?.Authorization).toBe('Bearer initial-token');
+  });
+
+  // WEB-BUG-005: fetch-event-source snapshots `headers` once and reuses it on
+  // every reconnect. A custom `fetch` re-reads the live token per request so
+  // the 401->refresh->retry cycle carries the freshly-refreshed Bearer
+  // instead of looping with the stale one forever.
+  it('passes a custom fetch that re-reads the live access token on every call', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { fetch: authedFetch } = captured[0]!.init;
+    expect(authedFetch).toBeTypeOf('function');
+
+    const realFetch = vi.fn().mockResolvedValue(new Response(null));
+    vi.stubGlobal('fetch', realFetch);
+    try {
+      await authedFetch!('http://x/events', { headers: {} });
+      expect(new Headers(realFetch.mock.calls[0]![1].headers).get('Authorization')).toBe(
+        'Bearer initial-token',
+      );
+
+      // Simulate a refresh rotating the token, then call authedFetch again —
+      // it must pick up the NEW token, not replay the one captured at the
+      // initial fetchEventSource(...) call.
+      mockAccessToken = 'refreshed-token';
+      await authedFetch!('http://x/events', { headers: {} });
+      expect(new Headers(realFetch.mock.calls[1]![1].headers).get('Authorization')).toBe(
+        'Bearer refreshed-token',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('onopen resolves silently for 200 text/event-stream', async () => {
@@ -208,6 +249,23 @@ describe('useAssistStream', () => {
 
     expect(signal!.aborted).toBe(true);
     expect(mockSetStreaming).toHaveBeenLastCalledWith(null);
+  });
+
+  // WEB-PERF-003: closing the panel unmounts Composer (and this hook) without
+  // aborting the in-flight controller — the SSE stream (openWhenHidden:true)
+  // kept running and mutating the global store with no UI attached.
+  it('aborts the in-flight SSE signal on unmount', async () => {
+    const { result, unmount } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const signal = captured[0]?.init.signal;
+    expect(signal).toBeDefined();
+    expect(signal!.aborted).toBe(false);
+
+    unmount();
+
+    expect(signal!.aborted).toBe(true);
   });
 
   it('onmessage swallows a malformed frame and still processes the next valid frame', async () => {

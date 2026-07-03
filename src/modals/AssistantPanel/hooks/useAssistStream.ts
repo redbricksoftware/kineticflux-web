@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { messagesUrl } from '../../../api/assist';
@@ -42,6 +42,14 @@ export function useAssistStream(orgId: string, flowId: string) {
   // (text-delta accumulation, block pushes), producing visibly garbled blocks.
   const abortRef = useRef<AbortController | null>(null);
   const queryClient = useQueryClient();
+
+  // WEB-PERF-003: closing the panel (Header X -> store.close() -> layoutMode
+  // 'closed' -> AssistantPanel returns null) unmounts Composer without
+  // aborting the controller — the SSE stream (openWhenHidden:true) kept
+  // running and mutating the global assistantStore with no UI attached.
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   const consume = useCallback(
     async (body: {
@@ -96,14 +104,30 @@ export function useAssistStream(orgId: string, flowId: string) {
         return msg;
       };
 
-      // Re-read the token on each (re)connect attempt so a refreshed token is
-      // picked up automatically after a 401 retry cycle.
       function buildHeaders(): Record<string, string> {
         const hdrs: Record<string, string> = { 'Content-Type': 'application/json' };
         const token = useAuthStore.getState().accessToken;
         if (token) hdrs.Authorization = `Bearer ${token}`;
         return hdrs;
       }
+
+      // WEB-BUG-005: @microsoft/fetch-event-source snapshots the `headers`
+      // object ONCE (Object.assign({}, inputHeaders)) and reuses its private
+      // copy on every reconnect — the comment this replaced claimed
+      // buildHeaders() was re-read per (re)connect, but it is only ever
+      // called once, at the initial fetchEventSource(...) call below. On a
+      // 401, onopen refreshed the token but the reconnect still carried the
+      // ORIGINAL (now-expired) Authorization header, looping 401->refresh->
+      // retry-with-stale-token forever. Inject the live token at request
+      // time via a custom fetch instead — same technique as
+      // useComponentAssistStream / authenticatedFetchEventSource — so the
+      // 401-retry actually carries the freshly-refreshed Bearer.
+      const authedFetch: typeof fetch = (input, init) => {
+        const live = useAuthStore.getState().accessToken;
+        const merged = new Headers(init?.headers);
+        if (live) merged.set('Authorization', `Bearer ${live}`);
+        return fetch(input, { ...init, headers: merged });
+      };
 
       try {
         await fetchEventSource(messagesUrl(orgId, flowId), {
@@ -112,6 +136,7 @@ export function useAssistStream(orgId: string, flowId: string) {
           body: JSON.stringify(body),
           openWhenHidden: true,
           signal: controller.signal,
+          fetch: authedFetch,
           async onopen(res) {
             const contentType = res.headers.get('content-type') ?? '';
             devLog('onopen', { status: res.status, contentType });
