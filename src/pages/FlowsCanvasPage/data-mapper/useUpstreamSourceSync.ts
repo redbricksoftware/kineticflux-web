@@ -6,7 +6,7 @@ import { getLatestVertexOutput } from '@/api/flows';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAlertStore } from '@/stores/alertStore';
 import { httpStatusOf } from '@/lib/httpError';
-import { useRunEventsContext } from '../runs/RunEventsContext';
+import { useRunNodeStatusContext } from '../runs/RunEventsContext';
 import { inferSchemaFromSample } from './schema/inferSchemaFromSample';
 
 interface Args {
@@ -30,7 +30,7 @@ interface Args {
 export function useUpstreamSourceSync({ open, source, onResolved }: Args): { refresh: () => Promise<void> } {
   const { id: flowId = '' } = useParams<{ id: string }>();
   const orgId = useActiveOrgId() ?? '';
-  const runEvents = useRunEventsContext();
+  const runEvents = useRunNodeStatusContext();
   const { t } = useTranslation('canvas');
   const pushAlert = useAlertStore((s) => s.push);
 

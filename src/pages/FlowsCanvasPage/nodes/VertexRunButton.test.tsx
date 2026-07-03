@@ -7,7 +7,7 @@ import { server } from '@/mocks/server';
 import type { ReactNode } from 'react';
 import { VertexRunButton } from './VertexRunButton';
 import { CanvasRunControlsContext, type CanvasRunControls } from './CanvasRunControlsContext';
-import { RunEventsContext } from '../runs/RunEventsContext';
+import { RunNodeStatusContext } from '../runs/RunEventsContext';
 import type { RunEventsState } from '../runs/useRunEvents';
 
 vi.mock('@/auth/authStore', () => {
@@ -58,11 +58,11 @@ function wrap(
       // the POST URL.
       <MemoryRouter initialEntries={['/flows/flow-1']}>
         <QueryClientProvider client={qc}>
-          <RunEventsContext.Provider value={events}>
+          <RunNodeStatusContext.Provider value={events}>
             <CanvasRunControlsContext.Provider value={value}>
               {ui}
             </CanvasRunControlsContext.Provider>
-          </RunEventsContext.Provider>
+          </RunNodeStatusContext.Provider>
         </QueryClientProvider>
       </MemoryRouter>,
     ),

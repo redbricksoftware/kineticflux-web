@@ -43,7 +43,7 @@ import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from './saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
-import { RunEventsProvider, useRunEventsContext } from './runs/RunEventsContext';
+import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
 import { CANVAS_TERMINAL_RUN_STATUSES } from './runs/runStatus';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
@@ -1114,9 +1114,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 }
 
 // ── CanvasLogPanel ───────────────────────────────────────────────────────────
-// Thin wrapper so that LogPanel reads logs from the RunEventsContext.
+// Thin wrapper so that LogPanel reads logs from RunLogsContext.
 function CanvasLogPanel({ selectedVertexId }: { selectedVertexId: string | null }) {
-  const { logs } = useRunEventsContext();
+  const { logs } = useRunLogsContext();
   return <LogPanel logs={logs} selectedVertexId={selectedVertexId} />;
 }
 
@@ -1132,7 +1132,7 @@ function RunParamClearer({
   activeFlowRunId: string | null;
   setSearchParams: ReturnType<typeof useSearchParams>[1];
 }) {
-  const { runStatus } = useRunEventsContext();
+  const { runStatus } = useRunNodeStatusContext();
   useEffect(() => {
     if (!activeFlowRunId) return;
     if (!CANVAS_TERMINAL_RUN_STATUSES.has(runStatus)) return;
@@ -1146,12 +1146,12 @@ function RunParamClearer({
 }
 
 // ── RunStyledEdges ────────────────────────────────────────────────────────────
-// Render-prop wrapper that reads vertexStatus from RunEventsContext and
+// Render-prop wrapper that reads vertexStatus from RunNodeStatusContext and
 // overlays per-edge stroke styling reflecting whether each edge carried data
 // this run. We use the render-prop shape (vs an Edge wrapper component) so
 // the parent doesn't have to forward all ReactFlow props through us.
 function RunStyledEdges({ edges, children }: { edges: Edge[]; children: (styledEdges: Edge[]) => React.ReactNode }) {
-  const { vertexStatus } = useRunEventsContext();
+  const { vertexStatus } = useRunNodeStatusContext();
   const styledEdges = useMemo(() => applyRunStyledEdges(edges, vertexStatus), [edges, vertexStatus]);
   return <>{children(styledEdges)}</>;
 }
@@ -1177,7 +1177,7 @@ function NodeEditorPanelContextWrapper(props: {
   onChange: (inputName: string, value: unknown) => void;
   onNormalize?: (inputName: string, value: unknown) => void;
 }) {
-  const { vertexErrors, vertexOutputSummaries } = useRunEventsContext();
+  const { vertexErrors, vertexOutputSummaries } = useRunNodeStatusContext();
   return (
     <NodeEditorPanel
       {...props}

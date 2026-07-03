@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useRunError } from '@/api/runs/useRunError';
 import { Dialog, DialogTitle, DialogBody, PrimaryButton, CancelButton } from '@/components/ui';
-import { useRunEventsContext } from './RunEventsContext';
+import { useRunNodeStatusContext } from './RunEventsContext';
 import { JsonTree } from './JsonTree';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 
 export function RunErrorModal({ orgId, flowRunId, onClose, onJumpToVertex }: Props) {
   const { t } = useTranslation('canvas');
-  const { runStatus } = useRunEventsContext();
+  const { runStatus } = useRunNodeStatusContext();
   const { data, isLoading, isError, refetch } = useRunError({
     orgId,
     flowRunId,

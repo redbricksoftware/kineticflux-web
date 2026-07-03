@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useRunPartial } from '../runs/useRunPartial';
-import { useRunEventsContext } from '../runs/RunEventsContext';
+import { useRunNodeStatusContext } from '../runs/RunEventsContext';
 import { useCanvasRunControls } from './CanvasRunControlsContext';
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 export function VertexRunButton({ vertexId }: Props) {
   const orgId = useActiveOrgId() ?? '';
   const { flowId, canExecute, dirty, ensureSaved, onRunStarted } = useCanvasRunControls();
-  const { runStatus } = useRunEventsContext();
+  const { runStatus } = useRunNodeStatusContext();
   const { t } = useTranslation('canvas');
   const [dialogOpen, setDialogOpen] = useState(false);
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNodes } from '@xyflow/react';
 import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
-import { useRunEventsContext } from './runs/RunEventsContext';
+import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 
@@ -30,7 +30,7 @@ interface Props {
 
 export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, onSave, onStarted }: Props) {
   const { t } = useTranslation('canvas');
-  const { runStatus } = useRunEventsContext();
+  const { runStatus } = useRunNodeStatusContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);

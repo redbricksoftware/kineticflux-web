@@ -104,17 +104,19 @@ vi.mock('./runs/RunEventsContext', () => {
   const React = require('react');
   return {
     RunEventsProvider: ({ children }: { children: unknown }) => children,
-    useRunEventsContext: () => ({
+    useRunNodeStatusContext: () => ({
       runStatus: mockRunStatus,
       vertexStatus: new Map(),
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
-      lastEventId: null,
-      contentBlocks: [],
       loopProgress: new Map(),
-      logs: [],
     }),
-    RunEventsContext: {
+    useRunLogsContext: () => ({ logs: [] }),
+    RunNodeStatusContext: {
+      Provider: ({ children }: { children: unknown }) =>
+        React.createElement(React.Fragment, null, children),
+    },
+    RunLogsContext: {
       Provider: ({ children }: { children: unknown }) =>
         React.createElement(React.Fragment, null, children),
     },

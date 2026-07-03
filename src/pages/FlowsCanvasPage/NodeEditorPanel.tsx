@@ -12,7 +12,7 @@ import { ConnectorToolsetConfigPanel } from './nodes/ConnectorToolsetConfigPanel
 import { FlowInputTriggerConfigPanel } from './nodes/FlowInputTriggerConfigPanel';
 import { FlowReturnConfigPanel } from './nodes/FlowReturnConfigPanel';
 import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
-import { useRunEventsContext } from './runs/RunEventsContext';
+import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { useNodePlaceholders } from './useNodePlaceholders';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui';
@@ -76,7 +76,7 @@ export function NodeEditorPanel({
   const placeholders = useNodePlaceholders(orgId, flowId, nodeId);
   const { t } = useTranslation('canvas');
   const [tab, setTab] = useState<Tab>(initialTab ?? 'config');
-  const { vertexStatus } = useRunEventsContext();
+  const { vertexStatus } = useRunNodeStatusContext();
   const status = vertexStatus.get(nodeId);
 
   // Build the "this input is wired from upstream" map so the config form

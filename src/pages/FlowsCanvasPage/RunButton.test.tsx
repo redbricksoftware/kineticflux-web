@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RunButton } from './RunButton';
-import { RunEventsContext } from './runs/RunEventsContext';
+import { RunNodeStatusContext } from './runs/RunEventsContext';
 import type { RunStatus, VertexStatus } from './runs/runStatus';
 
 // ------------------------------------------------------------------
@@ -53,9 +53,9 @@ function wrap(ui: React.ReactNode, runStatus: RunStatus = 'idle') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return (
     <QueryClientProvider client={qc}>
-      <RunEventsContext.Provider value={makeRunStatus(runStatus)}>
+      <RunNodeStatusContext.Provider value={makeRunStatus(runStatus)}>
         {ui}
-      </RunEventsContext.Provider>
+      </RunNodeStatusContext.Provider>
     </QueryClientProvider>
   );
 }

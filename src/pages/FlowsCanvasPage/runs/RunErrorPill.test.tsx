@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RunEventsContext } from './RunEventsContext';
+import { RunNodeStatusContext } from './RunEventsContext';
 import type { RunEventsState } from './useRunEvents';
 import { axiosResponse } from '@/test/axiosResponse';
 import { RunErrorPill } from './RunErrorPill';
@@ -13,7 +13,7 @@ function renderWithCtx(ctx: RunEventsState, ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <RunEventsContext.Provider value={ctx}>{ui}</RunEventsContext.Provider>
+      <RunNodeStatusContext.Provider value={ctx}>{ui}</RunNodeStatusContext.Provider>
     </QueryClientProvider>,
   );
 }

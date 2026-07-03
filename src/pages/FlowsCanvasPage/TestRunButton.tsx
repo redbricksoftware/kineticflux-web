@@ -4,7 +4,7 @@ import { Play } from 'lucide-react';
 import { useNodes } from '@xyflow/react';
 import { SecondaryButton, CancelButton, PrimaryButton, FormDialog } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
-import { useRunEventsContext } from './runs/RunEventsContext';
+import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 
@@ -20,7 +20,7 @@ interface TestRunButtonProps {
 
 export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave, onStarted }: TestRunButtonProps) {
   const { t } = useTranslation('canvas');
-  const { runStatus } = useRunEventsContext();
+  const { runStatus } = useRunNodeStatusContext();
   const mutation = useRunFlow(orgId, flow.flowId);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);

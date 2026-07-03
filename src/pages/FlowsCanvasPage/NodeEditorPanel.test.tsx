@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { RunEventsContext } from './runs/RunEventsContext';
+import { RunNodeStatusContext } from './runs/RunEventsContext';
 import type { RunEventsState } from './runs/useRunEvents';
 import { NodeEditorPanel } from './NodeEditorPanel';
 
@@ -52,7 +52,7 @@ function renderPanel(
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <RunEventsContext.Provider value={ctx}>
+      <RunNodeStatusContext.Provider value={ctx}>
         <NodeEditorPanel
           orgId="org-1"
           flowRunId={null}
@@ -66,7 +66,7 @@ function renderPanel(
           onChange={vi.fn()}
           {...overrides}
         />
-      </RunEventsContext.Provider>
+      </RunNodeStatusContext.Provider>
     </QueryClientProvider>,
   );
 }

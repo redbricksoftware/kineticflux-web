@@ -5,7 +5,7 @@ import type { Edge, Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { axiosResponse } from '@/test/axiosResponse';
-import { RunEventsContext } from './RunEventsContext';
+import { RunNodeStatusContext } from './RunEventsContext';
 import type { RunEventsState } from './useRunEvents';
 import { RunInspectorPanel } from './RunInspectorPanel';
 
@@ -32,7 +32,7 @@ function renderWithCtx(ctx: RunEventsState, ui: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <RunEventsContext.Provider value={ctx}>{ui}</RunEventsContext.Provider>
+      <RunNodeStatusContext.Provider value={ctx}>{ui}</RunNodeStatusContext.Provider>
     </QueryClientProvider>,
   );
 }

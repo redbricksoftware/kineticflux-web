@@ -6,7 +6,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useRunError } from '@/api/runs/useRunError';
-import { useRunEventsContext } from './RunEventsContext';
+import { useRunNodeStatusContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
 import { OutputPreviewModal } from '../nodes/OutputPreviewModal';
@@ -46,7 +46,7 @@ interface UpstreamModalState {
 export function RunInspectorPanel(props: Props) {
   const { t } = useTranslation('canvas');
   const { orgId, flowRunId, nodeId, nodeData, manifest, edges, nodes, manifestsById, sseError, outputSummary } = props;
-  const { runStatus, vertexStatus } = useRunEventsContext();
+  const { runStatus, vertexStatus } = useRunNodeStatusContext();
   const status = vertexStatus.get(nodeId);
   const [upstreamModal, setUpstreamModal] = useState<UpstreamModalState | null>(null);
 

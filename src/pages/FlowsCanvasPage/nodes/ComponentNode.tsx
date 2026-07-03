@@ -16,7 +16,7 @@ import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { AssistVertexButton } from './AssistVertexButton';
 import { VertexRunButton } from './VertexRunButton';
-import { useRunEventsContext } from '../runs/RunEventsContext';
+import { useRunNodeStatusContext } from '../runs/RunEventsContext';
 import type { VertexStatus } from '../runs/runStatus';
 import { STATUS_BORDER } from '@/lib/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
@@ -73,7 +73,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const { setNodes, getNodes, getEdges } = useReactFlow();
   const organizationId = useActiveOrgId() ?? '';
   const isReadOnly = useIsCanvasReadOnly();
-  const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunEventsContext();
+  const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunNodeStatusContext();
   const { activeFlowRunId, onNodeInputChange } = useCanvasRunControls();
   const status: VertexStatus = vertexStatus.get(id) ?? 'pending';
   const outputSummary = vertexOutputSummaries.get(id);

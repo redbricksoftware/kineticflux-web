@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentNode } from './ComponentNode';
-import { RunEventsContext } from '../runs/RunEventsContext';
+import { RunNodeStatusContext } from '../runs/RunEventsContext';
 import type { RunEventsState } from '../runs/useRunEvents';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CanvasRunControlsContext } from './CanvasRunControlsContext';
@@ -166,7 +166,7 @@ describe('ComponentNode', () => {
     expect(screen.queryByRole('button', { name: /open advanced panel/i })).toBeNull();
   });
 
-  it('reflects vertex status from RunEventsContext via data-status', () => {
+  it('reflects vertex status from RunNodeStatusContext via data-status', () => {
     const state: RunEventsState = {
       runStatus: 'running',
       vertexStatus: new Map([['n1', 'building']]),
@@ -178,9 +178,9 @@ describe('ComponentNode', () => {
       logs: [],
     };
     const { container } = render(
-      <RunEventsContext.Provider value={state}>
+      <RunNodeStatusContext.Provider value={state}>
         <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
-      </RunEventsContext.Provider>,
+      </RunNodeStatusContext.Provider>,
       { wrapper },
     );
     const card = container.querySelector('[data-status]');
@@ -199,9 +199,9 @@ describe('ComponentNode', () => {
       logs: [],
     };
     const { container } = render(
-      <RunEventsContext.Provider value={state}>
+      <RunNodeStatusContext.Provider value={state}>
         <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
-      </RunEventsContext.Provider>,
+      </RunNodeStatusContext.Provider>,
       { wrapper },
     );
     const card = container.querySelector('[data-status="building"]');
@@ -220,9 +220,9 @@ describe('ComponentNode', () => {
       logs: [],
     };
     const { container } = render(
-      <RunEventsContext.Provider value={state}>
+      <RunNodeStatusContext.Provider value={state}>
         <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
-      </RunEventsContext.Provider>,
+      </RunNodeStatusContext.Provider>,
       { wrapper },
     );
     const card = container.querySelector('[data-status]');
@@ -415,7 +415,7 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
         <QueryClientProvider client={qc}>
           <TooltipProvider delayDuration={0}>
             <ReactFlowProvider>
-              <RunEventsContext.Provider value={idleRunEvents}>
+              <RunNodeStatusContext.Provider value={idleRunEvents}>
                 <CanvasRunControlsContext.Provider value={controls}>
                   <ComponentNode
                     {...baseProps}
@@ -423,7 +423,7 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
                     data={{ componentId: 'kineticflux.agent' }}
                   />
                 </CanvasRunControlsContext.Provider>
-              </RunEventsContext.Provider>
+              </RunNodeStatusContext.Provider>
             </ReactFlowProvider>
           </TooltipProvider>
         </QueryClientProvider>

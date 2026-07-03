@@ -7,7 +7,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RunEventsContext } from './RunEventsContext';
+import { RunNodeStatusContext } from './RunEventsContext';
 import type { RunEventsState } from './useRunEvents';
 import { axiosResponse } from '@/test/axiosResponse';
 import { RunErrorModal } from './RunErrorModal';
@@ -32,14 +32,14 @@ function renderModal(ctx: RunEventsState = idleCtx) {
   const onJumpToVertex = vi.fn();
   const { rerender } = render(
     <QueryClientProvider client={qc}>
-      <RunEventsContext.Provider value={ctx}>
+      <RunNodeStatusContext.Provider value={ctx}>
         <RunErrorModal
           orgId="org-1"
           flowRunId="fr-1"
           onClose={onClose}
           onJumpToVertex={onJumpToVertex}
         />
-      </RunEventsContext.Provider>
+      </RunNodeStatusContext.Provider>
     </QueryClientProvider>,
   );
   return { qc, onClose, onJumpToVertex, rerender };

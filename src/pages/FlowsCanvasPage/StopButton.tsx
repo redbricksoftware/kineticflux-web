@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useRunEventsContext } from './runs/RunEventsContext';
+import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { cancelRun } from '@/api/runs';
 import { DeleteButton } from '@/components/ui';
 
@@ -12,7 +12,7 @@ interface StopButtonProps {
 
 export function StopButton({ activeFlowRunId, orgId }: StopButtonProps) {
   const { t } = useTranslation('canvas');
-  const { runStatus } = useRunEventsContext();
+  const { runStatus } = useRunNodeStatusContext();
   const [pending, setPending] = useState(false);
 
   if (!activeFlowRunId || runStatus !== 'running') return null;
