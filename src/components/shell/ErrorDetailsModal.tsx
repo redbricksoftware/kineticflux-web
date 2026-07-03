@@ -77,7 +77,9 @@ export function ErrorDetailsModal() {
               // shown to PLATFORM_ADMINs. Non-admins see the already-sanitized
               // summary above, which avoids exposing internal stack/id detail.
               <pre className="mt-3 max-h-60 overflow-auto rounded bg-zinc-50 p-2 text-xs dark:bg-zinc-800">
-                {entry.error instanceof Error ? entry.error.message : String(entry.error)}
+                {entry.error instanceof Error
+                  ? entry.error.message
+                  : JSON.stringify(entry.error, null, 2)}
               </pre>
             ) : null}
           </>

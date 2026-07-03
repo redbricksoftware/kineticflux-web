@@ -129,4 +129,33 @@ describe('<ErrorDetailsModal />', () => {
     expect(screen.getByText('Save failed — 1 validation error')).toBeInTheDocument();
     expect(screen.getAllByText(/unknown input 'componentVersion'/)).toHaveLength(1);
   });
+
+  // WEB-BUG-004: every AxiosError is projected to a PLAIN object
+  // ({message,code,status,data}) by errorConsoleStore.projectError() before
+  // it's stored, so `entry.error instanceof Error` is false for the dominant
+  // 4xx/5xx case. The old `String(entry.error)` fallback rendered the
+  // useless literal "[object Object]" instead of the message/status.
+  it('renders the projected error message/status (not "[object Object]") for a non-validation projected error', () => {
+    setPlatformAdmin(true);
+    const projectedNonValidationEntry: ErrorConsoleEntry = {
+      id: 'http.503',
+      boundary: 'http',
+      summary: 'Service unavailable',
+      // Projected shape from an AxiosError with no validation `errors` array —
+      // falls through to the raw-detail <pre> branch, which used to stringify
+      // this plain object as "[object Object]".
+      error: {
+        message: 'Request failed with status code 503',
+        code: 'ERR_BAD_RESPONSE',
+        status: 503,
+      },
+      at: Date.now(),
+      count: 1,
+    };
+    useErrorModalStore.getState().show(projectedNonValidationEntry);
+    render(<ErrorDetailsModal />);
+    expect(screen.queryByText('[object Object]')).toBeNull();
+    expect(screen.getByText(/Request failed with status code 503/)).toBeInTheDocument();
+    expect(screen.getByText(/"status": 503/)).toBeInTheDocument();
+  });
 });
