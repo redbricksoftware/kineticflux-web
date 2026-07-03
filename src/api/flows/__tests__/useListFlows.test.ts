@@ -57,8 +57,34 @@ describe('useListFlows', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(client.get).toHaveBeenCalledWith('/organizations/org-1/flows');
+    expect(client.get).toHaveBeenCalledWith('/organizations/org-1/flows', { params: undefined });
     expect(result.current.data).toEqual(mockFlows);
+  });
+
+  // WEB-BUG-002: the hook used to return only res.data.items from a single
+  // request, silently dropping every flow past the first svc page for orgs
+  // above the server's default page size. It must now follow nextCursor and
+  // return the full concatenated list.
+  it('follows nextCursor across multiple pages and returns the concatenated flat array', async () => {
+    const [baseFlow] = mockFlows;
+    if (!baseFlow) throw new Error('mockFlows fixture is empty');
+    const page2Flow: FlowRowDTO = { ...baseFlow, flowId: 'flow-2', name: 'Second Flow' };
+    const page3Flow: FlowRowDTO = { ...baseFlow, flowId: 'flow-3', name: 'Third Flow' };
+
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: { items: mockFlows, nextCursor: 'cursor-1' } })
+      .mockResolvedValueOnce({ data: { items: [page2Flow], nextCursor: 'cursor-2' } })
+      .mockResolvedValueOnce({ data: { items: [page3Flow], nextCursor: null } });
+
+    const { result } = renderHook(() => useListFlows('org-1'), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(client.get).toHaveBeenCalledTimes(3);
+    expect(client.get).toHaveBeenNthCalledWith(1, '/organizations/org-1/flows', { params: undefined });
+    expect(client.get).toHaveBeenNthCalledWith(2, '/organizations/org-1/flows', { params: { cursor: 'cursor-1' } });
+    expect(client.get).toHaveBeenNthCalledWith(3, '/organizations/org-1/flows', { params: { cursor: 'cursor-2' } });
+    expect(result.current.data).toEqual([mockFlows[0], page2Flow, page3Flow]);
   });
 
   it('uses query key [flows, orgId]', () => {
