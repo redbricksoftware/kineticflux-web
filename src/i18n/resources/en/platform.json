@@ -104,6 +104,7 @@
       "action": "e.g. org.created"
     },
     "empty": "No audit entries yet.",
+    "applyFilters": "Apply filters",
     "clear": "Clear",
     "filterPill": {
       "session": "Filtered to impersonation session {{sessionId}}",

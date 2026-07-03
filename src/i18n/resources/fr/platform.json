@@ -104,6 +104,7 @@
       "action": "ex. org.created"
     },
     "empty": "Aucune entrée d'audit pour l'instant.",
+    "applyFilters": "Appliquer les filtres",
     "clear": "Effacer",
     "filterPill": {
       "session": "Filtré sur la session d'usurpation {{sessionId}}",

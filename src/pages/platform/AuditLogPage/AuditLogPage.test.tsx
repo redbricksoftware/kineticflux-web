@@ -54,4 +54,13 @@ describe('AuditLogPage i18n placeholders', () => {
     const input = screen.getByPlaceholderText('e.g. org.created');
     expect(input).toBeInTheDocument();
   });
+
+  // WEB-XUX-010: the primary filter-apply button was mislabeled "Load more"
+  // (the same string used by the pagination button further down the page),
+  // which described the wrong action entirely.
+  it('WEB-XUX-010: labels the filter-apply button "Apply filters", not "Load more"', () => {
+    render(<AuditLogPage />);
+    expect(screen.getByRole('button', { name: 'Apply filters' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  });
 });

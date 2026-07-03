@@ -112,7 +112,7 @@ export function AuditLogPage() {
         </Field>
         <div className="flex items-end gap-2">
           <PrimaryButton type="button" onClick={applyFilters}>
-            {t('common.loadMore')}
+            {t('auditLog.applyFilters')}
           </PrimaryButton>
           <SecondaryButton type="button" onClick={clearFilters}>
             {t('auditLog.clear')}

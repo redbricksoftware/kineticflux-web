@@ -104,6 +104,7 @@
       "action": "ej. org.created"
     },
     "empty": "Sin entradas de auditoría todavía.",
+    "applyFilters": "Aplicar filtros",
     "clear": "Limpiar",
     "filterPill": {
       "session": "Filtrado a sesión de suplantación {{sessionId}}",
