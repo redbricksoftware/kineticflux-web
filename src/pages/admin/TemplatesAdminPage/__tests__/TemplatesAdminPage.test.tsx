@@ -126,6 +126,18 @@ describe('TemplatesAdminPage', () => {
     });
   });
 
+  it('WEB-XUX-009: renders translated scope labels, not raw enum tokens', () => {
+    render(withQuery(<TemplatesAdminPage />));
+    // Filter chips: 'ALL' / 'PLATFORM' / 'ORG' should not appear verbatim.
+    expect(screen.queryByText('PLATFORM')).not.toBeInTheDocument();
+    expect(screen.queryByText('ORG')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Platform' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Organization' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All' })).toBeInTheDocument();
+    // Scope badge on the ORG-scoped row should read the translated label too.
+    expect(screen.getAllByText('Organization').length).toBeGreaterThan(0);
+  });
+
   it('EditTemplateDialog shows AI Summary and AI Usage Notes fields', async () => {
     render(withQuery(<TemplatesAdminPage />));
     const editButtons = screen.getAllByRole('button', { name: /^edit meta$/i });

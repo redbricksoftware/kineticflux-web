@@ -37,6 +37,16 @@ import { EditTemplateDialog } from './EditTemplateDialog';
 
 type ScopeFilter = 'ALL' | 'PLATFORM' | 'ORG';
 
+// WEB-XUX-009: the filter chips and scope badge used to render the raw
+// ScopeFilter/TemplateScopeENUM token ('ALL'/'PLATFORM'/'ORG') directly,
+// bypassing i18n — the eslint i18next markupOnly rule doesn't catch these
+// since they're JSX expressions, not string literals.
+const SCOPE_LABEL_KEY: Record<ScopeFilter, string> = {
+  ALL: 'templates.scope.all',
+  PLATFORM: 'templates.scope.platform',
+  ORG: 'templates.scope.org',
+};
+
 function CategoryChip({ name, icon, color }: { name: string; icon: string; color: string }) {
   const palette = CATEGORY_PALETTE[color as keyof typeof CATEGORY_PALETTE] ?? {
     bg: 'bg-slate-100',
@@ -171,7 +181,7 @@ export function TemplatesAdminPage() {
                   : 'bg-muted text-muted-fg hover:text-fg',
               ].join(' ')}
             >
-              {s}
+              {t(SCOPE_LABEL_KEY[s])}
             </button>
           ))}
         </div>
@@ -236,7 +246,7 @@ export function TemplatesAdminPage() {
                   </TableCell>
                   <TableCell>
                     <Badge color={row.scope === TemplateScopeENUM.PLATFORM ? 'indigo' : 'emerald'}>
-                      {row.scope}
+                      {t(SCOPE_LABEL_KEY[row.scope])}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-fg">
