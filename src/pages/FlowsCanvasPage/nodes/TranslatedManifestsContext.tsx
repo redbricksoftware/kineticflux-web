@@ -1,0 +1,47 @@
+/* eslint-disable react-refresh/only-export-components -- context + hook co-locate per React context pattern */
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { useComponentManifests } from '../Palette/useComponentManifests';
+import { translateManifest } from '../Palette/useTranslatedManifests';
+
+/** Map of componentId → translated ComponentManifestDTO, computed ONCE for the
+ *  whole canvas (not per-node) and shared by reference. Replaces N independent
+ *  per-ComponentNode calls to useTranslatedManifest(s)(), each of which used to
+ *  re-run translateManifest over every manifest in the catalog (WEB-PERF-006). */
+export type TranslatedManifestsMap = ReadonlyMap<string, ComponentManifestDTO>;
+
+const emptyMap: TranslatedManifestsMap = new Map();
+
+const TranslatedManifestsContext = createContext<TranslatedManifestsMap>(emptyMap);
+
+export function TranslatedManifestsProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('components');
+  const orgId = useActiveOrgId() ?? '';
+  const { data } = useComponentManifests(orgId);
+
+  const value = useMemo<TranslatedManifestsMap>(() => {
+    const map = new Map<string, ComponentManifestDTO>();
+    if (data) {
+      for (const m of data) map.set(m.componentId, translateManifest(m, t));
+    }
+    return map;
+  }, [data, t]);
+
+  return (
+    <TranslatedManifestsContext.Provider value={value}>
+      {children}
+    </TranslatedManifestsContext.Provider>
+  );
+}
+
+/** Whole translated-manifest map — a shared reference across every node instance. */
+export function useTranslatedManifestsCtx(): TranslatedManifestsMap {
+  return useContext(TranslatedManifestsContext);
+}
+
+/** O(1) lookup of a single translated manifest by componentId (no per-node re-translation). */
+export function useTranslatedManifestCtx(componentId: string): ComponentManifestDTO | undefined {
+  return useContext(TranslatedManifestsContext).get(componentId);
+}

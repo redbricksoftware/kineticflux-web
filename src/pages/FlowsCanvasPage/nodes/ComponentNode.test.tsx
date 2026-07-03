@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
-import type * as XyflowReact from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -16,21 +15,6 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { CanvasRunControlsContext } from './CanvasRunControlsContext';
 import type { CanvasRunControls } from './CanvasRunControlsContext';
 import { IncomingByInputProvider } from './IncomingByInputContext';
-
-// ── xyflow hook mocks ─────────────────────────────────────────────────────────
-// useEdges / useNodes are mocked so tests can inject seeded graph state without
-// needing a full ReactFlow canvas mount (which doesn't run layout in jsdom).
-const mockEdges = vi.fn<() => Edge[]>(() => []);
-const mockNodes = vi.fn<() => Node[]>(() => []);
-
-vi.mock('@xyflow/react', async (importOriginal) => {
-  const actual = await importOriginal<typeof XyflowReact>();
-  return {
-    ...actual,
-    useEdges: () => mockEdges(),
-    useNodes: () => mockNodes(),
-  };
-});
 
 const fakeManifest: ComponentManifestDTO = {
   componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
@@ -97,9 +81,9 @@ const sevenRequiredManifest: ComponentManifestDTO = {
 const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
-vi.mock('../Palette/useTranslatedManifests', () => ({
-  useTranslatedManifest: (id: string) => allManifests.find((m) => m.componentId === id),
-  useTranslatedManifests: () => manifestMap,
+vi.mock('./TranslatedManifestsContext', () => ({
+  useTranslatedManifestCtx: (id: string) => allManifests.find((m) => m.componentId === id),
+  useTranslatedManifestsCtx: () => manifestMap,
 }));
 
 vi.mock('@/auth/authStore', () => ({
@@ -297,8 +281,6 @@ describe('ComponentNode', () => {
 
 describe('ComponentNode — connected badge via incomingByInput', () => {
   it('renders editor (not badge) for unwired inputs when no edges are present', () => {
-    mockEdges.mockReturnValue([]);
-    mockNodes.mockReturnValue([]);
     render(
       <ComponentNode
         {...baseProps}

@@ -6,8 +6,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { ReactFlowProvider } from '@xyflow/react';
-import type { Edge, Node } from '@xyflow/react';
-import type * as XyflowReact from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -15,19 +13,6 @@ import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineti
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentNode } from './ComponentNode';
 import { TooltipProvider } from '@/components/ui/tooltip';
-
-// ── xyflow hook mocks ─────────────────────────────────────────────────────────
-const mockEdges = vi.fn<() => Edge[]>(() => []);
-const mockNodes = vi.fn<() => Node[]>(() => []);
-
-vi.mock('@xyflow/react', async (importOriginal) => {
-  const actual = await importOriginal<typeof XyflowReact>();
-  return {
-    ...actual,
-    useEdges: () => mockEdges(),
-    useNodes: () => mockNodes(),
-  };
-});
 
 // ── Manifests ─────────────────────────────────────────────────────────────────
 // FlowInputTrigger: static manifest has no outputs (handles come from __inputs)
@@ -85,9 +70,9 @@ const normalManifest: ComponentManifestDTO = {
 const allManifests = [flowInputTriggerManifest, flowReturnManifest, normalManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
-vi.mock('../Palette/useTranslatedManifests', () => ({
-  useTranslatedManifest: (id: string) => allManifests.find((m) => m.componentId === id),
-  useTranslatedManifests: () => manifestMap,
+vi.mock('./TranslatedManifestsContext', () => ({
+  useTranslatedManifestCtx: (id: string) => allManifests.find((m) => m.componentId === id),
+  useTranslatedManifestsCtx: () => manifestMap,
 }));
 
 vi.mock('@/auth/authStore', () => ({

@@ -67,6 +67,7 @@ import { ConnectorInstanceSelectionSection } from './connectorInstance/Connector
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
 import { DependenciesPane } from './DependenciesPane';
 import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
+import { TranslatedManifestsProvider } from './nodes/TranslatedManifestsContext';
 import { TestRunButton } from './TestRunButton';
 
 // Module-scope: prevents xyflow remount on every render
@@ -799,6 +800,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             : null
         }
       >
+        <TranslatedManifestsProvider>
         <IncomingByInputProvider
           nodes={nodes}
           edges={edges}
@@ -1067,6 +1069,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
         </CanvasRunControlsProvider>
         </IncomingByInputProvider>
+        </TranslatedManifestsProvider>
       </RunEventsProvider>
       <AssistantPanel />
       <ComponentAssistPopover

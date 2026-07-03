@@ -1,5 +1,5 @@
 import type { NodeProps } from '@xyflow/react';
-import { Handle, Position, useReactFlow, useEdges, useNodes } from '@xyflow/react';
+import { Handle, Position, useReactFlow, useNodeConnections } from '@xyflow/react';
 import React, { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -7,7 +7,7 @@ import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import { resolveIcon } from '@/lib/resolveIcon';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
-import { useTranslatedManifest, useTranslatedManifests } from '../Palette/useTranslatedManifests';
+import { useTranslatedManifestCtx, useTranslatedManifestsCtx } from './TranslatedManifestsContext';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
@@ -69,8 +69,8 @@ export const ComponentNode = React.memo(function ComponentNode({
 }: NodeProps & { data: ComponentNodeData }) {
   const { t } = useTranslation('canvas');
   const componentId = (data as ComponentNodeData).componentId;
-  const manifest = useTranslatedManifest(componentId);
-  const { setNodes } = useReactFlow();
+  const manifest = useTranslatedManifestCtx(componentId);
+  const { setNodes, getNodes, getEdges } = useReactFlow();
   const organizationId = useActiveOrgId() ?? '';
   const isReadOnly = useIsCanvasReadOnly();
   const { vertexStatus, vertexOutputSummaries, loopProgress } = useRunEventsContext();
@@ -86,11 +86,26 @@ export const ComponentNode = React.memo(function ComponentNode({
   // Computed once per graph change in FlowsCanvasPage via IncomingByInputProvider
   // (O(E) total), then read per-node via useIncomingByInput (O(1)).
   // Eliminates the prior O(E×N) per-node per-render iteration (WC-7).
-  const allEdges = useEdges();
-  const allNodes = useNodes();
-  const manifestsById = useTranslatedManifests();
+  //
+  // allNodes/allEdges are read via the imperative getNodes()/getEdges() getters
+  // (stable references off useReactFlow(), not the useNodes()/useEdges() store
+  // hooks) so this node does not subscribe to — and re-render on — every node/edge
+  // change elsewhere in the graph (WEB-PERF-005). They're only actually consumed
+  // by NodeInputForm for the on-demand template picker and decoded-preview text.
+  const allNodes = getNodes();
+  const allEdges = getEdges();
+  const manifestsById = useTranslatedManifestsCtx();
   const { id: routeFlowId } = useParams<{ id: string }>();
   const placeholders = useNodePlaceholders(organizationId, routeFlowId, id);
+
+  // Narrow, reactive subscription for THIS node's own source-side connections
+  // only (used for the error-port opacity below) — avoids scanning the full
+  // edges array on every render.
+  const sourceConnections = useNodeConnections({ id, handleType: 'source' });
+  const connectedSourceHandles = useMemo(
+    () => new Set(sourceConnections.map((c) => c.sourceHandle).filter((h): h is string => h != null)),
+    [sourceConnections],
+  );
 
   const incomingByInput = useIncomingByInput(id) as Map<string, { upstreamLabel: string; sourceHandle: string; upstreamNodeId: string }>;
 
@@ -404,7 +419,7 @@ export const ComponentNode = React.memo(function ComponentNode({
           // Fallback: distribute evenly if offsets not yet measured
           const topPx = offset ?? HEADER_HEIGHT_PX + 8 + idx * 24;
           const isErrorPort = o.type === 'HANDLE' && 'errorPort' in o && (o as { errorPort?: boolean }).errorPort === true;
-          const isConnected = allEdges.some((e) => e.source === id && e.sourceHandle === o.name);
+          const isConnected = connectedSourceHandles.has(o.name);
           const errorHandleOpacity = isConnected ? 1 : 0.4;
           return (
             <Handle
