@@ -134,6 +134,28 @@ describe('ConnectorInstanceSelectionSection', () => {
     expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
   });
 
+  // WEB-QUAL-004: supportsInCanvasCreate from the catalog fetch takes priority
+  // over the legacy hardcoded allowlist in both directions.
+  it('shows the in-canvas Create button for a vendor outside the legacy allowlist when the catalog says supportsInCanvasCreate=true', () => {
+    renderSection({
+      vendor: '__out_of_allowlist__',
+      availableInstances: [],
+      supportsInCanvasCreate: true,
+    });
+    expect(screen.getByRole('button', { name: /create/i })).toBeInTheDocument();
+  });
+
+  it('shows the "Manage in Settings" link for an allowlisted vendor when the catalog says supportsInCanvasCreate=false', () => {
+    renderSection({
+      vendor: 's3',
+      availableInstances: [],
+      supportsInCanvasCreate: false,
+    });
+    expect(screen.queryByRole('button', { name: /create/i })).not.toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /manage in settings/i });
+    expect(link).toHaveAttribute('href', expect.stringMatching(/settings\/connectors/));
+  });
+
   it('calls onAssignAll when a single-vertex section picks an instance', () => {
     const onAssignAll = vi.fn();
     renderSection({

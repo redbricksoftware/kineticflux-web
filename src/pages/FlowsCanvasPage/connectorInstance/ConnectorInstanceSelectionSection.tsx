@@ -20,6 +20,15 @@ interface ConnectorInstanceSelectionSectionProps {
    *  Resolves the TODO at the previous call site: derive from manifest, not an
    *  inline allowlist. */
   vendorDisplayName?: string;
+  /**
+   * CatalogConnectorDTO.supportsInCanvasCreate for this vendor (WEB-QUAL-004),
+   * when the caller has catalog data loaded. Undefined means "not available yet"
+   * (svc's ConnectorCatalogService does not populate this field yet — see the
+   * shared-dto fix note on Connector.supportsInCanvasCreate) and falls back to
+   * the legacy hardcoded allowlist below so behavior is unchanged until that
+   * svc-side population lands.
+   */
+  supportsInCanvasCreate?: boolean;
   vertices: ReadonlyArray<ConnectorInstanceVertex>;
   availableInstances: ReadonlyArray<ConnectorInstanceRowDTO>;
   instancesLoading: boolean;
@@ -67,6 +76,7 @@ type ModalState =
 export function ConnectorInstanceSelectionSection({
   vendor,
   vendorDisplayName,
+  supportsInCanvasCreate: supportsInCanvasCreateFromCatalog,
   vertices,
   availableInstances,
   instancesLoading,
@@ -87,18 +97,16 @@ export function ConnectorInstanceSelectionSection({
   // when vendorDisplayName is not yet provided by the caller.
   const vendorLabel = vendorDisplayName ?? getConnectorLabel(vendor);
 
-  // Literal allowlist of vendors whose CredentialSchemaDTO + (optional)
-  // testCredentials adapter are wired through svc's ConnectorRegistryService
-  // such that the in-canvas Create modal can render and submit them. Vendors
-  // not in this list fall back to the Settings → Connectors flow.
-  //
-  // TODO: derive this from a registry/manifest source (e.g. a
-  // `hasCredentialSchema` field on `CatalogConnectorDTO`) once svc exposes it,
-  // rather than maintaining this allowlist manually. Tracked as a
-  // backend-rest-developer task — `CatalogConnectorDTO` in shared-dto would
-  // need a new `supportsInCanvasCreate: boolean` field, populated from the
-  // ConnectorRegistryService's list of registered vendors.
-  const supportsInCanvasCreate = [
+  // WEB-QUAL-004: legacy hardcoded allowlist, kept ONLY as a fallback for when
+  // the caller doesn't yet have supportsInCanvasCreate from the catalog fetch —
+  // svc's ConnectorCatalogService does not populate CatalogConnectorDTO /
+  // Connector.supportsInCanvasCreate yet (see shared-dto's connector.entity.ts
+  // note; that wiring is a follow-up for a svc-owning agent). Confirmed stale:
+  // svc's ConnectorRegistryService now registers 100+ vendors, far more than
+  // the ~26 below, so every connector added since this list was last updated
+  // is silently excluded from in-canvas Create until the svc wiring lands.
+  // Delete this array and the fallback below once that lands.
+  const LEGACY_SUPPORTS_IN_CANVAS_CREATE = [
     'adp', 's3', 'sftp', 'stripe',
     'hubspot', 'pipedrive', 'calendly', 'azure-blob', 'salesforce', 'anthropic',
     'openai', 'ollama', 'cohere', 'deepgram', 'elevenlabs',
@@ -106,7 +114,9 @@ export function ConnectorInstanceSelectionSection({
     'sendgrid', 'smtp',
     'postgres', 'mysql', 'mssql',
     'slack',
-  ].includes(vendor);
+  ];
+  const supportsInCanvasCreate =
+    supportsInCanvasCreateFromCatalog ?? LEGACY_SUPPORTS_IN_CANVAS_CREATE.includes(vendor);
 
   const [modalState, setModalState] = useState<ModalState>({ open: false });
   // Default to assign-all even when multi-vertex. Opt-in to per-vertex rows

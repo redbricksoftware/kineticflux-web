@@ -65,6 +65,7 @@ import {
 import { computeAutoInheritUpdates } from './connectorInstance/computeAutoInheritUpdates';
 import { ConnectorInstanceSelectionSection } from './connectorInstance/ConnectorInstanceSelectionSection';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { useCatalog } from '@/api/connectors/useCatalog';
 import { DependenciesPane } from './DependenciesPane';
 import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
 import { TranslatedManifestsProvider } from './nodes/TranslatedManifestsContext';
@@ -495,6 +496,15 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [instanceTargets],
   );
   const { data: availableInstances, isLoading: instancesLoading } = useConnectorInstances(organizationId);
+  // WEB-QUAL-004: catalog data (per-vendor supportsInCanvasCreate) so the auth
+  // panel can gate the in-canvas Create modal from the shared DTO field instead
+  // of a hardcoded allowlist. staleTime is 5min in the hook, so this is a cache
+  // hit for any session that already visited the Connectors settings page.
+  const { data: connectorCatalog } = useCatalog();
+  const catalogByVendor = useMemo(
+    () => new Map((connectorCatalog ?? []).map((c) => [c.vendor, c])),
+    [connectorCatalog],
+  );
 
   const onAssignAllInstance = useCallback(
     (vendor: string, connectorInstanceId: string) => {
@@ -798,6 +808,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 key={`ci-${section.vendor}`}
                 vendor={section.vendor}
                 vendorDisplayName={sectionVendorDisplayName}
+                supportsInCanvasCreate={catalogByVendor.get(section.vendor)?.supportsInCanvasCreate}
                 vertices={section.vertices}
                 availableInstances={(availableInstances ?? []).filter(
                   (i) => i.connectorVendor === section.vendor,
