@@ -17,7 +17,6 @@ import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
 import { FlowsListPage } from '@/pages/FlowsListPage/FlowsListPage';
 import { OrgAssistPage } from '@/pages/OrgAssist/OrgAssistPage';
-import { HomePage } from '@/pages/HomePage/HomePage';
 import { LogsPage } from '@/pages/LogsPage/LogsPage';
 import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
@@ -27,15 +26,26 @@ import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
 // ── Code-split heavy, permission-gated route trees ───────────────────────────
-// Task 0.3: the always-needed core (login/auth, home, flows list+canvas, logs,
+// Task 0.3: the always-needed core (login/auth, flows list+canvas, logs,
 // connectors, secrets, shell, guards) stays eagerly imported so first paint and
 // the central canvas feature carry no Suspense churn. Everything below is gated
 // behind a permission most users never hold (platform admin, org admin, settings
 // trees, run-inspect, the dev gallery), so it is split into its own chunks and
 // only fetched once the user actually navigates there AND the guard passes.
 //
+// HomePage is ALSO lazy (WEB-PERF-010) despite being the default post-login
+// destination: it statically imports recharts-backed widgets
+// (ThroughputChart/ConnectorHealthDonut), and being a static route import put
+// vendor-recharts (+ its d3 transitive tree) in the entry graph and
+// modulepreloaded on first paint for every user, including on /login and for
+// users who navigate straight to /flows and never open the dashboard.
+//
 // All target pages are *named* exports except TemplateEditorPage (default), so
 // the named ones go through the `default:` shim React.lazy requires.
+
+const HomePage = lazy(() =>
+  import('@/pages/HomePage/HomePage').then((m) => ({ default: m.HomePage })),
+);
 
 // Settings tree
 const SettingsLayout = lazy(() =>
@@ -266,7 +276,7 @@ export const router = createBrowserRouter(
             HIGH). errorElement on the AppShell route would blank the whole shell. */}
         <Route errorElement={<RouteErrorPage />}>
         <Route path="/" element={<Navigate to="/home" replace />} />
-        <Route path="/home" element={<HomePage />} />
+        <Route path="/home" element={suspended(<HomePage />)} />
         {/* Dev-only QA surface — any authenticated user can view. Registered
             ONLY in dev so it is tree-shaken from prod and not route-reachable. */}
         {ComponentGalleryPage ? (
