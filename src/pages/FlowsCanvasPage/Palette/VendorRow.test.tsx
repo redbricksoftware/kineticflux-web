@@ -131,6 +131,22 @@ describe('VendorRow', () => {
     );
   });
 
+  it('WEB-XUX-004: forwards onAddComponent to each child PaletteItem', () => {
+    const onAddComponent = vi.fn();
+    render(
+      <VendorRow
+        vendorDisplayName="Slack"
+        vendorIcon="MessageSquare"
+        items={children}
+        collapsed={false}
+        onToggle={() => {}}
+        onAddComponent={onAddComponent}
+      />,
+    );
+    fireEvent.click(screen.getByText('Add Reaction').closest('button')!);
+    expect(onAddComponent).toHaveBeenCalledWith('slack.add_reaction');
+  });
+
   it('falls back to Plug2 when vendorIcon does not resolve', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(

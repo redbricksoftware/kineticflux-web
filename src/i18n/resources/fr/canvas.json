@@ -75,6 +75,7 @@
   "palette.section.other": "Autre",
   "palette.vendor.expandAria": "Développer les composants {{vendor}}",
   "palette.vendor.collapseAria": "Réduire les composants {{vendor}}",
+  "palette.item.addAriaLabel": "Ajouter {{name}} au canevas",
   "run.error": "Erreur",
   "run.inputsAuthored": "Entrées (définies)",
   "run.noInputs": "— aucune entrée —",

@@ -11,6 +11,8 @@ interface Props {
   items: ReadonlyArray<ComponentManifestDTO>;
   collapsed: boolean;
   onToggle: () => void;
+  /** WEB-XUX-004: keyboard/click equivalent of dragging a tile onto the canvas. */
+  onAddComponent?: (componentId: string) => void;
 }
 
 export function VendorRow({
@@ -19,6 +21,7 @@ export function VendorRow({
   items,
   collapsed,
   onToggle,
+  onAddComponent,
 }: Props) {
   const { t } = useTranslation('canvas');
   const resolved = resolveIcon(vendorIcon);
@@ -55,7 +58,7 @@ export function VendorRow({
       {!collapsed && (
         <div className="ml-4 flex flex-col gap-1">
           {items.map((m) => (
-            <PaletteItem key={m.componentId} manifest={m} stripVendorPrefix={vendorDisplayName} />
+            <PaletteItem key={m.componentId} manifest={m} stripVendorPrefix={vendorDisplayName} onAdd={onAddComponent} />
           ))}
         </div>
       )}

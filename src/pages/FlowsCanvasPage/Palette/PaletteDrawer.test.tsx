@@ -211,3 +211,28 @@ describe('PaletteDrawer — vendor grouping', () => {
     expect(screen.getByText('A')).toBeInTheDocument();     // still expanded
   });
 });
+
+// WEB-XUX-004: onAddComponent must reach PaletteItem through every rendering
+// path the drawer has — a flat section leaf and the "Other" unknown-category
+// bucket (vendor-grouped rows are covered by VendorRow.test.tsx).
+describe('PaletteDrawer — onAddComponent wiring', () => {
+  it('forwards onAddComponent to a flat section leaf item', () => {
+    const onAddComponent = vi.fn();
+    render(<PaletteDrawer manifests={fixture} onClose={noop} onAddComponent={onAddComponent} />);
+    fireEvent.click(screen.getByText('Conditional').closest('button')!);
+    expect(onAddComponent).toHaveBeenCalledWith('core.c');
+  });
+
+  it('forwards onAddComponent to items in the "Other" unknown-category bucket', () => {
+    const other: ComponentManifestDTO = {
+      componentId: 'files.upload', vendor: 'files', name: 'upload', displayName: 'Upload File',
+      description: '', icon: '', category: ComponentCategoryENUM.FILES,
+      kind: ComponentKindENUM.ACTION, version: 1, changelog: [], inputs: [], outputs: [],
+    };
+    const onAddComponent = vi.fn();
+    render(<PaletteDrawer manifests={[other]} onClose={noop} onAddComponent={onAddComponent} />);
+    // The "Other" section starts expanded.
+    fireEvent.click(screen.getByText('Upload File').closest('button')!);
+    expect(onAddComponent).toHaveBeenCalledWith('files.upload');
+  });
+});

@@ -76,6 +76,7 @@
   "palette.section.other": "Other",
   "palette.vendor.expandAria": "Expand {{vendor}} components",
   "palette.vendor.collapseAria": "Collapse {{vendor}} components",
+  "palette.item.addAriaLabel": "Add {{name}} to the canvas",
   "run.error": "Error",
   "run.inputsAuthored": "Inputs (authored)",
   "run.noInputs": "— no inputs —",

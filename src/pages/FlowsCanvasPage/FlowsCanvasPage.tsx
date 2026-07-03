@@ -35,7 +35,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
-import { buildIsValidConnection, buildOnDrop, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
 import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
@@ -604,6 +604,27 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [rfInstance, setNodes, setEdges, setDirty, manifestsById],
   );
 
+  // WEB-XUX-004: keyboard/AT-operable equivalent of the drag-and-drop add path
+  // — the palette's only prior way to place a component. Approximates "near
+  // the center of the visible canvas" (screenToFlowPosition doesn't need the
+  // pane's exact pixel size — it converts any screen point using the pane's
+  // own transform); a small random jitter keeps repeated adds from stacking
+  // exactly on top of each other. Precise placement isn't required — the
+  // user can drag the new node afterward.
+  const onAddComponentViaPalette = useCallback(
+    (componentId: string) => {
+      if (!rfInstance) return;
+      const jitterX = (Math.random() - 0.5) * 80;
+      const jitterY = (Math.random() - 0.5) * 80;
+      const position = rfInstance.screenToFlowPosition({
+        x: window.innerWidth / 2 + jitterX,
+        y: window.innerHeight / 2 + jitterY,
+      });
+      insertComponentAtPosition(componentId, position, { setNodes, setEdges, setDirty, manifestsById });
+    },
+    [rfInstance, setNodes, setEdges, setDirty, manifestsById],
+  );
+
   const applyConfigPatchToVertex = useCallback(
     (vertexId: string, applied: Record<string, unknown>) => {
       setNodes((nds) =>
@@ -759,6 +780,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           onToggleAuth={toggleAuthPanel}
           isOpen={paletteOpen}
           onOpenChange={handlePaletteOpenChange}
+          onAddComponent={onAddComponentViaPalette}
         />
       )}
       {instanceSections.length > 0 && authPanelOpen && (

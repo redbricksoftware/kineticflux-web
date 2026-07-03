@@ -166,69 +166,83 @@ interface DropDeps {
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
 }
 
+/**
+ * Inserts `componentId` as a new vertex at `position` (flow-space coordinates).
+ * Position-agnostic so both the drag-and-drop drop handler (position from the
+ * drop event) and the palette's keyboard/click "add" affordance (position
+ * approximated near the canvas center — WEB-XUX-004) share one insertion path.
+ */
+export function insertComponentAtPosition(
+  componentId: string,
+  position: { x: number; y: number },
+  deps: Pick<DropDeps, 'setNodes' | 'setEdges' | 'setDirty' | 'manifestsById'>,
+): void {
+  const manifest = deps.manifestsById?.get(componentId);
+  const componentVersion = manifest?.version ?? 1;
+
+  // Paired insert: Loop creates a LoopEnd node to the right and a stub edge.
+  if (componentId === 'core.loop') {
+    const loopId = crypto.randomUUID();
+    const loopEndId = crypto.randomUUID();
+    const loopEndManifest = deps.manifestsById?.get('core.loop-end');
+    const loopEndVersion = loopEndManifest?.version ?? 1;
+
+    const loopNode: Node = {
+      id: loopId,
+      type: COMPONENT_NODE_TYPE,
+      position,
+      data: {
+        componentId: 'core.loop',
+        componentVersion,
+        endVertexId: loopEndId,
+      } satisfies ComponentNodeData,
+    };
+    const loopEndNode: Node = {
+      id: loopEndId,
+      type: COMPONENT_NODE_TYPE,
+      position: { x: position.x + 250, y: position.y },
+      data: {
+        componentId: 'core.loop-end',
+        componentVersion: loopEndVersion,
+        loopId,
+      } satisfies ComponentNodeData,
+    };
+
+    deps.setNodes((nds) => nds.concat(loopNode, loopEndNode));
+
+    if (deps.setEdges) {
+      const stubEdge: Edge = {
+        id: crypto.randomUUID(),
+        source: loopId,
+        sourceHandle: 'item',
+        target: loopEndId,
+        targetHandle: 'bodyResult',
+        type: 'default',
+      };
+      deps.setEdges((eds) => eds.concat(stubEdge));
+    }
+
+    deps.setDirty(true);
+    return;
+  }
+
+  const newNode: Node = {
+    id: crypto.randomUUID(),
+    type: COMPONENT_NODE_TYPE,
+    position,
+    data: buildInitialNodeData(componentId, componentVersion),
+  };
+  deps.setNodes((nds) => nds.concat(newNode));
+  deps.setDirty(true);
+}
+
 export function buildOnDrop(deps: DropDeps): (e: DragEvent<HTMLDivElement>) => void {
   return (e) => {
     e.preventDefault();
     const componentId = e.dataTransfer.getData('application/x-ib-component');
     if (!componentId || !deps.rfInstance) return;
     const position = deps.rfInstance.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-    const manifest = deps.manifestsById?.get(componentId);
-    const componentVersion = manifest?.version ?? 1;
-
-    // Paired drop: Loop creates a LoopEnd node to the right and a stub edge.
-    if (componentId === 'core.loop') {
-      const loopId = crypto.randomUUID();
-      const loopEndId = crypto.randomUUID();
-      const loopEndManifest = deps.manifestsById?.get('core.loop-end');
-      const loopEndVersion = loopEndManifest?.version ?? 1;
-
-      const loopNode: Node = {
-        id: loopId,
-        type: COMPONENT_NODE_TYPE,
-        position,
-        data: {
-          componentId: 'core.loop',
-          componentVersion,
-          endVertexId: loopEndId,
-        } satisfies ComponentNodeData,
-      };
-      const loopEndNode: Node = {
-        id: loopEndId,
-        type: COMPONENT_NODE_TYPE,
-        position: { x: position.x + 250, y: position.y },
-        data: {
-          componentId: 'core.loop-end',
-          componentVersion: loopEndVersion,
-          loopId,
-        } satisfies ComponentNodeData,
-      };
-
-      deps.setNodes((nds) => nds.concat(loopNode, loopEndNode));
-
-      if (deps.setEdges) {
-        const stubEdge: Edge = {
-          id: crypto.randomUUID(),
-          source: loopId,
-          sourceHandle: 'item',
-          target: loopEndId,
-          targetHandle: 'bodyResult',
-          type: 'default',
-        };
-        deps.setEdges((eds) => eds.concat(stubEdge));
-      }
-
-      deps.setDirty(true);
-      return;
-    }
-
-    const newNode: Node = {
-      id: crypto.randomUUID(),
-      type: COMPONENT_NODE_TYPE,
-      position,
-      data: buildInitialNodeData(componentId, componentVersion),
-    };
-    deps.setNodes((nds) => nds.concat(newNode));
-    deps.setDirty(true);
+    insertComponentAtPosition(componentId, position, deps);
   };
 }
 

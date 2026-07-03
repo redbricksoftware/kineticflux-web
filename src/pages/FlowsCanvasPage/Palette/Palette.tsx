@@ -26,6 +26,8 @@ interface Props {
   authSectionsPresent?: boolean;
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** WEB-XUX-004: keyboard/click equivalent of dragging a tile onto the canvas. */
+  onAddComponent?: (componentId: string) => void;
 }
 
 export function Palette({
@@ -36,6 +38,7 @@ export function Palette({
   authSectionsPresent = false,
   isOpen: isOpenProp,
   onOpenChange,
+  onAddComponent,
 }: Props) {
   const isControlled = isOpenProp !== undefined;
   const [isOpenInternal, setIsOpenInternal] = useState(false);
@@ -184,6 +187,7 @@ export function Palette({
           scrollToCategory={scrollTarget}
           onClose={handleClose}
           searchInputRef={searchInputRef}
+          onAddComponent={onAddComponent}
         />
       )}
     </div>

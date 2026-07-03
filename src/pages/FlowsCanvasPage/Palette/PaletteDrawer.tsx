@@ -16,6 +16,8 @@ interface Props {
   scrollToCategory?: ComponentCategoryENUM | null;
   onClose: () => void;
   searchInputRef?: React.RefObject<HTMLInputElement | null>;
+  /** WEB-XUX-004: keyboard/click equivalent of dragging a tile onto the canvas. */
+  onAddComponent?: (componentId: string) => void;
 }
 
 /** Resolve which drawer-section key a manifest's category belongs to. */
@@ -31,6 +33,7 @@ export function PaletteDrawer({
   scrollToCategory,
   onClose,
   searchInputRef,
+  onAddComponent,
 }: Props) {
   const { t } = useTranslation('canvas');
   const [search, setSearch] = useState('');
@@ -219,7 +222,7 @@ export function PaletteDrawer({
                 <div className="flex flex-col gap-1 p-2">
                   {groupBySectionRows(items, { flatten: search.trim() !== '' }).map((row) =>
                     row.kind === 'leaf' ? (
-                      <PaletteItem key={row.manifest.componentId} manifest={row.manifest} />
+                      <PaletteItem key={row.manifest.componentId} manifest={row.manifest} onAdd={onAddComponent} />
                     ) : (
                       <VendorRow
                         key={`${section.key}::${row.vendor}`}
@@ -228,6 +231,7 @@ export function PaletteDrawer({
                         items={row.children}
                         collapsed={isVendorCollapsed(section.key, row.vendor)}
                         onToggle={() => toggleVendor(section.key, row.vendor)}
+                        onAddComponent={onAddComponent}
                       />
                     ),
                   )}
@@ -238,7 +242,7 @@ export function PaletteDrawer({
         })}
 
         {/* Unknown category bucket */}
-        <UnknownCategorySection manifests={filtered} />
+        <UnknownCategorySection manifests={filtered} onAddComponent={onAddComponent} />
       </div>
     </div>
   );
@@ -248,7 +252,13 @@ export function PaletteDrawer({
 const KNOWN_CATEGORY_KEYS = new Set(CATEGORY_META.map((c) => c.key));
 
 /** Renders an "Other" section for manifests whose category isn't in DRAWER_SECTIONS. */
-function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<ComponentManifestDTO> }) {
+function UnknownCategorySection({
+  manifests,
+  onAddComponent,
+}: {
+  manifests: ReadonlyArray<ComponentManifestDTO>;
+  onAddComponent?: (componentId: string) => void;
+}) {
   const { t } = useTranslation('canvas');
   const [collapsed, setCollapsed] = useState(false);
 
@@ -282,7 +292,7 @@ function UnknownCategorySection({ manifests }: { manifests: ReadonlyArray<Compon
       {!collapsed && (
         <div className="flex flex-col gap-1 p-2">
           {others.map((m) => (
-            <PaletteItem key={m.componentId} manifest={m} />
+            <PaletteItem key={m.componentId} manifest={m} onAdd={onAddComponent} />
           ))}
         </div>
       )}

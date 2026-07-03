@@ -4,7 +4,7 @@ import type { Edge } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, isInputActive, findEnclosingLoopId, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, insertComponentAtPosition, isInputActive, findEnclosingLoopId, sanitizeGraphEdges } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -386,6 +386,46 @@ describe('buildOnDrop', () => {
     const loopNodeData = loopNode!.data as unknown as { componentVersion: number };
     expect(loopNodeData.componentVersion).toBe(2);
 
+    expect(setDirty).toHaveBeenCalledWith(true);
+  });
+});
+
+// WEB-XUX-004: insertComponentAtPosition is the position-agnostic core
+// buildOnDrop delegates to; the palette's keyboard/click "add" affordance
+// calls it directly with an approximated position instead of a drag event.
+describe('insertComponentAtPosition', () => {
+  it('appends a component-typed node at the given position', () => {
+    const setNodes = vi.fn();
+    const setDirty = vi.fn();
+    insertComponentAtPosition('adp.adp_api_request', { x: 42, y: 84 }, { setNodes, setDirty });
+
+    expect(setDirty).toHaveBeenCalledWith(true);
+    expect(setNodes).toHaveBeenCalledTimes(1);
+    const updater = setNodes.mock.calls[0]![0] as (nds: unknown[]) => unknown[];
+    const result = updater([]) as Array<{ type?: string; position?: { x: number; y: number }; data?: { componentId?: string } }>;
+    expect(result).toHaveLength(1);
+    expect(result[0]!.type).toBe(COMPONENT_NODE_TYPE);
+    expect(result[0]!.position).toEqual({ x: 42, y: 84 });
+    expect(result[0]!.data?.componentId).toBe('adp.adp_api_request');
+  });
+
+  it('paired-inserts core.loop with a Loop + LoopEnd node and a stub edge', () => {
+    const setNodes = vi.fn();
+    const setEdges = vi.fn();
+    const setDirty = vi.fn();
+    const loopManifest: ComponentManifestDTO = {
+      componentId: 'core.loop', vendor: 'core', name: 'loop', displayName: 'Loop', description: '',
+      icon: 'repeat', category: ComponentCategoryENUM.LOGIC, kind: ComponentKindENUM.ACTION,
+      version: 1, changelog: [], inputs: [], outputs: [],
+    };
+    const loopManifestsById = new Map<string, ComponentManifestDTO>([['core.loop', loopManifest]]);
+
+    insertComponentAtPosition('core.loop', { x: 0, y: 0 }, { setNodes, setEdges, setDirty, manifestsById: loopManifestsById });
+
+    expect(setNodes).toHaveBeenCalledTimes(1);
+    const result = (setNodes.mock.calls[0]![0] as (nds: unknown[]) => unknown[])([]) as Array<{ data: { componentId: string } }>;
+    expect(result).toHaveLength(2);
+    expect(setEdges).toHaveBeenCalledTimes(1);
     expect(setDirty).toHaveBeenCalledWith(true);
   });
 });

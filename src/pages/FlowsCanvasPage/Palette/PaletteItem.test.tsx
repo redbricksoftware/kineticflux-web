@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { PaletteItem } from './PaletteItem';
@@ -51,5 +52,49 @@ describe('PaletteItem — stripVendorPrefix', () => {
     Object.defineProperty(event, 'dataTransfer', { value: { setData, effectAllowed: '' } });
     item.dispatchEvent(event);
     expect(setData).toHaveBeenCalledWith('application/x-ib-component', 'slack.add_reaction');
+  });
+});
+
+// WEB-XUX-004: drag was previously the ONLY way to place a component —
+// keyboard/AT users had no equivalent. onAdd wires a real onClick, and a
+// native <button> already fires click on Enter/Space, so no separate keydown
+// handler is needed.
+describe('PaletteItem — keyboard/click add (WEB-XUX-004)', () => {
+  it('calls onAdd with the componentId when clicked', () => {
+    const onAdd = vi.fn();
+    render(<PaletteItem manifest={m} onAdd={onAdd} />);
+    fireEvent.click(screen.getByRole('button', { name: /ADP API Request/i }));
+    expect(onAdd).toHaveBeenCalledWith('adp.adp_api_request');
+  });
+
+  it('calls onAdd when activated via Enter from the keyboard', async () => {
+    const onAdd = vi.fn();
+    const user = userEvent.setup();
+    render(<PaletteItem manifest={m} onAdd={onAdd} />);
+    await user.tab();
+    expect(screen.getByRole('button', { name: /ADP API Request/i })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onAdd).toHaveBeenCalledWith('adp.adp_api_request');
+  });
+
+  it('calls onAdd when activated via Space from the keyboard', async () => {
+    const onAdd = vi.fn();
+    const user = userEvent.setup();
+    render(<PaletteItem manifest={m} onAdd={onAdd} />);
+    await user.tab();
+    await user.keyboard(' ');
+    expect(onAdd).toHaveBeenCalledWith('adp.adp_api_request');
+  });
+
+  it('does not throw and has no click handler when onAdd is omitted', () => {
+    render(<PaletteItem manifest={m} />);
+    const item = screen.getByRole('button', { name: /ADP API Request/i });
+    expect(() => fireEvent.click(item)).not.toThrow();
+  });
+
+  it('sets an aria-label describing the add action when onAdd is provided', () => {
+    const onAdd = vi.fn();
+    render(<PaletteItem manifest={m} onAdd={onAdd} />);
+    expect(screen.getByRole('button', { name: 'Add ADP API Request to the canvas' })).toBeInTheDocument();
   });
 });
