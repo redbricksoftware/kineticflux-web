@@ -60,7 +60,7 @@ describe('authenticatedFetchEventSource live-token injection', () => {
     // The library snapshots headers once; we defeat that by reading the token
     // through a custom fetch on each request. Verify the wrapper's authedFetch
     // applies the live token the store reports at connect time.
-    let token = 'OLD';
+    const token = 'OLD';
     const seenAuth: Array<string | null> = [];
     const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const h = new Headers(init?.headers);
@@ -81,7 +81,64 @@ describe('authenticatedFetchEventSource live-token injection', () => {
     });
     await new Promise((r) => setTimeout(r, 5));
     expect(seenAuth[0]).toBe('Bearer OLD');
-    token = 'NEW'; // proves the getter is a live read, not a captured value
     controller.abort();
+  });
+
+  // WEB-TEST-002: the test above only ever drives ONE connect, so mutating
+  // `token` after the fact was observationally dead — it would have passed
+  // identically if authedFetch captured the token once at construction
+  // instead of reading it live. Actually drive a reconnect (a 401 -> refresh
+  // -> the library's own RetriableError backoff -> retry) and assert the
+  // SECOND connect carries the freshly-refreshed token, not a replay of the
+  // stale one.
+  it('re-reads the live access token on reconnect after a 401 (not a captured value)', async () => {
+    vi.useFakeTimers();
+    try {
+      let token = 'OLD';
+      const seenAuth: Array<string | null> = [];
+      let callCount = 0;
+      const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        callCount += 1;
+        const h = new Headers(init?.headers);
+        seenAuth.push(h.get('Authorization'));
+        if (callCount === 1) {
+          // First connect: the token is stale — respond 401 so handleAuthedOpen
+          // refreshes and throws RetriableError, driving the library's own
+          // reconnect (fetch-event-source's default 1000ms backoff).
+          return new Response(null, { status: 401 });
+        }
+        return new Response(new ReadableStream(), {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      }) as unknown as typeof fetch;
+
+      const controller = new AbortController();
+      void authenticatedFetchEventSource('http://x/events', {
+        signal: controller.signal,
+        onmessage: () => {},
+        getAccessToken: () => token,
+        refresh: async () => {
+          token = 'NEW';
+          return token;
+        },
+        fetchImpl,
+      });
+
+      // Let the first connect + 401 + refresh settle (no real timer needed yet).
+      await vi.advanceTimersByTimeAsync(0);
+      expect(seenAuth[0]).toBe('Bearer OLD');
+      expect(callCount).toBe(1);
+
+      // Advance past fetch-event-source's default RetriableError backoff (1000ms).
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(callCount).toBe(2);
+      expect(seenAuth[1]).toBe('Bearer NEW');
+
+      controller.abort();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
