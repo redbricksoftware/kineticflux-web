@@ -13,7 +13,12 @@
 import type { Node } from '@xyflow/react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
-import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+// WEB-ARCH-002: COMPATIBLE_JS_TYPES used to be an independently hand-maintained
+// copy of runner/src/engine/upgradeVertex.ts's identical map, and had already
+// drifted once (CONNECTOR_INSTANCE/JSON_SCHEMA silently nulled on upgrade). Now
+// single-sourced in shared-dto so both sides can't drift again.
+import { COMPATIBLE_JS_TYPES } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
+import type { CompatibleJsType } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
 
 export interface ApplyUpgradeResult {
   node: Node<ComponentNodeData>;
@@ -21,31 +26,7 @@ export interface ApplyUpgradeResult {
   droppedInputs: string[];
 }
 
-type JsType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'any' | 'absent';
-
-// Record<InputTypeENUM, JsType> enforces exhaustiveness — the compiler will error if a
-// new InputTypeENUM member is added without a corresponding entry here (mirrors
-// runner/src/engine/upgradeVertex.ts which uses the same exhaustive map).
-const COMPATIBLE_JS_TYPES: Record<InputTypeENUM, JsType> = {
-  [InputTypeENUM.STRING]: 'string',
-  [InputTypeENUM.MULTILINE_STRING]: 'string',
-  [InputTypeENUM.SECRET]: 'string',
-  [InputTypeENUM.SECRET_FILE]: 'string',
-  [InputTypeENUM.DROPDOWN]: 'string',
-  [InputTypeENUM.TAB]: 'string',
-  [InputTypeENUM.INTEGER]: 'number',
-  [InputTypeENUM.BOOLEAN]: 'boolean',
-  [InputTypeENUM.MULTISELECT]: 'array',
-  [InputTypeENUM.DATA]: 'object',
-  [InputTypeENUM.TABLE]: 'array',
-  [InputTypeENUM.DATA_MAPPER_CONFIG]: 'object',
-  [InputTypeENUM.HANDLE]: 'any',
-  // These two were previously missing; the runner canonical reference includes them.
-  // Their absence caused connector bindings (CONNECTOR_INSTANCE) and JSON schemas
-  // (JSON_SCHEMA) to be silently nulled during upgrade.
-  [InputTypeENUM.CONNECTOR_INSTANCE]: 'string',
-  [InputTypeENUM.JSON_SCHEMA]: 'object',
-};
+type JsType = CompatibleJsType | 'absent';
 
 function jsTypeOf(value: unknown): JsType {
   if (value === null || value === undefined) return 'absent';
