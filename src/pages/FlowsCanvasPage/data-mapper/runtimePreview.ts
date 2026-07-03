@@ -114,6 +114,9 @@ function writePath(target: Record<string, unknown>, path: string, value: unknown
   if (segs.some(s => BRACKET_SEGMENT_RE.test(s))) {
     throw new Error(`Array-index/[*] path segments are not supported in browser preview: "${path}"`);
   }
+  // A bare root path ('$') has no leaf key to write; the dot-walker cannot
+  // replace `target` in place, so skip rather than write a stray 'undefined' key.
+  if (segs.length === 0) return;
   let cur: Record<string, unknown> = target;
   for (let i = 0; i < segs.length - 1; i++) {
     const s = segs[i]!;

@@ -36,11 +36,20 @@ export function formatDuration(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`;
 
   const totalSeconds = ms / 1000;
-  if (totalSeconds < 60) return `${totalSeconds.toFixed(1)}s`;
+  if (totalSeconds < 60) {
+    // Round to one decimal first; a value like 59.96s rounds to 60.0s, which
+    // must carry into "1m" rather than render an out-of-range "60.0s".
+    const rounded = Math.round(totalSeconds * 10) / 10;
+    if (rounded < 60) return `${rounded.toFixed(1)}s`;
+    return '1m';
+  }
 
-  const totalMinutes = Math.floor(totalSeconds / 60);
+  // Round to whole seconds BEFORE deriving minutes so a remainder that rounds
+  // up to 60 carries into the next minute instead of rendering "…m 60s".
+  const roundedSeconds = Math.round(totalSeconds);
+  const totalMinutes = Math.floor(roundedSeconds / 60);
   if (totalMinutes < 60) {
-    const secs = Math.round(totalSeconds % 60);
+    const secs = roundedSeconds % 60;
     return secs > 0 ? `${totalMinutes}m ${secs}s` : `${totalMinutes}m`;
   }
 

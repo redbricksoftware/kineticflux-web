@@ -92,7 +92,7 @@ describe('useAuthenticatedSSE', () => {
     expect(onEvent).toHaveBeenCalledWith('transition', '{"x":1}');
   });
 
-  it('disabled=false suppresses the connection', async () => {
+  it('enabled=false suppresses the connection', async () => {
     renderHook(() =>
       useAuthenticatedSSE({ url: '/x', onEvent: () => {}, enabled: false }),
     );

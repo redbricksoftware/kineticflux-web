@@ -35,6 +35,12 @@ describe('formatDuration', () => {
     expect(formatDuration(187_000)).toBe('3m 7s');
     expect(formatDuration(120_000)).toBe('2m');
   });
+  it('carries a rounding overflow instead of rendering an out-of-range "…m 60s"', () => {
+    // 119.6s rounds to 120s → "2m", not "1m 60s".
+    expect(formatDuration(119_600)).toBe('2m');
+    // 59.96s rounds to 60.0s → "1m", not "60.0s".
+    expect(formatDuration(59_960)).toBe('1m');
+  });
   it('renders hours + minutes, dropping zero minutes', () => {
     expect(formatDuration(2 * 3_600_000 + 5 * 60_000)).toBe('2h 5m');
     expect(formatDuration(3_600_000)).toBe('1h');

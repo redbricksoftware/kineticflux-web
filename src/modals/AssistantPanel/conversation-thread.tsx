@@ -24,7 +24,7 @@ import {
 import { diffFlowGraphs } from './lib/diffFlowGraphs';
 import type { FlowGraphDiff } from './lib/diffFlowGraphs';
 import { useAssistUndo } from './hooks/useAssistUndo';
-import { AssistToolNameENUM } from '../../api/assist/types';
+import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../api/assist/types';
 import type { AssistMessageBlock, PanelBlock } from '../../api/assist/types';
 
 interface Props {
@@ -180,7 +180,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
     <>
       <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {messages.map((m) => {
-          const isUser = m.role === 'USER';
+          const isUser = m.role === AssistMessageRoleENUM.USER;
           const items = groupBlocks(m.blocks);
 
           // Identify the last tool-group index so we only attach the undo

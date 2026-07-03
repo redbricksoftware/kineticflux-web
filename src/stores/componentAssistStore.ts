@@ -70,30 +70,12 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set, g
     // Abort any prior in-flight stream too — opening a new vertex implicitly
     // discards the previous response.
     get().abortController?.abort();
-    set({
-      openVertexId: vertexId,
-      anchorPos: anchor ?? null,
-      userPrompt: '',
-      streaming: false,
-      proposal: null,
-      error: null,
-      userEditedFields: new Set<string>(),
-      abortController: null,
-    });
+    set({ ...emptyState, openVertexId: vertexId, anchorPos: anchor ?? null, userEditedFields: new Set<string>() });
   },
 
   close() {
     get().abortController?.abort();
-    set({
-      openVertexId: null,
-      anchorPos: null,
-      userPrompt: '',
-      streaming: false,
-      proposal: null,
-      error: null,
-      userEditedFields: new Set<string>(),
-      abortController: null,
-    });
+    set({ ...emptyState, openVertexId: null, userEditedFields: new Set<string>() });
   },
 
   setUserPrompt(text) {
@@ -128,15 +110,6 @@ export const useComponentAssistStore = create<ComponentAssistStoreState>((set, g
 
   reset() {
     get().abortController?.abort();
-    set({
-      openVertexId: null,
-      anchorPos: null,
-      userPrompt: '',
-      streaming: false,
-      proposal: null,
-      error: null,
-      userEditedFields: new Set<string>(),
-      abortController: null,
-    });
+    set({ ...emptyState, openVertexId: null, userEditedFields: new Set<string>() });
   },
 }));

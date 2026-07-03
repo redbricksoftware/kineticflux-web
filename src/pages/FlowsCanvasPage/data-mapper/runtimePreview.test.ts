@@ -91,6 +91,15 @@ describe('previewMapping', () => {
     expect(out.output).toEqual({ user: { name: 'Ada' } });
   });
 
+  it('does not write a stray "undefined" key for a root ($) target path', () => {
+    const out = previewMapping(
+      { name: 'A' },
+      cfg([{ id: '1', scope: '$', sourcePath: '$.name', targetPath: '$', transforms: [] }]),
+    );
+    expect(out.output).toEqual({});
+    expect(Object.keys(out.output as object)).not.toContain('undefined');
+  });
+
   it('returns undefined for missing source paths', () => {
     const out = previewMapping(
       { firstName: 'A' },

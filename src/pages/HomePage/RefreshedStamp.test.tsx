@@ -14,8 +14,12 @@ describe('RefreshedStamp', () => {
     vi.useFakeTimers();
     const now = Date.now();
     render(<RefreshedStamp dataUpdatedAt={now} />);
-    // Should read 0 seconds elapsed immediately.
-    expect(screen.getByText(/0/)).toBeInTheDocument();
+    // Should read exactly 0 seconds elapsed immediately (pin the number, not
+    // just "contains a 0" — the loose /0/ matched any digit-0 string).
+    const text = screen.getByText(/\d+/).textContent ?? '';
+    const match = /(\d+)/.exec(text);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBe(0);
   });
 
   it('reflects elapsed seconds from the provided dataUpdatedAt (web-27-F6)', () => {

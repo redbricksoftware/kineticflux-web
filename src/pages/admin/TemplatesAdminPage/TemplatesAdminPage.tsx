@@ -35,6 +35,8 @@ import type { HardDeleteConflictDTO } from '@/api/templates/types';
 import { CATEGORY_PALETTE } from '@/modals/TemplatesCatalogModal/categoryPalette';
 import { EditTemplateDialog } from './EditTemplateDialog';
 
+const DEV = import.meta.env.DEV;
+
 type ScopeFilter = 'ALL' | 'PLATFORM' | 'ORG';
 
 // WEB-XUX-009: the filter chips and scope badge used to render the raw
@@ -101,7 +103,7 @@ export function TemplatesAdminPage() {
       push({ variant: 'success', title: t('templates.saved') });
     } catch (err) {
       // Error toast already pushed by usePatchTemplate.onError — do not push again.
-      console.error('[TemplatesAdminPage] save error', err);
+      if (DEV) console.error('[TemplatesAdminPage] save error', err);
     }
   };
 
@@ -117,7 +119,7 @@ export function TemplatesAdminPage() {
       }
     } catch (err) {
       // Error toast already pushed by useArchiveTemplate/useUnarchiveTemplate.onError.
-      console.error('[TemplatesAdminPage] archive toggle error', err);
+      if (DEV) console.error('[TemplatesAdminPage] archive toggle error', err);
     }
   };
 
@@ -141,7 +143,7 @@ export function TemplatesAdminPage() {
         });
       } else {
         push({ variant: 'error', title: t('templates.deleteFailed') });
-        console.error('[TemplatesAdminPage] delete error', err);
+        if (DEV) console.error('[TemplatesAdminPage] delete error', err);
       }
     }
   };
