@@ -28,6 +28,18 @@ export function useEventLogStream(filters: UseEventLogStreamFilters) {
   const [entries, setEntries] = useState<TailEntry[]>([]);
   const filterKey = JSON.stringify(filters);
 
+  // useAuthenticatedSSE restarts the stream whenever filterKey changes, but
+  // `entries` only ever appends — without this, rows captured under the OLD
+  // filter stayed rendered mixed in with newly-arriving filtered rows
+  // (WEB-BUG-003). Adjust-state-during-render (not an effect): the sentinel
+  // starts equal to the initial filterKey so mount never spuriously resets,
+  // and converges immediately since the next render sees lastFilterKey===filterKey.
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey);
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey);
+    setEntries([]);
+  }
+
   const base = API_BASE ? API_BASE.replace(/\/$/, '') : window.location.origin;
   const url = new URL('/platform/event-log/stream', base);
   for (const [k, v] of Object.entries(filters)) {

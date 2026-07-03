@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import type { UseEventLogStreamFilters } from '../useEventLogStream';
 
 // Capture the onEvent callback passed to useAuthenticatedSSE so tests can
 // invoke it directly to simulate incoming SSE frames.
@@ -126,5 +127,71 @@ describe('useEventLogStream — SSE parse guard', () => {
     // After 1002 pushes:  slice(-999) keeps 999, + 1 new = 1000 per iteration.
     // The exact cap is 1000 — toBe() catches off-by-one regressions.
     expect(result.current.entries.length).toBe(1000);
+  });
+
+  // WEB-BUG-003: useAuthenticatedSSE restarts the stream on a filter change
+  // (keyed on JSON.stringify(filters)), but `entries` used to only ever
+  // append — rows captured under the OLD filter stayed rendered mixed in
+  // with the newly-arriving filtered rows.
+  it('clears entries when the filter changes', () => {
+    const goodRow = {
+      platformEventLogId: 'evt-1',
+      organizationId: 'org-1',
+      actorUserId: 'user-1',
+      actorEmail: 'a@b.com',
+      eventName: 'flow.created',
+      targetEntityType: null,
+      targetEntityId: null,
+      meta: null,
+      redactionStatus: 'NONE',
+      redactedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+
+    const { result, rerender } = renderHook(
+      (filters: UseEventLogStreamFilters) => useEventLogStream(filters),
+      { initialProps: { eventName: 'flow.created' } },
+    );
+
+    act(() => {
+      capturedOnEvent!('log', JSON.stringify(goodRow));
+    });
+    expect(result.current.entries).toHaveLength(1);
+
+    rerender({ eventName: 'flow.deleted' });
+
+    expect(result.current.entries).toHaveLength(0);
+  });
+
+  it('does not clear entries on a re-render with the same filter', () => {
+    const goodRow = {
+      platformEventLogId: 'evt-1',
+      organizationId: 'org-1',
+      actorUserId: 'user-1',
+      actorEmail: 'a@b.com',
+      eventName: 'flow.created',
+      targetEntityType: null,
+      targetEntityId: null,
+      meta: null,
+      redactionStatus: 'NONE',
+      redactedAt: null,
+      createdAt: new Date().toISOString(),
+    };
+
+    const { result, rerender } = renderHook(
+      (filters: UseEventLogStreamFilters) => useEventLogStream(filters),
+      { initialProps: { eventName: 'flow.created' } },
+    );
+
+    act(() => {
+      capturedOnEvent!('log', JSON.stringify(goodRow));
+    });
+    expect(result.current.entries).toHaveLength(1);
+
+    // Same filter values, but a NEW object identity — filterKey (a JSON
+    // string) is unchanged, so entries must survive.
+    rerender({ eventName: 'flow.created' });
+
+    expect(result.current.entries).toHaveLength(1);
   });
 });
