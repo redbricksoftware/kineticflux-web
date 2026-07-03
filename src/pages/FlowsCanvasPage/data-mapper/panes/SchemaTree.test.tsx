@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 import { SchemaTree } from './SchemaTree';
 
@@ -36,5 +36,95 @@ describe('SchemaTree', () => {
     const schema: SchemaTreeDTO = { kind: 'scalar', scalarType: 'string', optional: false };
     render(<SchemaTree side="source" schema={schema} />);
     expect(document.querySelectorAll('[data-mapper-pip="true"]').length).toBe(0);
+  });
+
+  // WEB-TEST-006: the Enter/Space activate + Escape cancel + aria-pressed
+  // keyboard affordance (SchemaTree.tsx lines 95-124) had zero assertions.
+  describe('keyboard activation (R3 finding #19)', () => {
+    const schema: SchemaTreeDTO = {
+      kind: 'object',
+      optional: false,
+      fields: { firstName: { kind: 'scalar', scalarType: 'string', optional: false } },
+    };
+
+    it('activates on Enter, calling onPipKeyboardActivate with the field path', () => {
+      const onActivate = vi.fn();
+      render(<SchemaTree side="source" schema={schema} onPipKeyboardActivate={onActivate} />);
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      fireEvent.keyDown(pip, { key: 'Enter' });
+      expect(onActivate).toHaveBeenCalledWith('$.firstName');
+    });
+
+    it('activates on Space, calling onPipKeyboardActivate with the field path', () => {
+      const onActivate = vi.fn();
+      render(<SchemaTree side="source" schema={schema} onPipKeyboardActivate={onActivate} />);
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      fireEvent.keyDown(pip, { key: ' ' });
+      expect(onActivate).toHaveBeenCalledWith('$.firstName');
+    });
+
+    it('signals cancel on Escape via the __cancel__ sentinel', () => {
+      const onActivate = vi.fn();
+      render(<SchemaTree side="source" schema={schema} onPipKeyboardActivate={onActivate} />);
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      fireEvent.keyDown(pip, { key: 'Escape' });
+      expect(onActivate).toHaveBeenCalledWith('__cancel__');
+    });
+
+    it('does not activate for other keys', () => {
+      const onActivate = vi.fn();
+      render(<SchemaTree side="source" schema={schema} onPipKeyboardActivate={onActivate} />);
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      fireEvent.keyDown(pip, { key: 'Tab' });
+      expect(onActivate).not.toHaveBeenCalled();
+    });
+
+    it('sets aria-pressed=true on the source pip currently picked up', () => {
+      render(
+        <SchemaTree
+          side="source"
+          schema={schema}
+          onPipKeyboardActivate={vi.fn()}
+          keyboardPickedPath="$.firstName"
+        />,
+      );
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      expect(pip).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('sets aria-pressed=false on a source pip that is not the picked one', () => {
+      render(
+        <SchemaTree
+          side="source"
+          schema={schema}
+          onPipKeyboardActivate={vi.fn()}
+          keyboardPickedPath="$.someOtherField"
+        />,
+      );
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      expect(pip).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('sets aria-pressed=true on a target pip whenever any source is picked up', () => {
+      render(
+        <SchemaTree
+          side="target"
+          schema={schema}
+          onPipKeyboardActivate={vi.fn()}
+          keyboardPickedPath="$.firstName"
+        />,
+      );
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      expect(pip).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('has no keydown handler and is not focusable-active when onPipKeyboardActivate is omitted', () => {
+      render(<SchemaTree side="source" schema={schema} />);
+      const pip = document.querySelector('[data-mapper-pip="true"]')!;
+      // tabIndex is still 0 (focusable, per the finding's note that the tile
+      // signals activatable), but keydown is a no-op with no handler wired.
+      expect(pip).toHaveAttribute('tabindex', '0');
+      expect(() => fireEvent.keyDown(pip, { key: 'Enter' })).not.toThrow();
+    });
   });
 });
