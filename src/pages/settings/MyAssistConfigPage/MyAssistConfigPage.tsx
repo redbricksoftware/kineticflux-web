@@ -41,6 +41,12 @@ export function MyAssistConfigPage() {
               pushAlert({ variant: 'success', title: t('toast.saved') });
             } catch (err: unknown) {
               pushAlert({ variant: 'error', title: messageFor(err, t) });
+              // WEB-BUG-010: MyAssistKeyForm's submit handler clears the typed
+              // API key unconditionally after `await onSubmit(...)` — it
+              // relies on this rethrow to skip that on failure. Without it, a
+              // failed save showed the error toast but still wiped the typed
+              // key, forcing a full re-type.
+              throw err;
             }
           }}
           onRemove={async () => {

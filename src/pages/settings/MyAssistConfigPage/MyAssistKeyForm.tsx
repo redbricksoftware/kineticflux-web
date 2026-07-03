@@ -77,13 +77,20 @@ export function MyAssistKeyForm({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await onSubmit({
-            provider,
-            modelId,
-            apiKey: (!isOllama && apiKey) ? apiKey : undefined,
-            baseUrl: isOllama ? baseUrl : undefined,
-          });
-          // On success the parent clears the key field via a state reset
+          try {
+            await onSubmit({
+              provider,
+              modelId,
+              apiKey: (!isOllama && apiKey) ? apiKey : undefined,
+              baseUrl: isOllama ? baseUrl : undefined,
+            });
+          } catch {
+            // Parent's onSubmit already surfaced the error toast
+            // (WEB-BUG-010) and rethrows purely as a signal to skip the
+            // success-only side effects below — swallow it here so it
+            // doesn't also surface as an unhandled promise rejection.
+            return;
+          }
           setApiKey('');
           setRotating(false);
         }}

@@ -188,6 +188,26 @@ describe('MyAssistConfigPage', () => {
     expect(screen.getByTestId('baseurl-input')).toBeInTheDocument();
   });
 
+  // WEB-BUG-010: MyAssistKeyForm's submit handler clears the typed API key
+  // unconditionally after `await onSubmit(...)`, relying on the page's
+  // onSubmit to rethrow on failure so those success-only side effects never
+  // run. Without the rethrow, a failed save showed the error toast but still
+  // wiped the typed key.
+  it('preserves the typed API key in the input after a failed save (does not wipe it)', async () => {
+    const mutateAsync = vi.fn().mockRejectedValue(new Error('save failed'));
+    mocks.useUpdateMyAssistConfig.mockReturnValue({ mutateAsync, isPending: false });
+    const user = userEvent.setup();
+    render(wrap());
+
+    await user.click(screen.getByRole('button', { name: /rotate key|apiKey\.rotate/i }));
+    const apiKeyInput = screen.getByTestId('apikey-input');
+    await user.type(apiKeyInput, 'sk-ant-typed-secret');
+    await user.click(screen.getByRole('button', { name: /save|form\.save/i }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    expect(apiKeyInput).toHaveValue('sk-ant-typed-secret');
+  });
+
   it('i18n keys resolve — title renders non-empty text that is not a raw i18n key', () => {
     // web-34-F4: the previous assertion (getByRole(...) ?? queryByText(...)) was
     // tautological — getByRole throws synchronously when absent so the ?? branch

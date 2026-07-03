@@ -213,4 +213,24 @@ describe('AssistOrgConfigPage', () => {
       }),
     );
   });
+
+  // WEB-BUG-009: OrgKeyForm's submit handler clears the typed API key
+  // unconditionally after `await onSubmit(...)`, relying on the page's
+  // onSubmit to rethrow on failure so those success-only side effects never
+  // run. Without the rethrow, a failed save showed the error toast but still
+  // wiped the typed key.
+  it('preserves the typed API key in the input after a failed save (does not wipe it)', async () => {
+    const mutate = vi.fn().mockRejectedValue(new Error('save failed'));
+    mocks.useUpdateOrgAssistConfig.mockReturnValue({ mutateAsync: mutate });
+    const user = userEvent.setup();
+    render(wrap());
+
+    await user.click(screen.getByRole('button', { name: /rotate key/i }));
+    const apiKeyInput = screen.getByTestId('apikey-input');
+    await user.type(apiKeyInput, 'sk-ant-typed-secret');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mutate).toHaveBeenCalled());
+    expect(apiKeyInput).toHaveValue('sk-ant-typed-secret');
+  });
 });

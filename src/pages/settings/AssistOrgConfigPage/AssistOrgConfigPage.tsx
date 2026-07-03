@@ -65,6 +65,13 @@ export function AssistOrgConfigPage() {
                 await update.mutateAsync({ ...body });
               } catch (err: unknown) {
                 pushAlert({ variant: 'error', title: messageFor(err, t) });
+                // WEB-BUG-009: OrgKeyForm's own submit handler runs its
+                // success-only side effects (clearing the typed API key)
+                // unconditionally after `await onSubmit(...)` — it relies on
+                // this rethrow to skip them on failure. Without it, a failed
+                // save showed the error toast but still wiped the user's
+                // typed key, forcing a full re-type.
+                throw err;
               }
             }}
           />

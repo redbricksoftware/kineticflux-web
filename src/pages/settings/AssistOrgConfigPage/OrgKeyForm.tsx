@@ -85,15 +85,22 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        await onSubmit({
-          provider,
-          modelId,
-          apiKey: (!isOllama && apiKey) ? apiKey : undefined,
-          baseUrl: isOllama ? baseUrl : undefined,
-          autonomyMaxSelfDrivenRuns: maxRuns === '' ? null : parseInt(maxRuns, 10),
-          autonomyMaxLoopWallClockMs: maxLoopSeconds === '' ? null : parseInt(maxLoopSeconds, 10) * 1000,
-        });
-        // success side-effects only — parent's onSubmit throws on error
+        try {
+          await onSubmit({
+            provider,
+            modelId,
+            apiKey: (!isOllama && apiKey) ? apiKey : undefined,
+            baseUrl: isOllama ? baseUrl : undefined,
+            autonomyMaxSelfDrivenRuns: maxRuns === '' ? null : parseInt(maxRuns, 10),
+            autonomyMaxLoopWallClockMs: maxLoopSeconds === '' ? null : parseInt(maxLoopSeconds, 10) * 1000,
+          });
+        } catch {
+          // Parent's onSubmit already surfaced the error toast (WEB-BUG-009)
+          // and rethrows purely as a signal to skip the success-only side
+          // effects below — swallow it here so it doesn't also surface as an
+          // unhandled promise rejection.
+          return;
+        }
         setApiKey('');
         setRotating(false);
       }}
