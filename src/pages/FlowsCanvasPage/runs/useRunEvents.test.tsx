@@ -302,6 +302,30 @@ describe('useRunEvents', () => {
     expect(result.current.contentBlocks[MAX_CONTENT_BLOCKS - 1]!.ts).toBe(String(overflow - 1));
   });
 
+  // WEB-PERF-009: the canvas's RunEventsProvider passes trackContentBlocks=false
+  // since no canvas consumer reads contentBlocks — every vertex-content-block
+  // SSE event would otherwise re-render every context consumer for nothing
+  // during LLM streaming.
+  it('skips accumulating contentBlocks and returns the SAME state reference when trackContentBlocks=false', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1', undefined, false));
+    const call = captured[0]!;
+    const before = result.current;
+    act(() => {
+      dispatch(call, 'vertex-content-block', {
+        type: 'vertex-content-block',
+        category: 'content',
+        runId: 'fr-1',
+        vertexId: 'v1',
+        ts: '0',
+        block: { type: 'text-delta', text: 'hello' },
+      });
+    });
+    expect(result.current.contentBlocks).toHaveLength(0);
+    // Bailout: React skips the re-render when the updater returns the same
+    // object reference, so `result.current` must be the identical object.
+    expect(result.current).toBe(before);
+  });
+
   it('records lastEventId from SSE frames', () => {
     const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;

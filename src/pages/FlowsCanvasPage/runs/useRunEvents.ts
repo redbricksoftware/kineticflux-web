@@ -106,6 +106,14 @@ export function useRunEvents(
   orgId: string,
   flowRunId: string | null,
   seedBuildingVertexId?: string | null,
+  // WEB-PERF-009: 'vertex-content-block' events fire at high frequency during
+  // LLM streaming (roughly one per token/chunk). Accumulating them into state
+  // gives every consumer of this hook's return value a new object reference
+  // on each event, re-rendering all of them — pure churn for a caller that
+  // never reads contentBlocks (e.g. the canvas's RunEventsProvider; see
+  // RunEventsContext.tsx). Callers that DO need it (useRunStepsTrace, for the
+  // run inspector's live step trace) keep the default.
+  trackContentBlocks = true,
 ): RunEventsState {
   const [state, setState] = useState<RunEventsState>({
     runStatus: 'idle',
@@ -126,6 +134,12 @@ export function useRunEvents(
   useEffect(() => {
     seedRef.current = seedBuildingVertexId;
   }, [seedBuildingVertexId]);
+  // Same rationale as seedRef: read at event-handling time without keying
+  // the stream-lifecycle effect on it.
+  const trackContentBlocksRef = useRef(trackContentBlocks);
+  useEffect(() => {
+    trackContentBlocksRef.current = trackContentBlocks;
+  }, [trackContentBlocks]);
 
   // Stream lifecycle: keyed ONLY on [orgId, flowRunId]. A change in
   // seedBuildingVertexId must not tear down and re-open the stream.
@@ -177,6 +191,11 @@ export function useRunEvents(
         // content-category events only accumulate into contentBlocks — no terminal-state
         // changes, no query invalidations. Preserves the existing rekeying behavior.
         if (parsed.type === 'vertex-content-block') {
+          // WEB-PERF-009: skip the state update entirely when nobody reads
+          // contentBlocks — these events fire at high frequency during LLM
+          // streaming, and every consumer of this hook would otherwise
+          // re-render on each one for no reason.
+          if (!trackContentBlocksRef.current) return prev;
           return {
             ...prev,
             // Drop-oldest ring buffer — see MAX_CONTENT_BLOCKS.

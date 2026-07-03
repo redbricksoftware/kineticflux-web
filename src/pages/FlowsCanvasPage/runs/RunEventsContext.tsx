@@ -26,7 +26,13 @@ interface ProviderProps {
 }
 
 export function RunEventsProvider({ orgId, flowRunId, seedBuildingVertexId, children }: ProviderProps) {
-  const state = useRunEvents(orgId, flowRunId, seedBuildingVertexId);
+  // WEB-PERF-009: no canvas consumer of this context reads `contentBlocks`
+  // (grep confirms every useRunEventsContext() destructure elsewhere in
+  // FlowsCanvasPage/ picks runStatus/vertexStatus/vertexErrors/
+  // vertexOutputSummaries/loopProgress/logs — never contentBlocks), so skip
+  // accumulating it here and avoid re-rendering every consumer on each
+  // high-frequency vertex-content-block SSE event during LLM streaming.
+  const state = useRunEvents(orgId, flowRunId, seedBuildingVertexId, false);
   return <RunEventsContext.Provider value={state}>{children}</RunEventsContext.Provider>;
 }
 
