@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   getConnectionStatus,
-  formatRelativeTime,
   sortAgents,
   parseCidrLines,
 } from './agentUtils';
@@ -61,27 +60,6 @@ describe('getConnectionStatus', () => {
     expect(
       getConnectionStatus(makeAgent({ lastConnectedAt: null, lastDisconnectedAt: null })),
     ).toBe('disconnected');
-  });
-});
-
-describe('formatRelativeTime', () => {
-  it('formats seconds ago', () => {
-    const now = Date.now();
-    expect(formatRelativeTime(new Date(now - 30_000).toISOString())).toMatch(/30s ago/);
-  });
-
-  it('formats minutes ago', () => {
-    const now = Date.now();
-    expect(formatRelativeTime(new Date(now - 120_000).toISOString())).toMatch(/2m ago/);
-  });
-
-  it('formats hours ago', () => {
-    const now = Date.now();
-    expect(formatRelativeTime(new Date(now - 7_200_000).toISOString())).toMatch(/2h ago/);
-  });
-
-  it('returns empty string for null', () => {
-    expect(formatRelativeTime(null)).toBe('');
   });
 });
 

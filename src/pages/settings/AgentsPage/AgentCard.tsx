@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { SecondaryButton, DeleteButton } from '@/components/ui';
 import { useAuthStore } from '@/auth/authStore';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import { formatRelativeTime } from '@/lib/format/relativeTime';
 import type { AgentResponseDto } from '@/api/agents';
 import {
   getConnectionStatus,
-  formatRelativeTime,
   type ConnectionStatus,
 } from './agentUtils';
 
@@ -43,7 +43,7 @@ export function AgentCard({
   onRevoke,
   onDelete,
 }: Props) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'common']);
   const has = useAuthStore((s) => s.hasPermission);
   const connectionStatus = getConnectionStatus(agent);
   const badge = STATUS_BADGE[agent.status] ?? REVOKED_BADGE;
@@ -55,10 +55,10 @@ export function AgentCard({
 
   const connectionLine = (): string => {
     if (isPending) return t('agents.waitingRegistration');
-    if (connectionStatus === 'connected')
-      return `${t('agents.connected')} · ${t('agents.lastSeen', { time: formatRelativeTime(agent.lastConnectedAt) })}`;
+    if (connectionStatus === 'connected' && agent.lastConnectedAt)
+      return `${t('agents.connected')} · ${t('agents.lastSeen', { time: formatRelativeTime(agent.lastConnectedAt, t) })}`;
     if (agent.lastDisconnectedAt)
-      return t('agents.offlineSince', { time: formatRelativeTime(agent.lastDisconnectedAt) });
+      return t('agents.offlineSince', { time: formatRelativeTime(agent.lastDisconnectedAt, t) });
     return t('agents.disconnected');
   };
 
