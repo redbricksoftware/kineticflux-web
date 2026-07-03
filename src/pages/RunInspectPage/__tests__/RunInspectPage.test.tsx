@@ -118,11 +118,41 @@ vi.mock('@/pages/RunInspectPage/RunSnapshotToolbar', () => ({
 }));
 
 // ── Inspector panel mock — exercise mount, not internals ──────────────────────
+// Exposes vertexResult.iterationIndex so WEB-BUG-008 (loop-iteration click
+// must open on the CLICKED iteration, not whichever result .find() hits
+// first) can be asserted from outside the mocked panel.
 
 vi.mock('@/pages/RunInspectPage/RunSnapshotInspectorPanel', () => ({
-  RunSnapshotInspectorPanel: (props: { displayName: string; onClose: () => void }) => (
-    <div data-testid="inspector-panel" data-display-name={props.displayName}>
+  RunSnapshotInspectorPanel: (props: {
+    displayName: string;
+    onClose: () => void;
+    vertexResult: { iterationIndex?: number | null };
+  }) => (
+    <div
+      data-testid="inspector-panel"
+      data-display-name={props.displayName}
+      data-iteration-index={props.vertexResult.iterationIndex ?? ''}
+    >
       <button type="button" onClick={props.onClose}>close</button>
+    </div>
+  ),
+}));
+
+// ── Loop iteration drawer mock — exposes onSelectVertex for two iterations ────
+
+vi.mock('@/pages/RunInspectPage/LoopIterationDrawer', () => ({
+  LoopIterationDrawer: (props: {
+    onSelectVertex: (vertexId: string, iterationIndex: number) => void;
+    onClose: () => void;
+  }) => (
+    <div data-testid="loop-iteration-drawer">
+      <button type="button" onClick={() => props.onSelectVertex('body-1', 0)}>
+        select-iteration-0
+      </button>
+      <button type="button" onClick={() => props.onSelectVertex('body-1', 1)}>
+        select-iteration-1
+      </button>
+      <button type="button" onClick={props.onClose}>close-drawer</button>
     </div>
   ),
 }));
@@ -360,6 +390,48 @@ describe('RunInspectPage', () => {
     const panel = await screen.findByTestId('inspector-panel');
     // Panel should have key=v1 (not directly testable, but the panel renders)
     expect(panel).toBeInTheDocument();
+  });
+
+  // WEB-BUG-008: clicking a specific loop iteration in the drawer must open
+  // the inspector on THAT iteration, not whichever result .find() hits first
+  // (loop-body vertices have one FlowRunVertexResultDTO per iteration sharing
+  // the same vertexId).
+  it('opens the inspector on the CLICKED iteration, not the first matching vertexId', async () => {
+    const loopVertexResults = [
+      ...mockVertexResults,
+      {
+        ...mockVertexResults[0],
+        flowRunVertexResultId: 'vr-loop-0',
+        vertexId: 'body-1',
+        loopVertexId: 'v1',
+        iterationIndex: 0,
+      },
+      {
+        ...mockVertexResults[0],
+        flowRunVertexResultId: 'vr-loop-1',
+        vertexId: 'body-1',
+        loopVertexId: 'v1',
+        iterationIndex: 1,
+      },
+    ];
+
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: loopVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+    await waitFor(() => screen.getByRole('button', { name: 'inspect-v1' }));
+
+    // 'v1' is the loop container (some result's loopVertexId === 'v1') — opens the drawer.
+    fireEvent.click(screen.getByRole('button', { name: 'inspect-v1' }));
+    await screen.findByTestId('loop-iteration-drawer');
+
+    // Click iteration 1's row specifically (not iteration 0, the first in array order).
+    fireEvent.click(screen.getByRole('button', { name: 'select-iteration-1' }));
+
+    const panel = await screen.findByTestId('inspector-panel');
+    expect(panel.getAttribute('data-iteration-index')).toBe('1');
   });
 
   it('closes inspector panel when onClose fires', async () => {

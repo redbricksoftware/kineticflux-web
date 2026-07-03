@@ -62,6 +62,12 @@ export function RunInspectPage() {
   const { t } = useTranslation('runs');
 
   const [selectedVertexId, setSelectedVertexId] = useState<string | null>(null);
+  // WEB-BUG-008: which loop iteration's row was clicked. Non-loop vertices
+  // have exactly one FlowRunVertexResultDTO per vertexId, so this stays null
+  // for them; loop-body vertices have one result PER ITERATION sharing the
+  // same vertexId, so a plain vertexId lookup resolves to whichever result
+  // the API returns first, not the one the user clicked.
+  const [selectedIterationIndex, setSelectedIterationIndex] = useState<number | null>(null);
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const { flowRun, vertexResults, isLoading, error, truncated, refetch } = useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
@@ -77,8 +83,10 @@ export function RunInspectPage() {
       if (hasLoopIterations) {
         setInspectingLoop(vertexId);
         setSelectedVertexId(null);
+        setSelectedIterationIndex(null);
       } else {
         setSelectedVertexId(vertexId);
+        setSelectedIterationIndex(null);
         setInspectingLoop(null);
       }
     },
@@ -152,8 +160,16 @@ export function RunInspectPage() {
     );
   }
 
+  // WEB-BUG-008: resolve by vertexId AND iterationIndex when a specific
+  // iteration was clicked (loop-body vertices have one result per iteration
+  // sharing the same vertexId) — a plain vertexId .find() opened on whichever
+  // iteration the API happened to return first.
   const selectedVertexResult = selectedVertexId
-    ? vertexResults.find((r) => r.vertexId === selectedVertexId) ?? null
+    ? vertexResults.find(
+        (r) =>
+          r.vertexId === selectedVertexId &&
+          (selectedIterationIndex === null || r.iterationIndex === selectedIterationIndex),
+      ) ?? null
     : null;
   const selectedDisplayName = selectedVertexId
     ? (flowSnapshot.nodes.find((n) => n.id === selectedVertexId)?.data as { componentId?: string } | undefined)
@@ -194,7 +210,7 @@ export function RunInspectPage() {
         />
         {selectedVertexResult && (
           <RunSnapshotInspectorPanel
-            key={selectedVertexId}
+            key={`${selectedVertexId}:${selectedIterationIndex ?? ''}`}
             orgId={orgId}
             flowRunId={flowRun.flowRunId}
             vertexResult={selectedVertexResult}
@@ -207,8 +223,9 @@ export function RunInspectPage() {
             loopVertexId={inspectingLoop}
             displayName={inspectingLoopDisplayName}
             vertexResults={vertexResults}
-            onSelectVertex={(vertexId) => {
+            onSelectVertex={(vertexId, iterationIndex) => {
               setSelectedVertexId(vertexId);
+              setSelectedIterationIndex(iterationIndex);
               setInspectingLoop(null);
             }}
             onClose={() => setInspectingLoop(null)}
