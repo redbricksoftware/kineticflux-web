@@ -35,7 +35,8 @@ export interface RunSnapshotState {
    * Callers should render a "Per-vertex data not captured" banner.
    */
   truncated: boolean;
-  /** Re-fetches both the run and (if terminal) vertex results. */
+  /** Re-fetches the run (used by the in-progress state, where vertex results
+   *  are not yet fetched). Does not re-fetch terminal vertex results. */
   refetch: () => Promise<void>;
 }
 

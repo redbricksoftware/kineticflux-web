@@ -1,11 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import path from 'node:path';
 
-// Vitest config kept separate from vite.config.ts because vitest@3 bundles its
-// own (older) Vite which has incompatible Plugin types with our installed
+// Vitest config kept separate from vite.config.ts because Vitest bundles its
+// own (older) Vite whose Plugin types are incompatible with our installed
 // Vite 8. Vitest reads the project's plugins from vite.config.ts at runtime;
 // we only need to declare test-specific config here. Plugins are NOT repeated
-// — vitest auto-loads them.
+// — vitest auto-loads them. (Applies to the pinned vitest 4.x.)
 export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },

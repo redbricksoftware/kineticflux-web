@@ -63,9 +63,10 @@ the vendored `catalyst/*` files + new non-colliding tokens) — see the plan's
 "Deferred: Brand skin pass". Interim cosmetic: dark mode shows Catalyst zinc
 surfaces next to remaining bespoke navy areas.
 
-## Known pre-existing lint debt (not introduced here)
+## Lint debt (historical — resolved)
 
-`npm run lint` reports ~85 errors that predate this migration and are unrelated to
-it: `i18next/no-literal-string` (64), `prefer-const` (20), `consistent-type-imports`
-(1). The migration is **error-neutral** (verified: identical count/breakdown at the
-pre-migration base). These should be burned down separately.
+At the time of this migration `npm run lint` reported ~85 pre-existing errors
+(`i18next/no-literal-string` 64, `prefer-const` 20, `consistent-type-imports` 1)
+that were unrelated to it; the migration itself was **error-neutral**. That debt
+has since been burned down — `npm run lint` is now clean and CI gates on it
+(`.github/workflows/ci.yml`), so a non-clean baseline can no longer merge.

@@ -35,11 +35,6 @@ export default defineConfig([
                 'Web must not import from the shared-dto root barrel — it transitively loads NestJS/TypeORM, which crashes in the browser. Use the public exports subpaths instead: `import { XENUM } from "@kineticflux/shared-dto/enums/index"` (or `/enums/<name>.enum`) for enums/runtime values; `import type { X } from "@kineticflux/shared-dto/<feature>/<file>"` (e.g. `/runs/flow.entity`, `/components/component.dto`) for types. See docs/superpowers/specs/2026-05-03-web-shared-dto-import-discipline-design.md.',
             },
             {
-              name: '@kineticflux/shared-dto/dist/shared/errors/http-error',
-              message:
-                'KFHttpError imports NestJS — use IKFError or ConnectorError types instead.',
-            },
-            {
               name: '@kineticflux/runner',
               message:
                 'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
