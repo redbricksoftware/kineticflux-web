@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { findUserByEmail, findUserById, MOCK_PASSWORD } from '../fixtures/users';
+import { findMembershipsByUserId } from '../fixtures/memberships';
 import { computeUserPermissions, signMockAccessToken, makeMockRefreshToken } from '../fixtures/jwt';
 // Type-only imports so handler response shapes can't silently drift from the
 // real DTOs (W28b). MUST be type-only and use the public exports-map subpath
@@ -103,13 +104,26 @@ export const authHandlers = [
     if (!decoded) return HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
     const user = findUserById(decoded.sub);
     if (!user) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+    // Shape must match ProfileResponse (useProfile.ts) — user fields nested
+    // under `user` (WEB-TEST-004: this used to be a flat top-level object,
+    // and `memberships` used to be computeUserPermissions()'s
+    // UserPermissionEntry[] rather than the ProfileMembership[] shape
+    // ProfilePage actually reads).
     return HttpResponse.json({
-      userId: user.userId,
-      emailOrUserName: user.emailOrUserName,
-      name: user.name,
-      preferredLanguage: user.preferredLanguage,
-      preferredTheme: user.preferredTheme,
-      memberships: computeUserPermissions(user.userId),
+      user: {
+        userId: user.userId,
+        emailOrUserName: user.emailOrUserName,
+        name: user.name,
+        preferredLanguage: user.preferredLanguage,
+        preferredTheme: user.preferredTheme,
+        isAccountActive: user.isAccountActive,
+      },
+      memberships: findMembershipsByUserId(user.userId).map((m) => ({
+        roleMembershipId: m.roleMembershipId,
+        roleId: `role-${m.roleENUM}`,
+        organizationId: m.organizationId,
+        isActive: m.isActive,
+      })),
     });
   }),
 
