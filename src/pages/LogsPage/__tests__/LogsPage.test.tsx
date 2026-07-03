@@ -193,4 +193,43 @@ describe('LogsPage', () => {
 
     expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');
   });
+
+  // WEB-XUX-008: sortable headers previously had onClick on a bare <th> with
+  // no tabIndex/onKeyDown/role=button and no aria-sort — keyboard/AT users
+  // could not sort, and screen readers got no indication which column/direction
+  // was active.
+  describe('sortable column headers (WEB-XUX-008)', () => {
+    it('exposes aria-sort="descending" on the default-sorted column (Created)', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      const createdHeader = screen.getByRole('columnheader', { name: /created/i });
+      expect(createdHeader).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    it('exposes aria-sort="none" on columns that are not the active sort', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      expect(screen.getByRole('columnheader', { name: /status/i })).toHaveAttribute('aria-sort', 'none');
+      expect(screen.getByRole('columnheader', { name: /trigger/i })).toHaveAttribute('aria-sort', 'none');
+    });
+
+    it('renders each sortable header as a real <button> (keyboard-focusable, Enter/Space activate natively)', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      expect(screen.getByRole('button', { name: /created/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /status/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /trigger/i })).toBeInTheDocument();
+    });
+
+    it('clicking the Created header again flips aria-sort to ascending', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      // Default is already 'descending' for Created — clicking flips to ascending.
+      fireEvent.click(screen.getByRole('button', { name: /created/i }));
+      expect(screen.getByRole('columnheader', { name: /created/i })).toHaveAttribute('aria-sort', 'ascending');
+    });
+
+    it('clicking a different header switches the active sort column', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      fireEvent.click(screen.getByRole('button', { name: /status/i }));
+      expect(screen.getByRole('columnheader', { name: /status/i })).toHaveAttribute('aria-sort', 'descending');
+      expect(screen.getByRole('columnheader', { name: /created/i })).toHaveAttribute('aria-sort', 'none');
+    });
+  });
 });

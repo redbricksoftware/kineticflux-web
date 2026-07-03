@@ -113,7 +113,15 @@ type SortDir = 'asc' | 'desc';
 // (react-hooks/static-components). Reads sort state via props.
 function SortIcon({ col, sort }: { col: SortKey; sort: { key: SortKey; dir: SortDir } }) {
   if (sort.key !== col) return null;
-  return sort.dir === 'asc' ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
+  return sort.dir === 'asc'
+    ? <ChevronUp size={12} aria-hidden="true" />
+    : <ChevronDown size={12} aria-hidden="true" />;
+}
+
+/** WEB-XUX-008: aria-sort value for a sortable column header. */
+function ariaSortFor(col: SortKey, sort: { key: SortKey; dir: SortDir }): 'ascending' | 'descending' | 'none' {
+  if (sort.key !== col) return 'none';
+  return sort.dir === 'asc' ? 'ascending' : 'descending';
 }
 
 export function LogsPage() {
@@ -439,23 +447,35 @@ export function LogsPage() {
               <thead className="sticky top-0 z-10">
                 <tr className="border-b border-border bg-muted text-left text-xs font-medium text-muted-fg">
                   <th className="px-4 py-2.5">{t('runs:list.column.flow')}</th>
-                  <th
-                    className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
-                    onClick={() => toggleSort('enqueuedAt')}
-                  >
-                    <span className="flex items-center gap-1">{t('common:label.created')} <SortIcon col="enqueuedAt" sort={sort} /></span>
+                  <th className="px-4 py-2.5" aria-sort={ariaSortFor('enqueuedAt', sort)}>
+                    {/* eslint-disable-next-line no-restricted-syntax -- sortable column-header toggle; no intent button variant fits an unstyled inline header control */}
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 select-none hover:text-fg"
+                      onClick={() => toggleSort('enqueuedAt')}
+                    >
+                      {t('common:label.created')} <SortIcon col="enqueuedAt" sort={sort} />
+                    </button>
                   </th>
-                  <th
-                    className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
-                    onClick={() => toggleSort('status')}
-                  >
-                    <span className="flex items-center gap-1">{t('runs:list.column.status')} <SortIcon col="status" sort={sort} /></span>
+                  <th className="px-4 py-2.5" aria-sort={ariaSortFor('status', sort)}>
+                    {/* eslint-disable-next-line no-restricted-syntax -- sortable column-header toggle; no intent button variant fits an unstyled inline header control */}
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 select-none hover:text-fg"
+                      onClick={() => toggleSort('status')}
+                    >
+                      {t('runs:list.column.status')} <SortIcon col="status" sort={sort} />
+                    </button>
                   </th>
-                  <th
-                    className="cursor-pointer select-none px-4 py-2.5 hover:text-fg"
-                    onClick={() => toggleSort('triggeredBy')}
-                  >
-                    <span className="flex items-center gap-1">{t('runs:list.column.trigger')} <SortIcon col="triggeredBy" sort={sort} /></span>
+                  <th className="px-4 py-2.5" aria-sort={ariaSortFor('triggeredBy', sort)}>
+                    {/* eslint-disable-next-line no-restricted-syntax -- sortable column-header toggle; no intent button variant fits an unstyled inline header control */}
+                    <button
+                      type="button"
+                      className="flex items-center gap-1 select-none hover:text-fg"
+                      onClick={() => toggleSort('triggeredBy')}
+                    >
+                      {t('runs:list.column.trigger')} <SortIcon col="triggeredBy" sort={sort} />
+                    </button>
                   </th>
                   <th className="px-4 py-2.5">{t('runs:list.column.cost')}</th>
                   <th className="px-4 py-2.5 text-right">{t('runs:list.column.duration')}</th>
