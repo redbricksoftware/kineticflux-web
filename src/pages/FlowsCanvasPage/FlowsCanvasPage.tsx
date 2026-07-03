@@ -32,6 +32,7 @@ import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
+import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from './Palette/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
@@ -635,6 +636,38 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     [setNodes],
   );
 
+  // WEB-PERF-004: onRunStarted was an inline arrow recreated on every render;
+  // stabilize it so the memoized runControlsValue below doesn't churn.
+  const onRunStarted = useCallback(
+    (flowRunId: string, opts?: RunStartedOptions) => {
+      setOptimisticSeed(
+        opts?.seedBuildingVertexId
+          ? { flowRunId, vertexId: opts.seedBuildingVertexId }
+          : null,
+      );
+      setSearchParams({ run: flowRunId });
+    },
+    [setSearchParams],
+  );
+
+  // WEB-PERF-004: this object used to be built inline in the
+  // CanvasRunControlsProvider value prop, so EVERY render of FlowsCanvasInner
+  // (node drag/select/dirty toggle — nodes state lives here) pushed a fresh
+  // context value to ComponentNode/VertexRunButton, forcing them to re-render
+  // regardless of their own memoization.
+  const runControlsValue = useMemo(
+    () => ({
+      flowId,
+      activeFlowRunId,
+      canExecute,
+      dirty,
+      ensureSaved: handleSave,
+      onRunStarted,
+      onNodeInputChange,
+    }),
+    [flowId, activeFlowRunId, canExecute, dirty, handleSave, onRunStarted, onNodeInputChange],
+  );
+
   const openPanelNode = useMemo(
     () => (rightPanel ? nodes.find((n) => n.id === rightPanel.nodeId) ?? null : null),
     [nodes, rightPanel],
@@ -771,24 +804,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           edges={edges}
           manifests={manifestsById}
         >
-        <CanvasRunControlsProvider
-          value={{
-            flowId,
-            activeFlowRunId,
-            canExecute,
-            dirty,
-            ensureSaved: handleSave,
-            onRunStarted: (flowRunId, opts) => {
-              setOptimisticSeed(
-                opts?.seedBuildingVertexId
-                  ? { flowRunId, vertexId: opts.seedBuildingVertexId }
-                  : null,
-              );
-              setSearchParams({ run: flowRunId });
-            },
-            onNodeInputChange,
-          }}
-        >
+        <CanvasRunControlsProvider value={runControlsValue}>
         {/* Clear the ?run= param once the run reaches terminal status (finding #3) */}
         <RunParamClearer activeFlowRunId={activeFlowRunId} setSearchParams={setSearchParams} />
         <div
