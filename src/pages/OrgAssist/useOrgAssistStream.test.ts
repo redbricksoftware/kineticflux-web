@@ -6,6 +6,8 @@ import { renderHook, act } from '@testing-library/react';
 // ---------------------------------------------------------------------------
 interface CapturedInit {
   headers?: Record<string, string>;
+  fetch?: typeof fetch;
+  signal?: AbortSignal;
   onmessage?: (ev: { event: string; data: string; id?: string }) => void;
 }
 const captured: { url: string; init: CapturedInit }[] = [];
@@ -17,9 +19,19 @@ vi.mock('@microsoft/fetch-event-source', () => ({
   }),
 }));
 
+// Mutable so tests can simulate a refresh rotating the token (WEB-BUG-007:
+// the fix reads this LIVE via a custom fetch, not a one-time header snapshot).
+let mockAccessToken = 'tok';
+const mockRefreshAccessToken = vi.fn();
+
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: {
-    getState: () => ({ accessToken: 'tok', refreshAccessToken: vi.fn() }),
+    getState: () => ({
+      get accessToken() {
+        return mockAccessToken;
+      },
+      refreshAccessToken: mockRefreshAccessToken,
+    }),
   },
 }));
 
@@ -46,6 +58,8 @@ function resetStore() {
 
 beforeEach(() => {
   captured.length = 0;
+  mockAccessToken = 'tok';
+  mockRefreshAccessToken.mockClear();
   resetStore();
 });
 
@@ -106,5 +120,79 @@ describe('useOrgAssistStream — start_flow_build auto-build handoff', () => {
       onmessage({ event: 'done', data: JSON.stringify({ messageId: 'm1' }) });
     });
     expect(useOrgAssistStore.getState().pendingBuild).toBeNull();
+  });
+});
+
+describe('useOrgAssistStream — SSE hardening (WEB-BUG-007, WEB-PERF-011, WEB-QUAL-005)', () => {
+  // WEB-BUG-007: identical defect to useAssistStream — fetch-event-source
+  // snapshots headers once and reuses it on every reconnect. A custom fetch
+  // re-reads the live token per request so a 401->refresh->retry cycle
+  // carries the freshly-refreshed Bearer instead of looping with the stale
+  // one forever.
+  it('passes a custom fetch that re-reads the live access token on every call', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { fetch: authedFetch } = captured[0]!.init;
+    expect(authedFetch).toBeTypeOf('function');
+
+    const realFetch = vi.fn().mockResolvedValue(new Response(null));
+    vi.stubGlobal('fetch', realFetch);
+    try {
+      await authedFetch!('http://x/events', { headers: {} });
+      expect(new Headers(realFetch.mock.calls[0]![1].headers).get('Authorization')).toBe('Bearer tok');
+
+      mockAccessToken = 'refreshed-token';
+      await authedFetch!('http://x/events', { headers: {} });
+      expect(new Headers(realFetch.mock.calls[1]![1].headers).get('Authorization')).toBe(
+        'Bearer refreshed-token',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  // WEB-PERF-011: navigating away mid-turn used to unmount without aborting —
+  // the SSE stream (openWhenHidden:true) kept running server-side.
+  it('aborts the in-flight SSE signal on unmount', async () => {
+    const { result, unmount } = renderHook(() => useOrgAssistStream('org-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const signal = captured[0]?.init.signal;
+    expect(signal).toBeDefined();
+    expect(signal!.aborted).toBe(false);
+
+    unmount();
+
+    expect(signal!.aborted).toBe(true);
+  });
+
+  // WEB-QUAL-005: the shared ToolGroup's toolResultFailed() gates purely on
+  // resultBlock?.isError===true; dropping the flag made failed org-level
+  // tool calls render as if they'd succeeded.
+  it('includes isError on the tool-result block, matching useAssistStream', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'));
+    await act(async () => {
+      void result.current.sendUserText('do something that fails');
+    });
+    const onmessage = captured[0]!.init.onmessage!;
+    act(() => {
+      onmessage({
+        event: 'tool-call',
+        data: JSON.stringify({ messageId: 'm1', callId: 'c-fail', toolName: AssistToolNameENUM.LIST_FLOWS, args: {} }),
+      });
+      onmessage({
+        event: 'tool-result',
+        data: JSON.stringify({ messageId: 'm1', callId: 'c-fail', result: { message: 'boom' }, isError: true }),
+      });
+    });
+
+    const assistantMsg = useOrgAssistStore.getState().messages.find((m) => m.id === 'm1');
+    const resultBlock = assistantMsg?.blocks.find(
+      (b): b is Extract<typeof b, { kind: 'tool-result' }> => b.kind === 'tool-result',
+    );
+    expect(resultBlock?.isError).toBe(true);
   });
 });

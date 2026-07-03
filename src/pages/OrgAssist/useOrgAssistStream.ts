@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { orgMessagesUrl } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
@@ -40,6 +40,13 @@ function devLog(...args: unknown[]): void {
  */
 export function useOrgAssistStream(orgId: string) {
   const abortRef = useRef<AbortController | null>(null);
+
+  // WEB-PERF-011: navigating away from /assist mid-turn used to unmount
+  // without aborting — the SSE stream (openWhenHidden:true) kept running and
+  // mutating the global orgAssistStore with no UI attached.
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
 
   const consume = useCallback(
     async (body: {
@@ -85,6 +92,17 @@ export function useOrgAssistStream(orgId: string) {
         return hdrs;
       }
 
+      // WEB-BUG-007: identical defect to useAssistStream — fetch-event-source
+      // snapshots `headers` once and reuses it on every reconnect, so a 401
+      // ->refresh->retry cycle replayed the ORIGINAL stale Bearer forever.
+      // Inject the live token at request time via a custom fetch instead.
+      const authedFetch: typeof fetch = (input, init) => {
+        const live = useAuthStore.getState().accessToken;
+        const merged = new Headers(init?.headers);
+        if (live) merged.set('Authorization', `Bearer ${live}`);
+        return fetch(input, { ...init, headers: merged });
+      };
+
       try {
         await fetchEventSource(orgMessagesUrl(orgId), {
           method: 'POST',
@@ -92,6 +110,7 @@ export function useOrgAssistStream(orgId: string) {
           body: JSON.stringify(body),
           openWhenHidden: true,
           signal: controller.signal,
+          fetch: authedFetch,
           async onopen(res) {
             const contentType = res.headers.get('content-type') ?? '';
             devLog('onopen', { status: res.status, contentType });
@@ -139,6 +158,11 @@ export function useOrgAssistStream(orgId: string) {
                 kind: 'tool-result',
                 callId: event.callId,
                 result: event.result,
+                // WEB-QUAL-005: without this, the shared ToolGroup's
+                // toolResultFailed() (which gates purely on
+                // resultBlock?.isError===true) never sees a failure — org-level
+                // failed tool calls rendered as if they'd succeeded.
+                isError: event.isError,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
               // Auto-build handoff: when the org assistant kicks off a flow
