@@ -175,6 +175,42 @@ describe('useOauthPopup', () => {
     vi.useRealTimers();
   });
 
+  // WEB-BUG-006: Harness's extractSuccess is a fresh inline closure every
+  // render (matching real callers like ConnectWithSlackButton), so the
+  // message-listener effect tears down and re-subscribes on every re-render.
+  // The bug: that effect's cleanup used to also clearPoll(), killing the
+  // popup-close poll installed by openPopup on any such re-render — e.g. a
+  // refetchOnWindowFocus-triggered re-render while the popup is open.
+  it('still fires canceledMessage after an intervening re-render (regression: poll survives unrelated re-renders)', () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+
+    const mockPopup = { closed: false } as Window & { closed: boolean };
+    vi.spyOn(window, 'open').mockReturnValue(mockPopup);
+
+    const { getByTestId, rerender } = render(
+      <Harness onSuccess={vi.fn()} onError={onError} canceledMessage="OAuth connection was canceled." />,
+    );
+
+    fireEvent.click(getByTestId('open-btn'));
+
+    // Force a re-render with fresh callback/prop identities — Harness's own
+    // extractSuccess is already a new closure each render, exercising the
+    // exact effect-teardown path the bug lived in.
+    rerender(
+      <Harness onSuccess={vi.fn()} onError={onError} canceledMessage="OAuth connection was canceled." />,
+    );
+
+    mockPopup.closed = true;
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(onError).toHaveBeenCalledWith('OAuth connection was canceled.');
+
+    vi.useRealTimers();
+  });
+
   it('does not call onError for popup closure when canceledMessage is not provided', async () => {
     vi.useFakeTimers();
     const onError = vi.fn();

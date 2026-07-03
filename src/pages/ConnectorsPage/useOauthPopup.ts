@@ -97,6 +97,17 @@ export function useOauthPopup<T>(
     }
   }
 
+  // WEB-BUG-006: the poll teardown lives in its OWN unmount-only effect,
+  // separate from the message-listener effect below. Callers pass
+  // extractSuccess/onSuccess/onError as fresh inline closures each render
+  // (e.g. ConnectWithSlackButton), so that effect tears down and re-subscribes
+  // on every render — including a refetchOnWindowFocus-triggered render while
+  // the popup is open. Running clearPoll() from THAT effect's cleanup (as it
+  // used to) killed the popup-close poll on any such re-render, so closing the
+  // popup afterward never fired canceledMessage — the UI was left silently
+  // stuck, the exact failure the poll exists to catch.
+  useEffect(() => clearPoll, []);
+
   useEffect(() => {
     const expectedOrigin = getOauthExpectedOrigin();
 
@@ -126,9 +137,12 @@ export function useOauthPopup<T>(
     }
 
     window.addEventListener('message', onMessage);
+    // NOTE: intentionally does NOT clearPoll() here — this effect re-runs on
+    // every render where the caller passes new extractSuccess/onSuccess/
+    // onError identities, and the poll's lifecycle is independent of the
+    // listener's (see the dedicated unmount-only effect above).
     return () => {
       window.removeEventListener('message', onMessage);
-      clearPoll();
     };
   }, [messageType, extractSuccess, onSuccess, onError]);
 
