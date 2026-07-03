@@ -96,6 +96,14 @@ describe('TargetSchemaEditor', () => {
     expect(input.value).toBe('Name');
   });
 
+  // WEB-XUX-006: Checkbox is a Headless UI ARIA widget, not a native <input> —
+  // wrapping it in a bare <label> gave it no real accessible name. Field+Label
+  // wires it via Headless UI's own context.
+  it('WEB-XUX-006: the optional checkbox has a programmatically associated accessible name', () => {
+    render(<TargetSchemaEditor schema={baseSchema} onChange={vi.fn()} />);
+    expect(screen.getByRole('checkbox', { name: 'optional' })).toBeInTheDocument();
+  });
+
   it('renders a left-side pip per field for canvas drag-to-target', () => {
     render(<TargetSchemaEditor schema={baseSchema} onChange={vi.fn()} />);
     const pip = document.querySelector('[data-mapper-pip="true"]');

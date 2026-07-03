@@ -36,4 +36,14 @@ describe('DataMapperAdvancedSettings', () => {
     fireEvent.change(select, { target: { value: 'wrapInArray' } });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ outputMode: 'wrapInArray' }));
   });
+
+  // WEB-XUX-006: Setting rendered a bare <label> sibling of its (opaque)
+  // control — no programmatic association. Now a role="group" wrapper with
+  // aria-labelledby, mirroring InputRow.tsx's established pattern.
+  it('WEB-XUX-006: each Setting exposes a programmatically-labeled group', () => {
+    render(<DataMapperAdvancedSettings value={cfg} onChange={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole('group', { name: 'Output mode' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'On error' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Cache mode' })).toBeInTheDocument();
+  });
 });

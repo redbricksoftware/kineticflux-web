@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dialog, DialogTitle, DialogBody, DialogActions, Input, Select, Textarea, PrimaryButton, CancelButton } from '@/components/ui';
+import { Dialog, DialogTitle, DialogBody, DialogActions, Field, Label, Description, Input, Select, Textarea, PrimaryButton, CancelButton } from '@/components/ui';
 import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
 import { FlowIoTypeENUM } from '@kineticflux/shared-dto/enums/index';
 
@@ -97,8 +97,6 @@ interface FieldControlProps {
 }
 
 function FieldControl({ field, value, onChange }: FieldControlProps) {
-  const labelCls = 'block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1';
-
   if (field.type === FlowIoTypeENUM.BOOLEAN) {
     return (
       <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
@@ -118,11 +116,11 @@ function FieldControl({ field, value, onChange }: FieldControlProps) {
 
   if (field.type === FlowIoTypeENUM.ENUM) {
     return (
-      <div>
-        <label className={labelCls}>
+      <Field>
+        <Label>
           {field.name}
           {field.required && <span className="ml-1 text-red-500">*</span>}
-        </label>
+        </Label>
         <Select
           data-testid={`run-input-${field.name}`}
           className="pointer-events-auto w-full"
@@ -136,10 +134,8 @@ function FieldControl({ field, value, onChange }: FieldControlProps) {
             </option>
           ))}
         </Select>
-        {field.description && (
-          <p className="mt-1 text-xs text-zinc-500">{field.description}</p>
-        )}
-      </div>
+        {field.description && <Description>{field.description}</Description>}
+      </Field>
     );
   }
 
@@ -148,11 +144,11 @@ function FieldControl({ field, value, onChange }: FieldControlProps) {
     field.type === FlowIoTypeENUM.ARRAY
   ) {
     return (
-      <div>
-        <label className={labelCls}>
+      <Field>
+        <Label>
           {field.name}
           {field.required && <span className="ml-1 text-red-500">*</span>}
-        </label>
+        </Label>
         <Textarea
           data-testid={`run-input-${field.name}`}
           className="pointer-events-auto w-full min-h-[80px] font-mono"
@@ -160,20 +156,18 @@ function FieldControl({ field, value, onChange }: FieldControlProps) {
           placeholder={field.type === FlowIoTypeENUM.ARRAY ? '[]' : '{}'}
           onChange={(e) => onChange(e.target.value)}
         />
-        {field.description && (
-          <p className="mt-1 text-xs text-zinc-500">{field.description}</p>
-        )}
-      </div>
+        {field.description && <Description>{field.description}</Description>}
+      </Field>
     );
   }
 
   // STRING / NUMBER — plain text input; pass raw string; svc coerces.
   return (
-    <div>
-      <label className={labelCls}>
+    <Field>
+      <Label>
         {field.name}
         {field.required && <span className="ml-1 text-red-500">*</span>}
-      </label>
+      </Label>
       <Input
         type="text"
         data-testid={`run-input-${field.name}`}
@@ -181,9 +175,7 @@ function FieldControl({ field, value, onChange }: FieldControlProps) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      {field.description && (
-        <p className="mt-1 text-xs text-zinc-500">{field.description}</p>
-      )}
-    </div>
+      {field.description && <Description>{field.description}</Description>}
+    </Field>
   );
 }

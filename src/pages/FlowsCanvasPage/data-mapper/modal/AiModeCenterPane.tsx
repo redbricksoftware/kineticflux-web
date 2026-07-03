@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Textarea, Checkbox, Select, Input, PrimaryButton } from '@/components/ui';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
@@ -26,6 +27,8 @@ export function AiModeCenterPane({
   previewLoading,
 }: AiModeCenterPaneProps) {
   const { t } = useTranslation('canvas');
+  const modelId = useId();
+  const temperatureId = useId();
 
   const isWholePayload = ai.bindings === 'wholePayload';
 
@@ -65,10 +68,11 @@ export function AiModeCenterPane({
         {/* Model + temperature row */}
         <div className="flex items-end gap-4">
           <div className="flex flex-col gap-1.5 flex-1">
-            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            <label htmlFor={modelId} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
               {t('dataMapper.aiModelLabel')}
             </label>
             <Select
+              id={modelId}
               value={ai.model}
               onChange={(e) => onChange({ ...ai, model: e.target.value })}
             >
@@ -81,10 +85,11 @@ export function AiModeCenterPane({
           </div>
 
           <div className="flex flex-col gap-1.5 w-28">
-            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            <label htmlFor={temperatureId} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
               {t('dataMapper.aiTemperatureLabel')}
             </label>
             <Input
+              id={temperatureId}
               type="number"
               value={ai.temperature ?? 0.2}
               onChange={(e) => {

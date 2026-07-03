@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CancelButton, Select, Textarea } from '@/components/ui';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
@@ -84,10 +84,15 @@ export function DataMapperAdvancedSettings({ value, onChange, onClose }: Props) 
   );
 }
 
+// WEB-XUX-006: a bare <label> here would be a sibling of an opaque `children`
+// control (Select/Textarea), not a matching htmlFor/id pair — Setting doesn't
+// know the control's id. Mirrors InputRow.tsx's established pattern: a
+// role="group" wrapper with aria-labelledby instead of a <label>.
 function Setting({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const labelId = useId();
   return (
-    <div className="flex flex-col gap-1">
-      <label className="text-[11px] font-medium text-fg">{label}</label>
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1">
+      <span id={labelId} className="text-[11px] font-medium text-fg">{label}</span>
       {children}
       {hint && <p className="text-[10px] text-muted-fg">{hint}</p>}
     </div>

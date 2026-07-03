@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Input, Select, Checkbox, DeleteButton, CancelButton } from '@/components/ui';
+import { Input, Select, Checkbox, Field, Label, DeleteButton, CancelButton } from '@/components/ui';
 import type { SchemaTreeDTO, SchemaScalarType } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 interface Props {
@@ -89,13 +89,18 @@ export function TargetSchemaEditor({ schema, onChange, onPipKeyboardActivate, ha
               {SCALAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </Select>
           )}
-          <label className="text-[10px] flex items-center gap-1 text-muted-fg">
+          {/* WEB-XUX-006: Checkbox is a Headless UI ARIA widget, not a native
+              <input> — wrapping it in a bare <label> gives no real
+              association (native label semantics only recognize actual form
+              elements). Field+Label wires aria-labelledby via Headless UI's
+              own context and restores click-the-text-to-toggle. */}
+          <Field className="text-[10px] flex items-center gap-1 text-muted-fg">
             <Checkbox
               checked={field.optional}
               onChange={(checked) => setFieldOptional(name, checked)}
             />
-            {t('dataMapper.schema.optional')}
-          </label>
+            <Label className="cursor-pointer select-none">{t('dataMapper.schema.optional')}</Label>
+          </Field>
           <DeleteButton
             type="button"
             onClick={() => removeField(name)}

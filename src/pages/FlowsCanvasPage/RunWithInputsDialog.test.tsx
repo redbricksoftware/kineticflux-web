@@ -29,3 +29,24 @@ it('required BOOLEAN field: submit is enabled immediately (defaults to false)', 
   fireEvent.click(submitBtn);
   expect(onSubmit).toHaveBeenCalledWith({ flag: false });
 });
+
+// WEB-XUX-006: labels were rendered as unassociated siblings (no htmlFor/id) —
+// getByLabelText only succeeds when the label is actually programmatically
+// linked to its control.
+it('WEB-XUX-006: STRING/NUMBER, ENUM, and OBJECT/ARRAY fields have a programmatically associated label', () => {
+  render(
+    <RunWithInputsDialog
+      open
+      fields={[
+        { name: 'count', type: 'NUMBER' as never, required: false },
+        { name: 'color', type: 'ENUM' as never, required: false, enumValues: ['red', 'blue'] },
+        { name: 'payload', type: 'OBJECT' as never, required: false },
+      ]}
+      onSubmit={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  expect(screen.getByLabelText('count')).toHaveAttribute('data-testid', 'run-input-count');
+  expect(screen.getByLabelText('color')).toHaveAttribute('data-testid', 'run-input-color');
+  expect(screen.getByLabelText('payload')).toHaveAttribute('data-testid', 'run-input-payload');
+});

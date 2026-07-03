@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -7,12 +8,14 @@ interface Props {
 
 export function DefaultValueField({ value, onChange }: Props) {
   const { t } = useTranslation('template-picker');
+  const inputId = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[10px] font-medium text-muted-fg">
+      <label htmlFor={inputId} className="text-[10px] font-medium text-muted-fg">
         {t('default_value_label')}
       </label>
       <input
+        id={inputId}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
