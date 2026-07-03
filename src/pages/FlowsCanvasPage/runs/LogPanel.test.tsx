@@ -12,6 +12,14 @@ import type { LogEntry } from './useRunEvents';
 // jsdom does not implement scrollIntoView — provide a no-op stub.
 beforeEach(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  // jsdom has no layout engine, so offsetHeight is always 0. @tanstack/react-virtual
+  // reads it (not getBoundingClientRect) to size its viewport, which would otherwise
+  // collapse the visible range to 0 items on the post-mount measurement pass.
+  // Stub it to the panel's real max-h-48 (192px) so virtualized rows actually render.
+  Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get() { return 192; },
+  });
 });
 
 function makeLog(overrides: Partial<LogEntry> = {}): LogEntry {
@@ -84,5 +92,20 @@ describe('LogPanel', () => {
     rerender(<LogPanel logs={[]} />);
     // The button stays after expand because expanded state is local.
     expect(screen.getByText(/no log/i)).toBeInTheDocument();
+  });
+
+  it('WEB-PERF-007: mounts only a virtualized window of rows, not all 2000 entries', () => {
+    const logs = Array.from({ length: 2000 }, (_, i) =>
+      makeLog({ message: `line ${i}`, seq: i }),
+    );
+    const { container } = render(<LogPanel logs={logs} />);
+    fireEvent.click(screen.getByRole('button', { name: /logs/i }));
+
+    // The count in the toggle button reflects the full buffer...
+    expect(screen.getByRole('button', { name: /logs/i })).toHaveTextContent('2000');
+    // ...but far fewer than 2000 row elements are actually mounted in the DOM.
+    const rows = container.querySelectorAll('[data-index]');
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThan(100);
   });
 });
