@@ -1,21 +1,32 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { InfiniteData } from '@tanstack/react-query';
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
+import type { ListOrgAssistConversationsResponse } from '@/api/assist/types';
 
 // ---------------------------------------------------------------------------
 // fetchEventSource mock — captures the init so the test can drive onmessage.
 // ---------------------------------------------------------------------------
 interface CapturedInit {
   headers?: Record<string, string>;
+  body?: string;
   fetch?: typeof fetch;
   signal?: AbortSignal;
   onmessage?: (ev: { event: string; data: string; id?: string }) => void;
 }
-const captured: { url: string; init: CapturedInit }[] = [];
+// `resolve` lets a test settle the stream promise on demand (needed to observe
+// the `finally`-block cleanup, e.g. the post-stream conversations-list
+// invalidation) without affecting tests that never call it — the promise just
+// stays pending, as before.
+const captured: { url: string; init: CapturedInit; resolve: () => void }[] = [];
 
 vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn((url: string, init: CapturedInit) => {
-    captured.push({ url, init });
-    return new Promise(() => {});
+    return new Promise<void>((resolve) => {
+      captured.push({ url, init, resolve });
+    });
   }),
 }));
 
@@ -56,11 +67,18 @@ function resetStore() {
   });
 }
 
+let qc: QueryClient;
+
+function wrapper({ children }: { children: ReactNode }) {
+  return createElement(QueryClientProvider, { client: qc }, children);
+}
+
 beforeEach(() => {
   captured.length = 0;
   mockAccessToken = 'tok';
   mockRefreshAccessToken.mockClear();
   resetStore();
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
 // Drive a full start_flow_build turn through the captured onmessage handler.
@@ -87,7 +105,7 @@ function emitStartFlowBuildTurn(onmessage: NonNullable<CapturedInit['onmessage']
 
 describe('useOrgAssistStream — start_flow_build auto-build handoff', () => {
   it('sets pendingBuild from the start_flow_build tool-result', async () => {
-    const { result } = renderHook(() => useOrgAssistStream('org-1'));
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
     await act(async () => {
       void result.current.sendUserText('build me a flow');
     });
@@ -103,7 +121,7 @@ describe('useOrgAssistStream — start_flow_build auto-build handoff', () => {
   });
 
   it('does NOT set pendingBuild for an unrelated tool-result', async () => {
-    const { result } = renderHook(() => useOrgAssistStream('org-1'));
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
     await act(async () => {
       void result.current.sendUserText('list my flows');
     });
@@ -130,7 +148,7 @@ describe('useOrgAssistStream — SSE hardening (WEB-BUG-007, WEB-PERF-011, WEB-Q
   // carries the freshly-refreshed Bearer instead of looping with the stale
   // one forever.
   it('passes a custom fetch that re-reads the live access token on every call', async () => {
-    const { result } = renderHook(() => useOrgAssistStream('org-1'));
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
     await act(async () => {
       void result.current.sendUserText('hello');
     });
@@ -156,7 +174,7 @@ describe('useOrgAssistStream — SSE hardening (WEB-BUG-007, WEB-PERF-011, WEB-Q
   // WEB-PERF-011: navigating away mid-turn used to unmount without aborting —
   // the SSE stream (openWhenHidden:true) kept running server-side.
   it('aborts the in-flight SSE signal on unmount', async () => {
-    const { result, unmount } = renderHook(() => useOrgAssistStream('org-1'));
+    const { result, unmount } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
     await act(async () => {
       void result.current.sendUserText('hello');
     });
@@ -173,7 +191,7 @@ describe('useOrgAssistStream — SSE hardening (WEB-BUG-007, WEB-PERF-011, WEB-Q
   // resultBlock?.isError===true; dropping the flag made failed org-level
   // tool calls render as if they'd succeeded.
   it('includes isError on the tool-result block, matching useAssistStream', async () => {
-    const { result } = renderHook(() => useOrgAssistStream('org-1'));
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
     await act(async () => {
       void result.current.sendUserText('do something that fails');
     });
@@ -194,5 +212,105 @@ describe('useOrgAssistStream — SSE hardening (WEB-BUG-007, WEB-PERF-011, WEB-Q
       (b): b is Extract<typeof b, { kind: 'tool-result' }> => b.kind === 'tool-result',
     );
     expect(resultBlock?.isError).toBe(true);
+  });
+});
+
+describe('useOrgAssistStream — conversation history wiring (Task 7)', () => {
+  const conversationsKey = ['org-assist-conversations', 'org-1'];
+
+  function seedConversationsList(): void {
+    const data: InfiniteData<ListOrgAssistConversationsResponse> = {
+      pages: [
+        {
+          items: [
+            { id: 'c9', title: 'Old title', updatedAt: '2026-01-01T00:00:00.000Z' },
+            { id: 'c-other', title: 'Untouched', updatedAt: '2026-01-01T00:00:00.000Z' },
+          ],
+          nextCursor: null,
+        },
+      ],
+      pageParams: [undefined],
+    };
+    qc.setQueryData(conversationsKey, data);
+  }
+
+  it('includes the store conversationId in the outgoing POST body when set', async () => {
+    useOrgAssistStore.getState().setConversationId('c1');
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const body = JSON.parse(captured[0]!.init.body!) as { conversationId?: string };
+    expect(body.conversationId).toBe('c1');
+  });
+
+  it('omits conversationId from the outgoing POST body when the store has none', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const body = JSON.parse(captured[0]!.init.body!) as { conversationId?: string };
+    expect('conversationId' in body).toBe(false);
+  });
+
+  it('claims the conversationId from a conversation-meta frame and invalidates the conversations list', async () => {
+    seedConversationsList();
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const onmessage = captured[0]!.init.onmessage!;
+    act(() => {
+      onmessage({
+        event: 'conversation-meta',
+        data: JSON.stringify({ messageId: 'm1', conversationId: 'c9' }),
+      });
+    });
+
+    expect(useOrgAssistStore.getState().conversationId).toBe('c9');
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: conversationsKey });
+  });
+
+  it('patches the matching item title across infinite pages on a conversation-title frame', async () => {
+    seedConversationsList();
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const onmessage = captured[0]!.init.onmessage!;
+    act(() => {
+      onmessage({
+        event: 'conversation-title',
+        data: JSON.stringify({ messageId: 'm1', conversationId: 'c9', title: 'New title' }),
+      });
+    });
+
+    const data = qc.getQueryData<InfiniteData<ListOrgAssistConversationsResponse>>(conversationsKey);
+    expect(data?.pages[0]?.items.find((it) => it.id === 'c9')?.title).toBe('New title');
+    // Unrelated rows are untouched.
+    expect(data?.pages[0]?.items.find((it) => it.id === 'c-other')?.title).toBe('Untouched');
+  });
+
+  it('invalidates the conversations list once the stream completes (post-done cleanup)', async () => {
+    seedConversationsList();
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    let sendPromise!: Promise<void>;
+    await act(async () => {
+      sendPromise = result.current.sendUserText('hello');
+    });
+    const onmessage = captured[0]!.init.onmessage!;
+    act(() => {
+      onmessage({ event: 'done', data: JSON.stringify({ messageId: 'm1' }) });
+    });
+
+    // Settle the mocked fetchEventSource promise so `consume`'s `finally` runs.
+    captured[0]!.resolve();
+    await act(async () => {
+      await sendPromise;
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: conversationsKey });
   });
 });
