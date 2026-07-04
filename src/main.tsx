@@ -1,4 +1,4 @@
-import '@/i18n/index'; // side-effect: initializes i18next synchronously before first render
+import { initI18n } from '@/i18n';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/app/App';
@@ -33,17 +33,24 @@ async function bootstrap() {
     await worker.start({ onUnhandledRequest: 'warn' });
   }
 
-  // Block the first paint until we know whether the kf_refresh cookie buys us a
-  // live session. Otherwise <RequireAuth> sees isAuthenticated=false and redirects
-  // to /login before the refresh round trip resolves.
-  await useAuthStore.getState().rehydrate();
+  // Block the first paint until (a) we know whether the kf_refresh cookie buys
+  // us a live session (otherwise <RequireAuth> redirects to /login before the
+  // refresh resolves) and (b) the active locale's core i18n namespaces are
+  // resident (common/errors/auth — WEB-PERF-002 lazy i18n). The two run in
+  // parallel, so i18n adds ~zero latency over the auth round trip.
+  await Promise.all([useAuthStore.getState().rehydrate(), initI18n()]);
 
   mountRoot();
 }
 
 bootstrap().catch((error: unknown) => {
-  // A rejected bootstrap used to leave a blank #root with no signal. Route the
-  // failure through the error console/toast pipeline and show a fallback.
-  reportError({ id: 'app.bootstrap', boundary: 'load', error, toast: false });
+  // A rejected bootstrap used to leave a blank #root with no signal. Show the
+  // dependency-free fallback FIRST — reportError localizes via i18n.t and may
+  // itself throw if bootstrap failed before/inside initI18n.
   renderFatalFallback();
+  try {
+    reportError({ id: 'app.bootstrap', boundary: 'load', error, toast: false });
+  } catch {
+    // Nothing left to report with — the fallback is already on screen.
+  }
 });
