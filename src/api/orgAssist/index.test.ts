@@ -5,20 +5,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('@/api/client', () => ({
   client: {
     get: vi.fn(),
-    post: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
 import { client } from '@/api/client';
 import {
-  fetchOrgConversation,
-  postOrgGreet,
-  postOrgReset,
+  fetchOrgConversations,
+  fetchOrgConversationById,
+  deleteOrgConversation,
   orgMessagesUrl,
 } from './index';
 
 const mockGet = vi.mocked(client.get);
-const mockPost = vi.mocked(client.post);
+const mockDelete = vi.mocked(client.delete);
 
 const ORG_ID = 'org-abc123';
 
@@ -27,45 +27,57 @@ describe('orgAssist API client', () => {
     vi.clearAllMocks();
   });
 
-  describe('fetchOrgConversation', () => {
-    it('calls GET /organizations/:orgId/assist/conversation and returns data', async () => {
+  describe('fetchOrgConversations', () => {
+    it('calls GET /organizations/:orgId/assist/conversations with no params when cursor is omitted', async () => {
+      const page = { items: [], nextCursor: null };
+      mockGet.mockResolvedValueOnce({ data: page });
+
+      const result = await fetchOrgConversations(ORG_ID);
+
+      expect(mockGet).toHaveBeenCalledWith(
+        `/organizations/${ORG_ID}/assist/conversations`,
+        { params: undefined },
+      );
+      expect(result).toBe(page);
+    });
+
+    it('passes the cursor as a query param when provided', async () => {
+      const page = { items: [], nextCursor: 'next-1' };
+      mockGet.mockResolvedValueOnce({ data: page });
+
+      const result = await fetchOrgConversations(ORG_ID, 'cursor-1');
+
+      expect(mockGet).toHaveBeenCalledWith(
+        `/organizations/${ORG_ID}/assist/conversations`,
+        { params: { cursor: 'cursor-1' } },
+      );
+      expect(result).toBe(page);
+    });
+  });
+
+  describe('fetchOrgConversationById', () => {
+    it('calls GET /organizations/:orgId/assist/conversations/:conversationId and returns data', async () => {
       const conversation = { id: 'conv-1', messages: [] };
       mockGet.mockResolvedValueOnce({ data: conversation });
 
-      const result = await fetchOrgConversation(ORG_ID);
+      const result = await fetchOrgConversationById(ORG_ID, 'conv-1');
 
       expect(mockGet).toHaveBeenCalledWith(
-        `/organizations/${ORG_ID}/assist/conversation`,
+        `/organizations/${ORG_ID}/assist/conversations/conv-1`,
       );
       expect(result).toBe(conversation);
     });
   });
 
-  describe('postOrgGreet', () => {
-    it('calls POST /organizations/:orgId/assist/greet and returns data', async () => {
-      const message = { id: 'm-1', role: 'ASSISTANT' };
-      mockPost.mockResolvedValueOnce({ data: message });
+  describe('deleteOrgConversation', () => {
+    it('calls DELETE /organizations/:orgId/assist/conversations/:conversationId', async () => {
+      mockDelete.mockResolvedValueOnce({ data: undefined });
 
-      const result = await postOrgGreet(ORG_ID);
+      await deleteOrgConversation(ORG_ID, 'conv-1');
 
-      expect(mockPost).toHaveBeenCalledWith(
-        `/organizations/${ORG_ID}/assist/greet`,
+      expect(mockDelete).toHaveBeenCalledWith(
+        `/organizations/${ORG_ID}/assist/conversations/conv-1`,
       );
-      expect(result).toBe(message);
-    });
-  });
-
-  describe('postOrgReset', () => {
-    it('calls POST /organizations/:orgId/assist/reset and returns data', async () => {
-      const conversation = { id: 'conv-2', messages: [] };
-      mockPost.mockResolvedValueOnce({ data: conversation });
-
-      const result = await postOrgReset(ORG_ID);
-
-      expect(mockPost).toHaveBeenCalledWith(
-        `/organizations/${ORG_ID}/assist/reset`,
-      );
-      expect(result).toBe(conversation);
     });
   });
 

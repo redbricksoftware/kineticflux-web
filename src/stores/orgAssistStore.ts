@@ -37,6 +37,8 @@ interface OrgAssistStoreState {
   pendingBuild: OrgAssistPendingBuild | null;
 
   setConversation(conversationId: string, messages: AssistMessageDTO[]): void;
+  /** Claim a conversation id (from the URL param, or the conversation-meta frame on lazy create). */
+  setConversationId(conversationId: string | null): void;
   appendMessage(m: AssistMessageDTO): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
@@ -72,6 +74,10 @@ export const useOrgAssistStore = create<OrgAssistStoreState>((set) => ({
       return acc + (Number.isFinite(n) ? n : 0);
     }, 0);
     set({ conversationId, messages, totalCostUsd: total });
+  },
+
+  setConversationId(conversationId) {
+    set({ conversationId });
   },
 
   appendMessage(m) {
