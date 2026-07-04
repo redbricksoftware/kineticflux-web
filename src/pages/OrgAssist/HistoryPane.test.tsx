@@ -215,6 +215,24 @@ describe('HistoryPane', () => {
     expect(navigateMock).toHaveBeenCalledWith('/assist/c-1');
   });
 
+  // Final-review R3 (IMPORTANT): clicking another conversation mid-turn left
+  // the SSE stream mutating the store while a DIFFERENT conversation
+  // displayed (a route-param change doesn't remount OrgAssistPage, so nothing
+  // aborts the in-flight stream). Row navigation must lock while streaming,
+  // consistent with the New chat button.
+  it('disables conversation row navigation while streaming (no switching mid-turn)', async () => {
+    fetchOrgConversationsMock.mockResolvedValue({
+      items: [conv({ id: 'c-1', title: 'Chat one', updatedAt: new Date().toISOString() })],
+      nextCursor: null,
+    });
+    useOrgAssistStore.setState({ streaming: { messageId: 'm-inflight', pendingFormCallId: null } });
+    renderPane();
+    const row = await screen.findByRole('button', { name: 'Chat one' });
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(row);
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
   it('New chat resets the store and navigates to /assist', async () => {
     useOrgAssistStore.setState({
       conversationId: 'conv-old',

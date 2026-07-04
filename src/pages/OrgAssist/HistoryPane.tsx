@@ -99,13 +99,15 @@ export function HistoryPane({ orgId, activeConversationId }: HistoryPaneProps) {
               <ul className="space-y-0.5">
                 {groups[g].map((it) => (
                   <li key={it.id} className="group relative">
-                    {/* eslint-disable-next-line no-restricted-syntax -- history row is an active/inactive state-machine className (bg-muted when selected); no intent variant covers a full-width list-row nav button */}
+                    {/* eslint-disable-next-line no-restricted-syntax -- history row is an active/inactive/disabled state-machine className (bg-muted when selected, dimmed while streaming); no intent variant covers a full-width list-row nav button */}
                     <button
                       type="button"
-                      onClick={() => void navigate(`/assist/${it.id}`)}
+                      onClick={streaming !== null ? undefined : () => void navigate(`/assist/${it.id}`)}
+                      aria-disabled={streaming !== null ? 'true' : undefined}
+                      title={streaming !== null ? t('history.disabledWhileStreaming') : undefined}
                       className={`w-full truncate rounded-md px-2 py-1.5 pr-8 text-left text-sm transition-colors ${
                         it.id === activeConversationId ? 'bg-muted font-medium text-fg' : 'text-fg hover:bg-muted'
-                      }`}
+                      } ${streaming !== null ? 'cursor-not-allowed opacity-50' : ''}`}
                       aria-current={it.id === activeConversationId ? 'true' : undefined}
                     >
                       {it.title ?? t('history.untitled')}

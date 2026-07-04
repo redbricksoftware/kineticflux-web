@@ -23,6 +23,7 @@
   "history.loadMore": "Load more",
   "history.deleteAriaLabel": "Delete conversation",
   "history.deleteConfirm": "Delete this conversation? This cannot be undone.",
+  "history.disabledWhileStreaming": "Wait for the assistant to finish responding before switching conversations.",
   "error.deleteFailed": "Failed to delete the conversation. Please try again.",
   "blank.heading": "What can I help you with?",
   "blank.chip.failures": "Summarize run failures from the last 7 days",

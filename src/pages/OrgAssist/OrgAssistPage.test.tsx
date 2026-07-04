@@ -12,8 +12,9 @@ import { AssistMessageRoleENUM, type AssistMessageDTO } from '@/api/assist/types
 // Mocks
 // ---------------------------------------------------------------------------
 
+const activeOrgIdMock = vi.fn(() => 'org-1');
 vi.mock('@/auth/useActiveOrgId', () => ({
-  useActiveOrgId: () => 'org-1',
+  useActiveOrgId: () => activeOrgIdMock(),
 }));
 
 // Spy on navigation while ALSO delegating to the REAL useNavigate so a call
@@ -145,6 +146,8 @@ describe('OrgAssistPage', () => {
     fetchOrgConversationsMock.mockReset();
     deleteOrgConversationMock.mockReset();
     navigateMock.mockReset();
+    activeOrgIdMock.mockReset();
+    activeOrgIdMock.mockReturnValue('org-1');
 
     // Default: resolve with an empty conversation matching WHATEVER id was
     // requested (tests that need specific content override with
@@ -327,6 +330,30 @@ describe('OrgAssistPage', () => {
     ).toBe(true);
   });
 
+  // -------------------------------------------------------------------------
+  // Final-review R2 (IMPORTANT): a 404 from a lagging read replica while the
+  // assistant is actively streaming into the on-screen conversation used to
+  // bounce to blank + show the "no longer available" alert, even though the
+  // transcript was already live via SSE. Suppress the bounce while streaming.
+  // -------------------------------------------------------------------------
+  it('a 404 while the assistant is actively streaming does not bounce to blank or show an alert', async () => {
+    useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
+      streaming: { messageId: 'm-inflight', pendingFormCallId: null },
+    });
+    fetchOrgConversationByIdMock.mockRejectedValue(new Error('Not Found'));
+    renderPage(`/assist/${FIXED_ID}`);
+    await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledWith('org-1', FIXED_ID));
+    // Give the query time to settle into isError and any (incorrect) bounce
+    // effect a chance to fire.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(navigateMock).not.toHaveBeenCalledWith('/assist', { replace: true });
+    expect(
+      useAlertStore.getState().alerts.some((a) => a.title === 'That conversation is no longer available.'),
+    ).toBe(false);
+    expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', `/assist/${FIXED_ID}`);
+  });
+
   it('sets the store conversationId mid-stream and replaces the URL with /assist/<id>', async () => {
     renderPage('/assist');
     await screen.findByTestId('org-assist-blank-state');
@@ -388,6 +415,49 @@ describe('OrgAssistPage', () => {
     expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-b');
   });
 
+  // -------------------------------------------------------------------------
+  // Final-review R1 (CRITICAL): the URL→store claim used to leave `messages`
+  // untouched, so switching from a conversation with MORE messages to one
+  // with fewer tripped the settle-effect's anti-shrink guard (same
+  // conversationId + store ahead of the fetch → skip) and left the OLD
+  // conversation's transcript on screen under the NEW conversation's URL.
+  // -------------------------------------------------------------------------
+  it('switching from a conversation with MORE messages to one with fewer hydrates the new conversation (no stale transcript)', async () => {
+    fetchOrgConversationsMock.mockResolvedValue({
+      items: [
+        { id: 'conv-a', title: 'Chat A', updatedAt: new Date().toISOString() },
+        { id: 'conv-b', title: 'Chat B', updatedAt: new Date().toISOString() },
+      ],
+      nextCursor: null,
+    });
+    fetchOrgConversationByIdMock.mockImplementation((_orgId: string, id: string) => {
+      if (id === 'conv-a') {
+        return Promise.resolve({
+          ...emptyConversation('conv-a'),
+          messages: Array.from({ length: 10 }, (_, i) =>
+            makeMessage({ id: `a-${i}`, blocks: [{ kind: 'text' as const, text: `A message ${i}` }] }),
+          ),
+        });
+      }
+      if (id === 'conv-b') {
+        return Promise.resolve({
+          ...emptyConversation('conv-b'),
+          messages: [makeMessage({ id: 'b-1', blocks: [{ kind: 'text' as const, text: 'B message' }] })],
+        });
+      }
+      return Promise.resolve(emptyConversation(id));
+    });
+    renderPage('/assist/conv-a');
+    expect(await screen.findByText('A message 9')).toBeInTheDocument();
+    await userEvent.click(await screen.findByText('Chat B'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-b'),
+    );
+    expect(await screen.findByText('B message')).toBeInTheDocument();
+    expect(screen.queryByText('A message 9')).not.toBeInTheDocument();
+    expect(useOrgAssistStore.getState().messages).toHaveLength(1);
+  });
+
   it('navigating to bare /assist with a stale store conversationId stays blank (no bounce-back)', async () => {
     useOrgAssistStore.setState({
       conversationId: 'conv-old',
@@ -404,6 +474,45 @@ describe('OrgAssistPage', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist');
     expect(navigateMock).not.toHaveBeenCalledWith('/assist/conv-old', { replace: true });
+  });
+
+  // -------------------------------------------------------------------------
+  // Final-review R5 (fix-before-ship): the org-change effect used to reset
+  // the store without navigating, so landing on blank /assist after an org
+  // switch depended on the OLD org's by-id query 404ing — which surfaced a
+  // misleading "conversation is no longer available" alert on a routine org
+  // switch. It must navigate to /assist explicitly instead.
+  // -------------------------------------------------------------------------
+  it('navigates to /assist when the active org changes, without a 404 alert', async () => {
+    activeOrgIdMock.mockReturnValue('org-1');
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (
+      <MemoryRouter initialEntries={[`/assist/${FIXED_ID}`]}>
+        <QueryClientProvider client={qc}>
+          <LocationProbe />
+          <Routes>
+            <Route path="/assist" element={<OrgAssistPage />} />
+            <Route path="/assist/:conversationId" element={<OrgAssistPage />} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(ui);
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', `/assist/${FIXED_ID}`),
+    );
+
+    activeOrgIdMock.mockReturnValue('org-2');
+    rerender(ui);
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/assist', { replace: true }));
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist'),
+    );
+    expect(useOrgAssistStore.getState().conversationId).toBeNull();
+    expect(
+      useAlertStore.getState().alerts.some((a) => a.title === 'That conversation is no longer available.'),
+    ).toBe(false);
   });
 
   // -------------------------------------------------------------------------

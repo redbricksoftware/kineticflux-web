@@ -511,6 +511,7 @@ export function OrgAssistPage() {
   const { conversationId: paramConversationId } = useParams<{ conversationId: string }>();
   const setConversation = useOrgAssistStore((s) => s.setConversation);
   const resetConversation = useOrgAssistStore((s) => s.resetConversation);
+  const streaming = useOrgAssistStore((s) => s.streaming);
   const { sendUserText, submitForm, abort } = useOrgAssistStream(orgId);
 
   // URL → store sync. /assist (no id) is always a blank new chat; /assist/:id
@@ -518,20 +519,41 @@ export function OrgAssistPage() {
   // store → URL effect so a lazily-created conversation id (claimed mid-stream
   // via the conversation-meta SSE frame) doesn't get immediately reset by this
   // effect re-running on the resulting navigation.
-  const setConversationId = useOrgAssistStore((s) => s.setConversationId);
+  //
+  // FIX (final-review R1, CRITICAL): claiming a new conversationId used to
+  // leave `messages` untouched — setConversationId only ever wrote the id.
+  // Switching /assist/conv-A (say, 10 messages) → /assist/conv-B (2 messages)
+  // then hit the settle-effect's anti-shrink guard below (same conversationId
+  // + store has MORE messages than the fetch → skip) once conv-B's fetch
+  // resolved, because by then this effect had already set conversationId to
+  // conv-B while A's 10 messages were still sitting in the store untouched —
+  // the guard read that as "SSE is ahead of a lagging fetch for THIS
+  // conversation" and silently kept A's transcript on screen under
+  // /assist/conv-B forever (sends would have appended to B while showing A).
+  // Fix: only skip touching messages when the store ALREADY equals the new
+  // param — the lazy-create sync case, where the messages genuinely do
+  // belong to this conversation (they're the live SSE stream that's still
+  // running). A genuine switch to a DIFFERENT id claims the new id AND blanks
+  // messages atomically via setConversation(id, []), so the settle effect
+  // always starts from a clean slate per conversation and can never confuse
+  // one conversation's messages for another's.
   useEffect(() => {
     if (!paramConversationId) {
       resetConversation(); // /assist is always a blank new chat
-    } else {
-      setConversationId(paramConversationId);
+      return;
     }
-  }, [paramConversationId, resetConversation, setConversationId]);
+    if (useOrgAssistStore.getState().conversationId === paramConversationId) {
+      return; // already claimed — leave the live-streamed messages alone
+    }
+    setConversation(paramConversationId, []);
+  }, [paramConversationId, resetConversation, setConversation]);
 
   // Store → URL (lazy-create CLAIM only): once the server assigns a
   // conversation id for a brand-new chat, replace the URL to /assist/:id so a
   // refresh or share link resumes the same conversation.
   //
-  // FIX (post-launch regression, reproduced both ways):
+  // FIX (defect in this file's own design, caught in final pre-ship review —
+  // never reached production — reproduced both ways):
   //  1. Switching /assist/conv-A → /assist/conv-B looped forever: this effect
   //     used to compare against `storeConversationId`, the RENDER-TIME closure
   //     value. On the render that first sees paramConversationId=conv-B, the
@@ -578,11 +600,20 @@ export function OrgAssistPage() {
     retry: false,
   });
 
+  // FIX (final-review R2, IMPORTANT): a 404 from a lagging read replica right
+  // after a mid-stream lazy-create navigate used to bounce straight to blank
+  // + this alert WHILE the assistant was still actively streaming into the
+  // conversation the fetch just failed to find — jarring, and pointless,
+  // since the transcript is already live via SSE regardless of whether this
+  // fetch ever succeeds. HistoryPane now locks conversation-switching while
+  // streaming (see its disabled row nav), so `streaming` here reliably means
+  // "streaming for the conversation currently on screen" — safe to suppress
+  // the bounce while it's true.
   useEffect(() => {
-    if (!q.isError) return;
+    if (!q.isError || streaming) return;
     useAlertStore.getState().push({ variant: 'error', title: t('error.conversationNotFound') });
     void navigate('/assist', { replace: true });
-  }, [q.isError, navigate, t]);
+  }, [q.isError, streaming, navigate, t]);
 
   useEffect(() => {
     // Apply only settled server data: skip while a refetch is in flight (so a
@@ -603,7 +634,6 @@ export function OrgAssistPage() {
   // auto-sends it. Waiting for the stream to end avoids unmounting mid-turn.
   const pendingBuild = useOrgAssistStore((s) => s.pendingBuild);
   const clearPendingBuild = useOrgAssistStore((s) => s.clearPendingBuild);
-  const streaming = useOrgAssistStore((s) => s.streaming);
   useEffect(() => {
     if (!pendingBuild || streaming) return;
     const { flowId, seedPrompt } = pendingBuild;
@@ -611,14 +641,23 @@ export function OrgAssistPage() {
     void navigate(`/flows/${flowId}`, { state: { assistSeedPrompt: seedPrompt } });
   }, [pendingBuild, streaming, clearPendingBuild, navigate]);
 
-  // Clean up store when orgId changes (stale messages from prior org)
+  // Clean up store when orgId changes (stale messages from prior org).
+  //
+  // FIX (final-review R5, fix-before-ship): this used to reset the store
+  // without navigating, so landing on a blank /assist after an org switch
+  // depended entirely on the OLD org's by-id query 404ing (a conversation id
+  // in the URL that belongs to a different org isn't found under the new
+  // org) — which surfaced a misleading "conversation is no longer available"
+  // alert on a routine org switch, not an actual missing-conversation error.
+  // Navigate explicitly instead: org switch always resets to /assist.
   const prevOrgIdRef = useRef(orgId);
   useEffect(() => {
     if (prevOrgIdRef.current !== orgId) {
       prevOrgIdRef.current = orgId;
       resetConversation();
+      void navigate('/assist', { replace: true });
     }
-  }, [orgId, resetConversation]);
+  }, [orgId, resetConversation, navigate]);
 
   const messages = useOrgAssistStore((s) => s.messages);
   const showBlank = !paramConversationId && messages.length === 0 && !streaming;
