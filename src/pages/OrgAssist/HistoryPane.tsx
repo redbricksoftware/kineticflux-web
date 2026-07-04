@@ -112,10 +112,18 @@ export function HistoryPane({ orgId, activeConversationId }: HistoryPaneProps) {
                     >
                       {it.title ?? t('history.untitled')}
                     </button>
+                    {/* FIX (final-review R7, micro-round): row navigation already locks
+                        while streaming, but this delete kebab did not — deleting the
+                        ACTIVE conversation mid-turn triggered resetConversation() +
+                        navigate('/assist') underneath a live stream. Locked the same
+                        way "New chat" is (native disabled, since IconButton is an
+                        intent-layer component), reusing the row's tooltip copy. */}
                     <IconButton
                       type="button"
                       aria-label={t('history.deleteAriaLabel')}
                       onClick={() => onDelete(it.id)}
+                      disabled={streaming !== null}
+                      title={streaming !== null ? t('history.disabledWhileStreaming') : undefined}
                       className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-muted-fg opacity-0 transition-opacity hover:text-destructive focus:opacity-100 group-hover:opacity-100"
                     >
                       <Trash2 size={13} aria-hidden="true" />

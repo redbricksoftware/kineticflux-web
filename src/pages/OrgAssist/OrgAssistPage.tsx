@@ -609,8 +609,40 @@ export function OrgAssistPage() {
   // streaming (see its disabled row nav), so `streaming` here reliably means
   // "streaming for the conversation currently on screen" — safe to suppress
   // the bounce while it's true.
+  //
+  // FIX (final-review R6, micro-round): suppressing the bounce isn't enough
+  // on its own — `q.isError` persists (retry:false, no auto-refetch) until
+  // something explicitly retries, so the moment `streaming` flips back to
+  // null at turn-end, this effect re-ran and fired the bounce + alert
+  // POST-turn, by which time the replica has usually caught up and the
+  // "no longer available" alert is simply wrong. Ref-tracked `wasStreaming`
+  // distinguishes "streaming just ended" from "wasn't streaming a moment
+  // ago": when the turn just ended on an errored query, refetch once instead
+  // of bouncing immediately, and only bounce if THAT refetch also fails.
+  // `refetchQueryRef` holds the latest `q.refetch` via a ref (rather than in
+  // the dependency array) so this effect only re-runs on a genuine isError/
+  // streaming change, not on every render from refetch's identity churning.
+  const refetchQueryRef = useRef(q.refetch);
   useEffect(() => {
-    if (!q.isError || streaming) return;
+    refetchQueryRef.current = q.refetch;
+  });
+  const wasStreamingRef = useRef(false);
+  useEffect(() => {
+    const wasStreaming = wasStreamingRef.current;
+    wasStreamingRef.current = streaming !== null;
+    if (!q.isError) return;
+    if (streaming) return; // still streaming — suppress entirely (R2)
+    if (wasStreaming) {
+      // The turn just ended on a query that was erroring during it — give
+      // the replica one more chance before treating this as a real 404.
+      void refetchQueryRef.current().then((result) => {
+        if (result.isError) {
+          useAlertStore.getState().push({ variant: 'error', title: t('error.conversationNotFound') });
+          void navigate('/assist', { replace: true });
+        }
+      });
+      return;
+    }
     useAlertStore.getState().push({ variant: 'error', title: t('error.conversationNotFound') });
     void navigate('/assist', { replace: true });
   }, [q.isError, streaming, navigate, t]);

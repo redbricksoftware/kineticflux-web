@@ -233,6 +233,23 @@ describe('HistoryPane', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
+  // Final-review R7 (micro-round): row navigation locked while streaming,
+  // but the per-row delete kebab did not — deleting the ACTIVE conversation
+  // mid-turn triggered resetConversation() + navigate('/assist') underneath
+  // a live stream. Lock it the same way "New chat" is.
+  it('disables the delete button while streaming (no deleting mid-turn)', async () => {
+    fetchOrgConversationsMock.mockResolvedValue({
+      items: [conv({ id: 'c-1', title: 'Chat one', updatedAt: new Date().toISOString() })],
+      nextCursor: null,
+    });
+    useOrgAssistStore.setState({ streaming: { messageId: 'm-inflight', pendingFormCallId: null } });
+    renderPane();
+    const deleteBtn = await screen.findByRole('button', { name: 'Delete conversation' });
+    expect(deleteBtn).toBeDisabled();
+    await userEvent.click(deleteBtn);
+    expect(deleteOrgConversationMock).not.toHaveBeenCalled();
+  });
+
   it('New chat resets the store and navigates to /assist', async () => {
     useOrgAssistStore.setState({
       conversationId: 'conv-old',

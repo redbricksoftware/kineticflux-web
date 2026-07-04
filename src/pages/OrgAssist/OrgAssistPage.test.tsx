@@ -354,6 +354,66 @@ describe('OrgAssistPage', () => {
     expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', `/assist/${FIXED_ID}`);
   });
 
+  // -------------------------------------------------------------------------
+  // Final-review R6 (micro-round): suppressing the bounce while streaming
+  // isn't enough on its own — q.isError persists (retry:false) until
+  // something retries, so the moment streaming flips back to null at
+  // turn-end, the OLD effect fired the bounce + alert POST-turn, by which
+  // time the replica has usually caught up and the alert is simply wrong.
+  // -------------------------------------------------------------------------
+  it('post-stream: refetches instead of bouncing when the by-id query was erroring during the stream, and hydrates once the replica catches up', async () => {
+    useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
+      streaming: { messageId: 'm-inflight', pendingFormCallId: null },
+    });
+    let callCount = 0;
+    fetchOrgConversationByIdMock.mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) return Promise.reject(new Error('Not Found'));
+      return Promise.resolve({
+        ...emptyConversation(FIXED_ID),
+        messages: [makeMessage({ id: 'm-caught-up', blocks: [{ kind: 'text' as const, text: 'Caught up message' }] })],
+      });
+    });
+    renderPage(`/assist/${FIXED_ID}`);
+    await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledTimes(1));
+
+    // Turn ends.
+    act(() => {
+      useOrgAssistStore.getState().setStreaming(null);
+    });
+
+    // The post-stream retry re-invokes the by-id fetch exactly once more.
+    await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledTimes(2));
+    // It succeeded this time — no bounce, no alert, and the now-available
+    // conversation hydrates.
+    expect(await screen.findByText('Caught up message')).toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalledWith('/assist', { replace: true });
+    expect(
+      useAlertStore.getState().alerts.some((a) => a.title === 'That conversation is no longer available.'),
+    ).toBe(false);
+  });
+
+  it('post-stream: bounces to blank + alert only if the post-stream retry ALSO fails', async () => {
+    useOrgAssistStore.setState({
+      conversationId: FIXED_ID,
+      streaming: { messageId: 'm-inflight', pendingFormCallId: null },
+    });
+    fetchOrgConversationByIdMock.mockRejectedValue(new Error('Not Found'));
+    renderPage(`/assist/${FIXED_ID}`);
+    await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      useOrgAssistStore.getState().setStreaming(null);
+    });
+
+    await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/assist', { replace: true }));
+    expect(
+      useAlertStore.getState().alerts.some((a) => a.title === 'That conversation is no longer available.'),
+    ).toBe(true);
+  });
+
   it('sets the store conversationId mid-stream and replaces the URL with /assist/<id>', async () => {
     renderPage('/assist');
     await screen.findByTestId('org-assist-blank-state');
