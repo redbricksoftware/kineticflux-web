@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useLockedOrgsForBanner } from '@/api/orgVault';
-import { VerifyTokenModal } from '@/pages/settings/VaultSettingsPage/wizards/VerifyTokenModal';
+import { VerifyTokenModal } from '@/modals/VerifyTokenModal/VerifyTokenModal';
 import { PrimaryButton } from '@/components/ui';
 
 export function VaultLockBanner() {

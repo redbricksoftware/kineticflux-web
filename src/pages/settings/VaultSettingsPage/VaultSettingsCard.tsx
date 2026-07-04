@@ -17,7 +17,7 @@ import {
 } from '@/components/ui';
 import { VaultStatusBanner } from './components/VaultStatusBanner';
 import { InitVaultWizard } from './wizards/InitVaultWizard';
-import { VerifyTokenModal } from './wizards/VerifyTokenModal';
+import { VerifyTokenModal } from '@/modals/VerifyTokenModal/VerifyTokenModal';
 import { RotateVaultWizard } from './wizards/RotateVaultWizard';
 import { ResumeRotationWizard } from './wizards/ResumeRotationWizard';
 import { RecoverVaultWizard } from './wizards/RecoverVaultWizard';
