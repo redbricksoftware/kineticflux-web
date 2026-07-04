@@ -12,10 +12,23 @@ import type { AssistConversationSummaryDTO } from '@/api/assist/types';
 // Mocks
 // ---------------------------------------------------------------------------
 
+// Spy on navigation while ALSO delegating to the REAL useNavigate — see the
+// matching comment in OrgAssistPage.test.tsx for why a no-op spy alone hid a
+// real navigation-loop regression.
 const navigateMock = vi.fn();
 vi.mock('react-router', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
-  return { ...actual, useNavigate: () => navigateMock };
+  const realUseNavigate = actual.useNavigate as () => (...args: unknown[]) => unknown;
+  return {
+    ...actual,
+    useNavigate: () => {
+      const realNavigate = realUseNavigate();
+      return (...args: unknown[]) => {
+        navigateMock(...args);
+        return realNavigate(...args);
+      };
+    },
+  };
 });
 
 const fetchOrgConversationsMock = vi.fn();
@@ -281,7 +294,11 @@ describe('HistoryPane', () => {
     renderPane();
     await userEvent.click(await screen.findByRole('button', { name: 'Delete conversation' }));
     await waitFor(() =>
-      expect(useAlertStore.getState().alerts.some((a) => a.variant === 'error')).toBe(true),
+      expect(
+        useAlertStore
+          .getState()
+          .alerts.some((a) => a.variant === 'error' && a.title === 'Failed to delete the conversation. Please try again.'),
+      ).toBe(true),
     );
   });
 

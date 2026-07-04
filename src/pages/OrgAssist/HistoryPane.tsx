@@ -58,7 +58,7 @@ export function HistoryPane({ orgId, activeConversationId }: HistoryPaneProps) {
       }
     },
     onError: () => {
-      useAlertStore.getState().push({ variant: 'error', title: t('error.loadFailed') });
+      useAlertStore.getState().push({ variant: 'error', title: t('error.deleteFailed') });
     },
   });
 

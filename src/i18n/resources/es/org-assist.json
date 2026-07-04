@@ -23,6 +23,7 @@
   "history.loadMore": "Cargar más",
   "history.deleteAriaLabel": "Eliminar conversación",
   "history.deleteConfirm": "¿Eliminar esta conversación? Esta acción no se puede deshacer.",
+  "error.deleteFailed": "Error al eliminar la conversación. Por favor, inténtalo de nuevo.",
   "blank.heading": "¿En qué puedo ayudarte?",
   "blank.chip.failures": "Resume los fallos de ejecución de los últimos 7 días",
   "blank.chip.build": "Ayúdame a crear un nuevo flujo",

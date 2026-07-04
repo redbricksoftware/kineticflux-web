@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgAssistPage } from './OrgAssistPage';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
@@ -16,11 +16,28 @@ vi.mock('@/auth/useActiveOrgId', () => ({
   useActiveOrgId: () => 'org-1',
 }));
 
-// Spy on navigation while keeping MemoryRouter/Routes/Route/useParams real.
+// Spy on navigation while ALSO delegating to the REAL useNavigate so a call
+// actually changes the router's location — MemoryRouter/Routes/Route/
+// useParams stay real. A prior version of this mock fully replaced navigate
+// with a no-op spy, which is exactly why an infinite-navigation-loop
+// regression in OrgAssistPage's URL<->store sync effects went undetected:
+// every assertion only checked "was navigate called with X", never "did the
+// app actually end up at X without bouncing". See the "real router
+// regression" tests below.
 const navigateMock = vi.fn();
 vi.mock('react-router', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
-  return { ...actual, useNavigate: () => navigateMock };
+  const realUseNavigate = actual.useNavigate as () => (...args: unknown[]) => unknown;
+  return {
+    ...actual,
+    useNavigate: () => {
+      const realNavigate = realUseNavigate();
+      return (...args: unknown[]) => {
+        navigateMock(...args);
+        return realNavigate(...args);
+      };
+    },
+  };
 });
 
 const fetchOrgConversationByIdMock = vi.fn();
@@ -92,11 +109,20 @@ function makeMessage(overrides: Partial<AssistMessageDTO> = {}): AssistMessageDT
  * store state (streaming, pendingBuild) seeded before render. */
 const FIXED_ID = 'conv-fixed';
 
+/** Renders the CURRENT real route location as a DOM attribute so tests can
+ * assert on where the (real, unmocked) router actually settled — not just
+ * that `navigate()` was called. */
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location-probe" data-pathname={location.pathname} />;
+}
+
 function renderPage(initialPath = '/assist') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <QueryClientProvider client={qc}>
+        <LocationProbe />
         <Routes>
           <Route path="/assist" element={<OrgAssistPage />} />
           <Route path="/assist/:conversationId" element={<OrgAssistPage />} />
@@ -120,7 +146,14 @@ describe('OrgAssistPage', () => {
     deleteOrgConversationMock.mockReset();
     navigateMock.mockReset();
 
-    fetchOrgConversationByIdMock.mockResolvedValue(emptyConversation(FIXED_ID));
+    // Default: resolve with an empty conversation matching WHATEVER id was
+    // requested (tests that need specific content override with
+    // mockResolvedValueOnce). Generalizing this from a single fixed response
+    // is what makes the multi-conversation-switch regression test below able
+    // to fetch conv-a and conv-b as distinct ids without extra setup.
+    fetchOrgConversationByIdMock.mockImplementation((_orgId: string, id: string) =>
+      Promise.resolve(emptyConversation(id)),
+    );
     fetchOrgConversationsMock.mockResolvedValue({ items: [], nextCursor: null });
 
     useOrgAssistStore.setState({
@@ -304,6 +337,73 @@ describe('OrgAssistPage', () => {
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith('/assist/conv-mid', { replace: true }),
     );
+    // Confirm the REAL router actually settled there (not just that the
+    // spy recorded a call) — this is scenario (c) of the real-router
+    // regression suite below, using the mid-stream lazy-create path.
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-mid'),
+    );
+  });
+
+  // -------------------------------------------------------------------------
+  // Real-router regression (fix round 1): the URL↔store sync effects used to
+  // compare against the RENDER-TIME closure value of the store's
+  // conversationId instead of a fresh read, which caused two failures only
+  // visible with a genuinely real router (a fully-mocked `navigate` that
+  // never touches the actual location hides both):
+  //   1. Switching /assist/conv-A → /assist/conv-B looped forever: on the
+  //      render that first saw the new param, the effect's closure still
+  //      held the OLD store value, so it navigated back, which flipped the
+  //      param back, which flipped the store back — ad infinitum
+  //      ("Maximum update depth exceeded").
+  //   2. SPA-navigating to bare /assist while the store still held a prior
+  //      conversationId bounced straight back to /assist/<old-id>, defeating
+  //      "/assist is always blank" for anyone who didn't go through
+  //      HistoryPane's explicit resetConversation() path.
+  // -------------------------------------------------------------------------
+  it('switching conversations via HistoryPane (A → B) settles the URL at B without looping', async () => {
+    fetchOrgConversationsMock.mockResolvedValue({
+      items: [
+        { id: 'conv-a', title: 'Chat A', updatedAt: new Date().toISOString() },
+        { id: 'conv-b', title: 'Chat B', updatedAt: new Date().toISOString() },
+      ],
+      nextCursor: null,
+    });
+    renderPage('/assist/conv-a');
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-a'),
+    );
+    await userEvent.click(await screen.findByText('Chat B'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-b'),
+    );
+    expect(useOrgAssistStore.getState().conversationId).toBe('conv-b');
+    // Bounded: a real loop bounces back and forth many times (React caps
+    // nested updates and throws) before the test could ever reach a settled
+    // state at all; a healthy switch takes a small, constant number of
+    // navigate() calls.
+    expect(navigateMock.mock.calls.length).toBeLessThan(5);
+    // Give any latent bounce a moment to surface, then confirm it stays put.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-b');
+  });
+
+  it('navigating to bare /assist with a stale store conversationId stays blank (no bounce-back)', async () => {
+    useOrgAssistStore.setState({
+      conversationId: 'conv-old',
+      messages: [makeMessage({ blocks: [{ kind: 'text', text: 'Old conversation content' }] })],
+    });
+    renderPage('/assist');
+    await waitFor(() =>
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist'),
+    );
+    expect(await screen.findByTestId('org-assist-blank-state')).toBeInTheDocument();
+    expect(useOrgAssistStore.getState().conversationId).toBeNull();
+    // Give a latent stale-closure bounce a moment to surface, then confirm
+    // it never fires.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist');
+    expect(navigateMock).not.toHaveBeenCalledWith('/assist/conv-old', { replace: true });
   });
 
   // -------------------------------------------------------------------------

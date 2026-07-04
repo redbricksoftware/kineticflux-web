@@ -23,6 +23,7 @@
   "history.loadMore": "Load more",
   "history.deleteAriaLabel": "Delete conversation",
   "history.deleteConfirm": "Delete this conversation? This cannot be undone.",
+  "error.deleteFailed": "Failed to delete the conversation. Please try again.",
   "blank.heading": "What can I help you with?",
   "blank.chip.failures": "Summarize run failures from the last 7 days",
   "blank.chip.build": "Help me build a new flow",

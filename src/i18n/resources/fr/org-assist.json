@@ -23,6 +23,7 @@
   "history.loadMore": "Charger plus",
   "history.deleteAriaLabel": "Supprimer la conversation",
   "history.deleteConfirm": "Supprimer cette conversation ? Cette action est irréversible.",
+  "error.deleteFailed": "Échec de la suppression de la conversation. Veuillez réessayer.",
   "blank.heading": "Comment puis-je vous aider ?",
   "blank.chip.failures": "Résume les échecs d'exécution des 7 derniers jours",
   "blank.chip.build": "Aide-moi à créer un nouveau flux",

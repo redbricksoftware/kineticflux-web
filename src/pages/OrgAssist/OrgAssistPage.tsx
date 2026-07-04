@@ -527,13 +527,41 @@ export function OrgAssistPage() {
     }
   }, [paramConversationId, resetConversation, setConversationId]);
 
-  // Store → URL (lazy-create navigation): once the server assigns a
+  // Store → URL (lazy-create CLAIM only): once the server assigns a
   // conversation id for a brand-new chat, replace the URL to /assist/:id so a
   // refresh or share link resumes the same conversation.
+  //
+  // FIX (post-launch regression, reproduced both ways):
+  //  1. Switching /assist/conv-A → /assist/conv-B looped forever: this effect
+  //     used to compare against `storeConversationId`, the RENDER-TIME closure
+  //     value. On the render that first sees paramConversationId=conv-B, the
+  //     closure's storeConversationId is still conv-A (the store→conv-B write
+  //     from the URL→store effect above hasn't been read back into a new
+  //     render yet) — so this effect saw conv-A !== conv-B and navigated BACK
+  //     to conv-A, which flipped paramConversationId back to conv-A next
+  //     render, which flipped the store back to conv-B, ad infinitum
+  //     ("Maximum update depth exceeded").
+  //  2. SPA-navigating to bare /assist (e.g. a NavLink) while the store still
+  //     held a prior conversationId bounced straight back to
+  //     /assist/<old-id> — defeating "/assist is always blank" for anyone who
+  //     didn't go through HistoryPane's explicit resetConversation() path.
+  //
+  // Both defects trace to using the closure value instead of the store's
+  // CURRENT state at effect-execution time. The fix: never act at all when an
+  // explicit conversationId is already in the URL (that URL is the source of
+  // truth; the URL→store effect above already reconciles it), and when acting
+  // on a bare /assist, read the store fresh via getState() rather than the
+  // stale render-time closure — by the time this effect runs, the URL→store
+  // effect (declared first, same commit) has already reset it to null if this
+  // really is a fresh blank landing, so the fresh read correctly sees null and
+  // no navigation fires. `storeConversationId` stays a dependency so this
+  // effect still re-runs when a lazy-create id is claimed mid-stream.
   const storeConversationId = useOrgAssistStore((s) => s.conversationId);
   useEffect(() => {
-    if (storeConversationId && storeConversationId !== paramConversationId) {
-      void navigate(`/assist/${storeConversationId}`, { replace: true });
+    if (paramConversationId) return; // never fight an explicit URL
+    const claimed = useOrgAssistStore.getState().conversationId; // fresh read, not the render closure
+    if (claimed) {
+      void navigate(`/assist/${claimed}`, { replace: true });
     }
   }, [storeConversationId, paramConversationId, navigate]);
 
