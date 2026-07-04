@@ -14,6 +14,20 @@ export const CANVAS_NAMESPACES = [
   'template-picker',
 ] as const;
 
+// Namespaces the ALWAYS-MOUNTED AppShell chrome (Sidebar, banners, global
+// dialogs) consumes beyond CORE_NAMESPACES. Authenticated boot blocks on these
+// so the shell never suspends into a blank/fallback on first paint; the
+// drift-guard test in __tests__/shellNamespaces.test.ts keeps this list honest.
+export const SHELL_NAMESPACES = [
+  'flows',
+  'admin',
+  'settings',
+  'platform',
+  'org-assist',
+  'vault',
+  'canvas',
+] as const;
+
 export const ALL_NAMESPACES = [
   'common',
   'flows',

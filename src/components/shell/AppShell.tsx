@@ -22,25 +22,35 @@ export function AppShell() {
   useEffect(() => { setImpersonationActiveMirror(!!imp); }, [imp]);
 
   return (
-    <div className="flex h-screen flex-col">
-      <Topbar />
-      <ImpersonationBanner />
-      <VaultLockBanner />
-      <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main className="flex-1 overflow-auto bg-bg">
-          {/* Catch-all readiness boundary (WEB-PERF-002): any authenticated page —
-              eager or lazy — suspends here while its i18n namespace chunk (or its
-              route chunk, for lazy routes without an inner boundary) loads. */}
-          <Suspense fallback={<LoadingState label={t('status.loading')} />}>
-            <Outlet />
-          </Suspense>
-        </main>
+    // Outer safety-net boundary (final review I1): the chrome below (Sidebar,
+    // banners, global dialogs) uses SHELL_NAMESPACES with useSuspense, and
+    // nothing above AppShell provides a Suspense ancestor. main.tsx's
+    // authenticated-boot preload keeps those namespaces resident in the
+    // common case; this boundary only catches future chrome-namespace drift
+    // or a post-login edge, so it should rarely if ever actually suspend.
+    // `t` here reads 'common' (CORE_NAMESPACES, always resident), so the
+    // fallback label itself cannot suspend.
+    <Suspense fallback={<LoadingState label={t('status.loading')} />}>
+      <div className="flex h-screen flex-col">
+        <Topbar />
+        <ImpersonationBanner />
+        <VaultLockBanner />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar />
+          <main className="flex-1 overflow-auto bg-bg">
+            {/* Catch-all readiness boundary (WEB-PERF-002): any authenticated page —
+                eager or lazy — suspends here while its i18n namespace chunk (or its
+                route chunk, for lazy routes without an inner boundary) loads. */}
+            <Suspense fallback={<LoadingState label={t('status.loading')} />}>
+              <Outlet />
+            </Suspense>
+          </main>
+        </div>
+        <Toaster />
+        <ErrorDetailsModal />
+        <ErrorConsoleDock />
+        <ElevationConfirmDialog />
       </div>
-      <Toaster />
-      <ErrorDetailsModal />
-      <ErrorConsoleDock />
-      <ElevationConfirmDialog />
-    </div>
+    </Suspense>
   );
 }

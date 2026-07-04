@@ -4,6 +4,7 @@ import {
   ALL_NAMESPACES,
   CORE_NAMESPACES,
   CANVAS_NAMESPACES,
+  SHELL_NAMESPACES,
 } from '@/i18n/resourceLoader';
 import { SUPPORTED_LOCALES } from '@/i18n';
 
@@ -34,6 +35,12 @@ describe('i18n resourceLoader', () => {
 
   it('core and canvas sets are subsets of ALL_NAMESPACES', () => {
     for (const ns of [...CORE_NAMESPACES, ...CANVAS_NAMESPACES]) {
+      expect(ALL_NAMESPACES).toContain(ns);
+    }
+  });
+
+  it('shell set is a subset of ALL_NAMESPACES', () => {
+    for (const ns of SHELL_NAMESPACES) {
       expect(ALL_NAMESPACES).toContain(ns);
     }
   });

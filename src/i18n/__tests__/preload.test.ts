@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import i18n from 'i18next';
 import { installI18nPreload } from '@/i18n/preload';
-import { CANVAS_NAMESPACES, ALL_NAMESPACES } from '@/i18n/resourceLoader';
+import { CANVAS_NAMESPACES, ALL_NAMESPACES, SHELL_NAMESPACES } from '@/i18n/resourceLoader';
 import { useAuthStore } from '@/auth/authStore';
 
 // jsdom has no requestIdleCallback, so the setTimeout fallback path runs —
@@ -24,12 +24,12 @@ describe('installI18nPreload', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('warms canvas namespaces immediately once authenticated, rest on idle', () => {
+  it('warms shell + canvas namespaces immediately once authenticated, rest on idle', () => {
     const load = vi.spyOn(i18n, 'loadNamespaces').mockResolvedValue();
     installI18nPreload();
 
     useAuthStore.setState({ isAuthenticated: true });
-    expect(load).toHaveBeenCalledWith([...CANVAS_NAMESPACES]);
+    expect(load).toHaveBeenCalledWith([...SHELL_NAMESPACES, ...CANVAS_NAMESPACES]);
 
     vi.runAllTimers();
     expect(load).toHaveBeenCalledWith([...ALL_NAMESPACES]);
@@ -39,7 +39,7 @@ describe('installI18nPreload', () => {
     const load = vi.spyOn(i18n, 'loadNamespaces').mockResolvedValue();
     useAuthStore.setState({ isAuthenticated: true });
     installI18nPreload();
-    expect(load).toHaveBeenCalledWith([...CANVAS_NAMESPACES]);
+    expect(load).toHaveBeenCalledWith([...SHELL_NAMESPACES, ...CANVAS_NAMESPACES]);
   });
 
   it('only warms once across repeated auth flips', () => {

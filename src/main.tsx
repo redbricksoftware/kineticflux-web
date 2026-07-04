@@ -1,5 +1,6 @@
-import { initI18n } from '@/i18n';
+import i18n, { initI18n } from '@/i18n';
 import { installI18nPreload } from '@/i18n/preload';
+import { SHELL_NAMESPACES } from '@/i18n/resourceLoader';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/app/App';
@@ -40,6 +41,14 @@ async function bootstrap() {
   // resident (common/errors/auth — WEB-PERF-002 lazy i18n). The two run in
   // parallel, so i18n adds ~zero latency over the auth round trip.
   await Promise.all([useAuthStore.getState().rehydrate(), initI18n()]);
+
+  // I1 (final review): the always-mounted shell chrome consumes SHELL_NAMESPACES
+  // with useSuspense — an authenticated boot must have them resident before
+  // first paint or the chrome suspends above every boundary into a blank
+  // screen. Public boots (/login) stay core-only.
+  if (useAuthStore.getState().isAuthenticated) {
+    await i18n.loadNamespaces([...SHELL_NAMESPACES]);
+  }
 
   mountRoot();
 
