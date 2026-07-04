@@ -16,8 +16,6 @@ import { describe, it, expect } from 'vitest';
  * A second suite ("untranslated-value drift gate") flags keys where the
  * locale value is byte-identical to the English value — a strong signal that a
  * translation pass was skipped. Exemptions:
- *   - `components` namespace: bulk-generated catalog; accepted-English pending
- *     a post-launch translation pass (tracked, not launch-blocking).
  *   - Keys whose English value is interpolation-only or a URL/path/ID.
  *   - Values ≤ 3 chars (abbreviations, punctuation, single digits).
  *   - Values that consist entirely of {{...}} interpolation placeholders.
@@ -185,9 +183,6 @@ describe('i18n locale parity', () => {
 // list or increase the baseline with a comment explaining why.
 //
 // EXEMPTIONS (keys that may legitimately share the English value):
-//   - `components` namespace: bulk-generated component catalog; accepted as
-//     English-only pending a post-launch translation pass (tracked separately,
-//     WW4-i18n-locale web-13-F1 / web-14-F1 ACCEPTED-with-rationale).
 //   - Values ≤ 3 characters (abbreviations, punctuation, single digits).
 //   - Values consisting entirely of {{...}} interpolation tokens and
 //     non-alphabetic characters — no natural-language text to translate.
@@ -257,8 +252,14 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   // used identically in technical UIs; revisit if UX requires localization
 ]);
 
-/** Accepted-English namespaces: do NOT apply the threshold gate. */
-const ACCEPTED_ENGLISH_NAMESPACES = new Set(['components']);
+/**
+ * Accepted-English namespaces: do NOT apply the threshold gate.
+ * EMPTY since WEB-XUX-005 (2026-07-04): the `components` namespace was fully
+ * translated for es/fr (~7,990 values per locale) and now has a tight
+ * measured baseline below like every other namespace — new untranslated
+ * English stubs written by meta's extract-component-i18n generator fail here.
+ */
+const ACCEPTED_ENGLISH_NAMESPACES = new Set<string>([]);
 
 /**
  * Baseline: maximum number of non-exempt en-identical values allowed per
@@ -273,6 +274,14 @@ const ACCEPTED_ENGLISH_NAMESPACES = new Set(['components']);
  */
 const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
   fr: {
+    // components: fully translated 2026-07-04 (WEB-XUX-005). The residue is
+    // legitimately-identical values only: fr words spelled like English
+    // (Page ×57, Contacts, Module, Format, Instructions, Date, …) and
+    // technical terms (Cursor, sObject, ETag, cURL, Top K, Handlebars
+    // Helpers/Partials, …). Kept as a namespace baseline instead of the
+    // global PROPER_NOUN_ALLOWLIST so common words like "Page"/"Date" can't
+    // mask real untranslated strings in other namespaces/locales.
+    components: 233,
     admin: 1,            // quotes.detail.estimateRange format — format-only, no text to translate
     assist: 1,           // pipeline.header.test "Test" — same word in French
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
@@ -295,6 +304,10 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     vault: 0,
   },
   es: {
+    // components: fully translated 2026-07-04 (WEB-XUX-005) — same rationale
+    // as fr above (es coincidental spellings: Roles, Plan, Agenda, Videos, …;
+    // technical terms: Cursor, Sys ID, sObject, Typecast, …).
+    components: 72,
     admin: 2,            // quotes.detail.org "Org:" abbreviation + quotes format
     assist: 1,           // pipeline.header.test "Test" — same word in Spanish
     canvas: 7,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.
