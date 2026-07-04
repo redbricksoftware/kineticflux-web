@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Send, Square, RotateCcw } from 'lucide-react';
-import { fetchOrgConversation, postOrgGreet, postOrgReset } from '@/api/orgAssist';
+import { useNavigate, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Send, Square } from 'lucide-react';
+import { fetchOrgConversationById } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useOrgAssistStream } from './useOrgAssistStream';
@@ -11,7 +11,7 @@ import { TextBlock } from '@/modals/AssistantPanel/blocks/TextBlock';
 import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
 import { ToolGroup } from '@/modals/AssistantPanel/conversation-thread';
-import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, IconButton, Select } from '@/components/ui';
+import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, Select } from '@/components/ui';
 import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
 import { useAlertStore } from '@/stores/alertStore';
 import type {
@@ -27,6 +27,7 @@ import { FlowsCard } from './cards/FlowsCard';
 import { RunsCard } from './cards/RunsCard';
 import { StartBuildCard } from './cards/StartBuildCard';
 import { isListFlowsResult, isListRunsResult, isStartFlowBuildResult } from './cards/cardTypes';
+import { HistoryPane } from './HistoryPane';
 
 // ---------------------------------------------------------------------------
 // Tool-result rendering — DU11 card renderers
@@ -473,6 +474,33 @@ function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
 }
 
 // ---------------------------------------------------------------------------
+// Blank landing state (no conversation started yet)
+// ---------------------------------------------------------------------------
+
+function BlankState({ onChip }: { onChip: (text: string) => void }) {
+  const { t } = useTranslation('org-assist');
+  const chips = [t('blank.chip.failures'), t('blank.chip.build'), t('blank.chip.connectors')];
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6" data-testid="org-assist-blank-state">
+      <h2 className="text-lg font-semibold text-fg">{t('blank.heading')}</h2>
+      <div className="flex flex-wrap justify-center gap-2">
+        {chips.map((c) => (
+          // eslint-disable-next-line no-restricted-syntax -- suggestion-chip pill; intent buttons' fixed backgrounds/padding don't fit this bordered pill affordance
+          <button
+            key={c}
+            type="button"
+            onClick={() => onChip(c)}
+            className="rounded-full border border-border bg-card-bg px-3 py-1.5 text-sm text-fg shadow-sm transition-colors hover:bg-muted"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
 
@@ -480,35 +508,66 @@ export function OrgAssistPage() {
   const { t } = useTranslation('org-assist');
   const orgId = useActiveOrgId() ?? '';
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const { conversationId: paramConversationId } = useParams<{ conversationId: string }>();
   const setConversation = useOrgAssistStore((s) => s.setConversation);
   const resetConversation = useOrgAssistStore((s) => s.resetConversation);
   const { sendUserText, submitForm, abort } = useOrgAssistStream(orgId);
 
-  // Load the conversation on mount and feed it into the store.
-  // `refetchOnMount: 'always'` + `staleTime: 0` so that *returning* to this page
-  // (e.g. after an auto-build handoff into the canvas) reflects the server's
-  // current active conversation instead of a stale cached snapshot from before a
-  // reset — the bug where /assist reopened a previous chat.
+  // URL → store sync. /assist (no id) is always a blank new chat; /assist/:id
+  // claims that id so the by-id query below fetches it. Declared BEFORE the
+  // store → URL effect so a lazily-created conversation id (claimed mid-stream
+  // via the conversation-meta SSE frame) doesn't get immediately reset by this
+  // effect re-running on the resulting navigation.
+  const setConversationId = useOrgAssistStore((s) => s.setConversationId);
+  useEffect(() => {
+    if (!paramConversationId) {
+      resetConversation(); // /assist is always a blank new chat
+    } else {
+      setConversationId(paramConversationId);
+    }
+  }, [paramConversationId, resetConversation, setConversationId]);
+
+  // Store → URL (lazy-create navigation): once the server assigns a
+  // conversation id for a brand-new chat, replace the URL to /assist/:id so a
+  // refresh or share link resumes the same conversation.
+  const storeConversationId = useOrgAssistStore((s) => s.conversationId);
+  useEffect(() => {
+    if (storeConversationId && storeConversationId !== paramConversationId) {
+      void navigate(`/assist/${storeConversationId}`, { replace: true });
+    }
+  }, [storeConversationId, paramConversationId, navigate]);
+
+  // Load the conversation by id and feed it into the store. `refetchOnMount:
+  // 'always'` + `staleTime: 0` so that *returning* to an existing conversation
+  // reflects the server's current state instead of a stale cached snapshot.
+  // 404 (or any fetch error) bounces back to the blank /assist landing.
   const q = useQuery({
-    queryKey: ['org-assist-conversation', orgId],
-    queryFn: () => fetchOrgConversation(orgId),
-    enabled: Boolean(orgId),
+    queryKey: ['org-assist-conversation', orgId, paramConversationId],
+    queryFn: () => fetchOrgConversationById(orgId, paramConversationId!),
+    enabled: Boolean(orgId && paramConversationId),
     staleTime: 0,
     refetchOnMount: 'always',
+    retry: false,
   });
+
+  useEffect(() => {
+    if (!q.isError) return;
+    useAlertStore.getState().push({ variant: 'error', title: t('error.conversationNotFound') });
+    void navigate('/assist', { replace: true });
+  }, [q.isError, navigate, t]);
 
   useEffect(() => {
     // Apply only settled server data: skip while a refetch is in flight (so a
     // stale cached value can't flash in), never clobber an in-flight stream, and
     // never shrink the same conversation's in-memory view (the store is fed live
     // by SSE and can be ahead of a lagging fetch).
+    if (!paramConversationId) return;
     if (!q.isSuccess || q.isFetching || !q.data) return;
     const st = useOrgAssistStore.getState();
     if (st.streaming) return;
     if (st.conversationId === q.data.id && st.messages.length > q.data.messages.length) return;
     setConversation(q.data.id, q.data.messages);
-  }, [q.isSuccess, q.isFetching, q.data, setConversation]);
+  }, [paramConversationId, q.isSuccess, q.isFetching, q.data, setConversation]);
 
   // Auto-build handoff: when the assistant runs start_flow_build, the stream
   // hook stashes `pendingBuild`. Once the org turn finishes streaming, navigate
@@ -524,54 +583,6 @@ export function OrgAssistPage() {
     void navigate(`/flows/${flowId}`, { state: { assistSeedPrompt: seedPrompt } });
   }, [pendingBuild, streaming, clearPendingBuild, navigate]);
 
-  // Auto-greet: fire once after the conversation loads.
-  // Reads messages from getState() (not the React selector) so it sees the
-  // value set by the concurrent setConversation effect — avoids firing greet
-  // when the conversation already contains an assistant message.
-  const appendMessage = useOrgAssistStore((s) => s.appendMessage);
-  useEffect(() => {
-    if (!q.isSuccess || !orgId) return;
-    // Re-check from the store's live state — the setConversation effect may
-    // have already written loaded messages into the store by the time this
-    // effect fires, even though the React `messages` selector snapshot used
-    // for rendering may be stale if both effects batched.
-    const alreadyGreeted = useOrgAssistStore
-      .getState()
-      .messages.some((m) => m.role === AssistMessageRoleENUM.ASSISTANT);
-    if (alreadyGreeted) return;
-    let cancelled = false;
-    const greet = async () => {
-      try {
-        const m = await postOrgGreet(orgId);
-        if (!cancelled) appendMessage(m);
-      } catch (e) {
-        const status = (e as { response?: { status?: number } }).response?.status;
-        if (status === 409) return; // already greeted — conversation reload will surface it
-        console.warn('[OrgAssistPage] failed to auto-greet', e);
-      }
-    };
-    void greet();
-    return () => {
-      cancelled = true;
-    };
-    // Intentionally omit `messages` from deps — we read getState() to avoid
-    // the batching race; re-running whenever messages changes would re-greet.
-  }, [q.isSuccess, orgId, appendMessage]);
-
-  // Reset conversation
-  const handleReset = useCallback(async () => {
-    if (!window.confirm(t('reset.confirm'))) return;
-    try {
-      const conv = await postOrgReset(orgId);
-      // Keep the react-query cache in lockstep with the store so a later remount
-      // can't resurrect the pre-reset conversation from a stale cache entry.
-      queryClient.setQueryData(['org-assist-conversation', orgId], conv);
-      setConversation(conv.id, conv.messages);
-    } catch {
-      useAlertStore.getState().push({ variant: 'error', title: t('error.loadFailed') });
-    }
-  }, [orgId, t, setConversation, queryClient]);
-
   // Clean up store when orgId changes (stale messages from prior org)
   const prevOrgIdRef = useRef(orgId);
   useEffect(() => {
@@ -581,33 +592,23 @@ export function OrgAssistPage() {
     }
   }, [orgId, resetConversation]);
 
+  const messages = useOrgAssistStore((s) => s.messages);
+  const showBlank = !paramConversationId && messages.length === 0 && !streaming;
+
   return (
-    <div className="flex h-full flex-col" data-testid="org-assist-page">
-      {/* Header */}
-      <header className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-bg px-4">
-        <h1 className="text-sm font-semibold text-fg">{t('page.title')}</h1>
-        <IconButton
-          type="button"
-          aria-label={t('reset.ariaLabel')}
-          onClick={handleReset}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
-          data-testid="org-assist-reset"
-        >
-          <RotateCcw size={12} aria-hidden="true" />
-          {t('reset.button')}
-        </IconButton>
-      </header>
-
-      {/* Thread */}
-      <OrgConversationThread orgId={orgId} submitForm={submitForm} />
-
-      {/* Composer */}
-      <OrgComposer
-        orgId={orgId}
-        sendUserText={sendUserText}
-        abort={abort}
-        onRefetch={() => void q.refetch()}
-      />
+    <div className="flex h-full" data-testid="org-assist-page">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-11 shrink-0 items-center border-b border-border bg-bg px-4">
+          <h1 className="text-sm font-semibold text-fg">{t('page.title')}</h1>
+        </header>
+        {showBlank ? (
+          <BlankState onChip={sendUserText} />
+        ) : (
+          <OrgConversationThread orgId={orgId} submitForm={submitForm} />
+        )}
+        <OrgComposer orgId={orgId} sendUserText={sendUserText} abort={abort} onRefetch={() => void q.refetch()} />
+      </div>
+      <HistoryPane orgId={orgId} activeConversationId={paramConversationId ?? null} />
     </div>
   );
 }

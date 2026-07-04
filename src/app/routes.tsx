@@ -294,6 +294,14 @@ export const router = createBrowserRouter(
           }
         />
         <Route
+          path="/assist/:conversationId"
+          element={
+            <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
+              <OrgAssistPage />
+            </RequirePermission>
+          }
+        />
+        <Route
           path="/flows"
           element={
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
