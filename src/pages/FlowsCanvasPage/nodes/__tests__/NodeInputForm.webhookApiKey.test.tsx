@@ -7,6 +7,14 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { NodeInputForm } from '../NodeInputForm';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
+import { vi } from 'vitest';
+
+// RotateApiKeyButton (rendered for webhook triggers) calls useFlow, which would
+// otherwise issue a real GET /organizations/:orgId/flows/:flowId (unhandled in
+// MSW). The button renders disabled without flow data — fine for these tests.
+vi.mock('@/api/flows/useFlow', () => ({
+  useFlow: vi.fn(() => ({ data: undefined })),
+}));
 
 const webhookManifest: ComponentManifestDTO = {
   componentId: 'generic.webhook_trigger',
@@ -17,6 +25,7 @@ const webhookManifest: ComponentManifestDTO = {
   icon: '',
   category: 'TRIGGER' as ComponentManifestDTO['category'],
   kind: 'TRIGGER' as ComponentManifestDTO['kind'],
+  webhookSignature: true,
   version: 1,
 
   changelog: [],
