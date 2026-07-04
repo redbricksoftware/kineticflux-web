@@ -195,7 +195,7 @@ const connectorInstanceManifest = {
   outputs: [],
 };
 
-vi.mock('./Palette/useComponentManifests', () => ({
+vi.mock('@/hooks/useComponentManifests', () => ({
   useComponentManifests: () => ({ data: [advManifest, authManifest, connectorInstanceManifest] }),
   useManifest: (id: string) => id === 'test.comp' ? advManifest : undefined,
 }));

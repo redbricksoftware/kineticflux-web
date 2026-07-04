@@ -40,7 +40,7 @@ const manifestY: ComponentManifestDTO = {
   outputs: [],
 };
 
-vi.mock('../Palette/useTranslatedManifests', () => ({
+vi.mock('@/hooks/useTranslatedManifests', () => ({
   useTranslatedManifests: () => new Map([['test.x', manifestX], ['test.y', manifestY]]),
 }));
 

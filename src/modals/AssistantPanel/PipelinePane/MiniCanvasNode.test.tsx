@@ -23,7 +23,7 @@ const mockManifest: ComponentManifestDTO = {
   assistEnabled: false,
 };
 
-vi.mock('@/pages/FlowsCanvasPage/Palette/useTranslatedManifests', () => ({
+vi.mock('@/hooks/useTranslatedManifests', () => ({
   useTranslatedManifest: () => mockManifest,
   useTranslatedManifests: () => new Map([[mockManifest.componentId, mockManifest]]),
 }));

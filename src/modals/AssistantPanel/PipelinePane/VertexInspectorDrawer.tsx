@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
-import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
+import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { IconButton, SecondaryButton } from '@/components/ui';

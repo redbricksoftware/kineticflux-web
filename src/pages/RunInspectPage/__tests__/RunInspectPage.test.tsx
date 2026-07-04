@@ -34,7 +34,7 @@ vi.mock('@xyflow/react', () => ({
 
 // ── Component manifests mock ──────────────────────────────────────────────────
 
-vi.mock('@/pages/FlowsCanvasPage/Palette/useComponentManifests', () => ({
+vi.mock('@/hooks/useComponentManifests', () => ({
   useManifest: () => ({
     displayName: 'Webhook',
     category: 'TRIGGERS',

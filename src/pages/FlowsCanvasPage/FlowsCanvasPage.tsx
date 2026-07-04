@@ -34,7 +34,7 @@ import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
-import { useComponentManifests } from './Palette/useComponentManifests';
+import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { buildIsValidConnection, buildOnDrop, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
 import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';

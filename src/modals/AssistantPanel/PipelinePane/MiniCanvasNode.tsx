@@ -3,7 +3,7 @@ import { Handle, Position } from '@xyflow/react';
 import { AlertTriangle, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
-import { useTranslatedManifest } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
+import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
 import { STATUS_BORDER } from '@/lib/runStatus';
 import { usePipelineRunContext } from './PipelineRunContext';
 

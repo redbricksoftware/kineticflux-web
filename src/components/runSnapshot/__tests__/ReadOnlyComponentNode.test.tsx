@@ -7,7 +7,7 @@ import {
   READ_ONLY_COMPONENT_NODE_TYPE,
 } from '../ReadOnlyComponentNode';
 
-vi.mock('@/pages/FlowsCanvasPage/Palette/useTranslatedManifests', () => ({
+vi.mock('@/hooks/useTranslatedManifests', () => ({
   useTranslatedManifest: () => ({
     componentId: 'Logger',
     displayName: 'Logger',

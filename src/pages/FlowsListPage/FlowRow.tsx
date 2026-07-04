@@ -14,7 +14,7 @@ import { useDuplicateFlow } from '@/api/flows/useDuplicateFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
-import { useTranslatedManifests } from '@/pages/FlowsCanvasPage/Palette/useTranslatedManifests';
+import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { IconButton, DangerConfirmDialog } from '@/components/ui';
 
 // ── Types ─────────────────────────────────────────────────────────────────────

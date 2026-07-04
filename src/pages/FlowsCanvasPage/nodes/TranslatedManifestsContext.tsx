@@ -3,8 +3,8 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-import { useComponentManifests } from '../Palette/useComponentManifests';
-import { translateManifest } from '../Palette/useTranslatedManifests';
+import { useComponentManifests } from '@/hooks/useComponentManifests';
+import { translateManifest } from '@/hooks/useTranslatedManifests';
 
 /** Map of componentId → translated ComponentManifestDTO, computed ONCE for the
  *  whole canvas (not per-node) and shared by reference. Replaces N independent

@@ -10,7 +10,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { AlertTriangle, X } from 'lucide-react';
 import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
-import { useTranslatedManifests } from '../Palette/useTranslatedManifests';
+import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { PublishButton } from '../PublishButton';
 import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
