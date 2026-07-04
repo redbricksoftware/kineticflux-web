@@ -12,6 +12,7 @@ const TRIGGER_KEYS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.TEMPLATE_TEST]: 'trigger.templateTest',
   [RunTriggerENUM.POLLING]:       'trigger.polling',
   [RunTriggerENUM.ASSIST]:        'trigger.assist',
+  [RunTriggerENUM.STREAMING]:     'trigger.streaming',
 };
 
 function formatTime(date: Date | string | null | undefined): string {

@@ -30,6 +30,7 @@
   "trigger.polling": "Sondage",
   "trigger.templateTest": "Test de modèle",
   "trigger.assist": "Assist",
+  "trigger.streaming": "Diffusion",
   "inspect.meta.runId": "ID d'exécution",
   "inspect.meta.startedAt": "Démarré",
   "inspect.meta.completedAt": "Terminé",

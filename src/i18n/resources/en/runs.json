@@ -23,6 +23,7 @@
   "trigger.polling": "Polling",
   "trigger.templateTest": "Template test",
   "trigger.assist": "Assist",
+  "trigger.streaming": "Streaming",
   "list.noMatch": "No runs match the current filters.",
   "list.errorLoad": "Failed to load runs. Please try again.",
   "list.column.cost": "Cost",
