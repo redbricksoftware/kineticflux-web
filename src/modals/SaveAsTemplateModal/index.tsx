@@ -64,7 +64,19 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [icon, setIcon] = useState('FileText');
   const [gradient, setGradient] = useState('0');
-  const [blankedSet, setBlankedSet] = useState<Set<string>>(new Set());
+
+  // ── Scan all fields ────────────────────────────────────────────────────────
+  const nodes = useMemo(() => flow.data?.nodes ?? [], [flow.data?.nodes]);
+  const rows = useMemo(
+    () => scanFields({ nodes: nodes as { id: string; data?: unknown }[] }),
+    [nodes],
+  );
+
+  // Blank suspected-secret values by default (WEB-SEC-005): a secret-shaped value
+  // in a plain-text field starts pre-blanked; the user can untick to keep it.
+  const [blankedSet, setBlankedSet] = useState<Set<string>>(
+    () => new Set(rows.filter((r) => r.kind === 'SECRET_SUSPECTED').map((r) => `${r.nodeId}::${r.fieldName}`)),
+  );
   const [nameError, setNameError] = useState<string | null>(null);
 
   // Overwrite dialog state
@@ -76,15 +88,6 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     const t = setTimeout(() => nameRef.current?.focus(), 50);
     return () => clearTimeout(t);
   }, []);
-
-  // ── Scan all fields ────────────────────────────────────────────────────────
-
-  const nodes = useMemo(() => flow.data?.nodes ?? [], [flow.data?.nodes]);
-
-  const rows = useMemo(
-    () => scanFields({ nodes: nodes as { id: string; data?: unknown }[] }),
-    [nodes],
-  );
 
   // ── Data hooks ─────────────────────────────────────────────────────────────
 
@@ -363,7 +366,7 @@ export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModal
       open={open}
       onClose={onClose}
       title={t('saveAsTemplate.title')}
-      description={t('saveAsTemplate.dialogDescription', 'Save the current flow as a reusable template. Credentials are stripped by default.')}
+      description={t('saveAsTemplate.dialogDescription', "Save the current flow as a reusable template. Recognized credential fields (and values that look like secrets) are blanked by default — review the list below and blank anything else you don't want to share.")}
       footer={null}
       size="xl"
     >

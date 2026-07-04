@@ -23,9 +23,12 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
     return Array.from(m.entries());
   }, [rows]);
 
-  const optionalRows = rows.filter((r) => r.kind === 'OPTIONAL');
-  const lockedCount = rows.length - optionalRows.length;
-  const keptCount = optionalRows.length - blankedSet.size;
+  // Tickable rows are everything the user can choose to keep or blank — OPTIONAL
+  // plus SECRET_SUSPECTED (which is pre-blanked but un-tickable-to-keep). Only
+  // SECRET_LOCKED is forced-blank and has no checkbox.
+  const tickableRows = rows.filter((r) => r.kind !== 'SECRET_LOCKED');
+  const lockedCount = rows.length - tickableRows.length;
+  const keptCount = tickableRows.length - blankedSet.size;
 
   const toggle = (r: FieldRow) => {
     const next = new Set(blankedSet);
@@ -35,7 +38,7 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
     onChange(next);
   };
 
-  const blankAll = () => onChange(new Set(optionalRows.map(key)));
+  const blankAll = () => onChange(new Set(tickableRows.map(key)));
   const keepAll = () => onChange(new Set());
 
   return (
@@ -79,6 +82,11 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
                         onChange={() => toggle(r)}
                       />
                       <span className="text-fg">{r.fieldDisplayName}</span>
+                      {r.kind === 'SECRET_SUSPECTED' && (
+                        <span className="text-xs text-amber-600 dark:text-amber-400">
+                          {t('saveAsTemplate.stripPanel.suspectedSecret')}
+                        </span>
+                      )}
                       <span className="ml-auto text-xs text-muted-fg">{r.currentValue}</span>
                     </label>
                   )}

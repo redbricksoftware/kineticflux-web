@@ -35,6 +35,38 @@ describe('scanFields', () => {
     expect(byField('prompt').currentValue).toBe('You are helpful');
   });
 
+  it('flags secret-shaped values in plain fields as SECRET_SUSPECTED and masks them (WEB-SEC-005)', () => {
+    const rows = scanFields({
+      nodes: [
+        {
+          id: 'n1',
+          data: {
+            node: {
+              display_name: 'HTTP',
+              template: {
+                // Slack token pasted into a plain-text header field (not secret-typed)
+                header: { value: 'xoxb-1234567890abcdefghij', display_name: 'Header' },
+                // high-entropy, prefix-less secret
+                blob: { value: 'Zm9vYmFy0123456789ABCDEFabcdef+/xyz=', display_name: 'Blob' },
+                // canonical UUID — an org identifier, NOT a credential
+                connId: { value: '018f4e2a-1b2c-7d3e-8f90-1a2b3c4d5e6f', display_name: 'Conn' },
+                // ordinary prose
+                note: { value: 'runs every morning', display_name: 'Note' },
+              },
+            },
+          },
+        },
+      ],
+    } as Parameters<typeof scanFields>[0]);
+    const byField = (f: string) => rows.find((r) => r.fieldName === f)!;
+
+    expect(byField('header').kind).toBe('SECRET_SUSPECTED');
+    expect(byField('header').currentValue).toBe('••••••••'); // masked, not echoed
+    expect(byField('blob').kind).toBe('SECRET_SUSPECTED');
+    expect(byField('connId').kind).toBe('OPTIONAL'); // UUID exempt
+    expect(byField('note').kind).toBe('OPTIONAL');
+  });
+
   it('truncates long non-secret values to 80 chars + ellipsis', () => {
     const long = 'x'.repeat(200);
     const rows = scanFields({

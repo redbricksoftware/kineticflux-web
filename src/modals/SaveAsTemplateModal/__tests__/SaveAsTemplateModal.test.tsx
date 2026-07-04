@@ -248,6 +248,53 @@ describe('SaveAsTemplateModal', () => {
     expect(callArg.orgId).toBe('org-1');
   });
 
+  it('blanks a secret-shaped value in a plain-text field by default, keeps ordinary values (WEB-SEC-005)', async () => {
+    const flow = {
+      flowId: 'flow-abc',
+      organizationId: 'org-1',
+      description: null,
+      data: {
+        nodes: [
+          {
+            id: 'n1',
+            data: {
+              node: {
+                display_name: 'HTTP',
+                template: {
+                  // NOT secret-typed, but the value is a Slack token → suspected
+                  authHeader: { display_name: 'Auth Header', value: 'xoxb-1234567890abcdefghij' },
+                  // ordinary value → must NOT be blanked by default
+                  path: { display_name: 'Path', value: '/webhooks/incoming' },
+                },
+              },
+            },
+          },
+        ],
+        edges: [],
+      },
+    };
+
+    renderModal({
+      flow,
+      permissions: [{ organizationId: 'org-1', permissions: [PermissionENUM.TEMPLATE_CREATE_ORG] }],
+    });
+
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'HTTP Flow' } });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+    });
+
+    expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+    const callArg = mockCreateMutate.mock.calls[0]![0] as {
+      body: { blankedFields: { nodeId: string; fieldName: string }[] };
+    };
+    // suspected-secret plaintext value → blanked by default
+    expect(callArg.body.blankedFields).toContainEqual({ nodeId: 'n1', fieldName: 'authHeader' });
+    // ordinary value → kept (not blanked) by default
+    expect(callArg.body.blankedFields).not.toContainEqual({ nodeId: 'n1', fieldName: 'path' });
+  });
+
   // ── Test 5: 409 → ConfirmOverwriteDialog appears ──────────────────────────
 
   it('shows ConfirmOverwriteDialog when 409 conflict is returned', async () => {
