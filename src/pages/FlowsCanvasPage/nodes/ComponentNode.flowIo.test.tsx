@@ -88,7 +88,10 @@ vi.mock('@/auth/authStore', () => ({
 
 vi.mock('@/api/flows/useFlowComponentDrift', () => ({
   useFlowComponentDrift: vi.fn(() => ({
-    data: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+    data: {
+      draft: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+      published: { flowVersionId: null, computedAt: 'now', drift: [] as unknown[] },
+    },
     isSuccess: true,
   })),
 }));

@@ -101,7 +101,10 @@ vi.mock('@/auth/authStore', () => ({
 // vi.hoisted ensures the fn reference is available when vi.mock factory runs.
 const { mockUseFlowComponentDrift } = vi.hoisted(() => ({
   mockUseFlowComponentDrift: vi.fn(() => ({
-    data: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+    data: {
+      draft: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+      published: { flowVersionId: null, computedAt: 'now', drift: [] as unknown[] },
+    },
     isSuccess: true,
   })),
 }));
@@ -338,18 +341,21 @@ describe('ComponentNode — outdated badge', () => {
   it('shows the outdated badge when drift hook reports this vertex', () => {
     mockUseFlowComponentDrift.mockReturnValue({
       data: {
-        flowVersionId: 'fv',
-        computedAt: 'now',
-        drift: [
-          {
-            vertexId: 'n1',
-            componentId: 'adp.adp_api_request',
-            stampedVersion: 1,
-            liveVersion: 2,
-            hasBreaking: false,
-            entries: [],
-          },
-        ],
+        draft: {
+          flowVersionId: 'fv',
+          computedAt: 'now',
+          drift: [
+            {
+              vertexId: 'n1',
+              componentId: 'adp.adp_api_request',
+              stampedVersion: 1,
+              liveVersion: 2,
+              hasBreaking: false,
+              entries: [],
+            },
+          ],
+        },
+        published: { flowVersionId: null, computedAt: 'now', drift: [] },
       },
       isSuccess: true,
     });
@@ -360,14 +366,20 @@ describe('ComponentNode — outdated badge', () => {
     expect(screen.getByRole('img', { name: /component update available/i })).toBeInTheDocument();
     // Reset for subsequent tests
     mockUseFlowComponentDrift.mockReturnValue({
-      data: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+      data: {
+        draft: { flowVersionId: 'fv', computedAt: 'now', drift: [] as unknown[] },
+        published: { flowVersionId: null, computedAt: 'now', drift: [] as unknown[] },
+      },
       isSuccess: true,
     });
   });
 
   it('does not show the outdated badge when this vertex is not in drift', () => {
     mockUseFlowComponentDrift.mockReturnValue({
-      data: { flowVersionId: 'fv', computedAt: 'now', drift: [] },
+      data: {
+        draft: { flowVersionId: 'fv', computedAt: 'now', drift: [] },
+        published: { flowVersionId: null, computedAt: 'now', drift: [] },
+      },
       isSuccess: true,
     });
     render(
