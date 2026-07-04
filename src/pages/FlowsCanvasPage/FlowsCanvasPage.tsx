@@ -41,7 +41,7 @@ import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnCon
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
-import { formatValidationError } from './saveErrors';
+import { formatValidationError } from '@/lib/saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
 import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';

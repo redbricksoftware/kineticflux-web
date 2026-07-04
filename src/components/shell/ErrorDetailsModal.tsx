@@ -3,7 +3,7 @@ import { useErrorModalStore } from '@/stores/errorModalStore';
 import { useAuthStore } from '@/auth/authStore';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
-import { formatValidationError } from '@/pages/FlowsCanvasPage/saveErrors';
+import { formatValidationError } from '@/lib/saveErrors';
 import type { ErrorConsoleEntry } from '@/stores/errorConsoleStore';
 import { useErrorConsoleDockStore } from './errorConsoleDockStore';
 import {
