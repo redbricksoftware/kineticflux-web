@@ -93,14 +93,13 @@ export function RunInspectorPanel(props: Props) {
             <div>{sseError.message}</div>
           </div>
           {errorQ.data?.error?.details?.vertexId === nodeId && errorQ.data.error.stack && (
-            // web-26-F6 / web-07-F4: the svc /runs/:id/error endpoint returns
-            // the raw FlowRuns.error JSONB with no redaction — stack frames may
-            // contain interpolated values from component internals. Gate the
-            // stack behind a collapsed <details> so it is never rendered on
-            // first paint and an operator must explicitly expand it.
-            // TODO(security): add svc-side redaction of sensitive keys from
-            // FlowRuns.error before this endpoint returns the payload
-            // (RunInspectorService.getError / runError.dto.ts).
+            // web-26-F6 / web-07-F4: the stack is redacted on two layers before it
+            // reaches here — the runner strips absolute FS paths at write time
+            // (redactErrorForDb → redactStack), and svc RunInspectorService.getError
+            // scrubs secret-named keys, whole-value secrets, and inline secret-shaped
+            // tokens from the message/stack (redactSecretsDeep + redactSecretsFromText,
+            // WEB-SEC-006/007). Still gate it behind a collapsed <details> so raw
+            // frames aren't shown on first paint and an operator must opt in to expand.
             <details className="mt-1">
               <summary className="cursor-pointer text-[11px] text-muted-fg hover:text-fg">
                 {t('run.stackTrace.show')}
