@@ -14,6 +14,13 @@ export type {
 export type { AssistStreamEvent } from '@kineticflux/shared-dto/assist/assist-stream-event.dto';
 export { AssistMessageRoleENUM } from '@kineticflux/shared-dto/assist/assist-message-role.enum';
 export { AssistToolNameENUM } from '@kineticflux/shared-dto/assist/assist-tool-name.enum';
+export type { AssistConversationSummaryDTO } from '@kineticflux/shared-dto/assist/assist-conversation-summary.dto';
+
+import type { AssistConversationSummaryDTO } from '@kineticflux/shared-dto/assist/assist-conversation-summary.dto';
+export interface ListOrgAssistConversationsResponse {
+  items: AssistConversationSummaryDTO[];
+  nextCursor: string | null;
+}
 
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 // Local binding (the line-6 `export type` only re-exports it; PanelBlock below

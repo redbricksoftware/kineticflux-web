@@ -60,6 +60,21 @@ describe('orgAssistStore', () => {
     });
   });
 
+  describe('setConversationId', () => {
+    it('sets conversationId without touching messages', () => {
+      useOrgAssistStore.getState().setConversation('c-1', [makeMessage({ id: 'm-1' })]);
+      useOrgAssistStore.getState().setConversationId('c-2');
+      expect(useOrgAssistStore.getState().conversationId).toBe('c-2');
+      expect(useOrgAssistStore.getState().messages).toHaveLength(1);
+    });
+
+    it('clears conversationId with null', () => {
+      useOrgAssistStore.getState().setConversationId('c-1');
+      useOrgAssistStore.getState().setConversationId(null);
+      expect(useOrgAssistStore.getState().conversationId).toBeNull();
+    });
+  });
+
   describe('appendMessage', () => {
     it('appends a message to the list', () => {
       useOrgAssistStore.getState().appendMessage(makeMessage({ id: 'm-1' }));

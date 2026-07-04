@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { useQueryClient } from '@tanstack/react-query';
+import type { InfiniteData } from '@tanstack/react-query';
 import { orgMessagesUrl } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import {
@@ -10,6 +12,7 @@ import {
   type AssistMessageBlock,
   type AssistFormSubmissionValues,
   type AssistConfirmationSubmission,
+  type ListOrgAssistConversationsResponse,
 } from '@/api/assist/types';
 import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
@@ -40,6 +43,7 @@ function devLog(...args: unknown[]): void {
  */
 export function useOrgAssistStream(orgId: string) {
   const abortRef = useRef<AbortController | null>(null);
+  const queryClient = useQueryClient();
 
   // WEB-PERF-011: navigating away from /assist mid-turn used to unmount
   // without aborting — the SSE stream (openWhenHidden:true) kept running and
@@ -103,11 +107,14 @@ export function useOrgAssistStream(orgId: string) {
         return fetch(input, { ...init, headers: merged });
       };
 
+      const activeConversationId = useOrgAssistStore.getState().conversationId;
+      const outgoing = activeConversationId ? { ...body, conversationId: activeConversationId } : body;
+
       try {
         await fetchEventSource(orgMessagesUrl(orgId), {
           method: 'POST',
           headers: buildHeaders(),
-          body: JSON.stringify(body),
+          body: JSON.stringify(outgoing),
           openWhenHidden: true,
           signal: controller.signal,
           fetch: authedFetch,
@@ -232,6 +239,26 @@ export function useOrgAssistStream(orgId: string) {
                 message: event.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'conversation-meta') {
+              // Lazy create: claim the server-assigned conversation id so the
+              // page can navigate to /assist/:id and later sends append to it.
+              const st = useOrgAssistStore.getState();
+              if (st.conversationId !== event.conversationId) {
+                st.setConversationId(event.conversationId);
+                void queryClient.invalidateQueries({ queryKey: ['org-assist-conversations', orgId] });
+              }
+            } else if (event.type === 'conversation-title') {
+              queryClient.setQueryData<InfiniteData<ListOrgAssistConversationsResponse>>(
+                ['org-assist-conversations', orgId],
+                (data) =>
+                  data && {
+                    ...data,
+                    pages: data.pages.map((p) => ({
+                      ...p,
+                      items: p.items.map((it) => (it.id === event.conversationId ? { ...it, title: event.title } : it)),
+                    })),
+                  },
+              );
             } else if (event.type === 'done') {
               const last = assistantBlocks.at(-1);
               const pending =
@@ -274,9 +301,10 @@ export function useOrgAssistStream(orgId: string) {
         const cur = useOrgAssistStore.getState().streaming;
         if (cur && !cur.pendingFormCallId) setStreaming(null);
         if (abortRef.current === controller) abortRef.current = null;
+        void queryClient.invalidateQueries({ queryKey: ['org-assist-conversations', orgId] });
       }
     },
-    [orgId],
+    [orgId, queryClient],
   );
 
   const sendUserText = useCallback(
