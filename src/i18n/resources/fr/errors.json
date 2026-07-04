@@ -29,5 +29,15 @@
   "console.ageJustNow": "à l'instant",
   "console.ageSeconds": "il y a {{n}}s",
   "console.ageMinutes": "il y a {{n}}m",
-  "console.repeatCount": " · ×{{count}}"
+  "console.repeatCount": " · ×{{count}}",
+  "budgetExceeded.title": "Exécution bloquée par le plafond budgétaire",
+  "budgetExceeded.bodyDaily": "Plafond quotidien atteint : {{currentUsd}} $ utilisés sur {{capUsd}} $.",
+  "budgetExceeded.bodyWeekly": "Plafond hebdomadaire atteint : {{currentUsd}} $ utilisés sur {{capUsd}} $.",
+  "budgetExceeded.bodyMonthly": "Plafond mensuel atteint : {{currentUsd}} $ utilisés sur {{capUsd}} $.",
+  "budgetExceeded.bodyYearly": "Plafond annuel atteint : {{currentUsd}} $ utilisés sur {{capUsd}} $.",
+  "budgetExceeded.bodyDailyNoCap": "Plafond quotidien atteint.",
+  "budgetExceeded.bodyWeeklyNoCap": "Plafond hebdomadaire atteint.",
+  "budgetExceeded.bodyMonthlyNoCap": "Plafond mensuel atteint.",
+  "budgetExceeded.bodyYearlyNoCap": "Plafond annuel atteint.",
+  "budgetExceeded.cta": "Ajustez les plafonds dans Paramètres → Utilisation et budget."
 }

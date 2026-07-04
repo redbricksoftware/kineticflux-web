@@ -198,7 +198,7 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     const alerts = useAlertStore.getState().alerts;
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.variant).toBe('error');
-    expect(alerts[0]!.title).toBe(i18n.t('runs:errors.budgetExceeded.title'));
+    expect(alerts[0]!.title).toBe(i18n.t('errors:budgetExceeded.title'));
     // web-03-F2: assert description shows USED amount (cap - remaining), not REMAINING.
     // cap.month=100000 cents, remaining.month=0 → used=100000 → $1000.00 used of $1000.00
     expect(alerts[0]!.description).toContain('$1000.00');

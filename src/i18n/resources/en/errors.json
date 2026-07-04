@@ -29,5 +29,15 @@
   "console.ageJustNow": "just now",
   "console.ageSeconds": "{{n}}s ago",
   "console.ageMinutes": "{{n}}m ago",
-  "console.repeatCount": " · ×{{count}}"
+  "console.repeatCount": " · ×{{count}}",
+  "budgetExceeded.title": "Run blocked by budget cap",
+  "budgetExceeded.bodyDaily": "Daily cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "budgetExceeded.bodyWeekly": "Weekly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "budgetExceeded.bodyMonthly": "Monthly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "budgetExceeded.bodyYearly": "Yearly cap reached: ${{currentUsd}} used of ${{capUsd}}.",
+  "budgetExceeded.bodyDailyNoCap": "Daily cap reached.",
+  "budgetExceeded.bodyWeeklyNoCap": "Weekly cap reached.",
+  "budgetExceeded.bodyMonthlyNoCap": "Monthly cap reached.",
+  "budgetExceeded.bodyYearlyNoCap": "Yearly cap reached.",
+  "budgetExceeded.cta": "Adjust caps in Settings → Usage & Budget."
 }

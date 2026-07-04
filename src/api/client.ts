@@ -16,7 +16,7 @@ const PERIOD_KEY: Record<TokenBudgetBlockerENUM, 'day' | 'week' | 'month' | 'yea
   [TokenBudgetBlockerENUM.YEAR]: 'year',
 };
 
-// Maps enum value → the i18n key suffix used in runs:errors.budgetExceeded.body*.
+// Maps enum value → the i18n key suffix used in errors:budgetExceeded.body*.
 // Direct enum → suffix so adding a new period only requires one map update.
 const PERIOD_BODY_SUFFIX: Record<TokenBudgetBlockerENUM, string> = {
   [TokenBudgetBlockerENUM.DAY]: 'Daily',
@@ -110,14 +110,14 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     const currentUsd = (usedCents / 100).toFixed(2);
     const capUsd = capCents != null ? (Number(capCents) / 100).toFixed(2) : null;
     const bodyKey = capUsd != null
-      ? `runs:errors.budgetExceeded.body${suffix}`
-      : `runs:errors.budgetExceeded.body${suffix}NoCap`;
+      ? `errors:budgetExceeded.body${suffix}`
+      : `errors:budgetExceeded.body${suffix}NoCap`;
     const description = (capUsd != null
       ? t(bodyKey, { currentUsd, capUsd })
-      : t(bodyKey)) + ' ' + t('runs:errors.budgetExceeded.cta');
+      : t(bodyKey)) + ' ' + t('errors:budgetExceeded.cta');
     useAlertStore.getState().push({
       variant: 'error',
-      title: t('runs:errors.budgetExceeded.title'),
+      title: t('errors:budgetExceeded.title'),
       description,
     });
     throw err;

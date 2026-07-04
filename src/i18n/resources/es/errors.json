@@ -29,5 +29,15 @@
   "console.ageJustNow": "ahora mismo",
   "console.ageSeconds": "hace {{n}}s",
   "console.ageMinutes": "hace {{n}}m",
-  "console.repeatCount": " · ×{{count}}"
+  "console.repeatCount": " · ×{{count}}",
+  "budgetExceeded.title": "Ejecución bloqueada por el límite de presupuesto",
+  "budgetExceeded.bodyDaily": "Límite diario alcanzado: ${{currentUsd}} usados de ${{capUsd}}.",
+  "budgetExceeded.bodyWeekly": "Límite semanal alcanzado: ${{currentUsd}} usados de ${{capUsd}}.",
+  "budgetExceeded.bodyMonthly": "Límite mensual alcanzado: ${{currentUsd}} usados de ${{capUsd}}.",
+  "budgetExceeded.bodyYearly": "Límite anual alcanzado: ${{currentUsd}} usados de ${{capUsd}}.",
+  "budgetExceeded.bodyDailyNoCap": "Límite diario alcanzado.",
+  "budgetExceeded.bodyWeeklyNoCap": "Límite semanal alcanzado.",
+  "budgetExceeded.bodyMonthlyNoCap": "Límite mensual alcanzado.",
+  "budgetExceeded.bodyYearlyNoCap": "Límite anual alcanzado.",
+  "budgetExceeded.cta": "Ajusta los límites en Configuración → Uso y presupuesto."
 }
