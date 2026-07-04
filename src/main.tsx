@@ -1,4 +1,5 @@
 import { initI18n } from '@/i18n';
+import { installI18nPreload } from '@/i18n/preload';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/app/App';
@@ -41,6 +42,10 @@ async function bootstrap() {
   await Promise.all([useAuthStore.getState().rehydrate(), initI18n()]);
 
   mountRoot();
+
+  // Post-auth canvas preload + idle locale warm-up (WEB-PERF-002) — installed
+  // after mount so it never delays first paint.
+  installI18nPreload();
 }
 
 bootstrap().catch((error: unknown) => {
