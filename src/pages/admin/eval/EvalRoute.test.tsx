@@ -3,16 +3,22 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { EvalRoute } from './EvalRoute';
-import type * as EvalSvcUi from '@kineticflux/eval-svc-ui';
 
 // Mock EvalAdminConsole so we're not pulling in the full eval-svc-ui tree.
-vi.mock('@kineticflux/eval-svc-ui', async (importOriginal) => {
-  const actual = await importOriginal<typeof EvalSvcUi>();
-  return {
-    ...actual,
-    EvalAdminConsole: () => <div data-testid="eval-admin-console" />,
-  };
-});
+// EvalAdminPage only imports EvalAdminConsole from this package (see
+// EvalAdminPage.tsx), so a self-contained stub is all this test needs — no
+// importOriginal() passthrough. eval-svc-ui's dist bundle registers its i18n
+// namespace as an import-time side effect against the shared i18next
+// singleton (registerEvalSvcI18n() calls instance.addResourceBundle()); under
+// WEB-PERF-002's lazy, per-test-file-isolated i18next (vitest.config.ts
+// server.deps.inline), loading the real module via importOriginal() here hit
+// an instance that hadn't run through i18next's own init() yet, so
+// addResourceBundle wasn't attached. Skipping the real module entirely
+// sidesteps that path (and matches this test's own stated intent — it never
+// needed anything else from the real module).
+vi.mock('@kineticflux/eval-svc-ui', () => ({
+  EvalAdminConsole: () => <div data-testid="eval-admin-console" />,
+}));
 
 // Mutable auth state — tests reconfigure via setHasPlatformAdmin.
 let hasPlatformAdmin = false;

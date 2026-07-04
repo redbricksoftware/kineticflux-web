@@ -1,24 +1,49 @@
-import { describe, it, expect } from 'vitest';
-import i18n from 'i18next';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-// WEB-XUX-002: <html lang> must track the active locale (WCAG 3.1.1). This
-// imports the REAL production i18n module (not testUtils' English-only test
-// init) specifically to exercise its document.documentElement.lang side
-// effect. Safe in isolation — vitest gives each test file its own module
-// registry, so re-initializing the i18next singleton here doesn't leak into
-// other test files.
+// WEB-XUX-002: <html lang> must track the active locale (WCAG 3.1.1). These
+// tests exercise the REAL production i18n module's initI18n() (not testUtils'
+// English-only sync init). src/test/setup.ts already initialized the shared
+// i18next singleton in this file's module registry, so we vi.resetModules()
+// to get a fresh, uninitialized singleton before importing '@/i18n'.
 describe('document.documentElement.lang sync', () => {
-  it('sets the initial lang attribute from the resolved locale on import', async () => {
+  beforeEach(() => {
+    vi.resetModules();
+    document.documentElement.lang = '';
+    localStorage.removeItem('kf_locale');
+  });
+
+  it('does NOT touch the lang attribute on bare import (no init side effect)', async () => {
     await import('@/i18n');
+    expect(document.documentElement.lang).toBe('');
+  });
+
+  it('sets the initial lang attribute from the resolved locale after initI18n', async () => {
+    const { default: i18n, initI18n } = await import('@/i18n');
+    await initI18n();
     expect(document.documentElement.lang).toBe(i18n.resolvedLanguage ?? i18n.language);
   });
 
   it('updates the lang attribute when the locale changes', async () => {
-    await import('@/i18n');
+    const { default: i18n, initI18n } = await import('@/i18n');
+    await initI18n();
     await i18n.changeLanguage('fr');
     expect(document.documentElement.lang).toBe('fr');
 
     await i18n.changeLanguage('es');
     expect(document.documentElement.lang).toBe('es');
+  });
+
+  it('initI18n is idempotent', async () => {
+    const { initI18n } = await import('@/i18n');
+    await initI18n();
+    await expect(initI18n()).resolves.toBeUndefined();
+  });
+
+  it('honors a saved kf_locale', async () => {
+    localStorage.setItem('kf_locale', 'fr');
+    const { default: i18n, initI18n } = await import('@/i18n');
+    await initI18n();
+    expect(i18n.language).toBe('fr');
+    expect(document.documentElement.lang).toBe('fr');
   });
 });

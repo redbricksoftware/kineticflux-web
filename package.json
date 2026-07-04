@@ -1,7 +1,7 @@
 {
   "name": "kineticflux-web",
   "private": true,
-  "version": "0.1.231",
+  "version": "0.1.232",
   "type": "module",
   "scripts": {
     "hooks:install": "git config core.hooksPath .githooks",
@@ -38,6 +38,7 @@
     "clsx": "^2.1.1",
     "dagre": "^0.8.5",
     "i18next": "^26.3.0",
+    "i18next-resources-to-backend": "^1.2.1",
     "jose": "^6.2.3",
     "js-yaml": "^4.3.0",
     "lucide-react": "^1.17.0",

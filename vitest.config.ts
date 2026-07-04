@@ -14,6 +14,14 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // WEB-PERF-002: 'i18next' ships a module-level singleton. By default
+    // Vitest externalizes node_modules deps (native Node require, cached for
+    // the life of the worker), so vi.resetModules() cannot give a test a
+    // genuinely fresh, uninitialized i18next instance — inlining forces Vite
+    // to process it, making it subject to Vitest's normal per-file module
+    // isolation. Required by src/i18n/__tests__/documentLang.test.ts, which
+    // exercises initI18n()'s uninitialized-singleton contract.
+    server: { deps: { inline: ['i18next'] } },
     css: true,
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     coverage: {
