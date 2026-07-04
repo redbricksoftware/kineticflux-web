@@ -73,6 +73,55 @@ export default defineConfig([
     },
   },
   {
+    // Layering guard (WEB-ARCH-001): the shared layers must never import from
+    // feature pages or modals — dependencies flow page → api/lib/canvas, never
+    // the reverse. The api↔FlowsCanvasPage module cycle this rule prevents made
+    // the "shared" data hooks unusable outside the canvas tree and blocked
+    // clean code-splitting.
+    //
+    // NOTE: this block's `no-restricted-imports` REPLACES the global block's
+    // for these files (flat-config last-match-wins per rule), so the shared-dto
+    // root-barrel and runner entries are re-included verbatim.
+    files: [
+      'src/api/**/*.{ts,tsx}',
+      'src/lib/**/*.{ts,tsx}',
+      'src/hooks/**/*.{ts,tsx}',
+      'src/stores/**/*.{ts,tsx}',
+      'src/canvas/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@kineticflux/shared-dto',
+              message:
+                'Web must not import from the shared-dto root barrel — it transitively loads NestJS/TypeORM, which crashes in the browser. Use the public exports subpaths instead: `import { XENUM } from "@kineticflux/shared-dto/enums/index"` (or `/enums/<name>.enum`) for enums/runtime values; `import type { X } from "@kineticflux/shared-dto/<feature>/<file>"` (e.g. `/runs/flow.entity`, `/components/component.dto`) for types. See docs/superpowers/specs/2026-05-03-web-shared-dto-import-discipline-design.md.',
+            },
+            {
+              name: '@kineticflux/runner',
+              message:
+                'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
+            },
+          ],
+          patterns: [
+            {
+              group: ['@kineticflux/runner', '@kineticflux/runner/*'],
+              message:
+                'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
+            },
+            {
+              group: ['@/pages/*', '@/modals/*'],
+              message:
+                'Shared layers (api/lib/hooks/stores/canvas) must not import from feature pages or modals — hoist the shared primitive into api/, lib/, or canvas/ instead so dependencies flow page → shared, never the reverse (WEB-ARCH-001).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // useActiveOrgId is the one place allowed to read userPermissions for orgId
     // — it consults the impersonation session first and falls back to the JWT.
     files: ['src/auth/useActiveOrgId.ts'],

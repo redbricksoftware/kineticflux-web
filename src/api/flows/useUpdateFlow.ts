@@ -17,7 +17,7 @@ import { client } from '@/api/client';
 import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
 import type { FlowWithTriggerSecrets } from './types';
-import { useWebhookSecretCacheOptional } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
+import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
 import { flowTriggersQueryKey } from '@/api/triggers';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
 

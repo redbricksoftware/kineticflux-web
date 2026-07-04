@@ -17,7 +17,7 @@ import { NodeInputForm } from './NodeInputForm';
 import { AssistVertexButton } from './AssistVertexButton';
 import { VertexRunButton } from './VertexRunButton';
 import { useRunNodeStatusContext } from '../runs/RunEventsContext';
-import type { VertexStatus } from '../runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 import { STATUS_BORDER } from '@/lib/runStatus';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useCanvasRunControls } from './CanvasRunControlsContext';

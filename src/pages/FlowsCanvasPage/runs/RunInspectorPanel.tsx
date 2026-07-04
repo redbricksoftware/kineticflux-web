@@ -10,7 +10,7 @@ import { useRunNodeStatusContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
 import { OutputPreviewModal } from '../nodes/OutputPreviewModal';
-import type { VertexStatus } from './runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 import { CancelButton, SecondaryButton } from '@/components/ui';
 
 const AUTO_FETCH_THRESHOLD = 8192;

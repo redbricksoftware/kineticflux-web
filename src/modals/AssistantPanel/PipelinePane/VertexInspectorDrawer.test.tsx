@@ -7,7 +7,7 @@ import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dt
 import { VertexInspectorDrawer } from './VertexInspectorDrawer';
 import { PipelineRunContext, type PipelineRunContextValue } from './PipelineRunContext';
 import { useAssistantStore } from '@/stores/assistantStore';
-import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 
 const mockManifest: ComponentManifestDTO = {
   componentId: 'http-call',

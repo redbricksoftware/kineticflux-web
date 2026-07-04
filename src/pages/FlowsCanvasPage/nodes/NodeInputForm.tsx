@@ -6,7 +6,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { MultilineStringInput } from './inputs/MultilineStringInput';
 import { renderInput } from './inputs/inputRenderer';
-import { useWebhookSecret, useWebhookPollingKey } from '../WebhookSecretCacheContext';
+import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
 import { RotatePollingKeyButton } from '../RotatePollingKeyButton';
 import { isInputActive } from '../canvasHelpers';

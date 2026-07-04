@@ -5,7 +5,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import { MiniCanvasNode } from './MiniCanvasNode';
 import { PipelineRunContext, type PipelineRunContextValue } from './PipelineRunContext';
-import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 
 const mockManifest: ComponentManifestDTO = {
   componentId: 'http-call',

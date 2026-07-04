@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { RunStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { RunStatus } from '@/lib/runStatus';
 
 export interface RunErrorResponse {
   error: { type: string; message: string; stack?: string; details?: { vertexId?: string; componentType?: string } } | null;

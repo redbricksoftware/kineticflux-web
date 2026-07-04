@@ -4,7 +4,7 @@ import { authenticatedFetchEventSource } from '@/api/sse/authenticatedFetchEvent
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
-import type { VertexStatus, RunStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { VertexStatus, RunStatus } from '@/lib/runStatus';
 import type { PipelineRunContextValue } from './PipelineRunContext';
 
 const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCELLED', RunStatus> = {

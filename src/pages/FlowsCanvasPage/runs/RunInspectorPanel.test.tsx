@@ -6,7 +6,7 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { axiosResponse } from '@/test/axiosResponse';
 import { RunNodeStatusContext } from './RunEventsContext';
-import type { RunEventsState } from './useRunEvents';
+import type { RunEventsState } from '@/api/runs/useRunEvents';
 import { RunInspectorPanel } from './RunInspectorPanel';
 
 vi.mock('@/api/client', () => ({

@@ -3,7 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RunButton } from './RunButton';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
-import type { RunStatus, VertexStatus } from './runs/runStatus';
+import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — useNodes is called by RunButton to check for

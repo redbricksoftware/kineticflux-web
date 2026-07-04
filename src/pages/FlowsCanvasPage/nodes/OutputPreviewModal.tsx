@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog } from '@headlessui/react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { VertexStatus } from '../runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { JsonTree } from '../runs/JsonTree';

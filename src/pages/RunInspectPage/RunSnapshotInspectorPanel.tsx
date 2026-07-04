@@ -7,7 +7,7 @@ import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useVertexPayload } from '@/api/runs/useVertexPayload';
 import { cn } from '@/lib/utils';
-import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
 import { IconButton } from '@/components/ui';
 import { ArtifactsTab } from './ArtifactsTab';

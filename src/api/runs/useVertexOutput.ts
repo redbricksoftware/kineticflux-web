@@ -1,6 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { client } from '@/api/client';
-import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 
 export interface VertexOutputResponse {
   output: unknown | null;

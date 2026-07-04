@@ -44,7 +44,7 @@ import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from './saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
-import { CANVAS_TERMINAL_RUN_STATUSES } from './runs/runStatus';
+import { CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
@@ -57,7 +57,7 @@ import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTr
 import { PublishButton } from './PublishButton';
 import { PublishFailedContext } from './publishFailedContext';
 import { LockToggle } from './LockToggle';
-import { WebhookSecretCacheProvider } from './WebhookSecretCacheProvider';
+import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
   deriveConnectorInstanceTargets,
   groupConnectorInstanceTargetsByVendor,

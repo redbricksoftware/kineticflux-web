@@ -10,7 +10,7 @@ import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineti
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentNode } from './ComponentNode';
 import { RunNodeStatusContext } from '../runs/RunEventsContext';
-import type { RunEventsState } from '../runs/useRunEvents';
+import type { RunEventsState } from '@/api/runs/useRunEvents';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CanvasRunControlsContext } from './CanvasRunControlsContext';
 import type { CanvasRunControls } from './CanvasRunControlsContext';

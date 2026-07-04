@@ -15,7 +15,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import type { TriggerWithSecretDTO } from '@kineticflux/shared-dto/triggers/triggerCreate.dto';
 import { client } from '@/api/client';
-import { useWebhookSecretCacheOptional } from '@/pages/FlowsCanvasPage/WebhookSecretCacheContext';
+import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
 import { useAlertStore } from '@/stores/alertStore';
 
 export function useRotatePollingSecret(orgId: string, flowId: string) {

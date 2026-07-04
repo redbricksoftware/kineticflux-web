@@ -4,7 +4,7 @@ import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEv
 import { client } from '@/api/client';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import type { RunArtifactResponseDTO } from '@kineticflux/shared-dto/run-artifact/dto/run-artifact.response.dto';
-import { useRunEvents } from '@/pages/FlowsCanvasPage/runs/useRunEvents';
+import { useRunEvents } from '@/api/runs/useRunEvents';
 
 // ---------------------------------------------------------------------------
 // Types

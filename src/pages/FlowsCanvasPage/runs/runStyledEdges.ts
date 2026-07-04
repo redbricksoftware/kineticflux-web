@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Edge } from '@xyflow/react';
 import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
-import type { VertexStatus } from './runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 
 // Returns base style for an edge based on its kind (DATA vs ERROR).
 // Error edges are dashed red by default; DATA edges have no base style override.

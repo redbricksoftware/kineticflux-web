@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { NodeInputForm } from '../NodeInputForm';
-import { WebhookSecretCacheProvider } from '../../WebhookSecretCacheProvider';
-import { useWebhookSecretCache } from '../../WebhookSecretCacheContext';
+import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
+import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 
 const webhookManifest: ComponentManifestDTO = {
   componentId: 'generic.webhook_trigger',

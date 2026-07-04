@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components -- context + hook co-locate per React context pattern */
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
-import { useRunEvents, type LogEntry, type LoopIterationProgress } from './useRunEvents';
-import type { RunStatus, VertexStatus } from './runStatus';
+import { useRunEvents, type LogEntry, type LoopIterationProgress } from '@/api/runs/useRunEvents';
+import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 /**
  * Run/vertex status slice — read by ComponentNode, VertexRunButton, RunButton,

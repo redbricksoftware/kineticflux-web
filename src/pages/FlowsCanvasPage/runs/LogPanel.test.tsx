@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LogPanel } from './LogPanel';
-import type { LogEntry } from './useRunEvents';
+import type { LogEntry } from '@/api/runs/useRunEvents';
 
 // jsdom does not implement scrollIntoView — provide a no-op stub.
 beforeEach(() => {

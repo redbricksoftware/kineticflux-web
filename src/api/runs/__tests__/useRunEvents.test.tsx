@@ -29,7 +29,7 @@ vi.mock('@/auth/authStore', () => ({
   },
 }));
 
-import { useRunEvents, MAX_LOG_ENTRIES, MAX_CONTENT_BLOCKS } from './useRunEvents';
+import { useRunEvents, MAX_LOG_ENTRIES, MAX_CONTENT_BLOCKS } from '../useRunEvents';
 
 beforeEach(() => {
   captured.length = 0;

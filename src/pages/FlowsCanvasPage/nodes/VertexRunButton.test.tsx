@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { VertexRunButton } from './VertexRunButton';
 import { CanvasRunControlsContext, type CanvasRunControls } from './CanvasRunControlsContext';
 import { RunNodeStatusContext } from '../runs/RunEventsContext';
-import type { RunEventsState } from '../runs/useRunEvents';
+import type { RunEventsState } from '@/api/runs/useRunEvents';
 
 vi.mock('@/auth/authStore', () => {
   const state = {

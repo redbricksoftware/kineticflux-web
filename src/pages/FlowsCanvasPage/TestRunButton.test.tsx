@@ -3,7 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TestRunButton } from './TestRunButton';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
-import type { RunStatus, VertexStatus } from './runs/runStatus';
+import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 // WEB-TEST-005: TestRunButton gates a permission (FLOW_EXECUTE AND FLOW_EDIT
 // per spec §4.10) and branches through multiple save/run dialogs, but had no

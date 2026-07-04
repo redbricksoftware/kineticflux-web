@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
-import type { RunEventsState } from './runs/useRunEvents';
+import type { RunEventsState } from '@/api/runs/useRunEvents';
 import { NodeEditorPanel } from './NodeEditorPanel';
 
 vi.mock('@/api/client', () => ({ client: { get: vi.fn() } }));

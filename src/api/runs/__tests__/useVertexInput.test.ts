@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { useVertexInput } from '../useVertexInput';
-import type { VertexStatus } from '@/pages/FlowsCanvasPage/runs/runStatus';
+import type { VertexStatus } from '@/lib/runStatus';
 
 vi.mock('@/api/client', () => ({
   client: {

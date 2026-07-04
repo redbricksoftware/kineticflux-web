@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
-import { WebhookSecretCacheProvider } from '../WebhookSecretCacheProvider';
+import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import { client } from '@/api/client';
 import { useFlow } from '@/api/flows/useFlow';
 

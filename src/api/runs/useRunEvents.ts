@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
 import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
-import type { RunStatus, VertexStatus } from './runStatus';
+import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 export interface LoopIterationProgress {
   current: number;

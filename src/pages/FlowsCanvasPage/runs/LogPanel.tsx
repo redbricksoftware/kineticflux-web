@@ -3,7 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { SecondaryButton } from '@/components/ui';
-import type { LogEntry } from './useRunEvents';
+import type { LogEntry } from '@/api/runs/useRunEvents';
 
 interface LogPanelProps {
   logs?: LogEntry[];

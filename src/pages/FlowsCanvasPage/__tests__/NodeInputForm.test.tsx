@@ -12,8 +12,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { NodeInputForm } from '../nodes/NodeInputForm';
-import { WebhookSecretCacheProvider } from '../WebhookSecretCacheProvider';
-import { useWebhookSecretCache } from '../WebhookSecretCacheContext';
+import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
+import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 import { useFlow } from '@/api/flows/useFlow';
 
 // ---------------------------------------------------------------------------
