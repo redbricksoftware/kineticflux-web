@@ -1,0 +1,29 @@
+{
+  "ResponseHeadersPolicyConfig": {
+    "Name": "kineticflux-web-prod-security-headers",
+    "Comment": "Canonical production security headers for the kineticflux web SPA (S3+CloudFront). Source of truth: web/deploy/production-csp.md. Guarded by src/__tests__/deploy/productionCsp.test.ts.",
+    "SecurityHeadersConfig": {
+      "ContentSecurityPolicy": {
+        "Override": true,
+        "ContentSecurityPolicy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.kineticflux.com https://sse.kineticflux.com; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests"
+      },
+      "FrameOptions": {
+        "Override": true,
+        "FrameOption": "DENY"
+      },
+      "ContentTypeOptions": {
+        "Override": true
+      },
+      "ReferrerPolicy": {
+        "Override": true,
+        "ReferrerPolicy": "strict-origin-when-cross-origin"
+      },
+      "StrictTransportSecurity": {
+        "Override": true,
+        "AccessControlMaxAgeSec": 63072000,
+        "IncludeSubdomains": true,
+        "Preload": false
+      }
+    }
+  }
+}

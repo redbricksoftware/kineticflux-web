@@ -156,9 +156,11 @@ export default defineConfig(({ mode }) => {
   },
   server: {
     // SECURITY (audit web-M1, web-M2): apply CSP + clickjacking headers in
-    // dev so the dev surface matches what the CDN/reverse-proxy must emit
-    // in prod. The deployment runbook (docs/security-audit/) carries the
-    // canonical prod policy; this dev config mirrors it for parity.
+    // dev so the dev surface matches what the CDN must emit in prod. The
+    // canonical PRODUCTION policy is committed at
+    // deploy/response-headers-policy.json (see deploy/production-csp.md;
+    // WEB-SEC-008) — this dev variant mirrors its shape but must stay looser
+    // (script-src 'unsafe-inline' for HMR, ws:/localhost in connect-src).
     headers: {
       'Content-Security-Policy': [
         "default-src 'self'",

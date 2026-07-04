@@ -8,8 +8,11 @@ import { MUTE_KEY } from '@/stores/errorConsoleStore';
 // rather than localStorage to avoid persistent XSS exfiltration. It IS still
 // readable by any script running on the page, so XSS would compromise it.
 // Mitigations layered on top: short access-token TTL on the backend, httpOnly
-// kf_refresh cookie path-scoped to /auth, and CSP at the edge (deploy
-// concern). Do not move accessToken to localStorage/sessionStorage.
+// kf_refresh cookie path-scoped to /auth, and the production CSP served by
+// CloudFront — committed at deploy/response-headers-policy.json (rationale in
+// deploy/production-csp.md, regression-guarded by
+// src/__tests__/deploy/productionCsp.test.ts; WEB-SEC-008). Do not move
+// accessToken to localStorage/sessionStorage.
 
 export interface AuthUser {
   userId: string;
