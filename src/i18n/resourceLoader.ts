@@ -1,0 +1,46 @@
+//
+// Lazy per-(locale, namespace) resource loading for i18next (WEB-PERF-002).
+// import.meta.glob makes Vite emit one hashed, immutable chunk per JSON file,
+// fetched only when i18next asks for that (lng, ns) pair.
+
+const bundles = import.meta.glob('./resources/*/*.json', { import: 'default' });
+
+export const CORE_NAMESPACES = ['common', 'errors', 'auth'] as const;
+
+export const CANVAS_NAMESPACES = [
+  'canvas',
+  'components',
+  'flow-io',
+  'template-picker',
+] as const;
+
+export const ALL_NAMESPACES = [
+  'common',
+  'flows',
+  'runs',
+  'settings',
+  'admin',
+  'assist',
+  'errors',
+  'vault',
+  'auth',
+  'canvas',
+  'flow-io',
+  'platform',
+  'platform-connector-vendor-health',
+  'platform-cost-usage',
+  'platform-queue-health',
+  'platform-webhook-deliverability',
+  'template-picker',
+  'components',
+  'assist-settings',
+  'org-assist',
+] as const;
+
+export async function loadResource(lng: string, ns: string): Promise<object> {
+  const loader = bundles[`./resources/${lng}/${ns}.json`];
+  if (!loader) {
+    throw new Error(`i18n: no resource bundle for ${lng}/${ns}`);
+  }
+  return (await loader()) as object;
+}
