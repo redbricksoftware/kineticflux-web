@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { GRADIENTS } from '@/modals/TemplatesCatalogModal/gradients';
+import { GRADIENTS } from '@/lib/gradients';
 
 interface Props {
   value: string;

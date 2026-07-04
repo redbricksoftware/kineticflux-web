@@ -46,7 +46,7 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { cn } from '@/lib/utils';
-import { resolveGradient } from '@/modals/TemplatesCatalogModal/gradients';
+import { resolveGradient } from '@/lib/gradients';
 
 function SectionHeader({ label }: { label: string }) {
   return (
