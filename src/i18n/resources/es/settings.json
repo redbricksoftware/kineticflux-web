@@ -54,7 +54,6 @@
   "assist.orgConfig.form.noKeyWarning": "Assist está habilitado con tu propia clave, pero aún no has configurado una — Assist no funcionará hasta que lo hagas.",
   "assist.orgConfig.form.provider": "Proveedor",
   "assist.orgConfig.form.provider.anthropic": "Anthropic",
-  "assist.orgConfig.form.provider.openai": "OpenAI",
   "assist.orgConfig.form.provider.ollama": "Ollama (local)",
   "assist.orgConfig.form.ollamaBaseUrl": "URL base de Ollama",
   "assist.orgConfig.form.model": "Modelo",

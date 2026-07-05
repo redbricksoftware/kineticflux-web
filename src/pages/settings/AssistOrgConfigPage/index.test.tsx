@@ -136,35 +136,32 @@ describe('AssistOrgConfigPage', () => {
     expect(screen.getByRole('option', { name: /ollama/i })).toBeInTheDocument();
   });
 
-  it('OrgKeyForm: shows the OpenAI option and filters the model list to the selected provider', async () => {
+  it('OrgKeyForm: does not offer OpenAI and filters the model list to Claude models', () => {
     mocks.useOrgAssistConfig.mockReturnValue({
       data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
       isLoading: false,
     });
     mocks.useOrgAssistModels.mockReturnValue({
       data: [
-        { id: 'claude-opus-4-7', label: 'Claude Opus 4.7', inputPricePerMTok: '15.000000', outputPricePerMTok: '75.000000' },
+        { id: 'claude-opus-4-8', label: 'Claude Opus 4.8', inputPricePerMTok: '5.000000', outputPricePerMTok: '25.000000' },
+        // A dormant non-Claude row must never surface in the picker (OpenAI is hidden as of 2026-07-05).
         { id: 'gpt-5', label: 'gpt-5', inputPricePerMTok: '1.250000', outputPricePerMTok: '10.000000' },
       ],
       isLoading: false,
     });
-    const user = userEvent.setup();
     render(wrap());
-    expect(screen.getByRole('option', { name: /openai/i })).toBeInTheDocument();
+
+    // OpenAI is no longer offered as a provider option.
+    expect(screen.queryByRole('option', { name: /openai/i })).not.toBeInTheDocument();
 
     const modelValues = () =>
       within(screen.getByTestId('model-select'))
         .getAllByRole('option')
         .map((o) => (o as HTMLOptionElement).value);
 
-    // Default provider = Anthropic → only the claude model is offered.
-    expect(modelValues()).toContain('claude-opus-4-7');
+    // Anthropic provider → only Claude models; the dormant gpt row is filtered out.
+    expect(modelValues()).toContain('claude-opus-4-8');
     expect(modelValues()).not.toContain('gpt-5');
-
-    // Switch to OpenAI → the list flips to gpt-* and drops the claude model.
-    await user.selectOptions(screen.getByTestId('provider-select'), 'OPENAI');
-    expect(modelValues()).toContain('gpt-5');
-    expect(modelValues()).not.toContain('claude-opus-4-7');
   });
 
   it('OrgKeyForm: hides API key and shows baseUrl input when Ollama selected', async () => {
