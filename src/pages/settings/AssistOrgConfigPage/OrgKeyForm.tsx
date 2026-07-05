@@ -51,6 +51,13 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
   const debouncedBaseUrl = useDebouncedValue(baseUrl, 400);
   const ollamaModels = useOrgOllamaModels(orgId, debouncedBaseUrl, isOllama);
 
+  // The api-key model catalog mixes providers; filter it to the selected provider
+  // by model id (interim UX — Task 13 adds an explicit server-side provider tag).
+  // Anthropic ids start with "claude"; everything else (gpt-*, o3, o4-mini, …) is OpenAI.
+  const apiKeyModels = (models.data ?? []).filter((m) =>
+    provider === AssistProviderENUM.ANTHROPIC ? m.id.startsWith('claude') : !m.id.startsWith('claude'),
+  );
+
   // Sync form fields from the `initial` prop (adjust during render, not an
   // effect): re-syncs whenever `initial` is a new reference and converges.
   const [syncedInitial, setSyncedInitial] = useState(initial);
@@ -123,6 +130,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
           }}
         >
           <option value={AssistProviderENUM.ANTHROPIC}>{t('assist.orgConfig.form.provider.anthropic')}</option>
+          <option value={AssistProviderENUM.OPENAI}>{t('assist.orgConfig.form.provider.openai')}</option>
           <option value={AssistProviderENUM.OLLAMA}>{t('assist.orgConfig.form.provider.ollama')}</option>
         </Select>
       </Field>
@@ -166,7 +174,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
             onChange={(e) => setModelId(e.target.value)}
           >
             <option value="">{t('assist.orgConfig.form.model.pickModel')}</option>
-            {models.data?.map((m) => (
+            {apiKeyModels.map((m) => (
               <option key={m.id} value={m.id}>
                 {t('assist.orgConfig.form.modelOption', {
                   label: m.label,

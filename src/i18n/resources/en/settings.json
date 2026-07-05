@@ -55,6 +55,7 @@
   "assist.orgConfig.form.noKeyWarning": "Assist is enabled with your own key, but you haven't set a key yet — Assist will not work until you do.",
   "assist.orgConfig.form.provider": "Provider",
   "assist.orgConfig.form.provider.anthropic": "Anthropic",
+  "assist.orgConfig.form.provider.openai": "OpenAI",
   "assist.orgConfig.form.provider.ollama": "Ollama (local)",
   "assist.orgConfig.form.ollamaBaseUrl": "Ollama base URL",
   "assist.orgConfig.form.model": "Model",

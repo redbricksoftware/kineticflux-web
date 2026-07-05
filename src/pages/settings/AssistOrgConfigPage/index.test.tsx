@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -134,6 +134,37 @@ describe('AssistOrgConfigPage', () => {
     });
     render(wrap());
     expect(screen.getByRole('option', { name: /ollama/i })).toBeInTheDocument();
+  });
+
+  it('OrgKeyForm: shows the OpenAI option and filters the model list to the selected provider', async () => {
+    mocks.useOrgAssistConfig.mockReturnValue({
+      data: { mode: 'ORG_KEY', provider: 'ANTHROPIC', modelId: '', hasApiKey: false, updatedAt: null, baseUrl: null },
+      isLoading: false,
+    });
+    mocks.useOrgAssistModels.mockReturnValue({
+      data: [
+        { id: 'claude-opus-4-7', label: 'Claude Opus 4.7', inputPricePerMTok: '15.000000', outputPricePerMTok: '75.000000' },
+        { id: 'gpt-5', label: 'gpt-5', inputPricePerMTok: '1.250000', outputPricePerMTok: '10.000000' },
+      ],
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    render(wrap());
+    expect(screen.getByRole('option', { name: /openai/i })).toBeInTheDocument();
+
+    const modelValues = () =>
+      within(screen.getByTestId('model-select'))
+        .getAllByRole('option')
+        .map((o) => (o as HTMLOptionElement).value);
+
+    // Default provider = Anthropic → only the claude model is offered.
+    expect(modelValues()).toContain('claude-opus-4-7');
+    expect(modelValues()).not.toContain('gpt-5');
+
+    // Switch to OpenAI → the list flips to gpt-* and drops the claude model.
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OPENAI');
+    expect(modelValues()).toContain('gpt-5');
+    expect(modelValues()).not.toContain('claude-opus-4-7');
   });
 
   it('OrgKeyForm: hides API key and shows baseUrl input when Ollama selected', async () => {
