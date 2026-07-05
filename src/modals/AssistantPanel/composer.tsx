@@ -5,6 +5,7 @@ import { useAssistantStore } from '../../stores/assistantStore';
 import { useAssistStream } from './hooks/useAssistStream';
 import { PrimaryButton, DeleteButton, Textarea } from '@/components/ui';
 import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
+import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 
 interface Props {
   orgId: string;
@@ -29,6 +30,10 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const streamingNoForm = streaming !== null && !streaming.pendingFormCallId;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useAutosizeTextarea(inputRef, draft);
+  // svc rejects text longer than ASSIST_MESSAGE_MAX_TEXT_LENGTH with a 400 that
+  // the SSE layer surfaces as an opaque stream_fatal. Block it here (send button
+  // disabled + a clear message) so the user knows the ceiling before sending.
+  const overLimit = draft.length > ASSIST_MESSAGE_MAX_TEXT_LENGTH;
 
   // Focus the input whenever a non-empty draft is written from outside
   // (e.g. the PipelinePane "Ask Assist to fix" button). We watch the
@@ -70,7 +75,9 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
 
   const submit = async () => {
-    if (!draft.trim() || disabled) return;
+    // Guard on overLimit BEFORE clearing the draft so an over-length message is
+    // never sent and the user's text is preserved for editing.
+    if (!draft.trim() || disabled || overLimit) return;
     const msg = draft;
     setComposerDraft('');
     await sendUserText(msg);
@@ -94,23 +101,31 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-border bg-sidebar-bg p-3">
-      <Textarea
-        ref={inputRef}
-        rows={1}
-        resizable={false}
-        value={draft}
-        onChange={(e) => setComposerDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
-        disabled={disabled}
-        placeholder={placeholder}
-        aria-label={t('panel.composer.inputAriaLabel')}
-        className="flex-1"
-      />
+      <div className="flex flex-1 flex-col gap-1">
+        <Textarea
+          ref={inputRef}
+          rows={1}
+          resizable={false}
+          value={draft}
+          onChange={(e) => setComposerDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          disabled={disabled}
+          placeholder={placeholder}
+          aria-label={t('panel.composer.inputAriaLabel')}
+          aria-invalid={overLimit || undefined}
+          className="w-full"
+        />
+        {overLimit && (
+          <p role="alert" className="text-xs text-destructive">
+            {t('panel.composer.tooLong', { max: ASSIST_MESSAGE_MAX_TEXT_LENGTH, count: draft.length })}
+          </p>
+        )}
+      </div>
       {streamingNoForm ? (
         <DeleteButton
           type="button"
@@ -123,7 +138,7 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
       ) : (
         <PrimaryButton
           type="submit"
-          disabled={disabled || !draft.trim()}
+          disabled={disabled || !draft.trim() || overLimit}
           aria-label={t('panel.composer.send')}
         >
           <Send size={13} aria-hidden="true" />

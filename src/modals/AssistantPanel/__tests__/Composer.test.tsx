@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Composer } from '../composer';
 import { useAssistantStore } from '@/stores/assistantStore';
+import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 
 const sendUserTextMock = vi.fn();
 const abortMock = vi.fn();
@@ -133,6 +134,36 @@ describe('Composer', () => {
     render(<Composer orgId="org-1" flowId="flow-1" />);
     expect(sendUserTextMock).not.toHaveBeenCalled();
     expect(useAssistantStore.getState().pendingSeedPrompt).toBe('seed');
+  });
+
+  // The assistant now asks users to paste sample payloads; an over-limit paste
+  // used to 400 → opaque "stream_fatal: SSE rejected: 400". Block it up front with
+  // a clear message instead.
+  it('disables Send and shows the character-limit message when the draft exceeds the max', () => {
+    useAssistantStore.setState({ composerDraft: 'a'.repeat(ASSIST_MESSAGE_MAX_TEXT_LENGTH + 1) });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(screen.getByRole('button', { name: /send/i })).toBeDisabled();
+    expect(screen.getByText(/too long/i)).toBeInTheDocument();
+    // The message names the limit so the user knows the ceiling.
+    expect(screen.getByText(new RegExp(String(ASSIST_MESSAGE_MAX_TEXT_LENGTH)))).toBeInTheDocument();
+  });
+
+  it('does NOT send and preserves the draft when Enter is pressed over the limit', async () => {
+    const long = 'a'.repeat(ASSIST_MESSAGE_MAX_TEXT_LENGTH + 5);
+    useAssistantStore.setState({ composerDraft: long });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message Assist' }), '{enter}');
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+    expect(useAssistantStore.getState().composerDraft).toBe(long);
+  });
+
+  it('allows sending a draft exactly at the limit (boundary is inclusive)', async () => {
+    useAssistantStore.setState({ composerDraft: 'a'.repeat(ASSIST_MESSAGE_MAX_TEXT_LENGTH) });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    const btn = screen.getByRole('button', { name: /send/i });
+    expect(btn).toBeEnabled();
+    await userEvent.click(btn);
+    expect(sendUserTextMock).toHaveBeenCalledTimes(1);
   });
 
   it('Stop click calls useAssistStream.abort and onRefetchConversation', async () => {

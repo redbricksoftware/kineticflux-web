@@ -83,6 +83,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 import { useAssistStream } from '../hooks/useAssistStream';
 import { AssistToolNameENUM } from '../../../api/assist/types';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
+import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 
 beforeEach(() => {
   captured.length = 0;
@@ -344,5 +345,30 @@ describe('useAssistStream', () => {
       onmessage!({ event: 'tool-result', data: JSON.stringify({ messageId: 'm-1', callId: 'c-x', result: { items: [] } }) });
     });
     expect(mockInvalidateQueries).not.toHaveBeenCalled();
+  });
+
+  // Hard guard at the single send choke point: svc rejects text > the limit with
+  // a 400 the SSE layer would surface as an opaque stream_fatal. The composer
+  // blocks this proactively, but the auto-send drain of the composer draft and
+  // the build-seed path call sendUserText directly — this covers them.
+  it('sendUserText blocks over-limit text: no SSE POST, appends a message_too_long error', () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    act(() => {
+      void result.current.sendUserText('a'.repeat(ASSIST_MESSAGE_MAX_TEXT_LENGTH + 1));
+    });
+    expect(captured).toHaveLength(0);
+    expect(mockAppendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        blocks: expect.arrayContaining([expect.objectContaining({ kind: 'error', code: 'message_too_long' })]),
+      }),
+    );
+  });
+
+  it('sendUserText sends text exactly at the limit (POSTs once)', () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    act(() => {
+      void result.current.sendUserText('a'.repeat(ASSIST_MESSAGE_MAX_TEXT_LENGTH));
+    });
+    expect(captured).toHaveLength(1);
   });
 });

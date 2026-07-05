@@ -15,6 +15,7 @@ import {
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
+import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 
 class RetriableError extends Error {}
 class FatalError extends Error {}
@@ -354,6 +355,29 @@ export function useAssistStream(orgId: string, flowId: string) {
 
   const sendUserText = useCallback(
     (text: string) => {
+      // Hard guard at the single send choke point: svc rejects text longer than
+      // ASSIST_MESSAGE_MAX_TEXT_LENGTH with a 400 that the SSE layer would surface
+      // as an opaque `stream_fatal: SSE rejected: 400`. Surface a clear error and
+      // do NOT send. The composer blocks this proactively; this covers the
+      // direct-send paths that bypass it — the auto-send drain of the composer
+      // draft and the start_flow_build seed.
+      if (text.length > ASSIST_MESSAGE_MAX_TEXT_LENGTH) {
+        useAssistantStore.getState().appendMessage({
+          id: `local-${Date.now()}`,
+          conversationId: '',
+          organizationId: '',
+          role: AssistMessageRoleENUM.ASSISTANT,
+          blocks: [{ kind: 'error', code: 'message_too_long', message: `${text.length} characters; max ${ASSIST_MESSAGE_MAX_TEXT_LENGTH}.` }],
+          inputTokens: null,
+          outputTokens: null,
+          cacheCreationTokens: null,
+          cacheReadTokens: null,
+          costUsd: null,
+          modelId: null,
+          createdAt: new Date().toISOString(),
+        });
+        return Promise.resolve();
+      }
       useAssistantStore.getState().appendMessage({
         id: `local-${Date.now()}`,
         conversationId: '',
