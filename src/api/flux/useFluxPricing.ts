@@ -91,17 +91,19 @@ export interface ReconciliationParams {
 
 const FLUX_PEG_QUERY_KEY = ['flux', 'peg'] as const;
 const FLUX_RATE_CARD_KEY_PREFIX = ['flux', 'rate-card'] as const;
+const FLUX_TIER_RATE_KEY_PREFIX = ['flux', 'tier-rate'] as const;
+const FLUX_RECONCILIATION_KEY_PREFIX = ['flux', 'reconciliation'] as const;
 
 function fluxRateCardQueryKey(orgId: string) {
   return [...FLUX_RATE_CARD_KEY_PREFIX, orgId] as const;
 }
 
 function fluxMarginReadoutQueryKey(id: string) {
-  return ['flux', 'tier-rate', id, 'margin-readout'] as const;
+  return [...FLUX_TIER_RATE_KEY_PREFIX, id, 'margin-readout'] as const;
 }
 
 function fluxReconciliationQueryKey(params: ReconciliationParams) {
-  return ['flux', 'reconciliation', params.orgId ?? null, params.from ?? null, params.to ?? null, params.groupBy ?? null] as const;
+  return [...FLUX_RECONCILIATION_KEY_PREFIX, params.orgId ?? null, params.from ?? null, params.to ?? null, params.groupBy ?? null] as const;
 }
 
 function fluxBalanceQueryKey(orgId: string) {
@@ -127,6 +129,14 @@ export function useSetPeg() {
     mutationFn: async (body) => (await client.post<CreditPegDTO>('/admin/token-svc/credit/peg', body)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: FLUX_PEG_QUERY_KEY });
+      // token-svc's /margin-readout and /reconciliation are LIVE-computed
+      // against the CURRENT peg (marginReadout via pricing.current(); recon via
+      // resolveAt(to ?? now)), NOT snapshotted — so a peg change silently
+      // staleness every cached margin-readout and any open-ended recon query.
+      // Invalidate both prefixes. (The rate-card shows tokens-per-credit, which
+      // the peg doesn't change, so it is deliberately NOT invalidated here.)
+      void qc.invalidateQueries({ queryKey: FLUX_TIER_RATE_KEY_PREFIX });
+      void qc.invalidateQueries({ queryKey: FLUX_RECONCILIATION_KEY_PREFIX });
     },
   });
 }

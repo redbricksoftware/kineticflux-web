@@ -82,6 +82,16 @@ describe('fluxMargin', () => {
       expect(bandFor(margin.output, cost.output, CREDIT_VALUE_MICRO_CENTS, MARGIN_FLOOR_BPS)).toBe('red');
     });
 
+    it('bands a margin exactly at the floor as green (locks the `<` floor boundary, not `<=`)', () => {
+      // cost ≤ creditValue, marginBps === marginFloorBps → green (floor is inclusive).
+      expect(bandFor(MARGIN_FLOOR_BPS, 660_000, CREDIT_VALUE_MICRO_CENTS, MARGIN_FLOOR_BPS)).toBe('green');
+    });
+
+    it('bands a margin exactly at the 3× ceiling as green (locks the `>` ceiling boundary, not `>=`)', () => {
+      // cost ≤ creditValue, marginBps === 30000 (exactly 3×) → green (ceiling is inclusive).
+      expect(bandFor(30_000, 330_000, CREDIT_VALUE_MICRO_CENTS, MARGIN_FLOOR_BPS)).toBe('green');
+    });
+
     it('bands a below-floor (but not underwater) margin as amber', () => {
       // Tighten the rate so cost rises but stays under the credit value, and the
       // resulting margin (1.1x = 11000 bps) dips under the 12000 bps floor.
