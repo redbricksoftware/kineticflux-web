@@ -55,7 +55,15 @@ const activeOrgNotice: ConsentNotice = {
   minAckRole: RoleENUM.ADMIN,
 };
 
-const notices: ConsentNotice[] = [draftNotice, activeNotice, activeOrgNotice];
+const archivedNotice: ConsentNotice = {
+  ...activeNotice,
+  noticeId: 'n4',
+  key: 'legacy-notice',
+  title: 'Legacy Notice',
+  status: ConsentNoticeStatusENUM.ARCHIVED,
+};
+
+const notices: ConsentNotice[] = [draftNotice, activeNotice, activeOrgNotice, archivedNotice];
 
 const mockActionMutate = vi.fn();
 const mockCreateMutate = vi.fn();
@@ -66,7 +74,7 @@ vi.mock('@/api/admin-consent/useAdminConsentNotices', () => ({
   useCreateConsentNotice: () => ({ mutate: mockCreateMutate, isPending: false }),
   useUpdateConsentNotice: () => ({ mutate: mockUpdateMutate, isPending: false }),
   useConsentNoticeAction: () => ({ mutate: mockActionMutate, isPending: false }),
-  useConsentNoticeAcks: () => ({ data: { items: [], total: 0 }, isLoading: false }),
+  useConsentNoticeAcks: () => ({ data: { items: [], total: 0 }, isLoading: false, isError: false }),
 }));
 
 function withProviders(ui: React.ReactNode) {
@@ -114,17 +122,34 @@ describe('ConsentNoticesPage', () => {
     expect(screen.queryByRole('menuitem', { name: /^publish$/i })).not.toBeInTheDocument();
   });
 
-  it('shows Publish-new-version and Archive only for the ACTIVE row, not the DRAFT row', async () => {
+  it('shows Publish-new-version only for the ACTIVE row, not the DRAFT row', async () => {
     render(withProviders(<ConsentNoticesPage />));
 
     openRowMenu(1);
     expect(await screen.findByRole('menuitem', { name: /publish new version/i })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /^archive$/i })).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
 
     openRowMenu(0);
     expect(screen.queryByRole('menuitem', { name: /publish new version/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /^archive$/i })).not.toBeInTheDocument();
+  });
+
+  // The server allows archiving any non-ARCHIVED notice (and there is no
+  // delete endpoint), so Archive must be reachable on a DRAFT row too —
+  // otherwise a mistakenly-created draft is stuck forever.
+  it('shows Archive for DRAFT and ACTIVE rows, hidden only once a notice is ARCHIVED', async () => {
+    render(withProviders(<ConsentNoticesPage />));
+
+    openRowMenu(0); // draftNotice
+    expect(await screen.findByRole('menuitem', { name: /^archive$/i })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    openRowMenu(1); // activeNotice
+    expect(await screen.findByRole('menuitem', { name: /^archive$/i })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    openRowMenu(3); // archivedNotice
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).queryByRole('menuitem', { name: /^archive$/i })).not.toBeInTheDocument();
   });
 
   it('Edit and Acknowledgements actions are present on every row regardless of status', async () => {

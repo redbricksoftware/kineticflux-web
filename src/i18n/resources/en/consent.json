@@ -48,6 +48,7 @@
     },
     "acks": {
       "empty": "No acknowledgements yet.",
+      "loadError": "Couldn't load acknowledgements.",
       "exportCsv": "Export CSV",
       "title": "Acknowledgements — {{title}}",
       "orgFallback": "org",

@@ -106,7 +106,7 @@ export function ConsentNoticesPage() {
             {n.status === ConsentNoticeStatusENUM.ACTIVE && (
               <DropdownItem onClick={() => setBumpTarget(n)}>{t('admin.bumpVersion')}</DropdownItem>
             )}
-            {n.status === ConsentNoticeStatusENUM.ACTIVE && (
+            {n.status !== ConsentNoticeStatusENUM.ARCHIVED && (
               <DropdownItem onClick={() => setArchiveTarget(n)}>{t('admin.archive')}</DropdownItem>
             )}
             <DropdownItem onClick={() => setAcksTarget(n)}>{t('admin.viewAcks')}</DropdownItem>

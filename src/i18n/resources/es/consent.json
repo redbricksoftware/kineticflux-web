@@ -48,6 +48,7 @@
     },
     "acks": {
       "empty": "Aún no hay acuses de recibo.",
+      "loadError": "No se pudieron cargar los acuses de recibo.",
       "exportCsv": "Exportar CSV",
       "title": "Acuses de recibo — {{title}}",
       "orgFallback": "organización",

@@ -31,7 +31,7 @@ export function AcksDialog({ open, onClose, notice }: AcksDialogProps) {
   const pushAlert = useAlertStore((s) => s.push);
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
-  const { data, isLoading } = useConsentNoticeAcks(open ? notice.noticeId : null, page);
+  const { data, isLoading, isError } = useConsentNoticeAcks(open ? notice.noticeId : null, page);
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   async function handleExportCsv() {
@@ -41,9 +41,15 @@ export function AcksDialog({ open, onClose, notice }: AcksDialogProps) {
       // cookie — a plain `<a href="...">` would hit the endpoint unauth'd.
       // Fetch the CSV as a blob through the authenticated client instead and
       // trigger the download via a throwaway object URL.
+      // Server has no pageSize cap (`take: pageSize` directly), so requesting
+      // the full known total in one page exports the complete audit instead
+      // of silently truncating to the server's default page-1-of-50.
       const res = await client.get<Blob>(
         `/admin/consent-notices/${notice.noticeId}/acknowledgements`,
-        { params: { format: 'csv' }, responseType: 'blob' },
+        {
+          params: { format: 'csv', page: 1, pageSize: Math.max(data?.total ?? PAGE_SIZE, 1) },
+          responseType: 'blob',
+        },
       );
       const url = URL.createObjectURL(res.data);
       const anchor = document.createElement('a');
@@ -68,7 +74,7 @@ export function AcksDialog({ open, onClose, notice }: AcksDialogProps) {
       size="xl"
       footer={
         <>
-          <SecondaryButton type="button" onClick={() => void handleExportCsv()} disabled={exporting}>
+          <SecondaryButton type="button" onClick={() => void handleExportCsv()} disabled={exporting || isLoading}>
             {t('admin.acks.exportCsv')}
           </SecondaryButton>
           <CancelButton type="button" onClick={onClose}>
@@ -88,7 +94,12 @@ export function AcksDialog({ open, onClose, notice }: AcksDialogProps) {
           </TableRow>
         </TableHead>
         <TableBody>
-          {!isLoading && (data?.items.length ?? 0) === 0 && (
+          {isError && (
+            <TableRow>
+              <TableCell colSpan={5}>{t('admin.acks.loadError')}</TableCell>
+            </TableRow>
+          )}
+          {!isError && !isLoading && (data?.items.length ?? 0) === 0 && (
             <TableRow>
               <TableCell colSpan={5}>{t('admin.acks.empty')}</TableCell>
             </TableRow>

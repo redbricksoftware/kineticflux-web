@@ -48,6 +48,7 @@
     },
     "acks": {
       "empty": "Aucun accusé de réception pour le moment.",
+      "loadError": "Impossible de charger les accusés de réception.",
       "exportCsv": "Exporter en CSV",
       "title": "Accusés de réception — {{title}}",
       "orgFallback": "organisation",
