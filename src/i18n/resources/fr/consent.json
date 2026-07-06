@@ -1,0 +1,34 @@
+{
+  "modal": {
+    "acknowledge": "J'accepte",
+    "cancel": "Retour",
+    "requiresRole": "Cet avis doit être validé au nom de votre organisation par un utilisateur disposant au minimum du rôle {{role}}.",
+    "versionLabel": "Version : {{version}}"
+  },
+  "admin": {
+    "title": "Avis de consentement",
+    "create": "Nouvel avis",
+    "edit": "Modifier l'avis",
+    "publish": "Publier",
+    "bumpVersion": "Publier une nouvelle version",
+    "bumpVersionConfirm": "La publication d'une nouvelle version oblige chaque utilisateur (ou organisation) ciblé à revalider son consentement. Continuer ?",
+    "archive": "Archiver",
+    "archiveConfirm": "Les avis archivés cessent immédiatement de bloquer l'accès. Continuer ?",
+    "viewAcks": "Accusés de réception",
+    "fields": {
+      "key": "Clé (slug)",
+      "title": "Titre",
+      "body": "Contenu (markdown)",
+      "gateType": "Type de blocage",
+      "featureKey": "Fonctionnalité",
+      "ackMode": "Mode d'accusé de réception",
+      "minAckRole": "Rôle minimum requis",
+      "targetRoles": "Rôles ciblés (vide = tous)",
+      "frequency": "Fréquence",
+      "everyTimeTtlHours": "Durée de revalidation serveur (heures)",
+      "status": "Statut",
+      "version": "Version"
+    },
+    "acks": { "empty": "Aucun accusé de réception pour le moment.", "exportCsv": "Exporter en CSV" }
+  }
+}

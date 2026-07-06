@@ -26,6 +26,7 @@ export const SHELL_NAMESPACES = [
   'org-assist',
   'vault',
   'canvas',
+  'consent',
 ] as const;
 
 export const ALL_NAMESPACES = [
@@ -49,6 +50,7 @@ export const ALL_NAMESPACES = [
   'components',
   'assist-settings',
   'org-assist',
+  'consent',
 ] as const;
 
 export async function loadResource(lng: string, ns: string): Promise<object> {

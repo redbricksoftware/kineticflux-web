@@ -1,0 +1,34 @@
+{
+  "modal": {
+    "acknowledge": "I acknowledge",
+    "cancel": "Go back",
+    "requiresRole": "This notice must be acknowledged on behalf of your organization by a user with the {{role}} role or higher.",
+    "versionLabel": "Version {{version}}"
+  },
+  "admin": {
+    "title": "Consent notices",
+    "create": "New notice",
+    "edit": "Edit notice",
+    "publish": "Publish",
+    "bumpVersion": "Publish new version",
+    "bumpVersionConfirm": "Publishing a new version forces every targeted user (or org) to re-acknowledge. Continue?",
+    "archive": "Archive",
+    "archiveConfirm": "Archived notices stop gating immediately. Continue?",
+    "viewAcks": "Acknowledgements",
+    "fields": {
+      "key": "Key (slug)",
+      "title": "Title",
+      "body": "Body (markdown)",
+      "gateType": "Gate type",
+      "featureKey": "Feature",
+      "ackMode": "Acknowledgement mode",
+      "minAckRole": "Minimum signing role",
+      "targetRoles": "Target roles (empty = all)",
+      "frequency": "Frequency",
+      "everyTimeTtlHours": "Server re-ack TTL (hours)",
+      "status": "Status",
+      "version": "Version"
+    },
+    "acks": { "empty": "No acknowledgements yet.", "exportCsv": "Export CSV" }
+  }
+}

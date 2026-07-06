@@ -1,0 +1,34 @@
+{
+  "modal": {
+    "acknowledge": "Acepto",
+    "cancel": "Volver",
+    "requiresRole": "Este aviso debe confirmarse en nombre de su organización por un usuario con el rol {{role}} o superior.",
+    "versionLabel": "Versión {{version}}"
+  },
+  "admin": {
+    "title": "Avisos de consentimiento",
+    "create": "Nuevo aviso",
+    "edit": "Editar aviso",
+    "publish": "Publicar",
+    "bumpVersion": "Publicar nueva versión",
+    "bumpVersionConfirm": "Publicar una nueva versión obliga a cada usuario (u organización) objetivo a confirmar de nuevo su consentimiento. ¿Continuar?",
+    "archive": "Archivar",
+    "archiveConfirm": "Los avisos archivados dejan de bloquear el acceso de inmediato. ¿Continuar?",
+    "viewAcks": "Acuses de recibo",
+    "fields": {
+      "key": "Clave (slug)",
+      "title": "Título",
+      "body": "Contenido (markdown)",
+      "gateType": "Tipo de bloqueo",
+      "featureKey": "Funcionalidad",
+      "ackMode": "Modo de acuse de recibo",
+      "minAckRole": "Rol mínimo requerido",
+      "targetRoles": "Roles objetivo (vacío = todos)",
+      "frequency": "Frecuencia",
+      "everyTimeTtlHours": "Duración de reconfirmación del servidor (horas)",
+      "status": "Estado",
+      "version": "Versión"
+    },
+    "acks": { "empty": "Aún no hay acuses de recibo.", "exportCsv": "Exportar CSV" }
+  }
+}
