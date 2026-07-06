@@ -9,6 +9,7 @@ import { ErrorDetailsModal } from './ErrorDetailsModal';
 import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ImpersonationBanner } from './ImpersonationBanner';
 import { ElevationConfirmDialog } from './ElevationConfirmDialog';
+import { AppWideConsentGate } from './AppWideConsentGate';
 import { useTheme } from '@/hooks/useTheme';
 import { setImpersonationActiveMirror } from '@/api/client';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
@@ -50,6 +51,7 @@ export function AppShell() {
         <ErrorDetailsModal />
         <ErrorConsoleDock />
         <ElevationConfirmDialog />
+        <AppWideConsentGate />
       </div>
     </Suspense>
   );

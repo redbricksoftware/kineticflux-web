@@ -4,6 +4,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { getCachedElevationReason, setCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { promptElevationReason } from '@/auth/impersonation/elevationPrompt';
 import { useAlertStore } from '@/stores/alertStore';
+import { queryClient } from '@/api/queryClient';
 import i18n from '@/i18n';
 import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/budget/budgetExceededError.dto';
 import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
@@ -120,6 +121,15 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
       title: t('errors:budgetExceeded.title'),
       description,
     });
+    throw err;
+  }
+
+  // CONSENT_REQUIRED: a gate appeared (or a version bumped) mid-session — refresh
+  // the pending-consents cache so the blocking modal mounts. Rethrow for the caller.
+  // Literal key (not the usePendingConsents CONSENT_PENDING_KEY export) on purpose —
+  // importing that module here would cycle back to this file via its `client` import.
+  if (err.response?.status === 403 && (err.response.data as { code?: string } | undefined)?.code === 'CONSENT_REQUIRED') {
+    void queryClient.invalidateQueries({ queryKey: ['consent', 'pending'] });
     throw err;
   }
 
