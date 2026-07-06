@@ -181,7 +181,10 @@ describe('FluxPricingPage', () => {
     expect(screen.getByRole('button', { name: /^publish$/i })).not.toBeDisabled();
   });
 
-  it('shows the server-confirmed margin readout after publishing', () => {
+  // Drive the full save-draft → publish happy path so the post-publish
+  // assertions (readout shown, re-publish blocked, readout cleared on edit)
+  // share one setup.
+  function mockPublishHappyPath() {
     mockCreateTierRateMutate.mockImplementation((_body, opts: { onSuccess: (r: { id: string }) => void }) => {
       opts.onSuccess({ id: 'draft-1' });
     });
@@ -198,16 +201,49 @@ describe('FluxPricingPage', () => {
         });
       },
     );
-    render(withProviders(<FluxPricingPage />));
+  }
+
+  function publishOnce() {
     selectModel(OPUS_MODEL.slug);
     fillRates({ in: 440, out: 88, cacheRead: 4400, cacheWrite: 352 });
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
     fireEvent.click(screen.getByRole('button', { name: /^publish$/i }));
+  }
+
+  it('shows the server-confirmed margin readout after publishing', () => {
+    mockPublishHappyPath();
+    render(withProviders(<FluxPricingPage />));
+    publishOnce();
 
     expect(mockPublishTierRateMutate).toHaveBeenCalledWith(
       { id: 'draft-1', publishedBy: 'user-1' },
       expect.anything(),
     );
     expect(screen.getByTestId('server-margin-readout')).toHaveTextContent('1.50×');
+  });
+
+  it('disables Publish again after a successful publish (draftId cleared) while still showing the readout', () => {
+    mockPublishHappyPath();
+    render(withProviders(<FluxPricingPage />));
+    publishOnce();
+
+    // A published rate is immutable — the button must be disabled so a stray
+    // re-click can't re-POST publish for the already-published id.
+    expect(screen.getByRole('button', { name: /^publish$/i })).toBeDisabled();
+    // …but the confirmed readout for the rate just published stays visible.
+    expect(screen.getByTestId('server-margin-readout')).toBeInTheDocument();
+  });
+
+  it('clears the stale server readout when a rate input changes after publishing', () => {
+    mockPublishHappyPath();
+    render(withProviders(<FluxPricingPage />));
+    publishOnce();
+    expect(screen.getByTestId('server-margin-readout')).toBeInTheDocument();
+
+    // Editing any authoring input makes the confirmed readout describe a rate
+    // that's no longer on screen — it must disappear.
+    fireEvent.change(screen.getByLabelText(/input tokens/i), { target: { value: '500' } });
+
+    expect(screen.queryByTestId('server-margin-readout')).not.toBeInTheDocument();
   });
 });

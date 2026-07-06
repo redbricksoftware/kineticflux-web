@@ -66,7 +66,33 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
 
   const [draftId, setDraftId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [serverReadout, setServerReadout] = useState<MarginReadoutDTO | null>(null);
+  // The server-confirmed readout is snapshotted at publish, together with the
+  // exact set of authoring inputs it describes. We derive its visibility from
+  // that signature rather than clearing it in an effect (which the
+  // react-hooks/set-state-in-effect rule rightly flags) or in every onChange
+  // handler — see the derived `serverReadout` below (FIX 2).
+  const [publishedReadout, setPublishedReadout] = useState<{
+    readout: MarginReadoutDTO;
+    signature: string;
+  } | null>(null);
+
+  // FIX 2: identity of the authoring inputs the confirmed readout applies to.
+  // The moment ANY of these diverge from what was published, the snapshot no
+  // longer describes what's on screen, so the derived `serverReadout` below
+  // resolves to null and the confirmed block disappears — with zero effects
+  // and no per-handler clears.
+  const inputSignature = [
+    tierKey,
+    version,
+    provider,
+    modelSlug,
+    inPerCredit,
+    outPerCredit,
+    cacheReadPerCredit,
+    cacheWritePerCredit,
+  ].join('|');
+  const serverReadout =
+    publishedReadout && publishedReadout.signature === inputSignature ? publishedReadout.readout : null;
 
   const llms = useCatalogLlms();
   const models = useCatalogModels(provider ? { llm: provider } : {});
@@ -147,7 +173,7 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
 
   function handleSaveDraft() {
     setFormError(null);
-    setServerReadout(null);
+    setPublishedReadout(null);
     createTierRate.mutate(buildBody(), {
       onSuccess: (draft) => {
         setDraftId(draft.id);
@@ -164,7 +190,16 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       { id: draftId, publishedBy },
       {
         onSuccess: (res) => {
-          setServerReadout(res.marginReadout);
+          // Snapshot the readout AGAINST the inputs it describes (FIX 2), so an
+          // edit afterward derives it away instead of leaving a stale block.
+          setPublishedReadout({ readout: res.marginReadout, signature: inputSignature });
+          // FIX 1: a PUBLISHED rate is immutable, so this draftId can never be
+          // published again. Clearing it flips `publishDisabled` back on (it
+          // requires a truthy draftId), so a stray re-click can't re-POST
+          // publish for an already-published id — the admin must Save a fresh
+          // draft to publish again. The confirmed readout keeps displaying for
+          // the rate that was just published (signature still matches).
+          setDraftId(null);
           pushAlert({ variant: 'success', title: t('pricing.form.published') });
         },
         onError: (err) => setFormError(messageFor(err, t)),
