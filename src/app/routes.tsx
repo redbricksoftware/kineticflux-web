@@ -135,6 +135,11 @@ const ProServiceQuoteSettingsPage = lazy(() =>
     default: m.ProServiceQuoteSettingsPage,
   })),
 );
+const ConsentNoticesPage = lazy(() =>
+  import('@/pages/admin/ConsentNoticesPage/ConsentNoticesPage').then((m) => ({
+    default: m.ConsentNoticesPage,
+  })),
+);
 
 // Org-scoped quotes tree
 const QuotesListPage = lazy(() =>
@@ -449,6 +454,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/quotes" element={<AdminQuotesListPage />} />
           <Route path="/admin/quotes/:id" element={<AdminQuoteDetailPage />} />
           <Route path="/admin/settings/pro-service-quotes" element={<ProServiceQuoteSettingsPage />} />
+          <Route path="/admin/consent-notices" element={<ConsentNoticesPage />} />
         </Route>
         <Route
           element={

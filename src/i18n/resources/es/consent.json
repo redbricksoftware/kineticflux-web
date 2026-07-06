@@ -7,6 +7,7 @@
   },
   "admin": {
     "title": "Avisos de consentimiento",
+    "pageSubtitle": "Administre los avisos que bloquean funcionalidades en toda la plataforma hasta su confirmación.",
     "create": "Nuevo aviso",
     "edit": "Editar aviso",
     "publish": "Publicar",
@@ -15,6 +16,14 @@
     "archive": "Archivar",
     "archiveConfirm": "Los avisos archivados dejan de bloquear el acceso de inmediato. ¿Continuar?",
     "viewAcks": "Acuses de recibo",
+    "actionsAriaLabel": "Acciones del aviso",
+    "couldNotLoad": "No se pudieron cargar los avisos de consentimiento.",
+    "noNotices": "Aún no hay avisos de consentimiento.",
+    "gateType": { "FEATURE": "Por funcionalidad", "APP_WIDE": "Toda la aplicación" },
+    "featureKey": { "COMMUNITY_TEMPLATES": "Plantillas de la comunidad", "COMMUNITY_FORUM": "Foro de la comunidad" },
+    "ackMode": { "PER_USER": "Por usuario", "ORG": "Organización" },
+    "frequency": { "ONCE": "Una vez", "EVERY_TIME": "Cada vez" },
+    "status": { "DRAFT": "Borrador", "ACTIVE": "Activo", "ARCHIVED": "Archivado" },
     "fields": {
       "key": "Clave (slug)",
       "title": "Título",
@@ -29,6 +38,33 @@
       "status": "Estado",
       "version": "Versión"
     },
-    "acks": { "empty": "Aún no hay acuses de recibo.", "exportCsv": "Exportar CSV" }
+    "form": {
+      "createDescription": "Los avisos nuevos comienzan en borrador y son invisibles para los usuarios hasta que se publican.",
+      "editDescription": "Los campos de bloqueo quedan fijos en cuanto el aviso deja de ser un borrador.",
+      "createSubmit": "Crear",
+      "creating": "Creando…",
+      "featureKeyRequired": "Elija una funcionalidad.",
+      "minAckRoleRequired": "Elija un rol mínimo requerido."
+    },
+    "acks": {
+      "empty": "Aún no hay acuses de recibo.",
+      "exportCsv": "Exportar CSV",
+      "title": "Acuses de recibo — {{title}}",
+      "orgFallback": "organización",
+      "column": {
+        "ackedByUserId": "Confirmado por",
+        "userId": "Usuario",
+        "ackedByRole": "Rol",
+        "version": "Versión",
+        "createdAt": "Confirmado el"
+      }
+    },
+    "toast": {
+      "created": "Aviso creado",
+      "updated": "Aviso actualizado",
+      "published": "Aviso publicado",
+      "versionBumped": "Nueva versión publicada",
+      "archived": "Aviso archivado"
+    }
   }
 }

@@ -7,6 +7,7 @@
   },
   "admin": {
     "title": "Consent notices",
+    "pageSubtitle": "Manage the notices that gate features across the platform until acknowledged.",
     "create": "New notice",
     "edit": "Edit notice",
     "publish": "Publish",
@@ -15,6 +16,14 @@
     "archive": "Archive",
     "archiveConfirm": "Archived notices stop gating immediately. Continue?",
     "viewAcks": "Acknowledgements",
+    "actionsAriaLabel": "Notice actions",
+    "couldNotLoad": "Could not load consent notices.",
+    "noNotices": "No consent notices yet.",
+    "gateType": { "FEATURE": "Feature-gated", "APP_WIDE": "App-wide" },
+    "featureKey": { "COMMUNITY_TEMPLATES": "Community templates", "COMMUNITY_FORUM": "Community forum" },
+    "ackMode": { "PER_USER": "Per user", "ORG": "Organization" },
+    "frequency": { "ONCE": "Once", "EVERY_TIME": "Every time" },
+    "status": { "DRAFT": "Draft", "ACTIVE": "Active", "ARCHIVED": "Archived" },
     "fields": {
       "key": "Key (slug)",
       "title": "Title",
@@ -29,6 +38,33 @@
       "status": "Status",
       "version": "Version"
     },
-    "acks": { "empty": "No acknowledgements yet.", "exportCsv": "Export CSV" }
+    "form": {
+      "createDescription": "New notices start in DRAFT and are invisible to users until published.",
+      "editDescription": "Gating fields are frozen once a notice leaves DRAFT.",
+      "createSubmit": "Create",
+      "creating": "Creating…",
+      "featureKeyRequired": "Choose a feature.",
+      "minAckRoleRequired": "Choose a minimum signing role."
+    },
+    "acks": {
+      "empty": "No acknowledgements yet.",
+      "exportCsv": "Export CSV",
+      "title": "Acknowledgements — {{title}}",
+      "orgFallback": "org",
+      "column": {
+        "ackedByUserId": "Acknowledged by",
+        "userId": "User",
+        "ackedByRole": "Role",
+        "version": "Version",
+        "createdAt": "Acknowledged at"
+      }
+    },
+    "toast": {
+      "created": "Notice created",
+      "updated": "Notice updated",
+      "published": "Notice published",
+      "versionBumped": "New version published",
+      "archived": "Notice archived"
+    }
   }
 }

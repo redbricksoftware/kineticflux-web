@@ -7,6 +7,7 @@
   },
   "admin": {
     "title": "Avis de consentement",
+    "pageSubtitle": "Gérez les avis qui bloquent des fonctionnalités sur la plateforme jusqu'à leur validation.",
     "create": "Nouvel avis",
     "edit": "Modifier l'avis",
     "publish": "Publier",
@@ -15,6 +16,14 @@
     "archive": "Archiver",
     "archiveConfirm": "Les avis archivés cessent immédiatement de bloquer l'accès. Continuer ?",
     "viewAcks": "Accusés de réception",
+    "actionsAriaLabel": "Actions de l'avis",
+    "couldNotLoad": "Impossible de charger les avis de consentement.",
+    "noNotices": "Aucun avis de consentement pour le moment.",
+    "gateType": { "FEATURE": "Par fonctionnalité", "APP_WIDE": "Toute l'application" },
+    "featureKey": { "COMMUNITY_TEMPLATES": "Modèles de la communauté", "COMMUNITY_FORUM": "Forum de la communauté" },
+    "ackMode": { "PER_USER": "Par utilisateur", "ORG": "Organisation" },
+    "frequency": { "ONCE": "Une fois", "EVERY_TIME": "À chaque fois" },
+    "status": { "DRAFT": "Brouillon", "ACTIVE": "Actif", "ARCHIVED": "Archivé" },
     "fields": {
       "key": "Clé (slug)",
       "title": "Titre",
@@ -29,6 +38,33 @@
       "status": "Statut",
       "version": "Version"
     },
-    "acks": { "empty": "Aucun accusé de réception pour le moment.", "exportCsv": "Exporter en CSV" }
+    "form": {
+      "createDescription": "Les nouveaux avis démarrent en brouillon et restent invisibles pour les utilisateurs jusqu'à leur publication.",
+      "editDescription": "Les champs de blocage sont figés dès qu'un avis quitte l'état brouillon.",
+      "createSubmit": "Créer",
+      "creating": "Création…",
+      "featureKeyRequired": "Choisissez une fonctionnalité.",
+      "minAckRoleRequired": "Choisissez un rôle minimum requis."
+    },
+    "acks": {
+      "empty": "Aucun accusé de réception pour le moment.",
+      "exportCsv": "Exporter en CSV",
+      "title": "Accusés de réception — {{title}}",
+      "orgFallback": "organisation",
+      "column": {
+        "ackedByUserId": "Validé par",
+        "userId": "Utilisateur",
+        "ackedByRole": "Rôle",
+        "version": "Version",
+        "createdAt": "Validé le"
+      }
+    },
+    "toast": {
+      "created": "Avis créé",
+      "updated": "Avis mis à jour",
+      "published": "Avis publié",
+      "versionBumped": "Nouvelle version publiée",
+      "archived": "Avis archivé"
+    }
   }
 }
