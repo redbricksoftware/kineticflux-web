@@ -140,6 +140,15 @@ const ConsentNoticesPage = lazy(() =>
     default: m.ConsentNoticesPage,
   })),
 );
+const FluxPricingPage = lazy(() =>
+  import('@/pages/admin/FluxPricingPage').then((m) => ({ default: m.FluxPricingPage })),
+);
+const FluxReconDashboard = lazy(() =>
+  import('@/pages/admin/FluxReconDashboard').then((m) => ({ default: m.FluxReconDashboard })),
+);
+const RateCardPage = lazy(() =>
+  import('@/pages/admin/RateCardPage').then((m) => ({ default: m.RateCardPage })),
+);
 
 // Org-scoped quotes tree
 const QuotesListPage = lazy(() =>
@@ -376,6 +385,28 @@ export const router = createBrowserRouter(
             </RequirePermission>,
           )}
         />
+        {/* Flux Credit pricing (credit-core plan, Workstream A): peg + tier-rate
+            authoring is CONFIGURE, the recon dashboard is VIEW-only — both are
+            distinct platform-level permissions per spec §8, not the blanket
+            PLATFORM_ADMIN the rest of /admin/* relies on, so each gets its own
+            top-level RequirePermission rather than nesting under the shared
+            PLATFORM_ADMIN admin-Outlet group below. */}
+        <Route
+          path="/admin/flux-pricing"
+          element={suspended(
+            <RequirePermission permissions={[PermissionENUM.FLUX_PRICING_CONFIGURE]}>
+              <FluxPricingPage />
+            </RequirePermission>,
+          )}
+        />
+        <Route
+          path="/admin/flux-reconciliation"
+          element={suspended(
+            <RequirePermission permissions={[PermissionENUM.FLUX_PRICING_VIEW]}>
+              <FluxReconDashboard />
+            </RequirePermission>,
+          )}
+        />
         <Route path="/organizations/:orgId/settings" element={suspended(<SettingsLayout />)}>
           <Route
             path="assist"
@@ -406,6 +437,14 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
                 <UsageRawEventsPage />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="flux-rate-card"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.ORGANIZATION_READ]}>
+                <RateCardPage />
               </RequirePermission>,
             )}
           />

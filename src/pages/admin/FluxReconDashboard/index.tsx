@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { CreditReconciliationRowDTO } from '@kineticflux/shared-dto/credit/creditReconciliation.dto';
+import { PageHeader, DataTable, type DataTableColumn, Field, Label, Select, Input, ErrorState } from '@/components/ui';
+import { useReconciliation, type ReconciliationParams } from '@/api/flux/useFluxPricing';
+import { formatUsdCents } from '@/lib/format/money';
+
+type GroupBy = NonNullable<ReconciliationParams['groupBy']>;
+const GROUP_BY_OPTIONS: GroupBy[] = ['tier', 'org', 'period'];
+
+/** `creditsMicro` is micro-credits (1e6 = 1 credit — see fluxMargin.ts's unit
+ * doc comment). BigInt math keeps large aggregate totals exact. */
+function formatCreditsMicro(creditsMicro: string): string {
+  const n = BigInt(creditsMicro);
+  const neg = n < 0n;
+  const abs = neg ? -n : n;
+  const whole = abs / 1_000_000n;
+  const hundredths = ((abs % 1_000_000n) * 100n) / 1_000_000n;
+  return `${neg ? '-' : ''}${whole.toString()}.${hundredths.toString().padStart(2, '0')}`;
+}
+
+/** `revenueMicroCents` is micro-cents (1e6 micro-cents = 1 cent); convert to
+ * cents (BigInt, no precision loss) before handing to the shared cents formatter. */
+function formatRevenueMicroCents(revenueMicroCents: string): string {
+  return formatUsdCents((BigInt(revenueMicroCents) / 1_000_000n).toString());
+}
+
+function formatMarginMultiple(bps: number): string {
+  return `${(bps / 10_000).toFixed(2)}×`;
+}
+
+/**
+ * PLATFORM_ADMIN realized-margin reconciliation dashboard (spec §6): revenue
+ * (credits actually charged, valued at the peg) vs. actual provider cost, per
+ * grouping key. Read-only — proves the target margin holds as models swap.
+ */
+export function FluxReconDashboard() {
+  const { t } = useTranslation('flux');
+  const [groupBy, setGroupBy] = useState<GroupBy>('tier');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const { data, isLoading, isError } = useReconciliation({
+    groupBy,
+    from: from || undefined,
+    to: to || undefined,
+  });
+
+  const columns: DataTableColumn<CreditReconciliationRowDTO>[] = [
+    { key: 'key', label: t('recon.columns.key'), render: (r) => <span className="font-mono text-xs">{r.key}</span> },
+    { key: 'credits', label: t('recon.columns.credits'), render: (r) => <span className="tabular-nums">{formatCreditsMicro(r.creditsMicro)}</span> },
+    { key: 'cost', label: t('recon.columns.cost'), render: (r) => <span className="tabular-nums">{formatUsdCents(r.costCents)}</span> },
+    { key: 'revenue', label: t('recon.columns.revenue'), render: (r) => <span className="tabular-nums">{formatRevenueMicroCents(r.revenueMicroCents)}</span> },
+    { key: 'margin', label: t('recon.columns.margin'), render: (r) => <span className="tabular-nums">{formatMarginMultiple(r.realizedMarginBps)}</span> },
+  ];
+
+  return (
+    <div className="space-y-6 p-6">
+      <PageHeader title={t('recon.title')} description={t('recon.pageSubtitle')} />
+
+      <div className="flex flex-wrap items-end gap-4">
+        <Field>
+          <Label htmlFor="recon-groupBy">{t('recon.groupBy')}</Label>
+          <Select id="recon-groupBy" value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)}>
+            {GROUP_BY_OPTIONS.map((g) => (
+              <option key={g} value={g}>
+                {t(`recon.groupByOption.${g}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field>
+          <Label htmlFor="recon-from">{t('recon.from')}</Label>
+          <Input id="recon-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </Field>
+        <Field>
+          <Label htmlFor="recon-to">{t('recon.to')}</Label>
+          <Input id="recon-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </Field>
+      </div>
+
+      {isError ? (
+        <ErrorState title={t('recon.couldNotLoad')} />
+      ) : (
+        <DataTable<CreditReconciliationRowDTO>
+          columns={columns}
+          rows={data ?? []}
+          rowKey={(r) => r.key}
+          isLoading={isLoading}
+          emptyState={t('recon.empty')}
+        />
+      )}
+    </div>
+  );
+}

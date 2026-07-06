@@ -1,0 +1,98 @@
+{
+  "pricing": {
+    "title": "Flux pricing",
+    "pageSubtitle": "Author the Flux Credit rate card and monitor margin against the live peg.",
+    "peg": {
+      "title": "Credit peg",
+      "current": "Current peg",
+      "noPeg": "No peg set yet.",
+      "couldNotLoad": "Could not load the current peg.",
+      "creditValueMicroCents": "Credit value (micro-cents)",
+      "effectiveFrom": "Effective from",
+      "setPeg": "Set new peg",
+      "setting": "Setting…",
+      "toastSet": "Peg updated"
+    },
+    "form": {
+      "title": "Author a tier rate",
+      "tierKey": "Tier",
+      "version": "Version",
+      "provider": "Provider",
+      "model": "Model",
+      "selectProvider": "Select a provider",
+      "selectModel": "Select a model",
+      "inPerCredit": "Input tokens / credit",
+      "outPerCredit": "Output tokens / credit",
+      "cacheReadPerCredit": "Cache-read tokens / credit",
+      "cacheWritePerCredit": "Cache-write tokens / credit",
+      "marginTargetBps": "Margin target (bps)",
+      "marginFloorBps": "Margin floor (bps)",
+      "rateChangeNote": "Rate change note",
+      "notifyTenants": "Notify tenants on publish",
+      "saveDraft": "Save draft",
+      "saving": "Saving…",
+      "draftSaved": "Draft rate saved",
+      "publish": "Publish",
+      "publishing": "Publishing…",
+      "published": "Rate published",
+      "noPriceOnFile": "No price on file for this model — add it to the catalog first.",
+      "couldNotLoadCatalog": "Could not load the model catalog."
+    },
+    "margin": {
+      "input": "Input",
+      "output": "Output",
+      "cacheRead": "Cache read",
+      "cacheWrite": "Cache write",
+      "costPerCredit": "Cost / credit",
+      "marginMultiple": "Margin",
+      "blended": "Blended margin",
+      "band": {
+        "red": "Losing money",
+        "amber": "Out of band",
+        "green": "In band"
+      },
+      "serverReadout": "Server-confirmed margin readout"
+    }
+  },
+  "rateCard": {
+    "title": "Flux credit rate card",
+    "pageSubtitle": "1 Flux Credit buys this many tokens of each type, per published tier.",
+    "couldNotLoad": "Could not load the rate card.",
+    "empty": "No published rate cards yet.",
+    "columns": {
+      "tierKey": "Tier",
+      "provider": "Provider",
+      "modelSlug": "Model",
+      "inPerCredit": "Input tokens / credit",
+      "outPerCredit": "Output tokens / credit",
+      "cacheReadPerCredit": "Cache-read tokens / credit",
+      "cacheWritePerCredit": "Cache-write tokens / credit"
+    }
+  },
+  "recon": {
+    "title": "Flux margin reconciliation",
+    "pageSubtitle": "Realized margin — revenue at the peg vs. actual provider cost.",
+    "groupBy": "Group by",
+    "groupByOption": {
+      "tier": "Tier",
+      "org": "Organization",
+      "period": "Period"
+    },
+    "from": "From",
+    "to": "To",
+    "couldNotLoad": "Could not load reconciliation data.",
+    "empty": "No reconciliation data for this range.",
+    "columns": {
+      "key": "Key",
+      "credits": "Credits charged",
+      "cost": "Provider cost",
+      "revenue": "Revenue (at peg)",
+      "margin": "Realized margin"
+    }
+  },
+  "tierKey": {
+    "SWIFT": "Swift",
+    "FOCUS": "Focus",
+    "DEEP": "Deep"
+  }
+}

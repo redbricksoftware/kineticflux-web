@@ -51,6 +51,7 @@ export const ALL_NAMESPACES = [
   'assist-settings',
   'org-assist',
   'consent',
+  'flux',
 ] as const;
 
 export async function loadResource(lng: string, ns: string): Promise<object> {

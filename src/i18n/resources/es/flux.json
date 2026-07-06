@@ -1,0 +1,98 @@
+{
+  "pricing": {
+    "title": "Precios de Flux",
+    "pageSubtitle": "Cree la tarifa de Flux Credit y controle el margen frente al valor de referencia vigente.",
+    "peg": {
+      "title": "Valor de referencia del crédito",
+      "current": "Valor de referencia actual",
+      "noPeg": "Aún no se ha establecido un valor de referencia.",
+      "couldNotLoad": "No se pudo cargar el valor de referencia actual.",
+      "creditValueMicroCents": "Valor del crédito (micro-céntimos)",
+      "effectiveFrom": "Vigente desde",
+      "setPeg": "Establecer nuevo valor",
+      "setting": "Estableciendo…",
+      "toastSet": "Valor de referencia actualizado"
+    },
+    "form": {
+      "title": "Definir una tarifa de nivel",
+      "tierKey": "Nivel",
+      "version": "Versión",
+      "provider": "Proveedor",
+      "model": "Modelo",
+      "selectProvider": "Seleccione un proveedor",
+      "selectModel": "Seleccione un modelo",
+      "inPerCredit": "Tokens de entrada / crédito",
+      "outPerCredit": "Tokens de salida / crédito",
+      "cacheReadPerCredit": "Tokens de lectura de caché / crédito",
+      "cacheWritePerCredit": "Tokens de escritura de caché / crédito",
+      "marginTargetBps": "Margen objetivo (pb)",
+      "marginFloorBps": "Margen mínimo (pb)",
+      "rateChangeNote": "Nota del cambio de tarifa",
+      "notifyTenants": "Notificar a los clientes al publicar",
+      "saveDraft": "Guardar borrador",
+      "saving": "Guardando…",
+      "draftSaved": "Borrador de tarifa guardado",
+      "publish": "Publicar",
+      "publishing": "Publicando…",
+      "published": "Tarifa publicada",
+      "noPriceOnFile": "No hay precio registrado para este modelo; agréguelo al catálogo primero.",
+      "couldNotLoadCatalog": "No se pudo cargar el catálogo de modelos."
+    },
+    "margin": {
+      "input": "Entrada",
+      "output": "Salida",
+      "cacheRead": "Lectura de caché",
+      "cacheWrite": "Escritura de caché",
+      "costPerCredit": "Costo / crédito",
+      "marginMultiple": "Margen",
+      "blended": "Margen combinado",
+      "band": {
+        "red": "Pérdida",
+        "amber": "Fuera de rango",
+        "green": "Dentro de rango"
+      },
+      "serverReadout": "Lectura de margen confirmada por el servidor"
+    }
+  },
+  "rateCard": {
+    "title": "Tarifa de crédito Flux",
+    "pageSubtitle": "1 crédito Flux equivale a esta cantidad de tokens de cada tipo, por nivel publicado.",
+    "couldNotLoad": "No se pudo cargar la tarifa.",
+    "empty": "Aún no hay tarifas publicadas.",
+    "columns": {
+      "tierKey": "Nivel",
+      "provider": "Proveedor",
+      "modelSlug": "Modelo",
+      "inPerCredit": "Tokens de entrada / crédito",
+      "outPerCredit": "Tokens de salida / crédito",
+      "cacheReadPerCredit": "Tokens de lectura de caché / crédito",
+      "cacheWritePerCredit": "Tokens de escritura de caché / crédito"
+    }
+  },
+  "recon": {
+    "title": "Conciliación de margen Flux",
+    "pageSubtitle": "Margen realizado: ingresos al valor de referencia frente al costo real del proveedor.",
+    "groupBy": "Agrupar por",
+    "groupByOption": {
+      "tier": "Nivel",
+      "org": "Organización",
+      "period": "Período"
+    },
+    "from": "Desde",
+    "to": "Hasta",
+    "couldNotLoad": "No se pudieron cargar los datos de conciliación.",
+    "empty": "No hay datos de conciliación para este período.",
+    "columns": {
+      "key": "Clave",
+      "credits": "Créditos cobrados",
+      "cost": "Costo del proveedor",
+      "revenue": "Ingresos (al valor de referencia)",
+      "margin": "Margen realizado"
+    }
+  },
+  "tierKey": {
+    "SWIFT": "Swift",
+    "FOCUS": "Focus",
+    "DEEP": "Deep"
+  }
+}

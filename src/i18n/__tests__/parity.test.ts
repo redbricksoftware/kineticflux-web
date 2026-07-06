@@ -250,6 +250,10 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'v{{cur}} → v{{latest}}',
   // Short iteration label — "iter" is a widely-understood abbreviation
   // used identically in technical UIs; revisit if UX requires localization
+  // Flux Credit tier codenames (TierKeyENUM SWIFT/FOCUS/DEEP) — reserved
+  // product tier names, kept unlocalized across all locales the same way
+  // model names (e.g. "Sonnet") are never translated.
+  'Swift', 'Focus', 'Deep',
 ]);
 
 /**

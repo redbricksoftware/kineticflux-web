@@ -1,0 +1,98 @@
+{
+  "pricing": {
+    "title": "Tarification Flux",
+    "pageSubtitle": "Définissez la grille tarifaire Flux Credit et surveillez la marge par rapport à la valeur de référence en vigueur.",
+    "peg": {
+      "title": "Valeur de référence du crédit",
+      "current": "Valeur de référence actuelle",
+      "noPeg": "Aucune valeur de référence définie pour le moment.",
+      "couldNotLoad": "Impossible de charger la valeur de référence actuelle.",
+      "creditValueMicroCents": "Valeur du crédit (micro-centimes)",
+      "effectiveFrom": "En vigueur à partir de",
+      "setPeg": "Définir une nouvelle valeur",
+      "setting": "Définition en cours…",
+      "toastSet": "Valeur de référence mise à jour"
+    },
+    "form": {
+      "title": "Définir un tarif de palier",
+      "tierKey": "Palier",
+      "version": "Version",
+      "provider": "Fournisseur",
+      "model": "Modèle",
+      "selectProvider": "Sélectionnez un fournisseur",
+      "selectModel": "Sélectionnez un modèle",
+      "inPerCredit": "Jetons d'entrée / crédit",
+      "outPerCredit": "Jetons de sortie / crédit",
+      "cacheReadPerCredit": "Jetons de lecture de cache / crédit",
+      "cacheWritePerCredit": "Jetons d'écriture de cache / crédit",
+      "marginTargetBps": "Marge cible (pb)",
+      "marginFloorBps": "Marge plancher (pb)",
+      "rateChangeNote": "Note de changement de tarif",
+      "notifyTenants": "Notifier les clients lors de la publication",
+      "saveDraft": "Enregistrer le brouillon",
+      "saving": "Enregistrement…",
+      "draftSaved": "Brouillon de tarif enregistré",
+      "publish": "Publier",
+      "publishing": "Publication…",
+      "published": "Tarif publié",
+      "noPriceOnFile": "Aucun prix enregistré pour ce modèle — ajoutez-le d'abord au catalogue.",
+      "couldNotLoadCatalog": "Impossible de charger le catalogue de modèles."
+    },
+    "margin": {
+      "input": "Entrée",
+      "output": "Sortie",
+      "cacheRead": "Lecture de cache",
+      "cacheWrite": "Écriture de cache",
+      "costPerCredit": "Coût / crédit",
+      "marginMultiple": "Marge",
+      "blended": "Marge combinée",
+      "band": {
+        "red": "Perte",
+        "amber": "Hors plage",
+        "green": "Dans la plage"
+      },
+      "serverReadout": "Marge confirmée par le serveur"
+    }
+  },
+  "rateCard": {
+    "title": "Grille tarifaire du crédit Flux",
+    "pageSubtitle": "1 crédit Flux équivaut à ce nombre de jetons de chaque type, par palier publié.",
+    "couldNotLoad": "Impossible de charger la grille tarifaire.",
+    "empty": "Aucune grille tarifaire publiée pour le moment.",
+    "columns": {
+      "tierKey": "Palier",
+      "provider": "Fournisseur",
+      "modelSlug": "Modèle",
+      "inPerCredit": "Jetons d'entrée / crédit",
+      "outPerCredit": "Jetons de sortie / crédit",
+      "cacheReadPerCredit": "Jetons de lecture de cache / crédit",
+      "cacheWritePerCredit": "Jetons d'écriture de cache / crédit"
+    }
+  },
+  "recon": {
+    "title": "Rapprochement de marge Flux",
+    "pageSubtitle": "Marge réalisée : revenu à la valeur de référence par rapport au coût réel du fournisseur.",
+    "groupBy": "Regrouper par",
+    "groupByOption": {
+      "tier": "Palier",
+      "org": "Organisation",
+      "period": "Période"
+    },
+    "from": "Du",
+    "to": "Au",
+    "couldNotLoad": "Impossible de charger les données de rapprochement.",
+    "empty": "Aucune donnée de rapprochement pour cette période.",
+    "columns": {
+      "key": "Clé",
+      "credits": "Crédits facturés",
+      "cost": "Coût fournisseur",
+      "revenue": "Revenu (à la valeur de référence)",
+      "margin": "Marge réalisée"
+    }
+  },
+  "tierKey": {
+    "SWIFT": "Swift",
+    "FOCUS": "Focus",
+    "DEEP": "Deep"
+  }
+}
