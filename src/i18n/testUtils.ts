@@ -21,6 +21,7 @@ import componentsEn from './resources/en/components.json';
 import flowIoEn from './resources/en/flow-io.json';
 import assistSettingsEn from './resources/en/assist-settings.json';
 import orgAssistEn from './resources/en/org-assist.json';
+import consentEn from './resources/en/consent.json';
 
 /**
  * Initialize the test i18n instance with real English resources.
@@ -60,6 +61,7 @@ export function setupI18nForTests(): void {
         'flow-io': flowIoEn,
         'assist-settings': assistSettingsEn,
         'org-assist': orgAssistEn,
+        consent: consentEn,
       },
     },
     interpolation: { escapeValue: false },
