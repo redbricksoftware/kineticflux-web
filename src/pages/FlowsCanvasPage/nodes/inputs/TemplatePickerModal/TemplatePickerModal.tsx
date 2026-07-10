@@ -95,10 +95,18 @@ export function TemplatePickerModal({
 
   const isInsideLoop = loopNestingDepth > 0;
 
-  // Prepend the virtual "now" entry (always available — Task 10, DATE-TOKEN-1)
-  // and the virtual $loop node when the current vertex is inside a loop body.
+  // Template expressions (including `{{now}}`) resolve only on vertices with
+  // >=1 inbound edge — root/trigger fields pass literals through unresolved
+  // (spec §14.4). Offering the "now" entry on a root vertex would steer
+  // authors into inserting a token that silently never resolves, so gate it
+  // on the current vertex having an inbound edge.
+  const hasInboundEdge = edges.some((e) => e.target === currentNodeId);
+
+  // Prepend the virtual "now" entry (only when it would actually resolve —
+  // see hasInboundEdge above) and the virtual $loop node when the current
+  // vertex is inside a loop body.
   const allPickerNodes = [
-    { id: RESERVED_NOW_REF, displayName: t('now_label') },
+    ...(hasInboundEdge ? [{ id: RESERVED_NOW_REF, displayName: t('now_label') }] : []),
     ...(isInsideLoop ? [{ id: '$loop', displayName: t('loop_context_label') }] : []),
     ...upstreamNodes,
   ];
@@ -187,8 +195,9 @@ export function TemplatePickerModal({
             <div className="px-3 py-2 border-b border-border">
               <span className="text-[10px] font-medium text-muted-fg uppercase tracking-wide">
                 {/* web-25-F5: count must match the list below (allPickerNodes),
-                    which includes the "now" virtual entry (always) and the
-                    $loop virtual node when inside a loop (Task 10, DATE-TOKEN-1). */}
+                    which includes the "now" virtual entry (only when the
+                    current vertex has an inbound edge) and the $loop virtual
+                    node when inside a loop (Task 10, DATE-TOKEN-1). */}
                 {t('upstream_nodes_count', { count: allPickerNodes.length })}
               </span>
             </div>

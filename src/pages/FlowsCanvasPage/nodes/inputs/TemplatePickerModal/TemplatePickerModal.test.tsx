@@ -74,11 +74,14 @@ describe('TemplatePickerModal', () => {
     expect(screen.getByText('HTTP Request')).toBeInTheDocument();
   });
 
-  it('shows only the current-date/time entry when there are no upstream nodes', () => {
-    // Task 10 (DATE-TOKEN-1): "Current date/time" is unconditionally prepended
-    // to the picker list, so the old "no upstream nodes" empty state inside
-    // NodePickerList can no longer be reached through this component — the
-    // list always has at least one selectable entry.
+  it('shows the empty-state copy and no "now" entry when the current vertex has no inbound edge', () => {
+    // Final-review fix (DATE-TOKEN-1): template expressions — including
+    // `{{now}}` — resolve only on vertices with >=1 inbound edge (spec §14.4);
+    // root/trigger fields pass literals through unresolved. Offering the "now"
+    // entry on a root vertex would steer authors into a token that silently
+    // never resolves, so with `edges: []` (node-2 has no inbound edge) neither
+    // an upstream node nor the "now" entry is offered — NodePickerList falls
+    // back to its "no upstream nodes" empty state.
     render(
       <TemplatePickerModal
         {...baseProps}
@@ -86,8 +89,8 @@ describe('TemplatePickerModal', () => {
       />,
       { wrapper },
     );
-    expect(screen.getByText('Current date/time')).toBeInTheDocument();
-    expect(screen.queryByText(/No upstream nodes/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Current date/time')).not.toBeInTheDocument();
+    expect(screen.getByText(/No upstream nodes/i)).toBeInTheDocument();
   });
 
   it('Insert button is disabled until a field is selected', () => {
@@ -221,8 +224,12 @@ describe('TemplatePickerModal', () => {
       return props;
     }
 
-    it('lists "Current date/time" even with zero upstream nodes', () => {
-      renderModal({ nodes: [], edges: [] });
+    it('lists "Current date/time" even with zero upstream nodes, as long as the vertex has an inbound edge', () => {
+      // The dangling edge (source 'ghost' doesn't exist in `nodes`) gives
+      // currentNodeId ('node-2') an inbound edge — satisfying the now-entry
+      // gate — while `nodes: []` keeps the upstream-node list empty, so this
+      // still exercises the "zero upstream nodes" case the test name promises.
+      renderModal({ nodes: [], edges: [{ source: 'ghost', target: 'node-2' }] });
       expect(screen.getByText('Current date/time')).toBeInTheDocument();
     });
 
@@ -235,12 +242,15 @@ describe('TemplatePickerModal', () => {
       expect(onInsert).toHaveBeenCalledWith("{{now | date('datestamp')}}");
     });
 
-    it('inserts bare {{now}} for iso with no zone', async () => {
+    it('inserts a date(\'iso\') token for iso with no zone (no bare-{{now}} shortcut)', async () => {
+      // Fix DATE-TOKEN-1 (final review): bare {{now}} keeps milliseconds while
+      // date('iso') truncates to whole seconds, so they're no longer
+      // interchangeable — the picker always goes through the date filter.
       const onInsert = vi.fn();
       renderModal({ onInsert });
       await userEvent.click(screen.getByText('Current date/time'));
       await userEvent.click(screen.getByRole('button', { name: 'Insert' }));
-      expect(onInsert).toHaveBeenCalledWith('{{now}}');
+      expect(onInsert).toHaveBeenCalledWith("{{now | date('iso')}}");
     });
 
     it('inserts a custom pattern with a zone', async () => {

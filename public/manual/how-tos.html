@@ -55,7 +55,7 @@
         <tr><td><code>unixms</code></td><td>Epoch milliseconds</td><td>1783259100000</td></tr>
       </tbody>
     </table>
-    <p>Any other format string is treated as a raw <a href="https://moment.github.io/luxon/#/formatting?id=table-of-tokens">Luxon pattern</a> (e.g. <code>MMddyyyy</code>, <code>kkkk-'W'WW</code>). <code>default</code> wins over <code>date</code> when the referenced value is missing — the fallback is inserted verbatim, not formatted. Template expressions — including <code>{{now}}</code> — resolve on nodes that receive data via an edge (downstream/action nodes); trigger fields do not resolve templates.</p>
+    <p>Any other format string is treated as a raw <a href="https://moment.github.io/luxon/#/formatting?id=table-of-tokens">Luxon pattern</a> (e.g. <code>MMddyyyy</code>, <code>kkkk-'W'WW</code>). <code>default</code> wins over <code>date</code> when the referenced value is missing — the fallback is inserted verbatim, not formatted. Template expressions — including <code>{{now}}</code> — resolve on nodes that receive data via an edge (downstream/action nodes); trigger fields do not resolve templates. Because of this, the Template Picker only offers the "Current date/time" entry on nodes that have an inbound edge — a trigger's own fields won't show it, since a token there would never resolve.</p>
 
     <h3 id="6-access-loop-iteration-data-with-loop">6. Access loop iteration data with <code>$loop</code></h3>
     <ol>

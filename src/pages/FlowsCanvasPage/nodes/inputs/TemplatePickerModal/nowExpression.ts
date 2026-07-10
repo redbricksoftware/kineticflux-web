@@ -24,12 +24,15 @@ function escapeArg(s: string): string {
 }
 
 /**
- * Build the token the picker inserts for the reserved `now` ref.
- * `iso` + no zone degrades to bare `{{now}}` (identical output, shorter token).
+ * Build the token the picker inserts for the reserved `now` ref. Every preset
+ * — including `iso` with no zone — goes through the `date` filter (spec §9's
+ * literal contract): bare `{{now}}` keeps milliseconds (`ctx.now` verbatim),
+ * while `date('iso')` truncates to whole seconds, so the two are no longer
+ * interchangeable and there is no shortcut to bare `{{now}}` here. Authors who
+ * want the ms-bearing raw value can still type `{{now}}` by hand.
  */
 export function buildNowExpression(format: string, zone: string): string {
   const trimmedZone = zone.trim();
-  if (format === 'iso' && !trimmedZone) return '{{now}}';
   const zoneArg = trimmedZone ? `, '${escapeArg(trimmedZone)}'` : '';
   return `{{now | date('${escapeArg(format)}'${zoneArg})}}`;
 }
@@ -53,7 +56,12 @@ export function formatDatePreview(format: string, zone: string, dt: DateTime): s
       case 'unixms':
         return String(zoned.toMillis());
       case 'iso':
-        return zoned.toISO({ suppressMilliseconds: true }) ?? '';
+        // Truncate to whole seconds FIRST — mirrors the runner resolver's
+        // applyDateFilter iso case (runner/src/engine/template-expressions/
+        // resolver.ts): suppressMilliseconds only omits an ALREADY-zero .SSS
+        // segment, so a nonzero-ms `dt` would otherwise leak into the preview
+        // (spec §14 amendments 1 & 3). Keep both truncations in sync.
+        return zoned.set({ millisecond: 0 }).toISO({ suppressMilliseconds: true }) ?? '';
       case 'pattern':
         return zoned.toFormat(preset.pattern);
     }

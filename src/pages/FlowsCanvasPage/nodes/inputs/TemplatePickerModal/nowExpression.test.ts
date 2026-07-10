@@ -14,8 +14,8 @@ describe('effectiveFormat', () => {
 });
 
 describe('buildNowExpression', () => {
-  it('emits bare {{now}} for iso with no zone', () => {
-    expect(buildNowExpression('iso', '')).toBe('{{now}}');
+  it('emits a one-arg date filter for iso with no zone (no bare-{{now}} shortcut — see spec §14 amendment 3)', () => {
+    expect(buildNowExpression('iso', '')).toBe("{{now | date('iso')}}");
   });
   it('emits a one-arg date filter for a preset', () => {
     expect(buildNowExpression('datestamp', '')).toBe("{{now | date('datestamp')}}");
@@ -40,6 +40,10 @@ describe('formatDatePreview', () => {
   it('applies the zone (day boundary)', () => {
     const early = DateTime.fromISO('2026-07-05T02:00:00.000Z', { setZone: true, zone: 'utc' });
     expect(formatDatePreview('date', 'America/New_York', early)).toBe('2026-07-04');
+  });
+  it('iso preset truncates nonzero milliseconds to whole seconds (run-independent preview)', () => {
+    const withMs = DateTime.fromISO('2026-07-05T13:45:00.123Z', { setZone: true, zone: 'utc' });
+    expect(formatDatePreview('iso', '', withMs)).toBe('2026-07-05T13:45:00Z');
   });
   it('formats a raw pattern', () => {
     expect(formatDatePreview('MMddyyyy', '', dt)).toBe('07052026');
