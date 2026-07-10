@@ -1052,7 +1052,7 @@
 <p>
   Two safety properties to flag: (1) the destination is validated
   client-side before any network activity —
-  <code>assertSftpRemotePath()</code> at <code>_shared.ts:74-91</code>
+  <code>assertSftpRemotePath()</code> at <code>_shared.ts:151-168</code>
   runs on the directory AND on the joined directory/fileName path,
   rejecting relative paths, <code>..</code> segments, null bytes, and
   paths over 4096 chars (the file name itself must not contain
@@ -1088,8 +1088,8 @@
   <tbody>
     <tr><td>SFTP Connection</td><td><code>connectorInstanceId</code></td><td>connector instance</td><td>Yes</td><td>SFTP connection used to authenticate this node.</td></tr>
     <tr><td>File</td><td><code>file</code></td><td>file handle</td><td>Yes</td><td>Required. File handle from any upstream component.</td></tr>
-    <tr><td>Directory</td><td><code>directory</code></td><td>string</td><td>Yes</td><td>Absolute destination folder on the SFTP server (e.g. <code>/upload</code>). Missing folders are created automatically.</td></tr>
-    <tr><td>File Name</td><td><code>fileName</code></td><td>string</td><td>Yes</td><td>Name for the uploaded file. Defaults to the incoming file's own name.</td></tr>
+    <tr><td>Directory</td><td><code>directory</code></td><td>string</td><td>Yes</td><td>Required. Absolute destination folder on the SFTP server (e.g. <code>/upload</code>). Missing folders are created automatically.</td></tr>
+    <tr><td>File Name</td><td><code>fileName</code></td><td>string</td><td>Yes</td><td>Optional. Name for the uploaded file. Defaults to the incoming file's own name.</td></tr>
     <tr><td>Overwrite</td><td><code>overwrite</code></td><td>boolean</td><td>Yes</td><td>Default <strong>true</strong>. When disabled, fails if the remote file already exists.</td></tr>
   </tbody>
 </table>
