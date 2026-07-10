@@ -1,5 +1,17 @@
 import { DateTime } from 'luxon';
-import { buildNowExpression, formatDatePreview } from './nowExpression';
+import { buildNowExpression, effectiveFormat, formatDatePreview, isValidPreviewZone } from './nowExpression';
+
+describe('effectiveFormat', () => {
+  it('returns the preset key as-is when preset is not "custom"', () => {
+    expect(effectiveFormat({ preset: 'datestamp', customPattern: '', zone: '' })).toBe('datestamp');
+  });
+  it('returns the trimmed custom pattern when preset is "custom"', () => {
+    expect(effectiveFormat({ preset: 'custom', customPattern: '  MMddyyyy  ', zone: '' })).toBe('MMddyyyy');
+  });
+  it('returns an empty string when preset is "custom" and the pattern is blank', () => {
+    expect(effectiveFormat({ preset: 'custom', customPattern: '   ', zone: '' })).toBe('');
+  });
+});
 
 describe('buildNowExpression', () => {
   it('emits bare {{now}} for iso with no zone', () => {
@@ -34,5 +46,20 @@ describe('formatDatePreview', () => {
   });
   it('returns null for an invalid zone', () => {
     expect(formatDatePreview('date', 'Mars/Olympus', dt)).toBeNull();
+  });
+});
+
+describe('isValidPreviewZone', () => {
+  it('is true for an empty zone (defaults to UTC)', () => {
+    expect(isValidPreviewZone('')).toBe(true);
+  });
+  it('is true for a zone that is only whitespace', () => {
+    expect(isValidPreviewZone('   ')).toBe(true);
+  });
+  it('is true for a valid IANA zone', () => {
+    expect(isValidPreviewZone('America/New_York')).toBe(true);
+  });
+  it('is false for an invalid zone', () => {
+    expect(isValidPreviewZone('Nope/Nope')).toBe(false);
   });
 });

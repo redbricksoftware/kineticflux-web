@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
@@ -73,7 +74,11 @@ describe('TemplatePickerModal', () => {
     expect(screen.getByText('HTTP Request')).toBeInTheDocument();
   });
 
-  it('shows empty state when no upstream nodes', () => {
+  it('shows only the current-date/time entry when there are no upstream nodes', () => {
+    // Task 10 (DATE-TOKEN-1): "Current date/time" is unconditionally prepended
+    // to the picker list, so the old "no upstream nodes" empty state inside
+    // NodePickerList can no longer be reached through this component — the
+    // list always has at least one selectable entry.
     render(
       <TemplatePickerModal
         {...baseProps}
@@ -81,7 +86,8 @@ describe('TemplatePickerModal', () => {
       />,
       { wrapper },
     );
-    expect(screen.getByText(/No upstream nodes/i)).toBeInTheDocument();
+    expect(screen.getByText('Current date/time')).toBeInTheDocument();
+    expect(screen.queryByText(/No upstream nodes/i)).not.toBeInTheDocument();
   });
 
   it('Insert button is disabled until a field is selected', () => {
@@ -204,5 +210,59 @@ describe('TemplatePickerModal', () => {
     // We verify that parent.item is accessible by checking multiple "item" entries
     const itemFields = screen.getAllByText('item');
     expect(itemFields.length).toBeGreaterThanOrEqual(2);
+  });
+
+  // ── "Current date/time" (now) entry ────────────────────────────────────────
+
+  describe('current date/time entry', () => {
+    function renderModal(overrides: Partial<typeof baseProps> = {}) {
+      const props = { ...baseProps, ...overrides };
+      render(<TemplatePickerModal {...props} />, { wrapper });
+      return props;
+    }
+
+    it('lists "Current date/time" even with zero upstream nodes', () => {
+      renderModal({ nodes: [], edges: [] });
+      expect(screen.getByText('Current date/time')).toBeInTheDocument();
+    });
+
+    it('inserts a preset token', async () => {
+      const onInsert = vi.fn();
+      renderModal({ onInsert });
+      await userEvent.click(screen.getByText('Current date/time'));
+      await userEvent.selectOptions(screen.getByLabelText('Format'), 'datestamp');
+      await userEvent.click(screen.getByRole('button', { name: 'Insert' }));
+      expect(onInsert).toHaveBeenCalledWith("{{now | date('datestamp')}}");
+    });
+
+    it('inserts bare {{now}} for iso with no zone', async () => {
+      const onInsert = vi.fn();
+      renderModal({ onInsert });
+      await userEvent.click(screen.getByText('Current date/time'));
+      await userEvent.click(screen.getByRole('button', { name: 'Insert' }));
+      expect(onInsert).toHaveBeenCalledWith('{{now}}');
+    });
+
+    it('inserts a custom pattern with a zone', async () => {
+      const onInsert = vi.fn();
+      renderModal({ onInsert });
+      await userEvent.click(screen.getByText('Current date/time'));
+      await userEvent.selectOptions(screen.getByLabelText('Format'), 'custom');
+      await userEvent.type(screen.getByLabelText('Custom pattern'), 'MMddyyyy');
+      await userEvent.type(screen.getByLabelText('Timezone (IANA, default UTC)'), 'America/New_York');
+      await userEvent.click(screen.getByRole('button', { name: 'Insert' }));
+      expect(onInsert).toHaveBeenCalledWith("{{now | date('MMddyyyy', 'America/New_York')}}");
+    });
+
+    it('disables Insert while custom pattern is empty and shows invalid-zone copy', async () => {
+      renderModal({});
+      await userEvent.click(screen.getByText('Current date/time'));
+      await userEvent.selectOptions(screen.getByLabelText('Format'), 'custom');
+      expect(screen.getByRole('button', { name: 'Insert' })).toBeDisabled();
+      await userEvent.type(screen.getByLabelText('Custom pattern'), 'yyyy');
+      await userEvent.type(screen.getByLabelText('Timezone (IANA, default UTC)'), 'Nope/Nope');
+      expect(screen.getByText('Not a valid IANA timezone')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Insert' })).toBeDisabled();
+    });
   });
 });

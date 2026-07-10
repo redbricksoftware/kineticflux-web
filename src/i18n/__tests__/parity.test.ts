@@ -297,7 +297,9 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
     runs: 8,             // quotes format strings + tool-use technical event labels
     settings: 1,         // connectors.category.support "Support" — same in French
-    'template-picker': 1, // chip_label_with_date "date" — same word in French (es uses "fecha")
+    'template-picker': 2, // chip_label_with_date "date" — same word in French (es uses "fecha");
+                          // now_format_label "Format" — same word in French (Task 10, DATE-TOKEN-1;
+                          // es uses "Formato")
     // Namespaces with zero remaining untranslated strings (gate is tight):
     'assist-settings': 0,
     auth: 0,

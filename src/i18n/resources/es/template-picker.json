@@ -30,5 +30,13 @@
   "templateScope.ORG": "Organización",
   "chip_label": "{{nodeName}} › {{path}}",
   "chip_label_with_default": "{{nodeName}} › {{path}}, por defecto '{{defaultValue}}'",
-  "chip_label_with_date": "{{base}} · fecha({{format}})"
+  "chip_label_with_date": "{{base}} · fecha({{format}})",
+  "now_label": "Fecha y hora actual",
+  "now_format_label": "Formato",
+  "now_custom_option": "Patrón personalizado…",
+  "now_custom_pattern_label": "Patrón personalizado",
+  "now_token_legend": "Referencia de tokens de formato",
+  "now_zone_label": "Zona horaria (IANA, UTC por defecto)",
+  "now_invalid_zone": "No es una zona horaria IANA válida",
+  "now_preview_label": "Vista previa (reloj de tu navegador)"
 }

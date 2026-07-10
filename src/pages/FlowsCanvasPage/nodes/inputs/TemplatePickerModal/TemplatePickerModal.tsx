@@ -3,12 +3,15 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { RESERVED_NOW_REF } from '@kineticflux/shared-dto/template-expressions/date-presets';
 import { Dialog } from '@/components/catalyst/dialog';
 import { NodePickerList } from './NodePickerList';
 import { FieldTree } from './FieldTree';
 import { DefaultValueField } from './DefaultValueField';
 import { ExpressionPreview } from './ExpressionPreview';
+import { NowFormatPane } from './NowFormatPane';
 import { buildExpression } from './buildExpression';
+import { buildNowExpression, effectiveFormat, isValidPreviewZone, type NowFormatState } from './nowExpression';
 import { getLoopBodyVertexIds } from '../../../loopHelpers';
 
 interface TemplatePickerModalProps {
@@ -62,6 +65,7 @@ export function TemplatePickerModal({
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedPath, setSelectedPath] = useState<PathStep[]>([]);
   const [defaultValue, setDefaultValue] = useState('');
+  const [nowFormat, setNowFormat] = useState<NowFormatState>({ preset: 'iso', customPattern: '', zone: '' });
 
   const upstreamIds = getUpstreamNodeIds(currentNodeId, edges);
   const upstreamNodes = upstreamIds
@@ -91,12 +95,16 @@ export function TemplatePickerModal({
 
   const isInsideLoop = loopNestingDepth > 0;
 
-  // Prepend the virtual $loop node when the current vertex is inside a loop body.
-  const allPickerNodes = isInsideLoop
-    ? [{ id: '$loop', displayName: t('loop_context_label') }, ...upstreamNodes]
-    : upstreamNodes;
+  // Prepend the virtual "now" entry (always available — Task 10, DATE-TOKEN-1)
+  // and the virtual $loop node when the current vertex is inside a loop body.
+  const allPickerNodes = [
+    { id: RESERVED_NOW_REF, displayName: t('now_label') },
+    ...(isInsideLoop ? [{ id: '$loop', displayName: t('loop_context_label') }] : []),
+    ...upstreamNodes,
+  ];
 
   const isLoopSelected = selectedNodeId === '$loop';
+  const isNowSelected = selectedNodeId === RESERVED_NOW_REF;
 
   // Build static loop context fields for the $loop virtual node.
   const loopContextFields = (() => {
@@ -116,7 +124,7 @@ export function TemplatePickerModal({
     return buildFields(loopNestingDepth, '');
   })();
 
-  const selectedManifest = (!isLoopSelected && selectedNodeId)
+  const selectedManifest = (!isLoopSelected && !isNowSelected && selectedNodeId)
     ? (() => {
         const node = nodes.find((n) => n.id === selectedNodeId);
         const componentId = node?.data.componentId as string | undefined;
@@ -134,11 +142,16 @@ export function TemplatePickerModal({
         }))
       : [];
 
-  const canInsert = selectedNodeId !== null && selectedPath.length > 0;
+  const nowFormatValue = effectiveFormat(nowFormat);
+  const canInsert = isNowSelected
+    ? nowFormatValue.length > 0 && isValidPreviewZone(nowFormat.zone)
+    : selectedNodeId !== null && selectedPath.length > 0;
 
   function handleInsert() {
     if (!canInsert) return;
-    const expr = buildExpression(selectedNodeId, selectedPath, defaultValue);
+    const expr = isNowSelected
+      ? buildNowExpression(nowFormatValue, nowFormat.zone)
+      : buildExpression(selectedNodeId, selectedPath, defaultValue);
     onInsert(expr);
     onClose();
   }
@@ -174,7 +187,8 @@ export function TemplatePickerModal({
             <div className="px-3 py-2 border-b border-border">
               <span className="text-[10px] font-medium text-muted-fg uppercase tracking-wide">
                 {/* web-25-F5: count must match the list below (allPickerNodes),
-                    which includes the $loop virtual node when inside a loop. */}
+                    which includes the "now" virtual entry (always) and the
+                    $loop virtual node when inside a loop (Task 10, DATE-TOKEN-1). */}
                 {t('upstream_nodes_count', { count: allPickerNodes.length })}
               </span>
             </div>
@@ -187,28 +201,35 @@ export function TemplatePickerModal({
             </div>
           </div>
 
-          {/* Right: field tree */}
+          {/* Right: field tree (or the now-format chooser when "now" is selected) */}
           <div className="flex-1 flex flex-col min-w-0">
-            <FieldTree
-              selectedNodeId={selectedNodeId}
-              manifestOutputs={manifestOutputs}
-              selectedPath={selectedPath}
-              onSelectPath={setSelectedPath}
-              orgId={orgId}
-              flowId={flowId}
-              hideRefresh={isLoopSelected}
-            />
+            {isNowSelected ? (
+              <NowFormatPane state={nowFormat} onChange={setNowFormat} />
+            ) : (
+              <FieldTree
+                selectedNodeId={selectedNodeId}
+                manifestOutputs={manifestOutputs}
+                selectedPath={selectedPath}
+                onSelectPath={setSelectedPath}
+                orgId={orgId}
+                flowId={flowId}
+                hideRefresh={isLoopSelected}
+              />
+            )}
           </div>
         </div>
 
         {/* Footer */}
         <div className="border-t border-border px-4 py-3 flex flex-col gap-3 shrink-0">
-          <div className="grid grid-cols-2 gap-3">
-            <DefaultValueField value={defaultValue} onChange={setDefaultValue} />
+          {/* "default" is a no-op on `now` (spec §3.3) — hide the field and let
+              the preview take the full row when "now" is selected. */}
+          <div className={isNowSelected ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3'}>
+            {!isNowSelected && <DefaultValueField value={defaultValue} onChange={setDefaultValue} />}
             <ExpressionPreview
               selectedNodeId={selectedNodeId}
               selectedPath={selectedPath}
               defaultValue={defaultValue}
+              overrideExpression={isNowSelected ? buildNowExpression(nowFormatValue, nowFormat.zone) : undefined}
             />
           </div>
           <div className="flex justify-end gap-2">

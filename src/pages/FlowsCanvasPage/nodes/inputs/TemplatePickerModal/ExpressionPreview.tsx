@@ -6,11 +6,13 @@ interface Props {
   selectedNodeId: string | null;
   selectedPath: PathStep[];
   defaultValue: string;
+  /** When set, shown verbatim instead of the buildExpression() result (e.g. the "now" token). */
+  overrideExpression?: string;
 }
 
-export function ExpressionPreview({ selectedNodeId, selectedPath, defaultValue }: Props) {
+export function ExpressionPreview({ selectedNodeId, selectedPath, defaultValue, overrideExpression }: Props) {
   const { t } = useTranslation('template-picker');
-  const expr = buildExpression(selectedNodeId, selectedPath, defaultValue);
+  const expr = overrideExpression ?? buildExpression(selectedNodeId, selectedPath, defaultValue);
 
   return (
     <div className="flex flex-col gap-1">
