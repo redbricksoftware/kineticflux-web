@@ -44,4 +44,31 @@ describe('decodeTemplate', () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({ kind: 'chip', path: 'items[0].name' });
   });
+
+  it('ref with date filter carries dateArgs on chip', () => {
+    const result = decodeTemplate("{{now|date('yyyy-MM-dd','America/New_York')}}", nameOf);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      kind: 'chip',
+      nodeName: 'Node(now)',
+      path: '',
+      dateArgs: ['yyyy-MM-dd', 'America/New_York'],
+    });
+  });
+
+  it('ref with both default and date filters carries both on chip', () => {
+    const result = decodeTemplate("{{trig.createdAt | default('n/a') | date('HH:mm')}}", nameOf);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      kind: 'chip',
+      defaultValue: 'n/a',
+      dateArgs: ['HH:mm'],
+    });
+  });
+
+  it('ref without date filter leaves dateArgs undefined', () => {
+    const result = decodeTemplate('{{node1.result}}', nameOf);
+    expect(result[0]).toMatchObject({ kind: 'chip' });
+    expect((result[0] as { dateArgs?: readonly string[] }).dateArgs).toBeUndefined();
+  });
 });

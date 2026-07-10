@@ -248,6 +248,9 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'redacted, unredacted_safe, dropped',
   // Version comparison format — pure technical notation, no translatable text
   'v{{cur}} → v{{latest}}',
+  // Date-filter chip suffix — "date" is spelled identically in French, and the
+  // rest is interpolation/notation (es uses "fecha", so only fr is en-identical)
+  '{{base}} · date({{format}})',
   // Short iteration label — "iter" is a widely-understood abbreviation
   // used identically in technical UIs; revisit if UX requires localization
   // Flux Credit tier codenames (TierKeyENUM SWIFT/FOCUS/DEEP) — reserved

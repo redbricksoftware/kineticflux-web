@@ -1,9 +1,9 @@
 import { parseTemplate } from '@kineticflux/shared-dto/template-expressions/parser';
-import type { PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
+import type { FilterCall, PathStep } from '@kineticflux/shared-dto/template-expressions/grammar';
 
 export type DecodedSegment =
   | { kind: 'text'; text: string }
-  | { kind: 'chip'; nodeName: string; path: string; defaultValue?: string };
+  | { kind: 'chip'; nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] };
 
 export function formatPathSteps(steps: readonly PathStep[]): string {
   return steps
@@ -19,12 +19,18 @@ export function decodeTemplate(
   if (!parsed.ok) return [{ kind: 'text', text: literal }]; // silent mid-typing tolerance
   return parsed.segments.map((seg) => {
     if (seg.kind === 'literal') return { kind: 'text' as const, text: seg.text };
-    const defaultFilter = seg.filters.find((f) => f.name === 'default');
+    const defaultFilter = seg.filters.find(
+      (f): f is Extract<FilterCall, { name: 'default' }> => f.name === 'default',
+    );
+    const dateFilter = seg.filters.find(
+      (f): f is Extract<FilterCall, { name: 'date' }> => f.name === 'date',
+    );
     return {
       kind: 'chip' as const,
       nodeName: nodeDisplayName(seg.nodeId),
       path: formatPathSteps(seg.path),
       defaultValue: defaultFilter?.arg,
+      dateArgs: dateFilter?.args,
     };
   });
 }

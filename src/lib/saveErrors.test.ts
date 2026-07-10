@@ -197,6 +197,42 @@ describe('formatValidationError', () => {
     expect(result).toContain('saveErrors.templateLoopUnknownField');
   });
 
+  it('formats INVALID_TIMEZONE', () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const tSpy = (key: string, params?: Record<string, unknown>) => {
+      calls.push([key, params ?? {}]);
+      return key;
+    };
+    const msg = formatValidationError(
+      e('INVALID_TIMEZONE', { nodeId: 'n1', inputName: 'remotePath', referencedNodeId: 'now', zone: 'Mars/Olympus' }),
+      tSpy as never,
+    );
+    expect(msg).toContain('saveErrors.invalidTimezone');
+    const [, params] = calls[0]!;
+    expect(params['zone']).toBe('Mars/Olympus');
+  });
+
+  it('formats INVALID_DATE_INPUT', () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const tSpy = (key: string, params?: Record<string, unknown>) => {
+      calls.push([key, params ?? {}]);
+      return key;
+    };
+    const msg = formatValidationError(
+      e('INVALID_DATE_INPUT', { nodeId: 'n1', inputName: 'remotePath', referencedNodeId: 'trig', actualType: 'object' }),
+      tSpy as never,
+    );
+    expect(msg).toContain('saveErrors.invalidDateInput');
+    const [, params] = calls[0]!;
+    expect(params['actualType']).toBe('object');
+  });
+
+  it('formats RESERVED_NODE_ID', () => {
+    const msg = formatValidationError(e('RESERVED_NODE_ID', { nodeId: 'now' }), t as never);
+    expect(msg.length).toBeGreaterThan(0);
+    expect(msg).toContain('saveErrors.reservedNodeId');
+  });
+
   it('EMPTY_GRAPH', () => {
     const result = formatValidationError(e('EMPTY_GRAPH', { reason: 'no_trigger' }), t as never);
     expect(result).toBeTruthy();

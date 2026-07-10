@@ -84,6 +84,12 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
       return t('saveErrors.flowInterfaceEnumMissingValues', { nodeId: shortId(e.nodeId), fieldName: e.fieldName });
     case 'FLOW_INTERFACE_MULTIPLE_TRIGGERS':
       return t('saveErrors.flowInterfaceMultipleTriggers', { nodeId: shortId(e.nodeId) });
+    case 'INVALID_TIMEZONE':
+      return t('saveErrors.invalidTimezone', { nodeId: shortId(e.nodeId), inputName: e.inputName, zone: e.zone });
+    case 'INVALID_DATE_INPUT':
+      return t('saveErrors.invalidDateInput', { nodeId: shortId(e.nodeId), inputName: e.inputName, actualType: e.actualType, referencedNodeId: shortId(e.referencedNodeId) });
+    case 'RESERVED_NODE_ID':
+      return t('saveErrors.reservedNodeId', { nodeId: e.nodeId });
     case 'EMPTY_GRAPH':
       return t('saveErrors.emptyGraph', { reason: e.reason });
   }

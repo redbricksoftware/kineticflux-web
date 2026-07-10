@@ -6,11 +6,12 @@ interface Props {
   nodeDisplayName: (nodeId: string) => string;
 }
 
-function Chip({ nodeName, path, defaultValue }: { nodeName: string; path: string; defaultValue?: string }) {
+function Chip({ nodeName, path, defaultValue, dateArgs }: { nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] }) {
   const { t } = useTranslation('template-picker');
-  const label = defaultValue
-    ? t('chip_label_with_default', { nodeName, path, defaultValue })
-    : t('chip_label', { nodeName, path });
+  const base = path
+    ? (defaultValue ? t('chip_label_with_default', { nodeName, path, defaultValue }) : t('chip_label', { nodeName, path }))
+    : nodeName; // path-less chip: the reserved `now` token
+  const label = dateArgs ? t('chip_label_with_date', { base, format: dateArgs.join(', ') }) : base;
   return (
     <span
       title={label}
@@ -38,6 +39,7 @@ export function DecodedPreview({ literal, nodeDisplayName }: Props) {
             nodeName={seg.nodeName}
             path={seg.path}
             defaultValue={seg.defaultValue}
+            dateArgs={seg.dateArgs}
           />
         );
       })}

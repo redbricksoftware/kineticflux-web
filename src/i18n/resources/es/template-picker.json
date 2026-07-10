@@ -29,5 +29,6 @@
   "templateScope.PLATFORM": "Plataforma",
   "templateScope.ORG": "Organización",
   "chip_label": "{{nodeName}} › {{path}}",
-  "chip_label_with_default": "{{nodeName}} › {{path}}, por defecto '{{defaultValue}}'"
+  "chip_label_with_default": "{{nodeName}} › {{path}}, por defecto '{{defaultValue}}'",
+  "chip_label_with_date": "{{base}} · fecha({{format}})"
 }
