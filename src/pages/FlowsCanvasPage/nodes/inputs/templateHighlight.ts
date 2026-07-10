@@ -3,7 +3,7 @@ import type { FilterCall, PathStep } from '@kineticflux/shared-dto/template-expr
 
 export type DecodedSegment =
   | { kind: 'text'; text: string }
-  | { kind: 'chip'; nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] };
+  | { kind: 'chip'; nodeId: string; nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] };
 
 export function formatPathSteps(steps: readonly PathStep[]): string {
   return steps
@@ -27,6 +27,7 @@ export function decodeTemplate(
     );
     return {
       kind: 'chip' as const,
+      nodeId: seg.nodeId,
       nodeName: nodeDisplayName(seg.nodeId),
       path: formatPathSteps(seg.path),
       defaultValue: defaultFilter?.arg,

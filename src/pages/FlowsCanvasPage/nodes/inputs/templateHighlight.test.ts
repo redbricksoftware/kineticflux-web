@@ -17,8 +17,18 @@ describe('decodeTemplate', () => {
     const result = decodeTemplate('Hello {{node1.result}}!', nameOf);
     expect(result).toHaveLength(3);
     expect(result[0]).toEqual({ kind: 'text', text: 'Hello ' });
-    expect(result[1]).toMatchObject({ kind: 'chip', nodeName: 'Node(node1)', path: 'result' });
+    expect(result[1]).toMatchObject({ kind: 'chip', nodeId: 'node1', nodeName: 'Node(node1)', path: 'result' });
     expect(result[2]).toEqual({ kind: 'text', text: '!' });
+  });
+
+  it('chip segment carries the source nodeId separate from the resolved nodeName', () => {
+    // Regression guard: DecodedPreview must be able to tell "reserved now
+    // token" apart from "any node ref with an empty path" by identity, not by
+    // inferring it from path emptiness — a bare `{{someNode}}` ref legally
+    // parses to an empty path too.
+    const result = decodeTemplate('{{someNode}}', nameOf);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ kind: 'chip', nodeId: 'someNode', nodeName: 'Node(someNode)', path: '' });
   });
 
   it('ref with default filter carries defaultValue on chip', () => {
@@ -50,6 +60,7 @@ describe('decodeTemplate', () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
       kind: 'chip',
+      nodeId: 'now',
       nodeName: 'Node(now)',
       path: '',
       dateArgs: ['yyyy-MM-dd', 'America/New_York'],

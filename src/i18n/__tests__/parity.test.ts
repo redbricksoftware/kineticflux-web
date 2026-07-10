@@ -248,15 +248,17 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'redacted, unredacted_safe, dropped',
   // Version comparison format — pure technical notation, no translatable text
   'v{{cur}} → v{{latest}}',
-  // Date-filter chip suffix — "date" is spelled identically in French, and the
-  // rest is interpolation/notation (es uses "fecha", so only fr is en-identical)
-  '{{base}} · date({{format}})',
   // Short iteration label — "iter" is a widely-understood abbreviation
   // used identically in technical UIs; revisit if UX requires localization
   // Flux Credit tier codenames (TierKeyENUM SWIFT/FOCUS/DEEP) — reserved
   // product tier names, kept unlocalized across all locales the same way
   // model names (e.g. "Sonnet") are never translated.
   'Swift', 'Focus', 'Deep',
+  // NOTE: the fr `chip_label_with_date` en-identical string ("date" is spelled
+  // the same in French) is NOT listed here — per this file's own convention,
+  // a single isolated same-word exception belongs in the per-namespace
+  // UNTRANSLATED_BASELINE bump below (see `template-picker: 1` in the fr
+  // baseline), not the global allowlist.
 ]);
 
 /**
@@ -295,6 +297,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
     runs: 8,             // quotes format strings + tool-use technical event labels
     settings: 1,         // connectors.category.support "Support" — same in French
+    'template-picker': 1, // chip_label_with_date "date" — same word in French (es uses "fecha")
     // Namespaces with zero remaining untranslated strings (gate is tight):
     'assist-settings': 0,
     auth: 0,
@@ -307,7 +310,6 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     'platform-queue-health': 0,
     'platform-webhook-deliverability': 0,
     platform: 0,
-    'template-picker': 0,
     vault: 0,
   },
   es: {

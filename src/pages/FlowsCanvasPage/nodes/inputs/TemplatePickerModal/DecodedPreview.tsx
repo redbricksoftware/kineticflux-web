@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { RESERVED_NOW_REF } from '@kineticflux/shared-dto/template-expressions/date-presets';
 import { decodeTemplate, type DecodedSegment } from '../templateHighlight';
 
 interface Props {
@@ -6,11 +7,14 @@ interface Props {
   nodeDisplayName: (nodeId: string) => string;
 }
 
-function Chip({ nodeName, path, defaultValue, dateArgs }: { nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] }) {
+function Chip({ nodeId, nodeName, path, defaultValue, dateArgs }: { nodeId: string; nodeName: string; path: string; defaultValue?: string; dateArgs?: readonly string[] }) {
   const { t } = useTranslation('template-picker');
-  const base = path
-    ? (defaultValue ? t('chip_label_with_default', { nodeName, path, defaultValue }) : t('chip_label', { nodeName, path }))
-    : nodeName; // path-less chip: the reserved `now` token
+  // Only the reserved `now` token renders as a bare node name — every other
+  // ref (even one with an empty path, e.g. `{{someNode}}`) renders through
+  // chip_label/chip_label_with_default exactly as it always has.
+  const base = nodeId === RESERVED_NOW_REF
+    ? nodeName
+    : (defaultValue ? t('chip_label_with_default', { nodeName, path, defaultValue }) : t('chip_label', { nodeName, path }));
   const label = dateArgs ? t('chip_label_with_date', { base, format: dateArgs.join(', ') }) : base;
   return (
     <span
@@ -36,6 +40,7 @@ export function DecodedPreview({ literal, nodeDisplayName }: Props) {
         return (
           <Chip
             key={i}
+            nodeId={seg.nodeId}
             nodeName={seg.nodeName}
             path={seg.path}
             defaultValue={seg.defaultValue}
