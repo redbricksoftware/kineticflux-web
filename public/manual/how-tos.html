@@ -39,6 +39,24 @@
       <li>For <code>DATA</code> inputs, a single <code>{{ref}}</code> passes the object/array verbatim (whole-value mode). Multiple refs or mixed text are concatenated and JSON-parsed.</li>
     </ol>
 
+    <h4>Current date/time — the <code>now</code> token</h4>
+    <p><code>{{now}}</code> resolves to the run's start timestamp (ISO-8601 UTC). One value per run: every <code>{{now}}</code> in the same run agrees, and a scheduled re-run advances automatically.</p>
+    <p>Format it with the <code>date</code> filter: <code>{{now | date('yyyy-MM-dd')}}</code> → <code>2026-07-05</code>. An optional second argument shifts to an IANA timezone (default UTC): <code>{{now | date('yyyy-MM-dd', 'America/New_York')}}</code>. The filter also formats any upstream date value — ISO strings, epoch milliseconds, or dates: <code>{{trigger.createdAt | date('date')}}</code>.</p>
+    <table>
+      <thead><tr><th>Preset</th><th>Meaning</th><th>Example (UTC)</th></tr></thead>
+      <tbody>
+        <tr><td><code>iso</code></td><td>ISO-8601</td><td>2026-07-05T13:45:00Z</td></tr>
+        <tr><td><code>date</code></td><td>Calendar date</td><td>2026-07-05</td></tr>
+        <tr><td><code>datestamp</code></td><td>Compact date (filename-safe)</td><td>20260705</td></tr>
+        <tr><td><code>datetime</code></td><td>Date + time</td><td>2026-07-05 13:45:00</td></tr>
+        <tr><td><code>timestamp</code></td><td>Compact date+time (filename-safe)</td><td>20260705_134500</td></tr>
+        <tr><td><code>time</code></td><td>Time of day</td><td>13:45:00</td></tr>
+        <tr><td><code>unix</code></td><td>Epoch seconds</td><td>1783259100</td></tr>
+        <tr><td><code>unixms</code></td><td>Epoch milliseconds</td><td>1783259100000</td></tr>
+      </tbody>
+    </table>
+    <p>Any other format string is treated as a raw <a href="https://moment.github.io/luxon/#/formatting?id=table-of-tokens">Luxon pattern</a> (e.g. <code>MMddyyyy</code>, <code>kkkk-'W'WW</code>). <code>default</code> wins over <code>date</code> when the referenced value is missing — the fallback is inserted verbatim, not formatted. Template expressions — including <code>{{now}}</code> — resolve on nodes that receive data via an edge (downstream/action nodes); trigger fields do not resolve templates.</p>
+
     <h3 id="6-access-loop-iteration-data-with-loop">6. Access loop iteration data with <code>$loop</code></h3>
     <ol>
       <li>Place a component inside a Loop body (between the Loop and LoopEnd nodes).</li>
