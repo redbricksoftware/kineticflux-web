@@ -1,0 +1,340 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Ellipsis, Check } from 'lucide-react';
+import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
+import { useRunFlow } from '@/api/flows/useRunFlow';
+import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
+import { useFlowTypedInputs } from '../../hooks/useFlowTypedInputs';
+import { RunWithInputsDialog } from '../../RunWithInputsDialog';
+import { LockToggle } from '../../LockToggle';
+import { PublishButton } from '../../PublishButton';
+import { TestRunButton } from '../../TestRunButton';
+import { RunButton } from '../../RunButton';
+import { StopButton } from '../../StopButton';
+import { AssistToggleButton } from '../AssistToggleButton';
+import { UpdateComponentsButton } from '../UpdateComponentsButton';
+import { SettingsDrawerTrigger } from '../SettingsDrawer/SettingsDrawerTrigger';
+import { PillContainer, PillDivider, PillQuietButton, PillCtaButton, PillStatusChip } from './pillAtoms';
+import { deriveToolbarModel, type PillChip, type ToolbarFlags } from './deriveToolbarModel';
+
+/**
+ * Composes the adaptive floating pill toolbar for FlowsCanvasPage.
+ * Spec: meta/docs/superpowers/specs/2026-07-10-canvas-toolbar-adaptive-pill-design.md
+ *
+ * This component owns visibility/emphasis (via deriveToolbarModel) and the
+ * ⋯ overflow menu + "Saved ✓" transient + run-published overflow action.
+ * All other behavior (mutations, dialogs, permission guards) stays in the
+ * existing behavior components (PublishButton, TestRunButton, RunButton,
+ * StopButton, LockToggle, SettingsDrawerTrigger, AssistToggleButton,
+ * UpdateComponentsButton) — only their outer skin changed to pill atoms.
+ */
+
+export interface CanvasToolbarPillProps {
+  orgId: string;
+  flowId: string;
+  flow: { isActive: boolean; name?: string } | undefined;
+  mode: 'edit' | 'readOnly';
+  dirty: boolean;
+  saving: boolean;
+  draftVersionId: string | null;
+  publishedVersionId: string | null;
+  activeFlowRunId: string | null;
+  isReadOnly: boolean;
+  isLocked: boolean;
+  lockedByUserId: string | null;
+  lockedAt: Date | null;
+  currentUserId: string;
+  canEdit: boolean;
+  canPublish: boolean;
+  canExecute: boolean;
+  canForceUnlock: boolean;
+  canCreatePlatformTemplate: boolean;
+  canSubmitProServiceQuote: boolean;
+  depsPaneOpen: boolean;
+  onToggleDeps: () => void;
+  onSave: () => Promise<void>;
+  onRunStarted: (flowRunId: string) => void;
+  onPublished: () => void;
+  onPublishFailed: (nodeIds: string[]) => void;
+  onUpgraded: () => void;
+  onCreateTemplate: () => void;
+  onRequestProServices: () => void;
+  settingsProps: React.ComponentProps<typeof SettingsDrawerTrigger>;
+}
+
+const CHIP_TONE: Record<Exclude<PillChip, null>, 'amber' | 'blue' | 'green' | 'muted'> = {
+  unsaved: 'amber',
+  saved: 'green',
+  draftAhead: 'blue',
+  published: 'green',
+  running: 'blue',
+  viewOnly: 'muted',
+};
+
+export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
+  const {
+    orgId,
+    flowId,
+    flow,
+    dirty,
+    saving,
+    draftVersionId,
+    publishedVersionId,
+    activeFlowRunId,
+    isReadOnly,
+    isLocked,
+    lockedByUserId,
+    lockedAt,
+    currentUserId,
+    canEdit,
+    canPublish,
+    canExecute,
+    canForceUnlock,
+    canCreatePlatformTemplate,
+    canSubmitProServiceQuote,
+    depsPaneOpen,
+    onToggleDeps,
+    onSave,
+    onRunStarted,
+    onPublished,
+    onPublishFailed,
+    onUpgraded,
+    onCreateTemplate,
+    onRequestProServices,
+    settingsProps,
+  } = props;
+
+  const { t } = useTranslation('canvas');
+  const { runStatus } = useRunNodeStatusContext();
+  const running = activeFlowRunId != null && runStatus === 'running';
+  const isActive = flow?.isActive ?? true;
+
+  // "Saved ✓" transient: fires once when a save just completed (saving flips
+  // true → false while clean), stays true for ~2s before yielding to the
+  // next lifecycle chip. wasSaving starts false — accurate for the real
+  // initial `saving` prop (always false at mount), so the first genuine
+  // saving→!saving transition is never skipped.
+  const [justSaved, setJustSaved] = useState(false);
+  const wasSavingRef = useRef(false);
+  useEffect(() => {
+    const wasSaving = wasSavingRef.current;
+    wasSavingRef.current = saving;
+    if (wasSaving && !saving && !dirty) {
+      setJustSaved(true);
+      const timer = setTimeout(() => setJustSaved(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [saving, dirty]);
+
+  const flags: ToolbarFlags = {
+    hasFlow: flow !== undefined,
+    dirty,
+    saving,
+    justSaved,
+    draftVersionId,
+    publishedVersionId,
+    running,
+    isReadOnly,
+    canEdit,
+    canPublish,
+    canExecute,
+    canForceUnlock,
+    canCreatePlatformTemplate,
+    canSubmitProServiceQuote,
+  };
+  const model = deriveToolbarModel(flags);
+
+  // Run-published overflow action — mirrors RunButton.executeRun exactly.
+  const runMutation = useRunFlow(orgId, flowId);
+  const { inputFields, hasTypedInputs } = useFlowTypedInputs();
+  const [runPublishedInputsOpen, setRunPublishedInputsOpen] = useState(false);
+
+  async function executeRunPublished(inputs: Record<string, unknown> = {}): Promise<void> {
+    const result = await runMutation.mutateAsync({ inputs, mode: 'prod' });
+    onRunStarted(result.flowRunId);
+  }
+
+  function handleRunPublished(): void {
+    if (hasTypedInputs) {
+      setRunPublishedInputsOpen(true);
+    } else {
+      void executeRunPublished();
+    }
+  }
+
+  const chipNode: ReactNode = model.chip
+    ? (() => {
+        const chip = model.chip as Exclude<PillChip, null>;
+        const tone = CHIP_TONE[chip];
+        if (chip === 'saved') {
+          return (
+            <PillStatusChip tone={tone}>
+              <Check size={12} /> {t('dataMapper.saved')}
+            </PillStatusChip>
+          );
+        }
+        const labelKey =
+          chip === 'running'
+            ? 'pill.chip.running'
+            : chip === 'unsaved'
+              ? 'pill.chip.unsaved'
+              : chip === 'draftAhead'
+                ? 'pill.chip.draftAhead'
+                : chip === 'published'
+                  ? 'pill.chip.published'
+                  : 'pill.chip.viewOnly';
+        return (
+          <PillStatusChip tone={tone} pulse={chip === 'running'}>
+            {t(labelKey)}
+          </PillStatusChip>
+        );
+      })()
+    : null;
+
+  const ctaNode: ReactNode = (() => {
+    switch (model.cta) {
+      case 'save':
+        return (
+          <PillCtaButton
+            data-testid="save-button"
+            disabled={!dirty || saving}
+            onClick={() => void onSave()}
+          >
+            {saving ? t('run.toHere.saving') : t('modal.save')}
+          </PillCtaButton>
+        );
+      case 'publish':
+        return (
+          <PublishButton
+            orgId={orgId}
+            flowId={flowId}
+            dirty={dirty}
+            draftVersionId={draftVersionId}
+            publishedVersionId={publishedVersionId}
+            canPublish={canPublish}
+            onPublished={onPublished}
+            onPublishFailed={onPublishFailed}
+          />
+        );
+      case 'run':
+        return (
+          <RunButton
+            appearance="cta"
+            flow={{ flowId, isActive }}
+            orgId={orgId}
+            canExecute={canExecute}
+            dirty={dirty}
+            publishedVersionId={publishedVersionId}
+            onSave={onSave}
+            onStarted={onRunStarted}
+          />
+        );
+      case 'stop':
+        return <StopButton activeFlowRunId={activeFlowRunId} orgId={orgId} />;
+      default:
+        return null;
+    }
+  })();
+
+  return (
+    <PillContainer>
+      {/* Section A — static utilities */}
+      {model.showLock && (
+        <LockToggle
+          orgId={orgId}
+          flowId={flowId}
+          isLocked={isLocked}
+          lockedByUserId={lockedByUserId}
+          lockedAt={lockedAt}
+          currentUserId={currentUserId}
+          canForceUnlock={canForceUnlock}
+          canEdit={canEdit}
+        />
+      )}
+      {model.showSettings && <SettingsDrawerTrigger {...settingsProps} />}
+      {model.showAssist && <AssistToggleButton />}
+      {model.showProServices && (
+        <PillQuietButton data-testid="request-pro-services-button" onClick={onRequestProServices}>
+          {t('canvas.requestProServices')}
+        </PillQuietButton>
+      )}
+      <Dropdown>
+        <DropdownButton
+          as={PillQuietButton}
+          iconOnly
+          aria-label={t('pill.more')}
+          data-testid="pill-overflow-trigger"
+        >
+          <Ellipsis className="h-4 w-4" />
+        </DropdownButton>
+        <DropdownMenu anchor="bottom end">
+          {model.overflow.includes('dependencies') && (
+            <DropdownItem data-testid="deps-pane-toggle" onClick={onToggleDeps}>
+              {t('canvas.dependencies')}
+              {depsPaneOpen && <Check className="h-4 w-4" />}
+            </DropdownItem>
+          )}
+          {model.overflow.includes('createTemplate') && (
+            <DropdownItem data-testid="create-template-button" onClick={onCreateTemplate}>
+              {t('canvas.createTemplate')}
+            </DropdownItem>
+          )}
+          {model.overflow.includes('runPublished') && (
+            <DropdownItem data-testid="run-published-item" onClick={handleRunPublished}>
+              {t('pill.runPublished')}
+            </DropdownItem>
+          )}
+        </DropdownMenu>
+      </Dropdown>
+
+      {/* Section B — always-on draft-test action */}
+      {model.testButton && (
+        <>
+          <PillDivider />
+          <TestRunButton
+            flow={{ flowId, isActive }}
+            orgId={orgId}
+            canExecute={canExecute}
+            canEdit={canEdit}
+            dirty={dirty}
+            onSave={onSave}
+            onStarted={onRunStarted}
+          />
+        </>
+      )}
+
+      <PillDivider />
+
+      {/* Section C — dynamic status + one action */}
+      {model.updatesAllowed && <UpdateComponentsButton onUpgraded={onUpgraded} dirty={dirty} />}
+      {chipNode}
+      {ctaNode}
+      {model.showQuietRun && (
+        <RunButton
+          appearance="quiet"
+          flow={{ flowId, isActive }}
+          orgId={orgId}
+          canExecute={canExecute}
+          dirty={dirty}
+          publishedVersionId={publishedVersionId}
+          onSave={onSave}
+          onStarted={onRunStarted}
+        />
+      )}
+
+      {hasTypedInputs && (
+        <RunWithInputsDialog
+          key={inputFields.map((f) => f.name).join(',')}
+          open={runPublishedInputsOpen}
+          fields={inputFields}
+          onSubmit={(values) => {
+            setRunPublishedInputsOpen(false);
+            void executeRunPublished(values);
+          }}
+          onClose={() => setRunPublishedInputsOpen(false)}
+        />
+      )}
+    </PillContainer>
+  );
+}

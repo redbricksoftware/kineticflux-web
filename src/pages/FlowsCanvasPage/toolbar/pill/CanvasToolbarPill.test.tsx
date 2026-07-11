@@ -1,0 +1,216 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { CanvasToolbarPill, type CanvasToolbarPillProps } from './CanvasToolbarPill';
+import { useAssistantStore } from '@/stores/assistantStore';
+import { useAlertStore } from '@/stores/alertStore';
+
+// ------------------------------------------------------------------
+// Mock @xyflow/react — useNodes is called (via useFlowTypedInputs) by
+// TestRunButton/RunButton/CanvasToolbarPill's run-published action.
+// ------------------------------------------------------------------
+vi.mock('@xyflow/react', () => ({
+  useNodes: () => [],
+}));
+
+// ------------------------------------------------------------------
+// Mock ../../runs/RunEventsContext — control runStatus for running-state tests
+// ------------------------------------------------------------------
+let mockRunStatus = 'idle';
+vi.mock('../../runs/RunEventsContext', () => ({
+  useRunNodeStatusContext: () => ({
+    runStatus: mockRunStatus,
+    vertexStatus: new Map(),
+    vertexErrors: new Map(),
+    vertexOutputSummaries: new Map(),
+    lastEventId: null,
+    contentBlocks: [],
+    loopProgress: new Map(),
+    logs: [],
+  }),
+}));
+
+// ------------------------------------------------------------------
+// Mock @/api/flows/useFlowComponentDrift — no drift data (UpdateComponentsButton self-hides)
+// ------------------------------------------------------------------
+vi.mock('@/api/flows/useFlowComponentDrift', () => ({
+  useFlowComponentDrift: () => ({ data: undefined }),
+}));
+
+// ------------------------------------------------------------------
+// Mock @/api/flows/usePublishFlow and useRunFlow — light stubs, no real HTTP
+// ------------------------------------------------------------------
+const publishMutateAsync = vi.fn().mockResolvedValue({});
+vi.mock('@/api/flows/usePublishFlow', () => ({
+  usePublishFlow: () => ({ mutateAsync: publishMutateAsync, isPending: false }),
+}));
+
+const runMutateAsync = vi.fn().mockResolvedValue({ flowRunId: 'run-x' });
+vi.mock('@/api/flows/useRunFlow', () => ({
+  useRunFlow: () => ({ mutateAsync: runMutateAsync, isPending: false }),
+}));
+
+// ------------------------------------------------------------------
+// Mock @/api/runs — cancelRun (StopButton)
+// ------------------------------------------------------------------
+vi.mock('@/api/runs', () => ({
+  cancelRun: vi.fn().mockResolvedValue(undefined),
+}));
+
+// ------------------------------------------------------------------
+// Mock @/auth/useActiveOrgId and @/hooks/useAssistAvailability — same pattern
+// AssistToggleButton.test.tsx uses.
+// ------------------------------------------------------------------
+vi.mock('@/auth/useActiveOrgId', () => ({
+  useActiveOrgId: () => 'o',
+}));
+vi.mock('@/hooks/useAssistAvailability', () => ({
+  useAssistAvailability: () => ({ available: true, reason: null }),
+}));
+
+const baseProps: CanvasToolbarPillProps = {
+  orgId: 'o',
+  flowId: 'f',
+  flow: { isActive: true },
+  mode: 'edit',
+  dirty: false,
+  saving: false,
+  draftVersionId: 'v1',
+  publishedVersionId: 'v1',
+  activeFlowRunId: null,
+  isReadOnly: false,
+  isLocked: false,
+  lockedByUserId: null,
+  lockedAt: null,
+  currentUserId: 'u',
+  canEdit: true,
+  canPublish: true,
+  canExecute: true,
+  canForceUnlock: false,
+  canCreatePlatformTemplate: false,
+  canSubmitProServiceQuote: false,
+  depsPaneOpen: false,
+  onToggleDeps: vi.fn(),
+  onSave: vi.fn().mockResolvedValue(undefined),
+  onRunStarted: vi.fn(),
+  onPublished: vi.fn(),
+  onPublishFailed: vi.fn(),
+  onUpgraded: vi.fn(),
+  onCreateTemplate: vi.fn(),
+  onRequestProServices: vi.fn(),
+  settingsProps: {
+    flowId: 'f',
+    organizationId: 'o',
+    canEdit: true,
+    canPublish: true,
+    hasCostBearing: false,
+    flow: { name: 'Test Flow', description: null, icon: null, gradient: null },
+    flowFailureContact: null,
+    draftVersionId: 'v1',
+    publishedVersionId: 'v1',
+    flowDataForEstimate: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+    dirty: false,
+    onSave: vi.fn().mockResolvedValue(undefined),
+    onDiscard: vi.fn(),
+  },
+};
+
+function pill(props: CanvasToolbarPillProps) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return (
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={['/flows/f']}>
+        <Routes>
+          <Route path="/flows/:id" element={<CanvasToolbarPill {...props} />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+async function openOverflow() {
+  await userEvent.click(await screen.findByTestId('pill-overflow-trigger'));
+}
+
+describe('CanvasToolbarPill', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRunStatus = 'idle';
+    useAssistantStore.setState({ layoutMode: 'closed' });
+    useAlertStore.setState({ alerts: [] });
+  });
+
+  it('publishedClean: Run CTA + Published chip, no Save, no Publish', () => {
+    render(pill(baseProps));
+
+    const runBtn = screen.getByTestId('run-button');
+    expect(runBtn.className).toContain('bg-emerald-600');
+    expect(screen.queryByTestId('publish-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Published');
+  });
+
+  it('editing: Save CTA + Unsaved chip + "Save and test"; Publish hidden', () => {
+    render(pill({ ...baseProps, dirty: true }));
+
+    expect(screen.getByTestId('save-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('publish-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('run-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Unsaved changes');
+    expect(screen.getByTestId('test-run-button')).toHaveTextContent('Save and test');
+  });
+
+  it('savedAhead: Publish CTA + Draft-ahead chip; run-button absent from pill; Run published in overflow', async () => {
+    render(pill({ ...baseProps, draftVersionId: 'v2', publishedVersionId: 'v1' }));
+
+    expect(screen.getByTestId('publish-button')).toBeInTheDocument();
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Draft ahead of published');
+    expect(screen.queryByTestId('run-button')).not.toBeInTheDocument();
+
+    await openOverflow();
+    expect(await screen.findByTestId('run-published-item')).toBeInTheDocument();
+  });
+
+  it('running: Stop CTA + Running chip; test button hidden', () => {
+    mockRunStatus = 'running';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1' }));
+
+    expect(screen.getByTestId('stop-button')).toBeInTheDocument();
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Running…');
+    expect(screen.queryByTestId('test-run-button')).not.toBeInTheDocument();
+  });
+
+  it('readOnly: viewOnly chip + quiet Run; assist/pro-services hidden', () => {
+    render(pill({ ...baseProps, isReadOnly: true, canSubmitProServiceQuote: true }));
+
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('View only');
+    const runBtn = screen.getByTestId('run-button');
+    expect(runBtn).toBeInTheDocument();
+    expect(runBtn.className).not.toContain('bg-emerald-600');
+    expect(screen.queryByTestId('assist-toggle-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('request-pro-services-button')).not.toBeInTheDocument();
+  });
+
+  it('overflow always offers Dependencies; createTemplate only with the platform perm', async () => {
+    const { rerender } = render(pill(baseProps));
+    await openOverflow();
+    expect(await screen.findByTestId('deps-pane-toggle')).toBeInTheDocument();
+    expect(screen.queryByTestId('create-template-button')).not.toBeInTheDocument();
+
+    rerender(pill({ ...baseProps, canCreatePlatformTemplate: true }));
+    await openOverflow();
+    expect(await screen.findByTestId('create-template-button')).toBeInTheDocument();
+  });
+
+  it('shows Saved ✓ for ~2s after a save completes', async () => {
+    vi.useFakeTimers();
+    const { rerender } = render(pill({ ...baseProps, dirty: true, saving: true }));
+    rerender(pill({ ...baseProps, dirty: false, saving: false, draftVersionId: 'v2' }));
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Saved');
+    act(() => vi.advanceTimersByTime(2100));
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Draft ahead of published');
+    vi.useRealTimers();
+  });
+});
