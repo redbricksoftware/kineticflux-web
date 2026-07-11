@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ui';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
+import { PillCtaButton } from './toolbar/pill/pillAtoms';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -64,26 +65,21 @@ export function PublishButton({
   let icon: React.ReactNode;
   let label: string;
   let title: string | undefined;
-  let className: string;
 
   if (publish.isPending) {
     icon = <Upload size={12} />;
     label = t('publish.pendingLabel');
-    className = 'bg-emerald-600 text-white';
   } else if (state === 'unsaved') {
     icon = <AlertTriangle size={12} />;
     label = t('publish.saving');
     title = t('publish.savingTooltip');
-    className = 'bg-muted text-muted-foreground';
   } else if (state === 'unpublished') {
     icon = <Upload size={12} />;
     label = t('publish.draftLabel');
-    className = 'bg-emerald-600 text-white hover:bg-emerald-700';
   } else {
     icon = <Check size={12} />;
     label = t('publish.publishedLabel');
     title = t('publish.publishedTooltip');
-    className = 'bg-muted text-muted-foreground';
   }
 
   async function handlePublish(): Promise<void> {
@@ -110,20 +106,17 @@ export function PublishButton({
 
   return (
     <>
-      {/* eslint-disable-next-line no-restricted-syntax -- state-machine button whose className switches across 4 publish states (unsaved/unpublished/published/pending); no single intent variant covers this */}
-      <button
-        type="button"
+      <PillCtaButton
         data-testid="publish-button"
         data-state={state}
         disabled={isDisabled}
         aria-label={label}
         title={title}
         onClick={() => setConfirmOpen(true)}
-        className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-50 ${className}`}
       >
         {icon}
         {label}
-      </button>
+      </PillCtaButton>
 
       <ConfirmDialog
         open={confirmOpen}
