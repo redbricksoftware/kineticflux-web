@@ -5,7 +5,7 @@ import { RefreshCw, AlertTriangle } from 'lucide-react';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { UpdateComponentsModal } from '../updateComponents/UpdateComponentsModal';
-import { SecondaryButton } from '@/components/ui';
+import { PillNoticeButton } from './pill/pillAtoms';
 
 interface Props {
   onUpgraded?: () => void;
@@ -53,8 +53,7 @@ export function UpdateComponentsButton({ onUpgraded, dirty }: Props) {
 
   return (
     <>
-      <SecondaryButton
-        type="button"
+      <PillNoticeButton
         onClick={() => setOpen(true)}
         aria-label={t('updateComponents.title')}
         title={title}
@@ -74,7 +73,7 @@ export function UpdateComponentsButton({ onUpgraded, dirty }: Props) {
             {severity === 'breaking' ? publishedCount : draftCount}
           </span>
         )}
-      </SecondaryButton>
+      </PillNoticeButton>
       {open && (
         <UpdateComponentsModal
           report={data}
