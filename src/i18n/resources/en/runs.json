@@ -240,5 +240,10 @@
   "vertexStatus.FAILED_HANDLED": "Failed (handled)",
   "vertexStatus.SKIPPED": "Skipped",
   "vertexStatus.TIMED_OUT": "Timed out",
-  "vertexStatus.CANCELLED": "Cancelled"
+  "vertexStatus.CANCELLED": "Cancelled",
+  "droppedUsage.pill.label": "Unbilled usage",
+  "droppedUsage.pill.tooltip": "{{count}} LLM usage record(s) could not be billed (missing model)",
+  "droppedUsage.section.title": "Unbilled usage",
+  "droppedUsage.section.empty": "All usage for this vertex was metered.",
+  "droppedUsage.section.row": "{{input}} in / {{output}} out tokens — unbillable (missing model)"
 }

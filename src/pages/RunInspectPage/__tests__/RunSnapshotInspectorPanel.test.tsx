@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { RunSnapshotInspectorPanel } from '../RunSnapshotInspectorPanel';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
+import type { DroppedLlmUsageRecordDTO } from '@kineticflux/shared-dto/runs/droppedLlmUsage.dto';
 import type { VertexPayloadResponse } from '@/api/runs/useVertexPayload';
 
 // Allow per-test override of useVertexPayload via module-level state.
@@ -20,6 +21,12 @@ vi.mock('@/api/runs/useVertexOutput', () => ({
 }));
 vi.mock('@/api/runs/useVertexPayload', () => ({
   useVertexPayload: () => vertexPayloadOverride,
+}));
+
+// Allow per-test override of useDroppedUsage via module-level state.
+let droppedUsageOverride: { data: DroppedLlmUsageRecordDTO[] | undefined } = { data: [] };
+vi.mock('@/api/runs/useDroppedUsage', () => ({
+  useDroppedUsage: () => droppedUsageOverride,
 }));
 
 // Tier badge + served-model reveal — mocked so tests don't need a Router
@@ -96,6 +103,7 @@ describe('RunSnapshotInspectorPanel', () => {
   // Reset payload override before each test so the default (undefined) applies.
   beforeEach(() => {
     vertexPayloadOverride = { data: undefined, isFetching: false };
+    droppedUsageOverride = { data: [] };
     useTranslatedManifestMock.mockReset().mockReturnValue({ name: 'logger' });
     useTierOrgConfigMock.mockReset().mockReturnValue({ data: undefined, isPending: false });
     useServedModelsMock.mockReset().mockReturnValue({ data: undefined, isLoading: false });
@@ -235,6 +243,57 @@ describe('RunSnapshotInspectorPanel', () => {
     );
     screen.getByLabelText(/close/i).click();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('renders the unbilled-usage section when useDroppedUsage returns a record for this vertex', () => {
+    droppedUsageOverride = {
+      data: [
+        {
+          id: 'du1',
+          organizationId: 'o',
+          flowRunId: 'r',
+          vertexId: 'v1',
+          componentType: 'kineticflux.llm',
+          dropSeq: 0,
+          reason: 'missing-model',
+          inputTokens: 100,
+          outputTokens: 50,
+          cacheCreationTokens: 0,
+          cacheReadTokens: 0,
+          durationSec: null,
+          characterCount: null,
+          occurredAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        } as DroppedLlmUsageRecordDTO,
+      ],
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    const section = screen.getByTestId('vertex-dropped-usage-v1');
+    expect(section).toBeInTheDocument();
+    expect(section.textContent).toContain('100');
+    expect(section.textContent).toContain('50');
+  });
+
+  it('does not render the unbilled-usage section when useDroppedUsage returns no records', () => {
+    droppedUsageOverride = { data: [] };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('vertex-dropped-usage-v1')).not.toBeInTheDocument();
   });
 
   it('renders "did not run" message for CANCELLED vertex with no error or skipReason', () => {

@@ -4,6 +4,7 @@ import { X, Copy, ChevronDown, ChevronRight } from 'lucide-react';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
+import { useDroppedUsage } from '@/api/runs/useDroppedUsage';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useVertexPayload } from '@/api/runs/useVertexPayload';
@@ -177,6 +178,13 @@ export function RunSnapshotInspectorPanel({
   const inputError = !payloadQ.data && inputQ.isError;
   const outputError = !payloadQ.data && outputQ.isError;
 
+  // Unbilled-usage records for this vertex — LLM usage that couldn't be
+  // billed (missing model) at run time. Filtered client-side since the
+  // endpoint returns the whole run's dropped records.
+  const droppedUsageQ = useDroppedUsage(orgId, flowRunId);
+  const vertexDroppedUsage =
+    droppedUsageQ.data?.filter((r) => r.vertexId === vertexResult.vertexId) ?? [];
+
   const copyLabel = t('snapshotInspector.copy');
 
   return (
@@ -312,6 +320,25 @@ export function RunSnapshotInspectorPanel({
             )}
           </span>
         </div>
+
+        {/* Unbilled usage — LLM usage on this vertex that couldn't be billed (missing model) */}
+        {vertexDroppedUsage.length > 0 && (
+          <Section title={t('droppedUsage.section.title')}>
+            <ul
+              data-testid={`vertex-dropped-usage-${vertexResult.vertexId}`}
+              className="space-y-1 text-xs text-amber-500"
+            >
+              {vertexDroppedUsage.map((record) => (
+                <li key={record.id}>
+                  ⚠ {t('droppedUsage.section.row', {
+                    input: record.inputTokens,
+                    output: record.outputTokens,
+                  })}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         {showIO && (
           <>

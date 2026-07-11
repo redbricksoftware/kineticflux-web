@@ -240,5 +240,10 @@
   "vertexStatus.FAILED_HANDLED": "Fallido (gestionado)",
   "vertexStatus.SKIPPED": "Omitido",
   "vertexStatus.TIMED_OUT": "Caducado",
-  "vertexStatus.CANCELLED": "Cancelado"
+  "vertexStatus.CANCELLED": "Cancelado",
+  "droppedUsage.pill.label": "Uso no facturado",
+  "droppedUsage.pill.tooltip": "{{count}} registro(s) de uso de LLM no se pudieron facturar (modelo faltante)",
+  "droppedUsage.section.title": "Uso no facturado",
+  "droppedUsage.section.empty": "Todo el uso de este vértice fue medido.",
+  "droppedUsage.section.row": "{{input}} entrada / {{output}} salida tokens — no facturable (modelo faltante)"
 }

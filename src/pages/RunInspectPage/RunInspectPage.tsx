@@ -149,6 +149,7 @@ export function RunInspectPage() {
           activeVersionId={flowVersionId}
         />
         <RunInspectMeta
+          orgId={orgId}
           run={flowRun}
           flowVersionNumber={flowVersionNumber}
           currentPublishedVersionNumber={currentPublishedVersionNumber}
@@ -197,6 +198,7 @@ export function RunInspectPage() {
         activeVersionId={flowVersionId}
       />
       <RunInspectMeta
+        orgId={orgId}
         run={flowRun}
         flowVersionNumber={flowVersionNumber}
         currentPublishedVersionNumber={currentPublishedVersionNumber}
