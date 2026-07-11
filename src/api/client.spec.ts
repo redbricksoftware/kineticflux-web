@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { AxiosError } from 'axios';
 import { client, setImpersonationActiveMirror } from './client';
 import { setCachedElevationReason, clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
@@ -133,6 +133,82 @@ describe('client response interceptor — refresh failure handling', () => {
     expect(authStoreState.logout).toHaveBeenCalled();
     expect(window.location.href).toMatch(/^\/login\?redirect=/);
     expect(authStoreState.setDbUnavailable).not.toHaveBeenCalled();
+  });
+});
+
+describe('client response interceptor — 403 PASSWORD_CHANGE_REQUIRED', () => {
+  const originalLocation = window.location;
+  let assignMock: ReturnType<typeof vi.fn>;
+
+  async function runResponseHandlerPwd(err: Partial<AxiosError>): Promise<unknown> {
+    const handlers = (client.interceptors.response as unknown as {
+      handlers: Array<{ rejected: (e: unknown) => unknown } | null>;
+    }).handlers;
+    const handler = handlers.find((h) => h && typeof h.rejected === 'function');
+    if (!handler) throw new Error('no response interceptor registered');
+    return handler.rejected(err);
+  }
+
+  beforeEach(() => {
+    assignMock = vi.fn();
+    // jsdom's window.location.assign isn't configurable enough for vi.spyOn —
+    // replace the whole location object for the test instead (same pattern as
+    // TopUpButton.test.tsx / StartImpersonationForm.test.tsx).
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, pathname: '/runs', assign: assignMock },
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+  });
+
+  it('redirects to /change-password on a 403 with code=PASSWORD_CHANGE_REQUIRED', async () => {
+    await expect(
+      runResponseHandlerPwd({
+        config: { url: '/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 403,
+          data: { statusCode: 403, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Password change required' },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+
+    expect(assignMock).toHaveBeenCalledWith('/change-password');
+  });
+
+  it('does NOT redirect when already on /change-password', async () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, pathname: '/change-password', assign: assignMock },
+    });
+
+    await expect(
+      runResponseHandlerPwd({
+        config: { url: '/auth/change-password', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 403,
+          data: { statusCode: 403, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Password change required' },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+
+    expect(assignMock).not.toHaveBeenCalled();
+  });
+
+  it('does NOT redirect on a 403 with a different code', async () => {
+    await expect(
+      runResponseHandlerPwd({
+        config: { url: '/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 403,
+          data: { statusCode: 403, code: 'CONSENT_REQUIRED', message: 'Consent required' },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+
+    expect(assignMock).not.toHaveBeenCalled();
   });
 });
 

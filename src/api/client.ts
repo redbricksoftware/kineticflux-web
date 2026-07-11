@@ -164,6 +164,21 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     throw err;
   }
 
+  // PASSWORD_CHANGE_REQUIRED: belt-and-braces — normal navigation is already
+  // gated client-side by RequirePasswordChanged (every route but /change-password
+  // wraps in that guard). This only fires if a call slips through some other
+  // path (e.g. a stale tab, or a route added later that forgets the gate) and
+  // svc's guard 403s the request instead. Redirect and rethrow — assign() does
+  // not stop JS execution, so the caller must still see the rejection.
+  if (
+    err.response?.status === 403 &&
+    (err.response.data as { code?: string } | undefined)?.code === 'PASSWORD_CHANGE_REQUIRED' &&
+    window.location.pathname !== '/change-password'
+  ) {
+    window.location.assign('/change-password');
+    throw err;
+  }
+
   const original = err.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
   if (!original || err.response?.status !== 401 || original._retry) throw err;
   if (original.url?.includes('/auth/refresh_token') || original.url?.includes('/auth/login')) throw err;

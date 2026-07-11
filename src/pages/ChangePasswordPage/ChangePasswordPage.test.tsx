@@ -148,4 +148,28 @@ describe('ChangePasswordPage', () => {
     expect(await screen.findByText(/passwords do not match/i)).toBeInTheDocument();
     expect(navigateMock).not.toHaveBeenCalled();
   });
+
+  // Task 9 reviewer follow-up: mirrors ProfilePage.test.tsx's
+  // 'surfaces the server-provided message when changePassword rejects with a
+  // 400' case, but drives the REAL msw handler (not a mocked useChangePassword)
+  // for the same reason the rest of this file does — zero executing coverage
+  // of the actual handler-to-messageFor path otherwise. 400 here stands in for
+  // svc's new-password-fails-strength-policy branch (401 is reserved for a
+  // wrong CURRENT password, asserted above).
+  it('surfaces the server-provided message when changePassword rejects with a 400', async () => {
+    await seedUser();
+    server.use(
+      http.post('/auth/change-password', () =>
+        HttpResponse.json({ message: 'New password does not meet strength requirements' }, { status: 400 }),
+      ),
+    );
+    renderPage();
+
+    const user = await fillForm(MOCK_PASSWORD, STRONG_PASSWORD, STRONG_PASSWORD);
+    await user.click(screen.getByRole('button', { name: /set password and continue/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('New password does not meet strength requirements');
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user?.mustChangePassword).toBe(true);
+  });
 });
