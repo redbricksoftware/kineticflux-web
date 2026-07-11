@@ -39,6 +39,7 @@ import {
   Webhook,
   PlugZap,
   Trash2,
+  Ban,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
@@ -261,6 +262,11 @@ export function Sidebar() {
                     to="/platform/deleted-flows"
                     icon={Trash2}
                     label={t('platform:nav.deletedFlows')}
+                  />
+                  <NavItem
+                    to="/platform/unbillable-usage"
+                    icon={Ban}
+                    label={t('platform:nav.unbillableUsage')}
                   />
                 </div>
               )}

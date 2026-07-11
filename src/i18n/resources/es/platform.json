@@ -17,6 +17,7 @@
     "eventLog": "Registro de eventos",
     "impersonateHistory": "Historial de suplantaciones",
     "deletedFlows": "Flujos eliminados",
+    "unbillableUsage": "Uso no facturable",
     "comingLater": "Próximamente"
   },
   "dashboard": {
@@ -88,6 +89,17 @@
       "duration": "Duración"
     },
     "empty": "Sin ejecuciones fallidas en la ventana seleccionada."
+  },
+  "unbillableUsage": {
+    "title": "Uso no facturable",
+    "empty": "Sin uso no facturable en esta ventana.",
+    "col": {
+      "org": "Organización",
+      "flow": "Flujo",
+      "component": "Componente",
+      "count": "Descartados",
+      "tokens": "Tokens (entrada/salida)"
+    }
   },
   "auditLog": {
     "title": "Registro de auditoría",

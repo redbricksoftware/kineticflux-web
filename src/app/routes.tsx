@@ -251,6 +251,11 @@ const DeletedFlowsPage = lazy(() =>
     default: m.DeletedFlowsPage,
   })),
 );
+const UnbillableUsagePage = lazy(() =>
+  import('@/pages/platform/UnbillableUsagePage/UnbillableUsagePage').then((m) => ({
+    default: m.UnbillableUsagePage,
+  })),
+);
 const PlatformRunDetailPage = lazy(() =>
   import('@/pages/platform/PlatformRunDetailPage/PlatformRunDetailPage').then((m) => ({
     default: m.PlatformRunDetailPage,
@@ -535,6 +540,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />
           <Route path="/platform/impersonate/sessions/:id" element={<ImpersonationSessionDetailPage />} />
           <Route path="/platform/deleted-flows" element={<DeletedFlowsPage />} />
+          <Route path="/platform/unbillable-usage" element={<UnbillableUsagePage />} />
         </Route>
         {/* Full-screen platform flow viewer — mounted OUTSIDE PlatformLayout so the
             canvas (and future canvas embed) can use the full viewport. */}
