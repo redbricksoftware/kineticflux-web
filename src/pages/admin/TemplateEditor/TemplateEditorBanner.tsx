@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import type { TemplateScopeENUM } from '@kineticflux/shared-dto/enums/templateScope.enum';
 
 interface Props {
   name: string;
-  scope: 'PLATFORM' | 'ORG';
+  scope: TemplateScopeENUM;
   orgName: string | null;
 }
 

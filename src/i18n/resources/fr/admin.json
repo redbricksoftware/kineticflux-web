@@ -277,6 +277,7 @@
   "templates.scope.all": "Toutes",
   "templates.scope.platform": "Plateforme",
   "templates.scope.org": "Organisation",
+  "templates.scope.community": "Communauté",
   "templates.categoryFilterAriaLabel": "Filtrer par catégorie",
   "templates.allCategories": "Toutes les catégories",
   "templates.showArchived": "Afficher les archivés",
