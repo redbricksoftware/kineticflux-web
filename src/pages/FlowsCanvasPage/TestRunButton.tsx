@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play } from 'lucide-react';
-import { SecondaryButton, CancelButton, PrimaryButton, FormDialog } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
 import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
+import { PillQuietButton } from './toolbar/pill/pillAtoms';
 
 interface TestRunButtonProps {
   flow: { flowId: string; isActive: boolean };
@@ -21,7 +21,6 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
   const mutation = useRunFlow(orgId, flow.flowId);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
 
   const isInFlight = runStatus === 'running';
@@ -44,9 +43,8 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   }
 
   async function handleClick(): Promise<void> {
-    if (dirty) {
-      setDialogOpen(true);
-    } else if (hasTypedInputs) {
+    if (dirty && onSave) await onSave();
+    if (hasTypedInputs) {
       setInputsDialogOpen(true);
     } else {
       await executeTestRun();
@@ -55,60 +53,15 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
 
   return (
     <>
-      <SecondaryButton
-        type="button"
+      <PillQuietButton
         data-testid="test-run-button"
         disabled={disabled}
         title={title}
+        className="min-w-[7.25rem] justify-center"
         onClick={() => void handleClick()}
       >
-        <Play size={12} /> {t('canvas.testRun')}
-      </SecondaryButton>
-
-      {/* W9 — shared FormDialog instead of raw <dialog open> */}
-      <FormDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        title={t('canvas.testRun.unsavedTitle')}
-        description={t('canvas.testRun.unsavedBody')}
-        size="sm"
-        footer={
-          <>
-            <CancelButton type="button" onClick={() => setDialogOpen(false)}>
-              {t('canvas.testRun.cancel')}
-            </CancelButton>
-            <SecondaryButton
-              type="button"
-              onClick={() => {
-                setDialogOpen(false);
-                if (hasTypedInputs) {
-                  setInputsDialogOpen(true);
-                } else {
-                  void executeTestRun();
-                }
-              }}
-            >
-              {t('canvas.testRun.testLastSave')}
-            </SecondaryButton>
-            <PrimaryButton
-              type="button"
-              onClick={async () => {
-                setDialogOpen(false);
-                if (onSave) await onSave();
-                if (hasTypedInputs) {
-                  setInputsDialogOpen(true);
-                } else {
-                  await executeTestRun();
-                }
-              }}
-            >
-              {t('canvas.testRun.saveAndRun')}
-            </PrimaryButton>
-          </>
-        }
-      >
-        <span />
-      </FormDialog>
+        <Play size={12} /> {dirty ? t('pill.saveAndTest') : t('pill.runTest')}
+      </PillQuietButton>
 
       {hasTypedInputs && (
         <RunWithInputsDialog

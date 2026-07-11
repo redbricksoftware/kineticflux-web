@@ -6,13 +6,14 @@ import { RunNodeStatusContext } from './runs/RunEventsContext';
 import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 // WEB-TEST-005: TestRunButton gates a permission (FLOW_EXECUTE AND FLOW_EDIT
-// per spec §4.10) and branches through multiple save/run dialogs, but had no
-// test file at all.
+// per spec §4.10). Since the adaptive pill toolbar (2026-07-10), the dirty
+// path no longer opens an "unsaved changes" confirm dialog — the button is
+// labeled "Save and test", and clicking it saves then runs directly.
 
 // ------------------------------------------------------------------
-// Mock @xyflow/react — useNodes is called by TestRunButton to check for a
-// flow_input_trigger node with typed inputs. Default: no nodes (direct-run
-// path for the tests that don't opt into typed inputs).
+// Mock @xyflow/react — useNodes is called (via useFlowTypedInputs) by
+// TestRunButton to check for a flow_input_trigger node with typed inputs.
+// Default: no nodes (direct-run path for tests that don't opt into typed inputs).
 // ------------------------------------------------------------------
 let mockNodes: Array<{ id: string; data: Record<string, unknown> }> = [];
 vi.mock('@xyflow/react', () => ({
@@ -60,31 +61,63 @@ function wrap(ui: React.ReactNode, runStatus: RunStatus = 'idle') {
   );
 }
 
-describe('TestRunButton', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockNodes = [];
-  });
-
-  it('click POSTs mode=test and calls onStarted with the returned flowRunId', async () => {
-    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-abc' } });
-    const onStarted = vi.fn();
-
-    render(wrap(
+function renderBtn(
+  props: Partial<React.ComponentProps<typeof TestRunButton>> = {},
+  runStatus: RunStatus = 'idle',
+) {
+  return render(
+    wrap(
       <TestRunButton
         flow={defaultFlow}
         orgId={defaultOrgId}
         canExecute={true}
         canEdit={true}
         dirty={false}
-        onStarted={onStarted}
+        onStarted={vi.fn()}
+        {...props}
       />,
-    ));
+      runStatus,
+    ),
+  );
+}
+
+describe('TestRunButton', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockNodes = [];
+  });
+
+  it('renders "Run test" when clean and "Save and test" when dirty', () => {
+    const { rerender } = renderBtn({ dirty: false });
+    expect(screen.getByTestId('test-run-button')).toHaveTextContent('Run test');
+
+    rerender(
+      wrap(
+        <TestRunButton
+          flow={defaultFlow}
+          orgId={defaultOrgId}
+          canExecute={true}
+          canEdit={true}
+          dirty={true}
+          onStarted={vi.fn()}
+        />,
+      ),
+    );
+    expect(screen.getByTestId('test-run-button')).toHaveTextContent('Save and test');
+  });
+
+  it('click POSTs mode=test and calls onStarted with the returned flowRunId', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-abc' } });
+    const onStarted = vi.fn();
+
+    renderBtn({ onStarted });
 
     const btn = screen.getByTestId('test-run-button');
     expect(btn).not.toBeDisabled();
 
-    await act(async () => { btn.click(); });
+    await act(async () => {
+      btn.click();
+    });
 
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-abc'));
     expect(postMock).toHaveBeenCalledWith(
@@ -94,132 +127,45 @@ describe('TestRunButton', () => {
   });
 
   it('is disabled when flow.isActive is false', () => {
-    render(wrap(
-      <TestRunButton
-        flow={{ ...defaultFlow, isActive: false }}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={false}
-        onStarted={vi.fn()}
-      />,
-    ));
+    renderBtn({ flow: { ...defaultFlow, isActive: false } });
     expect(screen.getByTestId('test-run-button')).toBeDisabled();
   });
 
   it('is disabled when canExecute is true but canEdit is false (spec §4.10 requires BOTH)', () => {
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={false}
-        dirty={false}
-        onStarted={vi.fn()}
-      />,
-    ));
+    renderBtn({ canEdit: false });
     const btn = screen.getByTestId('test-run-button');
     expect(btn).toBeDisabled();
     expect(btn.getAttribute('title')).toMatch(/permission|execute/i);
   });
 
   it('is disabled when canEdit is true but canExecute is false (spec §4.10 requires BOTH)', () => {
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={false}
-        canEdit={true}
-        dirty={false}
-        onStarted={vi.fn()}
-      />,
-    ));
+    renderBtn({ canExecute: false });
     expect(screen.getByTestId('test-run-button')).toBeDisabled();
   });
 
   it('is disabled while a run is already in flight', () => {
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={false}
-        onStarted={vi.fn()}
-      />,
-      'running',
-    ));
+    renderBtn({}, 'running');
     const btn = screen.getByTestId('test-run-button');
     expect(btn).toBeDisabled();
     expect(btn.getAttribute('title')).toMatch(/in flight/i);
   });
 
-  it('dirty=true opens the unsaved-changes confirm dialog instead of running immediately', async () => {
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={true}
-        onStarted={vi.fn()}
-      />,
-    ));
-
-    await act(async () => { screen.getByTestId('test-run-button').click(); });
-
-    expect(screen.getByRole('dialog', { name: /unsaved/i })).toBeInTheDocument();
-    expect(postMock).not.toHaveBeenCalled();
-  });
-
-  it('"Test last save" runs without calling onSave', async () => {
-    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-last-save' } });
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    const onStarted = vi.fn();
-
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={true}
-        onSave={onSave}
-        onStarted={onStarted}
-      />,
-    ));
-
-    await act(async () => { screen.getByTestId('test-run-button').click(); });
-    const testLastSaveBtn = screen.getByRole('button', { name: /test last save/i });
-    await act(async () => { testLastSaveBtn.click(); });
-
-    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-last-save'));
-    expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it('"Save & Run" path calls onSave then onStarted', async () => {
+  it('dirty: saves first, then starts a test run, without a dialog', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
     const onSave = vi.fn().mockResolvedValue(undefined);
     const onStarted = vi.fn();
 
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={true}
-        onSave={onSave}
-        onStarted={onStarted}
-      />,
-    ));
+    renderBtn({ dirty: true, onSave, onStarted });
 
-    await act(async () => { screen.getByTestId('test-run-button').click(); });
-    const saveAndRunBtn = screen.getByRole('button', { name: /save.*run/i });
-    await act(async () => { saveAndRunBtn.click(); });
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
 
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(postMock).toHaveBeenCalled());
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(/unsaved/i)).not.toBeInTheDocument();
   });
 
   it('opens the typed-inputs dialog instead of running directly when a flow_input_trigger with fields is present', async () => {
@@ -233,18 +179,11 @@ describe('TestRunButton', () => {
       },
     ];
 
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={false}
-        onStarted={vi.fn()}
-      />,
-    ));
+    renderBtn({ dirty: false });
 
-    await act(async () => { screen.getByTestId('test-run-button').click(); });
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
 
     // The direct-run path is NOT taken — no POST fired yet, and the inputs
     // dialog is open instead.
@@ -265,20 +204,15 @@ describe('TestRunButton', () => {
       },
     ];
 
-    render(wrap(
-      <TestRunButton
-        flow={defaultFlow}
-        orgId={defaultOrgId}
-        canExecute={true}
-        canEdit={true}
-        dirty={false}
-        onStarted={onStarted}
-      />,
-    ));
+    renderBtn({ dirty: false, onStarted });
 
-    await act(async () => { screen.getByTestId('test-run-button').click(); });
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
     const runButtons = screen.getAllByRole('button', { name: /run|submit|start/i });
-    await act(async () => { runButtons[runButtons.length - 1]!.click(); });
+    await act(async () => {
+      runButtons[runButtons.length - 1]!.click();
+    });
 
     await waitFor(() => expect(postMock).toHaveBeenCalled());
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-typed'));
