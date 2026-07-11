@@ -43,10 +43,33 @@ type ScopeFilter = 'ALL' | 'PLATFORM' | 'ORG';
 // ScopeFilter/TemplateScopeENUM token ('ALL'/'PLATFORM'/'ORG') directly,
 // bypassing i18n — the eslint i18next markupOnly rule doesn't catch these
 // since they're JSX expressions, not string literals.
+//
+// This is the FILTER map only — it deliberately stays 'ALL'|'PLATFORM'|'ORG'.
+// The legacy list (useListTemplates) excludes scope=COMMUNITY rows entirely
+// (Task 7 of the community-templates plan), so a COMMUNITY filter chip would
+// never have anything to show. Per-ROW scope labels use ROW_SCOPE_LABEL_KEY
+// below, which is exhaustive over TemplateScopeENUM.
 const SCOPE_LABEL_KEY: Record<ScopeFilter, string> = {
   ALL: 'templates.scope.all',
   PLATFORM: 'templates.scope.platform',
   ORG: 'templates.scope.org',
+};
+
+// Row-level scope label/badge — exhaustive over TemplateScopeENUM (unlike the
+// filter map above). shared-dto 0.0.198 widened TemplateScopeENUM with
+// COMMUNITY; the legacy list never actually returns a COMMUNITY row today, but
+// row.scope's static type is the full enum, so this must cover every member
+// for tsc, not just the two the list can currently produce.
+const ROW_SCOPE_LABEL_KEY: Record<TemplateScopeENUM, string> = {
+  [TemplateScopeENUM.PLATFORM]: 'templates.scope.platform',
+  [TemplateScopeENUM.ORG]: 'templates.scope.org',
+  [TemplateScopeENUM.COMMUNITY]: 'templates.scope.community',
+};
+
+const ROW_SCOPE_BADGE_COLOR: Record<TemplateScopeENUM, 'indigo' | 'emerald' | 'purple'> = {
+  [TemplateScopeENUM.PLATFORM]: 'indigo',
+  [TemplateScopeENUM.ORG]: 'emerald',
+  [TemplateScopeENUM.COMMUNITY]: 'purple',
 };
 
 function CategoryChip({ name, icon, color }: { name: string; icon: string; color: string }) {
@@ -247,8 +270,8 @@ export function TemplatesAdminPage() {
                     {row.name}
                   </TableCell>
                   <TableCell>
-                    <Badge color={row.scope === TemplateScopeENUM.PLATFORM ? 'indigo' : 'emerald'}>
-                      {t(SCOPE_LABEL_KEY[row.scope])}
+                    <Badge color={ROW_SCOPE_BADGE_COLOR[row.scope]}>
+                      {t(ROW_SCOPE_LABEL_KEY[row.scope])}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-fg">

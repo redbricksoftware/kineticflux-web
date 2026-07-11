@@ -305,7 +305,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     auth: 0,
     common: 0,
     errors: 0,
-    flows: 0,
+    flows: 1, // saveAsTemplate.attribution.legend "Attribution" — same word in French (Task 13)
     'org-assist': 0,
     'platform-connector-vendor-health': 0,
     'platform-cost-usage': 0,
