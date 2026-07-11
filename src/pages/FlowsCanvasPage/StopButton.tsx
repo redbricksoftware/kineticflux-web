@@ -3,7 +3,7 @@ import { Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { cancelRun } from '@/api/runs';
-import { DeleteButton } from '@/components/ui';
+import { PillCtaButton } from './toolbar/pill/pillAtoms';
 
 interface StopButtonProps {
   activeFlowRunId: string | null;
@@ -18,8 +18,8 @@ export function StopButton({ activeFlowRunId, orgId }: StopButtonProps) {
   if (!activeFlowRunId || runStatus !== 'running') return null;
 
   return (
-    <DeleteButton
-      type="button"
+    <PillCtaButton
+      danger
       onClick={async () => {
         setPending(true);
         try {
@@ -39,6 +39,6 @@ export function StopButton({ activeFlowRunId, orgId }: StopButtonProps) {
       aria-label={t('stop.ariaLabel')}
     >
       <Square size={12} /> {t('stop.label')}
-    </DeleteButton>
+    </PillCtaButton>
   );
 }

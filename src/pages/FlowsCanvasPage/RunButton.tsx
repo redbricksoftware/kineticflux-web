@@ -6,6 +6,7 @@ import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
 import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
+import { PillCtaButton, PillQuietButton } from './toolbar/pill/pillAtoms';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -23,11 +24,22 @@ interface Props {
   publishedVersionId?: string | null;
   onSave?: () => Promise<void>;
   onStarted: (flowRunId: string) => void;
+  /** 'cta' (default) = accent pill; 'quiet' = ghost pill for the read-only overlay */
+  appearance?: 'cta' | 'quiet';
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, onSave, onStarted }: Props) {
+export function RunButton({
+  flow,
+  orgId,
+  canExecute,
+  dirty,
+  publishedVersionId,
+  onSave,
+  onStarted,
+  appearance = 'cta',
+}: Props) {
   const { t } = useTranslation('canvas');
   const { runStatus } = useRunNodeStatusContext();
   const mutation = useRunFlow(orgId, flow.flowId);
@@ -95,15 +107,25 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
 
   return (
     <>
-      <PrimaryButton
-        type="button"
-        data-testid="run-button"
-        disabled={disabled}
-        title={title}
-        onClick={() => void handleClick()}
-      >
-        <Play data-slot="icon" size={12} /> {t('canvas.run')}
-      </PrimaryButton>
+      {appearance === 'cta' ? (
+        <PillCtaButton
+          data-testid="run-button"
+          disabled={disabled}
+          title={title}
+          onClick={() => void handleClick()}
+        >
+          <Play size={12} /> {t('canvas.run')}
+        </PillCtaButton>
+      ) : (
+        <PillQuietButton
+          data-testid="run-button"
+          disabled={disabled}
+          title={title}
+          onClick={() => void handleClick()}
+        >
+          <Play size={12} /> {t('canvas.run')}
+        </PillQuietButton>
+      )}
 
       <FormDialog
         open={dialogOpen}

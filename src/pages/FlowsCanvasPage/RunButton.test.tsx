@@ -49,6 +49,15 @@ const defaultFlow = { flowId: 'flow-1', isActive: true };
 const defaultOrgId = 'org-1';
 const defaultPublishedVersionId = 'version-1';
 
+const baseProps = {
+  flow: defaultFlow,
+  orgId: defaultOrgId,
+  canExecute: true,
+  dirty: false,
+  publishedVersionId: defaultPublishedVersionId,
+  onStarted: vi.fn(),
+};
+
 function wrap(ui: React.ReactNode, runStatus: RunStatus = 'idle') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return (
@@ -206,5 +215,12 @@ describe('RunButton', () => {
 
     // Dialog should be closed
     expect(screen.queryByRole('dialog', { name: 'Save before running' })).not.toBeInTheDocument();
+  });
+
+  it('appearance=quiet renders the ghost skin, cta (default) the accent skin', () => {
+    const { rerender } = render(wrap(<RunButton {...baseProps} />));
+    expect(screen.getByTestId('run-button').className).toContain('bg-emerald-600');
+    rerender(wrap(<RunButton {...baseProps} appearance="quiet" />));
+    expect(screen.getByTestId('run-button').className).not.toContain('bg-emerald-600');
   });
 });
