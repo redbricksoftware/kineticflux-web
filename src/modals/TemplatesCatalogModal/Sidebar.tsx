@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bookmark, LayoutGrid, Sparkles } from 'lucide-react';
+import { Bookmark, LayoutGrid, Sparkles, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { resolveIcon } from '@/lib/resolveIcon';
@@ -79,6 +79,13 @@ export function Sidebar({ activeKey, onSelect }: SidebarProps) {
         activeKey={activeKey}
         onSelect={onSelect}
         icon={<Bookmark size={16} />}
+      />
+      <NavRow
+        navKey="community"
+        label={t('templates.modal.nav.community')}
+        activeKey={activeKey}
+        onSelect={onSelect}
+        icon={<Users size={16} />}
       />
 
       {/* Divider + categories */}

@@ -5,8 +5,10 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useGetTemplate } from '@/api/templates/useGetTemplate';
+import { useCommunityTemplateDetail } from '@/api/communityTemplates/useCommunityTemplateDetail';
 import { client } from '@/api/client';
 import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { CommunityTemplateDetailDTO } from '@kineticflux/shared-dto/templates/communityTemplate.dto';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { flowsQueryKey } from '@/api/flows/useListFlows';
@@ -16,6 +18,7 @@ import { GetStartedContent } from './GetStartedContent';
 import { AllTemplatesContent } from './AllTemplatesContent';
 import { SavedTemplatesContent } from './SavedTemplatesContent';
 import { CategoryContent } from './CategoryContent';
+import { CommunityContent } from './CommunityContent';
 import { ActionBar } from './ActionBar';
 import { FlowDetailsStep, type FlowDetailsForm } from './FlowDetailsStep';
 
@@ -38,6 +41,11 @@ function extractTemplateId(selectedKey: string): string | undefined {
   return undefined;
 }
 
+function extractCommunityTemplateId(selectedKey: string): string | undefined {
+  if (selectedKey.startsWith('ctpl:')) return selectedKey.slice(5);
+  return undefined;
+}
+
 // ── Inner component (unmounts + remounts on open) ─────────────────────────────
 
 function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
@@ -55,6 +63,19 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
   const selectedTemplateId = selectedKey ? extractTemplateId(selectedKey) : undefined;
   const { data: selectedTemplateDetail } = useGetTemplate(selectedTemplateId);
 
+  // Community-templates Task 12: community selections carry a `ctpl:` prefix
+  // and resolve through the CONSENT-GATED community detail route (never the
+  // legacy `/templates/:id`, which svc excludes COMMUNITY-scope rows from).
+  // Proactively warming this hook (mirroring useGetTemplate above) lets Step 2
+  // prefill name/description/icon/gradient the same way legacy templates do;
+  // applySelection below still carries its own client.get fallback for the
+  // edge case where Create is clicked before this query has resolved.
+  const selectedCommunityTemplateId = selectedKey ? extractCommunityTemplateId(selectedKey) : undefined;
+  const { data: selectedCommunityDetail } = useCommunityTemplateDetail(
+    orgId,
+    selectedCommunityTemplateId ?? null,
+  );
+
   function renderContent() {
     const sharedProps = { selectedKey, onSelect: setSelectedKey };
     switch (activeNavKey) {
@@ -64,16 +85,35 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
         return <AllTemplatesContent {...sharedProps} />;
       case 'saved':
         return <SavedTemplatesContent {...sharedProps} />;
+      case 'community':
+        return (
+          <CommunityContent
+            {...sharedProps}
+            onExitCommunity={() => setActiveNavKey('all')}
+          />
+        );
       default:
         return <CategoryContent categoryName={activeNavKey} {...sharedProps} />;
     }
   }
 
   function buildInitialDetails(): FlowDetailsForm {
-    const detail = selectedTemplateDetail;
-    if (selectedKey === 'blank' || !detail) {
-      return { name: '', description: '', icon: 'Workflow', gradient: '0' };
+    const defaults: FlowDetailsForm = { name: '', description: '', icon: 'Workflow', gradient: '0' };
+    if (selectedKey === 'blank') return defaults;
+
+    if (selectedCommunityTemplateId) {
+      const detail = selectedCommunityDetail;
+      if (!detail) return defaults;
+      return {
+        name: detail.name,
+        description: detail.description ?? '',
+        icon: detail.icon ?? 'Workflow',
+        gradient: detail.gradient ?? '0',
+      };
     }
+
+    const detail = selectedTemplateDetail;
+    if (!detail) return defaults;
     return {
       name: detail.name,
       description: detail.description ?? '',
@@ -93,6 +133,37 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
         gradient: form.gradient,
         data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
         basedOnTemplateId: null,
+      });
+      return res.data;
+    }
+
+    if (selectedCommunityTemplateId) {
+      let detail = selectedCommunityDetail;
+      if (!detail) {
+        // Fallback for the case Create is clicked before the proactive
+        // useCommunityTemplateDetail query above has resolved — same
+        // CONSENT-GATED community detail route, never `/templates/:id`.
+        const detailRes = await client.get<CommunityTemplateDetailDTO>(
+          `/organizations/${orgId}/templates/community/${encodeURIComponent(selectedCommunityTemplateId)}`,
+        );
+        detail = detailRes.data;
+      }
+      if (!detail) {
+        pushAlert({ variant: 'error', title: t('templates.modal.errorLoadDetail') });
+        return null;
+      }
+
+      const res = await client.post<Flow>(`/organizations/${orgId}/flows`, {
+        name: form.name,
+        description: form.description || undefined,
+        icon: form.icon,
+        gradient: form.gradient,
+        data: {
+          nodes: detail.nodes,
+          edges: detail.edges,
+          viewport: { x: 0, y: 0, zoom: 1 },
+        },
+        basedOnTemplateId: selectedCommunityTemplateId,
       });
       return res.data;
     }
@@ -132,17 +203,33 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
     return res.data;
   }
 
+  // Sticky (ttl: null) disclaimer shown after a COMMUNITY template install —
+  // spec §5 banner intent / plan decision 9. Community templates are not
+  // vetted by Kinetic Flux, so this stays up until the user dismisses it
+  // manually rather than auto-expiring like a normal toast.
+  function maybePushCommunityInstallNotice(key: string) {
+    if (!extractCommunityTemplateId(key)) return;
+    useAlertStore.getState().push({
+      variant: 'info',
+      title: t('templates.community.postInstallTitle'),
+      description: t('templates.community.postInstallBody'),
+      ttl: null,
+    });
+  }
+
   async function handleCreate(form: FlowDetailsForm) {
     if (!selectedKey) return;
     if (!orgId) {
       pushAlert({ variant: 'error', title: t('templates.modal.noOrgError') });
       return;
     }
+    const key = selectedKey;
     setSubmitting(true);
     try {
       const flow = await applySelection(form);
       if (!flow) return;
       qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      maybePushCommunityInstallNotice(key);
       await navigate(`/flows/${flow.flowId}`);
       onClose();
     } catch {
@@ -158,11 +245,13 @@ function TemplatesCatalogModalInner({ onClose }: { onClose: () => void }) {
       pushAlert({ variant: 'error', title: t('templates.modal.noOrgError') });
       return;
     }
+    const key = selectedKey;
     setSubmitting(true);
     try {
       const flow = await applySelection(form);
       if (!flow) return;
       qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      maybePushCommunityInstallNotice(key);
       await navigate(`/flows/${flow.flowId}`);
       onClose();
       useAssistantStore.getState().setActiveFlow(flow.flowId);

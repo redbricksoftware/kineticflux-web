@@ -22,10 +22,20 @@ vi.mock('@/auth/authStore', () => ({
 }));
 
 // ── Alert store mock ──────────────────────────────────────────────────────────
+//
+// The community install path (Task 12) pushes the sticky post-install notice
+// via `useAlertStore.getState().push(...)` (imperative, outside the selector
+// hook form already used for error toasts) — the mock must support both call
+// shapes, mirroring how the real zustand store exposes both a hook and
+// `.getState()`.
 
 const mockPush = vi.fn();
+const mockAlertState = { push: mockPush };
 vi.mock('@/stores/alertStore', () => ({
-  useAlertStore: (sel: (s: { push: typeof mockPush }) => unknown) => sel({ push: mockPush }),
+  useAlertStore: Object.assign(
+    (sel: (s: typeof mockAlertState) => unknown) => sel(mockAlertState),
+    { getState: () => mockAlertState },
+  ),
 }));
 
 // ── Assistant store mock ──────────────────────────────────────────────────────
@@ -160,6 +170,61 @@ vi.mock('@/api/templates/useGetTemplate', () => ({
   useGetTemplate: (id: string | undefined) => ({
     data: id === 'tpl-1' ? mockTemplateDetail : undefined,
   }),
+}));
+
+// ── Community template detail hook mock (Task 12) ─────────────────────────────
+//
+// Mirrors useGetTemplate above but keyed by the ctpl: template id and hitting
+// the CONSENT-GATED community detail route — never `/templates/:id`.
+
+const mockCommunityDetail = {
+  templateId: 'ctpl-1',
+  name: 'Community Flow',
+  description: 'A community-published flow.',
+  icon: 'Globe',
+  gradient: '3',
+  categories: [],
+  attributionLabel: 'Acme',
+  installCount: 5,
+  thumbsUpCount: 2,
+  viewerHasThumbsUp: false,
+  approvedAt: '2026-01-01T00:00:00.000Z',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  nodes: [{ id: 'cn1', type: 'component', position: { x: 0, y: 0 }, data: {} }],
+  edges: [],
+};
+
+vi.mock('@/api/communityTemplates/useCommunityTemplateDetail', () => ({
+  useCommunityTemplateDetail: (_orgId: string | null, id: string | null) => ({
+    data: id === 'ctpl-1' ? mockCommunityDetail : undefined,
+  }),
+}));
+
+// ── CommunityContent stub ──────────────────────────────────────────────────────
+//
+// CommunityContent has its own full unit coverage (Task 12, CommunityContent.
+// test.tsx) — consent gate, browse/mine views, install-card selection. Stubbing
+// it here keeps this integration suite focused on index.tsx's own wiring: the
+// sidebar nav switch, the ctpl: selection branch in applySelection, and the
+// sticky post-install notice.
+
+vi.mock('../CommunityContent', () => ({
+  CommunityContent: ({
+    onSelect,
+    onExitCommunity,
+  }: {
+    onSelect: (key: string | null) => void;
+    onExitCommunity: () => void;
+  }) => (
+    <div data-testid="community-content">
+      <button type="button" onClick={() => onSelect('ctpl:ctpl-1')}>
+        Select community template
+      </button>
+      <button type="button" onClick={onExitCommunity}>
+        Exit community
+      </button>
+    </div>
+  ),
 }));
 
 // ── Categories hook mock ──────────────────────────────────────────────────────
@@ -419,5 +484,68 @@ describe('TemplatesCatalogModal', () => {
     });
     // Modal stays on Step 2 after error
     expect(screen.getByRole('heading', { name: /flow details/i, level: 1 })).toBeInTheDocument();
+  });
+
+  // ── Community section (Task 12) ────────────────────────────────────────────
+
+  it('sidebar shows the Community row; selecting it renders CommunityContent', () => {
+    renderModal();
+
+    expect(screen.getByRole('button', { name: 'Community' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+    expect(screen.getByTestId('community-content')).toBeInTheDocument();
+  });
+
+  it('community selection → Continue → Step 2 prefills from the community detail', async () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select community template' }));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    await screen.findByRole('heading', { name: /flow details/i, level: 1 });
+    const nameInput = screen.getByLabelText(/^name/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('Community Flow');
+  });
+
+  it('community template Create fetches the CONSENT-GATED community detail route (not /templates/:id), posts basedOnTemplateId with the community nodes/edges, and shows a sticky post-install notice', async () => {
+    mockClientPost.mockResolvedValueOnce({ data: { flowId: 'flow-community-1' } });
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select community template' }));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await screen.findByLabelText(/^name/i);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^create$/i }));
+    });
+
+    await waitFor(() => {
+      expect(mockClientPost).toHaveBeenCalledWith(
+        '/organizations/org-1/flows',
+        expect.objectContaining({
+          name: 'Community Flow',
+          icon: 'Globe',
+          gradient: '3',
+          basedOnTemplateId: 'ctpl-1',
+          data: expect.objectContaining({
+            nodes: mockCommunityDetail.nodes,
+            edges: mockCommunityDetail.edges,
+          }),
+        }),
+      );
+    });
+    // Never the legacy (non-community) detail route for a ctpl: selection.
+    expect(mockClientGet).not.toHaveBeenCalledWith(
+      expect.stringContaining('/templates/ctpl-1'),
+    );
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: 'info',
+        title: 'Community template installed',
+        ttl: null,
+      }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith('/flows/flow-community-1');
   });
 });
