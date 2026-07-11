@@ -81,6 +81,9 @@ const AgentsPage = lazy(() =>
 const TierPolicyPage = lazy(() =>
   import('@/pages/settings/TierPolicyPage').then((m) => ({ default: m.TierPolicyPage })),
 );
+const BillingPage = lazy(() =>
+  import('@/pages/settings/billing/BillingPage').then((m) => ({ default: m.BillingPage })),
+);
 
 // Admin tree
 const UsersPage = lazy(() =>
@@ -490,6 +493,14 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.PROVIDER_ALLOWLIST_MANAGE]}>
                 <TierPolicyPage />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="billing"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.BILLING_MANAGE]}>
+                <BillingPage />
               </RequirePermission>,
             )}
           />

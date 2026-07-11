@@ -10,6 +10,7 @@
   "nav.vault": "Coffre-fort",
   "nav.secrets": "Secrets",
   "nav.tierPolicy": "Politique de paliers",
+  "nav.billing": "Facturation",
   "profile.page.title": "Profil",
   "profile.page.description": "Gérez votre compte.",
   "profile.card.title": "Compte",
@@ -324,6 +325,79 @@
     "save": "Enregistrer",
     "toast": {
       "saved": "Politique de paliers enregistrée."
+    }
+  },
+  "billing": {
+    "page": {
+      "title": "Facturation",
+      "description": "Gérez votre forfait, votre moyen de paiement et l'historique de vos factures."
+    },
+    "banner": {
+      "trialing_one": "Votre période d'essai se termine dans {{count}} jour.",
+      "trialing_other": "Votre période d'essai se termine dans {{count}} jours.",
+      "trialingUnknown": "Vous êtes actuellement en période d'essai.",
+      "pastDue": "Votre dernier paiement a échoué. Nous réessayons automatiquement — mettez à jour votre moyen de paiement pour éviter une interruption.",
+      "grace_one": "Votre abonnement sera suspendu dans {{count}} jour si le paiement n'est pas régularisé.",
+      "grace_other": "Votre abonnement sera suspendu dans {{count}} jours si le paiement n'est pas régularisé.",
+      "graceUnknown": "Votre abonnement est en période de grâce. Régularisez le paiement pour éviter une suspension.",
+      "suspended": "Votre abonnement est suspendu. L'exécution des flux est bloquée jusqu'à ce que le paiement soit régularisé.",
+      "canceled": "Votre abonnement a été annulé le {{date}}.",
+      "canceledUnknown": "Votre abonnement a été annulé.",
+      "cancelPending": "Votre abonnement se terminera le {{date}} et ne sera pas renouvelé."
+    },
+    "plan": {
+      "title": "Forfait",
+      "name": {
+        "TEAM": "Équipe",
+        "ENTERPRISE": "Entreprise"
+      }
+    },
+    "status": {
+      "TRIALING": "Essai",
+      "ACTIVE": "Actif",
+      "PAST_DUE": "Paiement en retard",
+      "GRACE": "Période de grâce",
+      "SUSPENDED": "Suspendu",
+      "CANCELED": "Annulé"
+    },
+    "topUp": {
+      "cta": "Acheter des crédits supplémentaires",
+      "pending": "Redirection…",
+      "errorTitle": "Impossible de démarrer le paiement",
+      "disabledSuspended": "Régularisez votre facturation suspendue via Gérer la facturation avant d'acheter des crédits supplémentaires."
+    },
+    "manage": {
+      "cta": "Gérer la facturation",
+      "pending": "Redirection…",
+      "errorTitle": "Impossible d'ouvrir le portail de facturation"
+    },
+    "enterprise": {
+      "title": "Conditions Entreprise",
+      "noCap": "Aucun plafond",
+      "notSet": "Non défini",
+      "percentValue": "{{pct}} %",
+      "readOnlyHint": "Ces conditions sont négociées avec votre équipe de compte et ne peuvent pas être modifiées ici."
+    },
+    "invoices": {
+      "title": "Historique des factures",
+      "empty": "Aucune facture pour l'instant.",
+      "column": {
+        "date": "Date",
+        "number": "Facture",
+        "amount": "Montant",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "view": "Voir",
+      "loadMore": "Charger plus",
+      "loadingMore": "Chargement…",
+      "status": {
+        "draft": "Brouillon",
+        "open": "Ouverte",
+        "paid": "Payée",
+        "uncollectible": "Irrécouvrable",
+        "void": "Annulée"
+      }
     }
   }
 }

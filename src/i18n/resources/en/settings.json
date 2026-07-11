@@ -11,6 +11,7 @@
   "nav.vault": "Vault",
   "nav.secrets": "Secrets",
   "nav.tierPolicy": "Tier Policy",
+  "nav.billing": "Billing",
   "profile.page.title": "Profile",
   "profile.page.description": "Manage your account.",
   "profile.card.title": "Account",
@@ -324,6 +325,79 @@
     "save": "Save",
     "toast": {
       "saved": "Tier policy saved."
+    }
+  },
+  "billing": {
+    "page": {
+      "title": "Billing",
+      "description": "Manage your plan, payment method, and invoice history."
+    },
+    "banner": {
+      "trialing_one": "Your trial ends in {{count}} day.",
+      "trialing_other": "Your trial ends in {{count}} days.",
+      "trialingUnknown": "You're on a trial subscription.",
+      "pastDue": "Your last payment failed. We're retrying automatically — update your payment method to avoid an interruption.",
+      "grace_one": "Your subscription will be suspended in {{count}} day unless payment is resolved.",
+      "grace_other": "Your subscription will be suspended in {{count}} days unless payment is resolved.",
+      "graceUnknown": "Your subscription is in a grace period. Resolve payment to avoid suspension.",
+      "suspended": "Your subscription is suspended. Flow runs are blocked until payment is resolved.",
+      "canceled": "Your subscription was canceled on {{date}}.",
+      "canceledUnknown": "Your subscription has been canceled.",
+      "cancelPending": "Your subscription will end on {{date}} and will not renew."
+    },
+    "plan": {
+      "title": "Plan",
+      "name": {
+        "TEAM": "Team",
+        "ENTERPRISE": "Enterprise"
+      }
+    },
+    "status": {
+      "TRIALING": "Trialing",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Past due",
+      "GRACE": "Grace period",
+      "SUSPENDED": "Suspended",
+      "CANCELED": "Canceled"
+    },
+    "topUp": {
+      "cta": "Buy more credits",
+      "pending": "Redirecting…",
+      "errorTitle": "Couldn't start checkout",
+      "disabledSuspended": "Resolve your suspended billing via Manage billing before purchasing additional credits."
+    },
+    "manage": {
+      "cta": "Manage billing",
+      "pending": "Redirecting…",
+      "errorTitle": "Couldn't open billing portal"
+    },
+    "enterprise": {
+      "title": "Enterprise terms",
+      "noCap": "No cap",
+      "notSet": "Not set",
+      "percentValue": "{{pct}}%",
+      "readOnlyHint": "These terms are negotiated with your account team and can't be edited here."
+    },
+    "invoices": {
+      "title": "Invoice history",
+      "empty": "No invoices yet.",
+      "column": {
+        "date": "Date",
+        "number": "Invoice",
+        "amount": "Amount",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "view": "View",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "status": {
+        "draft": "Draft",
+        "open": "Open",
+        "paid": "Paid",
+        "uncollectible": "Uncollectible",
+        "void": "Void"
+      }
     }
   }
 }

@@ -10,6 +10,7 @@
   "nav.vault": "Bóveda",
   "nav.secrets": "Secretos",
   "nav.tierPolicy": "Política de niveles",
+  "nav.billing": "Facturación",
   "profile.page.title": "Perfil",
   "profile.page.description": "Administra tu cuenta.",
   "profile.card.title": "Cuenta",
@@ -324,6 +325,79 @@
     "save": "Guardar",
     "toast": {
       "saved": "Política de niveles guardada."
+    }
+  },
+  "billing": {
+    "page": {
+      "title": "Facturación",
+      "description": "Administre su plan, método de pago e historial de facturas."
+    },
+    "banner": {
+      "trialing_one": "Su período de prueba termina en {{count}} día.",
+      "trialing_other": "Su período de prueba termina en {{count}} días.",
+      "trialingUnknown": "Actualmente está en un período de prueba.",
+      "pastDue": "Su último pago falló. Estamos reintentando automáticamente — actualice su método de pago para evitar una interrupción.",
+      "grace_one": "Su suscripción se suspenderá en {{count}} día a menos que se resuelva el pago.",
+      "grace_other": "Su suscripción se suspenderá en {{count}} días a menos que se resuelva el pago.",
+      "graceUnknown": "Su suscripción está en un período de gracia. Resuelva el pago para evitar la suspensión.",
+      "suspended": "Su suscripción está suspendida. La ejecución de flujos está bloqueada hasta que se resuelva el pago.",
+      "canceled": "Su suscripción fue cancelada el {{date}}.",
+      "canceledUnknown": "Su suscripción ha sido cancelada.",
+      "cancelPending": "Su suscripción finalizará el {{date}} y no se renovará."
+    },
+    "plan": {
+      "title": "Plan",
+      "name": {
+        "TEAM": "Equipo",
+        "ENTERPRISE": "Empresa"
+      }
+    },
+    "status": {
+      "TRIALING": "Prueba",
+      "ACTIVE": "Activo",
+      "PAST_DUE": "Pago atrasado",
+      "GRACE": "Período de gracia",
+      "SUSPENDED": "Suspendido",
+      "CANCELED": "Cancelado"
+    },
+    "topUp": {
+      "cta": "Comprar más créditos",
+      "pending": "Redirigiendo…",
+      "errorTitle": "No se pudo iniciar el pago",
+      "disabledSuspended": "Resuelva su facturación suspendida mediante Administrar facturación antes de comprar créditos adicionales."
+    },
+    "manage": {
+      "cta": "Administrar facturación",
+      "pending": "Redirigiendo…",
+      "errorTitle": "No se pudo abrir el portal de facturación"
+    },
+    "enterprise": {
+      "title": "Condiciones Empresa",
+      "noCap": "Sin límite",
+      "notSet": "No establecido",
+      "percentValue": "{{pct}}%",
+      "readOnlyHint": "Estas condiciones se negocian con su equipo de cuenta y no se pueden editar aquí."
+    },
+    "invoices": {
+      "title": "Historial de facturas",
+      "empty": "Aún no hay facturas.",
+      "column": {
+        "date": "Fecha",
+        "number": "Factura",
+        "amount": "Importe",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "view": "Ver",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…",
+      "status": {
+        "draft": "Borrador",
+        "open": "Abierta",
+        "paid": "Pagada",
+        "uncollectible": "Incobrable",
+        "void": "Anulada"
+      }
     }
   }
 }
