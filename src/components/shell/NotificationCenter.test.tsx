@@ -149,9 +149,11 @@ describe('NotificationCenter', () => {
       unreadCount: 1,
     });
     renderCenter();
-    // common:time.justNow ("just now") must resolve — the notifications
-    // namespace has no `time` key of its own, so this only passes if the
-    // component's t() can fall back into `common`.
+    // time.justNow ("just now") must resolve. NotificationCenter.tsx carries
+    // this key self-contained in notifications.json (canvas.json's pattern)
+    // precisely because a plain t('time.justNow') call does NOT reliably
+    // cross-namespace-resolve into `common` in this i18next version — this
+    // test guards against that regression, not a fallback that no longer exists.
     expect(screen.getByText('just now')).toBeInTheDocument();
     expect(screen.queryByText('time.justNow')).not.toBeInTheDocument();
   });
