@@ -59,12 +59,17 @@ describe('AssistToggleButton', () => {
     expect(btn.className).toContain('opacity-50');
   });
 
-  it('renders enabled (no opacity-50) when available', () => {
+  it('renders enabled (no cursor-not-allowed) when available', () => {
     mockAvailability.mockReturnValue({ available: true, reason: null });
     render(<AssistToggleButton />);
     const btn = screen.getByTestId('assist-toggle-button');
     expect(btn).toHaveAttribute('title', 'Toggle Assist');
-    expect(btn.className).not.toContain('opacity-50');
+    // NOTE: PillQuietButton's base skin always carries the Tailwind
+    // `disabled:opacity-50` variant class (inert unless the button is
+    // actually disabled), so a plain "opacity-50" substring check is no
+    // longer a reliable available/unavailable signal — assert on the
+    // unavailable-only `cursor-not-allowed` class instead.
+    expect(btn.className).not.toContain('cursor-not-allowed');
   });
 
   it('pushes an alert instead of opening the panel when unavailable', async () => {

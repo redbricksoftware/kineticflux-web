@@ -4,6 +4,7 @@ import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
+import { PillQuietButton } from './pill/pillAtoms';
 
 /**
  * Toggle button for the Assist side panel. Lives inside the existing canvas
@@ -36,9 +37,9 @@ export function AssistToggleButton() {
     : (reason ? (COPY[reason] ?? t('assist.unavailable')) : t('assist.unavailable'));
 
   return (
-    // eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle with available/unavailable/open 3-way className; no intent toggle variant exists
-    <button
-      type="button"
+    <PillQuietButton
+      iconOnly
+      active={isOpen}
       aria-pressed={isOpen}
       aria-label={t('assist.toggle')}
       title={tooltipText}
@@ -50,9 +51,9 @@ export function AssistToggleButton() {
         }
         if (isOpen) close(); else open('panel');
       }}
-      className={`rounded-md border border-border px-2 py-1.5 text-sm font-medium ${available ? 'hover:bg-accent' : 'opacity-50 cursor-not-allowed'} ${isOpen ? 'bg-muted text-fg' : 'bg-background text-foreground'}`}
+      className={available ? '' : 'opacity-50 cursor-not-allowed'}
     >
       <Sparkles className="h-4 w-4" />
-    </button>
+    </PillQuietButton>
   );
 }

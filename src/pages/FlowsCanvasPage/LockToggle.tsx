@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DangerConfirmDialog } from '@/components/ui';
 import { useLockFlow, useUnlockFlow } from '@/api/flows/useFlowLock';
 import { useAlertStore } from '@/stores/alertStore';
+import { PillQuietButton } from './toolbar/pill/pillAtoms';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -117,20 +118,16 @@ export function LockToggle({
 
   return (
     <>
-      {/* eslint-disable-next-line no-restricted-syntax -- multi-state toggle pill (unlocked/mine/other); className switches across 3 states with no single intent variant */}
-      <button
-        type="button"
+      <PillQuietButton
+        iconOnly
         data-testid="lock-toggle"
         disabled={isPending || !clickable}
         title={title}
         onClick={() => void handleClick()}
-        className={[
-          'rounded-md border px-2 py-1.5 text-sm hover:bg-accent disabled:opacity-50',
-          isLockedByOther ? 'border-red-300 bg-red-50 text-red-700' : 'border-border bg-background text-foreground',
-        ].join(' ')}
+        className={isLockedByOther ? 'text-red-600 dark:text-red-400' : ''}
       >
         <Icon className="h-4 w-4" />
-      </button>
+      </PillQuietButton>
 
       <DangerConfirmDialog
         open={forceConfirmOpen}
