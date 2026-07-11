@@ -9,8 +9,12 @@ import i18n from '@/i18n';
 import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/budget/budgetExceededError.dto';
 import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
 
+// Period blockers only — CREDITS is not a time period and is handled by its
+// own branch below (buildCreditsDescription), never through these maps.
+type PeriodBlockerENUM = Exclude<TokenBudgetBlockerENUM, TokenBudgetBlockerENUM.CREDITS>;
+
 // Maps enum value → the cap/remaining object key used in BudgetExceededErrorDTO.
-const PERIOD_KEY: Record<TokenBudgetBlockerENUM, 'day' | 'week' | 'month' | 'year'> = {
+const PERIOD_KEY: Record<PeriodBlockerENUM, 'day' | 'week' | 'month' | 'year'> = {
   [TokenBudgetBlockerENUM.DAY]: 'day',
   [TokenBudgetBlockerENUM.WEEK]: 'week',
   [TokenBudgetBlockerENUM.MONTH]: 'month',
@@ -19,12 +23,34 @@ const PERIOD_KEY: Record<TokenBudgetBlockerENUM, 'day' | 'week' | 'month' | 'yea
 
 // Maps enum value → the i18n key suffix used in errors:budgetExceeded.body*.
 // Direct enum → suffix so adding a new period only requires one map update.
-const PERIOD_BODY_SUFFIX: Record<TokenBudgetBlockerENUM, string> = {
+const PERIOD_BODY_SUFFIX: Record<PeriodBlockerENUM, string> = {
   [TokenBudgetBlockerENUM.DAY]: 'Daily',
   [TokenBudgetBlockerENUM.WEEK]: 'Weekly',
   [TokenBudgetBlockerENUM.MONTH]: 'Monthly',
   [TokenBudgetBlockerENUM.YEAR]: 'Yearly',
 };
+
+// CREDITS carries its balance in the `year` slot of remaining/cap (svc reuses
+// that string-cents-shaped slot for whole credits — see BudgetGate.assertCreditsAvailable).
+// `cap.year` (effectiveLimitCredits) is always a numeric string for this blocker;
+// `remaining.year` (remainingCredits) may be negative once postpaid overage kicks in.
+function buildCreditsDescription(
+  errData: BudgetExceededErrorDTO,
+  t: typeof i18n.t,
+): string {
+  const remainingCredits = Number(errData.remaining.year ?? '0');
+  const capCredits = errData.cap.year ?? '0';
+  const body = remainingCredits < 0
+    ? t('errors:budgetExceeded.bodyCreditsOverage', {
+        overageCredits: String(Math.abs(remainingCredits)),
+        capCredits,
+      })
+    : t('errors:budgetExceeded.bodyCredits', {
+        usedCredits: String(Number(capCredits) - remainingCredits),
+        capCredits,
+      });
+  return body + ' ' + t('errors:budgetExceeded.cta');
+}
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 
@@ -100,22 +126,27 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
   const errData = err.response?.data as (BudgetExceededErrorDTO & { statusCode?: number }) | undefined;
   if (err.response?.status === 422 && errData?.code === 'BUDGET_EXCEEDED') {
     const t = i18n.t.bind(i18n);
-    const period = errData.blockedBy;
-    const periodKey = PERIOD_KEY[period];
-    const suffix = PERIOD_BODY_SUFFIX[period];
-    const capCents = errData.cap?.[periodKey] ?? null;
-    const remainingCents = Number(errData.remaining?.[periodKey] ?? '0');
-    // Derive used = cap - remaining so the toast shows "X used of Y", not "X remaining of Y".
-    // BudgetExceededErrorDTO.remaining is "cents remaining" (not consumed). See web-03-F1.
-    const usedCents = capCents != null ? Number(capCents) - remainingCents : 0;
-    const currentUsd = (usedCents / 100).toFixed(2);
-    const capUsd = capCents != null ? (Number(capCents) / 100).toFixed(2) : null;
-    const bodyKey = capUsd != null
-      ? `errors:budgetExceeded.body${suffix}`
-      : `errors:budgetExceeded.body${suffix}NoCap`;
-    const description = (capUsd != null
-      ? t(bodyKey, { currentUsd, capUsd })
-      : t(bodyKey)) + ' ' + t('errors:budgetExceeded.cta');
+    const blockedBy = errData.blockedBy;
+    let description: string;
+    if (blockedBy === TokenBudgetBlockerENUM.CREDITS) {
+      description = buildCreditsDescription(errData, t);
+    } else {
+      const periodKey = PERIOD_KEY[blockedBy];
+      const suffix = PERIOD_BODY_SUFFIX[blockedBy];
+      const capCents = errData.cap?.[periodKey] ?? null;
+      const remainingCents = Number(errData.remaining?.[periodKey] ?? '0');
+      // Derive used = cap - remaining so the toast shows "X used of Y", not "X remaining of Y".
+      // BudgetExceededErrorDTO.remaining is "cents remaining" (not consumed). See web-03-F1.
+      const usedCents = capCents != null ? Number(capCents) - remainingCents : 0;
+      const currentUsd = (usedCents / 100).toFixed(2);
+      const capUsd = capCents != null ? (Number(capCents) / 100).toFixed(2) : null;
+      const bodyKey = capUsd != null
+        ? `errors:budgetExceeded.body${suffix}`
+        : `errors:budgetExceeded.body${suffix}NoCap`;
+      description = (capUsd != null
+        ? t(bodyKey, { currentUsd, capUsd })
+        : t(bodyKey)) + ' ' + t('errors:budgetExceeded.cta');
+    }
     useAlertStore.getState().push({
       variant: 'error',
       title: t('errors:budgetExceeded.title'),
