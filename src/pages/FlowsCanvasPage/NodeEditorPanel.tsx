@@ -11,6 +11,7 @@ import { AdvancedPanel } from './nodes/AdvancedPanel';
 import { ConnectorToolsetConfigPanel } from './nodes/ConnectorToolsetConfigPanel';
 import { FlowInputTriggerConfigPanel } from './nodes/FlowInputTriggerConfigPanel';
 import { FlowReturnConfigPanel } from './nodes/FlowReturnConfigPanel';
+import { LlmModelSourceConfigPanel } from './nodes/config/LlmModelSourceConfigPanel';
 import { RunInspectorPanel, VertexStatusDot } from './runs/RunInspectorPanel';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { useNodePlaceholders } from './useNodePlaceholders';
@@ -302,6 +303,26 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
 
   if (manifest.name === 'flow_return') {
     return <FlowReturnConfigPanel data={data} onChange={onChange} />;
+  }
+
+  if (manifest.name === 'llm') {
+    return (
+      <LlmModelSourceConfigPanel
+        manifest={manifest}
+        data={data}
+        organizationId={organizationId}
+        nodeId={nodeId}
+        flowId={flowId}
+        onChange={onChange}
+        onNormalize={onNormalize}
+        incomingByInput={incomingByInput}
+        placeholders={placeholders}
+        readOnly={readOnly}
+        allNodes={allNodes}
+        allEdges={allEdges}
+        manifestsById={manifestsById}
+      />
+    );
   }
 
   const nonAdvanced = manifest.inputs.filter(
