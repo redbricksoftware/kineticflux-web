@@ -28,7 +28,13 @@ function useNotificationsList(orgId: string | undefined) {
   });
 }
 
-function useUnreadNotificationCount(orgId: string | undefined) {
+/**
+ * The dedicated cheap count endpoint. Exported separately from
+ * `useNotifications` so callers that only need the badge number — namely
+ * `NotificationBell`, which is always-mounted shell chrome — don't pay for
+ * the paginated list query on every page load.
+ */
+export function useUnreadNotificationCount(orgId: string | undefined) {
   return useQuery({
     queryKey: unreadCountQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
@@ -38,11 +44,12 @@ function useUnreadNotificationCount(orgId: string | undefined) {
 }
 
 /**
- * List + unread count for the notification bell/center. A single hook so
- * both `NotificationBell` (badge) and `NotificationCenter` (list) read off
- * the same shared react-query cache — no duplicate network calls, since
- * react-query dedupes identical query keys regardless of how many
- * components call this hook.
+ * List + unread count for the notification center panel. Deliberately NOT
+ * used by `NotificationBell` — the bell only needs the badge number and
+ * should never pay for the paginated list query just to render on every
+ * page load (review finding); it calls `useUnreadNotificationCount`
+ * directly instead. `NotificationCenter` only mounts once the panel opens,
+ * so this hook's list query is fetched on-demand.
  */
 export function useNotifications(orgId: string | undefined) {
   const list = useNotificationsList(orgId);

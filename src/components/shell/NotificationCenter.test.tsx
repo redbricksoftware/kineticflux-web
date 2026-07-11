@@ -143,6 +143,19 @@ describe('NotificationCenter', () => {
     expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
   });
 
+  it('renders a real relative-time string, not the untranslated i18n key, for a fresh notification', () => {
+    mockUseNotifications({
+      items: [makeNotification({ createdAt: new Date().toISOString() })],
+      unreadCount: 1,
+    });
+    renderCenter();
+    // common:time.justNow ("just now") must resolve — the notifications
+    // namespace has no `time` key of its own, so this only passes if the
+    // component's t() can fall back into `common`.
+    expect(screen.getByText('just now')).toBeInTheDocument();
+    expect(screen.queryByText('time.justNow')).not.toBeInTheDocument();
+  });
+
   it('renders a load-more control when another page is available', () => {
     const fetchNextPage = vi.fn();
     mockUseNotifications({

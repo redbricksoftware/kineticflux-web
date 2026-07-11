@@ -24,6 +24,15 @@ interface NotificationRowProps {
 }
 
 function NotificationRow({ notification, onMarkRead }: NotificationRowProps) {
+  // formatRelativeTime's <60s branch resolves `time.justNow` against
+  // whatever namespace `t` is bound to. AgentCard.tsx's multi-namespace hook
+  // call (requesting this namespace plus 'common' as a fallback) does NOT
+  // reliably cross-namespace-resolve a plain `t('time.justNow')` call in
+  // this i18next version — verified empirically, not assumed (getFixedT's
+  // `scopeNs` only feeds `keyPrefix`-selector resolution, not the general
+  // translate() lookup). Carrying `time.justNow` directly in
+  // `notifications.json` (the `canvas.json` self-contained pattern) is the
+  // fix that's actually guaranteed to resolve. Review finding.
   const { t } = useTranslation('notifications');
   const unread = notification.readAt === null;
 

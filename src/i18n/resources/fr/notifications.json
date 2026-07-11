@@ -16,5 +16,8 @@
     "CREDIT_CUTOFF": "Coupure de crédit",
     "CREDIT_OVERAGE": "Dépassement de crédit",
     "TIER_RATE_CHANGE": "Changement de tarif"
+  },
+  "time": {
+    "justNow": "à l'instant"
   }
 }

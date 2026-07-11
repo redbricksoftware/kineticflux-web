@@ -2,7 +2,7 @@ import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
-import { useNotifications, useNotificationStream } from '@/api/notifications/useNotifications';
+import { useUnreadNotificationCount, useNotificationStream } from '@/api/notifications/useNotifications';
 import { NotificationCenter } from './NotificationCenter';
 
 /**
@@ -14,10 +14,18 @@ import { NotificationCenter } from './NotificationCenter';
 export function NotificationBell() {
   const { t } = useTranslation('notifications');
   const orgId = useActiveOrgId();
-  const { unreadCount } = useNotifications(orgId ?? undefined);
+  // Count-only — NOT `useNotifications` (review finding): the bell is
+  // always-mounted shell chrome, so calling the combined list+count hook
+  // here fired the full paginated list query on every authenticated page
+  // load for every org member, bypassing the dedicated cheap endpoint's
+  // purpose. `NotificationCenter` mounts (and fetches the list) only once
+  // the panel actually opens.
+  const { data: unreadCount = 0 } = useUnreadNotificationCount(orgId ?? undefined);
   // Always-mounted subscription (this component lives in the always-mounted
   // Topbar) — the single SSE connection that keeps the badge and list fresh
-  // for every consumer sharing the react-query cache.
+  // for every consumer sharing the react-query cache. Its invalidation
+  // targets both `notificationsQueryKey` and `unreadCountQueryKey`, so this
+  // badge still updates live even though it no longer reads the list query.
   useNotificationStream(orgId ?? undefined);
 
   if (!orgId) return null;
