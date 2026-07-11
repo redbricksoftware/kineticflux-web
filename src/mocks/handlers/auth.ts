@@ -58,6 +58,10 @@ export const authHandlers = [
         preferredLanguage: user.preferredLanguage,
         preferredTheme: user.preferredTheme,
         isAccountActive: user.isAccountActive,
+        // Mock fixtures don't carry the flag (PL-1 is real-user-created-only in
+        // practice); tests that need the forced-change path override this
+        // handler with `server.use()` and set mustChangePassword: true.
+        mustChangePassword: false,
       },
     };
     return HttpResponse.json(responseBody, {
@@ -86,6 +90,7 @@ export const authHandlers = [
         preferredLanguage: user.preferredLanguage,
         preferredTheme: user.preferredTheme,
         isAccountActive: user.isAccountActive,
+        mustChangePassword: false,
       },
     };
     return HttpResponse.json(responseBody, {
@@ -117,6 +122,7 @@ export const authHandlers = [
         preferredLanguage: user.preferredLanguage,
         preferredTheme: user.preferredTheme,
         isAccountActive: user.isAccountActive,
+        mustChangePassword: false,
       },
       memberships: findMembershipsByUserId(user.userId).map((m) => ({
         roleMembershipId: m.roleMembershipId,
@@ -143,14 +149,43 @@ export const authHandlers = [
     return HttpResponse.json({ ok: true, ...body });
   }),
 
-  http.post('/auth/change-password', async ({ request }) => {
+  http.post('/auth/change-password', async ({ request, cookies }) => {
     const decoded = decodeBearer(request.headers.get('authorization'));
     if (!decoded) return HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
     const body = (await request.json()) as { oldPassword: string; newPassword: string };
     if (body.oldPassword !== MOCK_PASSWORD) {
       return HttpResponse.json({ message: 'Old password incorrect' }, { status: 400 });
     }
-    return new HttpResponse(null, { status: 204 });
+    const user = findUserById(decoded.sub);
+    if (!user) return HttpResponse.json({ message: 'Not found' }, { status: 404 });
+
+    // Contract change (PL-1): 204 -> 200 { accessToken, user }, mirroring svc's
+    // POST /auth/change-password. svc also rotates the refresh cookie on this
+    // call the same way /auth/refresh_token does; mirror that here so a
+    // change-password success followed by a later refresh isn't left holding
+    // a stale/deleted session.
+    const oldRefresh = cookies[REFRESH_COOKIE];
+    if (oldRefresh) refreshSessions.delete(oldRefresh);
+    const newRefresh = makeMockRefreshToken();
+    refreshSessions.set(newRefresh, { userId: user.userId });
+
+    const accessToken = await signMockAccessToken(user.userId, user.emailOrUserName);
+    const responseBody: LoginResponseDTO = {
+      accessToken,
+      user: {
+        userId: user.userId,
+        emailOrUserName: user.emailOrUserName,
+        name: user.name,
+        preferredLanguage: user.preferredLanguage,
+        preferredTheme: user.preferredTheme,
+        isAccountActive: user.isAccountActive,
+        // The whole point of this endpoint: the flag is cleared on success.
+        mustChangePassword: false,
+      },
+    };
+    return HttpResponse.json(responseBody, {
+      headers: { 'Set-Cookie': setRefreshCookie(newRefresh) },
+    });
   }),
 
   // Platform impersonation status — used by useImpersonationCurrent (called from

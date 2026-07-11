@@ -20,6 +20,10 @@ export interface AuthUser {
   name: string;
   preferredLanguage: string;
   preferredTheme: string;
+  // Server-enforced forced-password-change flag (PL-1). While true, svc 403s
+  // every non-allowlisted route with `code: 'PASSWORD_CHANGE_REQUIRED'`; the
+  // web-side gate (RequirePasswordChanged) redirects to /change-password.
+  mustChangePassword: boolean;
 }
 
 export interface UserPermissionEntry {
@@ -54,6 +58,13 @@ export interface AuthStore {
    * in-memory token current. Decodes for permissions; keeps the existing user.
    */
   applyBroadcastAccessToken(accessToken: string): void;
+  /**
+   * Adopt a freshly-issued access token + user in one shot (no decode
+   * fallback). Used by the change-password success flow (Task 9), which
+   * receives `{ accessToken, user }` from `POST /auth/change-password` with
+   * `user.mustChangePassword` already cleared server-side.
+   */
+  applySession(accessToken: string, user: AuthUser): void;
   hasPermission(orgId: string | null, perm: PermissionENUM): boolean;
   rehydrate(): Promise<void>;
   setDbUnavailable(v: boolean): void;
@@ -118,6 +129,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         name: '',
         preferredLanguage: 'en',
         preferredTheme: 'light',
+        mustChangePassword: false,
       };
       applyAccessToken(res.data.accessToken, userFromJwt);
     },
@@ -169,6 +181,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
           name: '',
           preferredLanguage: 'en',
           preferredTheme: 'light',
+          mustChangePassword: false,
         };
         applyAccessToken(res.data.accessToken, userFromResponse);
         return res.data.accessToken as string;
@@ -181,6 +194,10 @@ export const useAuthStore = create<AuthStore>((set, get) => {
 
     applyBroadcastAccessToken(accessToken) {
       applyAccessToken(accessToken, get().user);
+    },
+
+    applySession(accessToken, user) {
+      applyAccessToken(accessToken, user);
     },
 
     hasPermission(orgId, perm) {

@@ -64,6 +64,7 @@ describe('localStorage hygiene', () => {
         name: 'Bryce',
         preferredLanguage: 'en',
         preferredTheme: 'system',
+        mustChangePassword: false,
       },
     });
 

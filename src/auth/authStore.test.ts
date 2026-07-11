@@ -29,6 +29,47 @@ describe('authStore', () => {
     });
   });
 
+  describe('mustChangePassword', () => {
+    it('threads mustChangePassword through login', async () => {
+      const accessToken = await signMockAccessToken('u-bryce', 'bryce@acme.com');
+      server.use(
+        http.post('/auth/login', () =>
+          HttpResponse.json({
+            accessToken,
+            user: {
+              userId: 'u-bryce',
+              emailOrUserName: 'bryce@acme.com',
+              name: 'Bryce Deneen',
+              preferredLanguage: 'en',
+              preferredTheme: 'light',
+              mustChangePassword: true,
+            },
+          }),
+        ),
+      );
+
+      await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
+      expect(useAuthStore.getState().user?.mustChangePassword).toBe(true);
+    });
+
+    it('applySession replaces the access token and user in one shot', async () => {
+      const accessToken = await signMockAccessToken('u-bryce', 'bryce@acme.com');
+      useAuthStore.getState().applySession(accessToken, {
+        userId: 'u-bryce',
+        emailOrUserName: 'bryce@acme.com',
+        name: 'Bryce Deneen',
+        preferredLanguage: 'en',
+        preferredTheme: 'light',
+        mustChangePassword: false,
+      });
+      const s = useAuthStore.getState();
+      expect(s.accessToken).toBe(accessToken);
+      expect(s.user?.mustChangePassword).toBe(false);
+      expect(s.user?.name).toBe('Bryce Deneen');
+      expect(s.isAuthenticated).toBe(true);
+    });
+  });
+
   describe('hasPermission', () => {
     it('always returns true when user has SUPER_ADMIN_SUPER_ADMIN', async () => {
       await useAuthStore.getState().login({ emailOrUserName: 'super@redbrick.com', password: 'password' });
