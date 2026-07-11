@@ -245,5 +245,5 @@
   "droppedUsage.pill.tooltip": "{{count}} registro(s) de uso de LLM no se pudieron facturar (modelo faltante)",
   "droppedUsage.section.title": "Uso no facturado",
   "droppedUsage.section.empty": "Todo el uso de este vértice fue medido.",
-  "droppedUsage.section.row": "{{input}} entrada / {{output}} salida tokens — no facturable (modelo faltante)"
+  "droppedUsage.section.row": "{{input}} tokens de entrada / {{output}} de salida — no facturable (modelo faltante)"
 }
