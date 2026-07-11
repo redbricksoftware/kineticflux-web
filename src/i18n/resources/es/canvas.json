@@ -543,5 +543,14 @@
   "connectorToolset.badge.write": "escritura",
   "connectorToolset.override.namePlaceholder": "Nombre de la herramienta (por defecto: {{name}})",
   "connectorToolset.override.descPlaceholder": "Descripción para el agente (opcional)",
-  "connectorToolset.override.nameInvalid": "Solo se permiten letras, números, _ y -"
+  "connectorToolset.override.nameInvalid": "Solo se permiten letras, números, _ y -",
+  "pill.saveAndTest": "Guardar y probar",
+  "pill.runTest": "Ejecutar prueba",
+  "pill.chip.unsaved": "Cambios sin guardar",
+  "pill.chip.draftAhead": "Borrador por delante de la versión publicada",
+  "pill.chip.published": "Publicado",
+  "pill.chip.running": "En ejecución…",
+  "pill.chip.viewOnly": "Solo lectura",
+  "pill.more": "Más",
+  "pill.runPublished": "Ejecutar la versión publicada"
 }
