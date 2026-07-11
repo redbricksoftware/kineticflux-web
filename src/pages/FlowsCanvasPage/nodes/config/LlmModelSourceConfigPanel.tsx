@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Edge, Node } from '@xyflow/react';
@@ -8,6 +8,7 @@ import { ModelSourceENUM } from '@kineticflux/shared-dto/enums/modelSource.enum'
 import { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
 import type { TierPublicViewDTO } from '@kineticflux/shared-dto/tiers/tierPublicView.dto';
 import { NodeInputForm } from '../NodeInputForm';
+import { InputRow } from '../inputs/InputRow';
 import { usePublishedTiers, useCreditRateCard } from '@/api/tiers/useTierRegistry';
 import { candidateMeetsNeeds, deriveStaticNeedsForLlmNode } from '@/lib/tierNeeds';
 
@@ -41,6 +42,25 @@ function latestVersionFor(items: readonly TierPublicViewDTO[], tier: string): Ti
 }
 
 /**
+ * Published version strings for a tier, newest first (same numeric-string
+ * comparator as `latestVersionFor`).
+ *
+ * IMPORTANT-1 (Flux B final whole-branch review): runner's
+ * `LlmComponent.loadOptions` returns `[]` for every input except `'model'`,
+ * so the `versionPin` manifest input's `loadOptions: { source: 'svc' }`
+ * declaration is a dead path — the canvas "Version" dropdown could never
+ * populate. Fixed web-only (runner untouched): this panel feeds the options
+ * directly from `usePublishedTiers`, which already powers the rate card and
+ * capability-error checks below.
+ */
+function versionsForTier(items: readonly TierPublicViewDTO[], tier: string): string[] {
+  return items
+    .filter((v) => v.tierKey === tier)
+    .map((v) => v.version)
+    .sort((a, b) => Number(b) - Number(a));
+}
+
+/**
  * Bespoke config panel for the `llm` component's canvas node (§12 of
  * `docs/superpowers/specs/2026-07-05-capability-tiers-and-routing-design.md`).
  *
@@ -69,13 +89,21 @@ export function LlmModelSourceConfigPanel({
 }: Props) {
   const { t } = useTranslation('canvas');
 
-  const nonAdvanced = useMemo(
-    () =>
-      manifest.inputs.filter(
-        (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
-      ),
-    [manifest],
-  );
+  // IMPORTANT-1: `versionPin` is rendered as a bespoke field below (fed from
+  // usePublishedTiers) instead of through NodeInputForm's generic
+  // loadOptions-backed dropdown, which can never populate for this input
+  // (see versionsForTier's doc comment). Split the remaining inputs around it
+  // so NodeInputForm still renders every OTHER field in manifest-declared
+  // order — the Version field lands in the same visual position (right after
+  // Capability tier) it would have occupied inline.
+  const { beforeVersionPin, afterVersionPin } = useMemo(() => {
+    const filtered = manifest.inputs.filter(
+      (i) => i.type !== InputTypeENUM.HANDLE && (!('advanced' in i) || i.advanced !== true),
+    );
+    const idx = filtered.findIndex((i) => i.name === 'versionPin');
+    if (idx === -1) return { beforeVersionPin: filtered, afterVersionPin: [] as typeof filtered };
+    return { beforeVersionPin: filtered.slice(0, idx), afterVersionPin: filtered.slice(idx + 1) };
+  }, [manifest]);
 
   const modelSource =
     typeof data.modelSource === 'string' ? data.modelSource : ModelSourceENUM.KF_TIER;
@@ -86,6 +114,22 @@ export function LlmModelSourceConfigPanel({
 
   const { data: publishedTiers } = usePublishedTiers(isKfTier ? organizationId : undefined);
   const { data: rateCard } = useCreditRateCard(isKfTier ? organizationId : undefined);
+
+  const versionOptions = useMemo(
+    () => versionsForTier(publishedTiers?.items ?? [], tier),
+    [publishedTiers, tier],
+  );
+
+  // Auto-correct a stale pin (tier switched, or the pinned version was
+  // retired) back to "latest" — mirrors DropdownInput's auto-correction
+  // effect, except the empty/unset value ("latest") is always valid here, so
+  // there is no equivalent to falling back to options[0].
+  useEffect(() => {
+    if (!isKfTier) return;
+    if (versionPin !== undefined && !versionOptions.includes(versionPin)) {
+      (onNormalize ?? onChange)('versionPin', '');
+    }
+  }, [isKfTier, versionPin, versionOptions, onNormalize, onChange]);
 
   const selectedTierVersion = useMemo(() => {
     const items = publishedTiers?.items ?? [];
@@ -134,7 +178,42 @@ export function LlmModelSourceConfigPanel({
   return (
     <div className="flex flex-col gap-3">
       <NodeInputForm
-        manifest={{ ...manifest, inputs: nonAdvanced }}
+        manifest={{ ...manifest, inputs: beforeVersionPin }}
+        data={data}
+        organizationId={organizationId}
+        nodeId={nodeId}
+        flowId={flowId}
+        onChange={onChange}
+        onNormalize={onNormalize}
+        incomingByInput={incomingByInput}
+        placeholders={placeholders}
+        readOnly={readOnly}
+        allNodes={allNodes as Array<{ id: string; type?: string; data: Record<string, unknown> }> | undefined}
+        allEdges={allEdges as Array<{ source: string; target: string }> | undefined}
+        manifests={manifestsById}
+      />
+
+      {isKfTier && (
+        <div data-testid="llm-tier-version-pin" data-input-row data-input-name="versionPin" className="px-2.5">
+          <InputRow label={t('node.modelSource.versionPin.label')} required={false} info={t('node.modelSource.versionPin.info')}>
+            <select
+              value={versionPin ?? ''}
+              onChange={(e) => onChange('versionPin', e.target.value)}
+              disabled={readOnly}
+              aria-label={t('node.modelSource.versionPin.label')}
+              className="w-full rounded border border-input bg-card-bg text-fg px-1.5 py-1 text-[11px]"
+            >
+              <option value="">{t('node.modelSource.versionPin.latest')}</option>
+              {versionOptions.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </InputRow>
+        </div>
+      )}
+
+      <NodeInputForm
+        manifest={{ ...manifest, inputs: afterVersionPin }}
         data={data}
         organizationId={organizationId}
         nodeId={nodeId}

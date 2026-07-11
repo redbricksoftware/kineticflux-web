@@ -24,15 +24,22 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('RateCardPage', () => {
-  it('renders a row per published tier/version from useCreditRateCard(orgId)', () => {
+  // IMPORTANT-2 (Flux B final whole-branch review): this is the org-facing
+  // rate card (any org member, no pricing authoring here — see the page's own
+  // doc comment) — it renders whatever svc's org-facing proxy returns, which
+  // now ALWAYS masks each row's reference provider/modelSlug (svc always
+  // passes maskTierServed:true to token-svc's rate-card endpoint). The mocked
+  // hook fixture below reflects that masked shape, not the real identity a
+  // platform admin would see on the separate FluxPricingPage authoring UI.
+  it('renders a row per published tier/version from useCreditRateCard(orgId), using the masked identity orgs actually receive', () => {
     mockUseCreditRateCard.mockReturnValue({
       data: {
         items: [
           {
             tierKey: 'DEEP',
             version: '1.0',
-            provider: 'anthropic',
-            modelSlug: 'claude-opus-4-8',
+            provider: 'kineticflux',
+            modelSlug: 'kf-tier:DEEP 1.0',
             inPerCredit: 440,
             outPerCredit: 88,
             cacheReadPerCredit: 4400,
@@ -48,12 +55,16 @@ describe('RateCardPage', () => {
 
     expect(mockUseCreditRateCard).toHaveBeenCalledWith('org-1');
     expect(screen.getByText('Deep')).toBeInTheDocument();
-    expect(screen.getByText('anthropic')).toBeInTheDocument();
-    expect(screen.getByText('claude-opus-4-8')).toBeInTheDocument();
+    expect(screen.getByText('kf-tier:DEEP 1.0')).toBeInTheDocument();
     expect(screen.getByText('440')).toBeInTheDocument();
     expect(screen.getByText('88')).toBeInTheDocument();
     expect(screen.getByText('4,400')).toBeInTheDocument();
     expect(screen.getByText('352')).toBeInTheDocument();
+    // The separate "provider" column was dropped — under masking every row's
+    // provider is the same uninformative 'kineticflux' sentinel, which
+    // duplicates nothing useful once modelSlug already reads as an opaque
+    // tier+version label. No visible "kineticflux" text anywhere on the page.
+    expect(screen.queryByText('kineticflux')).not.toBeInTheDocument();
   });
 
   it('shows the empty state when there are no published rate cards', () => {

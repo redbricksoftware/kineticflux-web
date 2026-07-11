@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
@@ -260,35 +260,43 @@ describe('LlmModelSourceConfigPanel', () => {
     expect(screen.queryByTestId('llm-tier-capability-error')).not.toBeInTheDocument();
   });
 
+  // IMPORTANT-2 (Flux B final whole-branch review): svc's org-facing proxy
+  // always masks each rate-card row's reference identity — these fixtures
+  // reflect the masked shape orgs actually receive (provider: 'kineticflux',
+  // modelSlug: 'kf-tier:<tierKey> <version>'), not the real vendor/model a
+  // platform admin would see on the separate FluxPricingPage authoring UI.
   it('renders published rate-card rows for the selected tier', () => {
     usePublishedTiersMock.mockReturnValue({ data: { items: [capableFocusTier('1')], nextCursor: null } });
     useCreditRateCardMock.mockReturnValue({
       data: {
         items: [
-          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
-          { tierKey: TierKeyENUM.SWIFT, version: '1', provider: 'anthropic', modelSlug: 'claude-y', inPerCredit: 200, outPerCredit: 50, cacheReadPerCredit: 1000, cacheWritePerCredit: 250 },
+          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 1', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
+          { tierKey: TierKeyENUM.SWIFT, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:SWIFT 1', inPerCredit: 200, outPerCredit: 50, cacheReadPerCredit: 1000, cacheWritePerCredit: 250 },
         ],
       },
     });
 
     renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
 
-    expect(screen.getByText('claude-x')).toBeInTheDocument();
-    expect(screen.queryByText('claude-y')).not.toBeInTheDocument();
+    expect(screen.getByText('kf-tier:FOCUS 1')).toBeInTheDocument();
+    expect(screen.queryByText('kf-tier:SWIFT 1')).not.toBeInTheDocument();
   });
 
   it('rate card: with no versionPin, shows only the latest published version\'s rows — not a blend with superseded siblings', () => {
     // token-svc's publish semantics allow multiple PUBLISHED versions of the
     // same tier to coexist (publish never retires siblings) — FOCUS 1 and 2
-    // are both published here, same provider/modelSlug, different rates.
+    // are both published here, different rates (the masked modelSlug now
+    // encodes version, so this no longer exercises "same modelSlug, different
+    // version" — the row-count + rate-value assertions below still catch a
+    // filter regression that blends the two versions together).
     usePublishedTiersMock.mockReturnValue({
       data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
     });
     useCreditRateCardMock.mockReturnValue({
       data: {
         items: [
-          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
-          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
+          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 1', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
+          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 2', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
         ],
       },
     });
@@ -301,6 +309,64 @@ describe('LlmModelSourceConfigPanel', () => {
     expect(screen.queryByText('100')).not.toBeInTheDocument();
   });
 
+  // IMPORTANT-1 (Flux B final whole-branch review): runner's LlmComponent
+  // .loadOptions returns [] for every input except 'model', so the versionPin
+  // input's `loadOptions: { source: 'svc' }` declaration is a dead path — the
+  // dropdown could never populate. Fixed web-only: the panel now feeds
+  // versionPin options from usePublishedTiers directly, bypassing loadOptions.
+  it('IMPORTANT-1: version dropdown lists the published versions for the selected tier (newest first), plus "latest"', () => {
+    usePublishedTiersMock.mockReturnValue({
+      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+    });
+
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
+
+    const select = within(screen.getByTestId('llm-tier-version-pin')).getByRole('combobox') as HTMLSelectElement;
+    const optionValues = Array.from(select.options).map((o) => o.value);
+    expect(optionValues).toEqual(['', '2', '1']);
+  });
+
+  it('IMPORTANT-1: version dropdown excludes versions published for OTHER tiers', () => {
+    usePublishedTiersMock.mockReturnValue({
+      data: {
+        items: [capableFocusTier('1'), { ...capableFocusTier('9'), tierKey: TierKeyENUM.DEEP }],
+        nextCursor: null,
+      },
+    });
+
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
+
+    const select = within(screen.getByTestId('llm-tier-version-pin')).getByRole('combobox') as HTMLSelectElement;
+    const optionValues = Array.from(select.options).map((o) => o.value);
+    expect(optionValues).toEqual(['', '1']);
+  });
+
+  it('IMPORTANT-1: selecting a version in the dropdown writes versionPin via onChange', () => {
+    usePublishedTiersMock.mockReturnValue({
+      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+    });
+
+    const onChange = renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
+    const select = within(screen.getByTestId('llm-tier-version-pin')).getByRole('combobox');
+
+    fireEvent.change(select, { target: { value: '2' } });
+
+    expect(onChange).toHaveBeenCalledWith('versionPin', '2');
+  });
+
+  it('IMPORTANT-1: selecting "latest" writes an empty versionPin', () => {
+    usePublishedTiersMock.mockReturnValue({
+      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+    });
+
+    const onChange = renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '2' });
+    const select = within(screen.getByTestId('llm-tier-version-pin')).getByRole('combobox');
+
+    fireEvent.change(select, { target: { value: '' } });
+
+    expect(onChange).toHaveBeenCalledWith('versionPin', '');
+  });
+
   it('rate card: with versionPin set, shows only that pinned version\'s rows', () => {
     usePublishedTiersMock.mockReturnValue({
       data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
@@ -308,8 +374,8 @@ describe('LlmModelSourceConfigPanel', () => {
     useCreditRateCardMock.mockReturnValue({
       data: {
         items: [
-          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
-          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
+          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 1', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
+          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'kineticflux', modelSlug: 'kf-tier:FOCUS 2', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
         ],
       },
     });
