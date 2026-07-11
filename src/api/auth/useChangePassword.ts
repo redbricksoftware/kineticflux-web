@@ -1,10 +1,17 @@
 import { useMutation } from '@tanstack/react-query';
 import { client } from '@/api/client';
+import type { AuthUser } from '@/auth/authStore';
+
+export interface ChangePasswordResponse {
+  accessToken: string;
+  user: AuthUser;
+}
 
 export function useChangePassword() {
   return useMutation({
     mutationFn: async (payload: { oldPassword: string; newPassword: string }) => {
-      await client.post<void>('/auth/change-password', payload);
+      const res = await client.post<ChangePasswordResponse>('/auth/change-password', payload);
+      return res.data;
     },
   });
 }

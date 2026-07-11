@@ -3,6 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAlertStore } from '@/stores/alertStore';
+import { useAuthStore } from '@/auth/authStore';
+import { signMockAccessToken } from '@/mocks/fixtures/jwt';
 
 /**
  * ProfilePage render-sync tests.
@@ -120,6 +122,7 @@ describe('ProfilePage change password', () => {
   beforeEach(() => {
     mocks.useProfile.mockReturnValue({ data: PROFILE_DATA } as never);
     useAlertStore.setState({ alerts: [] });
+    useAuthStore.getState().reset();
   });
 
   it('shows a mismatch error and does not call changePassword when new/confirm differ', async () => {
@@ -158,8 +161,21 @@ describe('ProfilePage change password', () => {
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
-  it('calls changePassword with the entered values, resets the form, and shows a success toast', async () => {
-    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+  it('calls changePassword with the entered values, applies the new session, resets the form, and shows a success toast', async () => {
+    // PL-1 (Task 9): the endpoint now returns { accessToken, user } (mirroring
+    // login/refresh) instead of a bare 204, and ProfilePage must adopt it via
+    // applySession — otherwise the next authenticated request 401s against
+    // the now-invalidated old token.
+    const newAccessToken = await signMockAccessToken('u1', 'alice@example.com');
+    const newUser = {
+      userId: 'u1',
+      emailOrUserName: 'alice@example.com',
+      name: 'Alice Nguyen',
+      preferredLanguage: 'en',
+      preferredTheme: 'dark',
+      mustChangePassword: false,
+    };
+    const mutateAsync = vi.fn().mockResolvedValue({ accessToken: newAccessToken, user: newUser });
     mocks.useChangePassword.mockReturnValue({ mutateAsync, isPending: false } as never);
     renderPage();
 
@@ -175,6 +191,11 @@ describe('ProfilePage change password', () => {
     await waitFor(() =>
       expect(useAlertStore.getState().alerts.some((a) => a.title === 'Password changed')).toBe(true),
     );
+
+    // The store must reflect the fresh session from the response, not the
+    // pre-change one.
+    expect(useAuthStore.getState().accessToken).toBe(newAccessToken);
+    expect(useAuthStore.getState().user?.mustChangePassword).toBe(false);
 
     const currentInput = screen.getByLabelText(/password\.field\.current|current password/i) as HTMLInputElement;
     expect(currentInput.value).toBe('');

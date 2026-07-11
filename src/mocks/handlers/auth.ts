@@ -153,8 +153,13 @@ export const authHandlers = [
     const decoded = decodeBearer(request.headers.get('authorization'));
     if (!decoded) return HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
     const body = (await request.json()) as { oldPassword: string; newPassword: string };
+    // PL-1 (Task 9): svc's real contract is 401 on a wrong CURRENT password
+    // (400 is reserved for a new password that fails strength policy) —
+    // ChangePasswordPage's error mapping keys off this distinction. This was
+    // previously a 400 here (predating the PL-1 contract), which never
+    // matched svc and would have shown the wrong inline error.
     if (body.oldPassword !== MOCK_PASSWORD) {
-      return HttpResponse.json({ message: 'Old password incorrect' }, { status: 400 });
+      return HttpResponse.json({ message: 'Old password incorrect' }, { status: 401 });
     }
     const user = findUserById(decoded.sub);
     if (!user) return HttpResponse.json({ message: 'Not found' }, { status: 404 });

@@ -12,6 +12,7 @@ import { LoadingState } from '@/components/ui/page';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage/ChangePasswordPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
@@ -23,6 +24,7 @@ import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RouteErrorPage } from '@/app/RouteErrorPage';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
+import { RequirePasswordChanged } from '@/auth/guards/RequirePasswordChanged';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
 
 // ── Code-split heavy, permission-gated route trees ───────────────────────────
@@ -299,7 +301,12 @@ export const router = createBrowserRouter(
       <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
       <Route path="/403" element={<NotAuthorizedPage />} />
-      <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+      {/* PL-1: forced temp-password change. Sibling of the AppShell branch (its
+          own RequireAuth) so it renders chrome-less — it must be reachable by
+          an authenticated user BEFORE RequirePasswordChanged would otherwise
+          bounce them here from every other authenticated route. */}
+      <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
+      <Route element={<RequireAuth><RequirePasswordChanged><AppShell /></RequirePasswordChanged></RequireAuth>}>
         {/* Pathless layout route carrying errorElement so a render throw in any
             child page renders RouteErrorPage inside AppShell's Outlet, preserving
             the app shell chrome instead of replacing AppShell itself (prod-review

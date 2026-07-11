@@ -26,6 +26,12 @@ const EXEMPT_PATHS = new Set<string>([
   '/auth/forgot-password',
   '/auth/reset-password',
   '/403', // NotAuthorized page itself.
+  // PL-1 (Task 9): operates on the signed-in user's own credentials (no
+  // :orgId, no cross-tenant rows) — RequireAuth alone is sufficient, same
+  // rationale as /settings/profile below. It intentionally sits OUTSIDE the
+  // RequirePasswordChanged-gated AppShell branch so a flagged user can reach
+  // it at all.
+  '/change-password',
   '*', // NotFound catch-all.
   // Authenticated but no org-scoped data of its own:
   '/', // Navigate redirect to /home — renders nothing.

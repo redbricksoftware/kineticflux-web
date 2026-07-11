@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useProfile } from '@/api/auth/useProfile';
 import { useUpdateProfile } from '@/api/auth/useUpdateProfile';
 import { useChangePassword } from '@/api/auth/useChangePassword';
+import { useAuthStore } from '@/auth/authStore';
 import { useAlertStore } from '@/stores/alertStore';
 import { messageFor } from '@/lib/httpError';
 import { useThemeStore, type ThemePref } from '@/stores/themeStore';
@@ -40,6 +41,7 @@ export function ProfilePage() {
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
   const changePassword = useChangePassword();
+  const applySession = useAuthStore((s) => s.applySession);
   const pushAlert = useAlertStore((s) => s.push);
   const setPref = useThemeStore((s) => s.setPref);
 
@@ -88,7 +90,16 @@ export function ProfilePage() {
       return;
     }
     try {
-      await changePassword.mutateAsync({ oldPassword: values.oldPassword, newPassword: values.newPassword });
+      const result = await changePassword.mutateAsync({
+        oldPassword: values.oldPassword,
+        newPassword: values.newPassword,
+      });
+      // PL-1 (Task 9): the endpoint now rotates the access token + refresh
+      // cookie on every successful change (not just the forced first-change
+      // flow), so the in-memory session must adopt the new token here too —
+      // otherwise the NEXT authenticated request 401s against the
+      // now-invalidated old token (self-401-after-change).
+      applySession(result.accessToken, result.user);
       passwordForm.reset();
       pushAlert({ variant: 'success', title: t('password.toast.changed') });
     } catch (e: unknown) {
