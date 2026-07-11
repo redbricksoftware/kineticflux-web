@@ -61,7 +61,6 @@
     "empty": "Aún no hay tarifas publicadas.",
     "columns": {
       "tierKey": "Nivel",
-      "provider": "Proveedor",
       "modelSlug": "Modelo",
       "inPerCredit": "Tokens de entrada / crédito",
       "outPerCredit": "Tokens de salida / crédito",

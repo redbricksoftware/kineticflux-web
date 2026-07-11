@@ -12,12 +12,22 @@ vi.mock('../hooks/useComponentAssistStream', () => ({
   useComponentAssistStream: () => streamMock,
 }));
 
+// The live vertex-anchor hook requires a ReactFlowProvider + real node
+// lookup (see its own test suite in ./hooks/useVertexAnchorPosition.test.tsx
+// for that coverage). Mock it here so these tests stay focused on popover UI
+// behavior — positioning is asserted by driving the mock's return value.
+const { mockUseVertexAnchorPosition } = vi.hoisted(() => ({
+  mockUseVertexAnchorPosition: vi.fn().mockReturnValue(null),
+}));
+vi.mock('../hooks/useVertexAnchorPosition', () => ({
+  useVertexAnchorPosition: mockUseVertexAnchorPosition,
+}));
+
 const onApplyPatchMock = vi.fn();
 
 function resetStore() {
   useComponentAssistStore.setState({
     openVertexId: null,
-    anchorPos: null,
     userPrompt: '',
     streaming: false,
     proposal: null,
@@ -31,6 +41,7 @@ describe('ComponentAssistPopover', () => {
   beforeEach(() => {
     streamMock.mockClear();
     onApplyPatchMock.mockClear();
+    mockUseVertexAnchorPosition.mockReturnValue(null);
     resetStore();
   });
 
@@ -290,11 +301,9 @@ describe('ComponentAssistPopover', () => {
     expect(screen.queryByRole('button', { name: /^dismiss$/i })).not.toBeInTheDocument();
   });
 
-  it('positions popover at anchorPos when provided', () => {
-    useComponentAssistStore.setState({
-      openVertexId: 'v-1',
-      anchorPos: { x: 350, y: 90 },
-    });
+  it('positions popover at the live vertex anchor when useVertexAnchorPosition returns one', () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1' });
+    mockUseVertexAnchorPosition.mockReturnValue({ x: 350, y: 90 });
     render(
       <ComponentAssistPopover
         orgId="org-1"
@@ -306,8 +315,9 @@ describe('ComponentAssistPopover', () => {
     expect(dialog).toHaveStyle({ left: '350px', top: '90px' });
   });
 
-  it('falls back to static position classes when anchorPos is null', () => {
-    useComponentAssistStore.setState({ openVertexId: 'v-1', anchorPos: null });
+  it('falls back to static position classes when the vertex anchor is null', () => {
+    useComponentAssistStore.setState({ openVertexId: 'v-1' });
+    mockUseVertexAnchorPosition.mockReturnValue(null);
     render(
       <ComponentAssistPopover
         orgId="org-1"

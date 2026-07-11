@@ -61,7 +61,6 @@
     "empty": "No published rate cards yet.",
     "columns": {
       "tierKey": "Tier",
-      "provider": "Provider",
       "modelSlug": "Model",
       "inPerCredit": "Input tokens / credit",
       "outPerCredit": "Output tokens / credit",

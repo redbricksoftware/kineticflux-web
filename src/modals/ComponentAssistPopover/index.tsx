@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useComponentAssistStream } from './hooks/useComponentAssistStream';
+import { useVertexAnchorPosition } from './hooks/useVertexAnchorPosition';
 import { ProposalBlock } from './proposal-block';
 import { humanizeAssistError } from '../AssistantPanel/humanizeAssistError';
 import { IconButton, PrimaryButton, Textarea } from '@/components/ui';
@@ -25,6 +26,12 @@ import { IconButton, PrimaryButton, Textarea } from '@/components/ui';
  * from store state — `streaming || proposal || error` — rather than tracked
  * separately. This avoids a desync where Dismiss inside ProposalBlock would
  * leave a stale local `submitted=true`, hiding the form on re-open.
+ *
+ * Positioning — `useVertexAnchorPosition` derives a live screen anchor from
+ * the open vertex's xyflow position, re-rendering on pan/zoom/drag so the
+ * popover stays attached to its source vertex instead of a screen position
+ * snapshotted once at open-time. Falls back to the static top-right classes
+ * when null (no vertex open, or its node hasn't mounted yet).
  */
 export function ComponentAssistPopover({
   orgId,
@@ -37,7 +44,7 @@ export function ComponentAssistPopover({
 }) {
   const { t } = useTranslation('assist');
   const openVertexId = useComponentAssistStore((s) => s.openVertexId);
-  const anchorPos = useComponentAssistStore((s) => s.anchorPos);
+  const anchorPos = useVertexAnchorPosition(openVertexId);
   const userPrompt = useComponentAssistStore((s) => s.userPrompt);
   const setUserPrompt = useComponentAssistStore((s) => s.setUserPrompt);
   const streaming = useComponentAssistStore((s) => s.streaming);

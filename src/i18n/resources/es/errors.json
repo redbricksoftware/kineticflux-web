@@ -39,5 +39,7 @@
   "budgetExceeded.bodyWeeklyNoCap": "Límite semanal alcanzado.",
   "budgetExceeded.bodyMonthlyNoCap": "Límite mensual alcanzado.",
   "budgetExceeded.bodyYearlyNoCap": "Límite anual alcanzado.",
+  "budgetExceeded.bodyCredits": "Saldo de créditos agotado: {{usedCredits}} de {{capCredits}} créditos utilizados.",
+  "budgetExceeded.bodyCreditsOverage": "Saldo de créditos superado: {{overageCredits}} créditos por encima de tu asignación de {{capCredits}}.",
   "budgetExceeded.cta": "Ajusta los límites en Configuración → Uso y presupuesto."
 }

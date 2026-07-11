@@ -93,6 +93,10 @@
   "snapshotInspector.column.actualCost.tooltip": "Input: {{input}} tok • Output: {{output}} tok • Cache write: {{cacheWrite}} tok • Cache read: {{cacheRead}} tok",
   "snapshotInspector.column.actualCost.localFallback": "Estimated locally; not in usage ledger.",
   "snapshotInspector.header.totalCost": "Total cost",
+  "snapshotInspector.servedModel.label": "Served model",
+  "snapshotInspector.servedModel.value": "{{provider}} · {{model}}",
+  "snapshotInspector.servedModel.loading": "Loading served model…",
+  "snapshotInspector.servedModel.unavailable": "Served model not yet available",
   "snapshotInspector.tabNav": "Vertex tabs",
   "snapshotInspector.tab.details": "Details",
   "artifacts.tab.label": "Artifacts",
@@ -236,5 +240,9 @@
   "vertexStatus.FAILED_HANDLED": "Failed (handled)",
   "vertexStatus.SKIPPED": "Skipped",
   "vertexStatus.TIMED_OUT": "Timed out",
-  "vertexStatus.CANCELLED": "Cancelled"
+  "vertexStatus.CANCELLED": "Cancelled",
+  "droppedUsage.pill.label": "Unbilled usage",
+  "droppedUsage.pill.tooltip": "{{count}} LLM usage record(s) could not be billed (missing model)",
+  "droppedUsage.section.title": "Unbilled usage",
+  "droppedUsage.section.row": "{{input}} in / {{output}} out tokens — unbillable (missing model)"
 }

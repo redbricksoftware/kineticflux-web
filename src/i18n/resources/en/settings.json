@@ -10,6 +10,8 @@
   "nav.agents": "Agents",
   "nav.vault": "Vault",
   "nav.secrets": "Secrets",
+  "nav.tierPolicy": "Tier Policy",
+  "nav.billing": "Billing",
   "profile.page.title": "Profile",
   "profile.page.description": "Manage your account.",
   "profile.card.title": "Account",
@@ -155,8 +157,37 @@
   "connectors.status.deprecated": "Deprecated",
   "connectors.auth.configured": "Configured",
   "connectors.auth.none": "None",
-  "usage.budget.form.title": "Budget caps",
-  "usage.budget.form.subtitle": "Block flow runs that would exceed these spend thresholds for your organization.",
+  "credits.meter.title": "Credit balance",
+  "credits.meter.notConfigured": "Credit tracking is not configured for this organization.",
+  "credits.meter.pctUsed": "{{pct}}% used",
+  "credits.meter.creditsLeft": "{{count}} credits left",
+  "credits.meter.overAllotment": "{{count}} credits over your allotment",
+  "credits.meter.projection.title": "Projected run-out",
+  "credits.meter.projection.noUsage": "No credit usage yet this period.",
+  "credits.meter.projection.tooEarly": "{{spent}} credits spent so far this period",
+  "credits.meter.projection.onTrack": "{{spent}} of {{cap}} credits used ({{pct}}%) — on track",
+  "credits.meter.projection.crosses": "Projected to use {{projected}} of {{cap}} credits ({{pct}}%) — runs out around {{date}}",
+  "credits.policy.title": "Credit policy",
+  "credits.policy.subtitle": "Configure alert thresholds and billing terms for this organization's Flux Credits.",
+  "credits.policy.platformOnlyHint": "Billing terms are set by KineticFlux and shown here for reference. Contact your account team to change them.",
+  "credits.policy.field.billingMode": "Billing mode",
+  "credits.policy.field.billingPeriod": "Billing period",
+  "credits.policy.field.allotmentCredits": "Allotment (credits)",
+  "credits.policy.field.overageCapCredits": "Overage cap (credits)",
+  "credits.policy.field.rolloverPercent": "Rollover (%)",
+  "credits.policy.field.negotiatedOverageRateMicroCents": "Negotiated overage rate (micro-cents/credit)",
+  "credits.policy.field.thresholdPercents": "Alert thresholds (%)",
+  "credits.policy.field.thresholdPercentsHint": "Comma-separated percentages, e.g. 50, 80, 95",
+  "credits.policy.billingMode.PREPAID": "Prepaid",
+  "credits.policy.billingMode.POSTPAID": "Postpaid",
+  "credits.policy.billingPeriod.MONTHLY": "Monthly",
+  "credits.policy.billingPeriod.QUARTERLY": "Quarterly",
+  "credits.policy.billingPeriod.ANNUALLY": "Annually",
+  "credits.policy.save": "Save",
+  "credits.policy.saved": "Saved",
+  "credits.policy.errorThresholdRange": "Thresholds must be whole numbers between 1 and 99.",
+  "usage.budget.form.title": "Budget caps (legacy)",
+  "usage.budget.form.subtitle": "An optional extra guardrail layered on top of your credit allotment: block flow runs that would exceed these spend thresholds, denominated in cents.",
   "usage.budget.form.daily": "Daily",
   "usage.budget.form.weekly": "Weekly",
   "usage.budget.form.monthly": "Monthly",
@@ -270,6 +301,103 @@
     "warningIcon": "⚠️",
     "card": {
       "ipLabel": "IP:"
+    }
+  },
+  "tierPolicy": {
+    "title": "Provider allowlist & disclosure",
+    "description": "Control which model providers KineticFlux may route your Flux Credit tier traffic through, and whether the served model is revealed in run history.",
+    "providers": {
+      "title": "Provider allowlist",
+      "subtitle": "Enable each provider KineticFlux is allowed to use to serve your organization's KF-tier steps.",
+      "toggleAria": "Allow {{provider}}",
+      "remainingHint_one": "{{count}} provider remains enabled",
+      "remainingHint_other": "{{count}} providers remain enabled",
+      "belowMinimum": "At least {{min}} providers must stay enabled, or a published tier would be left with no provider to serve it."
+    },
+    "publishedTiers": {
+      "title": "Published tiers"
+    },
+    "disclosure": {
+      "title": "Model disclosure",
+      "label": "Reveal served model in run history",
+      "description": "When enabled, users holding the Tier Model Disclose permission can see which provider and model actually served each tier-routed step."
+    },
+    "save": "Save",
+    "toast": {
+      "saved": "Tier policy saved."
+    }
+  },
+  "billing": {
+    "page": {
+      "title": "Billing",
+      "description": "Manage your plan, payment method, and invoice history."
+    },
+    "banner": {
+      "trialing_one": "Your trial ends in {{count}} day.",
+      "trialing_other": "Your trial ends in {{count}} days.",
+      "trialingUnknown": "You're on a trial subscription.",
+      "pastDue": "Your last payment failed. We're retrying automatically — update your payment method to avoid an interruption.",
+      "grace_one": "Your subscription will be suspended in {{count}} day unless payment is resolved.",
+      "grace_other": "Your subscription will be suspended in {{count}} days unless payment is resolved.",
+      "graceUnknown": "Your subscription is in a grace period. Resolve payment to avoid suspension.",
+      "suspended": "Your subscription is suspended. Flow runs are blocked until payment is resolved.",
+      "canceled": "Your subscription was canceled on {{date}}.",
+      "canceledUnknown": "Your subscription has been canceled.",
+      "cancelPending": "Your subscription will end on {{date}} and will not renew."
+    },
+    "plan": {
+      "title": "Plan",
+      "name": {
+        "TEAM": "Team",
+        "ENTERPRISE": "Enterprise"
+      }
+    },
+    "status": {
+      "TRIALING": "Trialing",
+      "ACTIVE": "Active",
+      "PAST_DUE": "Past due",
+      "GRACE": "Grace period",
+      "SUSPENDED": "Suspended",
+      "CANCELED": "Canceled"
+    },
+    "topUp": {
+      "cta": "Buy more credits",
+      "pending": "Redirecting…",
+      "errorTitle": "Couldn't start checkout",
+      "disabledSuspended": "Resolve your suspended billing via Manage billing before purchasing additional credits."
+    },
+    "manage": {
+      "cta": "Manage billing",
+      "pending": "Redirecting…",
+      "errorTitle": "Couldn't open billing portal"
+    },
+    "enterprise": {
+      "title": "Enterprise terms",
+      "noCap": "No cap",
+      "notSet": "Not set",
+      "percentValue": "{{pct}}%",
+      "readOnlyHint": "These terms are negotiated with your account team and can't be edited here."
+    },
+    "invoices": {
+      "title": "Invoice history",
+      "empty": "No invoices yet.",
+      "column": {
+        "date": "Date",
+        "number": "Invoice",
+        "amount": "Amount",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "view": "View",
+      "loadMore": "Load more",
+      "loadingMore": "Loading…",
+      "status": {
+        "draft": "Draft",
+        "open": "Open",
+        "paid": "Paid",
+        "uncollectible": "Uncollectible",
+        "void": "Void"
+      }
     }
   }
 }

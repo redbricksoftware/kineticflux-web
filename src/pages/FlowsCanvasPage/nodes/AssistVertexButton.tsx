@@ -1,7 +1,6 @@
-import { type MouseEvent, useState, useEffect, useCallback } from 'react';
+import { type MouseEvent, useState, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useReactFlow } from '@xyflow/react';
 import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
@@ -26,6 +25,12 @@ interface Props {
  * confirm auto-dismisses after 4 seconds or on click-outside.
  *
  * `stopPropagation` keeps the click from selecting/dragging the xyflow node.
+ *
+ * Popover positioning — this button only opens the popover (`open(vertexId)`);
+ * it no longer computes an anchor. `ComponentAssistPopover` derives its own
+ * live screen position from the open vertex via `useVertexAnchorPosition`, so
+ * it keeps tracking the vertex through pan/zoom/drag rather than freezing a
+ * position snapshotted at click-time.
  */
 export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const { t } = useTranslation('canvas');
@@ -34,7 +39,6 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
   const [confirmPending, setConfirmPending] = useState(false);
   const orgId = useActiveOrgId();
   const { available } = useAssistAvailability(orgId ?? undefined);
-  const rf = useReactFlow();
 
   // Auto-dismiss confirm after 4 seconds.
   useEffect(() => {
@@ -42,26 +46,6 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
     const t = setTimeout(() => setConfirmPending(false), 4000);
     return () => clearTimeout(t);
   }, [confirmPending]);
-
-  const computeAnchor = useCallback((): { x: number; y: number } | undefined => {
-    const node = rf.getNode(vertexId);
-    if (!node) return undefined;
-    const flowX = node.position.x + (node.measured?.width ?? 0);
-    const flowY = node.position.y;
-    const screenPos = rf.flowToScreenPosition({ x: flowX, y: flowY });
-    const MARGIN = 16;
-    const POPOVER_W = 320; // matches w-80
-    // Use the actual rendered height when available; fall back to a conservative
-    // value that accommodates the tallest variant (finding #14 — old 300px
-    // estimate was too small for taller popovers, causing off-screen clipping).
-    const POPOVER_H = 480;
-    const maxX = Math.max(MARGIN, window.innerWidth - POPOVER_W - MARGIN);
-    const maxY = Math.max(MARGIN, window.innerHeight - POPOVER_H - MARGIN);
-    return {
-      x: Math.min(Math.max(MARGIN, screenPos.x), maxX),
-      y: Math.min(Math.max(MARGIN, screenPos.y), maxY),
-    };
-  }, [rf, vertexId]);
 
   if (assistEnabled === false) return null;
   if (!available) return null;
@@ -74,13 +58,13 @@ export function AssistVertexButton({ vertexId, assistEnabled }: Props) {
       setConfirmPending(true);
       return;
     }
-    open(vertexId, computeAnchor());
+    open(vertexId);
   };
 
   const onConfirmYes = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     setConfirmPending(false);
-    open(vertexId, computeAnchor());
+    open(vertexId);
   };
 
   const onConfirmCancel = (e: MouseEvent<HTMLButtonElement>) => {

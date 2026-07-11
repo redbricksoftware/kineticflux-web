@@ -458,3 +458,34 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
     expect(onNodeInputChange).toHaveBeenCalledWith('agent-1', 'system_prompt', expect.any(String));
   });
 });
+
+describe('ComponentNode — opaque tier badge', () => {
+  it('shows the tier badge (no version) for an unconfigured KF-tier llm vertex', () => {
+    render(<ComponentNode {...baseProps} data={{ componentId: 'kineticflux.llm' }} />, { wrapper });
+    expect(screen.getByTestId('tier-badge')).toHaveTextContent('Focus');
+  });
+
+  it('shows the pinned version when versionPin is set', () => {
+    render(
+      <ComponentNode
+        {...baseProps}
+        data={{ componentId: 'kineticflux.llm', modelSource: 'KF_TIER', tier: 'DEEP', versionPin: '2' }}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByTestId('tier-badge')).toHaveTextContent('Deep 2');
+  });
+
+  it('hides the tier badge for a BYO llm vertex', () => {
+    render(
+      <ComponentNode {...baseProps} data={{ componentId: 'kineticflux.llm', modelSource: 'BYO' }} />,
+      { wrapper },
+    );
+    expect(screen.queryByTestId('tier-badge')).toBeNull();
+  });
+
+  it('hides the tier badge for non-llm components', () => {
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper });
+    expect(screen.queryByTestId('tier-badge')).toBeNull();
+  });
+});

@@ -61,7 +61,6 @@
     "empty": "Aucune grille tarifaire publiée pour le moment.",
     "columns": {
       "tierKey": "Palier",
-      "provider": "Fournisseur",
       "modelSlug": "Modèle",
       "inPerCredit": "Jetons d'entrée / crédit",
       "outPerCredit": "Jetons de sortie / crédit",

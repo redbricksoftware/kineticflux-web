@@ -240,6 +240,10 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'text-delta', 'breaking',
   // Language names (displayed in their own language — legitimately identical to en key)
   'English', 'Français', 'Español',
+  // "Notifications" is spelled identically in French (fr `bell.ariaLabel` +
+  // `center.title`, Flux D Task 25) — es uses "Notificaciones" so this is a
+  // fr-only coincidence, not a translation gap.
+  'Notifications',
   // Placeholders that are technical strings, not natural language
   'sk-ant-…', 'acmedev', 'email@example.com',
   // Technical terms / API values — same across all locales
@@ -296,7 +300,9 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
     runs: 8,             // quotes format strings + tool-use technical event labels
-    settings: 1,         // connectors.category.support "Support" — same in French
+    settings: 2,         // connectors.category.support "Support" — same in French;
+                          // billing.invoices.column.date "Date" — same word in French
+                          // (Flux Credit C Task 16; es uses "Fecha")
     'template-picker': 2, // chip_label_with_date "date" — same word in French (es uses "fecha");
                           // now_format_label "Format" — same word in French (Task 10, DATE-TOKEN-1;
                           // es uses "Formato")
@@ -336,7 +342,8 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     'platform-queue-health': 0,
     'platform-webhook-deliverability': 0,
     platform: 0,
-    settings: 0,
+    settings: 1,         // billing.plan.title "Plan" — same word in Spanish
+                          // (Flux Credit C Task 16; fr uses "Forfait")
     'template-picker': 0,
     vault: 0,
   },

@@ -9,6 +9,8 @@
   "nav.connectors": "Conectores",
   "nav.vault": "Bóveda",
   "nav.secrets": "Secretos",
+  "nav.tierPolicy": "Política de niveles",
+  "nav.billing": "Facturación",
   "profile.page.title": "Perfil",
   "profile.page.description": "Administra tu cuenta.",
   "profile.card.title": "Cuenta",
@@ -154,8 +156,37 @@
   "connectors.category.amazon": "Amazon",
   "connectors.category.microsoft": "Microsoft",
   "connectors.category.google": "Google",
-  "usage.budget.form.title": "Límites de presupuesto",
-  "usage.budget.form.subtitle": "Bloquea las ejecuciones de flujos que superarían estos umbrales de gasto para tu organización.",
+  "credits.meter.title": "Saldo de créditos",
+  "credits.meter.notConfigured": "El seguimiento de créditos no está configurado para esta organización.",
+  "credits.meter.pctUsed": "{{pct}}% usado",
+  "credits.meter.creditsLeft": "{{count}} créditos restantes",
+  "credits.meter.overAllotment": "{{count}} créditos por encima de tu asignación",
+  "credits.meter.projection.title": "Proyección de agotamiento",
+  "credits.meter.projection.noUsage": "Aún no hay uso de créditos en este período.",
+  "credits.meter.projection.tooEarly": "{{spent}} créditos gastados hasta ahora en este período",
+  "credits.meter.projection.onTrack": "{{spent}} de {{cap}} créditos usados ({{pct}}%) — en camino",
+  "credits.meter.projection.crosses": "Uso proyectado de {{projected}} de {{cap}} créditos ({{pct}}%) — se agotará alrededor del {{date}}",
+  "credits.policy.title": "Política de créditos",
+  "credits.policy.subtitle": "Configura los umbrales de alerta y las condiciones de facturación de los Flux Credits de esta organización.",
+  "credits.policy.platformOnlyHint": "Las condiciones de facturación las establece KineticFlux y se muestran aquí solo como referencia. Contacta a tu equipo de cuenta para cambiarlas.",
+  "credits.policy.field.billingMode": "Modo de facturación",
+  "credits.policy.field.billingPeriod": "Período de facturación",
+  "credits.policy.field.allotmentCredits": "Asignación (créditos)",
+  "credits.policy.field.overageCapCredits": "Límite de exceso (créditos)",
+  "credits.policy.field.rolloverPercent": "Acumulación (%)",
+  "credits.policy.field.negotiatedOverageRateMicroCents": "Tarifa de exceso negociada (micro-centavos/crédito)",
+  "credits.policy.field.thresholdPercents": "Umbrales de alerta (%)",
+  "credits.policy.field.thresholdPercentsHint": "Porcentajes separados por comas, p. ej. 50, 80, 95",
+  "credits.policy.billingMode.PREPAID": "Prepago",
+  "credits.policy.billingMode.POSTPAID": "Pospago",
+  "credits.policy.billingPeriod.MONTHLY": "Mensual",
+  "credits.policy.billingPeriod.QUARTERLY": "Trimestral",
+  "credits.policy.billingPeriod.ANNUALLY": "Anual",
+  "credits.policy.save": "Guardar",
+  "credits.policy.saved": "Guardado",
+  "credits.policy.errorThresholdRange": "Los umbrales deben ser números enteros entre 1 y 99.",
+  "usage.budget.form.title": "Límites de presupuesto (antiguo)",
+  "usage.budget.form.subtitle": "Una salvaguarda adicional opcional junto a tu asignación de créditos: bloquea las ejecuciones de flujos que superarían estos umbrales de gasto, expresados en centavos.",
   "usage.budget.form.daily": "Diario",
   "usage.budget.form.weekly": "Semanal",
   "usage.budget.form.monthly": "Mensual",
@@ -271,5 +302,102 @@
       "revoked": "Revocado"
     }
   },
-  "nav.agents": "Agentes"
+  "nav.agents": "Agentes",
+  "tierPolicy": {
+    "title": "Lista de proveedores permitidos y divulgación",
+    "description": "Controla qué proveedores de modelos puede usar KineticFlux para enrutar el tráfico de tus niveles de Flux Credit, y si el modelo utilizado se revela en el historial de ejecuciones.",
+    "providers": {
+      "title": "Lista de proveedores permitidos",
+      "subtitle": "Habilita cada proveedor que KineticFlux tiene permitido usar para servir los pasos de nivel KF de tu organización.",
+      "toggleAria": "Permitir {{provider}}",
+      "remainingHint_one": "{{count}} proveedor permanece habilitado",
+      "remainingHint_other": "{{count}} proveedores permanecen habilitados",
+      "belowMinimum": "Deben permanecer habilitados al menos {{min}} proveedores, o un nivel publicado se quedaría sin proveedor que lo sirva."
+    },
+    "publishedTiers": {
+      "title": "Niveles publicados"
+    },
+    "disclosure": {
+      "title": "Divulgación del modelo",
+      "label": "Revelar el modelo utilizado en el historial de ejecuciones",
+      "description": "Cuando está habilitado, los usuarios con el permiso de divulgación de modelo de nivel pueden ver qué proveedor y modelo sirvieron realmente cada paso enrutado por nivel."
+    },
+    "save": "Guardar",
+    "toast": {
+      "saved": "Política de niveles guardada."
+    }
+  },
+  "billing": {
+    "page": {
+      "title": "Facturación",
+      "description": "Administre su plan, método de pago e historial de facturas."
+    },
+    "banner": {
+      "trialing_one": "Su período de prueba termina en {{count}} día.",
+      "trialing_other": "Su período de prueba termina en {{count}} días.",
+      "trialingUnknown": "Actualmente está en un período de prueba.",
+      "pastDue": "Su último pago falló. Estamos reintentando automáticamente — actualice su método de pago para evitar una interrupción.",
+      "grace_one": "Su suscripción se suspenderá en {{count}} día a menos que se resuelva el pago.",
+      "grace_other": "Su suscripción se suspenderá en {{count}} días a menos que se resuelva el pago.",
+      "graceUnknown": "Su suscripción está en un período de gracia. Resuelva el pago para evitar la suspensión.",
+      "suspended": "Su suscripción está suspendida. La ejecución de flujos está bloqueada hasta que se resuelva el pago.",
+      "canceled": "Su suscripción fue cancelada el {{date}}.",
+      "canceledUnknown": "Su suscripción ha sido cancelada.",
+      "cancelPending": "Su suscripción finalizará el {{date}} y no se renovará."
+    },
+    "plan": {
+      "title": "Plan",
+      "name": {
+        "TEAM": "Equipo",
+        "ENTERPRISE": "Empresa"
+      }
+    },
+    "status": {
+      "TRIALING": "Prueba",
+      "ACTIVE": "Activo",
+      "PAST_DUE": "Pago atrasado",
+      "GRACE": "Período de gracia",
+      "SUSPENDED": "Suspendido",
+      "CANCELED": "Cancelado"
+    },
+    "topUp": {
+      "cta": "Comprar más créditos",
+      "pending": "Redirigiendo…",
+      "errorTitle": "No se pudo iniciar el pago",
+      "disabledSuspended": "Resuelva su facturación suspendida mediante Administrar facturación antes de comprar créditos adicionales."
+    },
+    "manage": {
+      "cta": "Administrar facturación",
+      "pending": "Redirigiendo…",
+      "errorTitle": "No se pudo abrir el portal de facturación"
+    },
+    "enterprise": {
+      "title": "Condiciones Empresa",
+      "noCap": "Sin límite",
+      "notSet": "No establecido",
+      "percentValue": "{{pct}}%",
+      "readOnlyHint": "Estas condiciones se negocian con su equipo de cuenta y no se pueden editar aquí."
+    },
+    "invoices": {
+      "title": "Historial de facturas",
+      "empty": "Aún no hay facturas.",
+      "column": {
+        "date": "Fecha",
+        "number": "Factura",
+        "amount": "Importe",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "view": "Ver",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…",
+      "status": {
+        "draft": "Borrador",
+        "open": "Abierta",
+        "paid": "Pagada",
+        "uncollectible": "Incobrable",
+        "void": "Anulada"
+      }
+    }
+  }
 }

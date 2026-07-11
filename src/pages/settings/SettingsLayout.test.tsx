@@ -59,4 +59,14 @@ describe('SettingsLayout nav', () => {
     renderLayout('org-A', [PermissionENUM.CONNECTOR_MANAGE]);
     expect(screen.getByRole('link', { name: /connectors/i })).toBeInTheDocument();
   });
+
+  it('shows Tier Policy link when user has PROVIDER_ALLOWLIST_MANAGE', () => {
+    renderLayout('org-A', [PermissionENUM.PROVIDER_ALLOWLIST_MANAGE]);
+    expect(screen.getByRole('link', { name: /tier policy/i })).toBeInTheDocument();
+  });
+
+  it('hides Tier Policy link when user lacks PROVIDER_ALLOWLIST_MANAGE', () => {
+    renderLayout('org-A', [PermissionENUM.ORGANIZATION_READ]);
+    expect(screen.queryByRole('link', { name: /tier policy/i })).not.toBeInTheDocument();
+  });
 });

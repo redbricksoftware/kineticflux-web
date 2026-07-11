@@ -93,6 +93,10 @@
   "snapshotInspector.column.actualCost.tooltip": "Entrada: {{input}} tok • Salida: {{output}} tok • Escritura en caché: {{cacheWrite}} tok • Lectura de caché: {{cacheRead}} tok",
   "snapshotInspector.column.actualCost.localFallback": "Estimado localmente; no en el registro de uso.",
   "snapshotInspector.header.totalCost": "Costo total",
+  "snapshotInspector.servedModel.label": "Modelo utilizado",
+  "snapshotInspector.servedModel.value": "{{provider}} · {{model}}",
+  "snapshotInspector.servedModel.loading": "Cargando el modelo utilizado…",
+  "snapshotInspector.servedModel.unavailable": "Modelo utilizado aún no disponible",
   "snapshotInspector.tabNav": "Pestañas de nodo",
   "snapshotInspector.tab.details": "Detalles",
   "artifacts.tab.label": "Artefactos",
@@ -236,5 +240,9 @@
   "vertexStatus.FAILED_HANDLED": "Fallido (gestionado)",
   "vertexStatus.SKIPPED": "Omitido",
   "vertexStatus.TIMED_OUT": "Caducado",
-  "vertexStatus.CANCELLED": "Cancelado"
+  "vertexStatus.CANCELLED": "Cancelado",
+  "droppedUsage.pill.label": "Uso no facturado",
+  "droppedUsage.pill.tooltip": "{{count}} registro(s) de uso de LLM no se pudieron facturar (modelo faltante)",
+  "droppedUsage.section.title": "Uso no facturado",
+  "droppedUsage.section.row": "{{input}} tokens de entrada / {{output}} de salida — no facturable (modelo faltante)"
 }

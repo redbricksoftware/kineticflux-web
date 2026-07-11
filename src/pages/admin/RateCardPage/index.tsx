@@ -15,9 +15,13 @@ export function RateCardPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const { data, isLoading, isError } = useCreditRateCard(orgId);
 
+  // IMPORTANT-2 (Flux B final whole-branch review): svc's org-facing proxy
+  // always masks each row's provider (-> 'kineticflux' for every row, zero
+  // information value once modelSlug already reads as an opaque
+  // 'kf-tier:<tierKey> <version>' label under the same masking). Dropped the
+  // separate provider column rather than showing a redundant sentinel.
   const columns: DataTableColumn<CreditRateCardItemDTO>[] = [
     { key: 'tierKey', label: t('rateCard.columns.tierKey'), render: (r) => <span>{t(`tierKey.${r.tierKey}`)}</span> },
-    { key: 'provider', label: t('rateCard.columns.provider'), render: (r) => <span>{r.provider}</span> },
     { key: 'modelSlug', label: t('rateCard.columns.modelSlug'), render: (r) => <span className="font-mono text-xs">{r.modelSlug}</span> },
     { key: 'inPerCredit', label: t('rateCard.columns.inPerCredit'), render: (r) => <span className="tabular-nums">{r.inPerCredit.toLocaleString()}</span> },
     { key: 'outPerCredit', label: t('rateCard.columns.outPerCredit'), render: (r) => <span className="tabular-nums">{r.outPerCredit.toLocaleString()}</span> },

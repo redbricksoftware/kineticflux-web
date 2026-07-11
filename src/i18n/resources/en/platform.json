@@ -17,6 +17,7 @@
     "eventLog": "Event log",
     "impersonateHistory": "Impersonation history",
     "deletedFlows": "Deleted flows",
+    "unbillableUsage": "Unbillable usage",
     "comingLater": "Coming later"
   },
   "dashboard": {
@@ -88,6 +89,18 @@
       "duration": "Duration"
     },
     "empty": "No failed runs in the selected window."
+  },
+  "unbillableUsage": {
+    "title": "Unbillable usage",
+    "windowLabel": "Time window",
+    "empty": "No unbillable usage in this window.",
+    "col": {
+      "org": "Organization",
+      "flow": "Flow",
+      "component": "Component",
+      "count": "Dropped",
+      "tokens": "Tokens (in/out)"
+    }
   },
   "auditLog": {
     "title": "Audit log",

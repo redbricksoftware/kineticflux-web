@@ -7,14 +7,17 @@ import {
   READ_ONLY_COMPONENT_NODE_TYPE,
 } from '../ReadOnlyComponentNode';
 
+const useTranslatedManifestMock = vi.fn((_componentId?: string) => ({
+  componentId: 'Logger',
+  name: 'logger',
+  displayName: 'Logger',
+  category: 'logic',
+  inputs: [{ name: 'data' }],
+  outputs: [{ name: 'result' }],
+}));
+
 vi.mock('@/hooks/useTranslatedManifests', () => ({
-  useTranslatedManifest: () => ({
-    componentId: 'Logger',
-    displayName: 'Logger',
-    category: 'logic',
-    inputs: [{ name: 'data' }],
-    outputs: [{ name: 'result' }],
-  }),
+  useTranslatedManifest: (id: string) => useTranslatedManifestMock(id),
 }));
 
 interface RenderProps {
@@ -26,6 +29,9 @@ interface RenderProps {
     hasError?: boolean;
     errorMessage?: string;
     onInspect?: (vertexId: string) => void;
+    modelSource?: string;
+    tier?: string;
+    versionPin?: string;
   };
 }
 
@@ -202,5 +208,38 @@ describe('ReadOnlyComponentNode snapshot affordances', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /inspect/i }));
     expect(onInspect).toHaveBeenCalledWith('vertex-abc-123');
+  });
+});
+
+describe('ReadOnlyComponentNode — opaque tier badge', () => {
+  it('shows the tier badge for a KF-tier llm vertex', () => {
+    useTranslatedManifestMock.mockReturnValueOnce({
+      componentId: 'kineticflux.llm',
+      name: 'llm',
+      displayName: 'Language Model',
+      category: 'llm',
+      inputs: [],
+      outputs: [{ name: 'llm' }],
+    });
+    renderNode({ data: { componentId: 'kineticflux.llm', tier: 'SWIFT' } });
+    expect(screen.getByTestId('tier-badge')).toHaveTextContent('Swift');
+  });
+
+  it('hides the tier badge for a BYO llm vertex', () => {
+    useTranslatedManifestMock.mockReturnValueOnce({
+      componentId: 'kineticflux.llm',
+      name: 'llm',
+      displayName: 'Language Model',
+      category: 'llm',
+      inputs: [],
+      outputs: [{ name: 'llm' }],
+    });
+    renderNode({ data: { componentId: 'kineticflux.llm', modelSource: 'BYO' } });
+    expect(screen.queryByTestId('tier-badge')).toBeNull();
+  });
+
+  it('hides the tier badge for non-llm components (default Logger mock)', () => {
+    renderNode({ data: { componentId: 'Logger' } });
+    expect(screen.queryByTestId('tier-badge')).toBeNull();
   });
 });

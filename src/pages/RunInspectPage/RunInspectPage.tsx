@@ -149,6 +149,7 @@ export function RunInspectPage() {
           activeVersionId={flowVersionId}
         />
         <RunInspectMeta
+          orgId={orgId}
           run={flowRun}
           flowVersionNumber={flowVersionNumber}
           currentPublishedVersionNumber={currentPublishedVersionNumber}
@@ -170,9 +171,11 @@ export function RunInspectPage() {
           (selectedIterationIndex === null || r.iterationIndex === selectedIterationIndex),
       ) ?? null
     : null;
+  const selectedVertexNode = selectedVertexId
+    ? flowSnapshot.nodes.find((n) => n.id === selectedVertexId)
+    : undefined;
   const selectedDisplayName = selectedVertexId
-    ? (flowSnapshot.nodes.find((n) => n.id === selectedVertexId)?.data as { componentId?: string } | undefined)
-        ?.componentId ?? selectedVertexId
+    ? (selectedVertexNode?.data as { componentId?: string } | undefined)?.componentId ?? selectedVertexId
     : '';
 
   const inspectingLoopDisplayName = inspectingLoop
@@ -195,6 +198,7 @@ export function RunInspectPage() {
         activeVersionId={flowVersionId}
       />
       <RunInspectMeta
+        orgId={orgId}
         run={flowRun}
         flowVersionNumber={flowVersionNumber}
         currentPublishedVersionNumber={currentPublishedVersionNumber}
@@ -214,6 +218,7 @@ export function RunInspectPage() {
             flowRunId={flowRun.flowRunId}
             vertexResult={selectedVertexResult}
             displayName={selectedDisplayName}
+            vertexNodeData={selectedVertexNode?.data as Record<string, unknown> | undefined}
             onClose={() => setSelectedVertexId(null)}
           />
         )}

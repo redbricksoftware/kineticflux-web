@@ -221,4 +221,87 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     ).rejects.toBeDefined();
     expect(useAlertStore.getState().alerts).toHaveLength(0);
   });
+
+  // Regression pin: a period blocker (DAY here, MONTH is covered above) must
+  // keep rendering the existing "$X used of $Y" phrasing untouched by the
+  // CREDITS branch added alongside it.
+  it('still renders period phrasing for a DAY blocker (regression pin)', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: TokenBudgetBlockerENUM.DAY,
+            remaining: { day: '0', week: '20000', month: '50000', year: '850000' },
+            cap: { day: '10000', week: null, month: null, year: null },
+            currency: 'USD',
+            message: 'Daily budget cap reached',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.description).toContain('$100.00');
+    expect(alerts[0]!.description).toMatch(/\$100\.00.*\$100\.00/);
+  });
+
+  it('fires a dedicated credits toast when blockedBy=CREDITS with a non-negative balance', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: TokenBudgetBlockerENUM.CREDITS,
+            remaining: { day: null, week: null, month: null, year: '0' },
+            cap: { day: null, week: null, month: null, year: '500' },
+            currency: 'CREDITS',
+            message: 'Credit balance exhausted',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.variant).toBe('error');
+    // Must NOT fall back to a period key lookup (undefined) and must NOT use
+    // dollar-formatted period phrasing.
+    expect(alerts[0]!.description).not.toContain('$');
+    expect(alerts[0]!.description).not.toMatch(/undefined/);
+    expect(alerts[0]!.description).toContain('500');
+    expect(alerts[0]!.description).toContain('0');
+  });
+
+  it('fires a dedicated credits toast with overage phrasing when remaining is negative', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: TokenBudgetBlockerENUM.CREDITS,
+            remaining: { day: null, week: null, month: null, year: '-10' },
+            cap: { day: null, week: null, month: null, year: '200' },
+            currency: 'CREDITS',
+            message: 'Credit balance exhausted',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    // The raw negative string must never leak into the rendered copy — the
+    // overage is shown as a positive magnitude ("10 credits over…"), not "-10".
+    expect(alerts[0]!.description).not.toContain('-10');
+    expect(alerts[0]!.description).toContain('10');
+    expect(alerts[0]!.description).toContain('200');
+  });
 });

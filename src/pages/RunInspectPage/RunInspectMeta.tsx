@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { useDroppedUsage } from '@/api/runs/useDroppedUsage';
 
 const TRIGGER_KEYS: Record<RunTriggerENUM, string> = {
   [RunTriggerENUM.WEBHOOK]:       'trigger.webhook',
@@ -35,13 +36,14 @@ function computeDuration(run: FlowRun): string {
 }
 
 export interface RunInspectMetaProps {
+  orgId: string;
   run: FlowRun;
   flowVersionNumber?: number | null;
   currentPublishedVersionNumber?: number | null;
   flowDeleted?: boolean;
 }
 
-export function RunInspectMeta({ run, flowVersionNumber, currentPublishedVersionNumber, flowDeleted }: RunInspectMetaProps) {
+export function RunInspectMeta({ orgId, run, flowVersionNumber, currentPublishedVersionNumber, flowDeleted }: RunInspectMetaProps) {
   const { t } = useTranslation('runs');
   const trigger = t(TRIGGER_KEYS[run.triggeredBy], { defaultValue: run.triggeredBy });
 
@@ -50,6 +52,9 @@ export function RunInspectMeta({ run, flowVersionNumber, currentPublishedVersion
     && currentPublishedVersionNumber != null
     && flowVersionNumber !== currentPublishedVersionNumber
     && !flowDeleted;
+
+  const { data: droppedUsage } = useDroppedUsage(orgId, run.flowRunId);
+  const showDroppedUsage = droppedUsage !== undefined && droppedUsage.length > 0;
 
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-border bg-card-bg px-4 py-1.5 text-[11px] text-muted-fg">
@@ -82,6 +87,18 @@ export function RunInspectMeta({ run, flowVersionNumber, currentPublishedVersion
                 {t('inspect.meta.flowVersionCurrent', { version: currentPublishedVersionNumber })}
               </span>
             )}
+          </span>
+        </>
+      )}
+      {showDroppedUsage && (
+        <>
+          <span className="text-border" aria-hidden="true">·</span>
+          <span
+            data-testid="run-dropped-usage-pill"
+            className="text-amber-500"
+            title={t('droppedUsage.pill.tooltip', { count: droppedUsage.length })}
+          >
+            ⚠ {t('droppedUsage.pill.label')}
           </span>
         </>
       )}

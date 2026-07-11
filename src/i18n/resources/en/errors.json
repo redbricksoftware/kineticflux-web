@@ -39,5 +39,7 @@
   "budgetExceeded.bodyWeeklyNoCap": "Weekly cap reached.",
   "budgetExceeded.bodyMonthlyNoCap": "Monthly cap reached.",
   "budgetExceeded.bodyYearlyNoCap": "Yearly cap reached.",
+  "budgetExceeded.bodyCredits": "Credit balance exhausted: {{usedCredits}} of {{capCredits}} credits used.",
+  "budgetExceeded.bodyCreditsOverage": "Credit balance exceeded: {{overageCredits}} credits over your {{capCredits}}-credit allotment.",
   "budgetExceeded.cta": "Adjust caps in Settings → Usage & Budget."
 }

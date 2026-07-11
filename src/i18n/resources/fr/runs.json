@@ -93,6 +93,10 @@
   "snapshotInspector.column.actualCost.tooltip": "Entrée : {{input}} tok • Sortie : {{output}} tok • Écriture cache : {{cacheWrite}} tok • Lecture cache : {{cacheRead}} tok",
   "snapshotInspector.column.actualCost.localFallback": "Estimé localement ; non dans le registre d'utilisation.",
   "snapshotInspector.header.totalCost": "Coût total",
+  "snapshotInspector.servedModel.label": "Modèle servi",
+  "snapshotInspector.servedModel.value": "{{provider}} · {{model}}",
+  "snapshotInspector.servedModel.loading": "Chargement du modèle servi…",
+  "snapshotInspector.servedModel.unavailable": "Modèle servi pas encore disponible",
   "snapshotInspector.tabNav": "Onglets du nœud",
   "snapshotInspector.tab.details": "Détails",
   "artifacts.tab.label": "Artefacts",
@@ -236,5 +240,9 @@
   "vertexStatus.FAILED_HANDLED": "Échoué (géré)",
   "vertexStatus.SKIPPED": "Ignoré",
   "vertexStatus.TIMED_OUT": "Expiré",
-  "vertexStatus.CANCELLED": "Annulé"
+  "vertexStatus.CANCELLED": "Annulé",
+  "droppedUsage.pill.label": "Usage non facturé",
+  "droppedUsage.pill.tooltip": "{{count}} enregistrement(s) d'utilisation LLM n'ont pas pu être facturés (modèle manquant)",
+  "droppedUsage.section.title": "Usage non facturé",
+  "droppedUsage.section.row": "{{input}} jetons en entrée / {{output}} en sortie — non facturable (modèle manquant)"
 }

@@ -78,6 +78,12 @@ const VaultSettingsPage = lazy(() =>
 const AgentsPage = lazy(() =>
   import('@/pages/settings/AgentsPage/AgentsPage').then((m) => ({ default: m.AgentsPage })),
 );
+const TierPolicyPage = lazy(() =>
+  import('@/pages/settings/TierPolicyPage').then((m) => ({ default: m.TierPolicyPage })),
+);
+const BillingPage = lazy(() =>
+  import('@/pages/settings/billing/BillingPage').then((m) => ({ default: m.BillingPage })),
+);
 
 // Admin tree
 const UsersPage = lazy(() =>
@@ -246,6 +252,11 @@ const PlatformCostUsagePage = lazy(() =>
 const DeletedFlowsPage = lazy(() =>
   import('@/pages/platform/DeletedFlowsPage/DeletedFlowsPage').then((m) => ({
     default: m.DeletedFlowsPage,
+  })),
+);
+const UnbillableUsagePage = lazy(() =>
+  import('@/pages/platform/UnbillableUsagePage/UnbillableUsagePage').then((m) => ({
+    default: m.UnbillableUsagePage,
   })),
 );
 const PlatformRunDetailPage = lazy(() =>
@@ -477,6 +488,22 @@ export const router = createBrowserRouter(
               </RequirePermission>,
             )}
           />
+          <Route
+            path="tier-policy"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.PROVIDER_ALLOWLIST_MANAGE]}>
+                <TierPolicyPage />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="billing"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.BILLING_MANAGE]}>
+                <BillingPage />
+              </RequirePermission>,
+            )}
+          />
         </Route>
         <Route
           element={
@@ -524,6 +551,7 @@ export const router = createBrowserRouter(
           <Route path="/platform/impersonate/history" element={<ImpersonationHistoryPage />} />
           <Route path="/platform/impersonate/sessions/:id" element={<ImpersonationSessionDetailPage />} />
           <Route path="/platform/deleted-flows" element={<DeletedFlowsPage />} />
+          <Route path="/platform/unbillable-usage" element={<UnbillableUsagePage />} />
         </Route>
         {/* Full-screen platform flow viewer — mounted OUTSIDE PlatformLayout so the
             canvas (and future canvas embed) can use the full viewport. */}

@@ -6,6 +6,8 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
 import { cn } from '@/lib/utils';
+import { deriveLlmTierBadge } from '@/lib/tierBadge';
+import { TierBadge } from '@/components/common/TierBadge';
 
 /**
  * Status → Tailwind border classes for the snapshot viewer's status overlay.
@@ -105,6 +107,8 @@ export function ReadOnlyComponentNode({
 
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
+  const tierBadge = deriveLlmTierBadge(manifest.name, data as unknown as Record<string, unknown>);
+
   const borderClass = statusOverlay
     ? SNAPSHOT_STATUS_BORDER[statusOverlay]
     : 'border-zinc-200 dark:border-zinc-700';
@@ -186,6 +190,10 @@ export function ReadOnlyComponentNode({
             {manifest.category.toLowerCase()}
           </div>
         </div>
+
+        {tierBadge && (
+          <TierBadge tier={tierBadge.tier} versionPin={tierBadge.versionPin} className="shrink-0" />
+        )}
 
         {/* Eye icon — opens the inspector panel for inspectable statuses.
             pointer-events-auto: see error-badge note above. */}

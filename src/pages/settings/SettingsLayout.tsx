@@ -18,6 +18,8 @@ export function SettingsLayout() {
     { to: 'connectors', label: tSettings('nav.connectors'), visible: !!orgId && has(orgId, PermissionENUM.CONNECTOR_MANAGE) },
     { to: 'agents',     label: tSettings('nav.agents'),     visible: !!orgId && has(orgId, PermissionENUM.AGENT_READ) },
     { to: 'vault',      label: tVault('nav.label'),         visible: !!orgId && (has(orgId, PermissionENUM.MANAGE_ORG_VAULT) || has(orgId, PermissionENUM.VIEW_ORG_VAULT_STATUS)) },
+    { to: 'tier-policy', label: tSettings('nav.tierPolicy'), visible: !!orgId && has(orgId, PermissionENUM.PROVIDER_ALLOWLIST_MANAGE) },
+    { to: 'billing',    label: tSettings('nav.billing'),    visible: !!orgId && has(orgId, PermissionENUM.BILLING_MANAGE) },
   ].filter((i) => i.visible);
 
   return (

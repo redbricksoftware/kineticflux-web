@@ -2,14 +2,21 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Copy, ChevronDown, ChevronRight } from 'lucide-react';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
+import { useDroppedUsage } from '@/api/runs/useDroppedUsage';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useVertexPayload } from '@/api/runs/useVertexPayload';
+import { useTierOrgConfig, useServedModels } from '@/api/tiers/useTierRegistry';
+import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
+import { useAuthStore } from '@/auth/authStore';
 import { cn } from '@/lib/utils';
 import type { VertexStatus } from '@/lib/runStatus';
 import { formatUsdMicros } from '@/lib/formatUsdMicros';
+import { deriveLlmTierBadge } from '@/lib/tierBadge';
 import { IconButton } from '@/components/ui';
+import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
 
@@ -25,6 +32,14 @@ interface Props {
   flowRunId: string;
   vertexResult: FlowRunVertexResultDTO;
   displayName: string;
+  /**
+   * The vertex's config data as authored in the flow's snapshotted graph
+   * (`FlowGraph.nodes[].data`) — the same shape `ComponentNode`/
+   * `ReadOnlyComponentNode` read `modelSource`/`tier`/`versionPin` from.
+   * Undefined when the vertex isn't present in the snapshot (shouldn't
+   * normally happen since this panel only opens for a selected vertex).
+   */
+  vertexNodeData?: Record<string, unknown>;
   onClose: () => void;
 }
 
@@ -79,11 +94,34 @@ export function RunSnapshotInspectorPanel({
   flowRunId,
   vertexResult,
   displayName,
+  vertexNodeData,
   onClose,
 }: Props) {
   const { t } = useTranslation('runs');
   const showIO = SHOW_IO.has(vertexResult.status);
   const [activeTab, setActiveTab] = useState<TabId>('details');
+
+  // Opaque tier badge — derived from the vertex's own flow-snapshot config
+  // (same source ComponentNode/ReadOnlyComponentNode read from), not from any
+  // disclosure-gated data. `manifest` here is the llm component's OWN
+  // manifest (looked up by componentId), separate from `displayName` above.
+  const manifest = useTranslatedManifest(vertexResult.componentId);
+  const tierBadge = manifest && vertexNodeData
+    ? deriveLlmTierBadge(manifest.name, vertexNodeData)
+    : undefined;
+
+  // Served-model disclosure reveal — gated on BOTH the org's modelDisclosure
+  // setting AND the caller holding TIER_MODEL_DISCLOSE. Only queried at all
+  // when this vertex is actually tier-routed, so non-llm/BYO vertices never
+  // fire either request.
+  const tierOrgConfig = useTierOrgConfig(tierBadge ? orgId : undefined);
+  const canDisclosePermission = useAuthStore((s) =>
+    s.hasPermission(orgId, PermissionENUM.TIER_MODEL_DISCLOSE),
+  );
+  const canReveal =
+    Boolean(tierBadge) && tierOrgConfig.data?.modelDisclosure === true && canDisclosePermission;
+  const servedModels = useServedModels(orgId, flowRunId, { enabled: canReveal });
+  const servedEntry = servedModels.data?.find((s) => s.vertexId === vertexResult.vertexId);
 
   // Loop iteration selector: default to vertexResult.iterationIndex when available.
   const [selectedIteration, setSelectedIteration] = useState<number>(
@@ -140,6 +178,13 @@ export function RunSnapshotInspectorPanel({
   const inputError = !payloadQ.data && inputQ.isError;
   const outputError = !payloadQ.data && outputQ.isError;
 
+  // Unbilled-usage records for this vertex — LLM usage that couldn't be
+  // billed (missing model) at run time. Filtered client-side since the
+  // endpoint returns the whole run's dropped records.
+  const droppedUsageQ = useDroppedUsage(orgId, flowRunId);
+  const vertexDroppedUsage =
+    droppedUsageQ.data?.filter((r) => r.vertexId === vertexResult.vertexId) ?? [];
+
   const copyLabel = t('snapshotInspector.copy');
 
   return (
@@ -157,6 +202,23 @@ export function RunSnapshotInspectorPanel({
               ? ` · ${vertexResult.durationMs}ms`
               : ''}
           </p>
+          {tierBadge && (
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <TierBadge tier={tierBadge.tier} versionPin={tierBadge.versionPin} />
+              {canReveal && (
+                <span data-testid="served-model-reveal" className="text-[10px] text-muted-fg">
+                  {servedModels.isLoading
+                    ? t('snapshotInspector.servedModel.loading')
+                    : servedEntry
+                      ? t('snapshotInspector.servedModel.value', {
+                          provider: servedEntry.servedProvider,
+                          model: servedEntry.servedModel,
+                        })
+                      : t('snapshotInspector.servedModel.unavailable')}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <IconButton
           aria-label={t('snapshotInspector.close')}
@@ -258,6 +320,25 @@ export function RunSnapshotInspectorPanel({
             )}
           </span>
         </div>
+
+        {/* Unbilled usage — LLM usage on this vertex that couldn't be billed (missing model) */}
+        {vertexDroppedUsage.length > 0 && (
+          <Section title={t('droppedUsage.section.title')}>
+            <ul
+              data-testid={`vertex-dropped-usage-${vertexResult.vertexId}`}
+              className="space-y-1 text-xs text-amber-500"
+            >
+              {vertexDroppedUsage.map((record) => (
+                <li key={record.id}>
+                  ⚠ {t('droppedUsage.section.row', {
+                    input: record.inputTokens,
+                    output: record.outputTokens,
+                  })}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
 
         {showIO && (
           <>
