@@ -630,26 +630,27 @@ export function CredentialModal({
     );
   }
 
-  // Extracted help-icon: shared between the noDialogShell in-body title and
+  // Extracted help-link: shared between the noDialogShell in-body title and
   // the DialogTitle path. Declared after the `if (!schema) return …` early-
   // return above so TypeScript narrows `schema` to non-null and the property
   // read is clean (no `?.`). When `schema.helpUrl` is unset, the value is null
-  // and `{helpIcon}` renders nothing.
+  // and `{helpLink}` renders nothing.
   //
   // SECURITY (audit 2026-05-21 web-Vuln-3): schema.helpUrl is server-supplied
   // and typed `string | undefined` in shared-dto with no scheme constraint.
   // Gate rendering on a scheme allowlist (http/https + same-origin paths) so
   // a connector author who slips in `javascript:` or `data:` does not produce
   // a one-click XSS.
-  const helpIcon = schema.helpUrl && isSafeHelpUrl(schema.helpUrl) ? (
+  const helpLink = schema.helpUrl && isSafeHelpUrl(schema.helpUrl) ? (
     <a
       href={schema.helpUrl}
       target="_blank"
       rel="noreferrer noopener"
       aria-label={t('auth.modal.helpLinkLabel', { vendor })}
-      className="text-muted-fg hover:text-fg"
+      className="ml-auto inline-flex items-center gap-1 text-xs font-normal text-muted-fg hover:text-fg hover:underline"
     >
       <Info className="h-4 w-4" aria-hidden="true" />
+      <span>{t('auth.modal.helpLinkText')}</span>
     </a>
   ) : null;
 
@@ -761,7 +762,7 @@ export function CredentialModal({
           <div className="flex flex-col gap-1">
             <h2 className="flex items-center gap-2 text-base font-semibold">
               <span>{title}</span>
-              {helpIcon}
+              {helpLink}
             </h2>
             {requiredBy ? (
               <p className="text-sm text-muted-fg">
@@ -780,7 +781,7 @@ export function CredentialModal({
     <Dialog open onClose={onClose}>
       <DialogTitle className="flex items-center gap-2">
         <span>{title}</span>
-        {helpIcon}
+        {helpLink}
       </DialogTitle>
       {requiredBy ? (
         <DialogDescription>

@@ -218,6 +218,7 @@
   "auth.modal.fileReadFailed": "Could not read that file. Try again or choose another.",
   "auth.modal.fileNone": "No file selected",
   "auth.modal.helpLinkLabel": "Help with {{vendor}} credentials (opens in new tab)",
+  "auth.modal.helpLinkText": "How do I get these credentials?",
   "auth.modal.secretEditPlaceholder": "Leave blank to keep existing",
   "auth.modal.testStatus.verified": "✓ Authenticated",
   "auth.modal.testStatus.failed": "✗ {{reason}}",

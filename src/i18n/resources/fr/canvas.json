@@ -217,6 +217,7 @@
   "auth.modal.fileReadFailed": "Impossible de lire ce fichier. Réessayez ou choisissez-en un autre.",
   "auth.modal.fileNone": "Aucun fichier sélectionné",
   "auth.modal.helpLinkLabel": "Aide pour les identifiants {{vendor}} (s'ouvre dans un nouvel onglet)",
+  "auth.modal.helpLinkText": "Comment obtenir ces identifiants ?",
   "auth.modal.secretEditPlaceholder": "Laisser vide pour conserver l'actuel",
   "auth.modal.testStatus.verified": "✓ Authentifié",
   "auth.modal.testStatus.failed": "✗ {{reason}}",

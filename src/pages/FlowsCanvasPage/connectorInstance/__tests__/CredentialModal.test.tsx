@@ -1360,6 +1360,21 @@ describe('CredentialModal', () => {
     expect(link).toHaveAttribute('href', 'https://docs.example.com/connectors/s3');
   });
 
+  it('renders the visible help-link text next to the icon', async () => {
+    (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      ...makeSchema(),
+      helpUrl: '/manual/credentials/s3.html',
+    });
+    render(
+      <CredentialModal vendor="s3" orgId="org-1" mode="create" onClose={() => {}} onSaved={() => {}} />,
+      { wrapper },
+    );
+    await screen.findByLabelText(/Client ID/);
+    const link = screen.getByRole('link', { name: /Help with s3 credentials/i });
+    expect(link).toHaveTextContent('How do I get these credentials?');
+    expect(link).toHaveAttribute('href', '/manual/credentials/s3.html');
+  });
+
   // ── bug #21: Test connection in edit mode uses vault-merge path ───────────
   //
   // Previously handleTest in edit mode posted the raw visible-form fields —
