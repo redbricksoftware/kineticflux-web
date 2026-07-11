@@ -85,6 +85,22 @@ function makeManifest(): ComponentManifestDTO {
   } as ComponentManifestDTO;
 }
 
+/** A published FOCUS tier-version that can serve every capability, for a given version string. */
+function capableFocusTier(version: string) {
+  return {
+    tierKey: TierKeyENUM.FOCUS,
+    version,
+    servableCapabilities: {
+      maxContextTokens: 100000,
+      supportsToolCalling: true,
+      supportsStructuredOutput: true,
+      supportsStreaming: true,
+      supportsVision: false,
+    },
+    slaProfile: { targetLatencyP50Ms: 500, targetLatencyP95Ms: 2000 },
+  };
+}
+
 function renderPanel(
   data: Record<string, unknown>,
   extra: Partial<React.ComponentProps<typeof LlmModelSourceConfigPanel>> = {},
@@ -245,6 +261,7 @@ describe('LlmModelSourceConfigPanel', () => {
   });
 
   it('renders published rate-card rows for the selected tier', () => {
+    usePublishedTiersMock.mockReturnValue({ data: { items: [capableFocusTier('1')], nextCursor: null } });
     useCreditRateCardMock.mockReturnValue({
       data: {
         items: [
@@ -258,5 +275,49 @@ describe('LlmModelSourceConfigPanel', () => {
 
     expect(screen.getByText('claude-x')).toBeInTheDocument();
     expect(screen.queryByText('claude-y')).not.toBeInTheDocument();
+  });
+
+  it('rate card: with no versionPin, shows only the latest published version\'s rows — not a blend with superseded siblings', () => {
+    // token-svc's publish semantics allow multiple PUBLISHED versions of the
+    // same tier to coexist (publish never retires siblings) — FOCUS 1 and 2
+    // are both published here, same provider/modelSlug, different rates.
+    usePublishedTiersMock.mockReturnValue({
+      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+    });
+    useCreditRateCardMock.mockReturnValue({
+      data: {
+        items: [
+          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
+          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
+        ],
+      },
+    });
+
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '' });
+
+    // Exactly one data row (header + 1), and it's the LATEST (version 2) rate.
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('150')).toBeInTheDocument();
+    expect(screen.queryByText('100')).not.toBeInTheDocument();
+  });
+
+  it('rate card: with versionPin set, shows only that pinned version\'s rows', () => {
+    usePublishedTiersMock.mockReturnValue({
+      data: { items: [capableFocusTier('1'), capableFocusTier('2')], nextCursor: null },
+    });
+    useCreditRateCardMock.mockReturnValue({
+      data: {
+        items: [
+          { tierKey: TierKeyENUM.FOCUS, version: '1', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 100, outPerCredit: 25, cacheReadPerCredit: 500, cacheWritePerCredit: 125 },
+          { tierKey: TierKeyENUM.FOCUS, version: '2', provider: 'anthropic', modelSlug: 'claude-x', inPerCredit: 150, outPerCredit: 40, cacheReadPerCredit: 600, cacheWritePerCredit: 150 },
+        ],
+      },
+    });
+
+    renderPanel({ modelSource: ModelSourceENUM.KF_TIER, tier: TierKeyENUM.FOCUS, versionPin: '1' });
+
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('100')).toBeInTheDocument();
+    expect(screen.queryByText('150')).not.toBeInTheDocument();
   });
 });

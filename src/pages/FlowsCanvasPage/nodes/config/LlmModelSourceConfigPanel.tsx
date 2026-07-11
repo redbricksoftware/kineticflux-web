@@ -118,10 +118,18 @@ export function LlmModelSourceConfigPanel({
   }, [isKfTier, selectedTierVersion, staticNeeds, tier, t]);
 
   const rateCardRows = useMemo(() => {
-    if (!isKfTier) return [];
+    if (!isKfTier || !selectedTierVersion) return [];
+    // token-svc's publish semantics allow multiple PUBLISHED versions of the
+    // same tier to coexist (publish never retires siblings) — filtering by
+    // tierKey alone would blend rows from superseded versions together with
+    // no column to distinguish them. Filter on the already-resolved version
+    // (`selectedTierVersion` handles both the pinned and latest-published
+    // cases above) so the card always shows exactly one version's rates.
     const items = rateCard?.items ?? [];
-    return items.filter((row) => row.tierKey === tier && (!versionPin || row.version === versionPin));
-  }, [isKfTier, rateCard, tier, versionPin]);
+    return items.filter(
+      (row) => row.tierKey === tier && row.version === selectedTierVersion.version,
+    );
+  }, [isKfTier, rateCard, tier, selectedTierVersion]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -169,7 +177,7 @@ export function LlmModelSourceConfigPanel({
                 </thead>
                 <tbody>
                   {rateCardRows.map((row) => (
-                    <tr key={`${row.provider}-${row.modelSlug}`} className="border-b border-border last:border-0">
+                    <tr key={`${row.version}-${row.provider}-${row.modelSlug}`} className="border-b border-border last:border-0">
                       <td className="px-1.5 py-1 text-fg">{row.modelSlug}</td>
                       <td className="px-1.5 py-1 text-fg">{row.inPerCredit}</td>
                       <td className="px-1.5 py-1 text-fg">{row.outPerCredit}</td>
