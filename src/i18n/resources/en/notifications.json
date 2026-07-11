@@ -1,0 +1,20 @@
+{
+  "bell": {
+    "ariaLabel": "Notifications",
+    "ariaLabelUnread": "Notifications, {{count}} unread"
+  },
+  "center": {
+    "title": "Notifications",
+    "markAllRead": "Mark all read",
+    "loading": "Loading…",
+    "loadingMore": "Loading more…",
+    "loadMore": "Load more",
+    "empty": "You're all caught up."
+  },
+  "type": {
+    "CREDIT_THRESHOLD": "Credit threshold",
+    "CREDIT_CUTOFF": "Credit cutoff",
+    "CREDIT_OVERAGE": "Credit overage",
+    "TIER_RATE_CHANGE": "Tier rate change"
+  }
+}

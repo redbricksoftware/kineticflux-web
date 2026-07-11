@@ -1,0 +1,20 @@
+{
+  "bell": {
+    "ariaLabel": "Notificaciones",
+    "ariaLabelUnread": "Notificaciones, {{count}} sin leer"
+  },
+  "center": {
+    "title": "Notificaciones",
+    "markAllRead": "Marcar todo como leído",
+    "loading": "Cargando…",
+    "loadingMore": "Cargando más…",
+    "loadMore": "Cargar más",
+    "empty": "Estás al día."
+  },
+  "type": {
+    "CREDIT_THRESHOLD": "Umbral de crédito",
+    "CREDIT_CUTOFF": "Corte de crédito",
+    "CREDIT_OVERAGE": "Exceso de crédito",
+    "TIER_RATE_CHANGE": "Cambio de tarifa"
+  }
+}
