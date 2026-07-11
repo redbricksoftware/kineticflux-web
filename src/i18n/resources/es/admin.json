@@ -466,7 +466,8 @@
       "loading": "Cargando dependencias…",
       "groupConnectorInstances": "Instancias de conectores",
       "groupSecretRefs": "Secretos",
-      "empty": "Este flujo no tiene dependencias registradas."
+      "empty": "Este flujo no tiene dependencias registradas.",
+      "close": "Cerrar el panel de dependencias"
     },
     "errors": {
       "loadFailed": "No se pudo cargar el grafo de dependencias. Inténtalo de nuevo."

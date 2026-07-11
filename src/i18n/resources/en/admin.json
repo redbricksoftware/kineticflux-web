@@ -467,7 +467,8 @@
       "loading": "Loading dependencies…",
       "groupConnectorInstances": "Connector instances",
       "groupSecretRefs": "Secrets",
-      "empty": "This flow has no recorded dependencies."
+      "empty": "This flow has no recorded dependencies.",
+      "close": "Close dependencies panel"
     },
     "errors": {
       "loadFailed": "Failed to load the dependency graph. Try again."

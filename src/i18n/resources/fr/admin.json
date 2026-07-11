@@ -467,7 +467,8 @@
       "loading": "Chargement des dépendances…",
       "groupConnectorInstances": "Instances de connecteurs",
       "groupSecretRefs": "Secrets",
-      "empty": "Ce flow n'a aucune dépendance enregistrée."
+      "empty": "Ce flow n'a aucune dépendance enregistrée.",
+      "close": "Fermer le panneau des dépendances"
     },
     "errors": {
       "loadFailed": "Impossible de charger le graphe de dépendances. Réessayez."

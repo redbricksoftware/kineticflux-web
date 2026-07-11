@@ -91,6 +91,9 @@ const baseProps: CanvasToolbarPillProps = {
   canForceUnlock: false,
   canCreatePlatformTemplate: false,
   canSubmitProServiceQuote: false,
+  authSectionsPresent: false,
+  authPanelOpen: false,
+  onToggleAuth: vi.fn(),
   depsPaneOpen: false,
   onToggleDeps: vi.fn(),
   onSave: vi.fn().mockResolvedValue(undefined),
@@ -182,15 +185,31 @@ describe('CanvasToolbarPill', () => {
     expect(screen.queryByTestId('test-run-button')).not.toBeInTheDocument();
   });
 
-  it('readOnly: viewOnly chip + quiet Run; assist/pro-services hidden', () => {
-    render(pill({ ...baseProps, isReadOnly: true, canSubmitProServiceQuote: true }));
+  it('readOnly: viewOnly chip + quiet Run; assist/auth/pro-services hidden', () => {
+    render(pill({ ...baseProps, isReadOnly: true, canSubmitProServiceQuote: true, authSectionsPresent: true }));
 
     expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('View only');
     const runBtn = screen.getByTestId('run-button');
     expect(runBtn).toBeInTheDocument();
     expect(runBtn.className).not.toContain('bg-emerald-600');
     expect(screen.queryByTestId('assist-toggle-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('auth-panel-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('request-pro-services-button')).not.toBeInTheDocument();
+  });
+
+  it('auth toggle: shown only with connector-instance targets; clicking calls onToggleAuth; active when open', async () => {
+    const onToggleAuth = vi.fn();
+    const { rerender } = render(pill(baseProps));
+    expect(screen.queryByTestId('auth-panel-toggle')).not.toBeInTheDocument();
+
+    rerender(pill({ ...baseProps, authSectionsPresent: true, onToggleAuth }));
+    const toggle = screen.getByTestId('auth-panel-toggle');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle);
+    expect(onToggleAuth).toHaveBeenCalledTimes(1);
+
+    rerender(pill({ ...baseProps, authSectionsPresent: true, authPanelOpen: true, onToggleAuth }));
+    expect(screen.getByTestId('auth-panel-toggle')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('overflow always offers Dependencies; createTemplate only with the platform perm', async () => {

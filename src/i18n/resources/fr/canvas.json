@@ -1,5 +1,4 @@
 {
-  "palette.authToggle": "Basculer le panneau d'authentification",
   "input.manualTrigger.info": "Ce flux est déclenché manuellement. Cliquez sur Exécuter pour le lancer.",
   "secretPicker.pickPrompt": "— choisir un secret —",
   "secretPicker.valuePlaintext": "Valeur (texte clair)",
@@ -570,5 +569,8 @@
   "pill.chip.running": "En cours…",
   "pill.chip.viewOnly": "Lecture seule",
   "pill.more": "Plus",
-  "pill.runPublished": "Exécuter la version publiée"
+  "pill.runPublished": "Exécuter la version publiée",
+  "pill.authToggle": "Basculer le panneau d'authentification",
+  "authPanel.title": "Authentification",
+  "authPanel.close": "Fermer le panneau d'authentification"
 }

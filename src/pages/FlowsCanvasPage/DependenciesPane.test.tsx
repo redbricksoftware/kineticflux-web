@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -164,5 +164,26 @@ describe('<DependenciesPane />', () => {
     const srLink = screen.getByRole('link', { name: 'sr-secret-1' });
     expect(srLink).toBeInTheDocument();
     expect(srLink).toHaveAttribute('href', '/secrets');
+  });
+
+  it('renders a close button when onClose is provided and calls it on click', () => {
+    mockUseOutboundEdges.mockReturnValue(emptyResult());
+    const onClose = vi.fn();
+
+    render(<DependenciesPane orgId="org-abc" flowId="flow-123" onClose={onClose} />, { wrapper });
+
+    const closeBtn = screen.getByRole('button', { name: 'Close dependencies panel' });
+    fireEvent.click(closeBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders no close button when onClose is omitted', () => {
+    mockUseOutboundEdges.mockReturnValue(emptyResult());
+
+    render(<DependenciesPane orgId="org-abc" flowId="flow-123" />, { wrapper });
+
+    expect(
+      screen.queryByRole('button', { name: 'Close dependencies panel' }),
+    ).not.toBeInTheDocument();
   });
 });

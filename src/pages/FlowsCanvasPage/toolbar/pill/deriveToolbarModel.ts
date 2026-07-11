@@ -27,6 +27,8 @@ export interface ToolbarFlags {
   canForceUnlock: boolean;
   canCreatePlatformTemplate: boolean;
   canSubmitProServiceQuote: boolean;
+  /** True when the canvas has connector-instance targets to authenticate. */
+  authSectionsPresent: boolean;
 }
 
 export interface ToolbarModel {
@@ -34,6 +36,7 @@ export interface ToolbarModel {
   showLock: boolean;
   showSettings: boolean;
   showAssist: boolean;
+  showAuth: boolean;
   showProServices: boolean;
   overflow: PillOverflowItem[];
   testButton: PillTestButton;
@@ -92,6 +95,7 @@ export function deriveToolbarModel(f: ToolbarFlags): ToolbarModel {
     showLock: f.hasFlow && (f.canEdit || f.canForceUnlock),
     showSettings: f.hasFlow,
     showAssist: lifecycle !== 'readOnly',
+    showAuth: f.authSectionsPresent && lifecycle !== 'readOnly',
     showProServices: f.canSubmitProServiceQuote && lifecycle !== 'readOnly',
     overflow,
     testButton:

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ellipsis, Check } from 'lucide-react';
+import { Ellipsis, Check, KeyRound } from 'lucide-react';
 import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
@@ -51,6 +51,9 @@ export interface CanvasToolbarPillProps {
   canForceUnlock: boolean;
   canCreatePlatformTemplate: boolean;
   canSubmitProServiceQuote: boolean;
+  authSectionsPresent: boolean;
+  authPanelOpen: boolean;
+  onToggleAuth: () => void;
   depsPaneOpen: boolean;
   onToggleDeps: () => void;
   onSave: () => Promise<void>;
@@ -93,6 +96,9 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     canForceUnlock,
     canCreatePlatformTemplate,
     canSubmitProServiceQuote,
+    authSectionsPresent,
+    authPanelOpen,
+    onToggleAuth,
     depsPaneOpen,
     onToggleDeps,
     onSave,
@@ -142,6 +148,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
     canForceUnlock,
     canCreatePlatformTemplate,
     canSubmitProServiceQuote,
+    authSectionsPresent,
   };
   const model = deriveToolbarModel(flags);
 
@@ -254,6 +261,19 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
       )}
       {model.showSettings && <SettingsDrawerTrigger {...settingsProps} />}
       {model.showAssist && <AssistToggleButton />}
+      {model.showAuth && (
+        <PillQuietButton
+          iconOnly
+          active={authPanelOpen}
+          aria-pressed={authPanelOpen}
+          aria-label={t('pill.authToggle')}
+          title={t('pill.authToggle')}
+          data-testid="auth-panel-toggle"
+          onClick={onToggleAuth}
+        >
+          <KeyRound className="h-4 w-4" />
+        </PillQuietButton>
+      )}
       {model.showProServices && (
         <PillQuietButton data-testid="request-pro-services-button" onClick={onRequestProServices}>
           {t('canvas.requestProServices')}

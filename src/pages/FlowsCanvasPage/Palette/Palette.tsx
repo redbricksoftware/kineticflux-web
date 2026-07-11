@@ -21,9 +21,6 @@ const EMPTY_SELECTED_NODES: ReadonlyArray<Node> = [];
 interface Props {
   selectedNodes?: ReadonlyArray<Node>;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
-  authPanelOpen?: boolean;
-  onToggleAuth?: () => void;
-  authSectionsPresent?: boolean;
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** WEB-XUX-004: keyboard/click equivalent of dragging a tile onto the canvas. */
@@ -33,9 +30,6 @@ interface Props {
 export function Palette({
   selectedNodes = EMPTY_SELECTED_NODES,
   manifestsById,
-  authPanelOpen = false,
-  onToggleAuth,
-  authSectionsPresent = false,
   isOpen: isOpenProp,
   onOpenChange,
   onAddComponent,
@@ -175,9 +169,6 @@ export function Palette({
         activeCategoryKey={activeCategory}
         emptyCategoryKeys={emptyCategoryKeys}
         onCategoryClick={handleCategoryClick}
-        authPanelOpen={authPanelOpen}
-        onToggleAuth={onToggleAuth}
-        authSectionsPresent={authSectionsPresent}
       />
       {isOpen && (
         <PaletteDrawer

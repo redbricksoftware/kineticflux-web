@@ -1,5 +1,4 @@
 {
-  "palette.authToggle": "Alternar panel de autenticación",
   "input.manualTrigger.info": "Este flujo se activa manualmente. Haz clic en Ejecutar para iniciarlo.",
   "secretPicker.pickPrompt": "— elige un secreto —",
   "secretPicker.valuePlaintext": "Valor (texto plano)",
@@ -570,5 +569,8 @@
   "pill.chip.running": "En ejecución…",
   "pill.chip.viewOnly": "Solo lectura",
   "pill.more": "Más",
-  "pill.runPublished": "Ejecutar la versión publicada"
+  "pill.runPublished": "Ejecutar la versión publicada",
+  "pill.authToggle": "Alternar panel de autenticación",
+  "authPanel.title": "Autenticación",
+  "authPanel.close": "Cerrar panel de autenticación"
 }

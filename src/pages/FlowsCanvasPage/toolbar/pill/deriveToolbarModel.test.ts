@@ -22,6 +22,7 @@ const BASE: ToolbarFlags = {
   canForceUnlock: false,
   canCreatePlatformTemplate: false,
   canSubmitProServiceQuote: false,
+  authSectionsPresent: false,
 };
 
 function m(over: Partial<ToolbarFlags>) {
@@ -119,11 +120,19 @@ describe('deriveToolbarModel — utilities (section A) & overflow', () => {
     expect(m({ hasFlow: false }).showLock).toBe(false);
     expect(m({ canEdit: false, canForceUnlock: true, isReadOnly: true }).showLock).toBe(true);
   });
-  it('readOnly reduces utilities: no assist, no pro services', () => {
-    const model = m({ isReadOnly: true, canSubmitProServiceQuote: true });
+  it('readOnly reduces utilities: no assist, no auth, no pro services', () => {
+    const model = m({ isReadOnly: true, canSubmitProServiceQuote: true, authSectionsPresent: true });
     expect(model.showAssist).toBe(false);
+    expect(model.showAuth).toBe(false);
     expect(model.showProServices).toBe(false);
     expect(model.showSettings).toBe(true);
+  });
+  it('auth toggle shown only when the canvas has connector-instance targets', () => {
+    expect(m({ authSectionsPresent: true }).showAuth).toBe(true);
+    expect(m({}).showAuth).toBe(false);
+  });
+  it('auth toggle stays visible while running', () => {
+    expect(m({ running: true, authSectionsPresent: true }).showAuth).toBe(true);
   });
   it('utilities stay visible while running', () => {
     const model = m({ running: true, canSubmitProServiceQuote: true });

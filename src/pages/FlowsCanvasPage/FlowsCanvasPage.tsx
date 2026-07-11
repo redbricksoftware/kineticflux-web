@@ -9,7 +9,8 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { DangerConfirmDialog } from '@/components/ui';
+import { X } from 'lucide-react';
+import { DangerConfirmDialog, IconButton } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -777,42 +778,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         <Palette
           selectedNodes={selectedNodes}
           manifestsById={manifestsById}
-          authSectionsPresent={instanceSections.length > 0}
-          authPanelOpen={authPanelOpen}
-          onToggleAuth={toggleAuthPanel}
           isOpen={paletteOpen}
           onOpenChange={handlePaletteOpenChange}
           onAddComponent={onAddComponentViaPalette}
         />
-      )}
-      {instanceSections.length > 0 && authPanelOpen && (
-        <aside className="w-80 shrink-0 border-r border-border bg-card-bg flex flex-col overflow-hidden">
-          <div className="overflow-y-auto p-3 space-y-3">
-            {instanceSections.map((section) => {
-              // Resolve the canonical vendor display name from any manifest
-              // belonging to that vendor (all should agree). Falls back to the
-              // component's own heuristic when no manifest is loaded yet.
-              const sectionVendorDisplayName = Array.from(manifestsById.values()).find(
-                (m) => m.vendor === section.vendor && m.vendorDisplayName,
-              )?.vendorDisplayName;
-              return (
-              <ConnectorInstanceSelectionSection
-                key={`ci-${section.vendor}`}
-                vendor={section.vendor}
-                vendorDisplayName={sectionVendorDisplayName}
-                supportsInCanvasCreate={catalogByVendor.get(section.vendor)?.supportsInCanvasCreate}
-                vertices={section.vertices}
-                availableInstances={(availableInstances ?? []).filter(
-                  (i) => i.connectorVendor === section.vendor,
-                )}
-                instancesLoading={instancesLoading}
-                readOnly={isReadOnly}
-                onAssignAll={onAssignAllInstance}
-                onAssignVertex={onAssignVertexInstance}
-              />
-            );})}
-          </div>
-        </aside>
       )}
       <RunEventsProvider
         orgId={organizationId}
@@ -880,7 +849,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             </RunStyledEdges>
           </PublishFailedContext.Provider>
 
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+          <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
             {activeFlowRunId && (
               <RunErrorPill
                 orgId={organizationId}
@@ -909,6 +878,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               canForceUnlock={canForceUnlock}
               canCreatePlatformTemplate={canCreatePlatformTemplate}
               canSubmitProServiceQuote={canSubmitProServiceQuote}
+              authSectionsPresent={instanceSections.length > 0}
+              authPanelOpen={authPanelOpen}
+              onToggleAuth={toggleAuthPanel}
               depsPaneOpen={depsPaneOpen}
               onToggleDeps={toggleDepsPane}
               onSave={handleSave}
@@ -1029,12 +1001,54 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         flowId={flowId}
         onApplyPatch={applyConfigPatchToVertex}
       />
+      {instanceSections.length > 0 && authPanelOpen && (
+        <aside
+          data-testid="auth-panel-aside"
+          className="w-80 shrink-0 border-l border-border bg-card-bg flex flex-col overflow-hidden"
+        >
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+            <h3 className="text-sm font-semibold">{t('authPanel.title')}</h3>
+            <IconButton
+              type="button"
+              onClick={toggleAuthPanel}
+              aria-label={t('authPanel.close')}
+            >
+              <X size={14} />
+            </IconButton>
+          </div>
+          <div className="overflow-y-auto p-3 space-y-3">
+            {instanceSections.map((section) => {
+              // Resolve the canonical vendor display name from any manifest
+              // belonging to that vendor (all should agree). Falls back to the
+              // component's own heuristic when no manifest is loaded yet.
+              const sectionVendorDisplayName = Array.from(manifestsById.values()).find(
+                (m) => m.vendor === section.vendor && m.vendorDisplayName,
+              )?.vendorDisplayName;
+              return (
+              <ConnectorInstanceSelectionSection
+                key={`ci-${section.vendor}`}
+                vendor={section.vendor}
+                vendorDisplayName={sectionVendorDisplayName}
+                supportsInCanvasCreate={catalogByVendor.get(section.vendor)?.supportsInCanvasCreate}
+                vertices={section.vertices}
+                availableInstances={(availableInstances ?? []).filter(
+                  (i) => i.connectorVendor === section.vendor,
+                )}
+                instancesLoading={instancesLoading}
+                readOnly={isReadOnly}
+                onAssignAll={onAssignAllInstance}
+                onAssignVertex={onAssignVertexInstance}
+              />
+            );})}
+          </div>
+        </aside>
+      )}
       {depsPaneOpen && (
         <aside
           data-testid="deps-pane-aside"
           className="w-64 shrink-0 border-l border-border bg-card-bg flex flex-col overflow-y-auto"
         >
-          <DependenciesPane orgId={organizationId} flowId={flowId} />
+          <DependenciesPane orgId={organizationId} flowId={flowId} onClose={toggleDepsPane} />
         </aside>
       )}
 

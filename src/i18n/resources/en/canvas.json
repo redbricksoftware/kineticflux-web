@@ -1,5 +1,4 @@
 {
-  "palette.authToggle": "Toggle auth panel",
   "input.manualTrigger.info": "This flow is triggered manually. Click Run to execute.",
   "secretPicker.pickPrompt": "— pick a secret —",
   "secretPicker.valuePlaintext": "Value (plaintext)",
@@ -570,5 +569,8 @@
   "pill.chip.running": "Running…",
   "pill.chip.viewOnly": "View only",
   "pill.more": "More",
-  "pill.runPublished": "Run published version"
+  "pill.runPublished": "Run published version",
+  "pill.authToggle": "Toggle auth panel",
+  "authPanel.title": "Authentication",
+  "authPanel.close": "Close auth panel"
 }
