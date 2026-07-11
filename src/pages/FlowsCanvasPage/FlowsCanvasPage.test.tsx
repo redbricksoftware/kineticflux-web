@@ -469,11 +469,18 @@ describe('FlowsCanvasPage', () => {
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
-    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    // The pill's Save CTA only renders while the canvas is dirty (Task 11
+    // deliberate behavior change — hidden, not disabled, when clean). Use the
+    // upstream-flip fixture so the canvas is genuinely dirty on load, keeping
+    // this test's original intent (Save is gated by FLOW_EDIT) meaningful:
+    // even a dirtied graph shows no Save CTA without edit permission, because
+    // deriveToolbarModel resolves lifecycle to 'readOnly' (which wins over
+    // 'editing') whenever isReadOnly is true.
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowEligibleForUpstreamFlip);
 
     setPermissions([]);
     const { unmount } = render(wrap(<FlowsCanvasPage />));
-    await waitFor(() => expect(getFlow).toHaveBeenCalled());
+    await screen.findByTestId('pill-container');
     expect(screen.queryByTestId('save-button')).toBeNull();
     unmount();
 
@@ -482,13 +489,22 @@ describe('FlowsCanvasPage', () => {
     await waitFor(() => expect(screen.getByTestId('save-button')).toBeInTheDocument());
   });
 
-  it('Save button starts disabled, labelled "Saved"', async () => {
+  it('shows no Save CTA when clean — status chip reads Published', async () => {
     setPermissions(['FLOW_EDIT']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
     render(wrap(<FlowsCanvasPage />));
-    const btn = await screen.findByTestId('save-button');
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent('Saved');
+    await screen.findByTestId('pill-container');
+    expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Published');
+  });
+
+  it('with the default mocked flow (clean, published), pill-container exists and contains run-button', async () => {
+    setPermissions(['FLOW_EDIT', 'FLOW_EXECUTE']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    render(wrap(<FlowsCanvasPage />));
+    const pillContainer = await screen.findByTestId('pill-container');
+    expect(pillContainer).toBeInTheDocument();
+    expect(screen.getByTestId('run-button')).toBeInTheDocument();
   });
 
   it('marks the canvas dirty when the on-load upstream flip mutates the graph', async () => {
@@ -506,16 +522,16 @@ describe('FlowsCanvasPage', () => {
     setPermissions(['FLOW_EDIT']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithConsensusTargets);
     render(wrap(<FlowsCanvasPage />));
-    const btn = await screen.findByTestId('save-button');
+    await screen.findByTestId('pill-container');
     // Both connector-instance nodes are present from the persisted graph. The
     // consensus effect must treat them as the initial baseline — not as newly
     // added targets — so it neither auto-fills the unassigned one nor dirties
-    // the canvas. Save stays disabled and labelled "Saved".
+    // the canvas. No Save CTA renders and the status chip stays "Published".
     await screen.findByTestId('mock-node-ci-unassigned');
     // Give the consensus effect a chance to (incorrectly) fire before asserting.
     await waitFor(() => expect(screen.getByTestId('mock-node-ci-assigned')).toBeInTheDocument());
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveTextContent('Saved');
+    expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Published');
   });
 
   it('does not clobber in-flight edits when an assistant snapshot arrives with a node editor open', async () => {
@@ -558,7 +574,7 @@ describe('FlowsCanvasPage', () => {
     // flowWithNode already has n1 with selected: true
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
     render(wrap(<FlowsCanvasPage />));
-    await screen.findByTestId('save-button');
+    await screen.findByTestId('pill-container');
 
     await waitFor(() =>
       expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
@@ -571,7 +587,7 @@ describe('FlowsCanvasPage', () => {
     setPermissions(['FLOW_EDIT']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
     render(wrap(<FlowsCanvasPage />));
-    await screen.findByTestId('save-button');
+    await screen.findByTestId('pill-container');
 
     await waitFor(() =>
       expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
@@ -651,8 +667,7 @@ describe('FlowsCanvasPage', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    await screen.findByTestId('save-button');
-    expect(screen.getByTestId('stop-button')).toBeInTheDocument();
+    await screen.findByTestId('stop-button');
     await waitFor(() =>
       expect(screen.getByTestId('node-editor-panel')).toBeInTheDocument(),
     );
@@ -836,7 +851,7 @@ describe('FlowsCanvasPage', () => {
           </MemoryRouter>
         </QueryClientProvider>,
       );
-      await screen.findByTestId('save-button');
+      await screen.findByTestId('pill-container');
 
       // A refetch learns the current lock owner. isLocked stays false so the
       // canvas keeps the Save affordance + keyboard handler (isReadOnly false)
@@ -895,9 +910,9 @@ describe('FlowsCanvasPage', () => {
       );
 
       await screen.findByTestId('react-flow');
-      // Clean load: exactly the one persisted node, Save disabled ("Saved").
+      // Clean load: exactly the one persisted node, no Save CTA (hidden while clean).
       expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(1);
-      expect(await screen.findByTestId('save-button')).toHaveTextContent('Saved');
+      expect(screen.queryByTestId('save-button')).not.toBeInTheDocument();
 
       // Simulate the user dropping a new component onto the canvas —
       // in-flight, unsaved work the flow query knows nothing about.
@@ -991,8 +1006,9 @@ describe('FlowsCanvasPage', () => {
 
       // The reverted (empty) graph replaced the dirty canvas, and dirty was
       // cleared — matching handleDiscard's own "load server state" contract.
+      // No Save CTA renders once clean (hidden, not disabled).
       await waitFor(() => expect(screen.queryAllByTestId(/^mock-node-/)).toHaveLength(0));
-      expect(screen.getByTestId('save-button')).toHaveTextContent('Saved');
+      await waitFor(() => expect(screen.queryByTestId('save-button')).not.toBeInTheDocument());
     });
   });
 
@@ -1038,8 +1054,8 @@ describe('FlowsCanvasPage', () => {
         </QueryClientProvider>,
       );
 
-      // Wait for canvas and make it dirty by marking save needed
-      await screen.findByTestId('save-button');
+      // Wait for canvas to load
+      await screen.findByTestId('pill-container');
 
       // Fire Cmd+S — triggers handleSave
       await act(async () => {
@@ -1081,7 +1097,7 @@ describe('FlowsCanvasPage', () => {
         </QueryClientProvider>,
       );
 
-      await screen.findByTestId('save-button');
+      await screen.findByTestId('pill-container');
 
       await act(async () => {
         fireEvent.keyDown(document, { key: 's', metaKey: true });

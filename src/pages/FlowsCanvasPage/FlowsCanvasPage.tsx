@@ -9,8 +9,7 @@ import {
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { BookmarkPlus } from 'lucide-react';
-import { SaveButton, SecondaryButton, IconButton, DangerConfirmDialog } from '@/components/ui';
+import { DangerConfirmDialog } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -49,14 +48,8 @@ import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
-import { StopButton } from './StopButton';
-import { RunButton } from './RunButton';
-import { AssistToggleButton } from './toolbar/AssistToggleButton';
-import { UpdateComponentsButton } from './toolbar/UpdateComponentsButton';
-import { SettingsDrawerTrigger } from './toolbar/SettingsDrawer/SettingsDrawerTrigger';
-import { PublishButton } from './PublishButton';
+import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
 import { PublishFailedContext } from './publishFailedContext';
-import { LockToggle } from './LockToggle';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
 import {
   deriveConnectorInstanceTargets,
@@ -69,7 +62,6 @@ import { useCatalog } from '@/api/connectors/useCatalog';
 import { DependenciesPane } from './DependenciesPane';
 import { IncomingByInputProvider } from './nodes/IncomingByInputContext';
 import { TranslatedManifestsProvider } from './nodes/TranslatedManifestsContext';
-import { TestRunButton } from './TestRunButton';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
@@ -896,131 +888,59 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 onJumpToVertex={jumpToVertex}
               />
             )}
-
-            {/* Lock toggle — always visible when user has any edit access or is org admin */}
-            {flow && (canEdit || canForceUnlock) && (
-              <LockToggle
-                orgId={organizationId}
-                flowId={flowId}
-                isLocked={isLocked}
-                lockedByUserId={lockedByUserId}
-                lockedAt={lockedAt}
-                currentUserId={currentUserId}
-                canForceUnlock={canForceUnlock}
-                canEdit={canEdit}
-              />
-            )}
-
-            {/* Publish button + dirty indicator */}
-            {canPublish && (
-              <PublishButton
-                orgId={organizationId}
-                flowId={flowId}
-                dirty={dirty}
-                draftVersionId={draftVersionId}
-                publishedVersionId={publishedVersionId}
-                canPublish={canPublish}
-                onPublished={() => setPublishFailedNodes(new Set())}
-                onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
-              />
-            )}
-
-            {/* Test Run button — hidden in read-only mode */}
-            {!isReadOnly && flow && (
-              <TestRunButton
-                flow={{ flowId, isActive: (flow as { isActive?: boolean }).isActive ?? true }}
-                orgId={organizationId}
-                canExecute={canExecute}
-                canEdit={canEdit}
-                dirty={dirty}
-                onSave={handleSave}
-                onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
-              />
-            )}
-
-            {/* Run (prod) button — hidden in read-only mode */}
-            {!isReadOnly && canEdit && flow && (
-              <RunButton
-                flow={{ flowId, isActive: (flow as { isActive?: boolean }).isActive ?? true }}
-                orgId={organizationId}
-                canExecute={canExecute}
-                dirty={dirty}
-                publishedVersionId={publishedVersionId}
-                onSave={handleSave}
-                onStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
-              />
-            )}
-
-            {/* Save button — only when editable and not read-only */}
-            {canEdit && !isReadOnly && (
-              <SaveButton
-                type="button"
-                onClick={() => void handleSave()}
-                disabled={!dirty || patch.isPending}
-                data-testid="save-button"
-              >
-                {patch.isPending ? t('run.toHere.saving') : dirty ? t('modal.save') : t('dataMapper.saved')}
-              </SaveButton>
-            )}
-
-            {flow && (
-              <SettingsDrawerTrigger
-                flowId={flowId}
-                organizationId={organizationId}
-                canEdit={canEdit}
-                canPublish={canPublish}
-                hasCostBearing={hasCostBearing}
-                flow={{
-                  name: (flow as { name?: string }).name ?? '',
-                  description: (flow as { description?: string | null }).description ?? null,
-                  icon: (flow as { icon?: string | null }).icon ?? null,
-                  gradient: (flow as { gradient?: string | null }).gradient ?? null,
-                }}
-                flowFailureContact={(flow as { flowFailureContact?: string | null }).flowFailureContact ?? null}
-                draftVersionId={draftVersionId}
-                publishedVersionId={publishedVersionId}
-                flowDataForEstimate={flowDataForEstimate}
-                dirty={dirty}
-                onSave={handleSave}
-                onDiscard={handleDiscard}
-              />
-            )}
-            {canCreatePlatformTemplate && flow && (
-              <IconButton
-                type="button"
-                title={t('canvas.createTemplate')}
-                aria-label={t('canvas.createTemplate')}
-                data-testid="create-template-button"
-                onClick={() => setSaveTemplateOpen(true)}
-              >
-                <BookmarkPlus className="h-4 w-4" />
-              </IconButton>
-            )}
-            {canSubmitProServiceQuote && organizationId && (
-              <SecondaryButton
-                type="button"
-                title={t('canvas.requestProServices')}
-                aria-label={t('canvas.requestProServices')}
-                data-testid="request-pro-services-button"
-                onClick={() => setProServiceQuoteOpen(true)}
-              >
-                {t('canvas.requestProServices')}
-              </SecondaryButton>
-            )}
-            <UpdateComponentsButton onUpgraded={() => setDirty(true)} dirty={dirty} />
-            <AssistToggleButton />
-            {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed toggle pill; no intent toggle variant exists */}
-            <button
-              type="button"
-              data-testid="deps-pane-toggle"
-              aria-label={t('canvas.dependencies')}
-              title={t('canvas.dependencies')}
-              onClick={toggleDepsPane}
-              className="rounded-md border border-border bg-background px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent aria-pressed:bg-accent"
-              aria-pressed={depsPaneOpen}
-            >
-              {t('canvas.dependencies')}
-            </button>
+            <CanvasToolbarPill
+              orgId={organizationId}
+              flowId={flowId}
+              flow={flow ? { isActive: (flow as { isActive?: boolean }).isActive ?? true } : undefined}
+              mode={mode}
+              dirty={dirty}
+              saving={patch.isPending}
+              draftVersionId={draftVersionId}
+              publishedVersionId={publishedVersionId}
+              activeFlowRunId={activeFlowRunId}
+              isReadOnly={isReadOnly}
+              isLocked={isLocked}
+              lockedByUserId={lockedByUserId}
+              lockedAt={lockedAt}
+              currentUserId={currentUserId}
+              canEdit={canEdit}
+              canPublish={canPublish}
+              canExecute={canExecute}
+              canForceUnlock={canForceUnlock}
+              canCreatePlatformTemplate={canCreatePlatformTemplate}
+              canSubmitProServiceQuote={canSubmitProServiceQuote}
+              depsPaneOpen={depsPaneOpen}
+              onToggleDeps={toggleDepsPane}
+              onSave={handleSave}
+              onRunStarted={(flowRunId) => setSearchParams({ run: flowRunId })}
+              onPublished={() => setPublishFailedNodes(new Set())}
+              onPublishFailed={(ids) => setPublishFailedNodes(new Set(ids))}
+              onUpgraded={() => setDirty(true)}
+              onCreateTemplate={() => setSaveTemplateOpen(true)}
+              onRequestProServices={() => setProServiceQuoteOpen(true)}
+              settingsProps={{
+                flowId,
+                organizationId,
+                canEdit,
+                canPublish,
+                hasCostBearing,
+                flow: {
+                  name: flow ? ((flow as { name?: string }).name ?? '') : '',
+                  description: flow ? ((flow as { description?: string | null }).description ?? null) : null,
+                  icon: flow ? ((flow as { icon?: string | null }).icon ?? null) : null,
+                  gradient: flow ? ((flow as { gradient?: string | null }).gradient ?? null) : null,
+                },
+                flowFailureContact: flow
+                  ? ((flow as { flowFailureContact?: string | null }).flowFailureContact ?? null)
+                  : null,
+                draftVersionId,
+                publishedVersionId,
+                flowDataForEstimate,
+                dirty,
+                onSave: handleSave,
+                onDiscard: handleDiscard,
+              }}
+            />
           </div>
 
           {canCreatePlatformTemplate && (
@@ -1048,7 +968,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
             />
           )}
 
-          <StopButton activeFlowRunId={activeFlowRunId} orgId={organizationId} />
           {activeFlowRunId && (
             <CanvasLogPanel selectedVertexId={rightPanel?.nodeId ?? null} />
           )}
