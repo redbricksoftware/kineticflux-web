@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useNodes } from '@xyflow/react';
 import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
-import type { FlowIoFieldDTO } from '@kineticflux/shared-dto/runs/flowInterface.dto';
+import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -35,17 +34,7 @@ export function RunButton({ flow, orgId, canExecute, dirty, publishedVersionId, 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
 
-  // Detect whether the flow has a typed-input trigger with declared fields.
-  const nodes = useNodes();
-  const inputTriggerNode = nodes.find(
-    (n) => (n.data as Record<string, unknown>)?.componentId === 'generic.flow_input_trigger',
-  );
-  const inputFields: FlowIoFieldDTO[] = Array.isArray(
-    (inputTriggerNode?.data as Record<string, unknown> | undefined)?.__inputs,
-  )
-    ? ((inputTriggerNode!.data as Record<string, unknown>).__inputs as FlowIoFieldDTO[])
-    : [];
-  const hasTypedInputs = inputFields.length > 0;
+  const { inputFields, hasTypedInputs } = useFlowTypedInputs();
 
   // Compute disabled state + tooltip
   const isInFlight = runStatus === 'running';
