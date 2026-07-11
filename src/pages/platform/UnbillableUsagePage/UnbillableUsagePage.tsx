@@ -66,11 +66,11 @@ export function UnbillableUsagePage() {
         title={t('unbillableUsage.title')}
         actions={
           <Field className="w-40">
-            <Label className="sr-only">{t('unbillableUsage.title')}</Label>
+            <Label className="sr-only">{t('unbillableUsage.windowLabel')}</Label>
             <Select
               value={selectedWindow}
               onChange={(e) => setSelectedWindow(e.target.value as RunsWindow)}
-              aria-label={t('unbillableUsage.title')}
+              aria-label={t('unbillableUsage.windowLabel')}
             >
               <option value="24h">{t('dashboard.window.24h')}</option>
               <option value="7d">{t('dashboard.window.7d')}</option>

@@ -244,6 +244,5 @@
   "droppedUsage.pill.label": "Usage non facturé",
   "droppedUsage.pill.tooltip": "{{count}} enregistrement(s) d'utilisation LLM n'ont pas pu être facturés (modèle manquant)",
   "droppedUsage.section.title": "Usage non facturé",
-  "droppedUsage.section.empty": "Toute l'utilisation de ce vertex a été mesurée.",
   "droppedUsage.section.row": "{{input}} jetons en entrée / {{output}} en sortie — non facturable (modèle manquant)"
 }

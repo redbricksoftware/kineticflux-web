@@ -92,6 +92,7 @@
   },
   "unbillableUsage": {
     "title": "Uso no facturable",
+    "windowLabel": "Rango de tiempo",
     "empty": "Sin uso no facturable en esta ventana.",
     "col": {
       "org": "Organización",

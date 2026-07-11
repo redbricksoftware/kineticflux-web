@@ -92,6 +92,7 @@
   },
   "unbillableUsage": {
     "title": "Unbillable usage",
+    "windowLabel": "Time window",
     "empty": "No unbillable usage in this window.",
     "col": {
       "org": "Organization",

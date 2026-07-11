@@ -255,7 +255,7 @@ describe('RunSnapshotInspectorPanel', () => {
           vertexId: 'v1',
           componentType: 'kineticflux.llm',
           dropSeq: 0,
-          reason: 'missing-model',
+          reason: 'missing-provider-or-model',
           inputTokens: 100,
           outputTokens: 50,
           cacheCreationTokens: 0,
