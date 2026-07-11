@@ -124,6 +124,12 @@ describe('routes.tsx permission-guard coverage', () => {
     expect(inspect?.guarded).toBe(true);
   });
 
+  it('/admin/community-review sits inside the PLATFORM_ADMIN RequirePermission block (community-templates task 15)', () => {
+    const communityReview = dataRoutes.find((r) => r.path === '/admin/community-review');
+    expect(communityReview).toBeDefined();
+    expect(communityReview?.guarded).toBe(true);
+  });
+
   it('keeps the EXEMPT allowlist honest — every exempt path actually exists in the route tree', () => {
     // If a route is renamed/removed, its stale exempt entry should be noticed
     // rather than silently masking a future same-named guarded route.

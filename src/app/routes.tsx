@@ -140,6 +140,11 @@ const ConsentNoticesPage = lazy(() =>
     default: m.ConsentNoticesPage,
   })),
 );
+const CommunityReviewPage = lazy(() =>
+  import('@/pages/admin/CommunityReviewPage/CommunityReviewPage').then((m) => ({
+    default: m.CommunityReviewPage,
+  })),
+);
 const FluxPricingPage = lazy(() =>
   import('@/pages/admin/FluxPricingPage').then((m) => ({ default: m.FluxPricingPage })),
 );
@@ -487,6 +492,7 @@ export const router = createBrowserRouter(
           <Route path="/admin/component-ai-metadata" element={<ComponentAIMetadataPage />} />
           <Route path="/admin/templates" element={<TemplatesAdminPage />} />
           <Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} />
+          <Route path="/admin/community-review" element={<CommunityReviewPage />} />
           <Route path="/admin/assist-config" element={<AssistConfigPage />} />
           <Route path="/admin/token-svc/*" element={<TokenSvcAdminPage />} />
           <Route path="/admin/eval/*" element={<EvalRoute />} />

@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { TemplateScopeENUM } from '@kineticflux/shared-dto/enums/templateScope.enum';
 import { SaveButton, SecondaryButton, CancelButton } from '@/components/ui';
 import { TemplateEditorBanner } from './TemplateEditorBanner';
 
 interface Props {
   templateName: string;
-  scope: 'PLATFORM' | 'ORG';
+  scope: TemplateScopeENUM;
   orgName: string | null;
   dirty: boolean;
   saving: boolean;
