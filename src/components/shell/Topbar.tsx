@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { OrgLabel } from './OrgLabel';
 import { UserMenu } from './UserMenu';
+import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { AppLink } from '@/components/ui';
@@ -23,6 +24,7 @@ export function Topbar() {
       <div className="flex items-center gap-3">
         <LanguageSwitcher compact />
         <ThemeToggle />
+        <NotificationBell />
         <UserMenu />
       </div>
     </header>

@@ -240,6 +240,10 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'text-delta', 'breaking',
   // Language names (displayed in their own language — legitimately identical to en key)
   'English', 'Français', 'Español',
+  // "Notifications" is spelled identically in French (fr `bell.ariaLabel` +
+  // `center.title`, Flux D Task 25) — es uses "Notificaciones" so this is a
+  // fr-only coincidence, not a translation gap.
+  'Notifications',
   // Placeholders that are technical strings, not natural language
   'sk-ant-…', 'acmedev', 'email@example.com',
   // Technical terms / API values — same across all locales

@@ -1,0 +1,23 @@
+{
+  "bell": {
+    "ariaLabel": "Notifications",
+    "ariaLabelUnread": "Notifications, {{count}} non lues"
+  },
+  "center": {
+    "title": "Notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "loading": "Chargement…",
+    "loadingMore": "Chargement de plus…",
+    "loadMore": "Charger plus",
+    "empty": "Vous êtes à jour."
+  },
+  "type": {
+    "CREDIT_THRESHOLD": "Seuil de crédit",
+    "CREDIT_CUTOFF": "Coupure de crédit",
+    "CREDIT_OVERAGE": "Dépassement de crédit",
+    "TIER_RATE_CHANGE": "Changement de tarif"
+  },
+  "time": {
+    "justNow": "à l'instant"
+  }
+}
