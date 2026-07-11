@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { client } from '@/api/client';
 import type { CreditRateCardDTO } from '@kineticflux/shared-dto/credit/creditRateCard.dto';
-import type { CreditBalanceDTO } from '@kineticflux/shared-dto/credit/creditBalance.dto';
 import type {
   TierCreditRateDTO,
   PublishTierRateResponseDTO,
@@ -21,10 +20,15 @@ import type { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
  * (`SetPegDTO` / `CreateTierRateDTO` / `PublishTierRateDTO`) are token-svc-LOCAL
  * write DTOs, not shared-dto types — web cannot import from `token-svc/`, so
  * their shapes are duplicated here as local interfaces. Response shapes that
- * DO have a shared-dto contract (`CreditRateCardDTO`, `CreditBalanceDTO`,
- * `TierCreditRateDTO`, `PublishTierRateResponseDTO`, `MarginReadoutDTO`,
- * `CreditReconciliationRowDTO`) are imported type-only from their feature
- * subpaths per the web shared-dto import discipline.
+ * DO have a shared-dto contract (`CreditRateCardDTO`, `TierCreditRateDTO`,
+ * `PublishTierRateResponseDTO`, `MarginReadoutDTO`, `CreditReconciliationRowDTO`)
+ * are imported type-only from their feature subpaths per the web shared-dto
+ * import discipline.
+ *
+ * The org credit-balance hook lives separately at
+ * `src/api/credits/useCreditBalance.ts` (Flux D Task 24) — it targets the
+ * period-scoped `CreditVerdictDTO` shape from Task 9's proxy, not the earlier
+ * `CreditBalanceDTO` this file used to expose.
  */
 
 // ---------------------------------------------------------------------------
@@ -104,10 +108,6 @@ function fluxMarginReadoutQueryKey(id: string) {
 
 function fluxReconciliationQueryKey(params: ReconciliationParams) {
   return [...FLUX_RECONCILIATION_KEY_PREFIX, params.orgId ?? null, params.from ?? null, params.to ?? null, params.groupBy ?? null] as const;
-}
-
-function fluxBalanceQueryKey(orgId: string) {
-  return ['flux', 'balance', orgId] as const;
 }
 
 // ---------------------------------------------------------------------------
@@ -205,15 +205,5 @@ export function useCreditRateCard(orgId: string | undefined) {
     enabled: Boolean(orgId),
     queryFn: async () =>
       (await client.get<CreditRateCardDTO>(`/organizations/${orgId}/token-svc/credit/rate-card`)).data,
-  });
-}
-
-/** Org credit balance (grants − spent, floored). */
-export function useOrgCreditBalance(orgId: string | undefined) {
-  return useQuery<CreditBalanceDTO>({
-    queryKey: fluxBalanceQueryKey(orgId ?? ''),
-    enabled: Boolean(orgId),
-    queryFn: async () =>
-      (await client.get<CreditBalanceDTO>(`/organizations/${orgId}/token-svc/credit/balance`)).data,
   });
 }
