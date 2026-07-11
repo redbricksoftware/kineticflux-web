@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { CreditVerdictDTO } from '@kineticflux/shared-dto/token-svc/creditCheck.dto';
+import { CreditBillingPeriodENUM } from '@kineticflux/shared-dto/enums/creditBillingPeriod.enum';
 import { useCreditBalance } from '@/api/credits/useCreditBalance';
+import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { computeSpendProjection, formatShortDate } from '@/lib/spendProjection';
 import i18n from '@/i18n';
 import { Section, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
@@ -10,23 +12,37 @@ export interface CreditMeterProps {
 }
 
 /** Whole-credit bigint string -> locale-formatted integer. `Intl.NumberFormat`
- * accepts a BigInt argument directly (full precision, no Number round-trip). */
+ * accepts a BigInt argument directly (full precision, no Number round-trip).
+ * Callers displaying an EXACT credit count (not a projection estimate) must
+ * pass a value derived from `BigInt(data.xCredits)`, never `String(Number(...))`
+ * — the latter silently loses precision above 2^53. */
 function formatCredits(value: string, locale = i18n.language || 'en'): string {
   return new Intl.NumberFormat(locale).format(BigInt(value));
 }
 
-function currentMonthRange(): { start: Date; end: Date } {
-  const now = new Date();
-  return {
-    start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-    end: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),
-  };
+/** Maps an org's billing period to the current period's [start, end) — used to
+ * re-denominate `CapProjectionHero`'s spend-projection math to credits. */
+function periodRangeFor(billingPeriod: CreditBillingPeriodENUM, now = new Date()): { start: Date; end: Date } {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  if (billingPeriod === CreditBillingPeriodENUM.QUARTERLY) {
+    const quarterStartMonth = Math.floor(m / 3) * 3;
+    return {
+      start: new Date(Date.UTC(y, quarterStartMonth, 1)),
+      end: new Date(Date.UTC(y, quarterStartMonth + 3, 1)),
+    };
+  }
+  if (billingPeriod === CreditBillingPeriodENUM.ANNUALLY) {
+    return { start: new Date(Date.UTC(y, 0, 1)), end: new Date(Date.UTC(y + 1, 0, 1)) };
+  }
+  // MONTHLY (default)
+  return { start: new Date(Date.UTC(y, m, 1)), end: new Date(Date.UTC(y, m + 1, 1)) };
 }
 
-function projectionFor(data: CreditVerdictDTO) {
+function projectionFor(data: CreditVerdictDTO, billingPeriod: CreditBillingPeriodENUM) {
   const spent = Number(data.spentCredits);
   const cap = Number(data.effectiveLimitCredits);
-  const { start, end } = currentMonthRange();
+  const { start, end } = periodRangeFor(billingPeriod);
   return computeSpendProjection({
     spent,
     hasUsage: spent > 0,
@@ -39,6 +55,11 @@ function projectionFor(data: CreditVerdictDTO) {
 export function CreditMeter({ orgId }: CreditMeterProps) {
   const { t } = useTranslation('settings');
   const { data, isLoading, isError, refetch } = useCreditBalance(orgId);
+  // Same ['org', orgId, 'credit-policy'] query key as CreditPolicyForm — when
+  // both are mounted on the same settings page react-query dedupes this to a
+  // single request, so reading the real billing period here costs nothing
+  // extra over the old hardcoded-calendar-month assumption.
+  const policy = useCreditPolicy(orgId);
 
   if (isLoading) {
     return (
@@ -71,14 +92,27 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
     );
   }
 
+  // Number() is used ONLY for the percentage ratio below — inherently
+  // approximate, so the precision ceiling of a JS number is fine there. Any
+  // EXACT credit count rendered to the user (remaining/over-allotment) is
+  // derived straight from the DTO's bigint string via BigInt, never routed
+  // through Number() first (which would silently round above 2^53).
   const allotment = Number(data.allotmentCredits);
   const spent = Number(data.spentCredits);
-  const remaining = Number(data.remainingCredits);
+  const spentBig = BigInt(data.spentCredits);
+  const remainingBig = BigInt(data.remainingCredits);
   const pct = allotment > 0 ? Math.round((spent / allotment) * 100) : 0;
   const barPct = Math.min(100, Math.max(0, pct));
-  const isOver = remaining < 0;
+  const isOver = remainingBig < 0n;
 
-  const projection = projectionFor(data);
+  // The billing period determines what "this period" even means for the
+  // run-out projection. While the policy is loading, errored, or otherwise
+  // unavailable we don't know the real period boundaries — asserting a
+  // month-derived date in that state would be actively wrong for
+  // QUARTERLY/ANNUALLY orgs, so we fall back to a date-free "spent so far"
+  // line instead of guessing.
+  const periodKnown = !policy.isLoading && !policy.isError && policy.data?.billingPeriod != null;
+  const projection = periodKnown ? projectionFor(data, policy.data!.billingPeriod) : null;
 
   return (
     <Section title={t('credits.meter.title')}>
@@ -99,40 +133,52 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
         <Text className="text-lg font-medium">{t('credits.meter.pctUsed', { pct })}</Text>
         {isOver ? (
           <Text className="text-red-600 dark:text-red-400">
-            {t('credits.meter.overAllotment', { count: formatCredits(String(Math.abs(remaining))) })}
+            {t('credits.meter.overAllotment', { count: formatCredits((-remainingBig).toString()) })}
           </Text>
         ) : (
-          <Text>{t('credits.meter.creditsLeft', { count: formatCredits(String(remaining)) })}</Text>
+          <Text>{t('credits.meter.creditsLeft', { count: formatCredits(remainingBig.toString()) })}</Text>
         )}
       </div>
-      {projection.kind === 'noUsage' && (
-        <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-          {t('credits.meter.projection.noUsage')}
-        </Text>
-      )}
-      {projection.kind === 'tooEarly' && (
-        <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-          {t('credits.meter.projection.tooEarly', { spent: formatCredits(String(Math.round(projection.spent))) })}
-        </Text>
-      )}
-      {projection.kind === 'onTrack' && (
-        <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-          {t('credits.meter.projection.onTrack', {
-            spent: formatCredits(String(Math.round(projection.spent))),
-            cap: formatCredits(String(Math.round(projection.cap))),
-            pct: projection.pct,
-          })}
-        </Text>
-      )}
-      {projection.kind === 'crosses' && (
-        <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-          {t('credits.meter.projection.crosses', {
-            projected: formatCredits(String(Math.round(projection.projected))),
-            cap: formatCredits(String(Math.round(projection.cap))),
-            pct: projection.pct,
-            date: formatShortDate(projection.crossDate),
-          })}
-        </Text>
+      {projection == null ? (
+        spent > 0 && (
+          <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+            {t('credits.meter.projection.tooEarly', { spent: formatCredits(spentBig.toString()) })}
+          </Text>
+        )
+      ) : (
+        <>
+          {projection.kind === 'noUsage' && (
+            <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+              {t('credits.meter.projection.noUsage')}
+            </Text>
+          )}
+          {projection.kind === 'tooEarly' && (
+            <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+              {t('credits.meter.projection.tooEarly', {
+                spent: formatCredits(String(Math.round(projection.spent))),
+              })}
+            </Text>
+          )}
+          {projection.kind === 'onTrack' && (
+            <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+              {t('credits.meter.projection.onTrack', {
+                spent: formatCredits(String(Math.round(projection.spent))),
+                cap: formatCredits(String(Math.round(projection.cap))),
+                pct: projection.pct,
+              })}
+            </Text>
+          )}
+          {projection.kind === 'crosses' && (
+            <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+              {t('credits.meter.projection.crosses', {
+                projected: formatCredits(String(Math.round(projection.projected))),
+                cap: formatCredits(String(Math.round(projection.cap))),
+                pct: projection.pct,
+                date: formatShortDate(projection.crossDate),
+              })}
+            </Text>
+          )}
+        </>
       )}
     </Section>
   );

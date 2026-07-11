@@ -237,7 +237,7 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
           </Field>
         </div>
 
-        {(canManageThresholds || isPlatformAdmin) && (
+        {canManageThresholds && (
           <div className="flex items-center gap-2">
             <SaveButton disabled={update.isPending}>{t('settings:credits.policy.save')}</SaveButton>
             {update.isSuccess && (

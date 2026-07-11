@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 vi.mock('@/api/credits/useCreditBalance', () => ({ useCreditBalance: vi.fn() }));
+vi.mock('@/api/credits/useCreditPolicy', () => ({ useCreditPolicy: vi.fn() }));
 
 import { useCreditBalance } from '@/api/credits/useCreditBalance';
+import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { CreditMeter } from './CreditMeter';
 
 function mockBalance(overrides: Record<string, unknown> = {}) {
@@ -27,8 +29,33 @@ function mockBalance(overrides: Record<string, unknown> = {}) {
   });
 }
 
+function mockPolicy(overrides: Record<string, unknown> = {}) {
+  (useCreditPolicy as ReturnType<typeof vi.fn>).mockReturnValue({
+    data: {
+      orgId: 'org-1',
+      billingMode: 'PREPAID',
+      billingPeriod: 'MONTHLY',
+      allotmentCredits: '100',
+      overageCapCredits: null,
+      rolloverPercent: 0,
+      thresholdPercents: [],
+      negotiatedOverageRateMicroCents: null,
+      ...overrides,
+    },
+    isLoading: false,
+    isError: false,
+  });
+}
+
 describe('CreditMeter', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockPolicy();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('renders % used and credits left from a CreditVerdictDTO', () => {
     mockBalance({ allotmentCredits: '100', remainingCredits: '40', spentCredits: '60' });
@@ -51,6 +78,21 @@ describe('CreditMeter', () => {
     expect(screen.getByText(/110% used/)).toBeInTheDocument();
     expect(screen.getByText(/10 credits over your allotment/)).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+  });
+
+  it('renders remainingCredits above 2^53 exactly (no float round-trip through Number())', () => {
+    // 9007199254740993 = 2^53 + 1 — the smallest integer JS's Number type
+    // cannot represent exactly (it silently rounds to 9007199254740992, an
+    // off-by-one). Routing this string through BigInt end-to-end must render
+    // the exact digit string.
+    mockBalance({
+      allotmentCredits: '18014398509481986',
+      spentCredits: '9007199254740993',
+      remainingCredits: '9007199254740993',
+    });
+    render(<CreditMeter orgId="org-1" />);
+    expect(screen.getByText(/9,007,199,254,740,993 credits left/)).toBeInTheDocument();
+    expect(screen.queryByText(/9,007,199,254,740,992/)).not.toBeInTheDocument();
   });
 
   it('renders a not-configured message when the org has no credit policy or grants', () => {
@@ -80,5 +122,64 @@ describe('CreditMeter', () => {
     });
     render(<CreditMeter orgId="org-1" />);
     expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  describe('billing-period-aware projection', () => {
+    it('projects against quarter bounds for a QUARTERLY org, not a hardcoded calendar month', () => {
+      // 2026-05-15T12:00Z falls in the Apr1-Jul1 quarter: 45 days elapsed
+      // (Math.ceil) of a 91-day quarter. spentCredits=440 against a 1000 cap
+      // projects to 89%. A (wrong) calendar-month assumption would instead
+      // see 15 days elapsed of 31 -> projects to 91%. The two are
+      // distinguishable, so asserting 89% proves the quarter bounds were
+      // actually used, not a hardcoded current-month range.
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
+      mockPolicy({ billingPeriod: 'QUARTERLY' });
+      mockBalance({
+        allotmentCredits: '1000',
+        spentCredits: '440',
+        remainingCredits: '560',
+        effectiveLimitCredits: '1000',
+      });
+      render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText(/89%\)/)).toBeInTheDocument();
+      expect(screen.queryByText(/91%\)/)).not.toBeInTheDocument();
+    });
+
+    it('suppresses the specific run-out date while the policy is still loading', () => {
+      (useCreditPolicy as ReturnType<typeof vi.fn>).mockReturnValue({
+        data: undefined,
+        isLoading: true,
+        isError: false,
+      });
+      mockBalance({
+        allotmentCredits: '100',
+        spentCredits: '60',
+        remainingCredits: '40',
+        effectiveLimitCredits: '100',
+      });
+      render(<CreditMeter orgId="org-1" />);
+      // Falls back to the date-free "spent so far" line instead of asserting
+      // a month-derived (possibly wrong) run-out date.
+      expect(screen.getByText(/60 credits spent so far this period/)).toBeInTheDocument();
+      expect(screen.queryByText(/runs out around/)).not.toBeInTheDocument();
+    });
+
+    it('suppresses the specific run-out date when the policy fetch errors', () => {
+      (useCreditPolicy as ReturnType<typeof vi.fn>).mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+      });
+      mockBalance({
+        allotmentCredits: '100',
+        spentCredits: '60',
+        remainingCredits: '40',
+        effectiveLimitCredits: '100',
+      });
+      render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText(/60 credits spent so far this period/)).toBeInTheDocument();
+      expect(screen.queryByText(/runs out around/)).not.toBeInTheDocument();
+    });
   });
 });
