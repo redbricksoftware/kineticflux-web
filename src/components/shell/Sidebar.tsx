@@ -12,6 +12,7 @@ import {
   Building2,
   Bot,
   LayoutTemplate,
+  ShieldCheck,
   Sparkles,
   Shield,
   Settings,
@@ -212,6 +213,7 @@ export function Sidebar() {
               <NavItem to="/admin/organizations" icon={Building2} label={t('admin:nav.organizations')} />
               <NavItem to="/admin/component-ai-metadata" icon={Bot} label={t('admin:nav.componentAi')} />
               <NavItem to="/admin/templates" icon={LayoutTemplate} label={t('admin:nav.templates')} />
+              <NavItem to="/admin/community-review" icon={ShieldCheck} label={t('admin:nav.communityReview')} />
               <NavItem to="/admin/assist-config" icon={Sparkles} label={t('settings:nav.assist')} />
               <NavItem to="/admin/token-svc" icon={Coins} label={t('admin:nav.tokenSvc')} />
               <NavItem to="/admin/eval" icon={FlaskConical} label={t('admin:nav.evalSvc')} />
