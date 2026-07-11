@@ -73,8 +73,16 @@ vi.mock('@xyflow/react', () => {
     useReactFlow: () => ({
       setNodes: vi.fn(),
       toObject: vi.fn(() => ({ nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })),
+      flowToScreenPosition: (pos: { x: number; y: number }) => pos,
     }),
     useNodes: () => [],
+    // Used by ComponentAssistPopover's useVertexAnchorPosition (indirectly
+    // rendered as part of the real FlowsCanvasPage tree here). No mocked node
+    // lookup exists in this fully-replaced mock, so useInternalNode returns
+    // undefined — the popover falls back to its static position, which these
+    // tests don't assert on.
+    useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+    useInternalNode: () => undefined,
     ConnectionLineType: { Bezier: 'default', SimpleBezier: 'simplebezier', Step: 'step', SmoothStep: 'smoothstep', Straight: 'straight' },
   };
 });
