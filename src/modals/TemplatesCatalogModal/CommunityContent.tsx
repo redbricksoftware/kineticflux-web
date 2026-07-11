@@ -210,16 +210,16 @@ export function CommunityContent({ selectedKey, onSelect, onExitCommunity }: Com
             gridAriaLabel={t('templates.community.gridAriaLabel')}
           >
             {items.map((tpl) => (
-              <div key={tpl.templateId} role="listitem">
-                <CommunityTemplateCard
-                  template={tpl}
-                  selected={selectedKey === `ctpl:${tpl.templateId}`}
-                  onSelect={() => {
-                    const key = `ctpl:${tpl.templateId}`;
-                    onSelect(selectedKey === key ? null : key);
-                  }}
-                />
-              </div>
+              <CommunityTemplateCard
+                key={tpl.templateId}
+                template={tpl}
+                orgId={activeOrgId}
+                selected={selectedKey === `ctpl:${tpl.templateId}`}
+                onSelect={() => {
+                  const key = `ctpl:${tpl.templateId}`;
+                  onSelect(selectedKey === key ? null : key);
+                }}
+              />
             ))}
           </TemplatesGridSection>
           {list.hasNextPage && (

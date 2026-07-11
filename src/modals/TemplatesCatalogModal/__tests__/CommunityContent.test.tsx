@@ -38,6 +38,9 @@ vi.mock('@/api/consent/useAcknowledgeConsent', () => ({
 const mockList = vi.fn();
 const mockMine = vi.fn();
 const mockArchiveMutate = vi.fn();
+const mockRateMutate = vi.fn();
+const mockUnrateMutate = vi.fn();
+const mockReportMutateAsync = vi.fn();
 
 vi.mock('@/api/communityTemplates/useCommunityTemplates', () => ({
   useCommunityTemplates: () => mockList(),
@@ -47,6 +50,9 @@ vi.mock('@/api/communityTemplates/useMyCommunityTemplates', () => ({
 }));
 vi.mock('@/api/communityTemplates/useCommunityTemplateActions', () => ({
   useArchiveCommunityTemplate: () => ({ mutate: mockArchiveMutate, isPending: false }),
+  useRateCommunityTemplate: () => ({ mutate: mockRateMutate, isPending: false }),
+  useUnrateCommunityTemplate: () => ({ mutate: mockUnrateMutate, isPending: false }),
+  useReportCommunityTemplate: () => ({ mutateAsync: mockReportMutateAsync, isPending: false }),
 }));
 
 import { CommunityContent } from '../CommunityContent';
@@ -241,5 +247,58 @@ describe('CommunityContent', () => {
     expect(screen.getByText('My Digest')).toBeInTheDocument();
     expect(screen.getByText('Rejected')).toBeInTheDocument();
     expect(screen.getByText(/Contains a hardcoded API key/)).toBeInTheDocument();
+  });
+
+  // ── Task 14: thumb + report card controls ────────────────────────────────
+
+  it('thumbs button reflects viewerHasThumbsUp and toggles rate/unrate for the right template + org', () => {
+    mockGate.mockReturnValue(acknowledgedGate());
+    mockList.mockReturnValue(
+      listResult([
+        makeTemplate({ templateId: 't1', viewerHasThumbsUp: false }),
+        makeTemplate({ templateId: 't2', viewerHasThumbsUp: true }),
+      ]),
+    );
+
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+
+    const card1 = screen.getByTestId('community-template-card-t1');
+    const thumb1 = within(card1).getByRole('button', { name: 'Thumbs up' });
+    expect(thumb1).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(thumb1);
+    expect(mockRateMutate).toHaveBeenCalledWith({ orgId: 'org-1', templateId: 't1' });
+    expect(mockUnrateMutate).not.toHaveBeenCalled();
+
+    const card2 = screen.getByTestId('community-template-card-t2');
+    const thumb2 = within(card2).getByRole('button', { name: 'Remove thumbs up' });
+    expect(thumb2).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(thumb2);
+    expect(mockUnrateMutate).toHaveBeenCalledWith({ orgId: 'org-1', templateId: 't2' });
+  });
+
+  it('clicking the thumbs button or the report action does not select the card', () => {
+    mockGate.mockReturnValue(acknowledgedGate());
+    mockList.mockReturnValue(listResult([makeTemplate({ templateId: 't1' })]));
+
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+
+    const card = screen.getByTestId('community-template-card-t1');
+    fireEvent.click(within(card).getByRole('button', { name: 'Thumbs up' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Report' }));
+
+    expect(defaultProps.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('report action opens ReportTemplateDialog', () => {
+    mockGate.mockReturnValue(acknowledgedGate());
+    mockList.mockReturnValue(listResult([makeTemplate({ templateId: 't1' })]));
+
+    renderWithProviders(<CommunityContent {...defaultProps} />);
+
+    const card = screen.getByTestId('community-template-card-t1');
+    fireEvent.click(within(card).getByRole('button', { name: 'Report' }));
+
+    expect(screen.getByText('Report community template')).toBeInTheDocument();
+    expect(screen.getByLabelText('Reason')).toBeInTheDocument();
   });
 });
