@@ -45,6 +45,7 @@
   "panel.form.choose": "Elegir…",
   "panel.form.createNewConnection": "+ Crear nueva conexión…",
   "panel.form.uploadFile": "Subir un archivo",
+  "panel.form.credentialHelpLink": "¿Cómo obtengo estas credenciales?",
   "panel.form.replaceFile": "Reemplazar",
   "panel.form.fileTooLarge": "El archivo es demasiado grande (máx. {{max}})",
   "panel.form.fileReadFailed": "No se pudo leer ese archivo. Inténtalo de nuevo o elige otro.",

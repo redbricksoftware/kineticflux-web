@@ -10,6 +10,8 @@ import type {
 import { postSecretFromForm } from '../../../api/assist';
 import { useAssistStream } from '../hooks/useAssistStream';
 import { useConnectorInstances } from '@/api/connectors/useConnectorInstances';
+import { useCredentialSchema } from '@/pages/FlowsCanvasPage/connectorInstance/hooks/useCredentialSchema';
+import { isSafeHelpUrl } from '@/lib/isSafeSignedUrl';
 import { SaveButton, SecondaryButton, Banner, Select, Input } from '@/components/ui';
 
 // Mirror the connector-settings CredentialModal cap: a secret pasted from a file
@@ -91,6 +93,15 @@ export function FormPromptBlock({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const { submitForm } = useAssistStream(orgId, flowId);
   const { data: connectorInstances } = useConnectorInstances(orgId);
+
+  // Credential setup-guide link — resolved client-side from the vendor's
+  // credential schema; deliberately never travels through the model context.
+  const { data: credentialSchema } = useCredentialSchema(form.vendor ?? null);
+  const hasSecretField = form.fields.some((f) => f.kind === 'secret');
+  const guideUrl =
+    hasSecretField && credentialSchema?.helpUrl && isSafeHelpUrl(credentialSchema.helpUrl)
+      ? credentialSchema.helpUrl
+      : null;
 
   const onSecretFile = async (fieldName: string, file: File) => {
     setError(null);
@@ -190,6 +201,16 @@ export function FormPromptBlock({
       {form.description && (
         <div className="mb-2 text-xs text-muted-fg">{form.description}</div>
       )}
+      {guideUrl ? (
+        <a
+          href={guideUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex items-center gap-1 text-xs text-muted-fg hover:text-fg hover:underline"
+        >
+          {t('panel.form.credentialHelpLink')}
+        </a>
+      ) : null}
       <div className="space-y-2.5">
         {form.fields.map((f) => (
           <div key={f.name} className="text-sm">

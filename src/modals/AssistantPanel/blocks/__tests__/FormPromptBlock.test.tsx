@@ -1,8 +1,18 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { FormPromptBlock } from '../FormPromptBlock';
 import * as api from '../../../../api/assist';
+import type * as connectorsApi from '@/api/connectors';
 import { makeAxiosError } from '@/test/makeAxiosError';
+
+function wrapper({ children }: { children: ReactNode }) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+}
 
 vi.mock('../../../../api/assist', async () => {
   const real =
@@ -14,6 +24,19 @@ const submitFormMock = vi.fn();
 vi.mock('../../hooks/useAssistStream', () => ({
   useAssistStream: () => ({ submitForm: submitFormMock, sendUserText: vi.fn() }),
 }));
+
+vi.mock('@/api/connectors', async () => {
+  const real = await vi.importActual<typeof connectorsApi>('@/api/connectors');
+  return {
+    ...real,
+    fetchCredentialSchema: vi.fn().mockResolvedValue({
+      vendor: 'adp',
+      testable: true,
+      helpUrl: '/manual/credentials/adp.html',
+      fields: [],
+    }),
+  };
+});
 
 vi.mock('@/api/connectors/useConnectorInstances', () => ({
   useConnectorInstances: () => ({
@@ -91,6 +114,7 @@ describe('FormPromptBlock', () => {
           ],
         }}
       />,
+      { wrapper },
     );
     expect(screen.getByLabelText(/channel/i)).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText(/api key/i)).toHaveAttribute('type', 'password');
@@ -115,6 +139,7 @@ describe('FormPromptBlock', () => {
           ],
         }}
       />,
+      { wrapper },
     );
     await userEvent.type(screen.getByLabelText(/channel/i), '#general');
     await userEvent.type(
@@ -151,6 +176,7 @@ describe('FormPromptBlock', () => {
           fields: [{ name: 'certificatePem', label: 'Client Certificate', kind: 'secret', required: true }],
         }}
       />,
+      { wrapper },
     );
     // The upload affordance is offered for secret fields (paste mangles PEM newlines).
     expect(screen.getByRole('button', { name: /upload a file/i })).toBeInTheDocument();
@@ -195,6 +221,7 @@ describe('FormPromptBlock', () => {
           ],
         }}
       />,
+      { wrapper },
     );
     await userEvent.type(screen.getByLabelText(/client id/i), 'aaa');
     await userEvent.type(screen.getByLabelText(/client secret/i), 'bbb');
@@ -231,6 +258,7 @@ describe('FormPromptBlock', () => {
           ],
         }}
       />,
+      { wrapper },
     );
     await userEvent.type(screen.getByLabelText(/client id/i), 'aaa');
     await userEvent.type(screen.getByLabelText(/client secret/i), 'bbb');
@@ -260,6 +288,7 @@ describe('FormPromptBlock', () => {
         flowId="flow-1"
         form={{ fields: [{ name: 'apiKey', label: 'API Key', kind: 'secret', required: true }] }}
       />,
+      { wrapper },
     );
     await userEvent.type(screen.getByLabelText(/api key/i), 'bbb');
     await userEvent.click(screen.getByRole('button', { name: /submit/i }));
@@ -289,6 +318,7 @@ describe('FormPromptBlock', () => {
             ],
           }}
         />,
+        { wrapper },
       );
       // Two S3 instances; the Slack one must NOT appear.
       expect(screen.getByRole('option', { name: /production s3/i })).toBeInTheDocument();
@@ -315,6 +345,7 @@ describe('FormPromptBlock', () => {
             ],
           }}
         />,
+        { wrapper },
       );
       await userEvent.selectOptions(
         screen.getByLabelText(/s3 connection/i),
@@ -339,6 +370,7 @@ describe('FormPromptBlock', () => {
             ],
           }}
         />,
+        { wrapper },
       );
       // No ADP instances exist, but the create-new affordance is still present.
       expect(screen.queryByRole('option', { name: /production s3/i })).not.toBeInTheDocument();
@@ -358,6 +390,7 @@ describe('FormPromptBlock', () => {
             ],
           }}
         />,
+        { wrapper },
       );
       await userEvent.selectOptions(
         screen.getByLabelText(/s3 connection/i),
@@ -367,6 +400,42 @@ describe('FormPromptBlock', () => {
       await waitFor(() =>
         expect(submitFormMock).toHaveBeenCalledWith('c-1', { connection: '__assist_create_new_connection__' }),
       );
+    });
+  });
+
+  describe('credential setup-guide link', () => {
+    it('renders the credential setup-guide link when form.vendor resolves a safe helpUrl', async () => {
+      render(
+        <FormPromptBlock
+          messageId="00000000-0000-0000-0000-000000000001"
+          callId="c-1"
+          orgId="org-1"
+          flowId="flow-1"
+          form={{
+            vendor: 'adp',
+            fields: [{ name: 'clientId', label: 'Client ID', kind: 'secret', required: true }],
+          }}
+        />,
+        { wrapper },
+      );
+      const link = await screen.findByRole('link', { name: /how do i get these credentials\?/i });
+      expect(link).toHaveAttribute('href', '/manual/credentials/adp.html');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.getAttribute('rel') ?? '').toMatch(/(?=.*\bnoopener\b)(?=.*\bnoreferrer\b)/);
+    });
+
+    it('renders no guide link when form.vendor is absent', () => {
+      render(
+        <FormPromptBlock
+          messageId="00000000-0000-0000-0000-000000000002"
+          callId="c-2"
+          orgId="org-1"
+          flowId="flow-1"
+          form={{ fields: [{ name: 'apiKey', label: 'API Key', kind: 'secret', required: true }] }}
+        />,
+        { wrapper },
+      );
+      expect(screen.queryByRole('link', { name: /how do i get these credentials\?/i })).toBeNull();
     });
   });
 });

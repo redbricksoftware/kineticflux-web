@@ -45,6 +45,7 @@
   "panel.form.choose": "Choisir…",
   "panel.form.createNewConnection": "+ Créer une nouvelle connexion…",
   "panel.form.uploadFile": "Téléverser un fichier",
+  "panel.form.credentialHelpLink": "Comment obtenir ces identifiants ?",
   "panel.form.replaceFile": "Remplacer",
   "panel.form.fileTooLarge": "Fichier trop volumineux (max {{max}})",
   "panel.form.fileReadFailed": "Impossible de lire ce fichier. Réessayez ou choisissez-en un autre.",
