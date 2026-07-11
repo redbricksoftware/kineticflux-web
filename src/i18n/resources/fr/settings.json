@@ -9,6 +9,7 @@
   "nav.connectors": "Connecteurs",
   "nav.vault": "Coffre-fort",
   "nav.secrets": "Secrets",
+  "nav.tierPolicy": "Politique de paliers",
   "profile.page.title": "Profil",
   "profile.page.description": "Gérez votre compte.",
   "profile.card.title": "Compte",
@@ -271,5 +272,29 @@
       "revoked": "Révoqué"
     }
   },
-  "nav.agents": "Agents"
+  "nav.agents": "Agents",
+  "tierPolicy": {
+    "title": "Liste blanche des fournisseurs et divulgation",
+    "description": "Contrôlez les fournisseurs de modèles que KineticFlux peut utiliser pour acheminer votre trafic des paliers Flux Credit, et si le modèle servi est révélé dans l'historique des exécutions.",
+    "providers": {
+      "title": "Liste blanche des fournisseurs",
+      "subtitle": "Activez chaque fournisseur que KineticFlux est autorisé à utiliser pour servir les étapes de niveau KF de votre organisation.",
+      "toggleAria": "Autoriser {{provider}}",
+      "remainingHint_one": "{{count}} fournisseur reste activé",
+      "remainingHint_other": "{{count}} fournisseurs restent activés",
+      "belowMinimum": "Au moins {{min}} fournisseurs doivent rester activés, sinon un palier publié se retrouverait sans fournisseur pour le servir."
+    },
+    "publishedTiers": {
+      "title": "Paliers publiés"
+    },
+    "disclosure": {
+      "title": "Divulgation du modèle",
+      "label": "Révéler le modèle servi dans l'historique des exécutions",
+      "description": "Lorsque cette option est activée, les utilisateurs détenant la permission de divulgation du modèle de palier peuvent voir quel fournisseur et quel modèle ont réellement servi chaque étape acheminée par palier."
+    },
+    "save": "Enregistrer",
+    "toast": {
+      "saved": "Politique de paliers enregistrée."
+    }
+  }
 }

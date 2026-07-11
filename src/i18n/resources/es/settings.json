@@ -9,6 +9,7 @@
   "nav.connectors": "Conectores",
   "nav.vault": "Bóveda",
   "nav.secrets": "Secretos",
+  "nav.tierPolicy": "Política de niveles",
   "profile.page.title": "Perfil",
   "profile.page.description": "Administra tu cuenta.",
   "profile.card.title": "Cuenta",
@@ -271,5 +272,29 @@
       "revoked": "Revocado"
     }
   },
-  "nav.agents": "Agentes"
+  "nav.agents": "Agentes",
+  "tierPolicy": {
+    "title": "Lista de proveedores permitidos y divulgación",
+    "description": "Controla qué proveedores de modelos puede usar KineticFlux para enrutar el tráfico de tus niveles de Flux Credit, y si el modelo utilizado se revela en el historial de ejecuciones.",
+    "providers": {
+      "title": "Lista de proveedores permitidos",
+      "subtitle": "Habilita cada proveedor que KineticFlux tiene permitido usar para servir los pasos de nivel KF de tu organización.",
+      "toggleAria": "Permitir {{provider}}",
+      "remainingHint_one": "{{count}} proveedor permanece habilitado",
+      "remainingHint_other": "{{count}} proveedores permanecen habilitados",
+      "belowMinimum": "Deben permanecer habilitados al menos {{min}} proveedores, o un nivel publicado se quedaría sin proveedor que lo sirva."
+    },
+    "publishedTiers": {
+      "title": "Niveles publicados"
+    },
+    "disclosure": {
+      "title": "Divulgación del modelo",
+      "label": "Revelar el modelo utilizado en el historial de ejecuciones",
+      "description": "Cuando está habilitado, los usuarios con el permiso de divulgación de modelo de nivel pueden ver qué proveedor y modelo sirvieron realmente cada paso enrutado por nivel."
+    },
+    "save": "Guardar",
+    "toast": {
+      "saved": "Política de niveles guardada."
+    }
+  }
 }

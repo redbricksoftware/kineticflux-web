@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
 import { resolveIcon } from '@/lib/resolveIcon';
+import { deriveLlmTierBadge } from '@/lib/tierBadge';
+import { TierBadge } from '@/components/common/TierBadge';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslatedManifestCtx, useTranslatedManifestsCtx } from './TranslatedManifestsContext';
@@ -208,6 +210,8 @@ export const ComponentNode = React.memo(function ComponentNode({
 
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
+  const tierBadge = deriveLlmTierBadge(manifest.name, data as Record<string, unknown>);
+
   const advancedCount = manifest.inputs.filter(
     (i) => 'advanced' in i && i.advanced === true,
   ).length;
@@ -255,6 +259,9 @@ export const ComponentNode = React.memo(function ComponentNode({
               {t('node.categoryVersion', { category: manifest.category.toLowerCase(), version: manifest.version })}
             </div>
           </div>
+          {tierBadge && (
+            <TierBadge tier={tierBadge.tier} versionPin={tierBadge.versionPin} className="shrink-0" />
+          )}
           <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />
           <VertexRunButton vertexId={id} />
           {missingCount > 0 && (

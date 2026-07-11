@@ -78,6 +78,9 @@ const VaultSettingsPage = lazy(() =>
 const AgentsPage = lazy(() =>
   import('@/pages/settings/AgentsPage/AgentsPage').then((m) => ({ default: m.AgentsPage })),
 );
+const TierPolicyPage = lazy(() =>
+  import('@/pages/settings/TierPolicyPage').then((m) => ({ default: m.TierPolicyPage })),
+);
 
 // Admin tree
 const UsersPage = lazy(() =>
@@ -474,6 +477,14 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.MANAGE_ORG_VAULT, PermissionENUM.VIEW_ORG_VAULT_STATUS]}>
                 <VaultSettingsPage />
+              </RequirePermission>,
+            )}
+          />
+          <Route
+            path="tier-policy"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.PROVIDER_ALLOWLIST_MANAGE]}>
+                <TierPolicyPage />
               </RequirePermission>,
             )}
           />

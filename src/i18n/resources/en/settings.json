@@ -10,6 +10,7 @@
   "nav.agents": "Agents",
   "nav.vault": "Vault",
   "nav.secrets": "Secrets",
+  "nav.tierPolicy": "Tier Policy",
   "profile.page.title": "Profile",
   "profile.page.description": "Manage your account.",
   "profile.card.title": "Account",
@@ -270,6 +271,30 @@
     "warningIcon": "⚠️",
     "card": {
       "ipLabel": "IP:"
+    }
+  },
+  "tierPolicy": {
+    "title": "Provider allowlist & disclosure",
+    "description": "Control which model providers KineticFlux may route your Flux Credit tier traffic through, and whether the served model is revealed in run history.",
+    "providers": {
+      "title": "Provider allowlist",
+      "subtitle": "Enable each provider KineticFlux is allowed to use to serve your organization's KF-tier steps.",
+      "toggleAria": "Allow {{provider}}",
+      "remainingHint_one": "{{count}} provider remains enabled",
+      "remainingHint_other": "{{count}} providers remain enabled",
+      "belowMinimum": "At least {{min}} providers must stay enabled, or a published tier would be left with no provider to serve it."
+    },
+    "publishedTiers": {
+      "title": "Published tiers"
+    },
+    "disclosure": {
+      "title": "Model disclosure",
+      "label": "Reveal served model in run history",
+      "description": "When enabled, users holding the Tier Model Disclose permission can see which provider and model actually served each tier-routed step."
+    },
+    "save": "Save",
+    "toast": {
+      "saved": "Tier policy saved."
     }
   }
 }

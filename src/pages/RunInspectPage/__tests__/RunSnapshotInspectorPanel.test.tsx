@@ -22,6 +22,50 @@ vi.mock('@/api/runs/useVertexPayload', () => ({
   useVertexPayload: () => vertexPayloadOverride,
 }));
 
+// Tier badge + served-model reveal — mocked so tests don't need a Router
+// (useTranslatedManifest transitively calls useActiveOrgId -> useParams).
+interface FakeManifest { name: string }
+interface FakeTierOrgConfig { providerAllowlist: string[]; modelDisclosure: boolean; updatedAt: string | null }
+interface FakeServedModel {
+  vertexId: string;
+  tierKey: string;
+  tierVersion: string;
+  servedProvider: string;
+  servedModel: string;
+}
+
+const useTranslatedManifestMock = vi.fn(
+  (_id?: string): FakeManifest => ({ name: 'logger' }),
+);
+const useTierOrgConfigMock = vi.fn(
+  (_orgId?: string): { data: FakeTierOrgConfig | undefined; isPending: boolean } => ({
+    data: undefined,
+    isPending: false,
+  }),
+);
+const useServedModelsMock = vi.fn(
+  (
+    _orgId?: string,
+    _flowRunId?: string,
+    _opts?: unknown,
+  ): { data: FakeServedModel[] | undefined; isLoading: boolean } => ({ data: undefined, isLoading: false }),
+);
+const useAuthStoreMock = vi.fn((selector: (s: { hasPermission: () => boolean }) => unknown) =>
+  selector({ hasPermission: () => false }),
+);
+
+vi.mock('@/hooks/useTranslatedManifests', () => ({
+  useTranslatedManifest: (id: string) => useTranslatedManifestMock(id),
+}));
+vi.mock('@/api/tiers/useTierRegistry', () => ({
+  useTierOrgConfig: (orgId: string | undefined) => useTierOrgConfigMock(orgId),
+  useServedModels: (orgId: string, flowRunId: string, opts?: unknown) =>
+    useServedModelsMock(orgId, flowRunId, opts),
+}));
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: (selector: (s: { hasPermission: () => boolean }) => unknown) => useAuthStoreMock(selector),
+}));
+
 const makeResult = (overrides: Partial<FlowRunVertexResultDTO> = {}): FlowRunVertexResultDTO => ({
   flowRunVertexResultId: 'vr1',
   organizationId: 'org1',
@@ -52,6 +96,12 @@ describe('RunSnapshotInspectorPanel', () => {
   // Reset payload override before each test so the default (undefined) applies.
   beforeEach(() => {
     vertexPayloadOverride = { data: undefined, isFetching: false };
+    useTranslatedManifestMock.mockReset().mockReturnValue({ name: 'logger' });
+    useTierOrgConfigMock.mockReset().mockReturnValue({ data: undefined, isPending: false });
+    useServedModelsMock.mockReset().mockReturnValue({ data: undefined, isLoading: false });
+    useAuthStoreMock.mockReset().mockImplementation(
+      (selector: (s: { hasPermission: () => boolean }) => unknown) => selector({ hasPermission: () => false }),
+    );
   });
 
   it('renders Actual cost section for rows with costMicros > 0', () => {
@@ -308,5 +358,119 @@ describe('RunSnapshotInspectorPanel', () => {
     // The panel conditionally renders `t('snapshotInspector.noInput')` only when payloadPurgedAt is falsy.
     expect(screen.queryByText(/no input/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/no output/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('RunSnapshotInspectorPanel — opaque tier badge + disclosure reveal', () => {
+  beforeEach(() => {
+    vertexPayloadOverride = { data: undefined, isFetching: false };
+    useTranslatedManifestMock.mockReset().mockReturnValue({ name: 'llm' });
+    useTierOrgConfigMock.mockReset().mockReturnValue({ data: undefined, isPending: false });
+    useServedModelsMock.mockReset().mockReturnValue({ data: undefined, isLoading: false });
+    useAuthStoreMock.mockReset().mockImplementation(
+      (selector: (s: { hasPermission: () => boolean }) => unknown) => selector({ hasPermission: () => false }),
+    );
+  });
+
+  it('renders no tier badge when the vertex has no snapshot node data', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Language Model"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('tier-badge')).not.toBeInTheDocument();
+  });
+
+  it('renders the tier badge from the vertex snapshot data, with no reveal when disclosure is off', () => {
+    useTierOrgConfigMock.mockReturnValue({ data: { providerAllowlist: [], modelDisclosure: false, updatedAt: null }, isPending: false });
+    useAuthStoreMock.mockImplementation(
+      (selector: (s: { hasPermission: () => boolean }) => unknown) => selector({ hasPermission: () => true }),
+    );
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ componentId: 'kineticflux.llm' })}
+        displayName="Language Model"
+        vertexNodeData={{ modelSource: 'KF_TIER', tier: 'FOCUS' }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('tier-badge')).toHaveTextContent('Focus');
+    expect(screen.queryByTestId('served-model-reveal')).not.toBeInTheDocument();
+  });
+
+  it('does not reveal when disclosure is on but the caller lacks TIER_MODEL_DISCLOSE', () => {
+    useTierOrgConfigMock.mockReturnValue({ data: { providerAllowlist: [], modelDisclosure: true, updatedAt: null }, isPending: false });
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ componentId: 'kineticflux.llm' })}
+        displayName="Language Model"
+        vertexNodeData={{ modelSource: 'KF_TIER', tier: 'FOCUS' }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('served-model-reveal')).not.toBeInTheDocument();
+  });
+
+  it('reveals the served model when disclosure is on AND the caller holds TIER_MODEL_DISCLOSE', () => {
+    useTierOrgConfigMock.mockReturnValue({ data: { providerAllowlist: [], modelDisclosure: true, updatedAt: null }, isPending: false });
+    useAuthStoreMock.mockImplementation(
+      (selector: (s: { hasPermission: () => boolean }) => unknown) => selector({ hasPermission: () => true }),
+    );
+    useServedModelsMock.mockReturnValue({
+      data: [{ vertexId: 'v1', tierKey: 'FOCUS', tierVersion: '1', servedProvider: 'anthropic', servedModel: 'claude-opus-4-8' }],
+      isLoading: false,
+    });
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ componentId: 'kineticflux.llm', vertexId: 'v1' })}
+        displayName="Language Model"
+        vertexNodeData={{ modelSource: 'KF_TIER', tier: 'FOCUS' }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('served-model-reveal')).toHaveTextContent('anthropic · claude-opus-4-8');
+  });
+
+  it('shows the unavailable state when reveal is enabled but no matching served entry has arrived yet', () => {
+    useTierOrgConfigMock.mockReturnValue({ data: { providerAllowlist: [], modelDisclosure: true, updatedAt: null }, isPending: false });
+    useAuthStoreMock.mockImplementation(
+      (selector: (s: { hasPermission: () => boolean }) => unknown) => selector({ hasPermission: () => true }),
+    );
+    useServedModelsMock.mockReturnValue({ data: [], isLoading: false });
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ componentId: 'kineticflux.llm', vertexId: 'v1' })}
+        displayName="Language Model"
+        vertexNodeData={{ modelSource: 'KF_TIER', tier: 'FOCUS' }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('served-model-reveal')).toHaveTextContent(/not yet available/i);
+  });
+
+  it('hides the tier badge for a BYO llm vertex', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ componentId: 'kineticflux.llm' })}
+        displayName="Language Model"
+        vertexNodeData={{ modelSource: 'BYO' }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByTestId('tier-badge')).not.toBeInTheDocument();
   });
 });
