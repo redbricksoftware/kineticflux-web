@@ -24,6 +24,7 @@ import orgAssistEn from './resources/en/org-assist.json';
 import consentEn from './resources/en/consent.json';
 import fluxEn from './resources/en/flux.json';
 import notificationsEn from './resources/en/notifications.json';
+import oauthConsentEn from './resources/en/oauth-consent.json';
 
 /**
  * Initialize the test i18n instance with real English resources.
@@ -66,6 +67,7 @@ export function setupI18nForTests(): void {
         consent: consentEn,
         flux: fluxEn,
         notifications: notificationsEn,
+        'oauth-consent': oauthConsentEn,
       },
     },
     interpolation: { escapeValue: false },

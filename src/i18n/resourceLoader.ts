@@ -54,6 +54,7 @@ export const ALL_NAMESPACES = [
   'consent',
   'flux',
   'notifications',
+  'oauth-consent',
 ] as const;
 
 export async function loadResource(lng: string, ns: string): Promise<object> {

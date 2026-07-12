@@ -13,6 +13,7 @@ import { LoginPage } from '@/pages/LoginPage/LoginPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage/ResetPasswordPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage/ChangePasswordPage';
+import { OAuthConsentPage } from '@/pages/OAuthConsentPage/OAuthConsentPage';
 import { NotAuthorizedPage } from '@/pages/NotAuthorizedPage/NotAuthorizedPage';
 import { NotFoundPage } from '@/pages/NotFoundPage/NotFoundPage';
 import { FlowsCanvasPage } from '@/pages/FlowsCanvasPage/FlowsCanvasPage';
@@ -306,6 +307,11 @@ export const router = createBrowserRouter(
           an authenticated user BEFORE RequirePasswordChanged would otherwise
           bounce them here from every other authenticated route. */}
       <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
+      {/* MCP program C Task 14: OAuth 2.1 consent screen. Sibling of the
+          AppShell branch (its own RequireAuth, no :orgId) — the ticket carries
+          its own client/org/server/scope context resolved server-side, and
+          eligibility (not RBAC) gates the Approve action. */}
+      <Route path="/oauth/consent" element={<RequireAuth><OAuthConsentPage /></RequireAuth>} />
       <Route element={<RequireAuth><RequirePasswordChanged><AppShell /></RequirePasswordChanged></RequireAuth>}>
         {/* Pathless layout route carrying errorElement so a render throw in any
             child page renders RouteErrorPage inside AppShell's Outlet, preserving

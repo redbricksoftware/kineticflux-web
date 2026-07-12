@@ -1,0 +1,145 @@
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { RefreshCw } from 'lucide-react';
+import {
+  Heading,
+  Text,
+  Badge,
+  Code,
+  DescriptionList,
+  DescriptionTerm,
+  DescriptionDetails,
+  PrimaryButton,
+  SecondaryButton,
+  Banner,
+  ErrorState,
+} from '@/components/ui';
+import {
+  useConsentRequest,
+  useApproveConsentRequest,
+  useDenyConsentRequest,
+} from '@/api/oauth/useConsentRequest';
+
+/**
+ * Small icon+label loading indicator, reused for both the initial fetch and
+ * the auto-approve "redirecting…" state — matches the RunInProgressState
+ * spinner pattern rather than the plain-text app-wide LoadingState (this
+ * page wants a visible in-flight cue, not just a route-transition fallback).
+ */
+function Spinner({ label }: { label: string }) {
+  return (
+    <div role="status" className="flex flex-col items-center gap-3 p-8 text-center">
+      <RefreshCw className="h-6 w-6 animate-spin text-muted-fg" aria-hidden />
+      <Text>{label}</Text>
+    </div>
+  );
+}
+
+/**
+ * OAuth 2.1 consent screen (MCP program C, Task 14). Reached from an
+ * authorization-server-issued link carrying a one-time `ticket` query param;
+ * the ticket resolves (via svc Task 10's REST surface) to the client/org/
+ * server/scope details a signed-in user is being asked to approve.
+ */
+export function OAuthConsentPage() {
+  const { t } = useTranslation('oauth-consent');
+  const [params] = useSearchParams();
+  const ticket = params.get('ticket') ?? '';
+
+  const { data, isLoading, isError } = useConsentRequest(ticket);
+  const approveMutation = useApproveConsentRequest(ticket);
+  const denyMutation = useDenyConsentRequest(ticket);
+
+  // Fire the approval exactly once when the server marks the request
+  // auto-approvable — no click required. The ref guard survives React 19
+  // Strict Mode's dev double-invoke (mirrors CostEstimateModal's fire-once).
+  const autoFired = useRef(false);
+  useEffect(() => {
+    if (!data?.autoApprovable) return;
+    if (autoFired.current) return;
+    autoFired.current = true;
+    approveMutation.mutate(undefined, {
+      onSuccess: (result) => window.location.assign(result.redirectTo),
+    });
+  }, [data?.autoApprovable, approveMutation]);
+
+  const handleApprove = () => {
+    approveMutation.mutate(undefined, {
+      onSuccess: (result) => window.location.assign(result.redirectTo),
+    });
+  };
+  const handleDeny = () => {
+    denyMutation.mutate(undefined, {
+      onSuccess: (result) => window.location.assign(result.redirectTo),
+    });
+  };
+
+  const isBusy = approveMutation.isPending || denyMutation.isPending;
+
+  let content: ReactNode;
+  if (isLoading) {
+    content = <Spinner label={t('loading')} />;
+  } else if (isError || !data) {
+    // Covers the 404 (expired/invalid ticket) case and any other fetch
+    // failure — none of them leave the user with an actionable request.
+    content = <ErrorState title={t('expired.title')} description={t('expired.description')} />;
+  } else if (data.autoApprovable) {
+    content = <Spinner label={t('redirecting')} />;
+  } else {
+    content = (
+      <>
+        <Heading className="mb-1 text-center text-base font-semibold">{t('title')}</Heading>
+        <Text className="mb-5 text-center text-sm">
+          {t('subtitle', { clientName: data.clientName, organizationName: data.organizationName })}
+        </Text>
+        <DescriptionList>
+          <DescriptionTerm>{t('field.client')}</DescriptionTerm>
+          <DescriptionDetails>{data.clientName}</DescriptionDetails>
+          <DescriptionTerm>{t('field.organization')}</DescriptionTerm>
+          <DescriptionDetails>{data.organizationName}</DescriptionDetails>
+          <DescriptionTerm>{t('field.server')}</DescriptionTerm>
+          <DescriptionDetails>
+            {data.serverName} <Code>{data.serverSlug}</Code>
+          </DescriptionDetails>
+          <DescriptionTerm>{t('field.scopes')}</DescriptionTerm>
+          <DescriptionDetails>
+            {data.scopes.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {data.scopes.map((scope) => (
+                  <Badge key={scope}>{scope}</Badge>
+                ))}
+              </div>
+            ) : (
+              t('noScopes')
+            )}
+          </DescriptionDetails>
+        </DescriptionList>
+        {!data.eligible && (
+          <div className="mt-4">
+            <Banner intent="warning" title={t('ineligible.title')}>
+              {t('ineligible.description')}
+            </Banner>
+          </div>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <SecondaryButton onClick={handleDeny} disabled={isBusy}>
+            {denyMutation.isPending ? t('denying') : t('deny')}
+          </SecondaryButton>
+          {data.eligible && (
+            <PrimaryButton onClick={handleApprove} disabled={isBusy}>
+              {approveMutation.isPending ? t('approving') : t('approve')}
+            </PrimaryButton>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-muted">
+      <div className="w-full max-w-md rounded-lg border border-border bg-bg p-6 shadow-sm">{content}</div>
+    </div>
+  );
+}

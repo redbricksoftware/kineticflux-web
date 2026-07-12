@@ -1,0 +1,144 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { server } from '@/mocks/server';
+import { OAuthConsentPage } from './OAuthConsentPage';
+
+const TICKET = 'tk_abc123';
+
+function renderPage(ticket: string = TICKET) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[`/oauth/consent?ticket=${ticket}`]}>
+        <OAuthConsentPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const NORMAL_RESPONSE = {
+  clientName: 'Acme MCP Client',
+  organizationName: 'BD Test Org',
+  serverName: 'Salesforce MCP',
+  serverSlug: 'salesforce-mcp',
+  scopes: ['flows:read', 'flows:run'],
+  eligible: true,
+  autoApprovable: false,
+};
+
+describe('OAuthConsentPage', () => {
+  // jsdom's window.location.assign isn't configurable enough for vi.spyOn —
+  // replace the whole location object for the test instead (matches
+  // src/api/client.spec.ts's convention).
+  const originalLocation = window.location;
+  let assignMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    assignMock = vi.fn();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, assign: assignMock },
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+  });
+
+  it('renders the client, organization, and server names plus the requested scopes', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json(NORMAL_RESPONSE)),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Acme MCP Client')).toBeInTheDocument();
+    expect(screen.getByText('BD Test Org')).toBeInTheDocument();
+    expect(screen.getByText('Salesforce MCP')).toBeInTheDocument();
+    expect(screen.getByText('salesforce-mcp')).toBeInTheDocument();
+    expect(screen.getByText('flows:read')).toBeInTheDocument();
+    expect(screen.getByText('flows:run')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /approve/i })).toBeInTheDocument();
+  });
+
+  it('approve calls the approve endpoint then redirects to redirectTo', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json(NORMAL_RESPONSE)),
+      http.post(`/oauth/consent-requests/${TICKET}/approve`, () =>
+        HttpResponse.json({ redirectTo: 'https://client.example.com/callback?code=xyz' }),
+      ),
+    );
+    renderPage();
+
+    const user = userEvent.setup();
+    const approveButton = await screen.findByRole('button', { name: /approve/i });
+    await user.click(approveButton);
+
+    await waitFor(() => {
+      expect(assignMock).toHaveBeenCalledWith('https://client.example.com/callback?code=xyz');
+    });
+  });
+
+  it('deny calls the deny endpoint then redirects to redirectTo', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () => HttpResponse.json(NORMAL_RESPONSE)),
+      http.post(`/oauth/consent-requests/${TICKET}/deny`, () =>
+        HttpResponse.json({ redirectTo: 'https://client.example.com/callback?error=access_denied' }),
+      ),
+    );
+    renderPage();
+
+    const user = userEvent.setup();
+    const denyButton = await screen.findByRole('button', { name: /^deny$/i });
+    await user.click(denyButton);
+
+    await waitFor(() => {
+      expect(assignMock).toHaveBeenCalledWith('https://client.example.com/callback?error=access_denied');
+    });
+  });
+
+  it('hides the Approve button and shows admin-approval copy when the request is ineligible', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () =>
+        HttpResponse.json({ ...NORMAL_RESPONSE, eligible: false }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /^deny$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/admin approval required/i)).toBeInTheDocument();
+  });
+
+  it('shows the expired-link state and no action buttons when the ticket is invalid (404)', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () => new HttpResponse(null, { status: 404 })),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/this link has expired/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^deny$/i })).not.toBeInTheDocument();
+  });
+
+  it('auto-approves without a click when autoApprovable is true, then redirects', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () =>
+        HttpResponse.json({ ...NORMAL_RESPONSE, autoApprovable: true }),
+      ),
+      http.post(`/oauth/consent-requests/${TICKET}/approve`, () =>
+        HttpResponse.json({ redirectTo: 'https://client.example.com/callback?code=auto' }),
+      ),
+    );
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: /approve/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^deny$/i })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(assignMock).toHaveBeenCalledWith('https://client.example.com/callback?code=auto');
+    });
+  });
+});

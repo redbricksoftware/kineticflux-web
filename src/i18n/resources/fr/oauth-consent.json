@@ -1,0 +1,25 @@
+{
+  "title": "Autoriser l'accès",
+  "loading": "Chargement de la demande d'autorisation…",
+  "subtitle": "{{clientName}} demande l'accès à l'organisation « {{organizationName}} ».",
+  "field": {
+    "client": "Application",
+    "organization": "Organisation",
+    "server": "Serveur MCP",
+    "scopes": "Autorisations demandées"
+  },
+  "noScopes": "Aucune autorisation spécifique demandée.",
+  "approve": "Approuver",
+  "deny": "Refuser",
+  "approving": "Approbation…",
+  "denying": "Refus…",
+  "expired": {
+    "title": "Ce lien a expiré",
+    "description": "Ce lien d'autorisation n'est plus valide. Demandez à l'application de démarrer une nouvelle requête."
+  },
+  "ineligible": {
+    "title": "Approbation d'un administrateur requise",
+    "description": "Votre compte ne peut pas approuver cette demande. Demandez à un administrateur de l'organisation de la traiter, ou refusez-la ci-dessous."
+  },
+  "redirecting": "Approbation et redirection en cours…"
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Authorize access",
+  "loading": "Loading authorization request…",
+  "subtitle": "{{clientName}} is requesting access to the \"{{organizationName}}\" organization.",
+  "field": {
+    "client": "Application",
+    "organization": "Organization",
+    "server": "MCP server",
+    "scopes": "Requested permissions"
+  },
+  "noScopes": "No specific permissions requested.",
+  "approve": "Approve",
+  "deny": "Deny",
+  "approving": "Approving…",
+  "denying": "Denying…",
+  "expired": {
+    "title": "This link has expired",
+    "description": "This authorization link is no longer valid. Ask the application to start a new request."
+  },
+  "ineligible": {
+    "title": "Admin approval required",
+    "description": "Your account can't approve this request. Ask an organization admin to complete it, or deny it below."
+  },
+  "redirecting": "Approving and redirecting…"
+}

@@ -299,6 +299,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     assist: 1,           // pipeline.header.test "Test" — same word in French
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
+    'oauth-consent': 1,  // field.client "Application" — same word in French (Task 14)
     runs: 8,             // quotes format strings + tool-use technical event labels
     settings: 2,         // connectors.category.support "Support" — same in French;
                           // billing.invoices.column.date "Date" — same word in French

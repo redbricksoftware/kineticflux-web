@@ -1,0 +1,25 @@
+{
+  "title": "Autorizar acceso",
+  "loading": "Cargando solicitud de autorización…",
+  "subtitle": "{{clientName}} solicita acceso a la organización «{{organizationName}}».",
+  "field": {
+    "client": "Aplicación",
+    "organization": "Organización",
+    "server": "Servidor MCP",
+    "scopes": "Permisos solicitados"
+  },
+  "noScopes": "No se solicitaron permisos específicos.",
+  "approve": "Aprobar",
+  "deny": "Rechazar",
+  "approving": "Aprobando…",
+  "denying": "Rechazando…",
+  "expired": {
+    "title": "Este enlace ha caducado",
+    "description": "Este enlace de autorización ya no es válido. Pida a la aplicación que inicie una nueva solicitud."
+  },
+  "ineligible": {
+    "title": "Se requiere aprobación de un administrador",
+    "description": "Su cuenta no puede aprobar esta solicitud. Pida a un administrador de la organización que la complete, o recházela a continuación."
+  },
+  "redirecting": "Aprobando y redirigiendo…"
+}

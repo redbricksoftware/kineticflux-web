@@ -32,6 +32,12 @@ const EXEMPT_PATHS = new Set<string>([
   // RequirePasswordChanged-gated AppShell branch so a flagged user can reach
   // it at all.
   '/change-password',
+  // MCP program C Task 14: OAuth 2.1 consent screen. The ticket query param
+  // (not :orgId) scopes the request, and svc resolves client/org/server/scope
+  // details server-side; approval eligibility comes from the ticket itself,
+  // not an RBAC permission — same "own-request, no cross-tenant rows"
+  // rationale as /change-password above.
+  '/oauth/consent',
   '*', // NotFound catch-all.
   // Authenticated but no org-scoped data of its own:
   '/', // Navigate redirect to /home — renders nothing.
