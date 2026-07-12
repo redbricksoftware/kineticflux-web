@@ -41,5 +41,6 @@
   "budgetExceeded.bodyYearlyNoCap": "Límite anual alcanzado.",
   "budgetExceeded.bodyCredits": "Saldo de créditos agotado: {{usedCredits}} de {{capCredits}} créditos utilizados.",
   "budgetExceeded.bodyCreditsOverage": "Saldo de créditos superado: {{overageCredits}} créditos por encima de tu asignación de {{capCredits}}.",
+  "budgetExceeded.bodyBilling": "Tu suscripción está inactiva — el período de facturación ha finalizado. Contacta a tu administrador para volver a suscribirte.",
   "budgetExceeded.cta": "Ajusta los límites en Configuración → Uso y presupuesto."
 }

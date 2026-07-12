@@ -41,5 +41,6 @@
   "budgetExceeded.bodyYearlyNoCap": "Yearly cap reached.",
   "budgetExceeded.bodyCredits": "Credit balance exhausted: {{usedCredits}} of {{capCredits}} credits used.",
   "budgetExceeded.bodyCreditsOverage": "Credit balance exceeded: {{overageCredits}} credits over your {{capCredits}}-credit allotment.",
+  "budgetExceeded.bodyBilling": "Your subscription is inactive — the billing period has ended. Contact your admin to resubscribe.",
   "budgetExceeded.cta": "Adjust caps in Settings → Usage & Budget."
 }

@@ -380,4 +380,58 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     expect(alerts[0]!.description).toContain('10');
     expect(alerts[0]!.description).toContain('200');
   });
+
+  // F2 review Finding 1: BILLING previously fell into the period-map lookups
+  // (no BILLING entry) and rendered the raw i18n key literally
+  // ("errors:budgetExceeded.bodyundefinedNoCap"). It must now render the
+  // dedicated BILLING copy instead.
+  it('fires a dedicated BILLING toast, not the raw i18n key nor period phrasing', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: TokenBudgetBlockerENUM.BILLING,
+            remaining: { day: null, week: null, month: null, year: null },
+            cap: { day: null, week: null, month: null, year: null },
+            currency: 'CREDITS',
+            message: 'Subscription inactive — billing period ended',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.description).toBe(i18n.t('errors:budgetExceeded.bodyBilling'));
+    expect(alerts[0]!.description).not.toContain('undefined');
+    expect(alerts[0]!.description).not.toMatch(/errors:budgetExceeded/);
+  });
+
+  // Future-proofing: an unrecognized blockedBy value must fall back to the
+  // server-supplied message rather than rendering an undefined i18n key.
+  it('falls back to errData.message for an unrecognized blockedBy value', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: 'SOME_FUTURE_BLOCKER' as unknown as TokenBudgetBlockerENUM,
+            remaining: { day: null, week: null, month: null, year: null },
+            cap: { day: null, week: null, month: null, year: null },
+            currency: 'USD',
+            message: 'A brand new kind of budget block',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.description).toBe('A brand new kind of budget block');
+  });
 });

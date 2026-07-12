@@ -9,9 +9,14 @@ import i18n from '@/i18n';
 import type { BudgetExceededErrorDTO } from '@kineticflux/shared-dto/budget/budgetExceededError.dto';
 import { TokenBudgetBlockerENUM } from '@kineticflux/shared-dto/enums/tokenBudgetBlocker.enum';
 
-// Period blockers only — CREDITS is not a time period and is handled by its
-// own branch below (buildCreditsDescription), never through these maps.
-type PeriodBlockerENUM = Exclude<TokenBudgetBlockerENUM, TokenBudgetBlockerENUM.CREDITS>;
+// Period blockers only — CREDITS and BILLING are not time periods and are
+// handled by their own branches below (buildCreditsDescription / the BILLING
+// branch in the response interceptor), never through these maps. Keeping
+// BILLING excluded here is what makes PERIOD_KEY/PERIOD_BODY_SUFFIX exhaustive
+// Records — a future non-period blocker added to the enum without a
+// corresponding map entry fails typecheck instead of rendering an undefined
+// i18n key literally at runtime (F2 review Finding 1).
+type PeriodBlockerENUM = Exclude<TokenBudgetBlockerENUM, TokenBudgetBlockerENUM.CREDITS | TokenBudgetBlockerENUM.BILLING>;
 
 // Maps enum value → the cap/remaining object key used in BudgetExceededErrorDTO.
 const PERIOD_KEY: Record<PeriodBlockerENUM, 'day' | 'week' | 'month' | 'year'> = {
@@ -130,7 +135,17 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
     let description: string;
     if (blockedBy === TokenBudgetBlockerENUM.CREDITS) {
       description = buildCreditsDescription(errData, t);
-    } else {
+    } else if (blockedBy === TokenBudgetBlockerENUM.BILLING) {
+      // F2 review Finding 1: BILLING is a subscription-inactive cutoff, not a
+      // day/week/month/year cap — it carries no cap/remaining numbers to
+      // render, so it gets its own dedicated copy rather than falling through
+      // to the period-map lookups below (which have no BILLING entry and
+      // previously rendered the raw i18n key literally, e.g.
+      // "errors:budgetExceeded.bodyundefinedNoCap"). The string is
+      // self-contained (includes its own call-to-action), so the generic
+      // `cta` key is not appended here.
+      description = t('errors:budgetExceeded.bodyBilling');
+    } else if (blockedBy in PERIOD_KEY) {
       const periodKey = PERIOD_KEY[blockedBy];
       const suffix = PERIOD_BODY_SUFFIX[blockedBy];
       const capCents = errData.cap?.[periodKey] ?? null;
@@ -146,6 +161,12 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
       description = (capUsd != null
         ? t(bodyKey, { currentUsd, capUsd })
         : t(bodyKey)) + ' ' + t('errors:budgetExceeded.cta');
+    } else {
+      // Future-proofing (F2 review recommendation): an unrecognized blocker
+      // value (e.g. a new enum member the client hasn't caught up to yet)
+      // must never render an undefined i18n key literally — fall back to the
+      // server-provided human message.
+      description = errData.message || t('errors:unknown');
     }
     useAlertStore.getState().push({
       variant: 'error',
