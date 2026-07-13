@@ -21,5 +21,9 @@
     "title": "Admin approval required",
     "description": "Your account can't approve this request. Ask an organization admin to complete it, or deny it below."
   },
+  "autoApproveFailed": {
+    "title": "Automatic approval failed",
+    "description": "We couldn't complete this automatically. You can approve or deny it manually below."
+  },
   "redirecting": "Approving and redirecting…"
 }

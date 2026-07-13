@@ -78,6 +78,15 @@ export function OAuthConsentPage() {
 
   const isBusy = approveMutation.isPending || denyMutation.isPending;
 
+  // The auto-approve attempt (fired by the effect above) can fail — transient
+  // 500, network blip, the ticket getting consumed by a concurrent request,
+  // etc. Without this, `data.autoApprovable` stays true forever and the
+  // redirecting spinner below never breaks: a dead end in a security-
+  // sensitive flow. On failure, fall through to the normal card so the user
+  // gets a visible error plus working Approve/Deny buttons instead of being
+  // stranded (review finding, program C Task 14).
+  const autoApproveFailed = data?.autoApprovable === true && approveMutation.isError;
+
   let content: ReactNode;
   if (isLoading) {
     content = <Spinner label={t('loading')} />;
@@ -85,7 +94,7 @@ export function OAuthConsentPage() {
     // Covers the 404 (expired/invalid ticket) case and any other fetch
     // failure — none of them leave the user with an actionable request.
     content = <ErrorState title={t('expired.title')} description={t('expired.description')} />;
-  } else if (data.autoApprovable) {
+  } else if (data.autoApprovable && !autoApproveFailed) {
     content = <Spinner label={t('redirecting')} />;
   } else {
     content = (
@@ -116,6 +125,13 @@ export function OAuthConsentPage() {
             )}
           </DescriptionDetails>
         </DescriptionList>
+        {autoApproveFailed && (
+          <div className="mt-4">
+            <Banner intent="danger" title={t('autoApproveFailed.title')}>
+              {t('autoApproveFailed.description')}
+            </Banner>
+          </div>
+        )}
         {!data.eligible && (
           <div className="mt-4">
             <Banner intent="warning" title={t('ineligible.title')}>

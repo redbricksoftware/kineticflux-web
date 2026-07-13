@@ -21,5 +21,9 @@
     "title": "Se requiere aprobación de un administrador",
     "description": "Su cuenta no puede aprobar esta solicitud. Pida a un administrador de la organización que la complete, o recházela a continuación."
   },
+  "autoApproveFailed": {
+    "title": "Error en la aprobación automática",
+    "description": "No pudimos completar esto automáticamente. Puede aprobarlo o rechazarlo manualmente a continuación."
+  },
   "redirecting": "Aprobando y redirigiendo…"
 }

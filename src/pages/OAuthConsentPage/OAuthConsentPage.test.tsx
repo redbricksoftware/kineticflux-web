@@ -141,4 +141,23 @@ describe('OAuthConsentPage', () => {
       expect(assignMock).toHaveBeenCalledWith('https://client.example.com/callback?code=auto');
     });
   });
+
+  // Review finding (program C Task 14): a failed auto-approve must not leave
+  // the user stuck on the redirecting spinner forever — it has to break out
+  // into a visible error plus a working recovery surface.
+  it('breaks out of the redirecting spinner into a recovery state when the auto-approve mutation fails', async () => {
+    server.use(
+      http.get(`/oauth/consent-requests/${TICKET}`, () =>
+        HttpResponse.json({ ...NORMAL_RESPONSE, autoApprovable: true }),
+      ),
+      http.post(`/oauth/consent-requests/${TICKET}/approve`, () => new HttpResponse(null, { status: 500 })),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/automatic approval failed/i)).toBeInTheDocument();
+    expect(assignMock).not.toHaveBeenCalled();
+    // Recovery surface: the user can still act manually instead of being stranded.
+    expect(screen.getByRole('button', { name: /approve/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^deny$/i })).toBeInTheDocument();
+  });
 });

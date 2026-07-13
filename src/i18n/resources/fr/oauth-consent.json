@@ -21,5 +21,9 @@
     "title": "Approbation d'un administrateur requise",
     "description": "Votre compte ne peut pas approuver cette demande. Demandez à un administrateur de l'organisation de la traiter, ou refusez-la ci-dessous."
   },
+  "autoApproveFailed": {
+    "title": "Échec de l'approbation automatique",
+    "description": "Nous n'avons pas pu terminer cette opération automatiquement. Vous pouvez l'approuver ou la refuser manuellement ci-dessous."
+  },
   "redirecting": "Approbation et redirection en cours…"
 }
