@@ -8,6 +8,7 @@
   "nav.usage": "Token usage",
   "nav.connectors": "Connectors",
   "nav.agents": "Agents",
+  "nav.mcpServers": "MCP Servers",
   "nav.vault": "Vault",
   "nav.secrets": "Secrets",
   "nav.tierPolicy": "Tier Policy",

@@ -1,0 +1,52 @@
+{
+  "title": "Servidores MCP",
+  "subtitle": "Expón flujos como herramientas invocables por clientes MCP como Claude Desktop y Claude Code.",
+  "create": "Crear servidor MCP",
+  "createFirst": "Crea tu primer servidor MCP",
+  "emptyTitle": "No hay servidores MCP configurados",
+  "emptyDescription": "Los servidores MCP virtuales exponen flujos publicados como herramientas invocables mediante el Model Context Protocol. Crea uno para empezar a adjuntar flujos.",
+  "mode": {
+    "SELECTED": "Flujos seleccionados",
+    "ALL_EXCEPT": "Todos los flujos excepto"
+  },
+  "card": {
+    "slugLabel": "Slug",
+    "copy": "Copiar",
+    "copied": "¡Copiado!",
+    "copyAriaLabel": "Copiar la URL canónica al portapapeles",
+    "copyFailed": "No se pudo copiar al portapapeles. Selecciona el valor y cópialo manualmente.",
+    "toolCount_one": "{{count}} herramienta",
+    "toolCount_other": "{{count}} herramientas",
+    "enabledAria": "Habilitar {{name}}",
+    "open": "Abrir",
+    "delete": "Eliminar"
+  },
+  "form": {
+    "name": "Nombre",
+    "namePlaceholder": "p. ej. support-tools",
+    "slugPreview": "Slug de URL: {{slug}}",
+    "cancel": "Cancelar",
+    "submit": "Crear",
+    "submitting": "Creando…",
+    "mode": {
+      "label": "¿Qué flujos debe exponer este servidor?",
+      "selected": {
+        "label": "Flujos seleccionados",
+        "description": "Solo los flujos que adjuntes explícitamente se exponen como herramientas. La opción más segura: nada se expone hasta que lo elijas."
+      },
+      "allExcept": {
+        "label": "Todos los flujos excepto",
+        "description": "Todo flujo publicado e invocable se expone automáticamente, salvo los que excluyas."
+      },
+      "allExceptWarning": "Cualquier flujo nuevo que publiques se expondrá automáticamente como herramienta en este servidor, a menos que lo excluyas. Elige esta opción solo si es el comportamiento que deseas."
+    }
+  },
+  "confirm": {
+    "delete": {
+      "title": "Eliminar servidor MCP",
+      "body": "¿Eliminar «{{name}}» de forma permanente? Los clientes OAuth vinculados se deshabilitarán y se eliminará cada flujo adjunto. Esta acción no se puede deshacer.",
+      "confirmLabel": "Eliminar",
+      "cancelLabel": "Cancelar"
+    }
+  }
+}

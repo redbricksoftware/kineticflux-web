@@ -25,6 +25,7 @@ import consentEn from './resources/en/consent.json';
 import fluxEn from './resources/en/flux.json';
 import notificationsEn from './resources/en/notifications.json';
 import oauthConsentEn from './resources/en/oauth-consent.json';
+import mcpServersEn from './resources/en/mcp-servers.json';
 
 /**
  * Initialize the test i18n instance with real English resources.
@@ -68,6 +69,7 @@ export function setupI18nForTests(): void {
         flux: fluxEn,
         notifications: notificationsEn,
         'oauth-consent': oauthConsentEn,
+        'mcp-servers': mcpServersEn,
       },
     },
     interpolation: { escapeValue: false },

@@ -1,0 +1,52 @@
+{
+  "title": "MCP Servers",
+  "subtitle": "Expose flows as callable tools to MCP clients like Claude Desktop and Claude Code.",
+  "create": "Create MCP Server",
+  "createFirst": "Create Your First MCP Server",
+  "emptyTitle": "No MCP servers configured",
+  "emptyDescription": "Virtual MCP servers expose published flows as callable tools over the Model Context Protocol. Create one to start attaching flows.",
+  "mode": {
+    "SELECTED": "Selected flows",
+    "ALL_EXCEPT": "All flows except"
+  },
+  "card": {
+    "slugLabel": "Slug",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "copyAriaLabel": "Copy canonical URL to clipboard",
+    "copyFailed": "Could not copy to clipboard. Select the value and copy it manually.",
+    "toolCount_one": "{{count}} tool",
+    "toolCount_other": "{{count}} tools",
+    "enabledAria": "Enable {{name}}",
+    "open": "Open",
+    "delete": "Delete"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "e.g. support-tools",
+    "slugPreview": "URL slug: {{slug}}",
+    "cancel": "Cancel",
+    "submit": "Create",
+    "submitting": "Creating…",
+    "mode": {
+      "label": "Which flows should this server expose?",
+      "selected": {
+        "label": "Selected flows",
+        "description": "Only flows you explicitly attach are exposed as tools. Safest default — nothing is exposed until you choose it."
+      },
+      "allExcept": {
+        "label": "All flows except",
+        "description": "Every published, callable flow is exposed automatically, except the ones you exclude."
+      },
+      "allExceptWarning": "Any new flow you publish will be automatically exposed as a tool on this server unless you exclude it. Choose this only if that's the behavior you want."
+    }
+  },
+  "confirm": {
+    "delete": {
+      "title": "Delete MCP Server",
+      "body": "Permanently delete \"{{name}}\"? Bound OAuth clients will be disabled and every flow attachment removed. This cannot be undone.",
+      "confirmLabel": "Delete",
+      "cancelLabel": "Cancel"
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Serveurs MCP",
+  "subtitle": "Exposez des flux en tant qu'outils appelables par des clients MCP tels que Claude Desktop et Claude Code.",
+  "create": "Créer un serveur MCP",
+  "createFirst": "Créer votre premier serveur MCP",
+  "emptyTitle": "Aucun serveur MCP configuré",
+  "emptyDescription": "Les serveurs MCP virtuels exposent les flux publiés en tant qu'outils appelables via le Model Context Protocol. Créez-en un pour commencer à y attacher des flux.",
+  "mode": {
+    "SELECTED": "Flux sélectionnés",
+    "ALL_EXCEPT": "Tous les flux sauf"
+  },
+  "card": {
+    "slugLabel": "Slug",
+    "copy": "Copier",
+    "copied": "Copié !",
+    "copyAriaLabel": "Copier l'URL canonique dans le presse-papiers",
+    "copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement.",
+    "toolCount_one": "{{count}} outil",
+    "toolCount_other": "{{count}} outils",
+    "enabledAria": "Activer {{name}}",
+    "open": "Ouvrir",
+    "delete": "Supprimer"
+  },
+  "form": {
+    "name": "Nom",
+    "namePlaceholder": "ex. support-tools",
+    "slugPreview": "Slug d'URL : {{slug}}",
+    "cancel": "Annuler",
+    "submit": "Créer",
+    "submitting": "Création…",
+    "mode": {
+      "label": "Quels flux ce serveur doit-il exposer ?",
+      "selected": {
+        "label": "Flux sélectionnés",
+        "description": "Seuls les flux que vous attachez explicitement sont exposés comme outils. Le choix le plus sûr — rien n'est exposé tant que vous ne l'avez pas choisi."
+      },
+      "allExcept": {
+        "label": "Tous les flux sauf",
+        "description": "Chaque flux publié et appelable est exposé automatiquement, à l'exception de ceux que vous excluez."
+      },
+      "allExceptWarning": "Tout nouveau flux que vous publiez sera automatiquement exposé comme outil sur ce serveur, sauf si vous l'excluez. Ne choisissez cette option que si c'est le comportement souhaité."
+    }
+  },
+  "confirm": {
+    "delete": {
+      "title": "Supprimer le serveur MCP",
+      "body": "Supprimer définitivement « {{name}} » ? Les clients OAuth associés seront désactivés et chaque rattachement de flux sera supprimé. Cette action est irréversible.",
+      "confirmLabel": "Supprimer",
+      "cancelLabel": "Annuler"
+    }
+  }
+}

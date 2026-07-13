@@ -299,6 +299,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     assist: 1,           // pipeline.header.test "Test" — same word in French
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
+    'mcp-servers': 1,    // card.slugLabel "Slug" — same technical term in French (program D task 12)
     'oauth-consent': 1,  // field.client "Application" — same word in French (Task 14)
     runs: 8,             // quotes format strings + tool-use technical event labels
     settings: 2,         // connectors.category.support "Support" — same in French;
@@ -330,6 +331,7 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     assist: 1,           // pipeline.header.test "Test" — same word in Spanish
     canvas: 7,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
+    'mcp-servers': 1,    // card.slugLabel "Slug" — same technical term in Spanish (program D task 12)
     runs: 9,             // quotes format + tool-use labels
     // Namespaces with zero remaining untranslated strings (gate is tight):
     'assist-settings': 0,

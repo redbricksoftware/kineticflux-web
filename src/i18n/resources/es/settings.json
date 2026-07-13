@@ -303,6 +303,7 @@
     }
   },
   "nav.agents": "Agentes",
+  "nav.mcpServers": "Servidores MCP",
   "tierPolicy": {
     "title": "Lista de proveedores permitidos y divulgación",
     "description": "Controla qué proveedores de modelos puede usar KineticFlux para enrutar el tráfico de tus niveles de Flux Credit, y si el modelo utilizado se revela en el historial de ejecuciones.",

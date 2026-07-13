@@ -81,6 +81,11 @@ const VaultSettingsPage = lazy(() =>
 const AgentsPage = lazy(() =>
   import('@/pages/settings/AgentsPage/AgentsPage').then((m) => ({ default: m.AgentsPage })),
 );
+const McpServersPage = lazy(() =>
+  import('@/pages/settings/McpServersPage/McpServersPage').then((m) => ({
+    default: m.McpServersPage,
+  })),
+);
 const TierPolicyPage = lazy(() =>
   import('@/pages/settings/TierPolicyPage').then((m) => ({ default: m.TierPolicyPage })),
 );
@@ -490,6 +495,17 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.AGENT_READ]}>
                 <AgentsPage />
+              </RequirePermission>,
+            )}
+          />
+          {/* MCP program D task 12: virtual MCP servers settings list surface.
+              Detail tabs (flow assignment, OAuth clients) land in tasks
+              13/14 at "mcp-servers/:id", nested under this same path. */}
+          <Route
+            path="mcp-servers"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.MCP_SERVER_READ]}>
+                <McpServersPage />
               </RequirePermission>,
             )}
           />

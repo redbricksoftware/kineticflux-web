@@ -303,6 +303,7 @@
     }
   },
   "nav.agents": "Agents",
+  "nav.mcpServers": "Serveurs MCP",
   "tierPolicy": {
     "title": "Liste blanche des fournisseurs et divulgation",
     "description": "Contrôlez les fournisseurs de modèles que KineticFlux peut utiliser pour acheminer votre trafic des paliers Flux Credit, et si le modèle servi est révélé dans l'historique des exécutions.",

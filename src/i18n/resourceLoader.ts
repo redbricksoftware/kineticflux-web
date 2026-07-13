@@ -55,6 +55,7 @@ export const ALL_NAMESPACES = [
   'flux',
   'notifications',
   'oauth-consent',
+  'mcp-servers',
 ] as const;
 
 export async function loadResource(lng: string, ns: string): Promise<object> {
