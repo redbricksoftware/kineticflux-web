@@ -54,9 +54,7 @@
     "tab": {
       "flows": "Flux",
       "clients": "Clients",
-      "connection": "Connexion",
-      "clientsPlaceholder": "La gestion des clients OAuth arrive bientôt.",
-      "connectionPlaceholder": "Les informations de connexion arrivent bientôt."
+      "connection": "Connexion"
     },
     "tools": {
       "title": "Outils actuels",
@@ -89,6 +87,92 @@
         "toolNamePlaceholder": "ex. get_worker",
         "toolNameError": "Doit commencer par une lettre et ne contenir que des lettres minuscules, des chiffres et des underscores.",
         "toolDescriptionLabel": "Description d'outil personnalisée"
+      }
+    },
+    "clients": {
+      "title": "Clients",
+      "couldNotLoad": "Impossible de charger les clients.",
+      "empty": "Aucun client pour l'instant. Créez-en un pour permettre à une application d'appeler les outils de ce serveur.",
+      "mint": {
+        "title": "Créer un client",
+        "nameLabel": "Nom du client",
+        "namePlaceholder": "ex. zapier-integration",
+        "submit": "Créer un client",
+        "submitting": "Création…"
+      },
+      "card": {
+        "created": "Créé {{time}}",
+        "lastUsed": "Dernière utilisation {{time}}",
+        "neverUsed": "Jamais utilisé"
+      },
+      "status": {
+        "revoked": "Révoqué"
+      },
+      "actions": {
+        "revoke": "Révoquer"
+      },
+      "confirm": {
+        "revoke": {
+          "title": "Révoquer le client",
+          "body": "Révoquer « {{name}} » ? Toute application utilisant les identifiants de ce client perdra immédiatement l'accès. Cette action est irréversible.",
+          "confirmLabel": "Révoquer",
+          "cancelLabel": "Annuler"
+        }
+      },
+      "ott": {
+        "title": "Client créé — Enregistrez le secret ({{name}})",
+        "warning": "Enregistrez ceci maintenant. Le secret du client n'est affiché qu'une seule fois et ne pourra plus être récupéré ensuite. Si vous le perdez, révoquez ce client et créez-en un nouveau.",
+        "clientIdLabel": "ID client",
+        "clientSecretLabel": "Secret du client",
+        "done": "Terminé — j'ai enregistré le secret",
+        "copied": "Copié !",
+        "copy": "Copier",
+        "copyAriaLabel": "Copier dans le presse-papiers",
+        "copyFailed": "Impossible de copier dans le presse-papiers. Sélectionnez la valeur et copiez-la manuellement."
+      }
+    },
+    "connection": {
+      "canonicalUrl": {
+        "label": "URL canonique",
+        "description": "Le point de terminaison de transport MCP de ce serveur. Utilisez-la dans les étapes de configuration client ci-dessous."
+      },
+      "setup": {
+        "title": "Connecter un client",
+        "claudeAi": {
+          "title": "claude.ai (connecteur personnalisé)",
+          "step1": "Allez sur claude.ai → Paramètres → Connecteurs → Ajouter un connecteur personnalisé.",
+          "step2": "Collez l'URL canonique ci-dessus comme URL du serveur.",
+          "step3": "Cliquez sur Connecter et terminez l'autorisation dans la fenêtre pop-up."
+        },
+        "claudeDesktop": {
+          "title": "Claude Desktop",
+          "step1": "Ouvrez Claude Desktop → Paramètres → Connecteurs → Ajouter un connecteur personnalisé.",
+          "step2": "Collez l'URL canonique ci-dessus comme URL du serveur.",
+          "step3": "Cliquez sur Connecter et terminez l'autorisation dans votre navigateur."
+        },
+        "chatgpt": {
+          "title": "ChatGPT (connecteur)",
+          "step1": "Ouvrez ChatGPT → Paramètres → Connecteurs → Paramètres avancés → Ajouter un connecteur personnalisé.",
+          "step2": "Collez l'URL canonique ci-dessus comme URL du serveur MCP.",
+          "step3": "Enregistrez, puis terminez l'autorisation dans la fenêtre pop-up."
+        },
+        "gemini": {
+          "title": "Gemini",
+          "step1": "Ouvrez Gemini → Extensions (ou Apps) → Ajouter un connecteur personnalisé.",
+          "step2": "Collez l'URL canonique ci-dessus comme URL du serveur.",
+          "step3": "Terminez l'autorisation pour finaliser la connexion."
+        },
+        "claudeCode": {
+          "title": "Claude Code",
+          "step1": "Exécutez cette commande dans votre terminal :",
+          "step2": "Approuvez l'autorisation lorsque votre navigateur s'ouvre.",
+          "copyAriaLabel": "Copier la commande Claude Code dans le presse-papiers"
+        }
+      },
+      "prm": {
+        "title": "URL des métadonnées de ressource protégée",
+        "description": "Uniquement pour le débogage des problèmes de découverte OAuth — la plupart des clients la récupèrent automatiquement. Partagez-la avec le support si une connexion échoue pendant l'autorisation.",
+        "copyAriaLabel": "Copier l'URL PRM dans le presse-papiers"
       }
     }
   }

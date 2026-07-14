@@ -54,9 +54,7 @@
     "tab": {
       "flows": "Flows",
       "clients": "Clients",
-      "connection": "Connection",
-      "clientsPlaceholder": "OAuth client management is coming soon.",
-      "connectionPlaceholder": "Connection details are coming soon."
+      "connection": "Connection"
     },
     "tools": {
       "title": "Current toolset",
@@ -89,6 +87,92 @@
         "toolNamePlaceholder": "e.g. get_worker",
         "toolNameError": "Must start with a letter and contain only lowercase letters, numbers, and underscores.",
         "toolDescriptionLabel": "Tool description override"
+      }
+    },
+    "clients": {
+      "title": "Clients",
+      "couldNotLoad": "Could not load clients.",
+      "empty": "No clients yet. Create one to let an application call this server's tools.",
+      "mint": {
+        "title": "Create a client",
+        "nameLabel": "Client name",
+        "namePlaceholder": "e.g. zapier-integration",
+        "submit": "Create client",
+        "submitting": "Creating…"
+      },
+      "card": {
+        "created": "Created {{time}}",
+        "lastUsed": "Last used {{time}}",
+        "neverUsed": "Never used"
+      },
+      "status": {
+        "revoked": "Revoked"
+      },
+      "actions": {
+        "revoke": "Revoke"
+      },
+      "confirm": {
+        "revoke": {
+          "title": "Revoke Client",
+          "body": "Revoke \"{{name}}\"? Any application using this client's credentials will immediately lose access. This cannot be undone.",
+          "confirmLabel": "Revoke",
+          "cancelLabel": "Cancel"
+        }
+      },
+      "ott": {
+        "title": "Client Created — Save the Secret ({{name}})",
+        "warning": "Save this now. The client secret is shown only once and cannot be retrieved later. If you lose it, revoke this client and create a new one.",
+        "clientIdLabel": "Client ID",
+        "clientSecretLabel": "Client secret",
+        "done": "Done — I've saved the secret",
+        "copied": "Copied!",
+        "copy": "Copy",
+        "copyAriaLabel": "Copy to clipboard",
+        "copyFailed": "Could not copy to clipboard. Select the value and copy it manually."
+      }
+    },
+    "connection": {
+      "canonicalUrl": {
+        "label": "Canonical URL",
+        "description": "The MCP transport endpoint for this server. Use it in the client setup steps below."
+      },
+      "setup": {
+        "title": "Connect a client",
+        "claudeAi": {
+          "title": "claude.ai (custom connector)",
+          "step1": "Go to claude.ai → Settings → Connectors → Add custom connector.",
+          "step2": "Paste the canonical URL above as the Server URL.",
+          "step3": "Click Connect and complete the authorization prompt in the popup."
+        },
+        "claudeDesktop": {
+          "title": "Claude Desktop",
+          "step1": "Open Claude Desktop → Settings → Connectors → Add custom connector.",
+          "step2": "Paste the canonical URL above as the Server URL.",
+          "step3": "Click Connect and complete the authorization prompt in your browser."
+        },
+        "chatgpt": {
+          "title": "ChatGPT (connector)",
+          "step1": "Open ChatGPT → Settings → Connectors → Advanced settings → Add custom connector.",
+          "step2": "Paste the canonical URL above as the MCP Server URL.",
+          "step3": "Save, then complete the authorization prompt in the popup."
+        },
+        "gemini": {
+          "title": "Gemini",
+          "step1": "Open Gemini → Extensions (or Apps) → Add custom connector.",
+          "step2": "Paste the canonical URL above as the Server URL.",
+          "step3": "Complete the authorization prompt to finish connecting."
+        },
+        "claudeCode": {
+          "title": "Claude Code",
+          "step1": "Run this command in your terminal:",
+          "step2": "Approve the authorization prompt when your browser opens.",
+          "copyAriaLabel": "Copy the Claude Code command to clipboard"
+        }
+      },
+      "prm": {
+        "title": "Protected Resource Metadata URL",
+        "description": "For debugging OAuth discovery issues only — most clients fetch this automatically. Share it with support if a connection fails during authorization.",
+        "copyAriaLabel": "Copy the PRM URL to clipboard"
       }
     }
   }

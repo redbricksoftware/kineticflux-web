@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortMcpServers, canonicalUrlFor, slugPreview } from './mcpServerUtils';
+import { sortMcpServers, canonicalUrlFor, slugPreview, prmUrlFor, claudeCodeCommandFor } from './mcpServerUtils';
 import type { McpServerResponseDTO } from '@/api/mcp-servers';
 import { McpServerModeENUM } from '@kineticflux/shared-dto/enums/index';
 
@@ -83,5 +83,40 @@ describe('slugPreview', () => {
 
   it('returns empty string for blank input', () => {
     expect(slugPreview('   ')).toBe('');
+  });
+});
+
+describe('prmUrlFor', () => {
+  it('builds the RFC 9728 protected-resource-metadata URL from the canonical URL origin + org/slug', () => {
+    const server = makeServer({
+      organizationId: 'org-1',
+      slug: 'support-tools',
+      canonicalUrl: 'https://app.kineticflux.com/organizations/org-1/mcp/support-tools',
+    });
+    expect(prmUrlFor(server)).toBe(
+      'https://app.kineticflux.com/.well-known/oauth-protected-resource/organizations/org-1/mcp/support-tools',
+    );
+  });
+
+  it('tracks a different origin/org/slug combination', () => {
+    const server = makeServer({
+      organizationId: 'org-xyz',
+      slug: 'ops-bot',
+      canonicalUrl: 'http://localhost:3000/organizations/org-xyz/mcp/ops-bot',
+    });
+    expect(prmUrlFor(server)).toBe(
+      'http://localhost:3000/.well-known/oauth-protected-resource/organizations/org-xyz/mcp/ops-bot',
+    );
+  });
+});
+
+describe('claudeCodeCommandFor', () => {
+  it('builds the exact `claude mcp add --transport http <url>` command', () => {
+    const server = makeServer({
+      canonicalUrl: 'https://app.kineticflux.com/organizations/org-1/mcp/support-tools',
+    });
+    expect(claudeCodeCommandFor(server)).toBe(
+      'claude mcp add --transport http https://app.kineticflux.com/organizations/org-1/mcp/support-tools',
+    );
   });
 });

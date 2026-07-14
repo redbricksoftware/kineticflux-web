@@ -221,9 +221,12 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'SurveyMonkey', 'Typeform', 'Webex', 'DocuSign', 'Calendly', 'Zapier',
   'KineticFlux', 'Kinetic Flux', 'Assist', 'Anthropic', 'OpenAI', 'Ollama',
   'Ollama (local)',
+  // MCP client names (program D task 14 Connection tab) — identical spelling
+  // in en/fr/es, same rationale as the other product names above.
+  'Claude Desktop', 'Claude Code', 'Gemini',
   // Platform concepts that are the same as proper nouns in context
   'Flow', 'Vertex', 'Edge', 'Connector', 'Component', 'Trigger',
-  'Webhook', 'Token',
+  'Webhook', 'Token', 'Clients',
   // Log levels and status codes
   'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL',
   // UI labels legitimately identical across all three languages
@@ -299,8 +302,9 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     assist: 1,           // pipeline.header.test "Test" — same word in French
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
-    'mcp-servers': 2,    // card.slugLabel "Slug" — same technical term in French (program D task 12);
-                          // detail.tab.clients "Clients" — same word in French (program D task 13)
+    'mcp-servers': 1,    // card.slugLabel "Slug" — same technical term in French (program D task 12).
+                          // "Clients"/"Claude Desktop"/"Claude Code"/"Gemini" (tasks 13/14) are
+                          // covered by PROPER_NOUN_ALLOWLIST above, not this baseline.
     'oauth-consent': 1,  // field.client "Application" — same word in French (Task 14)
     runs: 8,             // quotes format strings + tool-use technical event labels
     settings: 2,         // connectors.category.support "Support" — same in French;

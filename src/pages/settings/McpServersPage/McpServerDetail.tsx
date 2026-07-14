@@ -22,6 +22,8 @@ import { useMcpServer } from '@/api/mcp-servers/useMcpServers';
 import { useUpdateMcpServer } from '@/api/mcp-servers/useMcpServerMutations';
 import { canonicalUrlFor } from './mcpServerUtils';
 import { FlowsTab } from './FlowsTab';
+import { ClientsTab } from './ClientsTab';
+import { ConnectionTab } from './ConnectionTab';
 
 const TAB_VALUES = ['flows', 'clients', 'connection'] as const;
 type TabValue = (typeof TAB_VALUES)[number];
@@ -31,10 +33,12 @@ function isTabValue(s: string | null): s is TabValue {
 }
 
 /**
- * MCP server detail page (program D task 13) — tabbed shell (Flows | Clients
- * | Connection) mirroring `OrganizationDetailPage`'s URL-driven-tab pattern.
- * Only the Flows tab is built here; Clients/Connection are stub panels that
- * task 14 fills in (OAuth client minting + connection instructions).
+ * MCP server detail page (program D tasks 13+14) — tabbed shell (Flows |
+ * Clients | Connection) mirroring `OrganizationDetailPage`'s
+ * URL-driven-tab pattern. Flows tab (task 13): toolset preview + eligible-
+ * flow picker. Clients tab (task 14): M2M OAuth client mint/list/revoke.
+ * Connection tab (task 14): canonical URL, per-client setup instructions,
+ * and the PRM discovery URL.
  */
 export function McpServerDetail() {
   const { t } = useTranslation(['mcp-servers', 'common']);
@@ -157,10 +161,10 @@ export function McpServerDetail() {
             <FlowsTab orgId={orgId} server={server} canManage={canManage} />
           </TabPanel>
           <TabPanel>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('detail.tab.clientsPlaceholder')}</p>
+            <ClientsTab orgId={orgId} server={server} canManage={canManage} />
           </TabPanel>
           <TabPanel>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('detail.tab.connectionPlaceholder')}</p>
+            <ConnectionTab server={server} />
           </TabPanel>
         </TabPanels>
       </Tabs>
