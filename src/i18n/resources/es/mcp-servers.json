@@ -48,5 +48,48 @@
       "confirmLabel": "Eliminar",
       "cancelLabel": "Cancelar"
     }
+  },
+  "detail": {
+    "couldNotLoad": "No se pudo cargar este servidor MCP.",
+    "tab": {
+      "flows": "Flujos",
+      "clients": "Clientes",
+      "connection": "Conexión",
+      "clientsPlaceholder": "La gestión de clientes OAuth estará disponible próximamente.",
+      "connectionPlaceholder": "Los detalles de conexión estarán disponibles próximamente."
+    },
+    "tools": {
+      "title": "Conjunto de herramientas actual",
+      "empty": "Actualmente no se expone ninguna herramienta. Adjunta un flujo abajo para añadir una.",
+      "fromFlow": "de {{flowName}}",
+      "inputFields": "Entradas: {{fields}}"
+    },
+    "flows": {
+      "title": "Flujos",
+      "couldNotLoad": "No se pudieron cargar los flujos elegibles.",
+      "empty": "Aún no hay flujos en esta organización.",
+      "reason": {
+        "NOT_PUBLISHED": "No publicado",
+        "NOT_CALLABLE": "No invocable (sin disparador de entrada)"
+      },
+      "status": {
+        "included": "Incluido",
+        "notIncluded": "No incluido",
+        "includedDefault": "Incluido de forma predeterminada",
+        "excluded": "Excluido"
+      },
+      "action": {
+        "add": "Añadir",
+        "remove": "Quitar",
+        "exclude": "Excluir",
+        "unexclude": "Volver a incluir"
+      },
+      "override": {
+        "toolNameLabel": "Nombre de herramienta personalizado",
+        "toolNamePlaceholder": "p. ej. get_worker",
+        "toolNameError": "Debe empezar con una letra y contener solo letras minúsculas, números y guiones bajos.",
+        "toolDescriptionLabel": "Descripción de herramienta personalizada"
+      }
+    }
   }
 }

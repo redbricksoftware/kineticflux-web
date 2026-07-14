@@ -48,5 +48,48 @@
       "confirmLabel": "Supprimer",
       "cancelLabel": "Annuler"
     }
+  },
+  "detail": {
+    "couldNotLoad": "Impossible de charger ce serveur MCP.",
+    "tab": {
+      "flows": "Flux",
+      "clients": "Clients",
+      "connection": "Connexion",
+      "clientsPlaceholder": "La gestion des clients OAuth arrive bientôt.",
+      "connectionPlaceholder": "Les informations de connexion arrivent bientôt."
+    },
+    "tools": {
+      "title": "Outils actuels",
+      "empty": "Aucun outil n'est actuellement exposé. Attachez un flux ci-dessous pour en ajouter un.",
+      "fromFlow": "depuis {{flowName}}",
+      "inputFields": "Entrées : {{fields}}"
+    },
+    "flows": {
+      "title": "Flux",
+      "couldNotLoad": "Impossible de charger les flux éligibles.",
+      "empty": "Aucun flux dans cette organisation pour l'instant.",
+      "reason": {
+        "NOT_PUBLISHED": "Non publié",
+        "NOT_CALLABLE": "Non appelable (aucun déclencheur d'entrée)"
+      },
+      "status": {
+        "included": "Inclus",
+        "notIncluded": "Non inclus",
+        "includedDefault": "Inclus par défaut",
+        "excluded": "Exclu"
+      },
+      "action": {
+        "add": "Ajouter",
+        "remove": "Retirer",
+        "exclude": "Exclure",
+        "unexclude": "Réinclure"
+      },
+      "override": {
+        "toolNameLabel": "Nom d'outil personnalisé",
+        "toolNamePlaceholder": "ex. get_worker",
+        "toolNameError": "Doit commencer par une lettre et ne contenir que des lettres minuscules, des chiffres et des underscores.",
+        "toolDescriptionLabel": "Description d'outil personnalisée"
+      }
+    }
   }
 }

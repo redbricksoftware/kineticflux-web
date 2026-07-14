@@ -48,5 +48,48 @@
       "confirmLabel": "Delete",
       "cancelLabel": "Cancel"
     }
+  },
+  "detail": {
+    "couldNotLoad": "Could not load this MCP server.",
+    "tab": {
+      "flows": "Flows",
+      "clients": "Clients",
+      "connection": "Connection",
+      "clientsPlaceholder": "OAuth client management is coming soon.",
+      "connectionPlaceholder": "Connection details are coming soon."
+    },
+    "tools": {
+      "title": "Current toolset",
+      "empty": "No tools are currently exposed. Attach a flow below to add one.",
+      "fromFlow": "from {{flowName}}",
+      "inputFields": "Inputs: {{fields}}"
+    },
+    "flows": {
+      "title": "Flows",
+      "couldNotLoad": "Could not load eligible flows.",
+      "empty": "No flows in this organization yet.",
+      "reason": {
+        "NOT_PUBLISHED": "Not published",
+        "NOT_CALLABLE": "Not callable (no input trigger)"
+      },
+      "status": {
+        "included": "Included",
+        "notIncluded": "Not included",
+        "includedDefault": "Included by default",
+        "excluded": "Excluded"
+      },
+      "action": {
+        "add": "Add",
+        "remove": "Remove",
+        "exclude": "Exclude",
+        "unexclude": "Include again"
+      },
+      "override": {
+        "toolNameLabel": "Tool name override",
+        "toolNamePlaceholder": "e.g. get_worker",
+        "toolNameError": "Must start with a letter and contain only lowercase letters, numbers, and underscores.",
+        "toolDescriptionLabel": "Tool description override"
+      }
+    }
   }
 }

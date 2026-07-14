@@ -86,6 +86,11 @@ const McpServersPage = lazy(() =>
     default: m.McpServersPage,
   })),
 );
+const McpServerDetail = lazy(() =>
+  import('@/pages/settings/McpServersPage/McpServerDetail').then((m) => ({
+    default: m.McpServerDetail,
+  })),
+);
 const TierPolicyPage = lazy(() =>
   import('@/pages/settings/TierPolicyPage').then((m) => ({ default: m.TierPolicyPage })),
 );
@@ -506,6 +511,18 @@ export const router = createBrowserRouter(
             element={suspended(
               <RequirePermission permissions={[PermissionENUM.MCP_SERVER_READ]}>
                 <McpServersPage />
+              </RequirePermission>,
+            )}
+          />
+          {/* MCP program D task 13: detail shell (Flows tab now; Clients/
+              Connection tabs land in task 14). Same MCP_SERVER_READ gate as
+              the list — write actions inside are further gated on
+              MCP_SERVER_MANAGE at the component level. */}
+          <Route
+            path="mcp-servers/:id"
+            element={suspended(
+              <RequirePermission permissions={[PermissionENUM.MCP_SERVER_READ]}>
+                <McpServerDetail />
               </RequirePermission>,
             )}
           />
