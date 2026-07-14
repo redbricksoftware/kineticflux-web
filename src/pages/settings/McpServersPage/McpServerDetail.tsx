@@ -24,21 +24,24 @@ import { canonicalUrlFor } from './mcpServerUtils';
 import { FlowsTab } from './FlowsTab';
 import { ClientsTab } from './ClientsTab';
 import { ConnectionTab } from './ConnectionTab';
+import { SettingsTab } from './SettingsTab';
 
-const TAB_VALUES = ['flows', 'clients', 'connection'] as const;
+const TAB_VALUES = ['flows', 'clients', 'connection', 'settings'] as const;
 type TabValue = (typeof TAB_VALUES)[number];
 
 function isTabValue(s: string | null): s is TabValue {
-  return s === 'flows' || s === 'clients' || s === 'connection';
+  return s === 'flows' || s === 'clients' || s === 'connection' || s === 'settings';
 }
 
 /**
- * MCP server detail page (program D tasks 13+14) — tabbed shell (Flows |
- * Clients | Connection) mirroring `OrganizationDetailPage`'s
+ * MCP server detail page (program D tasks 13+14+15) — tabbed shell (Flows |
+ * Clients | Connection | Settings) mirroring `OrganizationDetailPage`'s
  * URL-driven-tab pattern. Flows tab (task 13): toolset preview + eligible-
  * flow picker. Clients tab (task 14): M2M OAuth client mint/list/revoke.
  * Connection tab (task 14): canonical URL, per-client setup instructions,
- * and the PRM discovery URL.
+ * and the PRM discovery URL. Settings tab (task 15, spec §10): rename,
+ * description, sync timeout, mode, and the confirm-gated slug (canonical
+ * URL) change.
  */
 export function McpServerDetail() {
   const { t } = useTranslation(['mcp-servers', 'common']);
@@ -155,6 +158,7 @@ export function McpServerDetail() {
           <Tab>{t('detail.tab.flows')}</Tab>
           <Tab>{t('detail.tab.clients')}</Tab>
           <Tab>{t('detail.tab.connection')}</Tab>
+          <Tab>{t('detail.tab.settings')}</Tab>
         </TabList>
         <TabPanels>
           <TabPanel>
@@ -165,6 +169,9 @@ export function McpServerDetail() {
           </TabPanel>
           <TabPanel>
             <ConnectionTab server={server} />
+          </TabPanel>
+          <TabPanel>
+            <SettingsTab orgId={orgId} server={server} canManage={canManage} />
           </TabPanel>
         </TabPanels>
       </Tabs>

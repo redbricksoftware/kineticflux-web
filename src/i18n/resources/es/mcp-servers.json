@@ -54,7 +54,8 @@
     "tab": {
       "flows": "Flujos",
       "clients": "Clientes",
-      "connection": "Conexión"
+      "connection": "Conexión",
+      "settings": "Configuración"
     },
     "tools": {
       "title": "Conjunto de herramientas actual",
@@ -173,6 +174,28 @@
         "title": "URL de metadatos del recurso protegido",
         "description": "Solo para depurar problemas de descubrimiento de OAuth — la mayoría de los clientes la obtienen automáticamente. Compártela con soporte si falla una conexión durante la autorización.",
         "copyAriaLabel": "Copiar la URL de PRM al portapapeles"
+      }
+    },
+    "settings": {
+      "generalTitle": "General",
+      "nameLabel": "Nombre",
+      "nameError": "El nombre es obligatorio y no debe superar los 120 caracteres.",
+      "descriptionLabel": "Descripción",
+      "descriptionPlaceholder": "Opcional — visible solo para administradores, nunca para los clientes MCP.",
+      "descriptionEmpty": "Sin descripción",
+      "syncTimeoutLabel": "Tiempo de espera de llamada a herramienta (ms)",
+      "syncTimeoutDescription": "Cuánto tiempo puede ejecutarse una llamada síncrona a una herramienta antes de agotar el tiempo de espera. Debe estar entre 1000 y 120 000 milisegundos.",
+      "syncTimeoutError": "Introduce un número entero entre 1000 y 120 000 milisegundos.",
+      "saved": "Guardado",
+      "dangerTitle": "Zona de peligro",
+      "slugWarning": "Cambiar el slug cambia la URL canónica de este servidor. Cada conexión de cliente existente (claude.ai, Claude Desktop, ChatGPT, Gemini, Claude Code y cualquier otro cliente) dejará de funcionar y deberá volver a autorizarse con la nueva URL.",
+      "slugError": "El slug debe empezar con una letra y contener solo letras minúsculas, números y guiones.",
+      "changeSlug": "Cambiar slug",
+      "confirm": {
+        "slug": {
+          "title": "Cambiar el slug de la URL canónica",
+          "body": "¿Cambiar el slug de «{{oldSlug}}» a «{{newSlug}}»? Esto cambia la URL canónica. Cada conexión de cliente existente dejará de funcionar y deberá volver a autorizarse. Esta acción no se puede deshacer."
+        }
       }
     }
   }

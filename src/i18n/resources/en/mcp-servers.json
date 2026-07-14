@@ -54,7 +54,8 @@
     "tab": {
       "flows": "Flows",
       "clients": "Clients",
-      "connection": "Connection"
+      "connection": "Connection",
+      "settings": "Settings"
     },
     "tools": {
       "title": "Current toolset",
@@ -173,6 +174,28 @@
         "title": "Protected Resource Metadata URL",
         "description": "For debugging OAuth discovery issues only — most clients fetch this automatically. Share it with support if a connection fails during authorization.",
         "copyAriaLabel": "Copy the PRM URL to clipboard"
+      }
+    },
+    "settings": {
+      "generalTitle": "General",
+      "nameLabel": "Name",
+      "nameError": "Name is required and must be 120 characters or fewer.",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Optional — shown to admins only, never to MCP clients.",
+      "descriptionEmpty": "No description",
+      "syncTimeoutLabel": "Tool call timeout (ms)",
+      "syncTimeoutDescription": "How long a single synchronous tool call may run before timing out. Must be between 1,000 and 120,000 milliseconds.",
+      "syncTimeoutError": "Enter a whole number between 1,000 and 120,000 milliseconds.",
+      "saved": "Saved",
+      "dangerTitle": "Danger zone",
+      "slugWarning": "Changing the slug changes this server's canonical URL. Every existing client connection (claude.ai, Claude Desktop, ChatGPT, Gemini, Claude Code, and any other client) will break and must be re-authorized against the new URL.",
+      "slugError": "Slug must start with a letter and contain only lowercase letters, numbers, and hyphens.",
+      "changeSlug": "Change Slug",
+      "confirm": {
+        "slug": {
+          "title": "Change Canonical URL Slug",
+          "body": "Change the slug from \"{{oldSlug}}\" to \"{{newSlug}}\"? This changes the canonical URL. Every existing client connection will break and must be re-authorized. This cannot be undone."
+        }
       }
     }
   }

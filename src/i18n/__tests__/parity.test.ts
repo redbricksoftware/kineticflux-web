@@ -336,7 +336,8 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     assist: 1,           // pipeline.header.test "Test" — same word in Spanish
     canvas: 7,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
-    'mcp-servers': 1,    // card.slugLabel "Slug" — same technical term in Spanish (program D task 12)
+    'mcp-servers': 2,    // card.slugLabel "Slug" — same technical term in Spanish (program D task 12);
+                          // detail.settings.generalTitle "General" — same word in Spanish (program D task 15)
     runs: 9,             // quotes format + tool-use labels
     // Namespaces with zero remaining untranslated strings (gate is tight):
     'assist-settings': 0,

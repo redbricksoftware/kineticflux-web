@@ -54,7 +54,8 @@
     "tab": {
       "flows": "Flux",
       "clients": "Clients",
-      "connection": "Connexion"
+      "connection": "Connexion",
+      "settings": "Paramètres"
     },
     "tools": {
       "title": "Outils actuels",
@@ -173,6 +174,28 @@
         "title": "URL des métadonnées de ressource protégée",
         "description": "Uniquement pour le débogage des problèmes de découverte OAuth — la plupart des clients la récupèrent automatiquement. Partagez-la avec le support si une connexion échoue pendant l'autorisation.",
         "copyAriaLabel": "Copier l'URL PRM dans le presse-papiers"
+      }
+    },
+    "settings": {
+      "generalTitle": "Général",
+      "nameLabel": "Nom",
+      "nameError": "Le nom est requis et ne doit pas dépasser 120 caractères.",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Facultatif — visible uniquement par les administrateurs, jamais par les clients MCP.",
+      "descriptionEmpty": "Aucune description",
+      "syncTimeoutLabel": "Délai d'expiration d'appel d'outil (ms)",
+      "syncTimeoutDescription": "Durée maximale d'exécution d'un appel d'outil synchrone avant expiration. Doit être compris entre 1 000 et 120 000 millisecondes.",
+      "syncTimeoutError": "Saisissez un nombre entier compris entre 1 000 et 120 000 millisecondes.",
+      "saved": "Enregistré",
+      "dangerTitle": "Zone de danger",
+      "slugWarning": "Modifier le slug modifie l'URL canonique de ce serveur. Chaque connexion client existante (claude.ai, Claude Desktop, ChatGPT, Gemini, Claude Code, et tout autre client) sera rompue et devra être réautorisée avec la nouvelle URL.",
+      "slugError": "Le slug doit commencer par une lettre et ne contenir que des lettres minuscules, des chiffres et des tirets.",
+      "changeSlug": "Modifier le slug",
+      "confirm": {
+        "slug": {
+          "title": "Modifier le slug de l'URL canonique",
+          "body": "Remplacer le slug « {{oldSlug}} » par « {{newSlug}} » ? Cela modifie l'URL canonique. Chaque connexion client existante sera rompue et devra être réautorisée. Cette action est irréversible."
+        }
       }
     }
   }
