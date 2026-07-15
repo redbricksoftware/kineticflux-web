@@ -50,14 +50,26 @@ export function sanitizeGraphEdges(
       const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
       if (tgtM) {
         const inp = tgtM.inputs.find((i) => i.name === (e.targetHandle ?? null));
-        if (!inp || effectiveAcceptsForInputDef(inp) === null) return false;
+        // Allow dynamic FlowReturn target handles (not in static manifest).
+        const isDynamicFlowReturn =
+          !inp &&
+          (tgt.data as ComponentNodeData).componentId === 'core.flow_return' &&
+          !!((tgt.data as Record<string, unknown>).__fields as Array<{ name: string }> | undefined)
+            ?.some((f) => f.name === e.targetHandle);
+        if (!isDynamicFlowReturn && (!inp || effectiveAcceptsForInputDef(inp) === null)) return false;
       }
     }
     if (src.type === COMPONENT_NODE_TYPE) {
       const srcM = manifestsById.get((src.data as ComponentNodeData).componentId);
       if (srcM) {
         const out = srcM.outputs.find((o) => o.name === (e.sourceHandle ?? null));
-        if (!out || effectiveSourceTypeForOutput(out) === null) return false;
+        // Allow dynamic FlowInputTrigger source handles (not in static manifest).
+        const isDynamicFlowInput =
+          !out &&
+          (src.data as ComponentNodeData).componentId === 'generic.flow_input_trigger' &&
+          !!((src.data as Record<string, unknown>).__inputs as Array<{ name: string }> | undefined)
+            ?.some((f) => f.name === e.sourceHandle);
+        if (!isDynamicFlowInput && (!out || effectiveSourceTypeForOutput(out) === null)) return false;
       }
     }
     return true;
@@ -81,11 +93,36 @@ export function buildIsValidConnection(
     const targetHandle = 'targetHandle' in c ? (c.targetHandle ?? null) : null;
     const out = srcM?.outputs.find((o) => o.name === sourceHandle);
     const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
-    if (!out || !inp) return false;
 
-    const sourceHandleType = effectiveSourceTypeForOutput(out);
+    // FlowInputTrigger has no static manifest outputs — its source handles are
+    // dynamic (derived from data.__inputs, one per declared input field, type 'json').
+    const isDynamicFlowInputSource =
+      !out &&
+      (src.data as ComponentNodeData).componentId === 'generic.flow_input_trigger' &&
+      !!((src.data as Record<string, unknown>).__inputs as Array<{ name: string }> | undefined)
+        ?.some((f) => f.name === sourceHandle);
+
+    // FlowReturn has no static manifest inputs — its target handles are dynamic
+    // (derived from data.__fields, one per declared output field, accepts any data).
+    const isDynamicFlowReturnTarget =
+      !inp &&
+      (tgt.data as ComponentNodeData).componentId === 'core.flow_return' &&
+      !!((tgt.data as Record<string, unknown>).__fields as Array<{ name: string }> | undefined)
+        ?.some((f) => f.name === targetHandle);
+
+    if (!isDynamicFlowInputSource && !out) return false;
+    if (!isDynamicFlowReturnTarget && !inp) return false;
+
+    // Resolve effective type for the source handle.
+    const sourceHandleType: string | null = isDynamicFlowInputSource
+      ? 'json'
+      : effectiveSourceTypeForOutput(out!);
     if (sourceHandleType === null) return false;
-    const accepts = effectiveAcceptsForInputDef(inp);
+
+    // Resolve effective accepts for the target handle.
+    const accepts: string[] | null = isDynamicFlowReturnTarget
+      ? ['json', 'string', 'number', 'boolean', 'RunError']
+      : effectiveAcceptsForInputDef(inp!);
     if (accepts === null) return false;
     if (!accepts.includes(sourceHandleType)) return false;
 
