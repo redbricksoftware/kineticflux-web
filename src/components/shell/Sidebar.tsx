@@ -108,6 +108,7 @@ export function Sidebar() {
   const canSeeVault =
     has(primaryOrgId, PermissionENUM.MANAGE_ORG_VAULT) ||
     has(primaryOrgId, PermissionENUM.VIEW_ORG_VAULT_STATUS);
+  const canSeeMcpServers = has(primaryOrgId, PermissionENUM.MCP_SERVER_READ);
   const canSeeDependencyAtlas = has(primaryOrgId, PermissionENUM.ORG_DEPENDENCY_GRAPH_READ);
 
   const navigate = useNavigate();
@@ -312,6 +313,13 @@ export function Sidebar() {
                 to={`/organizations/${primaryOrgId}/settings/agents`}
                 icon={Server}
                 label={t('settings:nav.agents')}
+              />
+            )}
+            {primaryOrgId && canSeeMcpServers && (
+              <NavItem
+                to={`/organizations/${primaryOrgId}/settings/mcp-servers`}
+                icon={Network}
+                label={t('settings:nav.mcpServers')}
               />
             )}
             {primaryOrgId && canSeeVault && (
