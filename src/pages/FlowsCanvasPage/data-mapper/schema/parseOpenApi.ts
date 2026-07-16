@@ -2,7 +2,10 @@
 // choice here for the two cast sites below. We narrow at the boundaries
 // (return type is the typed SchemaTreeDTO).
 
-import yaml from 'js-yaml';
+// js-yaml v5 is pure ESM with NAMED exports only (no default) — `import yaml from`
+// crashes the module graph at link time, and since routes.tsx imports
+// FlowsCanvasPage eagerly, it blanked the ENTIRE app (every route, incl. /login).
+import { load as loadYaml } from 'js-yaml';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 export interface ParsedOpenApi {
@@ -16,7 +19,7 @@ export interface ParsedOpenApi {
 export function parseOpenApi(text: string): ParsedOpenApi {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let doc: any;
-  try { doc = JSON.parse(text); } catch { doc = yaml.load(text); }
+  try { doc = JSON.parse(text); } catch { doc = loadYaml(text); }
   if (!doc || typeof doc !== 'object') throw new Error('Empty or invalid OpenAPI document');
   const components = doc.components?.schemas ?? {};
 
