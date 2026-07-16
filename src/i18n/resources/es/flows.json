@@ -164,5 +164,10 @@
   "row.enableError": "Error al activar el flujo. Por favor, inténtalo de nuevo.",
   "row.disableModal.title": "¿Desactivar «{{name}}»?",
   "row.disableModal.confirm": "Desactivar",
-  "row.disableModal.cancel": "Cancelar"
+  "row.disableModal.cancel": "Cancelar",
+  "drift.updates": "Actualizaciones",
+  "drift.breaking": "Cambio incompatible",
+  "drift.publishPending": "Publicación pendiente",
+  "drift.rollup_one": "{{count}} flujo necesita actualizaciones",
+  "drift.rollup_other": "{{count}} flujos necesitan actualizaciones"
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MoreHorizontal } from 'lucide-react';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { OrgFlowDriftSummaryRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import { cn } from '@/lib/utils';
 import { resolveIcon } from '@/lib/resolveIcon';
 import { client } from '@/api/client';
@@ -16,6 +17,8 @@ import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/lib/gradients';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { IconButton, DangerConfirmDialog } from '@/components/ui';
+import { deriveDriftSeverity } from '@/lib/drift/deriveDriftSeverity';
+import { DriftChip } from '@/components/drift/DriftChip';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -23,11 +26,12 @@ interface Props {
   row: FlowRowDTO;
   canEdit: boolean;
   canDelete: boolean;
+  drift?: OrgFlowDriftSummaryRow;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function FlowRow({ row, canEdit, canDelete }: Props) {
+export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
   const { t } = useTranslation(['flows', 'common']);
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -91,6 +95,14 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
     }
   }
 
+  const driftSeverity = drift ? deriveDriftSeverity(drift) : { severity: 'none' as const, count: 0 };
+  const driftLabel =
+    driftSeverity.severity === 'breaking'
+      ? t('flows:drift.breaking')
+      : driftSeverity.severity === 'updates'
+        ? t('flows:drift.updates')
+        : t('flows:drift.publishPending');
+
   return (
     <div
       data-testid={`flow-row-${row.flowId}`}
@@ -124,6 +136,9 @@ export function FlowRow({ row, canEdit, canDelete }: Props) {
             <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
               {t('common:status.disabled')}
             </span>
+          )}
+          {driftSeverity.severity !== 'none' && (
+            <DriftChip severity={driftSeverity.severity} count={driftSeverity.count} label={driftLabel} />
           )}
         </div>
         {row.description !== null && (

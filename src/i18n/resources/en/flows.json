@@ -164,5 +164,10 @@
   "row.enableError": "Failed to enable flow. Please try again.",
   "row.disableModal.title": "Disable \"{{name}}\"?",
   "row.disableModal.confirm": "Disable",
-  "row.disableModal.cancel": "Cancel"
+  "row.disableModal.cancel": "Cancel",
+  "drift.updates": "Updates",
+  "drift.breaking": "Breaking",
+  "drift.publishPending": "Publish pending",
+  "drift.rollup_one": "{{count}} flow needs updates",
+  "drift.rollup_other": "{{count}} flows need updates"
 }

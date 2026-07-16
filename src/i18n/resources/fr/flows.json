@@ -164,5 +164,10 @@
   "row.enableError": "Échec de l'activation du flux. Veuillez réessayer.",
   "row.disableModal.title": "Désactiver « {{name}} » ?",
   "row.disableModal.confirm": "Désactiver",
-  "row.disableModal.cancel": "Annuler"
+  "row.disableModal.cancel": "Annuler",
+  "drift.updates": "Mises à jour",
+  "drift.breaking": "Changement cassant",
+  "drift.publishPending": "Publication en attente",
+  "drift.rollup_one": "{{count}} flux nécessite des mises à jour",
+  "drift.rollup_other": "{{count}} flux nécessitent des mises à jour"
 }

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { OrgFlowDriftSummaryRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 
 // ── Router mock ───────────────────────────────────────────────────────────────
 
@@ -62,11 +63,16 @@ function makeQC() {
   });
 }
 
-function renderRow(row: FlowRowDTO, canEdit = true, canDelete = true) {
+function renderRow(
+  row: FlowRowDTO,
+  canEdit = true,
+  canDelete = true,
+  drift?: OrgFlowDriftSummaryRow,
+) {
   return render(
     <QueryClientProvider client={makeQC()}>
       <MemoryRouter>
-        <FlowRow row={row} canEdit={canEdit} canDelete={canDelete} />
+        <FlowRow row={row} canEdit={canEdit} canDelete={canDelete} drift={drift} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -239,5 +245,26 @@ describe('FlowRow', () => {
         expect.objectContaining({ variant: 'error' }),
       ),
     );
+  });
+
+  // ── Drift badge ────────────────────────────────────────────────────────────
+
+  it('renders an Updates drift chip when the flow has draft drift', () => {
+    renderRow(activeRow, true, true, {
+      flowId: activeRow.flowId,
+      draftCount: 2,
+      publishedCount: 0,
+      publishedBreaking: false,
+    });
+
+    const chip = screen.getByTestId('drift-chip');
+    expect(chip).toHaveAttribute('data-severity', 'updates');
+    expect(chip).toHaveTextContent('2');
+  });
+
+  it('renders no drift chip when there is no drift row', () => {
+    renderRow(activeRow);
+
+    expect(screen.queryByTestId('drift-chip')).toBeNull();
   });
 });
