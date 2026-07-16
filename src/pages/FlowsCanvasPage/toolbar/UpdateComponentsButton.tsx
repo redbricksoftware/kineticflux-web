@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw, AlertTriangle } from 'lucide-react';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
+import { deriveDriftSeverity } from '@/lib/drift/deriveDriftSeverity';
 import { UpdateComponentsModal } from '../updateComponents/UpdateComponentsModal';
 import { PillNoticeButton } from './pill/pillAtoms';
 
@@ -24,13 +25,8 @@ export function UpdateComponentsButton({ onUpgraded, dirty }: Props) {
   const draftCount = data.draft.drift.length;
   const publishedCount = data.published.drift.length;
   const publishedBreaking = data.published.drift.some((r) => r.hasBreaking);
-  if (draftCount === 0 && publishedCount === 0) return null;
-
-  const severity: 'breaking' | 'updates' | 'publish-pending' = publishedBreaking
-    ? 'breaking'
-    : draftCount > 0
-      ? 'updates'
-      : 'publish-pending';
+  const { severity } = deriveDriftSeverity({ draftCount, publishedCount, publishedBreaking });
+  if (severity === 'none') return null;
 
   const chipClass =
     severity === 'breaking'
