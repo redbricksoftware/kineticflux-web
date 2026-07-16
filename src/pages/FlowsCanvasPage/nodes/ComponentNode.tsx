@@ -14,6 +14,7 @@ import { computeMissingRequiredInputs } from './nodeCompleteness';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useNodePlaceholders } from '../useNodePlaceholders';
+import { effectiveAcceptsForInputDef } from '../handle-compat';
 import { handleColor } from './handleColors';
 import { NodeInputForm } from './NodeInputForm';
 import { AssistVertexButton } from './AssistVertexButton';
@@ -218,14 +219,16 @@ export const ComponentNode = React.memo(function ComponentNode({
   const isBuilt = status === 'built';
   const showPreviewEye = isBuilt && !!activeFlowRunId;
 
-  // Inputs that get a handle dot: non-advanced, non-SECRET, non-SECRET_FILE,
-  // and not marked noHandle.
+  // Inputs that get a handle dot: non-advanced AND wirable per the same
+  // compat rules buildIsValidConnection enforces. Deriving from
+  // effectiveAcceptsForInputDef (instead of a local type list) guarantees a
+  // dot renders iff a wire can actually attach — it returns null for
+  // noHandle inputs and for never-wirable types (SECRET, SECRET_FILE,
+  // CONNECTOR_INSTANCE, TABLE, TAB, DATA_MAPPER_CONFIG, JSON_SCHEMA).
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
-      !('noHandle' in i && (i as { noHandle?: boolean }).noHandle === true) &&
-      i.type !== InputTypeENUM.SECRET &&
-      i.type !== InputTypeENUM.SECRET_FILE,
+      effectiveAcceptsForInputDef(i) !== null,
   );
 
   return (

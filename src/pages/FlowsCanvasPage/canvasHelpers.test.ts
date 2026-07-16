@@ -4,7 +4,7 @@ import type { Edge } from '@xyflow/react';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
-import { buildIsValidConnection, buildOnDrop, insertComponentAtPosition, isInputActive, findEnclosingLoopId, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, isInputActive, findEnclosingLoopId, sanitizeGraphEdges } from './canvasHelpers';
 
 const PRODUCER: ComponentManifestDTO = {
   componentId: 'p', vendor: 'v', name: 'p', displayName: 'P', description: '', icon: '',
@@ -66,6 +66,62 @@ describe('buildIsValidConnection', () => {
 
   it('returns true (defers to server) when either side is legacy', () => {
     expect(ok({ source: 'np', target: 'nl', sourceHandle: 'out', targetHandle: null })).toBe(true);
+  });
+});
+
+describe('explainRejectedConnection', () => {
+  const srcH = (nodeId: string, id: string | null) => ({ nodeId, id, type: 'source' as const });
+  const tgtH = (nodeId: string, id: string | null) => ({ nodeId, id, type: 'target' as const });
+
+  it('classifies a wire-type mismatch with labels, source type, and accepts', () => {
+    expect(explainRejectedConnection(srcH('np', 'out'), tgtH('ns', 'inp'), nodes, manifestsById)).toEqual({
+      kind: 'type-mismatch',
+      sourceLabel: 'Out',
+      sourceType: 'X',
+      targetLabel: 'In',
+      accepts: ['string', 'json', 'number', 'boolean', 'RunError'],
+    });
+  });
+
+  it('normalizes a drag started from the target side (same result)', () => {
+    // xyflow reports the drag ORIGIN as fromHandle — here the user dragged
+    // backwards from the input dot to the output dot.
+    expect(explainRejectedConnection(tgtH('ns', 'inp'), srcH('np', 'out'), nodes, manifestsById)).toEqual(
+      explainRejectedConnection(srcH('np', 'out'), tgtH('ns', 'inp'), nodes, manifestsById),
+    );
+  });
+
+  it('classifies source-to-source drops as same-side', () => {
+    expect(explainRejectedConnection(srcH('np', 'out'), srcH('nc', 'out'), nodes, manifestsById)).toEqual({
+      kind: 'same-side',
+    });
+  });
+
+  it('falls back to generic for an unknown target handle', () => {
+    expect(explainRejectedConnection(srcH('np', 'out'), tgtH('nc', 'nope'), nodes, manifestsById)).toEqual({
+      kind: 'generic',
+    });
+  });
+
+  it('falls back to generic for a non-wirable target input (DATA_MAPPER_CONFIG)', () => {
+    expect(explainRejectedConnection(srcH('np', 'out'), tgtH('ndm', 'config'), nodes, manifestsById)).toEqual({
+      kind: 'generic',
+    });
+  });
+
+  it('falls back to generic when types are compatible (rejection was for another rule)', () => {
+    // e.g. a loop-routing refusal: both handles resolve and types match, so
+    // the explainer must NOT claim a type mismatch.
+    expect(explainRejectedConnection(srcH('np', 'out'), tgtH('nc', 'inp'), nodes, manifestsById)).toEqual({
+      kind: 'generic',
+    });
+  });
+
+  it('falls back to generic when a manifest has not loaded yet', () => {
+    const empty = new Map<string, ComponentManifestDTO>();
+    expect(explainRejectedConnection(srcH('np', 'out'), tgtH('ns', 'inp'), nodes, empty)).toEqual({
+      kind: 'generic',
+    });
   });
 });
 

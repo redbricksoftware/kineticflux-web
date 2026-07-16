@@ -76,6 +76,60 @@ export function sanitizeGraphEdges(
   });
 }
 
+/**
+ * Resolves the wire type (and display label) a source handle emits, including
+ * FlowInputTrigger's dynamic per-field handles (no static manifest outputs —
+ * derived from data.__inputs, one per declared input field, type 'json').
+ * Returns null when the handle is unknown or not wirable. Shared by
+ * buildIsValidConnection and explainRejectedConnection so validation and the
+ * user-facing rejection message can never disagree.
+ */
+function resolveSourceHandle(
+  src: { data: unknown },
+  sourceHandle: string | null,
+  manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+): { type: string; label: string } | null {
+  const srcM = manifestsById.get((src.data as ComponentNodeData).componentId);
+  const out = srcM?.outputs.find((o) => o.name === sourceHandle);
+  if (out) {
+    const type = effectiveSourceTypeForOutput(out);
+    return type === null ? null : { type, label: out.displayName ?? out.name };
+  }
+  const isDynamicFlowInputSource =
+    (src.data as ComponentNodeData).componentId === 'generic.flow_input_trigger' &&
+    !!((src.data as Record<string, unknown>).__inputs as Array<{ name: string }> | undefined)
+      ?.some((f) => f.name === sourceHandle);
+  return isDynamicFlowInputSource && sourceHandle !== null
+    ? { type: 'json', label: sourceHandle }
+    : null;
+}
+
+/**
+ * Resolves the accepts list (and display label) for a target handle, including
+ * FlowReturn's dynamic per-field handles (no static manifest inputs — derived
+ * from data.__fields, one per declared output field, accepts any data).
+ * Returns null when the handle is unknown or not wirable.
+ */
+function resolveTargetHandle(
+  tgt: { data: unknown },
+  targetHandle: string | null,
+  manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+): { accepts: string[]; label: string } | null {
+  const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
+  const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
+  if (inp) {
+    const accepts = effectiveAcceptsForInputDef(inp);
+    return accepts === null ? null : { accepts, label: inp.displayName ?? inp.name };
+  }
+  const isDynamicFlowReturnTarget =
+    (tgt.data as ComponentNodeData).componentId === 'core.flow_return' &&
+    !!((tgt.data as Record<string, unknown>).__fields as Array<{ name: string }> | undefined)
+      ?.some((f) => f.name === targetHandle);
+  return isDynamicFlowReturnTarget && targetHandle !== null
+    ? { accepts: ['json', 'string', 'number', 'boolean', 'RunError'], label: targetHandle }
+    : null;
+}
+
 export function buildIsValidConnection(
   nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
   manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
@@ -87,44 +141,14 @@ export function buildIsValidConnection(
     if (!src || !tgt) return false;
     if (src.type !== COMPONENT_NODE_TYPE || tgt.type !== COMPONENT_NODE_TYPE) return true;
 
-    const srcM = manifestsById.get((src.data as ComponentNodeData).componentId);
-    const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
     const sourceHandle = 'sourceHandle' in c ? (c.sourceHandle ?? null) : null;
     const targetHandle = 'targetHandle' in c ? (c.targetHandle ?? null) : null;
-    const out = srcM?.outputs.find((o) => o.name === sourceHandle);
-    const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
 
-    // FlowInputTrigger has no static manifest outputs — its source handles are
-    // dynamic (derived from data.__inputs, one per declared input field, type 'json').
-    const isDynamicFlowInputSource =
-      !out &&
-      (src.data as ComponentNodeData).componentId === 'generic.flow_input_trigger' &&
-      !!((src.data as Record<string, unknown>).__inputs as Array<{ name: string }> | undefined)
-        ?.some((f) => f.name === sourceHandle);
-
-    // FlowReturn has no static manifest inputs — its target handles are dynamic
-    // (derived from data.__fields, one per declared output field, accepts any data).
-    const isDynamicFlowReturnTarget =
-      !inp &&
-      (tgt.data as ComponentNodeData).componentId === 'core.flow_return' &&
-      !!((tgt.data as Record<string, unknown>).__fields as Array<{ name: string }> | undefined)
-        ?.some((f) => f.name === targetHandle);
-
-    if (!isDynamicFlowInputSource && !out) return false;
-    if (!isDynamicFlowReturnTarget && !inp) return false;
-
-    // Resolve effective type for the source handle.
-    const sourceHandleType: string | null = isDynamicFlowInputSource
-      ? 'json'
-      : effectiveSourceTypeForOutput(out!);
-    if (sourceHandleType === null) return false;
-
-    // Resolve effective accepts for the target handle.
-    const accepts: string[] | null = isDynamicFlowReturnTarget
-      ? ['json', 'string', 'number', 'boolean', 'RunError']
-      : effectiveAcceptsForInputDef(inp!);
-    if (accepts === null) return false;
-    if (!accepts.includes(sourceHandleType)) return false;
+    const source = resolveSourceHandle(src, sourceHandle, manifestsById);
+    if (source === null) return false;
+    const target = resolveTargetHandle(tgt, targetHandle, manifestsById);
+    if (target === null) return false;
+    if (!target.accepts.includes(source.type)) return false;
 
     // ── Loop routing rules ──────────────────────────────────────────────────
     // Only apply when edges are supplied (they are optional for back-compat).
@@ -168,6 +192,49 @@ export function buildIsValidConnection(
 
     return true;
   };
+}
+
+/** Structured reason a dragged connection was refused, for user-facing feedback. */
+export type ConnectionRejection =
+  /** Both ends are outputs (or both inputs) — user dragged source→source / target→target. */
+  | { kind: 'same-side' }
+  /** Both handles are wirable but the source wire type is not in the target's accepts. */
+  | { kind: 'type-mismatch'; sourceLabel: string; sourceType: string; targetLabel: string; accepts: string[] }
+  /** Anything else (loop-routing rules, unknown handle, manifest not loaded). */
+  | { kind: 'generic' };
+
+/**
+ * Explains why a connection attempt was rejected, for the onConnectEnd toast
+ * (W6 — rejection used to be completely silent). Uses the SAME handle
+ * resolvers as buildIsValidConnection, so the message always reflects the
+ * actual rule that refused the wire; anything it can't attribute to a type
+ * mismatch stays 'generic' rather than guessing.
+ */
+export function explainRejectedConnection(
+  fromHandle: { nodeId: string; id?: string | null; type: 'source' | 'target' },
+  toHandle: { nodeId: string; id?: string | null; type: 'source' | 'target' },
+  nodes: ReadonlyArray<{ id: string; type?: string; data: unknown }>,
+  manifestsById: ReadonlyMap<string, ComponentManifestDTO>,
+): ConnectionRejection {
+  if (fromHandle.type === toHandle.type) return { kind: 'same-side' };
+  const [srcH, tgtH] = fromHandle.type === 'source' ? [fromHandle, toHandle] : [toHandle, fromHandle];
+  const src = nodes.find((n) => n.id === srcH.nodeId);
+  const tgt = nodes.find((n) => n.id === tgtH.nodeId);
+  if (!src || !tgt || src.type !== COMPONENT_NODE_TYPE || tgt.type !== COMPONENT_NODE_TYPE) {
+    return { kind: 'generic' };
+  }
+  const source = resolveSourceHandle(src, srcH.id ?? null, manifestsById);
+  const target = resolveTargetHandle(tgt, tgtH.id ?? null, manifestsById);
+  if (source && target && !target.accepts.includes(source.type)) {
+    return {
+      kind: 'type-mismatch',
+      sourceLabel: source.label,
+      sourceType: source.type,
+      targetLabel: target.label,
+      accepts: target.accepts,
+    };
+  }
+  return { kind: 'generic' };
 }
 
 /**

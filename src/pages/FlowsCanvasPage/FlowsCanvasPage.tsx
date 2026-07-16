@@ -5,7 +5,7 @@ import {
   ReactFlow, ReactFlowProvider,
   Background, Controls, MiniMap,
   addEdge, useNodesState, useEdgesState,
-  type Connection, type Edge, type IsValidConnection, type Node, type NodeRemoveChange, type ReactFlowInstance, type Viewport,
+  type Connection, type Edge, type IsValidConnection, type Node, type NodeRemoveChange, type OnConnectEnd, type ReactFlowInstance, type Viewport,
   ConnectionLineType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -35,7 +35,7 @@ import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
 import type { RunStartedOptions } from './nodes/CanvasRunControlsContext';
 import { Palette } from './Palette/Palette';
 import { useComponentManifests } from '@/hooks/useComponentManifests';
-import { buildIsValidConnection, buildOnDrop, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
+import { buildIsValidConnection, buildOnDrop, explainRejectedConnection, insertComponentAtPosition, onDragOver, sanitizeGraphEdges } from './canvasHelpers';
 import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } from './loopHelpers';
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
@@ -601,6 +601,35 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     () => buildIsValidConnection(nodes, manifestsById, edges),
     [nodes, manifestsById, edges],
   );
+
+  // W6 — connection-rejection feedback. Rejection used to be completely
+  // silent (the wire just snapped back), indistinguishable from a broken UI.
+  // Only fires when the drag ended ON a handle that refused (isValid ===
+  // false); releasing over empty canvas yields isValid === null → no toast.
+  const onConnectEnd: OnConnectEnd = useCallback(
+    (_event, connectionState) => {
+      if (connectionState.isValid !== false) return;
+      const { fromHandle, toHandle } = connectionState;
+      if (!fromHandle || !toHandle) return;
+      const rejection = explainRejectedConnection(fromHandle, toHandle, nodes, manifestsById);
+      push({
+        variant: 'info',
+        title: t('connect.rejected.title'),
+        description:
+          rejection.kind === 'type-mismatch'
+            ? t('connect.rejected.typeMismatch', {
+                sourceLabel: rejection.sourceLabel,
+                sourceType: rejection.sourceType,
+                targetLabel: rejection.targetLabel,
+                accepts: rejection.accepts.join(', '),
+              })
+            : rejection.kind === 'same-side'
+              ? t('connect.rejected.sameSide')
+              : t('connect.rejected.generic'),
+      });
+    },
+    [nodes, manifestsById, push, t],
+  );
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) =>
       buildOnDrop({ rfInstance, setNodes, setEdges, setDirty, manifestsById })(e),
@@ -834,6 +863,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   onNodesChange={!isReadOnly ? onNodesChange : undefined}
                   onEdgesChange={!isReadOnly ? onEdgesChange : undefined}
                   onConnect={!isReadOnly ? onConnect : undefined}
+                  onConnectEnd={!isReadOnly ? onConnectEnd : undefined}
                   isValidConnection={!isReadOnly ? isValidConnection : undefined}
                   nodesDraggable={!isReadOnly}
                   nodesConnectable={!isReadOnly}

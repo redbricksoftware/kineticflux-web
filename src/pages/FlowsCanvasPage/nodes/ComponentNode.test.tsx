@@ -78,7 +78,22 @@ const sevenRequiredManifest: ComponentManifestDTO = {
   outputs: [],
 };
 
-const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest];
+// W3 fixture — a typical connector component: a CONNECTOR_INSTANCE picker and
+// a JSON_SCHEMA config (both never wirable) alongside one wirable STRING input.
+const connectorInstanceManifest: ComponentManifestDTO = {
+  componentId: 'slack.slack_post', vendor: 'slack', name: 'slack_post',
+  displayName: 'Slack Post', description: '', icon: 'plug',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
+  inputs: [
+    { type: InputTypeENUM.CONNECTOR_INSTANCE, name: 'connection', displayName: 'Connection', vendor: 'slack' },
+    { type: InputTypeENUM.JSON_SCHEMA, name: 'schema', displayName: 'Schema' },
+    { type: InputTypeENUM.STRING, name: 'text', displayName: 'Text' },
+  ],
+  outputs: [],
+};
+
+const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest, connectorInstanceManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
 vi.mock('./TranslatedManifestsContext', () => ({
@@ -148,6 +163,16 @@ describe('ComponentNode', () => {
     // 2 target handles (tools: HANDLE, token_url: STRING — both wirable)
     // + 1 source handle (output "connection")
     expect(handles).toHaveLength(3);
+  });
+
+  it('renders NO handle dot for never-wirable inputs (CONNECTOR_INSTANCE, JSON_SCHEMA) — W3', () => {
+    const { container } = render(
+      <ComponentNode {...baseProps} data={{ componentId: 'slack.slack_post' }} />, { wrapper },
+    );
+    const handles = [...container.querySelectorAll('.react-flow__handle')];
+    // Only the wirable STRING input gets a target dot; the connectorInstance
+    // picker and JSON_SCHEMA config must not render dead dots.
+    expect(handles.map((h) => h.getAttribute('data-handleid'))).toEqual(['text']);
   });
 
   it('renders fallback for unknown componentId', () => {
