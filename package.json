@@ -1,7 +1,7 @@
 {
   "name": "kineticflux-web",
   "private": true,
-  "version": "0.1.322",
+  "version": "0.1.323",
   "type": "module",
   "scripts": {
     "hooks:install": "git config core.hooksPath .githooks",
@@ -41,7 +41,7 @@
     "i18next": "^26.3.0",
     "i18next-resources-to-backend": "^1.2.1",
     "jose": "^6.2.3",
-    "js-yaml": "^4.3.0",
+    "js-yaml": "^5.2.1",
     "lucide-react": "^1.17.0",
     "luxon": "^3.7.2",
     "react": "^19.2.6",
@@ -62,7 +62,6 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/js-yaml": "^4.0.9",
     "@types/luxon": "^3.7.2",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
@@ -84,6 +83,6 @@
   },
   "overrides": {
     "form-data": "^4.0.6",
-    "js-yaml": "^4.3.0"
+    "js-yaml": "^5.2.1"
   }
 }
