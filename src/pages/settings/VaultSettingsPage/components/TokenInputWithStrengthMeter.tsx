@@ -1,12 +1,14 @@
 // web/src/pages/settings/VaultSettingsPage/components/TokenInputWithStrengthMeter.tsx
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { zxcvbnAsync, zxcvbnOptions } from '@zxcvbn-ts/core';
+import { ZxcvbnFactory } from '@zxcvbn-ts/core';
 import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
 
-zxcvbnOptions.setOptions({
+// @zxcvbn-ts v4: class-based factory replaces the v3 zxcvbnOptions.setOptions()
+// + zxcvbnAsync() singleton; async scoring is instance.checkAsync().
+const zxcvbnInstance = new ZxcvbnFactory({
   translations: zxcvbnEn.translations,
   graphs: zxcvbnCommon.adjacencyGraphs,
   dictionary: { ...zxcvbnCommon.dictionary, ...zxcvbnEn.dictionary },
@@ -42,7 +44,7 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (internalValue.length === 0) { setScore(0); return; }
-    void zxcvbnAsync(internalValue).then((r) => {
+    void zxcvbnInstance.checkAsync(internalValue).then((r) => {
       if (cancelled) return;
       setScore(r.score as 0 | 1 | 2 | 3 | 4);
     });

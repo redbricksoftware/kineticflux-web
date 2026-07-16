@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { zxcvbn, zxcvbnOptions } from '@zxcvbn-ts/core';
+import { ZxcvbnFactory } from '@zxcvbn-ts/core';
 import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
 
-zxcvbnOptions.setOptions({
+// @zxcvbn-ts v4: class-based factory replaces the v3 zxcvbnOptions.setOptions()
+// + zxcvbn() singleton. Scoring + ZxcvbnResult.score semantics are unchanged.
+const zxcvbnInstance = new ZxcvbnFactory({
   translations: zxcvbnEn.translations,
   graphs: zxcvbnCommon.adjacencyGraphs,
   dictionary: { ...zxcvbnCommon.dictionary, ...zxcvbnEn.dictionary },
@@ -36,7 +38,7 @@ interface Props {
 // keystroke that produced it (callers gate submit on `validity.score`).
 function scoreOf(password: string, userInputs: string[]): 0 | 1 | 2 | 3 | 4 {
   if (password.length === 0) return 0;
-  return zxcvbn(password, userInputs).score as 0 | 1 | 2 | 3 | 4;
+  return zxcvbnInstance.check(password, userInputs).score as 0 | 1 | 2 | 3 | 4;
 }
 
 function validityOf(password: string, userInputs: string[]): PasswordValidity {
