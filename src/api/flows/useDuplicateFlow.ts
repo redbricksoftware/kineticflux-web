@@ -3,6 +3,7 @@ import type { AxiosError } from 'axios';
 import type { Flow } from '@kineticflux/shared-dto/runs/flow.entity';
 import { client } from '@/api/client';
 import { flowsQueryKey } from './useListFlows';
+import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
 
 export function useDuplicateFlow(orgId: string) {
   const qc = useQueryClient();
@@ -13,6 +14,7 @@ export function useDuplicateFlow(orgId: string) {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });
+      void qc.invalidateQueries({ queryKey: orgFlowDriftSummaryQueryKey(orgId) });
     },
   });
 }

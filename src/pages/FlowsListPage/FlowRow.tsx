@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { resolveIcon } from '@/lib/resolveIcon';
 import { client } from '@/api/client';
 import { flowsQueryKey } from '@/api/flows/useListFlows';
+import { orgFlowDriftSummaryQueryKey } from '@/api/flows/useOrgFlowDriftSummary';
 import { useDisableFlow } from '@/api/flows/useDisableFlow';
 import { useEnableFlow } from '@/api/flows/useEnableFlow';
 import { useDuplicateFlow } from '@/api/flows/useDuplicateFlow';
@@ -51,6 +52,7 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: flowsQueryKey(row.organizationId) });
+      qc.invalidateQueries({ queryKey: orgFlowDriftSummaryQueryKey(row.organizationId) });
       pushAlert({ variant: 'success', title: t('flows:row.deleteModal.success') });
       setDeleteOpen(false);
     },

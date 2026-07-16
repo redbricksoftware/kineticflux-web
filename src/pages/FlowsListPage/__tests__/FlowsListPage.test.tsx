@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation, useSearchParams } from 'react-router';
@@ -367,13 +367,27 @@ describe('FlowsListPage', () => {
 
       const rollup = await screen.findByTestId('drift-rollup');
       expect(rollup).toHaveTextContent('2'); // breaking + updates only
+      expect(rollup).toHaveAttribute('aria-pressed', 'false');
+
+      // Breaking row's chip surfaces the "Breaking" label.
+      const breakRow = screen.getByTestId(`flow-row-${fBreak.flowId}`);
+      expect(within(breakRow).getByTestId('drift-chip')).toHaveTextContent('Breaking');
 
       await userEvent.click(rollup);
+      expect(rollup).toHaveAttribute('aria-pressed', 'true');
       // Only the two counted flows remain visible; publish-pending + clean are filtered out.
       expect(screen.getByTestId(`flow-row-${fBreak.flowId}`)).toBeInTheDocument();
       expect(screen.getByTestId(`flow-row-${fUpd.flowId}`)).toBeInTheDocument();
       expect(screen.queryByTestId(`flow-row-${fPub.flowId}`)).toBeNull();
       expect(screen.queryByTestId(`flow-row-${fClean.flowId}`)).toBeNull();
+
+      // Clicking again un-toggles the filter — all four fixture rows return.
+      await userEvent.click(rollup);
+      expect(rollup).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByTestId(`flow-row-${fBreak.flowId}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`flow-row-${fUpd.flowId}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`flow-row-${fPub.flowId}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`flow-row-${fClean.flowId}`)).toBeInTheDocument();
     });
   });
 });
