@@ -1,22 +1,23 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ProxyOptions, Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
+import { assertSecureSseBase, deriveSseGatewayOrigin, deriveApiOrigin } from './src/config/viteEnvGuard';
 
 // SECURITY (audit web-M4): the MSW service worker (`public/mockServiceWorker.js`)
 // is shipped only when VITE_USE_MOCKS=true. In a real prod build the file
 // would otherwise be served at /mockServiceWorker.js — a footgun for
 // extension/MITM-driven worker registration and a structural-info leak via
 // hardcoded mock users. Strip it post-build unless mocks are explicitly on.
-function dropMockServiceWorkerPlugin(): Plugin {
+function dropMockServiceWorkerPlugin(useMocks: boolean): Plugin {
   return {
     name: 'kf-drop-msw-worker',
     apply: 'build',
     closeBundle() {
-      if (process.env.VITE_USE_MOCKS === 'true') return;
+      if (useMocks) return;
       const target = path.resolve(__dirname, 'dist', 'mockServiceWorker.js');
       if (fs.existsSync(target)) fs.rmSync(target, { force: true });
     },
@@ -72,35 +73,21 @@ const apiProxy = (target: string): ProxyOptions => ({
 });
 
 export default defineConfig(({ mode }) => {
-  // SECURITY (W26 / web-findings MEDIUM-2): the SSE gateway receives bearer
-  // tokens, so a cleartext URL would leak them. Refuse to produce a production
-  // build when VITE_SSE_GATEWAY_URL is set to a non-https value.
-  if (mode === 'production') {
-    const sse = process.env.VITE_SSE_GATEWAY_URL ?? '';
-    if (sse && !sse.startsWith('https://')) {
-      throw new Error('VITE_SSE_GATEWAY_URL must be https:// in production');
-    }
-  }
+  // Vite does NOT populate process.env from .env files — read via loadEnv so the
+  // security checks below actually see .env-configured values (#79/#80/#19/#96).
+  const env = loadEnv(mode, process.cwd()); // default 'VITE_' prefix
 
-  // web-01-F7: include the SSE gateway origin in dev connect-src so SSE works
-  // when VITE_SSE_GATEWAY_URL is configured on a distinct origin (e.g. a local
-  // dev instance on a different port). Without this entry the browser blocks the
-  // EventSource connection with a CSP violation. The prod CSP must include the
-  // gateway origin too — see the deployment runbook (docs/security-audit/).
-  const sseGatewayOrigin = (() => {
-    const raw = process.env.VITE_SSE_GATEWAY_URL ?? '';
-    if (!raw) return '';
-    try {
-      const { origin } = new URL(raw);
-      // Same origin as the Vite dev server is already covered by 'self'.
-      return origin === 'http://localhost:5173' ? '' : origin;
-    } catch {
-      return '';
-    }
-  })();
+  // SECURITY: refuse a cleartext effective SSE base in a production build — the
+  // EventSource carries bearer tokens. Checks the same base the SSE hooks use.
+  assertSecureSseBase(env, mode);
+
+  // Dev connect-src origins (derived, not hard-coded, so a non-default API port
+  // or gateway origin stays self-consistent). #96
+  const sseGatewayOrigin = deriveSseGatewayOrigin(env);
+  const apiOrigin = deriveApiOrigin(env);
 
   return {
-  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(), serveManualDirIndexPlugin()],
+  plugins: [react(), tailwindcss(), dropMockServiceWorkerPlugin(env.VITE_USE_MOCKS === 'true'), serveManualDirIndexPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -168,7 +155,7 @@ export default defineConfig(({ mode }) => {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: blob:",
-        `connect-src 'self' ws: http://localhost:3000${sseGatewayOrigin ? ` ${sseGatewayOrigin}` : ''}`,
+        `connect-src 'self' ws: ${apiOrigin}${sseGatewayOrigin ? ` ${sseGatewayOrigin}` : ''}`,
         "frame-ancestors 'none'",
         "object-src 'none'",
         "base-uri 'self'",
