@@ -20,6 +20,7 @@ import type { FlowWithTriggerSecrets } from './types';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
 import { flowTriggersQueryKey } from '@/api/triggers';
 import { flowComponentDriftQueryKey } from './useFlowComponentDrift';
+import { orgFlowDriftSummaryQueryKey } from './useOrgFlowDriftSummary';
 
 export function useUpdateFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
@@ -47,6 +48,9 @@ export function useUpdateFlow(orgId: string, flowId: string) {
       // Refresh the canvas "Updates N" drift badge after a save (e.g. Upgrade All)
       // — the count is server-computed against the saved version.
       void qc.invalidateQueries({ queryKey: flowComponentDriftQueryKey(orgId, flowId) });
+      // Refresh the Flows-list drift summary — a save can change this flow's
+      // draft drift count/severity.
+      void qc.invalidateQueries({ queryKey: orgFlowDriftSummaryQueryKey(orgId) });
     },
   });
 }
