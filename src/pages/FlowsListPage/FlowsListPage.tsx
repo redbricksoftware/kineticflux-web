@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { RefreshCw } from 'lucide-react';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useListFlows } from '@/api/flows/useListFlows';
+import { useOrgFlowDriftSummary } from '@/api/flows/useOrgFlowDriftSummary';
+import { deriveDriftSeverity } from '@/lib/drift/deriveDriftSeverity';
 import { TemplatesCatalogModal } from '@/modals/TemplatesCatalogModal';
 import {
   PageHeader,
@@ -31,7 +34,16 @@ export function FlowsListPage() {
   const canDelete = hasPermission(orgId, PermissionENUM.FLOW_DELETE);
 
   const { data, isLoading, error } = useListFlows(orgId);
-  const { search, setSearch, showDisabled, setShowDisabled, filtered } = useFlowFilters(data);
+  const { data: driftMap } = useOrgFlowDriftSummary(orgId);
+  const driftedFlowIds = useMemo(() => {
+    const s = new Set<string>();
+    driftMap?.forEach((rowSummary, flowId) => {
+      const { severity } = deriveDriftSeverity(rowSummary);
+      if (severity === 'breaking' || severity === 'updates') s.add(flowId);
+    });
+    return s;
+  }, [driftMap]);
+  const { search, setSearch, showDisabled, setShowDisabled, driftOnly, setDriftOnly, filtered } = useFlowFilters(data, driftedFlowIds);
 
   const [catalogOpen, setCatalogOpen] = useState(false);
 
@@ -58,16 +70,31 @@ export function FlowsListPage() {
       <PageHeader
         title={t('flows:page.title')}
         actions={
-          canEdit ? (
-            <PrimaryButton
-              type="button"
-              onClick={() => setCatalogOpen(true)}
-              disabled={!hasOrg}
-              title={hasOrg ? undefined : t('flows:list.newFlowNoOrgHint')}
-            >
-              + {t('flows:list.newFlow')}
-            </PrimaryButton>
-          ) : undefined
+          <>
+            {driftedFlowIds.size > 0 && (
+              // eslint-disable-next-line no-restricted-syntax -- drift rollup pill; no Catalyst intent variant matches the amber notice treatment
+              <button
+                type="button"
+                data-testid="drift-rollup"
+                aria-pressed={driftOnly}
+                onClick={() => setDriftOnly(!driftOnly)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${driftOnly ? 'bg-orange-200 text-orange-900 dark:bg-orange-900/60 dark:text-orange-200' : 'bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/40 dark:text-orange-300'}`}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                {t('flows:drift.rollup', { count: driftedFlowIds.size })}
+              </button>
+            )}
+            {canEdit ? (
+              <PrimaryButton
+                type="button"
+                onClick={() => setCatalogOpen(true)}
+                disabled={!hasOrg}
+                title={hasOrg ? undefined : t('flows:list.newFlowNoOrgHint')}
+              >
+                + {t('flows:list.newFlow')}
+              </PrimaryButton>
+            ) : null}
+          </>
         }
       />
 
@@ -111,7 +138,7 @@ export function FlowsListPage() {
       {hasOrg && !isLoading && !error && filtered.length > 0 && (
         <div className="flex flex-col gap-2">
           {filtered.map((row) => (
-            <FlowRow key={row.flowId} row={row} canEdit={canEdit} canDelete={canDelete} />
+            <FlowRow key={row.flowId} row={row} canEdit={canEdit} canDelete={canDelete} drift={driftMap?.get(row.flowId)} />
           ))}
         </div>
       )}

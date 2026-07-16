@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation, useSearchParams } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { OrgFlowDriftSummaryRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 
 function LocationProbe() {
@@ -44,6 +46,16 @@ vi.mock('@/api/flows/useListFlows', () => ({
     data: mockRows,
     isLoading: mockIsLoading,
     error: mockError,
+  }),
+}));
+
+// ── useOrgFlowDriftSummary mock ───────────────────────────────────────────────
+
+let mockDriftMap: Map<string, OrgFlowDriftSummaryRow> = new Map();
+
+vi.mock('@/api/flows/useOrgFlowDriftSummary', () => ({
+  useOrgFlowDriftSummary: () => ({
+    data: mockDriftMap,
   }),
 }));
 
@@ -139,6 +151,7 @@ describe('FlowsListPage', () => {
     mockRows = [];
     mockIsLoading = false;
     mockError = null;
+    mockDriftMap = new Map();
     setPermissions(['FLOW_READ', 'FLOW_EDIT']);
   });
 
@@ -327,6 +340,40 @@ describe('FlowsListPage', () => {
       expect(
         screen.queryByRole('heading', { name: /^templates$/i, level: 1 }),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  // Drift rollup pill + driftOnly filter (Task 9). Rollup counts breaking +
+  // updates flows ONLY — publish-pending is excluded from both the count and
+  // the driftOnly filter (locked design decision).
+  describe('drift rollup', () => {
+    const fBreak = makeRow({ flowId: 'flow-break', name: 'Breaking Flow' });
+    const fUpd = makeRow({ flowId: 'flow-upd', name: 'Updates Flow' });
+    const fPub = makeRow({ flowId: 'flow-pub', name: 'Publish Pending Flow' });
+    const fClean = makeRow({ flowId: 'flow-clean', name: 'Clean Flow' });
+
+    beforeEach(() => {
+      mockRows = [fBreak, fUpd, fPub, fClean];
+      mockDriftMap = new Map<string, OrgFlowDriftSummaryRow>([
+        [fBreak.flowId, { flowId: fBreak.flowId, draftCount: 0, publishedCount: 2, publishedBreaking: true }],
+        [fUpd.flowId, { flowId: fUpd.flowId, draftCount: 1, publishedCount: 0, publishedBreaking: false }],
+        [fPub.flowId, { flowId: fPub.flowId, draftCount: 0, publishedCount: 1, publishedBreaking: false }],
+        // fClean intentionally absent from the map — no drift at all.
+      ]);
+    });
+
+    it('rollup counts only breaking + updates flows and filters on click', async () => {
+      renderPage();
+
+      const rollup = await screen.findByTestId('drift-rollup');
+      expect(rollup).toHaveTextContent('2'); // breaking + updates only
+
+      await userEvent.click(rollup);
+      // Only the two counted flows remain visible; publish-pending + clean are filtered out.
+      expect(screen.getByTestId(`flow-row-${fBreak.flowId}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`flow-row-${fUpd.flowId}`)).toBeInTheDocument();
+      expect(screen.queryByTestId(`flow-row-${fPub.flowId}`)).toBeNull();
+      expect(screen.queryByTestId(`flow-row-${fClean.flowId}`)).toBeNull();
     });
   });
 });
