@@ -9,6 +9,7 @@ import {
   effectiveSourceTypeForOutput,
   effectiveAcceptsForInputDef,
   profileFromManifest,
+  wireTypeSatisfies,
 } from './handle-compat';
 
 // WEB-TEST-009: the edge-compatibility accept matrix drives every canvas
@@ -164,5 +165,30 @@ describe('profileFromManifest', () => {
     const profile = profileFromManifest(manifest([], []));
     expect(profile.outHandleTypes.size).toBe(0);
     expect(profile.inAccepts.size).toBe(0);
+  });
+});
+
+describe('wireTypeSatisfies (scalar⊂json, audit W5)', () => {
+  it('exact membership passes', () => {
+    expect(wireTypeSatisfies('number', ['number', 'string'])).toBe(true);
+    expect(wireTypeSatisfies('file', ['file'])).toBe(true);
+  });
+
+  it('scalar wire types satisfy a json-accepting input', () => {
+    expect(wireTypeSatisfies('number', ['json'])).toBe(true);
+    expect(wireTypeSatisfies('boolean', ['json'])).toBe(true);
+    expect(wireTypeSatisfies('string', ['json'])).toBe(true);
+  });
+
+  it('runtime handle types do NOT satisfy json', () => {
+    expect(wireTypeSatisfies('file', ['json'])).toBe(false);
+    expect(wireTypeSatisfies('LlmClient', ['json'])).toBe(false);
+    expect(wireTypeSatisfies('RunError', ['json'])).toBe(false);
+    expect(wireTypeSatisfies('Tool[]', ['json'])).toBe(false);
+  });
+
+  it('scalars do not satisfy accepts lists without json', () => {
+    expect(wireTypeSatisfies('number', ['boolean'])).toBe(false);
+    expect(wireTypeSatisfies('boolean', ['number', 'string'])).toBe(false);
   });
 });

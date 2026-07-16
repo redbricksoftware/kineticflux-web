@@ -4,7 +4,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
-import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput } from './handle-compat';
+import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
 import { getLoopBodyVertexIds } from './loopHelpers';
 
 /**
@@ -148,7 +148,7 @@ export function buildIsValidConnection(
     if (source === null) return false;
     const target = resolveTargetHandle(tgt, targetHandle, manifestsById);
     if (target === null) return false;
-    if (!target.accepts.includes(source.type)) return false;
+    if (!wireTypeSatisfies(source.type, target.accepts)) return false;
 
     // ── Loop routing rules ──────────────────────────────────────────────────
     // Only apply when edges are supplied (they are optional for back-compat).
@@ -225,7 +225,7 @@ export function explainRejectedConnection(
   }
   const source = resolveSourceHandle(src, srcH.id ?? null, manifestsById);
   const target = resolveTargetHandle(tgt, tgtH.id ?? null, manifestsById);
-  if (source && target && !target.accepts.includes(source.type)) {
+  if (source && target && !wireTypeSatisfies(source.type, target.accepts)) {
     return {
       kind: 'type-mismatch',
       sourceLabel: source.label,

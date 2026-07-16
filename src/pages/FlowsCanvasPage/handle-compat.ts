@@ -50,6 +50,27 @@ function effectiveAcceptsForInput(inputType: InputTypeENUM): string[] | null {
 }
 
 /**
+ * Wire types that are plain JSON scalar values. An input that accepts 'json'
+ * (meaning: any JSON value) also accepts these — without this subtyping rule,
+ * schema-derived scalar outputs (e.g. `totalSize` typed 'number' from the
+ * component's Zod outputSchema, wiring audit 2026-07-16 W5) would LOSE their
+ * wirability into json-accepting HANDLE inputs (filter, data-mapper, merge…)
+ * the moment they gained INTEGER/BOOLEAN wirability. Runtime handles
+ * (LlmClient, Tool[], RunError, file…) are deliberately NOT json-subtypes.
+ * Mirrors svc/src/flows/services/handle-accepts.ts — keep in sync.
+ */
+const JSON_SCALAR_TYPES: ReadonlySet<string> = new Set(['string', 'number', 'boolean']);
+
+/**
+ * True when an output of wire type `sourceType` may feed an input whose
+ * effective accepts list is `accepts`: exact membership, or the scalar⊂json
+ * rule above. Use this everywhere instead of raw `accepts.includes(...)`.
+ */
+export function wireTypeSatisfies(sourceType: string, accepts: readonly string[]): boolean {
+  return accepts.includes(sourceType) || (accepts.includes('json') && JSON_SCALAR_TYPES.has(sourceType));
+}
+
+/**
  * Resolve the wire type for a manifest output. HANDLE outputs carry their
  * declared `handleType`; DATA outputs default to 'json' per the
  * DataOutputDTO contract in runner/src/engine/output.ts. Returns null for
