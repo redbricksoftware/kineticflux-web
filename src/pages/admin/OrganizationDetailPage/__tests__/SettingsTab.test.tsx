@@ -104,3 +104,19 @@ describe('SettingsTab — failure notifications', () => {
     });
   });
 });
+
+describe('SettingsTab — Assist card', () => {
+  beforeEach(() => {
+    useAuthStore.getState().reset();
+    localStorage.clear();
+  });
+
+  it('shows the Assist card for platform admins', async () => {
+    await useAuthStore
+      .getState()
+      .login({ emailOrUserName: 'platform@redbrick.com', password: 'password' });
+    renderTab();
+
+    expect(await screen.findByTestId('assist-card')).toBeInTheDocument();
+  });
+});

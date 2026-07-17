@@ -18,6 +18,7 @@ import {
   IconButton,
 } from '@/components/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { AssistCard } from './AssistCard';
 import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { useUpdateOrg } from '@/api/organizations/useUpdateOrg';
 import { useDeleteOrg } from '@/api/organizations/useDeleteOrg';
@@ -245,6 +246,9 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
           </PrimaryButton>
         </div>
       </div>
+
+      {/* ── Assist card (platform admins only — renders null otherwise) ── */}
+      <AssistCard orgId={orgId} />
 
       {canDelete && (
         <div className="rounded-lg border border-destructive/20 bg-bg shadow-sm">
