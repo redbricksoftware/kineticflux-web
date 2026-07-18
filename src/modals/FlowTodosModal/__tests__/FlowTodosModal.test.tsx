@@ -22,8 +22,9 @@ vi.mock('@/api/flow-todos/useUpdateFlowTodo', () => ({
 vi.mock('@/api/flow-todos/useDeleteFlowTodo', () => ({
   useDeleteFlowTodo: () => ({ mutate: mockDeleteMutate, isPending: false }),
 }));
-vi.mock('@/hooks/useAssistAvailability', () => ({
-  useAssistAvailability: () => ({ available: true, reason: null }),
+const mockSendToAssist = vi.fn();
+vi.mock('../useAssistHandoff', () => ({
+  useAssistHandoff: () => ({ assistEnabled: true, sendToAssist: mockSendToAssist }),
 }));
 
 function item(over: Partial<FlowTodoItemRead> = {}): FlowTodoItemRead {
@@ -52,6 +53,7 @@ describe('FlowTodosModal', () => {
   beforeEach(() => {
     mockList.mockReturnValue({ data: items, isLoading: false });
     mockCreateMutate.mockReset(); mockUpdateMutate.mockReset(); mockDeleteMutate.mockReset();
+    mockSendToAssist.mockReset();
   });
 
   it('renders open items in the list and completed items behind a collapsed group', () => {
@@ -167,5 +169,12 @@ describe('FlowTodosModal', () => {
     fireEvent.click(screen.getByTestId('todos-editor-delete'));
     expect(mockDeleteMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i1' });
     expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it('row Assist button hands the item off', () => {
+    renderModal();
+    const row = screen.getByTestId('todo-row-i1');
+    fireEvent.click(within(row).getByTestId('todo-row-assist'));
+    expect(mockSendToAssist).toHaveBeenCalledWith(expect.objectContaining({ flowTodoItemId: 'i1' }));
   });
 });

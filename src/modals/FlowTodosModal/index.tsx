@@ -15,6 +15,7 @@ import { TodoRow } from './TodoRow';
 import { CompletedGroup } from './CompletedGroup';
 import { EditorPane } from './EditorPane';
 import { buildReorderPatch } from './sortOrderUtils';
+import { useAssistHandoff } from './useAssistHandoff';
 
 export interface FlowTodosModalProps {
   open: boolean;
@@ -45,10 +46,11 @@ export function FlowTodosModal({ open, onClose, orgId, flowId, canEdit }: FlowTo
   );
 }
 
-function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProps, 'open'>) {
+function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodosModalProps, 'open'>) {
   const { t } = useTranslation('canvas');
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { assistEnabled, sendToAssist } = useAssistHandoff(orgId, canEdit, onClose);
 
   const { data, refetch } = useFlowTodos(orgId, flowId);
   // Spec §3 freshness: the query stays mounted via the pill badge, so force a
@@ -180,8 +182,8 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
                         onSelect={() => setSelectedId(item.flowTodoItemId)}
                         onToggle={() => toggle(item)}
                         onDelete={() => remove.mutate({ flowTodoItemId: item.flowTodoItemId })}
-                        onAssist={() => undefined /* wired in Task 11 */}
-                        assistEnabled={false /* wired in Task 11 */}
+                        onAssist={() => sendToAssist(item)}
+                        assistEnabled={assistEnabled}
                       />
                     ))}
                   </ul>
@@ -203,10 +205,10 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
             key={selectedItem.flowTodoItemId}
             item={selectedItem}
             canEdit={canEdit}
-            assistEnabled={false /* Task 11 flips this */}
+            assistEnabled={assistEnabled}
             onSave={(patch) => saveItem(selectedItem.flowTodoItemId, patch)}
             onDelete={() => { remove.mutate({ flowTodoItemId: selectedItem.flowTodoItemId }); setSelectedId(null); }}
-            onAssist={() => undefined /* Task 11 */}
+            onAssist={() => sendToAssist(selectedItem)}
             onClose={() => setSelectedId(null)}
           />
         )}
