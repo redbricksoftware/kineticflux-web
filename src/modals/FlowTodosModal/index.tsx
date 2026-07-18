@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
@@ -11,6 +13,7 @@ import { useDeleteFlowTodo } from '@/api/flow-todos/useDeleteFlowTodo';
 import { AddBar } from './AddBar';
 import { TodoRow } from './TodoRow';
 import { CompletedGroup } from './CompletedGroup';
+import { buildReorderPatch } from './sortOrderUtils';
 
 export interface FlowTodosModalProps {
   open: boolean;
@@ -59,10 +62,30 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
   const update = useUpdateFlowTodo(orgId, flowId);
   const remove = useDeleteFlowTodo(orgId, flowId);
 
-  const openItems = useMemo(() => items.filter((i) => i.completedAt === null), [items]);
+  // Sorted client-side by sortOrder: the optimistic PATCH updates the cached
+  // sortOrder immediately, but list ORDER otherwise comes from the server
+  // (svc sorts), which would flicker the dropped row back to its old slot
+  // until the query settles.
+  const openItems = useMemo(
+    () => items.filter((i) => i.completedAt === null).slice().sort((a, b) => a.sortOrder - b.sortOrder),
+    [items],
+  );
   const doneItems = useMemo(() => items.filter((i) => i.completedAt !== null), [items]);
   const byFilter = (list: FlowTodoItemRead[]) =>
     filter === 'all' ? list : list.filter((i) => i.kind === KIND_BY_FILTER[filter]);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const sortable = canEdit && filter === 'all';
+
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over) return;
+    const patch = buildReorderPatch(
+      openItems.map((i) => ({ flowTodoItemId: i.flowTodoItemId, sortOrder: i.sortOrder })),
+      String(e.active.id),
+      String(e.over.id),
+    );
+    if (patch) update.mutate({ flowTodoItemId: patch.flowTodoItemId, body: { sortOrder: patch.sortOrder } });
+  };
 
   const counts = {
     all: items.length,
@@ -128,21 +151,26 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
             </div>
           ) : (
             <>
-              <ul className="space-y-1.5">
-                {byFilter(openItems).map((item) => (
-                  <TodoRow
-                    key={item.flowTodoItemId}
-                    item={item}
-                    canEdit={canEdit}
-                    selected={selectedId === item.flowTodoItemId}
-                    onSelect={() => setSelectedId(item.flowTodoItemId)}
-                    onToggle={() => toggle(item)}
-                    onDelete={() => remove.mutate({ flowTodoItemId: item.flowTodoItemId })}
-                    onAssist={() => undefined /* wired in Task 11 */}
-                    assistEnabled={false /* wired in Task 11 */}
-                  />
-                ))}
-              </ul>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <SortableContext items={openItems.map((i) => i.flowTodoItemId)} strategy={verticalListSortingStrategy}>
+                  <ul className="space-y-1.5">
+                    {byFilter(openItems).map((item) => (
+                      <TodoRow
+                        key={item.flowTodoItemId}
+                        item={item}
+                        canEdit={canEdit}
+                        selected={selectedId === item.flowTodoItemId}
+                        sortable={sortable}
+                        onSelect={() => setSelectedId(item.flowTodoItemId)}
+                        onToggle={() => toggle(item)}
+                        onDelete={() => remove.mutate({ flowTodoItemId: item.flowTodoItemId })}
+                        onAssist={() => undefined /* wired in Task 11 */}
+                        assistEnabled={false /* wired in Task 11 */}
+                      />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
               <CompletedGroup
                 items={byFilter(doneItems)}
                 canEdit={canEdit}

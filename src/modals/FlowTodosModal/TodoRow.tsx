@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Lightbulb, ListChecks, Sparkles, Trash2 } from 'lucide-react';
+import { Lightbulb, ListChecks, Sparkles, Trash2, GripVertical } from 'lucide-react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { IconButton } from '@/components/ui';
 import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
 import type { FlowTodoItemRead } from '@/api/flow-todos';
@@ -8,6 +10,7 @@ export interface TodoRowProps {
   item: FlowTodoItemRead;
   canEdit: boolean;
   selected: boolean;
+  sortable: boolean;
   onSelect: () => void;
   onToggle: () => void;
   onDelete: () => void;
@@ -15,18 +18,37 @@ export interface TodoRowProps {
   assistEnabled: boolean;
 }
 
-export function TodoRow({ item, canEdit, selected, onSelect, onToggle, onDelete, onAssist, assistEnabled }: TodoRowProps) {
+export function TodoRow({ item, canEdit, selected, sortable, onSelect, onToggle, onDelete, onAssist, assistEnabled }: TodoRowProps) {
   const { t } = useTranslation('canvas');
   const done = item.completedAt !== null;
   const KindIcon = item.kind === FlowTodoKindENUM.IDEA ? Lightbulb : ListChecks;
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
+    id: item.flowTodoItemId,
+    disabled: !sortable,
+  });
 
   return (
     <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       data-testid={`todo-row-${item.flowTodoItemId}`}
       className={`group flex items-center gap-2.5 rounded-lg border px-3 py-2 ${
         selected ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-950/40' : 'border-black/10 dark:border-white/10'
       }`}
     >
+      {sortable && (
+        // eslint-disable-next-line no-restricted-syntax -- dnd-kit's useSortable attributes/listeners assume a native button element; Catalyst's IconButton wraps an extra layer that isn't guaranteed to forward pointer-sensor semantics correctly
+        <button
+          type="button"
+          data-testid="todo-row-drag"
+          aria-label={t('todos.row.dragHandle')}
+          className="cursor-grab touch-none text-muted-foreground/50 hover:text-muted-foreground"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="h-4 w-4" />
+        </button>
+      )}
       {/* eslint-disable-next-line no-restricted-syntax -- native checkbox; Catalyst's Checkbox (Headless UI) renders role="checkbox" on a <span> with only aria-disabled, so jest-dom's toBeDisabled() can never recognize it, and it carries no real tab-order/pointer-blocking semantics either */}
       <input
         type="checkbox"

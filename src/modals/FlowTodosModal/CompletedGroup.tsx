@@ -38,6 +38,7 @@ export function CompletedGroup({ items, canEdit, selectedId, onToggle, onDelete,
               item={item}
               canEdit={canEdit}
               selected={selectedId === item.flowTodoItemId}
+              sortable={false}
               onSelect={() => onSelect(item)}
               onToggle={() => onToggle(item)}
               onDelete={() => onDelete(item)}

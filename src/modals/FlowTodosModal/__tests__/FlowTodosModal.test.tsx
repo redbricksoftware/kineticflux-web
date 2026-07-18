@@ -110,4 +110,11 @@ describe('FlowTodosModal', () => {
     renderModal();
     expect(screen.getByTestId('todos-empty-state')).toBeInTheDocument();
   });
+
+  it('shows drag handles on open rows only when editable and unfiltered', () => {
+    renderModal();
+    expect(within(screen.getByTestId('todo-row-i1')).getByTestId('todo-row-drag')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('todos-filter-ideas'));
+    expect(within(screen.getByTestId('todo-row-i2')).queryByTestId('todo-row-drag')).toBeNull();
+  });
 });
