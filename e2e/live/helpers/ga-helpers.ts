@@ -21,31 +21,36 @@ import type { Page } from '@playwright/test';
 /**
  * Shared password for ALL provisioned test accounts (seed/rbac-accounts.sql).
  *
- * KF_TEST_PASSWORD must be set explicitly in every environment where the live
- * e2e suite runs.  We no longer fall back to the committed literal 'REMOVED-QA-PASSWORD'
- * because that literal is the live credential for seeded RBAC accounts including
- * a PLATFORM_ADMIN, and publishing it in the repo is an account-takeover vector
- * on any non-ephemeral stack where the seed has been applied.  (web-01-F1)
+ * KF_TEST_PASSWORD must be set explicitly in EVERY environment where this module
+ * is imported — local dev included. There is NO fallback to a committed literal.
+ * (WEB-SEC-027) The previous behavior — falling back to the committed literal
+ * 'REMOVED-QA-PASSWORD' outside CI — meant any local/non-CI run silently used a hardcoded
+ * password that seed/rbac-accounts.sql copies onto 7 seeded accounts, including a
+ * PLATFORM_ADMIN and org OWNERs (see seed/rbac-accounts.sql for the account
+ * roster; rotating those seeded accounts is an OPS task, out of scope here).
+ * That made the committed literal an account-takeover vector on any reachable
+ * stack where the seed had been applied. This check now throws unconditionally
+ * at module-import time — not just under CI — so there is no code path left
+ * where a hardcoded password string can be used.
  */
-if (!process.env.KF_TEST_PASSWORD) {
-  // Only hard-fail in an explicit non-ephemeral environment.  Local dev (no
-  // CI env var) still falls back to the well-known value so developers don't
-  // need to set the var to run locally.  In CI/staging the var must be set.
-  const isCI = process.env.CI === 'true' || process.env.CI === '1';
-  if (isCI) {
-    throw new Error(
-      '[e2e] KF_TEST_PASSWORD env var is required in CI. ' +
-      'Set it to the password provisioned for your ephemeral test DB. ' +
-      'Never use the committed default; rotate the seeded accounts if it was ever used.',
-    );
-  }
+const kfTestPassword = process.env.KF_TEST_PASSWORD;
+if (!kfTestPassword) {
+  throw new Error(
+    '[e2e] KF_TEST_PASSWORD env var is required to import ga-helpers.ts. ' +
+    'Set it to the password provisioned for your test DB (see seed/rbac-accounts.sql). ' +
+    'There is no committed fallback — the retired default was a live credential for ' +
+    'seeded RBAC accounts including a PLATFORM_ADMIN (WEB-SEC-027).',
+  );
 }
-export const SHARED_TEST_PASSWORD = process.env.KF_TEST_PASSWORD ?? 'REMOVED-QA-PASSWORD';
+export const SHARED_TEST_PASSWORD = kfTestPassword;
 
 /**
  * Per-role account roster. Provisioned (idempotently) by seed/rbac-accounts.sql,
- * which copies the proven bcrypt(REMOVED-QA-PASSWORD) hash so every account shares
- * SHARED_TEST_PASSWORD. `superAdmin` + `acmeAdmin` already existed in the seed DB.
+ * which copies the bcrypt hash already stored on `superAdmin`'s account so every
+ * seeded account shares one password — the operator is responsible for keeping
+ * that stored password and this module's KF_TEST_PASSWORD in sync. `superAdmin`
+ * + `acmeAdmin` already existed in the seed DB. Rotating/reseeding these accounts
+ * (including superAdmin's own password) is OPS-owned — not touched by this fix.
  */
 export const ROLE_ACCOUNTS = {
   viewer: 'brycedeneen+viewer@gmail.com',
