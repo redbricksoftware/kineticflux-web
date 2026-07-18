@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Lightbulb, ListChecks, Sparkles, X } from 'lucide-react';
+import { DeleteButton, IconButton, Input, SaveButton } from '@/components/ui';
+import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
+import type { FlowTodoItemRead } from '@/api/flow-todos';
+
+export interface EditorPatch {
+  text?: string;
+  kind?: FlowTodoKindENUM;
+}
+
+export interface EditorPaneProps {
+  item: FlowTodoItemRead;
+  canEdit: boolean;
+  assistEnabled: boolean;
+  onSave: (patch: EditorPatch) => void;
+  onDelete: () => void;
+  onAssist: () => void;
+  onClose: () => void;
+}
+
+/** Computes the dirty diff between local draft state and the item. */
+function diffEditor(item: FlowTodoItemRead, text: string, kind: FlowTodoKindENUM): EditorPatch | null {
+  const patch: EditorPatch = {};
+  const trimmed = text.trim();
+  if (trimmed && trimmed !== item.text) patch.text = trimmed;
+  if (kind !== item.kind) patch.kind = kind;
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
+export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onAssist, onClose }: EditorPaneProps) {
+  const { t, i18n } = useTranslation('canvas');
+  // Seeded once from the initial item; the parent keys the pane by
+  // flowTodoItemId, so switching items unmounts/remounts this component and
+  // these initializers re-seed fresh — no resync effect needed.
+  const [text, setText] = useState(item.text);
+  const [kind, setKind] = useState<FlowTodoKindENUM>(item.kind);
+
+  const save = () => {
+    const patch = diffEditor(item, text, kind);
+    if (patch) onSave(patch);
+  };
+
+  // Implicit save: flush a dirty draft when the pane unmounts (row switch / pane close).
+  // The ref is refreshed in its own post-commit effect (not during render) so the
+  // unmount cleanup below always reads the latest draft without mutating a ref mid-render.
+  const ref = useRef({ item, text, kind, onSave });
+  useEffect(() => {
+    ref.current = { item, text, kind, onSave };
+  });
+  useEffect(() => () => {
+    const { item: i, text: tx, kind: k, onSave: cb } = ref.current;
+    const patch = diffEditor(i, tx, k);
+    if (patch) cb(patch);
+  }, []);
+
+  const fmtDate = (iso: string) =>
+    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(new Date(iso));
+
+  return (
+    <div data-testid="todos-editor-pane" className="flex w-[340px] shrink-0 flex-col gap-3 rounded-lg border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('todos.editor.itemLabel')}</span>
+        <IconButton
+          type="button"
+          data-testid="todos-editor-close"
+          title={t('todos.editor.close')}
+          aria-label={t('todos.editor.close')}
+          onClick={onClose}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          <X className="h-4 w-4" />
+        </IconButton>
+      </div>
+
+      <Input
+        data-testid="todos-editor-text"
+        value={text}
+        maxLength={500}
+        disabled={!canEdit}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') save(); }}
+      />
+
+      <div>
+        <div className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('todos.editor.typeLabel')}</div>
+        <div className="flex rounded-full border border-black/10 dark:border-white/15" role="group">
+          {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control (Todo/Idea); no intent toggle variant for segmented button groups */}
+          <button
+            type="button"
+            data-testid="todos-editor-kind-todo"
+            aria-pressed={kind === FlowTodoKindENUM.TODO}
+            disabled={!canEdit}
+            onClick={() => setKind(FlowTodoKindENUM.TODO)}
+            className={`flex items-center gap-1 rounded-l-full px-2.5 py-1.5 text-xs ${kind === FlowTodoKindENUM.TODO ? 'bg-indigo-600 text-white' : 'text-foreground/70'}`}
+          >
+            <ListChecks className="h-3.5 w-3.5" /> {t('todos.kind.TODO')}
+          </button>
+          {/* eslint-disable-next-line no-restricted-syntax -- aria-pressed segmented control (Todo/Idea); no intent toggle variant for segmented button groups */}
+          <button
+            type="button"
+            data-testid="todos-editor-kind-idea"
+            aria-pressed={kind === FlowTodoKindENUM.IDEA}
+            disabled={!canEdit}
+            onClick={() => setKind(FlowTodoKindENUM.IDEA)}
+            className={`flex items-center gap-1 rounded-r-full px-2.5 py-1.5 text-xs ${kind === FlowTodoKindENUM.IDEA ? 'bg-indigo-600 text-white' : 'text-foreground/70'}`}
+          >
+            <Lightbulb className="h-3.5 w-3.5" /> {t('todos.kind.IDEA')}
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('todos.editor.activityLabel')}</div>
+        <p data-testid="todos-editor-added-line" className="text-xs text-muted-foreground">
+          {t('todos.editor.addedLine', { name: item.createdByName, date: fmtDate(item.createdAt) })}
+        </p>
+        {item.completedAt ? (
+          <p data-testid="todos-editor-completed-line" className="text-xs text-muted-foreground">
+            {t('todos.editor.completedLine', { name: item.completedByName ?? '', date: fmtDate(item.completedAt) })}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">{t('todos.editor.notCompleted')}</p>
+        )}
+      </div>
+
+      {canEdit && (
+        <div className="mt-auto flex items-center gap-2">
+          <SaveButton type="button" data-testid="todos-editor-save" onClick={save}>{t('todos.editor.save')}</SaveButton>
+          {assistEnabled && (
+            <IconButton
+              type="button"
+              data-testid="todos-editor-assist"
+              title={t('todos.row.assist')}
+              aria-label={t('todos.row.assist')}
+              onClick={onAssist}
+              className="flex items-center gap-1 rounded-full border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs text-indigo-700 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> {t('todos.row.assist')}
+            </IconButton>
+          )}
+          <DeleteButton type="button" data-testid="todos-editor-delete" onClick={onDelete} className="ml-auto">
+            {t('todos.row.delete')}
+          </DeleteButton>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -122,4 +122,20 @@ describe('FlowTodosModal', () => {
     fireEvent.click(screen.getByTestId('todos-filter-ideas'));
     expect(within(screen.getByTestId('todo-row-i2')).queryByTestId('todo-row-drag')).toBeNull();
   });
+
+  it('opens the editor pane on row text click and closes it on first Esc', () => {
+    renderModal();
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    expect(screen.getByTestId('todos-editor-pane')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('todos-editor-pane'), { key: 'Escape' });
+    expect(screen.queryByTestId('todos-editor-pane')).toBeNull();
+  });
+
+  it('implicitly saves a dirty draft when switching rows', () => {
+    renderModal();
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    fireEvent.change(screen.getByTestId('todos-editor-text'), { target: { value: 'dirty edit' } });
+    fireEvent.click(within(screen.getByTestId('todo-row-i2')).getByText('branch on deal size'));
+    expect(mockUpdateMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i1', body: { text: 'dirty edit' } });
+  });
 });

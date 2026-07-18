@@ -13,6 +13,7 @@ import { useDeleteFlowTodo } from '@/api/flow-todos/useDeleteFlowTodo';
 import { AddBar } from './AddBar';
 import { TodoRow } from './TodoRow';
 import { CompletedGroup } from './CompletedGroup';
+import { EditorPane } from './EditorPane';
 import { buildReorderPatch } from './sortOrderUtils';
 
 export interface FlowTodosModalProps {
@@ -62,6 +63,10 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
   const update = useUpdateFlowTodo(orgId, flowId);
   const remove = useDeleteFlowTodo(orgId, flowId);
 
+  const selectedItem = items.find((i) => i.flowTodoItemId === selectedId) ?? null;
+  const saveItem = (id: string, patch: { text?: string; kind?: FlowTodoKindENUM }) =>
+    update.mutate({ flowTodoItemId: id, body: patch });
+
   // Sorted client-side by sortOrder: the optimistic PATCH updates the cached
   // sortOrder immediately, but list ORDER otherwise comes from the server
   // (svc sorts), which would flicker the dropped row back to its old slot
@@ -106,7 +111,15 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-6">
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-3 p-6"
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Escape' && selectedId !== null) {
+          e.stopPropagation(); // first Esc closes the pane; Dialog's own Esc handler closes the modal next time
+          setSelectedId(null);
+        }
+      }}
+    >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">{t('todos.modalTitle')}</h2>
         <div className="flex gap-2">
@@ -185,7 +198,18 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
             </>
           )}
         </div>
-        {/* Task 10 mounts the editor pane here when selectedId !== null */}
+        {selectedItem && (
+          <EditorPane
+            key={selectedItem.flowTodoItemId}
+            item={selectedItem}
+            canEdit={canEdit}
+            assistEnabled={false /* Task 11 flips this */}
+            onSave={(patch) => saveItem(selectedItem.flowTodoItemId, patch)}
+            onDelete={() => { remove.mutate({ flowTodoItemId: selectedItem.flowTodoItemId }); setSelectedId(null); }}
+            onAssist={() => undefined /* Task 11 */}
+            onClose={() => setSelectedId(null)}
+          />
+        )}
       </div>
     </div>
   );
