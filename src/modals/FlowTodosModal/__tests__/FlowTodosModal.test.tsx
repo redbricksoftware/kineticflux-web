@@ -123,12 +123,26 @@ describe('FlowTodosModal', () => {
     expect(within(screen.getByTestId('todo-row-i2')).queryByTestId('todo-row-drag')).toBeNull();
   });
 
-  it('opens the editor pane on row text click and closes it on first Esc', () => {
-    renderModal();
+  it('first Esc closes the pane without closing the modal', () => {
+    const onClose = vi.fn();
+    renderModal({ onClose });
     fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
     expect(screen.getByTestId('todos-editor-pane')).toBeInTheDocument();
     fireEvent.keyDown(screen.getByTestId('todos-editor-pane'), { key: 'Escape' });
     expect(screen.queryByTestId('todos-editor-pane')).toBeNull();
+    // the regression this guards: a first Esc that forgot stopPropagation() would
+    // also trip Headless UI's own window-level Escape handler and close the modal
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('second Esc, with no pane open, closes the modal', () => {
+    const onClose = vi.fn();
+    renderModal({ onClose });
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    fireEvent.keyDown(screen.getByTestId('todos-editor-pane'), { key: 'Escape' }); // rung 1: pane closes
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByTestId('todos-filter-all'), { key: 'Escape' }); // rung 2: reaches Headless UI's handler
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('implicitly saves a dirty draft when switching rows', () => {
@@ -137,5 +151,21 @@ describe('FlowTodosModal', () => {
     fireEvent.change(screen.getByTestId('todos-editor-text'), { target: { value: 'dirty edit' } });
     fireEvent.click(within(screen.getByTestId('todo-row-i2')).getByText('branch on deal size'));
     expect(mockUpdateMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i1', body: { text: 'dirty edit' } });
+  });
+
+  it('switching rows without edits fires no implicit-save PATCH', () => {
+    renderModal();
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    fireEvent.click(within(screen.getByTestId('todo-row-i2')).getByText('branch on deal size'));
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it('deleting the selected item does not race an implicit-save PATCH', () => {
+    renderModal();
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    fireEvent.change(screen.getByTestId('todos-editor-text'), { target: { value: 'dirty edit' } });
+    fireEvent.click(screen.getByTestId('todos-editor-delete'));
+    expect(mockDeleteMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i1' });
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 });

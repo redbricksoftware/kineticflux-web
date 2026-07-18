@@ -49,7 +49,15 @@ export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onA
   useEffect(() => {
     ref.current = { item, text, kind, onSave };
   });
+  // Deleting the item also unmounts the pane; without this guard the unmount-flush
+  // below would race an implicit-save PATCH against the DELETE for the same row.
+  const deletingRef = useRef(false);
+  const handleDelete = () => {
+    deletingRef.current = true;
+    onDelete();
+  };
   useEffect(() => () => {
+    if (deletingRef.current) return;
     const { item: i, text: tx, kind: k, onSave: cb } = ref.current;
     const patch = diffEditor(i, tx, k);
     if (patch) cb(patch);
@@ -140,7 +148,7 @@ export function EditorPane({ item, canEdit, assistEnabled, onSave, onDelete, onA
               <Sparkles className="h-3.5 w-3.5" /> {t('todos.row.assist')}
             </IconButton>
           )}
-          <DeleteButton type="button" data-testid="todos-editor-delete" onClick={onDelete} className="ml-auto">
+          <DeleteButton type="button" data-testid="todos-editor-delete" onClick={handleDelete} className="ml-auto">
             {t('todos.row.delete')}
           </DeleteButton>
         </div>
