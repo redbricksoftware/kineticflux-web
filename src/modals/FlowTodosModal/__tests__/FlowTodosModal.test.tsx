@@ -105,6 +105,11 @@ describe('FlowTodosModal', () => {
     expect(within(row).queryByTestId('todo-row-delete')).toBeNull();
   });
 
+  it('read-only mode: no drag handles either', () => {
+    renderModal({ canEdit: false });
+    expect(within(screen.getByTestId('todo-row-i1')).queryByTestId('todo-row-drag')).toBeNull();
+  });
+
   it('shows the empty state when there are no items', () => {
     mockList.mockReturnValue({ data: [], isLoading: false });
     renderModal();

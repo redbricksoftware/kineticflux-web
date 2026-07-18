@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui';
 import { useAlertStore } from '@/stores/alertStore';
 import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
@@ -74,7 +74,10 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
   const byFilter = (list: FlowTodoItemRead[]) =>
     filter === 'all' ? list : list.filter((i) => i.kind === KIND_BY_FILTER[filter]);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const sortable = canEdit && filter === 'all';
 
   const onDragEnd = (e: DragEndEvent) => {
@@ -152,7 +155,7 @@ function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProp
           ) : (
             <>
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                <SortableContext items={openItems.map((i) => i.flowTodoItemId)} strategy={verticalListSortingStrategy}>
+                <SortableContext items={byFilter(openItems).map((i) => i.flowTodoItemId)} strategy={verticalListSortingStrategy}>
                   <ul className="space-y-1.5">
                     {byFilter(openItems).map((item) => (
                       <TodoRow
