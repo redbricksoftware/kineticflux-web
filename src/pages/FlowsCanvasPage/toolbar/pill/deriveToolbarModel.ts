@@ -35,6 +35,7 @@ export interface ToolbarModel {
   lifecycle: PillLifecycle;
   showLock: boolean;
   showSettings: boolean;
+  showTodos: boolean;
   showAssist: boolean;
   showAuth: boolean;
   showProServices: boolean;
@@ -94,6 +95,7 @@ export function deriveToolbarModel(f: ToolbarFlags): ToolbarModel {
     lifecycle,
     showLock: f.hasFlow && (f.canEdit || f.canForceUnlock),
     showSettings: f.hasFlow,
+    showTodos: f.hasFlow,
     showAssist: lifecycle !== 'readOnly',
     showAuth: f.authSectionsPresent && lifecycle !== 'readOnly',
     showProServices: f.canSubmitProServiceQuote && lifecycle !== 'readOnly',

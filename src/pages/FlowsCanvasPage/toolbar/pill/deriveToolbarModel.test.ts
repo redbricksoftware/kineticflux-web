@@ -164,3 +164,11 @@ describe('deriveToolbarModel — updates notice gate', () => {
     expect(m({ isReadOnly: true }).updatesAllowed).toBe(false);
   });
 });
+
+describe('deriveToolbarModel — showTodos', () => {
+  it('shows the todos button whenever a flow is loaded, including read-only', () => {
+    expect(m({ hasFlow: true }).showTodos).toBe(true);
+    expect(m({ hasFlow: true, isReadOnly: true }).showTodos).toBe(true);
+    expect(m({ hasFlow: false }).showTodos).toBe(false);
+  });
+});
