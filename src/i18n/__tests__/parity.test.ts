@@ -243,6 +243,9 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'text-delta', 'breaking',
   // Language names (displayed in their own language — legitimately identical to en key)
   'English', 'Français', 'Español',
+  // "Idea" is the same spelling in English and Spanish (todos.kind.IDEA,
+  // Flow Todos Task 7) — same rationale as "Assistant" above.
+  'Idea',
   // "Notifications" is spelled identically in French (fr `bell.ariaLabel` +
   // `center.title`, Flux D Task 25) — es uses "Notificaciones" so this is a
   // fr-only coincidence, not a translation gap.
@@ -339,7 +342,10 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     components: 72,
     admin: 2,            // quotes.detail.org "Org:" abbreviation + quotes format
     assist: 1,           // pipeline.header.test "Test" — same word in Spanish
-    canvas: 7,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.
+    canvas: 6,           // format-only strings: version arrows, secretRefBadge, loop.iterationPill, etc.,
+                          // plus todos.filter.ideas "Ideas · {{count}}" — same word in Spanish
+                          // (Flow Todos Task 7; todos.kind.IDEA "Idea" is in PROPER_NOUN_ALLOWLIST instead
+                          // since it's a bare single-word cognate, not a formatted/technical string)
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder
     'mcp-servers': 2,    // card.slugLabel "Slug" — same technical term in Spanish (program D task 12);
                           // detail.settings.generalTitle "General" — same word in Spanish (program D task 15)
