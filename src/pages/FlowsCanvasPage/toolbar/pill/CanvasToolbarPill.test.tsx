@@ -40,6 +40,15 @@ vi.mock('@/api/flows/useFlowComponentDrift', () => ({
 }));
 
 // ------------------------------------------------------------------
+// Mock @/api/flow-todos/useFlowTodos — no todos data (FlowTodosButton
+// renders with badge hidden; the modal stays closed in every test here so
+// its own useFlowTodos/mutation hooks never mount).
+// ------------------------------------------------------------------
+vi.mock('@/api/flow-todos/useFlowTodos', () => ({
+  useFlowTodos: () => ({ data: undefined }),
+}));
+
+// ------------------------------------------------------------------
 // Mock @/api/flows/usePublishFlow and useRunFlow — light stubs, no real HTTP
 // ------------------------------------------------------------------
 const publishMutateAsync = vi.fn().mockResolvedValue({});
