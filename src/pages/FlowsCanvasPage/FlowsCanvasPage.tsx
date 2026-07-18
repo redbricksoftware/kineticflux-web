@@ -307,7 +307,6 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     // handles), so the load path needs no sanitize — the crash vector is the
     // assistant live-apply snapshot above, which IS sanitized.
     setEdges(graph.edges as Edge[]);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load effect seeds multiple state slices atomically; didFlip marks dirty only when the upstream-flip migration mutated nodes on load
     setDirty(didFlip);
     // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
     // which fires when the loaded targets become derivable (after manifests

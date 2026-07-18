@@ -35,6 +35,7 @@ export function LogPanel({ logs = [], selectedVertexId }: LogPanelProps) {
   // Only mount up to ~10 rows at a time (plus overscan) instead of every entry
   // in the up-to-2000-row ring buffer — avoids full-list reconciliation and
   // scrollIntoView layout thrash on every streamed log line while expanded.
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual manages its own memoization internally; every virtualizer-derived value (getTotalSize(), getVirtualItems(), measureElement) is consumed inline in this component's own JSX below and never passed to a memoized child component or hook, so the compiler's stale-UI risk does not apply here.
   const virtualizer = useVirtualizer({
     count: filtered.length,
     getScrollElement: () => scrollRef.current,
