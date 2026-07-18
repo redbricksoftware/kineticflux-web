@@ -152,7 +152,7 @@ describe('TestRunButton', () => {
 
   it('dirty: saves first, then starts a test run, without a dialog', async () => {
     postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-xyz' } });
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(true);
     const onStarted = vi.fn();
 
     renderBtn({ dirty: true, onSave, onStarted });
@@ -166,6 +166,41 @@ describe('TestRunButton', () => {
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-xyz'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByText(/unsaved/i)).not.toBeInTheDocument();
+  });
+
+  // WEB-BUG-003 regression guard: a failed save must block the run — the
+  // test-run POST must never fire against the stale last-saved graph.
+  it('dirty: when onSave resolves false (save failed), the test run does NOT fire', async () => {
+    const onSave = vi.fn().mockResolvedValue(false);
+    const onStarted = vi.fn();
+
+    renderBtn({ dirty: true, onSave, onStarted });
+
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(postMock).not.toHaveBeenCalled();
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
+  // WEB-BUG-003: the already-clean path never calls onSave — nothing to
+  // save, so the run must proceed directly (not conflated with a save
+  // failure).
+  it('clean (dirty=false): run fires directly without calling onSave', async () => {
+    postMock.mockResolvedValueOnce({ data: { flowRunId: 'run-clean' } });
+    const onSave = vi.fn().mockResolvedValue(true);
+    const onStarted = vi.fn();
+
+    renderBtn({ dirty: false, onSave, onStarted });
+
+    await act(async () => {
+      screen.getByTestId('test-run-button').click();
+    });
+
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-clean'));
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('opens the typed-inputs dialog instead of running directly when a flow_input_trigger with fields is present', async () => {

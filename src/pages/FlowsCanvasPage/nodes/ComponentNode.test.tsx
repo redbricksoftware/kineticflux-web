@@ -439,7 +439,7 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
       activeFlowRunId: null,
       canExecute: true,
       dirty: false,
-      ensureSaved: vi.fn(async () => {}),
+      ensureSaved: vi.fn(async () => true),
       onRunStarted: vi.fn(),
       onNodeInputChange,
     };

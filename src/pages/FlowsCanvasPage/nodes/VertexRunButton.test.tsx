@@ -42,7 +42,7 @@ function wrap(
     activeFlowRunId: null,
     canExecute: true,
     dirty: false,
-    ensureSaved: vi.fn(async () => {}),
+    ensureSaved: vi.fn(async () => true),
     onRunStarted: vi.fn(),
     onNodeInputChange: vi.fn(),
     ...controls,
@@ -96,6 +96,10 @@ describe('VertexRunButton', () => {
     fireEvent.click(screen.getByTestId('vertex-run-button'));
     await waitFor(() => expect(value.onRunStarted).toHaveBeenCalledWith('run-9', { seedBuildingVertexId: 'v-A' }));
     expect(capturedBody).toEqual({ targetVertexId: 'v-A', reuseStrategy: 'RERUN_ALL' });
+    // WEB-BUG-003: the already-clean path never calls ensureSaved — nothing
+    // to save, so the run must proceed directly (not conflated with a
+    // save failure).
+    expect(value.ensureSaved).not.toHaveBeenCalled();
   });
 
   it('on click while dirty, opens save-before-running dialog instead of running', async () => {
@@ -123,6 +127,30 @@ describe('VertexRunButton', () => {
     fireEvent.click(await screen.findByRole('button', { name: /save & run/i }));
     await waitFor(() => expect(value.ensureSaved).toHaveBeenCalled());
     await waitFor(() => expect(value.onRunStarted).toHaveBeenCalledWith('run-2', { seedBuildingVertexId: 'v-1' }));
+  });
+
+  // WEB-BUG-003 regression guard: a failed save must block the run — the
+  // partial-run mutation must never fire against the stale last-saved
+  // topology (worst case: RERUN_ALL over a stale graph).
+  it('Save & Run flow: when ensureSaved resolves false (save failed), the run does NOT fire', async () => {
+    let postCalled = false;
+    server.use(
+      http.post('/organizations/:orgId/flows/:flowId/runs/partial', () => {
+        postCalled = true;
+        return HttpResponse.json({ flowRunId: 'should-not-run', kind: 'PARTIAL' });
+      }),
+    );
+    const { value } = wrap(<VertexRunButton vertexId="v-1" />, {
+      dirty: true,
+      ensureSaved: vi.fn(async () => false),
+    });
+    fireEvent.click(screen.getByTestId('vertex-run-button'));
+    fireEvent.click(await screen.findByRole('button', { name: /save & run/i }));
+    await waitFor(() => expect(value.ensureSaved).toHaveBeenCalled());
+    // Give any (incorrect) fire-through a tick to happen before asserting.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(postCalled).toBe(false);
+    expect(value.onRunStarted).not.toHaveBeenCalled();
   });
 
   it('disabled while a run is in flight', () => {

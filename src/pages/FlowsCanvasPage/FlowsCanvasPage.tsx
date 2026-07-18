@@ -414,8 +414,17 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   // plain function with a manually-pinned effect deps array captured stale
   // isLockedByOther / lockedByUserId, sending a doomed PATCH and rendering the
   // wrong lock owner in the error toast.
-  const handleSave = useCallback(async () => {
-    if (!rfInstance) return;
+  // WEB-BUG-003: returns a boolean success signal so the three run buttons
+  // (RunButton / TestRunButton / VertexRunButton) can gate the subsequent
+  // run mutation on save success — previously every path here resolved
+  // `undefined` on both success AND failure, so callers that `await
+  // handleSave()` and then ran unconditionally would fire the run against
+  // the STALE last-saved graph after a failed save (lock conflict,
+  // validation error, network error). Returning `false` on every failure
+  // path (including the pre-flight lock check) lets callers do
+  // `if (!(await handleSave())) return;`.
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!rfInstance) return false;
     // Block save when locked by another user (server will 409 anyway but UX pre-flight)
     if (isLockedByOther) {
       push({
@@ -424,13 +433,14 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
           who: lockedByUserId ?? t('canvas.lockedSaveError.unknownUser'),
         }),
       });
-      return;
+      return false;
     }
     try {
       const rawData = rfInstance.toObject() as FlowGraph;
       const data = normalizeFlowForSave(rawData);
       await patch.mutateAsync({ data });
       setDirty(false);
+      return true;
     } catch (err) {
       const axErr = err as { response?: { data?: { code?: string; errors?: ValidationError[] } } };
       const code = axErr?.response?.data?.code;
@@ -450,6 +460,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         reportError({ id: 'canvas.save', boundary: 'save', error: err });
         push({ variant: 'error', title: t('canvas.saveError.generic') });
       }
+      return false;
     }
   }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t]);
 
@@ -938,7 +949,10 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 publishedVersionId,
                 flowDataForEstimate,
                 dirty,
-                onSave: handleSave,
+                // SettingsDrawer's own Save action is out of scope for
+                // WEB-BUG-003 (it doesn't gate a run) — wrap to preserve its
+                // existing `Promise<void>` contract rather than widening it.
+                onSave: async () => { await handleSave(); },
                 onDiscard: handleDiscard,
               }}
             />

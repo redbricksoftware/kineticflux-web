@@ -14,7 +14,10 @@ export interface CanvasRunControls {
   activeFlowRunId: string | null;
   canExecute: boolean;
   dirty: boolean;
-  ensureSaved: () => Promise<void>;
+  /** Resolves `true` on save success, `false` on failure — WEB-BUG-003: callers
+   *  must gate the subsequent run on this before firing, so a failed save
+   *  never lets the run mutation fire against the stale last-saved graph. */
+  ensureSaved: () => Promise<boolean>;
   onRunStarted: (flowRunId: string, opts?: RunStartedOptions) => void;
   /**
    * Called by in-canvas node editors (ComponentNode.setInputValue) so that
@@ -25,7 +28,7 @@ export interface CanvasRunControls {
   onNodeInputChange: (nodeId: string, inputName: string, value: unknown) => void;
 }
 
-const noopAsync = async (): Promise<void> => {};
+const noopAsync = async (): Promise<boolean> => true;
 const noop = (): void => {};
 
 export const CanvasRunControlsContext = createContext<CanvasRunControls>({

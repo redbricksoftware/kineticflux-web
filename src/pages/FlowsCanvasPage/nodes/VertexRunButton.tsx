@@ -44,7 +44,12 @@ export function VertexRunButton({ vertexId }: Props) {
 
   async function handleSaveAndRun(): Promise<void> {
     setDialogOpen(false);
-    await ensureSaved();
+    // WEB-BUG-003: a failed save must block the run — otherwise RERUN_ALL
+    // fires against the stale last-saved topology. ensureSaved's error
+    // toast (if any) has already been shown by handleSave; nothing more to
+    // surface here.
+    const saved = await ensureSaved();
+    if (!saved) return;
     await executeRun();
   }
 

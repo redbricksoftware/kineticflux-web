@@ -13,7 +13,9 @@ interface TestRunButtonProps {
   canExecute: boolean;
   canEdit: boolean;
   dirty: boolean;
-  onSave?: () => Promise<void>;
+  /** Resolves `true` on save success, `false` on failure (WEB-BUG-003) — a
+   *  falsy result must block the run below. */
+  onSave?: () => Promise<boolean>;
   onStarted: (flowRunId: string) => void;
 }
 
@@ -43,7 +45,13 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   }
 
   async function handleClick(): Promise<void> {
-    if (dirty && onSave) await onSave();
+    // WEB-BUG-003: a failed save must block the run — don't fire against
+    // the stale last-saved graph. The error toast (if any) is already shown
+    // by the onSave implementation.
+    if (dirty && onSave) {
+      const saved = await onSave();
+      if (!saved) return;
+    }
     if (hasTypedInputs) {
       setInputsDialogOpen(true);
     } else {

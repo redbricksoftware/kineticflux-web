@@ -22,7 +22,9 @@ interface Props {
   dirty: boolean;
   /** If null/undefined, the flow has no published version — Run button shows tooltip */
   publishedVersionId?: string | null;
-  onSave?: () => Promise<void>;
+  /** Resolves `true` on save success, `false` on failure (WEB-BUG-003) — a
+   *  falsy result must block the run below. */
+  onSave?: () => Promise<boolean>;
   onStarted: (flowRunId: string) => void;
   /** 'cta' (default) = accent pill; 'quiet' = ghost pill for the read-only overlay */
   appearance?: 'cta' | 'quiet';
@@ -88,7 +90,13 @@ export function RunButton({
 
   async function handleSaveAndRun(): Promise<void> {
     setDialogOpen(false);
-    if (onSave) await onSave();
+    // WEB-BUG-003: a failed save must block the run — don't fire against
+    // the stale last-saved graph. The error toast (if any) is already shown
+    // by the onSave implementation.
+    if (onSave) {
+      const saved = await onSave();
+      if (!saved) return;
+    }
     if (hasTypedInputs) {
       setInputsDialogOpen(true);
     } else {

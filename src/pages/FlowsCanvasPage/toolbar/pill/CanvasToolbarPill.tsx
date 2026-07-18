@@ -57,7 +57,9 @@ export interface CanvasToolbarPillProps {
   onToggleAuth: () => void;
   depsPaneOpen: boolean;
   onToggleDeps: () => void;
-  onSave: () => Promise<void>;
+  /** Resolves `true` on save success, `false` on failure (WEB-BUG-003) —
+   *  forwarded as-is to RunButton/TestRunButton so they can gate the run. */
+  onSave: () => Promise<boolean>;
   onRunStarted: (flowRunId: string) => void;
   onPublished: () => void;
   onPublishFailed: (nodeIds: string[]) => void;
