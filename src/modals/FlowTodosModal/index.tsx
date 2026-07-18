@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui';
-import { useAlertStore } from '@/stores/alertStore';
 import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
 import type { FlowTodoItemRead } from '@/api/flow-todos';
 import { useFlowTodos } from '@/api/flow-todos/useFlowTodos';
@@ -60,7 +59,6 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
     void refetch?.();
   }, [refetch]);
   const items = useMemo(() => data ?? [], [data]);
-  const push = useAlertStore((s) => s.push);
   const create = useCreateFlowTodo(orgId, flowId);
   const update = useUpdateFlowTodo(orgId, flowId);
   const remove = useDeleteFlowTodo(orgId, flowId);
@@ -97,10 +95,12 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
     if (patch) update.mutate({ flowTodoItemId: patch.flowTodoItemId, body: { sortOrder: patch.sortOrder } });
   };
 
+  // Open-only, to stay coherent with the toolbar pill badge (also open-only) and the
+  // "Completed (n)" disclosure, which carries its own count for completed items.
   const counts = {
-    all: items.length,
-    todos: items.filter((i) => i.kind === FlowTodoKindENUM.TODO).length,
-    ideas: items.filter((i) => i.kind === FlowTodoKindENUM.IDEA).length,
+    all: openItems.length,
+    todos: openItems.filter((i) => i.kind === FlowTodoKindENUM.TODO).length,
+    ideas: openItems.filter((i) => i.kind === FlowTodoKindENUM.IDEA).length,
   };
 
   const toggle = (item: FlowTodoItemRead) =>
@@ -146,23 +146,12 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
       </div>
 
       {canEdit && (
-        <AddBar
-          onAdd={(text, kind) =>
-            create.mutate(
-              { text, kind },
-              {
-                onError: (err) => {
-                  if (err.response?.status === 422) push({ variant: 'info', title: t('todos.limitReached') });
-                },
-              },
-            )
-          }
-        />
+        <AddBar onAdd={(text, kind) => create.mutate({ text, kind })} />
       )}
 
       <div className="flex min-h-0 flex-1 gap-4">
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          {items.length === 0 ? (
+          {byFilter(openItems).length === 0 && byFilter(doneItems).length === 0 ? (
             <div data-testid="todos-empty-state" className="flex h-full flex-col items-center justify-center text-center">
               <p className="font-medium">{t('todos.empty.title')}</p>
               <p className="text-sm text-muted-foreground">{t('todos.empty.body')}</p>

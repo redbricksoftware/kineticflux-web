@@ -82,7 +82,9 @@ describe('FlowTodosModal', () => {
     fireEvent.change(screen.getByTestId('todos-add-input'), { target: { value: 'new idea' } });
     fireEvent.click(screen.getByTestId('todos-add-kind-idea'));
     fireEvent.click(screen.getByTestId('todos-add-submit'));
-    expect(mockCreateMutate).toHaveBeenCalledWith({ text: 'new idea', kind: 'IDEA' }, expect.anything());
+    // No second (options) arg: the 422/error handling now lives inside useCreateFlowTodo's
+    // own onError, not a per-call-site handler (see useCreateFlowTodo.ts).
+    expect(mockCreateMutate).toHaveBeenCalledWith({ text: 'new idea', kind: 'IDEA' });
   });
 
   it('toggles completion from the row checkbox', () => {
@@ -116,6 +118,23 @@ describe('FlowTodosModal', () => {
     mockList.mockReturnValue({ data: [], isLoading: false });
     renderModal();
     expect(screen.getByTestId('todos-empty-state')).toBeInTheDocument();
+  });
+
+  it('shows the empty state when a kind filter yields zero items (open and completed)', () => {
+    // Only a TODO item — no IDEA items at all (open or completed) — so filtering to
+    // "Ideas" must fall back to the empty-state copy instead of a blank dead-end list.
+    mockList.mockReturnValue({ data: [item()], isLoading: false });
+    renderModal();
+    fireEvent.click(screen.getByTestId('todos-filter-ideas'));
+    expect(screen.getByTestId('todos-empty-state')).toBeInTheDocument();
+  });
+
+  it('filter chip counts reflect open items only (completed items excluded)', () => {
+    // items: i1 TODO open, i2 IDEA open, i3 TODO completed — counts must NOT include i3.
+    renderModal();
+    expect(screen.getByTestId('todos-filter-all')).toHaveTextContent('All · 2');
+    expect(screen.getByTestId('todos-filter-todos')).toHaveTextContent('Todos · 1');
+    expect(screen.getByTestId('todos-filter-ideas')).toHaveTextContent('Ideas · 1');
   });
 
   it('shows drag handles on open rows only when editable and unfiltered', () => {
