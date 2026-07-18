@@ -533,6 +533,7 @@
   "saveErrors.invalidDateInput": "Nœud {{nodeId}} · {{inputName}} : la valeur de {{referencedNodeId}} n'est pas une date ({{actualType}})",
   "saveErrors.reservedNodeId": "L'id de nœud '{{nodeId}}' est réservé au token de modèle date/heure",
   "saveErrors.emptyGraph": "le flux n'a pas de nœuds exécutables ({{reason}})",
+  "saveErrors.unknownValidationError": "erreur de validation non reconnue ({{code}})",
   "run.status.building": "En cours",
   "run.status.built": "Construit",
   "run.status.failed": "Échoué",

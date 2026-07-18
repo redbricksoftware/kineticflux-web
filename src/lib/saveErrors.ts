@@ -92,5 +92,10 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
       return t('saveErrors.reservedNodeId', { nodeId: e.nodeId });
     case 'EMPTY_GRAPH':
       return t('saveErrors.emptyGraph', { reason: e.reason });
+    default:
+      // Exhaustiveness is enforced by the shared-dto ValidationError union at compile time,
+      // but that union can grow (new error codes) on a routine shared-dto bump before this
+      // file adds a matching case. Fall back gracefully instead of hard-failing tsc.
+      return t('saveErrors.unknownValidationError', { code: (e as { code: string }).code });
   }
 }

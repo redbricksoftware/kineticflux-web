@@ -533,6 +533,7 @@
   "saveErrors.invalidDateInput": "Nodo {{nodeId}} · {{inputName}}: el valor de {{referencedNodeId}} no es una fecha ({{actualType}})",
   "saveErrors.reservedNodeId": "El id de nodo '{{nodeId}}' está reservado para el token de plantilla de fecha/hora",
   "saveErrors.emptyGraph": "el flujo no tiene nodos ejecutables ({{reason}})",
+  "saveErrors.unknownValidationError": "error de validación no reconocido ({{code}})",
   "run.status.building": "Construyendo",
   "run.status.built": "Construido",
   "run.status.failed": "Fallido",

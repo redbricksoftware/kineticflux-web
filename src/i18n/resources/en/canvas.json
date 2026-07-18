@@ -533,6 +533,7 @@
   "saveErrors.invalidDateInput": "Node {{nodeId}} · {{inputName}}: value from {{referencedNodeId}} is not a date ({{actualType}})",
   "saveErrors.reservedNodeId": "Node id '{{nodeId}}' is reserved for the date/time template token",
   "saveErrors.emptyGraph": "flow has no runnable nodes ({{reason}})",
+  "saveErrors.unknownValidationError": "unrecognized validation error ({{code}})",
   "run.status.building": "Building",
   "run.status.built": "Built",
   "run.status.failed": "Failed",

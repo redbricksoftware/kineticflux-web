@@ -239,6 +239,19 @@ describe('formatValidationError', () => {
     expect(result).toContain('saveErrors.emptyGraph');
   });
 
+  it('falls back to the generic message for a code not in the known union (e.g. a future shared-dto addition)', () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const tSpy = (key: string, params?: Record<string, unknown>) => {
+      calls.push([key, params ?? {}]);
+      return key;
+    };
+    const result = formatValidationError(e('INVALID_ERROR_POLICY', { nodeId }), tSpy as never);
+    expect(result).toBeTruthy();
+    expect(result).toContain('saveErrors.unknownValidationError');
+    const [, params] = calls[0]!;
+    expect(params['code']).toBe('INVALID_ERROR_POLICY');
+  });
+
   it('shortId truncates IDs longer than 8 chars', () => {
     // Verify that the nodeId longer than 8 chars is truncated in the output.
     // The stub t() returns the key, and the params carry the shortened id.
