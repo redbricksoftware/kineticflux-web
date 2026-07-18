@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
+import { JsonSchemaInput } from './JsonSchemaInput';
+
+const def: JsonSchemaInputDTO = {
+  type: InputTypeENUM.JSON_SCHEMA,
+  name: 'schema',
+  displayName: 'Schema',
+};
+
+/**
+ * Mirrors production wiring (NodeInputForm): the parent stores the committed
+ * value and feeds it back as the `value` prop. WEB-BUG-010's render-phase
+ * resync only behaves correctly when the parent actually reflects onChange —
+ * an isolated static-prop harness would not exercise the real commit path.
+ */
+function Harness({ initial, spy }: { initial: object; spy?: (v: object) => void }) {
+  const [value, setValue] = useState<object>(initial);
+  return (
+    <JsonSchemaInput
+      input={def}
+      value={value}
+      onChange={(v) => {
+        spy?.(v);
+        setValue(v);
+      }}
+    />
+  );
+}
+
+function rawTextbox(): HTMLTextAreaElement {
+  return screen.getByRole('textbox') as HTMLTextAreaElement;
+}
+
+describe('JsonSchemaInput — Raw tab (WEB-BUG-010)', () => {
+  it('persists every keystroke while hand-typing a valid schema char-by-char', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{}} spy={spy} />);
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+
+    // Cumulative keystrokes from `{` to a complete valid schema. Every prefix
+    // except the last is invalid JSON (transient-invalid intermediate states).
+    const keystrokes = ['{', '{"', '{"a', '{"a"', '{"a":', '{"a":1', '{"a":1}'];
+    for (const typed of keystrokes) {
+      fireEvent.change(rawTextbox(), { target: { value: typed } });
+      // The render-phase resync must NOT clobber in-progress typing: the
+      // textarea shows exactly what was typed, even mid-edit while invalid.
+      expect(rawTextbox()).toHaveValue(typed);
+    }
+
+    // Only the final valid state commits upstream.
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenLastCalledWith({ a: 1 });
+  });
+
+  it('does not commit invalid intermediate states to value', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{}} spy={spy} />);
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+
+    fireEvent.change(rawTextbox(), { target: { value: '{"bad' } });
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(rawTextbox()).toHaveValue('{"bad');
+  });
+
+  it('paste and hand-type produce the same committed value (parity)', () => {
+    // Hand-typed, char-by-char.
+    const typeSpy = vi.fn();
+    const { unmount } = render(<Harness initial={{}} spy={typeSpy} />);
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+    for (const typed of ['{', '{"', '{"k', '{"k"', '{"k":', '{"k":2', '{"k":2}']) {
+      fireEvent.change(rawTextbox(), { target: { value: typed } });
+    }
+    const typedCommit = typeSpy.mock.calls.at(-1)?.[0];
+    unmount();
+
+    // Pasted in one shot.
+    const pasteSpy = vi.fn();
+    render(<Harness initial={{}} spy={pasteSpy} />);
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+    fireEvent.change(rawTextbox(), { target: { value: '{"k":2}' } });
+    const pastedCommit = pasteSpy.mock.calls.at(-1)?.[0];
+
+    expect(typedCommit).toEqual({ k: 2 });
+    expect(pastedCommit).toEqual(typedCommit);
+  });
+
+  it('accepts pretty / multi-line valid JSON without reverting formatting', () => {
+    const spy = vi.fn();
+    render(<Harness initial={{}} spy={spy} />);
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+
+    const pretty = '{\n  "a": 1\n}';
+    fireEvent.change(rawTextbox(), { target: { value: pretty } });
+    // The user's exact formatting survives (no compact-serialization revert).
+    expect(rawTextbox()).toHaveValue(pretty);
+    expect(spy).toHaveBeenLastCalledWith({ a: 1 });
+  });
+
+  it('forces the Raw tab open for non-representable schemas and keeps it editable', () => {
+    const spy = vi.fn();
+    // `oneOf` cannot be represented in the visual builder → visualLocked.
+    render(<Harness initial={{ oneOf: [{ type: 'string' }] }} spy={spy} />);
+
+    // Visual tab is disabled; Raw editor is shown and usable.
+    expect(screen.getByRole('tab', { name: /visual/i })).toBeDisabled();
+    const ta = rawTextbox();
+    expect(ta).not.toBeDisabled();
+
+    // Editing the forced-Raw editor char-by-char persists and commits.
+    for (const typed of ['{', '{"', '{"x', '{"x"', '{"x":', '{"x":true', '{"x":true}']) {
+      fireEvent.change(rawTextbox(), { target: { value: typed } });
+      expect(rawTextbox()).toHaveValue(typed);
+    }
+    expect(spy).toHaveBeenLastCalledWith({ x: true });
+  });
+
+  it('resyncs the displayed text when the external value prop changes', () => {
+    // Direct render (no in-progress typing) — a real external prop change must
+    // still update the field, so the resync must NOT be removed by the fix.
+    const { rerender } = render(
+      <JsonSchemaInput input={def} value={{ a: 1 }} onChange={vi.fn()} />,
+    );
+    // Switch to raw to observe the serialized text.
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+    expect(rawTextbox()).toHaveValue('{\n  "a": 1\n}');
+
+    rerender(<JsonSchemaInput input={def} value={{ b: 2 }} onChange={vi.fn()} />);
+    expect(rawTextbox()).toHaveValue('{\n  "b": 2\n}');
+  });
+});

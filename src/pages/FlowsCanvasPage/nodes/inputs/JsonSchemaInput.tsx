@@ -40,6 +40,13 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
   // avoid the stale-closure / double-render that setEffect causes. The sentinel
   // ensures we don't overwrite typing in progress: we only re-sync when value
   // referentially changes.
+  //
+  // WEB-BUG-010: `valueKey` uses the COMPACT serialization and the sentinel is
+  // only ever advanced (in onChange below) to the matching COMPACT
+  // `JSON.stringify(parsed)`. Both sides of this comparison must use the same
+  // serialization, otherwise a valid-but-pretty or transient-invalid keystroke
+  // looks like an external change and this branch reverts the textarea,
+  // wiping in-progress typing.
   const valueKey = JSON.stringify(value ?? {});
   if (rawTextSentinel !== valueKey) {
     setRawTextSentinel(valueKey);
@@ -104,16 +111,21 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
           value={rawText}
           onChange={(e) => {
             // Update local display state immediately so the user sees their typing.
-            // We also update the sentinel to prevent the render-time sync from
-            // reverting the textarea while the user is actively editing.
             setRawText(e.target.value);
-            setRawTextSentinel(e.target.value); // keep sentinel in sync with typed text
             try {
               const parsed = JSON.parse(e.target.value);
               // A valid JSON Schema root must be a non-array object. Arrays pass
               // `typeof` === 'object' but are not valid schemas, so reject them.
               if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
                 setRawError(null);
+                // Advance the resync sentinel to the CANONICAL (compact)
+                // serialization — the exact form `valueKey` uses at render time.
+                // Because the parent commits `parsed` back as `value`, the next
+                // render sees sentinel === valueKey and does NOT revert the
+                // textarea. (WEB-BUG-010: the old code stored the raw typed
+                // string here, so a pretty/multiline valid edit had sentinel !=
+                // valueKey and got clobbered.)
+                setRawTextSentinel(JSON.stringify(parsed));
                 // Only commit valid values upstream — while the textarea shows
                 // broken/intermediate text we intentionally do NOT call onChange
                 // so the parent never receives an invalid schema. The local
@@ -122,6 +134,9 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
                 onChange(parsed);
               } else {
                 setRawError(t('llmExtract.schema.rawInvalid'));
+                // Leave the sentinel UNTOUCHED. A transient-invalid keystroke is
+                // not an external value change, so it must not trip the
+                // render-phase resync (which would wipe the in-progress edit).
                 // Do not call onChange — keep the last valid committed value.
               }
             } catch (err) {
@@ -130,6 +145,8 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
                   msg: err instanceof Error ? err.message : String(err),
                 }),
               );
+              // Leave the sentinel UNTOUCHED (see above) — an unparseable
+              // intermediate keystroke must not trigger the resync/revert.
               // Do not call onChange — keep the last valid committed value.
             }
           }}
