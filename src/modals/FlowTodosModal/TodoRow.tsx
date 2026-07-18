@@ -46,9 +46,15 @@ export function TodoRow({ item, canEdit, selected, onSelect, onToggle, onDelete,
       >
         {item.text}
       </button>
-      <span className="shrink-0 text-xs text-muted-foreground" title={t('todos.row.addedBy', { name: item.createdByName })}>
-        {item.createdByName}
-      </span>
+      {done && item.completedByName ? (
+        <span className="shrink-0 text-xs text-muted-foreground" title={t('todos.row.completedBy', { name: item.completedByName })}>
+          {item.completedByName}
+        </span>
+      ) : (
+        <span className="shrink-0 text-xs text-muted-foreground" title={t('todos.row.addedBy', { name: item.createdByName })}>
+          {item.createdByName}
+        </span>
+      )}
       {canEdit && (
         <span className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           {assistEnabled && !done && (

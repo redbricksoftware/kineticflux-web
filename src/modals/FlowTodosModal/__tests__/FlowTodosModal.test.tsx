@@ -62,6 +62,10 @@ describe('FlowTodosModal', () => {
     expect(screen.queryByText('rename the flow')).toBeNull();
     fireEvent.click(screen.getByTestId('todos-completed-toggle'));
     expect(screen.getByText('rename the flow')).toBeInTheDocument();
+    // completed rows show completer attribution, not the original author
+    const completedRow = screen.getByTestId('todo-row-i3');
+    expect(within(completedRow).getByText('Jordan')).toBeInTheDocument();
+    expect(within(completedRow).queryByText('Bryce')).toBeNull();
   });
 
   it('filters by kind via chips', () => {

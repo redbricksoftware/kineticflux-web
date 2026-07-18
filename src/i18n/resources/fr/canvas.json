@@ -596,6 +596,7 @@
   "todos.row.delete": "Supprimer",
   "todos.row.dragHandle": "Réordonner",
   "todos.row.addedBy": "Ajouté par {{name}}",
+  "todos.row.completedBy": "Terminé par {{name}}",
   "todos.editor.itemLabel": "Élément",
   "todos.editor.typeLabel": "Type",
   "todos.editor.activityLabel": "Activité",
