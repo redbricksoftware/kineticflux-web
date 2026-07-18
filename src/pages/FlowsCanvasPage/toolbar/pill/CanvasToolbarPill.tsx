@@ -15,6 +15,7 @@ import { StopButton } from '../../StopButton';
 import { AssistToggleButton } from '../AssistToggleButton';
 import { UpdateComponentsButton } from '../UpdateComponentsButton';
 import { SettingsDrawerTrigger } from '../SettingsDrawer/SettingsDrawerTrigger';
+import { FlowTodosButton } from '../FlowTodosButton';
 import { PillContainer, PillDivider, PillQuietButton, PillCtaButton, PillStatusChip } from './pillAtoms';
 import { deriveToolbarModel, type PillChip, type ToolbarFlags } from './deriveToolbarModel';
 
@@ -260,6 +261,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         />
       )}
       {model.showSettings && <SettingsDrawerTrigger {...settingsProps} />}
+      {model.showTodos && <FlowTodosButton orgId={orgId} flowId={flowId} canEdit={canEdit} />}
       {model.showAssist && <AssistToggleButton />}
       {model.showAuth && (
         <PillQuietButton
