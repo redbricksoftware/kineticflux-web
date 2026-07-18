@@ -1,0 +1,161 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui';
+import { useAlertStore } from '@/stores/alertStore';
+import { FlowTodoKindENUM } from '@kineticflux/shared-dto/enums/flowTodoKind.enum';
+import type { FlowTodoItemRead } from '@/api/flow-todos';
+import { useFlowTodos } from '@/api/flow-todos/useFlowTodos';
+import { useCreateFlowTodo } from '@/api/flow-todos/useCreateFlowTodo';
+import { useUpdateFlowTodo } from '@/api/flow-todos/useUpdateFlowTodo';
+import { useDeleteFlowTodo } from '@/api/flow-todos/useDeleteFlowTodo';
+import { AddBar } from './AddBar';
+import { TodoRow } from './TodoRow';
+import { CompletedGroup } from './CompletedGroup';
+
+export interface FlowTodosModalProps {
+  open: boolean;
+  onClose: () => void;
+  orgId: string;
+  flowId: string;
+  canEdit: boolean;
+}
+
+type Filter = 'all' | 'todos' | 'ideas';
+
+const KIND_BY_FILTER: Record<Exclude<Filter, 'all'>, FlowTodoKindENUM> = {
+  todos: FlowTodoKindENUM.TODO,
+  ideas: FlowTodoKindENUM.IDEA,
+};
+
+export function FlowTodosModal({ open, onClose, orgId, flowId, canEdit }: FlowTodosModalProps) {
+  const { t } = useTranslation('canvas');
+  if (!open) return null;
+  return (
+    <Dialog open={open} onClose={onClose} size="5xl">
+      <DialogTitle className="sr-only">{t('todos.modalTitle')}</DialogTitle>
+      <DialogDescription className="sr-only">{t('todos.modalDescription')}</DialogDescription>
+      <div className="flex h-[80vh] flex-col overflow-hidden p-0">
+        <FlowTodosModalInner orgId={orgId} flowId={flowId} canEdit={canEdit} onClose={onClose} />
+      </div>
+    </Dialog>
+  );
+}
+
+function FlowTodosModalInner({ orgId, flowId, canEdit }: Omit<FlowTodosModalProps, 'open'>) {
+  const { t } = useTranslation('canvas');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const { data, refetch } = useFlowTodos(orgId, flowId);
+  // Spec §3 freshness: the query stays mounted via the pill badge, so force a
+  // refetch each time the modal opens (Inner mounts per open). Optional-chained
+  // because tests mock useFlowTodos with only { data, isLoading }.
+  useEffect(() => {
+    void refetch?.();
+  }, [refetch]);
+  const items = useMemo(() => data ?? [], [data]);
+  const push = useAlertStore((s) => s.push);
+  const create = useCreateFlowTodo(orgId, flowId);
+  const update = useUpdateFlowTodo(orgId, flowId);
+  const remove = useDeleteFlowTodo(orgId, flowId);
+
+  const openItems = useMemo(() => items.filter((i) => i.completedAt === null), [items]);
+  const doneItems = useMemo(() => items.filter((i) => i.completedAt !== null), [items]);
+  const byFilter = (list: FlowTodoItemRead[]) =>
+    filter === 'all' ? list : list.filter((i) => i.kind === KIND_BY_FILTER[filter]);
+
+  const counts = {
+    all: items.length,
+    todos: items.filter((i) => i.kind === FlowTodoKindENUM.TODO).length,
+    ideas: items.filter((i) => i.kind === FlowTodoKindENUM.IDEA).length,
+  };
+
+  const toggle = (item: FlowTodoItemRead) =>
+    update.mutate({ flowTodoItemId: item.flowTodoItemId, body: { completed: item.completedAt === null } });
+
+  const chips: Array<{ key: Filter; label: string; testid: string }> = [
+    { key: 'all', label: t('todos.filter.all', { count: counts.all }), testid: 'todos-filter-all' },
+    { key: 'todos', label: t('todos.filter.todos', { count: counts.todos }), testid: 'todos-filter-todos' },
+    { key: 'ideas', label: t('todos.filter.ideas', { count: counts.ideas }), testid: 'todos-filter-ideas' },
+  ];
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">{t('todos.modalTitle')}</h2>
+        <div className="flex gap-2">
+          {chips.map((c) => (
+            // eslint-disable-next-line no-restricted-syntax -- aria-pressed filter-chip toggle; no intent-button covers a status-colored filter chip
+            <button
+              key={c.key}
+              type="button"
+              data-testid={c.testid}
+              aria-pressed={filter === c.key}
+              onClick={() => setFilter(c.key)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                filter === c.key
+                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  : 'border-black/10 bg-transparent text-foreground/70 hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10'
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {canEdit && (
+        <AddBar
+          onAdd={(text, kind) =>
+            create.mutate(
+              { text, kind },
+              {
+                onError: (err) => {
+                  if (err.response?.status === 422) push({ variant: 'info', title: t('todos.limitReached') });
+                },
+              },
+            )
+          }
+        />
+      )}
+
+      <div className="flex min-h-0 flex-1 gap-4">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          {items.length === 0 ? (
+            <div data-testid="todos-empty-state" className="flex h-full flex-col items-center justify-center text-center">
+              <p className="font-medium">{t('todos.empty.title')}</p>
+              <p className="text-sm text-muted-foreground">{t('todos.empty.body')}</p>
+            </div>
+          ) : (
+            <>
+              <ul className="space-y-1.5">
+                {byFilter(openItems).map((item) => (
+                  <TodoRow
+                    key={item.flowTodoItemId}
+                    item={item}
+                    canEdit={canEdit}
+                    selected={selectedId === item.flowTodoItemId}
+                    onSelect={() => setSelectedId(item.flowTodoItemId)}
+                    onToggle={() => toggle(item)}
+                    onDelete={() => remove.mutate({ flowTodoItemId: item.flowTodoItemId })}
+                    onAssist={() => undefined /* wired in Task 11 */}
+                    assistEnabled={false /* wired in Task 11 */}
+                  />
+                ))}
+              </ul>
+              <CompletedGroup
+                items={byFilter(doneItems)}
+                canEdit={canEdit}
+                onToggle={toggle}
+                onDelete={(i) => remove.mutate({ flowTodoItemId: i.flowTodoItemId })}
+                onSelect={(i) => setSelectedId(i.flowTodoItemId)}
+                selectedId={selectedId}
+              />
+            </>
+          )}
+        </div>
+        {/* Task 10 mounts the editor pane here when selectedId !== null */}
+      </div>
+    </div>
+  );
+}
