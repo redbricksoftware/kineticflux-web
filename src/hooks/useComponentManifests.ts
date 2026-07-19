@@ -28,9 +28,17 @@ export function useManifest(componentId: string): ComponentManifestDTO | undefin
   return useMemo(() => data?.find((m) => m.componentId === componentId), [data, componentId]);
 }
 
-/** Returns all manifests keyed by componentId. Stable reference when data hasn't changed. */
-export function useManifests(): Map<string, ComponentManifestDTO> {
-  const orgId = useActiveOrgId() ?? '';
+/**
+ * Returns all manifests keyed by componentId. Stable reference when data hasn't
+ * changed. Pass `orgIdOverride` when the caller knows the org better than the
+ * route heuristic does — e.g. the save-as-template modal keys off the flow's own
+ * organizationId so the manifest-driven secret scan (scanFields) works even on
+ * routes `useActiveOrgId` can't resolve. Empty override → falls back to the
+ * active org (manifests are the same global catalog for every org).
+ */
+export function useManifests(orgIdOverride?: string): Map<string, ComponentManifestDTO> {
+  const activeOrgId = useActiveOrgId() ?? '';
+  const orgId = orgIdOverride || activeOrgId;
   const { data } = useComponentManifests(orgId);
   return useMemo(() => {
     const map = new Map<string, ComponentManifestDTO>();

@@ -25,6 +25,7 @@ import { usePublishCommunityTemplate } from '@/api/communityTemplates/usePublish
 import { usePublishCommunityTemplateUpdate } from '@/api/communityTemplates/useCommunityTemplateActions';
 import { useMyCommunityTemplates } from '@/api/communityTemplates/useMyCommunityTemplates';
 import { CATEGORY_PALETTE } from '@/modals/TemplatesCatalogModal/categoryPalette';
+import { useManifests } from '@/hooks/useComponentManifests';
 import { ExpandedStripPanel } from '../shared/ExpandedStripPanel';
 import { scanFields } from '../shared/scanFields';
 import type { TemplateRowDTO } from '@/api/templates/types';
@@ -96,10 +97,13 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
   }
 
   // ── Scan all fields ────────────────────────────────────────────────────────
+  // Key manifests off the flow's own org (the community/org publish path is the
+  // cross-org leak vector — the manifest-typed secret gate MUST populate here).
+  const manifestById = useManifests(flow.organizationId);
   const nodes = useMemo(() => flow.data?.nodes ?? [], [flow.data?.nodes]);
   const rows = useMemo(
-    () => scanFields({ nodes: nodes as { id: string; data?: unknown }[] }),
-    [nodes],
+    () => scanFields({ nodes: nodes as { id: string; data?: unknown }[] }, manifestById),
+    [nodes, manifestById],
   );
 
   // Blank suspected-secret values by default (WEB-SEC-005): a secret-shaped value

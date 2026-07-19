@@ -1,25 +1,46 @@
+import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+
 /**
  * Pure, non-mutating scanner. Walks a flow's nodes and identifies every
- * template field that has a non-empty value.
+ * component field that has a non-empty value, so the "save as template" review
+ * UI can show what will be stripped before publish.
+ *
+ * A component's saved field value lives FLAT at `node.data[fieldName]` — a
+ * sibling of `componentId`. (The previous implementation read a phantom
+ * `node.data.node.template` shape real graphs never have, so it returned ZERO
+ * rows and the review UI was always empty — WEB-SEC-170.)
+ *
+ * This predicate MUST stay identical to svc's publish-time blanker
+ * (`svc/src/shared/templates/templateFieldClassifier.ts` + `templateBlanking.ts`,
+ * SVC-SEC-146): the set of fields flagged here (SECRET_LOCKED ∪ SECRET_SUSPECTED)
+ * must equal the set svc blanks, or the review UI shows something different from
+ * what actually ships. web cannot import svc code, so the two are kept in
+ * lockstep by hand + parity tests.
  *
  * Fields are classified into three kinds:
- *   - SECRET_LOCKED — always blanked (type/name says it is a credential).
+ *   - SECRET_LOCKED — manifest input type ∈ {SECRET, SECRET_FILE,
+ *     CONNECTOR_INSTANCE}. Always blanked (a bound secret field stores a bare
+ *     secretRefId UUID that the value heuristic can't see; a connector-instance
+ *     id is org-specific and useless cross-org). No opt-out.
  *   - SECRET_SUSPECTED — a plain, non-secret-typed field whose VALUE looks like
- *     a raw credential (WEB-SEC-005 defense-in-depth). Blanked by default but
- *     the user may opt to keep it.
+ *     a raw credential (WEB-SEC-005 defense-in-depth). Blanked by default; the
+ *     user may untick to keep, but svc still strips it server-authoritatively.
  *   - OPTIONAL — everything else with a value; kept by default, user may blank.
- *
- * A field is SECRET_LOCKED if ANY of:
- *   - _input_type ∈ {SecretStrInput, TextFileSecretInput, MultilineSecretInput}
- *   - password === true
- *   - value is a string starting with "__secretref_"
  */
 
 export type FieldKind = 'SECRET_LOCKED' | 'SECRET_SUSPECTED' | 'OPTIONAL';
 
+/** Keys on `node.data` that are framework metadata, never component inputs. */
+const RESERVED_NODE_DATA_KEYS = new Set(['componentId', 'componentVersion', 'errorPolicy']);
+
+/** Manifest input types whose value must never ship in a template. Mirrors svc's
+ *  LOCKED_INPUT_TYPES (templateFieldClassifier.ts) exactly. */
+const LOCKED_INPUT_TYPES = new Set<InputTypeENUM>([InputTypeENUM.SECRET, InputTypeENUM.SECRET_FILE, InputTypeENUM.CONNECTOR_INSTANCE]);
+
 // --- Content heuristic (WEB-SEC-005) ------------------------------------------
 // A raw credential pasted into a plain-text field (e.g. a token embedded in a URL
-// or an Authorization value) is not caught by the type/name check above, so the
+// or an Authorization value) is not caught by the type check above, so the
 // template would retain it verbatim despite the "credentials stripped" promise —
 // and PLATFORM-scope templates are cross-org visible. Flag values that look like
 // secrets so they are blanked by default. Mirrors svc's secret-pattern-detector;
@@ -57,7 +78,7 @@ function shannonEntropy(s: string): number {
 
 /**
  * True when a string value looks like a raw credential even though its field is
- * not typed/named as a secret. Vendor-prefix patterns first, then a high-entropy
+ * not typed as a secret. Vendor-prefix patterns first, then a high-entropy
  * fallback (32+ chars, narrow charset, > 3.5 bits/char) for prefix-less secrets.
  * Canonical UUIDs are exempt (org identifiers, not secrets).
  */
@@ -78,57 +99,59 @@ export interface FieldRow {
   currentValue: string;
 }
 
-const SECRET_INPUT_TYPES = new Set([
-  'SecretStrInput',
-  'TextFileSecretInput',
-  'MultilineSecretInput',
-]);
-const SECRET_REF_PREFIX = '__secretref_';
-
-function isSecret(field: Record<string, unknown>): boolean {
-  if (typeof field._input_type === 'string' && SECRET_INPUT_TYPES.has(field._input_type as string)) return true;
-  if (field.password === true) return true;
-  if (typeof field.value === 'string' && (field.value as string).startsWith(SECRET_REF_PREFIX)) return true;
-  return false;
+/** Classify a single flat field value. Identical predicate to svc's
+ *  classifyTemplateField — the manifest input TYPE is the load-bearing gate. */
+function classify(input: ComponentManifestDTO['inputs'][number] | undefined, value: unknown): FieldKind {
+  if (input && LOCKED_INPUT_TYPES.has(input.type)) return 'SECRET_LOCKED';
+  if (typeof value === 'string' && looksLikeSecretValue(value)) return 'SECRET_SUSPECTED';
+  return 'OPTIONAL';
 }
 
-function hasValue(field: Record<string, unknown>): boolean {
-  const v = field.value;
+/** A value counts as present (worth showing/blanking) when it is a non-empty
+ *  string / array / object, or any non-null primitive. */
+function hasValue(v: unknown): boolean {
   if (v == null) return false;
   if (typeof v === 'string') return v.length > 0;
   if (Array.isArray(v)) return v.length > 0;
-  if (typeof v === 'object') return Object.keys(v as object).length > 0;
+  if (typeof v === 'object') return Object.keys(v).length > 0;
   return true;
 }
 
-function redactForDisplay(value: unknown, secret: boolean): string {
-  if (secret) return '••••••••';
+function redactForDisplay(value: unknown, mask: boolean): string {
+  if (mask) return '••••••••';
   const s = typeof value === 'string' ? value : JSON.stringify(value);
   return s.length > 80 ? s.slice(0, 80) + '…' : s;
 }
 
-export function scanFields(graph: { nodes: { id: string; data?: unknown }[] }): FieldRow[] {
+/**
+ * @param graph         The flow graph (flat nodes: `data` carries `componentId`
+ *                      plus each input value keyed by manifest input name).
+ * @param manifestById  All component manifests keyed by componentId (from
+ *                      `useManifests()`). Undefined/missing manifest → the type
+ *                      gate can't fire, so only the value heuristic classifies
+ *                      (fail-safe: secret-shaped strings still flagged).
+ */
+export function scanFields(graph: { nodes: { id: string; data?: unknown }[] }, manifestById: ReadonlyMap<string, ComponentManifestDTO>): FieldRow[] {
   const rows: FieldRow[] = [];
   for (const node of graph.nodes) {
-    const data = node.data as Record<string, unknown> | undefined;
-    const inner = data?.['node'] as Record<string, unknown> | undefined;
-    const tmpl = (inner?.['template'] as Record<string, Record<string, unknown>> | undefined) ?? {};
-    const componentDisplayName = (inner?.['display_name'] as string | undefined) ?? node.id;
-    for (const [fieldName, fieldRaw] of Object.entries(tmpl)) {
-      const f = fieldRaw as Record<string, unknown>;
-      if (!hasValue(f)) continue;
-      const secret = isSecret(f);
-      const suspected = !secret && typeof f.value === 'string' && looksLikeSecretValue(f.value);
-      const kind: FieldKind = secret ? 'SECRET_LOCKED' : suspected ? 'SECRET_SUSPECTED' : 'OPTIONAL';
+    const data = (node.data ?? {}) as Record<string, unknown>;
+    const componentId = typeof data.componentId === 'string' ? data.componentId : undefined;
+    const manifest = componentId ? manifestById.get(componentId) : undefined;
+    const componentDisplayName = manifest?.displayName ?? componentId ?? node.id;
+    for (const [fieldName, value] of Object.entries(data)) {
+      if (RESERVED_NODE_DATA_KEYS.has(fieldName)) continue;
+      if (!hasValue(value)) continue;
+      const input = manifest?.inputs.find((i) => i.name === fieldName);
+      const kind = classify(input, value);
       rows.push({
         nodeId: node.id,
         fieldName,
         componentDisplayName,
-        fieldDisplayName: (f.display_name as string) ?? fieldName,
+        fieldDisplayName: input?.displayName ?? fieldName,
         kind,
-        // Mask suspected-secret values too, so a secret-shaped plaintext value is
-        // not echoed in the review list.
-        currentValue: redactForDisplay(f.value, secret || suspected),
+        // Mask locked + suspected values so a secret-shaped value (or a bound
+        // secretRefId UUID) is never echoed raw in the review list.
+        currentValue: redactForDisplay(value, kind === 'SECRET_LOCKED' || kind === 'SECRET_SUSPECTED'),
       });
     }
   }

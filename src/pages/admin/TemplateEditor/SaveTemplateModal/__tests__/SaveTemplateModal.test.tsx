@@ -12,6 +12,27 @@ vi.mock('../../api/useUpdateTemplateMutation', () => ({
   useUpdateTemplateMutation: () => ({ mutate, isPending: false }),
 }));
 
+// Component manifests drive scanFields' secret classification. InputTypeENUM is
+// a string enum, so raw string types work in this hoisted fixture.
+const { testManifests } = vi.hoisted(() => ({
+  testManifests: new Map([
+    [
+      'test.node',
+      {
+        componentId: 'test.node',
+        displayName: 'OpenAI',
+        inputs: [
+          { type: 'SECRET', name: 'apiKey', displayName: 'API Key' },
+          { type: 'STRING', name: 'prompt', displayName: 'Prompt' },
+        ],
+      },
+    ],
+  ]),
+}));
+vi.mock('@/hooks/useComponentManifests', () => ({
+  useManifests: () => testManifests,
+}));
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const mkQC = () =>
@@ -42,14 +63,8 @@ const baseProps = {
     nodes: [
       {
         id: 'n1',
-        data: {
-          node: {
-            display_name: 'OpenAI',
-            template: {
-              prompt: { value: 'You are helpful', display_name: 'Prompt' },
-            },
-          },
-        },
+        // Flat node: componentId + field values. prompt is STRING → OPTIONAL.
+        data: { componentId: 'test.node', prompt: 'You are helpful' },
       },
     ],
     edges: [],

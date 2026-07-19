@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { ExpandedStripPanel } from '@/modals/shared/ExpandedStripPanel';
 import { scanFields } from '@/modals/shared/scanFields';
+import { useManifests } from '@/hooks/useComponentManifests';
 import { useUpdateTemplateMutation } from '../api/useUpdateTemplateMutation';
 import { ConcurrencyConflictBanner } from './ConcurrencyConflictBanner';
 import { ZodValidationBanner } from './ZodValidationBanner';
@@ -86,7 +87,12 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
 
   const mutation = useUpdateTemplateMutation(props.templateId);
 
-  const rows = scanFields(props.currentGraph);
+  // Manifests drive the secret-field scan (scanFields). The active-org route
+  // heuristic resolves the platform admin's org for the global component
+  // catalog; svc re-blanks server-authoritatively regardless, so this is a
+  // best-effort UI aid, not the security boundary.
+  const manifestById = useManifests();
+  const rows = scanFields(props.currentGraph, manifestById);
 
   const onSubmit = () => {
     setConflict(null);

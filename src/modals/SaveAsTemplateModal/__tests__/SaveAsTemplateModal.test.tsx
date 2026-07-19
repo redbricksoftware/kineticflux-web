@@ -166,6 +166,31 @@ vi.mock('@/api/communityTemplates/useMyCommunityTemplates', () => ({
   }),
 }));
 
+// ── Component manifests (drive scanFields' secret classification) ────────────
+// InputTypeENUM is a string enum ('SECRET'/'STRING'), so raw string types work
+// in this hoisted fixture. All flat fixtures below use componentId 'test.node'.
+const { testManifests } = vi.hoisted(() => ({
+  testManifests: new Map([
+    [
+      'test.node',
+      {
+        componentId: 'test.node',
+        displayName: 'Test Node',
+        inputs: [
+          { type: 'SECRET', name: 'api_key', displayName: 'API Key' },
+          { type: 'SECRET', name: 'db_password', displayName: 'DB Password' },
+          { type: 'STRING', name: 'authHeader', displayName: 'Auth Header' },
+          { type: 'STRING', name: 'path', displayName: 'Path' },
+          { type: 'STRING', name: 'channel', displayName: 'Channel' },
+        ],
+      },
+    ],
+  ]),
+}));
+vi.mock('@/hooks/useComponentManifests', () => ({
+  useManifests: () => testManifests,
+}));
+
 // ── Component under test ──────────────────────────────────────────────────────
 
 import { SaveAsTemplateForm } from '../index';
@@ -282,15 +307,9 @@ describe('SaveAsTemplateModal', () => {
         nodes: [
           {
             id: 'n1',
-            data: {
-              node: {
-                display_name: 'SlackNode',
-                template: {
-                  // Non-empty value so scanFields picks it up as SECRET_LOCKED
-                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: 'sk-real' },
-                },
-              },
-            },
+            // Flat node: componentId + field values sit directly on data.
+            // api_key is SECRET in the manifest → SECRET_LOCKED.
+            data: { componentId: 'test.node', api_key: 'sk-real' },
           },
         ],
         edges: [],
@@ -340,17 +359,9 @@ describe('SaveAsTemplateModal', () => {
         nodes: [
           {
             id: 'n1',
-            data: {
-              node: {
-                display_name: 'HTTP',
-                template: {
-                  // NOT secret-typed, but the value is a Slack token → suspected
-                  authHeader: { display_name: 'Auth Header', value: 'xoxb-1234567890abcdefghij' },
-                  // ordinary value → must NOT be blanked by default
-                  path: { display_name: 'Path', value: '/webhooks/incoming' },
-                },
-              },
-            },
+            // authHeader is STRING-typed but its value is a Slack token →
+            // SECRET_SUSPECTED (pre-blanked). path is ordinary → OPTIONAL.
+            data: { componentId: 'test.node', authHeader: 'xoxb-1234567890abcdefghij', path: '/webhooks/incoming' },
           },
         ],
         edges: [],
@@ -502,15 +513,7 @@ describe('SaveAsTemplateModal', () => {
         nodes: [
           {
             id: 'n1',
-            data: {
-              node: {
-                display_name: 'SlackNode',
-                template: {
-                  // Non-empty value so scanFields picks it up
-                  api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: 'sk-real' },
-                },
-              },
-            },
+            data: { componentId: 'test.node', api_key: 'sk-real' },
           },
         ],
         edges: [],
@@ -532,19 +535,8 @@ describe('SaveAsTemplateModal', () => {
         nodes: [
           {
             id: 'n1',
-            data: {
-              node: {
-                display_name: 'DBNode',
-                template: {
-                  db_password: {
-                    password: true,
-                    display_name: 'DB Password',
-                    value: 'secret',
-                    _input_type: 'SecretStrInput',
-                  },
-                },
-              },
-            },
+            // db_password is SECRET in the manifest → SECRET_LOCKED ("Always blanked").
+            data: { componentId: 'test.node', db_password: 'secret' },
           },
         ],
         edges: [],
@@ -626,14 +618,7 @@ describe('SaveAsTemplateModal', () => {
           nodes: [
             {
               id: 'n1',
-              data: {
-                node: {
-                  display_name: 'SlackNode',
-                  template: {
-                    api_key: { _input_type: 'SecretStrInput', display_name: 'API Key', value: 'sk-real' },
-                  },
-                },
-              },
+              data: { componentId: 'test.node', api_key: 'sk-real' },
             },
           ],
           edges: [],
