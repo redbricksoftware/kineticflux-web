@@ -44,7 +44,7 @@ function UnbillableUsageRow({ row }: UnbillableUsageRowProps) {
       <TableCell className="font-mono text-xs">{row.organizationId}</TableCell>
       <TableCell className="font-mono text-xs">{row.flowId ?? '—'}</TableCell>
       <TableCell>{row.componentType ?? '—'}</TableCell>
-      <TableCell>{t(`unbillableUsage.sourceFilter.${row.source}`)}</TableCell>
+      <TableCell>{row.source ? t(`unbillableUsage.sourceFilter.${row.source}`) : '—'}</TableCell>
       <TableCell className="tabular-nums text-right">{row.droppedCount.toLocaleString()}</TableCell>
       <TableCell className="tabular-nums text-right">
         {row.totalInputTokens.toLocaleString()} / {row.totalOutputTokens.toLocaleString()}
