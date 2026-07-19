@@ -93,13 +93,20 @@
   "unbillableUsage": {
     "title": "Uso no facturable",
     "windowLabel": "Rango de tiempo",
+    "sourceLabel": "Fuente",
     "empty": "Sin uso no facturable en esta ventana.",
     "col": {
       "org": "Organización",
       "flow": "Flujo",
       "component": "Componente",
+      "source": "Fuente",
       "count": "Descartados",
       "tokens": "Tokens (entrada/salida)"
+    },
+    "sourceFilter": {
+      "all": "Todas las fuentes",
+      "RUNNER_DROP": "Descarte del runner",
+      "TOKEN_SVC_REJECT": "Rechazado por token-svc"
     }
   },
   "auditLog": {

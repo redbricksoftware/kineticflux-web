@@ -332,7 +332,8 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     'platform-cost-usage': 0,
     'platform-queue-health': 0,
     'platform-webhook-deliverability': 0,
-    platform: 0,
+    platform: 2, // sourceLabel + col.source "Source" — same word in French
+                 // (ROULETTE-2B #6/#9 task 11; es correctly uses "Fuente")
     vault: 0,
   },
   es: {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { setupI18nForTests } from '@/i18n/testUtils';
 
 setupI18nForTests();
@@ -22,6 +22,7 @@ const ROW_A: DroppedLlmUsageAggregateRowDTO = {
   organizationId: 'org-aaaa',
   flowId: 'flow-bbbb',
   componentType: 'LlmChat',
+  source: 'RUNNER_DROP',
   droppedCount: 3,
   totalInputTokens: 1200,
   totalOutputTokens: 450,
@@ -33,6 +34,7 @@ const ROW_B: DroppedLlmUsageAggregateRowDTO = {
   organizationId: 'org-cccc',
   flowId: null,
   componentType: 'LlmSummarize',
+  source: 'TOKEN_SVC_REJECT',
   droppedCount: 7,
   totalInputTokens: 900,
   totalOutputTokens: 300,
@@ -61,6 +63,12 @@ describe('UnbillableUsagePage', () => {
     expect(screen.getByText('LlmSummarize')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
     expect(screen.getByText('900 / 300')).toBeInTheDocument();
+
+    // Source column renders a human label per row. Scoped to the table because the
+    // source filter <select> renders the same option labels elsewhere on the page.
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Runner drop')).toBeInTheDocument();
+    expect(table.getByText('Rejected by token-svc')).toBeInTheDocument();
   });
 
   it('shows the empty state when the hook returns no rows', () => {

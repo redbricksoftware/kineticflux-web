@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DroppedLlmUsageAggregateRowDTO } from '@kineticflux/shared-dto/runs/droppedLlmUsage.dto';
 import { useUnbillableUsage } from '@/api/platform/useUnbillableUsage';
+import type { DroppedUsageSource } from '@/api/platform/useUnbillableUsage';
 import type { RunsWindow } from '@/api/platform/useFailedRuns';
 import {
   PageHeader,
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui';
 
 const WINDOW_HOURS: Record<RunsWindow, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
+const SOURCE_FILTER_OPTIONS: Array<DroppedUsageSource> = ['RUNNER_DROP', 'TOKEN_SVC_REJECT'];
 
 function windowToRange(window: RunsWindow): { from: string; to: string } {
   const to = new Date();
@@ -28,7 +30,7 @@ function windowToRange(window: RunsWindow): { from: string; to: string } {
 }
 
 function rowKey(row: DroppedLlmUsageAggregateRowDTO): string {
-  return `${row.organizationId}:${row.flowId ?? 'none'}:${row.componentType}`;
+  return `${row.organizationId}:${row.flowId ?? 'none'}:${row.componentType ?? 'none'}:${row.source}`;
 }
 
 interface UnbillableUsageRowProps {
@@ -36,11 +38,13 @@ interface UnbillableUsageRowProps {
 }
 
 function UnbillableUsageRow({ row }: UnbillableUsageRowProps) {
+  const { t } = useTranslation('platform');
   return (
     <TableRow>
       <TableCell className="font-mono text-xs">{row.organizationId}</TableCell>
       <TableCell className="font-mono text-xs">{row.flowId ?? '—'}</TableCell>
-      <TableCell>{row.componentType}</TableCell>
+      <TableCell>{row.componentType ?? '—'}</TableCell>
+      <TableCell>{t(`unbillableUsage.sourceFilter.${row.source}`)}</TableCell>
       <TableCell className="tabular-nums text-right">{row.droppedCount.toLocaleString()}</TableCell>
       <TableCell className="tabular-nums text-right">
         {row.totalInputTokens.toLocaleString()} / {row.totalOutputTokens.toLocaleString()}
@@ -52,8 +56,9 @@ function UnbillableUsageRow({ row }: UnbillableUsageRowProps) {
 export function UnbillableUsagePage() {
   const { t } = useTranslation('platform');
   const [selectedWindow, setSelectedWindow] = useState<RunsWindow>('24h');
+  const [source, setSource] = useState<DroppedUsageSource | ''>('');
   const { from, to } = useMemo(() => windowToRange(selectedWindow), [selectedWindow]);
-  const { data, isLoading, isError } = useUnbillableUsage({ from, to });
+  const { data, isLoading, isError } = useUnbillableUsage({ from, to, source: source || undefined });
 
   if (isLoading) return <LoadingState label={t('common.loading')} />;
   if (isError) return <ErrorState title={t('common.error')} />;
@@ -65,18 +70,29 @@ export function UnbillableUsagePage() {
       <PageHeader
         title={t('unbillableUsage.title')}
         actions={
-          <Field className="w-40">
-            <Label className="sr-only">{t('unbillableUsage.windowLabel')}</Label>
-            <Select
-              value={selectedWindow}
-              onChange={(e) => setSelectedWindow(e.target.value as RunsWindow)}
-              aria-label={t('unbillableUsage.windowLabel')}
-            >
-              <option value="24h">{t('dashboard.window.24h')}</option>
-              <option value="7d">{t('dashboard.window.7d')}</option>
-              <option value="30d">{t('dashboard.window.30d')}</option>
-            </Select>
-          </Field>
+          <>
+            <Field className="w-40">
+              <Label className="sr-only">{t('unbillableUsage.windowLabel')}</Label>
+              <Select
+                value={selectedWindow}
+                onChange={(e) => setSelectedWindow(e.target.value as RunsWindow)}
+                aria-label={t('unbillableUsage.windowLabel')}
+              >
+                <option value="24h">{t('dashboard.window.24h')}</option>
+                <option value="7d">{t('dashboard.window.7d')}</option>
+                <option value="30d">{t('dashboard.window.30d')}</option>
+              </Select>
+            </Field>
+            <Field className="w-56">
+              <Label className="sr-only">{t('unbillableUsage.sourceLabel')}</Label>
+              <Select value={source} onChange={(e) => setSource(e.target.value as DroppedUsageSource | '')} aria-label={t('unbillableUsage.sourceLabel')}>
+                <option value="">{t('unbillableUsage.sourceFilter.all')}</option>
+                {SOURCE_FILTER_OPTIONS.map((s) => (
+                  <option key={s} value={s}>{t(`unbillableUsage.sourceFilter.${s}`)}</option>
+                ))}
+              </Select>
+            </Field>
+          </>
         }
       />
 
@@ -90,6 +106,7 @@ export function UnbillableUsagePage() {
                 <TableHeader>{t('unbillableUsage.col.org')}</TableHeader>
                 <TableHeader>{t('unbillableUsage.col.flow')}</TableHeader>
                 <TableHeader>{t('unbillableUsage.col.component')}</TableHeader>
+                <TableHeader>{t('unbillableUsage.col.source')}</TableHeader>
                 <TableHeader className="text-right">{t('unbillableUsage.col.count')}</TableHeader>
                 <TableHeader className="text-right">{t('unbillableUsage.col.tokens')}</TableHeader>
               </TableRow>
