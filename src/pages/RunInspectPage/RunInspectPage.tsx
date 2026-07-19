@@ -2,6 +2,9 @@ import { useState, useCallback } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
+import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
@@ -47,8 +50,52 @@ function ErrorStatePage({ statusCode }: ErrorStatePageProps) {
   );
 }
 
-function EmptyGraphState() {
+// Terminal error JSON shape written by runner/src/worker/handler.ts (`type` +
+// `message` always present; `details` only for validation failures, e.g. a
+// run that failed because the published version had no vertices).
+// FlowRun.error is typed as `object | null` on the wire — narrow it here.
+interface RunTerminalError {
+  type?: string;
+  message?: string;
+  details?: ValidationError[];
+}
+
+interface EmptyGraphStateProps {
+  run: FlowRun;
+}
+
+function EmptyGraphState({ run }: EmptyGraphStateProps) {
   const { t } = useTranslation('runs');
+
+  // bug 1c: a FAILED run with an empty snapshot didn't fail because "there
+  // was nothing to execute" — it failed BEFORE executing anything (e.g. the
+  // published version was empty because the flow's steps only exist in an
+  // unpublished draft). The old copy here ("no vertices to execute") read as
+  // a neutral/expected state and hid the real reason.
+  if (run.status === RunStatusENUM.FAILED && run.error) {
+    const error = run.error as RunTerminalError;
+    const isEmptyPublishedVersion = error.details?.some((d) => d.code === 'EMPTY_GRAPH') ?? false;
+
+    if (isEmptyPublishedVersion) {
+      return (
+        <div className="flex h-full items-center justify-center px-6">
+          <p className="max-w-md text-center text-sm text-muted-fg">
+            {t('inspect.emptyPublishedVersion')}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-1 px-6">
+        <p className="text-sm text-muted-fg">{t('inspect.failedNoVertices')}</p>
+        {error.message ? (
+          <p className="max-w-md text-center text-xs text-destructive">{error.message}</p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full items-center justify-center">
       <p className="text-sm text-muted-fg">{t('inspect.noVertices')}</p>
@@ -155,7 +202,7 @@ export function RunInspectPage() {
           currentPublishedVersionNumber={currentPublishedVersionNumber}
           flowDeleted={flowDeleted}
         />
-        <EmptyGraphState />
+        <EmptyGraphState run={flowRun} />
       </div>
     );
   }

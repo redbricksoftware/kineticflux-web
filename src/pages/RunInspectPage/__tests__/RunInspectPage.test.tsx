@@ -451,6 +451,80 @@ describe('RunInspectPage', () => {
   });
 });
 
+// bug 1c: an empty flowSnapshot used to always render the generic "no vertices
+// to execute" message, even when the run FAILED before executing anything
+// (e.g. a scheduled run whose published version was empty because the flow's
+// steps only existed in an unpublished draft) — see runner/src/worker/handler.ts
+// for the `{ type: 'ValidationError', details: ValidationError[] }` terminal
+// error shape written in that case.
+describe('empty flowSnapshot (bug 1c)', () => {
+  const emptySnapshot = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
+
+  it('shows the actionable empty-published-version message for a FAILED run with an EMPTY_GRAPH validation error', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: [] },
+      {
+        match: (u) => u.includes('/runs/'),
+        response: {
+          ...mockRun,
+          status: RunStatusENUM.FAILED,
+          flowSnapshot: emptySnapshot,
+          error: {
+            type: 'ValidationError',
+            message: 'snapshot validation failed',
+            details: [{ code: 'EMPTY_GRAPH', reason: 'SOURCE_EMPTY' }],
+          },
+        },
+      },
+    ]);
+
+    renderPage();
+
+    await screen.findByText(/executed an empty published version/i);
+    expect(screen.queryByText('This run had no vertices to execute.')).toBeNull();
+  });
+
+  it('shows the run error instead of the generic message for a FAILED run with a non-EMPTY_GRAPH error', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: [] },
+      {
+        match: (u) => u.includes('/runs/'),
+        response: {
+          ...mockRun,
+          status: RunStatusENUM.FAILED,
+          flowSnapshot: emptySnapshot,
+          error: { type: 'timeout', message: 'exceeded 300s' },
+        },
+      },
+    ]);
+
+    renderPage();
+
+    await screen.findByText('This run failed before any steps could execute.');
+    expect(screen.getByText('exceeded 300s')).toBeInTheDocument();
+    expect(screen.queryByText('This run had no vertices to execute.')).toBeNull();
+  });
+
+  it('keeps the generic no-vertices message for a genuinely empty, non-failed run', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: [] },
+      {
+        match: (u) => u.includes('/runs/'),
+        response: {
+          ...mockRun,
+          status: RunStatusENUM.SUCCEEDED,
+          flowSnapshot: emptySnapshot,
+          error: null,
+        },
+      },
+    ]);
+
+    renderPage();
+
+    await screen.findByText('This run had no vertices to execute.');
+  });
+});
+
 describe('version field in metadata bar', () => {
   const mockRunWithVersion = {
     flowRunId: 'run-abc123',
