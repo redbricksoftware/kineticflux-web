@@ -16,23 +16,24 @@ export interface RunChainStripProps {
 /**
  * Horizontal strip of every run in this run's manual-rerun chain, oldest to
  * newest (spec 2026-07-18-rerun-ux D4/D7). Hidden entirely for chainless
- * runs — both before the fetch (no chain markers on the run) and after (the
- * chain fetch resolves to a single entry).
+ * runs (the chain fetch resolves to a single entry).
+ *
+ * Fetches unconditionally — the chain root's OWN detail read carries no
+ * parentFlowRunId/rootFlowRunId (it's the start of the chain, not a link in
+ * one), so gating the fetch on those markers meant the strip never rendered
+ * on the root run's own inspect page, only on its reruns. `/chain` is a
+ * single cheap indexed query, so there's no cost to always asking.
  */
 export function RunChainStrip({ orgId, run }: RunChainStripProps) {
   const { t } = useTranslation(['runs', 'common']);
 
-  const isChained =
-    run.parentFlowRunId != null || run.rootFlowRunId != null || (run.chainCount ?? 1) > 1;
-
   const { data } = useQuery({
     queryKey: ['runs', orgId, run.flowRunId, 'chain'],
     queryFn: () => fetchRunChain(orgId, run.flowRunId),
-    enabled: isChained,
     staleTime: 30_000,
   });
 
-  if (!isChained || !data || data.length <= 1) return null;
+  if (!data || data.length <= 1) return null;
 
   return (
     <div

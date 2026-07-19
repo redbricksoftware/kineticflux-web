@@ -52,12 +52,14 @@ export function RowRerunButton({ run, orgId }: RowRerunButtonProps) {
     }
     if (detail && !actions) {
       // Preflight resolved but the run is no longer rerunnable (e.g. the flow
-      // was deleted after the list loaded) — surface it and fall back to the icon.
+      // was deleted after the list loaded) — deterministic ineligibility, NOT
+      // a fetch failure, so it gets its own copy: "Please try again" is
+      // misleading when a retry would resolve to the exact same answer.
       reportError({
         id: 'rerun-row-ineligible',
         boundary: 'run',
         error: new Error('Run is no longer eligible for rerun'),
-        summaryOverride: t('runs:rerun.preflightError'),
+        summaryOverride: t('runs:rerun.notRerunnable'),
       });
       setTriggered(false);
     }

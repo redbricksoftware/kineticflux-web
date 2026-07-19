@@ -52,9 +52,27 @@ beforeEach(() => {
 });
 
 describe('RunChainStrip', () => {
-  it('renders nothing and never fetches when the run has no chain markers', () => {
+  it('fetches unconditionally on the root run (no chain markers) and renders when the chain has 3 entries', async () => {
+    // A chain ROOT's own detail read carries no parentFlowRunId/rootFlowRunId
+    // (it's the start of the chain, not a rerun of anything) — the strip must
+    // still fetch and render here, not just on the reruns further down the chain.
+    fetchRunChainMock.mockResolvedValue([
+      entry({ flowRunId: 'run-b22222' }),
+      entry({ flowRunId: 'run-x1' }),
+      entry({ flowRunId: 'run-x2' }),
+    ]);
     renderStrip(baseRun());
-    expect(fetchRunChainMock).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(fetchRunChainMock).toHaveBeenCalledWith('org-1', 'run-b22222'));
+    await screen.findByRole('list', { name: /rerun chain/i });
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('fetches but renders nothing when the root run has no chain markers and the chain resolves to a single entry', async () => {
+    fetchRunChainMock.mockResolvedValue([entry({ flowRunId: 'run-b22222' })]);
+    renderStrip(baseRun());
+
+    await waitFor(() => expect(fetchRunChainMock).toHaveBeenCalledWith('org-1', 'run-b22222'));
     expect(screen.queryByRole('list', { name: /rerun chain/i })).toBeNull();
   });
 

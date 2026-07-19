@@ -12,6 +12,10 @@ export interface RerunActions {
   actions: RerunAction[];
   needsVersionChoice: boolean;
   canRunLatest: boolean;
+  /** Straight passthrough of RerunOptionsDTO.flowRequiresInputOriginal — the
+   *  version dialog uses it to gate versionMode=ORIGINAL for the inputMode=NONE
+   *  action (final-review over-offer fix; not part of the action matrix above). */
+  flowRequiresInputOriginal: boolean;
 }
 
 /**
@@ -48,5 +52,6 @@ export function deriveRerunActions(o: RerunOptionsDTO | undefined): RerunActions
     actions,
     needsVersionChoice: o.versionDiffers,
     canRunLatest: o.flowPublished,
+    flowRequiresInputOriginal: o.flowRequiresInputOriginal,
   };
 }

@@ -8,6 +8,7 @@ function makeOptions(overrides: Partial<RerunOptionsDTO> = {}): RerunOptionsDTO 
     rerunnable: true,
     hasOriginalInputs: true,
     flowRequiresInput: false,
+    flowRequiresInputOriginal: false,
     versionDiffers: false,
     flowDeleted: false,
     flowPublished: true,
@@ -109,6 +110,16 @@ describe('deriveRerunActions', () => {
   it('canRunLatest is false when flowPublished is false', () => {
     const result = deriveRerunActions(makeOptions({ flowPublished: false }));
     expect(result!.canRunLatest).toBe(false);
+  });
+
+  it('flowRequiresInputOriginal is a straight passthrough of the preflight field (true)', () => {
+    const result = deriveRerunActions(makeOptions({ flowRequiresInputOriginal: true }));
+    expect(result!.flowRequiresInputOriginal).toBe(true);
+  });
+
+  it('flowRequiresInputOriginal is a straight passthrough of the preflight field (false)', () => {
+    const result = deriveRerunActions(makeOptions({ flowRequiresInputOriginal: false }));
+    expect(result!.flowRequiresInputOriginal).toBe(false);
   });
 
   it('needsVersionChoice and canRunLatest are independent of the action branch chosen', () => {

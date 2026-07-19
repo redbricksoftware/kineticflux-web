@@ -42,6 +42,7 @@ function preflight(overrides: Partial<RerunOptionsDTO> = {}): RerunOptionsDTO {
     rerunnable: true,
     hasOriginalInputs: false,
     flowRequiresInput: false,
+    flowRequiresInputOriginal: false,
     versionDiffers: false,
     flowDeleted: false,
     flowPublished: true,
@@ -149,7 +150,7 @@ describe('RowRerunButton', () => {
     expect(screen.getByRole('button', { name: 'Rerun' })).not.toBeDisabled();
   });
 
-  it('surfaces a localized error toast and reverts to the icon when the preflight resolves as not rerunnable (race)', async () => {
+  it('surfaces the DISTINCT "not rerunnable" toast (not the fetch-failure copy) and reverts to the icon when the preflight resolves as deterministically ineligible (race)', async () => {
     vi.mocked(client.get).mockResolvedValue({
       data: { ...baseRun(), rerunOptions: preflight({ rerunnable: false }) },
     });
@@ -159,9 +160,10 @@ describe('RowRerunButton', () => {
     await user.click(screen.getByRole('button', { name: 'Rerun' }));
 
     await waitFor(() => expect(useAlertStore.getState().alerts).toHaveLength(1));
-    expect(useAlertStore.getState().alerts[0]!.title).toBe(
-      'Failed to load rerun options. Please try again.',
-    );
+    // Deterministic ineligibility (deriveRerunActions resolved null, no
+    // network error) — distinct copy from the fetch-failure toast, since
+    // "Please try again" is misleading when a retry would resolve the same way.
+    expect(useAlertStore.getState().alerts[0]!.title).toBe("This run can't be rerun.");
     expect(screen.getByRole('button', { name: 'Rerun' })).toBeInTheDocument();
   });
 

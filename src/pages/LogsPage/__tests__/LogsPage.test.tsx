@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import * as useListRunsModule from '@/api/runs/useListRuns';
 import type { RerunOptionsDTO, RunChainEntryDTO } from '@kineticflux/shared-dto/runs/rerunOptions.dto';
@@ -301,6 +301,7 @@ describe('LogsPage', () => {
         rerunnable: true,
         hasOriginalInputs: false,
         flowRequiresInput: false,
+        flowRequiresInputOriginal: false,
         versionDiffers: false,
         flowDeleted: false,
         flowPublished: true,
@@ -339,6 +340,26 @@ describe('LogsPage', () => {
       render(wrapper({ children: <LogsPage /> }));
 
       expect(screen.queryByRole('button', { name: 'Rerun' })).toBeNull();
+    });
+
+    it('hides the rerun icon on a PARTIAL terminal run (partial runs are not rerunnable, spec D-gate)', () => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: [
+          { ...mockRuns[0], kind: FlowRunKindENUM.PARTIAL },
+          mockRuns[1],
+        ] as unknown as RunsQueryResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as RunsQueryResult);
+
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      // Default sort is enqueuedAt DESC: rows[0] = run-bbb (RUNNING, not terminal — already hidden),
+      // rows[1] = run-aaa (SUCCEEDED but now PARTIAL — must ALSO be hidden).
+      expect(within(rows[1]!).queryByRole('button', { name: 'Rerun' })).toBeNull();
     });
 
     it('does not fetch the run detail until the icon is clicked (lazy preflight)', () => {

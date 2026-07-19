@@ -93,6 +93,8 @@ export function RerunMenu({ actions, busy = false, onRerun }: RerunMenuProps) {
       <RerunVersionDialog
         open={pendingAction !== null}
         canRunLatest={actions.canRunLatest}
+        pendingInputMode={pendingAction?.inputMode ?? null}
+        flowRequiresInputOriginal={actions.flowRequiresInputOriginal}
         onCancel={() => setPendingAction(null)}
         onChoose={handleVersionChoice}
       />

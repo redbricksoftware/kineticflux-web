@@ -9,6 +9,7 @@ const singleEnabled: RerunActions = {
   actions: [{ key: 'none', inputMode: RerunInputModeENUM.NONE, disabled: false }],
   needsVersionChoice: false,
   canRunLatest: true,
+  flowRequiresInputOriginal: false,
 };
 
 const singleDisabled: RerunActions = {
@@ -22,6 +23,7 @@ const singleDisabled: RerunActions = {
   ],
   needsVersionChoice: false,
   canRunLatest: true,
+  flowRequiresInputOriginal: false,
 };
 
 const twoActionsNoVersionChoice: RerunActions = {
@@ -31,11 +33,17 @@ const twoActionsNoVersionChoice: RerunActions = {
   ],
   needsVersionChoice: false,
   canRunLatest: true,
+  flowRequiresInputOriginal: false,
 };
 
 const twoActionsNeedsVersionChoice: RerunActions = {
   ...twoActionsNoVersionChoice,
   needsVersionChoice: true,
+};
+
+const twoActionsNeedsVersionChoiceOriginalRequiresInput: RerunActions = {
+  ...twoActionsNeedsVersionChoice,
+  flowRequiresInputOriginal: true,
 };
 
 describe('RerunMenu', () => {
@@ -145,5 +153,32 @@ describe('RerunMenu', () => {
     render(<RerunMenu actions={twoActionsNoVersionChoice} busy onRerun={vi.fn()} />);
     expect(screen.getByRole('button', { name: /re-run with original input/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /more rerun options/i })).toBeDisabled();
+  });
+
+  // Final-review fix: threads RerunActions.flowRequiresInputOriginal + the
+  // pending action's inputMode through to RerunVersionDialog so it can
+  // disable "Run the version this run used" for the NONE-action + flag combo.
+  describe('version-blind over-offer guard (flowRequiresInputOriginal)', () => {
+    it('disables "Run the version this run used" when the "none" action opens the version dialog and flowRequiresInputOriginal is true', async () => {
+      const user = userEvent.setup();
+      render(<RerunMenu actions={twoActionsNeedsVersionChoiceOriginalRequiresInput} onRerun={vi.fn()} />);
+
+      await user.click(screen.getByRole('button', { name: /more rerun options/i }));
+      await user.click(await screen.findByRole('menuitem', { name: /re-run without input/i }));
+
+      const runOriginal = await screen.findByRole('button', { name: 'Run the version this run used' });
+      expect(runOriginal).toBeDisabled();
+      expect(runOriginal).toHaveAttribute('title', 'The original version requires input data');
+    });
+
+    it('does NOT disable "Run the version this run used" when the "original" action opens the version dialog, even if flowRequiresInputOriginal is true', () => {
+      render(<RerunMenu actions={twoActionsNeedsVersionChoiceOriginalRequiresInput} onRerun={vi.fn()} />);
+
+      // Primary segment = first enabled action = 'original' (inputMode ORIGINAL).
+      fireEvent.click(screen.getByRole('button', { name: /re-run with original input/i }));
+
+      const runOriginal = screen.getByRole('button', { name: 'Run the version this run used' });
+      expect(runOriginal).not.toBeDisabled();
+    });
   });
 });

@@ -265,9 +265,26 @@ const mockVertexResults = [
   },
 ];
 
+// RunChainStrip fetches `/organizations/:orgId/runs/:flowRunId/chain`
+// unconditionally now (rerun-ux final-review fix — it needs to fetch on the
+// chain ROOT's own inspect page too, not just its reruns). That URL also
+// matches every caller's generic `u.includes('/runs/')` handler below, which
+// would incorrectly resolve the run-detail object instead of an array. A
+// default `/chain` handler is injected FIRST — but only for callers that
+// didn't already register their OWN chain-aware handler (e.g. the "mounts
+// RunChainStrip..." test below, which supplies real chain data and must win).
+const chainDefaultHandler = { match: (url: string) => url.endsWith('/chain'), response: [] };
+function isChainAware(h: { match: (url: string) => boolean }): boolean {
+  // A handler is "chain-aware" if it distinguishes a /chain URL from a
+  // same-base non-/chain URL — a broad `u.includes('/runs/')` run-detail
+  // handler matches both and so does NOT count.
+  return h.match('/organizations/org-1/runs/probe/chain') && !h.match('/organizations/org-1/runs/probe');
+}
+
 function mockGetByUrl(handlers: Array<{ match: (url: string) => boolean; response: unknown }>) {
+  const effective = handlers.some(isChainAware) ? handlers : [chainDefaultHandler, ...handlers];
   vi.mocked(client.get).mockImplementation((url: string) => {
-    const handler = handlers.find((h) => h.match(url));
+    const handler = effective.find((h) => h.match(url));
     if (!handler) return Promise.reject(new Error(`No mock for ${url}`));
     return Promise.resolve(axiosResponse(handler.response));
   });

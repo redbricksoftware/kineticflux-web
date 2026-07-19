@@ -5,7 +5,7 @@ import {
   Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw, Pencil,
 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
-import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
@@ -615,7 +615,7 @@ export function LogsPage() {
                               <Pencil data-slot="icon" size={14} />
                             </IconLink>
                           ) : null}
-                          {canExecute && flowExists && isTerminalRunStatus(run.status) ? (
+                          {canExecute && flowExists && isTerminalRunStatus(run.status) && run.kind !== FlowRunKindENUM.PARTIAL ? (
                             <RowRerunButton run={run} orgId={orgId} />
                           ) : null}
                           {canExecute && CANCELLABLE_STATUSES.has(run.status) ? (
