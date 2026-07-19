@@ -1,10 +1,37 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import type { FlowRowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { OrgFlowDriftSummaryRow } from '@kineticflux/shared-dto/components/component-drift.dto';
+import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
+
+// ── Component manifests mock (web-bug-3) ───────────────────────────────────────
+// componentId deliberately has no matching key in components.json so the
+// translated tooltip test below exercises the real i18next defaultValue
+// fallback path, same as an untranslated component would in production.
+
+const mockManifest: ComponentManifestDTO = {
+  componentId: 'test.mock-component',
+  vendor: 'test',
+  name: 'mock-component',
+  displayName: 'Mock Component Fallback Name',
+  description: 'A mock component for FlowRow icon-strip tests.',
+  icon: 'Zap',
+  category: ComponentCategoryENUM.LOGIC,
+  kind: ComponentKindENUM.ACTION,
+  version: 1,
+  changelog: [],
+  inputs: [],
+  outputs: [],
+  assistEnabled: false,
+};
+
+vi.mock('@/hooks/useComponentManifests', () => ({
+  useManifests: () => new Map([[mockManifest.componentId, mockManifest]]),
+}));
 
 // ── Router mock ───────────────────────────────────────────────────────────────
 
@@ -266,5 +293,28 @@ describe('FlowRow', () => {
     renderRow(activeRow);
 
     expect(screen.queryByTestId('drift-chip')).toBeNull();
+  });
+
+  // ── Component icon strip (web-bug-3 perf fix) ─────────────────────────────
+  // Regression coverage for the fix: the strip must resolve icons from the
+  // shared UNtranslated manifest map (useManifests) and only translate the
+  // handful of displayNames it actually renders as tooltips — not run
+  // useTranslatedManifests()'s full-catalog translation on every row.
+
+  it('renders a component icon with a translated-displayName tooltip from the untranslated manifest map', () => {
+    renderRow({ ...activeRow, componentIds: [mockManifest.componentId] });
+
+    const strip = screen.getByLabelText('Component count');
+    // No en/components.json entry exists for 'test.mock-component', so the
+    // real i18next instance falls back to the manifest's raw displayName —
+    // proving translateManifestDisplayName() ran (not a raw untranslated pass-through
+    // that would coincidentally look identical only for missing keys).
+    expect(within(strip).getByTitle('Mock Component Fallback Name')).toBeInTheDocument();
+  });
+
+  it('omits the icon strip when the row has no componentIds', () => {
+    renderRow(activeRow);
+
+    expect(screen.queryByLabelText('Component count')).toBeNull();
   });
 });

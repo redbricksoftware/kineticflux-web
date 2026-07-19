@@ -16,7 +16,8 @@ import { useDuplicateFlow } from '@/api/flows/useDuplicateFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { FlowInfoModal } from '@/modals/FlowInfoModal/FlowInfoModal';
 import { resolveGradient } from '@/lib/gradients';
-import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
+import { useManifests } from '@/hooks/useComponentManifests';
+import { translateManifestDisplayName } from '@/hooks/useTranslatedManifests';
 import { IconButton, DangerConfirmDialog } from '@/components/ui';
 import { deriveDriftSeverity } from '@/lib/drift/deriveDriftSeverity';
 import { DriftChip } from '@/components/drift/DriftChip';
@@ -34,6 +35,7 @@ interface Props {
 
 export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
   const { t } = useTranslation(['flows', 'common']);
+  const { t: tComponents } = useTranslation('components');
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editInfoOpen, setEditInfoOpen] = useState(false);
@@ -61,7 +63,15 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
     },
   });
 
-  const manifestsById = useTranslatedManifests();
+  // web-bug-3: FlowRow only needs an icon (untranslated) + a translated tooltip
+  // label per rendered component — NOT a full translated manifest for all ~726
+  // components in the catalog. useTranslatedManifests() translates every input/
+  // output/displayName of every manifest on every render of every row (179
+  // rows × 726 manifests ≈ 130k translateManifest calls on mount). useManifests()
+  // is the shared untranslated map; translateManifestDisplayName() below
+  // translates just the one field actually rendered (the tooltip), only for the
+  // handful of componentIds this row shows.
+  const manifestsById = useManifests();
 
   function handleRowClick() {
     navigate(`/flows/${row.flowId}`);
@@ -157,8 +167,9 @@ export function FlowRow({ row, canEdit, canDelete, drift }: Props) {
           {row.componentIds.map((cid) => {
             const manifest = manifestsById.get(cid);
             const iconCmp = resolveIcon(manifest?.icon ?? null);
+            const title = manifest ? translateManifestDisplayName(manifest, tComponents) : cid;
             return (
-              <span key={cid} title={manifest?.displayName ?? cid} aria-hidden="true">
+              <span key={cid} title={title} aria-hidden="true">
                 {iconCmp ? createElement(iconCmp, { size: 16 }) : null}
               </span>
             );
