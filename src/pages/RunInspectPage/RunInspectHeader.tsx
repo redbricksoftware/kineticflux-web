@@ -8,7 +8,7 @@ import { rerunRun } from '@/api/runs';
 import { deriveRerunActions } from '@/api/runs/deriveRerunActions';
 import { reportError } from '@/lib/reportError';
 import { IconButton, CancelButton } from '@/components/ui';
-import { RerunMenu, type RerunRequestBody } from './RerunMenu';
+import { RerunMenu, type RerunRequestBody } from '@/components/runs/RerunMenu';
 
 interface RunInspectHeaderProps {
   run: FlowRun;

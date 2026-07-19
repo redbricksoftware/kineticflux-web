@@ -12,17 +12,21 @@ import { useAuthStore } from '@/auth/authStore';
 import { useListRuns } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlowFilterOptions } from '@/api/flows/useFlowFilterOptions';
+import { isTerminalRunStatus } from '@/api/runs/runStatus';
+import { fetchRunChain } from '@/api/runs';
 import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
 import { StatusBadge } from '@/components/runs/StatusBadge';
 import { STATUS_STYLES, useStatusLabels } from '@/components/runs/statusLabels';
 import { useAlertStore } from '@/stores/alertStore';
 import { client } from '@/api/client';
+import { reportError } from '@/lib/reportError';
 import { cn } from '@/lib/utils';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
 import { formatUsdCents } from '@/lib/format/money';
 import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
 import { escapeCsvCell } from '@/lib/csvExport';
+import { RowRerunButton } from './RowRerunButton';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
 
@@ -105,6 +109,52 @@ function TriggerBadge({ trigger }: { trigger: RunTriggerENUM }) {
     <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium', TRIGGER_STYLES[trigger])}>
       {labels[trigger]}
     </span>
+  );
+}
+
+/**
+ * Small `↻ N` badge for rows that are part of a manual-rerun chain
+ * (`chainCount` > 1 — a list-read-path-only projection, WEB-ARCH-003).
+ * Chain membership is fetched lazily on click, never prefetched for the
+ * whole list, then navigates to the newest (last) chain entry — which may
+ * not be the row itself (spec 2026-07-18-rerun-ux §web "Logs page").
+ */
+function ChainBadge({ orgId, run }: { orgId: string; run: FlowRun }) {
+  const { t } = useTranslation('runs');
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+
+  async function handleClick() {
+    if (pending) return;
+    setPending(true);
+    try {
+      const chain = await fetchRunChain(orgId, run.flowRunId);
+      const newest = chain[chain.length - 1];
+      if (newest) {
+        navigate(`/organizations/${orgId}/runs/${newest.flowRunId}/inspect`);
+      }
+    } catch (err) {
+      reportError({ id: 'chain-badge-fetch', boundary: 'run', error: err });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const title = t('runs:chain.badgeTitle', { count: run.chainCount });
+
+  return (
+    // eslint-disable-next-line no-restricted-syntax -- compact inline badge-button; no intent-button variant fits a small pill trigger inside a table cell
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); void handleClick(); }}
+      disabled={pending}
+      title={title}
+      aria-label={title}
+      className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-fg hover:text-fg disabled:opacity-50"
+    >
+      <RotateCcw size={9} aria-hidden="true" />
+      {run.chainCount}
+    </button>
   );
 }
 
@@ -487,6 +537,7 @@ export function LogsPage() {
               <tbody>
                 {filtered.map((run) => {
                   const flow = flowsById.get(run.flowId);
+                  const flowExists = Boolean(flow) && !deletedFlowIds.has(run.flowId);
                   return (
                     <tr
                       key={run.flowRunId}
@@ -528,6 +579,7 @@ export function LogsPage() {
                           ) : (
                             <span className="font-mono text-xs text-muted-fg">{run.flowId.slice(0, 8)}…</span>
                           )}
+                          {(run.chainCount ?? 1) > 1 && <ChainBadge orgId={orgId} run={run} />}
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-muted-fg" title={absoluteTime(run.enqueuedAt)}>
@@ -553,15 +605,18 @@ export function LogsPage() {
                       </td>
                       <td className="px-2 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          {flow && !deletedFlowIds.has(run.flowId) ? (
+                          {flowExists ? (
                             <IconLink
-                              href={`/flows/${flow.flowId}`}
+                              href={`/flows/${flow!.flowId}`}
                               aria-label={t('runs:list.openFlowInEditor')}
                               title={t('runs:list.openFlowInEditor')}
                               onClick={(e) => { e.stopPropagation(); }}
                             >
                               <Pencil data-slot="icon" size={14} />
                             </IconLink>
+                          ) : null}
+                          {canExecute && flowExists && isTerminalRunStatus(run.status) ? (
+                            <RowRerunButton run={run} orgId={orgId} />
                           ) : null}
                           {canExecute && CANCELLABLE_STATUSES.has(run.status) ? (
                             <IconButton

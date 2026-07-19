@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { escapeCsvCell } from '@/lib/csvExport';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +9,8 @@ import type { ReactNode } from 'react';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import * as useListRunsModule from '@/api/runs/useListRuns';
+import type { RerunOptionsDTO, RunChainEntryDTO } from '@kineticflux/shared-dto/runs/rerunOptions.dto';
+import { client } from '@/api/client';
 import { LogsPage } from '../LogsPage';
 
 type RunsQueryResult = ReturnType<typeof useListRunsModule.useListRuns>;
@@ -28,9 +31,24 @@ vi.mock('@/auth/useActiveOrgId', () => ({
 
 // The inline Cancel button is gated on FLOW_EXECUTE (commit dd2bcdd). Grant it so
 // the button renders and the row-navigation guard below is actually exercised.
+// Mutable so the row-rerun-action permission-gating test can revoke it without
+// disturbing every other test in this file (which rely on it being granted).
+let grantExecute = true;
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: <T,>(sel: (s: { hasPermission: (orgId: string | null, p: PermissionENUM) => boolean }) => T) =>
-    sel({ hasPermission: (_orgId, p) => p === PermissionENUM.FLOW_EXECUTE }),
+    sel({ hasPermission: (_orgId, p) => grantExecute && p === PermissionENUM.FLOW_EXECUTE }),
+}));
+
+// RowRerunButton (useRun) and the chain badge (fetchRunChain) hit the real
+// axios client directly — mock it so no real HTTP call is ever attempted and
+// each test controls exactly what the preflight/chain fetch resolves to.
+vi.mock('@/api/client', () => ({
+  client: {
+    get: vi.fn(),
+    post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
+  },
 }));
 
 const mockRuns = [
@@ -98,6 +116,9 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   navigateMock.mockReset();
+  grantExecute = true;
+  vi.mocked(client.get).mockReset();
+  vi.mocked(client.post).mockReset();
   vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
     data: mockRuns as unknown as RunsQueryResult['data'],
     isLoading: false,
@@ -270,6 +291,155 @@ describe('LogsPage', () => {
       fireEvent.click(screen.getByRole('button', { name: /status/i }));
       expect(screen.getByRole('columnheader', { name: /status/i })).toHaveAttribute('aria-sort', 'descending');
       expect(screen.getByRole('columnheader', { name: /created/i })).toHaveAttribute('aria-sort', 'none');
+    });
+  });
+
+  // ── row rerun action (RowRerunButton) ────────────────────────────────────
+  describe('row rerun action', () => {
+    function mockPreflight(flowRunId: string, overrides: Partial<RerunOptionsDTO> = {}) {
+      const rerunOptions: RerunOptionsDTO = {
+        rerunnable: true,
+        hasOriginalInputs: false,
+        flowRequiresInput: false,
+        versionDiffers: false,
+        flowDeleted: false,
+        flowPublished: true,
+        ...overrides,
+      };
+      vi.mocked(client.get).mockImplementation((url: string) => {
+        if (url === `/organizations/org-1/runs/${flowRunId}`) {
+          return Promise.resolve({ data: { flowRunId, rerunOptions } });
+        }
+        return Promise.reject(new Error(`Unhandled GET ${url}`));
+      });
+    }
+
+    it('shows the rerun icon only on the terminal row (run-aaa), not the running row (run-bbb)', () => {
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      // Default sort is enqueuedAt DESC: rows[0] = run-bbb (RUNNING), rows[1] = run-aaa (SUCCEEDED).
+      expect(within(rows[0]!).queryByRole('button', { name: 'Rerun' })).toBeNull();
+      expect(within(rows[1]!).getByRole('button', { name: 'Rerun' })).toBeInTheDocument();
+    });
+
+    it('hides the rerun icon when the user lacks FLOW_EXECUTE', () => {
+      grantExecute = false;
+      render(wrapper({ children: <LogsPage /> }));
+
+      expect(screen.queryByRole('button', { name: 'Rerun' })).toBeNull();
+    });
+
+    it('hides the rerun icon when the flow is deleted', () => {
+      useFlowFilterOptionsMock.mockReturnValue({
+        data: [{ flowId: 'flow-1', name: 'My Cool Flow', deletedAt: '2026-01-01T00:00:00Z' }],
+        isLoading: false,
+      });
+      render(wrapper({ children: <LogsPage /> }));
+
+      expect(screen.queryByRole('button', { name: 'Rerun' })).toBeNull();
+    });
+
+    it('does not fetch the run detail until the icon is clicked (lazy preflight)', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      expect(client.get).not.toHaveBeenCalled();
+    });
+
+    it('clicking the icon lazily fetches the run detail and opens the menu with the derived actions', async () => {
+      mockPreflight('run-aaa', { hasOriginalInputs: true, flowRequiresInput: false });
+      const user = userEvent.setup();
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      await user.click(within(rows[1]!).getByRole('button', { name: 'Rerun' }));
+
+      await waitFor(() => expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/run-aaa'));
+      expect(await within(rows[1]!).findByRole('button', { name: /re-run with original input/i })).toBeInTheDocument();
+      expect(within(rows[1]!).getByRole('button', { name: /more rerun options/i })).toBeInTheDocument();
+    });
+
+    it('clicking the icon does not trigger row navigation (stopPropagation)', async () => {
+      mockPreflight('run-aaa');
+      const user = userEvent.setup();
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      await user.click(within(rows[1]!).getByRole('button', { name: 'Rerun' }));
+
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── chain badge ────────────────────────────────────────────────────────────
+  describe('chain badge', () => {
+    const chainedRuns = [
+      ...mockRuns,
+      {
+        flowRunId: 'run-ccc',
+        flowId: 'flow-1',
+        organizationId: 'org-1',
+        status: RunStatusENUM.SUCCEEDED,
+        triggeredBy: RunTriggerENUM.MANUAL_RERUN,
+        enqueuedAt: '2026-05-08T14:02:00Z',
+        startedAt: '2026-05-08T14:02:01Z',
+        finishedAt: '2026-05-08T14:02:05Z',
+        chainCount: 3,
+      },
+    ];
+
+    beforeEach(() => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: chainedRuns as unknown as RunsQueryResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as RunsQueryResult);
+    });
+
+    it('renders the chain badge only on the row with chainCount > 1', () => {
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      // Default sort desc: rows[0] = run-ccc (chainCount 3), rows[1] = run-bbb, rows[2] = run-aaa.
+      expect(within(rows[0]!).getByRole('button', { name: /view rerun chain/i })).toBeInTheDocument();
+      expect(within(rows[1]!).queryByRole('button', { name: /view rerun chain/i })).toBeNull();
+      expect(within(rows[2]!).queryByRole('button', { name: /view rerun chain/i })).toBeNull();
+    });
+
+    it('does not prefetch the chain for any row on initial render', () => {
+      render(wrapper({ children: <LogsPage /> }));
+      expect(client.get).not.toHaveBeenCalled();
+    });
+
+    it('clicking the badge fetches the chain and navigates to the newest (last) entry, not the row itself', async () => {
+      vi.mocked(client.get).mockImplementation((url: string) => {
+        if (url === '/organizations/org-1/runs/run-ccc/chain') {
+          const entries: Partial<RunChainEntryDTO>[] = [
+            { flowRunId: 'run-a-orig', status: RunStatusENUM.SUCCEEDED, enqueuedAt: new Date('2026-05-08T13:00:00Z') },
+            { flowRunId: 'run-ccc', status: RunStatusENUM.SUCCEEDED, enqueuedAt: new Date('2026-05-08T14:02:00Z') },
+            { flowRunId: 'run-ddd', status: RunStatusENUM.SUCCEEDED, enqueuedAt: new Date('2026-05-08T15:00:00Z') },
+          ];
+          return Promise.resolve({ data: entries });
+        }
+        return Promise.reject(new Error(`Unhandled GET ${url}`));
+      });
+
+      const user = userEvent.setup();
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      await user.click(within(rows[0]!).getByRole('button', { name: /view rerun chain/i }));
+
+      await waitFor(() => expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/run-ccc/chain'));
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-ddd/inspect'));
+      // Exactly once — proves the click never bubbled to the row's own
+      // navigate-to-self handler (stopPropagation).
+      expect(navigateMock).toHaveBeenCalledTimes(1);
     });
   });
 });
