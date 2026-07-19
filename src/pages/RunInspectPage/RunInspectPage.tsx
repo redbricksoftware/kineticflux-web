@@ -10,6 +10,7 @@ import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
 import { LoadingState, ErrorState, AppLink } from '@/components/ui';
 import { RunInspectHeader } from './RunInspectHeader';
+import { RunChainStrip } from './RunChainStrip';
 import { RunInspectMeta } from './RunInspectMeta';
 import { RunInspectCanvas } from './RunInspectCanvas';
 import { RunInProgressState } from './RunInProgressState';
@@ -173,6 +174,7 @@ export function RunInspectPage() {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
+        <RunChainStrip orgId={orgId} run={flowRun} />
         <RunInProgressState flowRun={flowRun} onRefresh={() => void refetch()} />
       </div>
     );
@@ -184,6 +186,7 @@ export function RunInspectPage() {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
+        <RunChainStrip orgId={orgId} run={flowRun} />
         <RunSnapshotToolbar
           orgId={orgId}
           flowId={flowRun.flowId}
@@ -233,6 +236,7 @@ export function RunInspectPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <RunInspectHeader run={flowRun} orgId={orgId} flowName={flowName} flowDeleted={flowDeleted} />
+      <RunChainStrip orgId={orgId} run={flowRun} />
       <RunSnapshotToolbar
         orgId={orgId}
         flowId={flowRun.flowId}

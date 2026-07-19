@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Copy, Check, Play, Loader2 } from 'lucide-react';
+import { ArrowLeft, Copy, Check } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { StatusBadge } from '@/components/runs/StatusBadge';
-import { isTerminalRunStatus } from './useRunSnapshot';
 import { rerunRun } from '@/api/runs';
+import { deriveRerunActions } from '@/api/runs/deriveRerunActions';
 import { reportError } from '@/lib/reportError';
-import { IconButton, SecondaryButton, CancelButton } from '@/components/ui';
+import { IconButton, CancelButton } from '@/components/ui';
+import { RerunMenu, type RerunRequestBody } from './RerunMenu';
 
 interface RunInspectHeaderProps {
   run: FlowRun;
@@ -23,7 +24,11 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
   const [rerunning, setRerunning] = useState(false);
 
   const shortId = `${run.flowRunId.slice(0, 8)}…`;
-  const canRerun = isTerminalRunStatus(run.status) && !rerunning;
+  // svc's rerunOptions.rerunnable already folds in terminal-status AND
+  // flow-deleted checks (RerunOptionsDTO) — no separate client-side gate
+  // needed. null means "no rerun affordance at all" (non-terminal run,
+  // PARTIAL run kind, or deleted flow).
+  const rerunActions = deriveRerunActions(run.rerunOptions);
 
   function handleCopyId() {
     // web-29-F2: add a .catch so a denied/missing clipboard does not produce
@@ -42,10 +47,10 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
     });
   }
 
-  async function handleRerun() {
+  async function handleRerun(body: RerunRequestBody) {
     setRerunning(true);
     try {
-      const { flowRunId } = await rerunRun(orgId, run.flowRunId);
+      const { flowRunId } = await rerunRun(orgId, run.flowRunId, body);
       navigate(`/organizations/${orgId}/runs/${flowRunId}/inspect`);
     } catch (err) {
       reportError({ id: 'rerun-run', boundary: 'run', error: err });
@@ -92,14 +97,9 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
 
       <div className="ml-auto" />
 
-      <SecondaryButton
-        disabled={!canRerun}
-        title={canRerun ? t('runs:inspect.rerunHint') : undefined}
-        onClick={() => void handleRerun()}
-      >
-        {rerunning ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />}
-        {t('runs:inspect.rerun')}
-      </SecondaryButton>
+      {rerunActions && (
+        <RerunMenu actions={rerunActions} busy={rerunning} onRerun={(body) => void handleRerun(body)} />
+      )}
     </header>
   );
 }

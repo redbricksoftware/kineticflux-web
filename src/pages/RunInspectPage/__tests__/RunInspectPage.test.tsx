@@ -207,6 +207,18 @@ beforeEach(() => {
   useListFlowsMock.mockReturnValue({ data: [mockFlowRow], isLoading: false, error: null });
 });
 
+// Task 8 (rerun split button): populated exactly as svc's run-detail read
+// path does for a terminal, non-deleted-flow run — deriveRerunActions turns
+// this into a two-action (original + none) split button.
+const mockRerunOptions = {
+  rerunnable: true,
+  hasOriginalInputs: true,
+  flowRequiresInput: false,
+  versionDiffers: false,
+  flowDeleted: false,
+  flowPublished: true,
+};
+
 const mockRun = {
   flowRunId: 'run-abc123',
   flowId: 'flow-1',
@@ -216,6 +228,7 @@ const mockRun = {
   enqueuedAt: '2026-05-08T14:02:11Z',
   startedAt: '2026-05-08T14:02:11Z',
   finishedAt: '2026-05-08T14:02:17Z',
+  rerunOptions: mockRerunOptions,
   flowSnapshot: {
     nodes: [
       {
@@ -310,7 +323,15 @@ describe('RunInspectPage', () => {
 
   it('renders in-progress state when run is RUNNING', async () => {
     mockGetByUrl([
-      { match: (u) => u.includes('/runs/'), response: { ...mockRun, status: RunStatusENUM.RUNNING, finishedAt: null } },
+      {
+        match: (u) => u.includes('/runs/'),
+        response: {
+          ...mockRun,
+          status: RunStatusENUM.RUNNING,
+          finishedAt: null,
+          rerunOptions: { ...mockRerunOptions, rerunnable: false },
+        },
+      },
     ]);
 
     renderPage();
@@ -326,7 +347,15 @@ describe('RunInspectPage', () => {
   it('shows Flow deleted badge in the header while the run is still in progress', async () => {
     useListFlowsMock.mockReturnValue({ data: [], isLoading: false, error: null });
     mockGetByUrl([
-      { match: (u) => u.includes('/runs/'), response: { ...mockRun, status: RunStatusENUM.RUNNING, finishedAt: null } },
+      {
+        match: (u) => u.includes('/runs/'),
+        response: {
+          ...mockRun,
+          status: RunStatusENUM.RUNNING,
+          finishedAt: null,
+          rerunOptions: { ...mockRerunOptions, rerunnable: false },
+        },
+      },
     ]);
 
     renderPage();
@@ -448,6 +477,37 @@ describe('RunInspectPage', () => {
 
     fireEvent.click(panel.querySelector('button')!);
     await waitFor(() => expect(screen.queryByTestId('inspector-panel')).toBeNull());
+  });
+
+  // Task 8: deriveRerunActions(undefined) is null → RerunMenu renders no
+  // affordance at all (retires the old client-side flowDeleted/isTerminal gate).
+  it('renders no rerun button when the run has no rerunOptions preflight', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: { ...mockRun, rerunOptions: undefined } },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByTestId('react-flow'));
+    expect(screen.queryByRole('button', { name: /re-run/i })).toBeNull();
+  });
+
+  it('mounts RunChainStrip under the header when the run is part of a chain', async () => {
+    const chainedRun = { ...mockRun, parentFlowRunId: 'run-parent1' };
+    mockGetByUrl([
+      { match: (u) => u.includes('/chain'), response: [
+        { flowRunId: 'run-parent1', status: RunStatusENUM.SUCCEEDED, enqueuedAt: '2026-05-08T13:00:00Z', finishedAt: '2026-05-08T13:00:05Z', triggeredBy: 'MANUAL_UI' },
+        { flowRunId: 'run-abc123', status: RunStatusENUM.SUCCEEDED, enqueuedAt: '2026-05-08T14:02:11Z', finishedAt: '2026-05-08T14:02:17Z', triggeredBy: 'MANUAL_RERUN' },
+      ] },
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: chainedRun },
+    ]);
+
+    renderPage();
+
+    await screen.findByRole('list', { name: /rerun chain/i });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 });
 
