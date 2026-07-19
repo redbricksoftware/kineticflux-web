@@ -133,7 +133,7 @@ describe('RowRerunButton', () => {
     );
   });
 
-  it('surfaces an error toast and reverts to the icon when the preflight fetch fails', async () => {
+  it('surfaces a localized error toast and reverts to the icon when the preflight fetch fails', async () => {
     vi.mocked(client.get).mockRejectedValue(new Error('boom'));
     const user = userEvent.setup();
     renderButton();
@@ -141,10 +141,15 @@ describe('RowRerunButton', () => {
     await user.click(screen.getByRole('button', { name: 'Rerun' }));
 
     await waitFor(() => expect(useAlertStore.getState().alerts).toHaveLength(1));
+    // Synthetic error (not an API response) — the toast must use the
+    // translated copy, not a raw English Error.message leaking through.
+    expect(useAlertStore.getState().alerts[0]!.title).toBe(
+      'Failed to load rerun options. Please try again.',
+    );
     expect(screen.getByRole('button', { name: 'Rerun' })).not.toBeDisabled();
   });
 
-  it('surfaces an error toast and reverts to the icon when the preflight resolves as not rerunnable (race)', async () => {
+  it('surfaces a localized error toast and reverts to the icon when the preflight resolves as not rerunnable (race)', async () => {
     vi.mocked(client.get).mockResolvedValue({
       data: { ...baseRun(), rerunOptions: preflight({ rerunnable: false }) },
     });
@@ -154,6 +159,9 @@ describe('RowRerunButton', () => {
     await user.click(screen.getByRole('button', { name: 'Rerun' }));
 
     await waitFor(() => expect(useAlertStore.getState().alerts).toHaveLength(1));
+    expect(useAlertStore.getState().alerts[0]!.title).toBe(
+      'Failed to load rerun options. Please try again.',
+    );
     expect(screen.getByRole('button', { name: 'Rerun' })).toBeInTheDocument();
   });
 

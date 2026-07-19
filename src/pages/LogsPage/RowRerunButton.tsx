@@ -36,7 +36,14 @@ export function RowRerunButton({ run, orgId }: RowRerunButtonProps) {
   useEffect(() => {
     if (!triggered || isFetching) return;
     if (isError) {
-      reportError({ id: 'rerun-row-preflight', boundary: 'run', error: new Error('Failed to load rerun options') });
+      // Synthetic (not an API error) — summaryOverride so the toast is
+      // localized instead of leaking summarizeError's raw-message fallback.
+      reportError({
+        id: 'rerun-row-preflight',
+        boundary: 'run',
+        error: new Error('Failed to load rerun options'),
+        summaryOverride: t('runs:rerun.preflightError'),
+      });
       // Reverts the icon so the user can retry — this is reacting to the
       // query settling (an external system), not deriving render-time state.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -50,10 +57,11 @@ export function RowRerunButton({ run, orgId }: RowRerunButtonProps) {
         id: 'rerun-row-ineligible',
         boundary: 'run',
         error: new Error('Run is no longer eligible for rerun'),
+        summaryOverride: t('runs:rerun.preflightError'),
       });
       setTriggered(false);
     }
-  }, [triggered, isFetching, isError, detail, actions]);
+  }, [triggered, isFetching, isError, detail, actions, t]);
 
   async function handleRerun(body: RerunRequestBody) {
     setRerunning(true);
