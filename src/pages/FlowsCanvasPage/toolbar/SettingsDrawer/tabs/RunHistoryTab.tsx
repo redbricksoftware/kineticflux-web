@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { useFlowRuns } from '@/api/runs/useFlowRuns';
 import { Select, SecondaryButton, PrimaryButton, CancelButton, FormDialog } from '@/components/ui';
+import { STATUS_DOT_CLASS } from '@/components/runs/statusLabels';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
 import { useAlertStore } from '@/stores/alertStore';
@@ -43,25 +44,6 @@ function statusBadgeClass(status: RunStatusENUM): string {
       return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300';
     default:
       return 'bg-muted text-muted-foreground';
-  }
-}
-
-function statusDotClass(status: RunStatusENUM): string {
-  switch (status) {
-    case RunStatusENUM.SUCCEEDED:
-      return 'bg-green-500';
-    case RunStatusENUM.FAILED:
-      return 'bg-red-500';
-    case RunStatusENUM.CANCELLED:
-      return 'bg-gray-400';
-    case RunStatusENUM.TIMED_OUT:
-      return 'bg-orange-500';
-    case RunStatusENUM.RUNNING:
-      return 'bg-blue-500 animate-pulse';
-    case RunStatusENUM.QUEUED:
-      return 'bg-yellow-500';
-    default:
-      return 'bg-muted-foreground';
   }
 }
 
@@ -203,7 +185,7 @@ export function RunHistoryTab({ orgId, flowId, dirty, onSave, onDiscard }: RunHi
                 >
                   {/* Status dot */}
                   <span
-                    className={`h-2 w-2 rounded-full shrink-0 ${statusDotClass(run.status)}`}
+                    className={`h-2 w-2 rounded-full shrink-0 ${STATUS_DOT_CLASS[run.status]}`}
                     aria-hidden="true"
                   />
 

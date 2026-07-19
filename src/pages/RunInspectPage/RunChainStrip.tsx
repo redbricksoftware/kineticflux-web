@@ -2,24 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
-import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { fetchRunChain } from '@/api/runs';
-import { STATUS_KEY } from '@/components/runs/statusLabels';
+import { STATUS_KEY, STATUS_DOT_CLASS } from '@/components/runs/statusLabels';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDate } from '@/i18n/formatters';
 import { cn } from '@/lib/utils';
-
-// Solid-dot variants of StatusBadge's pill colors (statusLabels.ts
-// STATUS_STYLES color families) — a compact per-entry indicator for the
-// horizontal strip; a full pill badge per entry would not fit.
-const CHAIN_DOT_CLASS: Record<RunStatusENUM, string> = {
-  [RunStatusENUM.RUNNING]: 'bg-amber-500 animate-pulse',
-  [RunStatusENUM.QUEUED]: 'bg-blue-500',
-  [RunStatusENUM.SUCCEEDED]: 'bg-green-500',
-  [RunStatusENUM.FAILED]: 'bg-red-500',
-  [RunStatusENUM.TIMED_OUT]: 'bg-orange-500',
-  [RunStatusENUM.CANCELLED]: 'bg-zinc-400',
-};
 
 export interface RunChainStripProps {
   orgId: string;
@@ -57,8 +44,9 @@ export function RunChainStrip({ orgId, run }: RunChainStripProps) {
         const isCurrent = entry.flowRunId === run.flowRunId;
         const shortId = entry.flowRunId.slice(0, 8);
         const statusLabel = t(STATUS_KEY[entry.status]);
-        const dotClass = CHAIN_DOT_CLASS[entry.status] ?? 'bg-zinc-300';
-        const dot = <span className={cn('h-2 w-2 shrink-0 rounded-full', dotClass)} aria-hidden="true" />;
+        const dot = (
+          <span className={cn('h-2 w-2 shrink-0 rounded-full', STATUS_DOT_CLASS[entry.status])} aria-hidden="true" />
+        );
 
         return (
           <div key={entry.flowRunId} role="listitem" className="flex shrink-0 items-center gap-1">

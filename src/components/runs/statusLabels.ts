@@ -13,6 +13,23 @@ export const STATUS_STYLES: Record<RunStatusENUM, string> = {
   [RunStatusENUM.CANCELLED]: 'bg-zinc-100   text-zinc-600   dark:bg-zinc-800      dark:text-zinc-400',
 };
 
+// Solid, single-hue dot variant of STATUS_STYLES' pill colors — for compact
+// per-row/per-entry status indicators (run-history rows, rerun-chain strip)
+// where a full two-tone pill doesn't fit. Same color family as STATUS_STYLES
+// for every status — this is the ONLY place that family→dot mapping is
+// declared; consumers import this instead of hand-rolling their own
+// enum→color switch (that drifted twice before this map existed: run-history
+// had RUNNING as blue/QUEUED as yellow/CANCELLED as gray, none matching the
+// StatusBadge pill's amber/blue/zinc families for those same statuses).
+export const STATUS_DOT_CLASS: Record<RunStatusENUM, string> = {
+  [RunStatusENUM.RUNNING]:   'bg-amber-500 animate-pulse',
+  [RunStatusENUM.QUEUED]:    'bg-blue-500',
+  [RunStatusENUM.SUCCEEDED]: 'bg-green-500',
+  [RunStatusENUM.FAILED]:    'bg-red-500',
+  [RunStatusENUM.TIMED_OUT]: 'bg-orange-500',
+  [RunStatusENUM.CANCELLED]: 'bg-zinc-400',
+};
+
 // Single source of truth for enum → i18n key. Both STATUS_STYLES and
 // useStatusLabels are derived from this map, so adding a new enum value only
 // requires touching STATUS_STYLES (style class) and STATUS_KEY (i18n key) here —
