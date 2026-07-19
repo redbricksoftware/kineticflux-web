@@ -78,8 +78,9 @@ vi.mock('@/api/flows/useListFlows', () => ({
   flowsQueryKey: (orgId: string) => ['flows', orgId],
 }));
 
+const useFlowFilterOptionsMock = vi.fn();
 vi.mock('@/api/flows/useFlowFilterOptions', () => ({
-  useFlowFilterOptions: () => ({ data: [{ flowId: 'flow-1', name: 'My Cool Flow', deletedAt: null }], isLoading: false }),
+  useFlowFilterOptions: (...args: unknown[]) => useFlowFilterOptionsMock(...args),
 }));
 
 vi.mock('@/modals/CancelRunModal/CancelRunModal', () => ({
@@ -103,6 +104,10 @@ beforeEach(() => {
     isError: false,
     error: null,
   } as RunsQueryResult);
+  useFlowFilterOptionsMock.mockReturnValue({
+    data: [{ flowId: 'flow-1', name: 'My Cool Flow', deletedAt: null }],
+    isLoading: false,
+  });
 });
 
 describe('escapeCsvCell (web-28-F1 CSV injection guard)', () => {
@@ -146,6 +151,41 @@ describe('LogsPage', () => {
 
     // Default sort is enqueuedAt DESC; run-bbb is newer so it's the first row.
     expect(navigateMock).toHaveBeenCalledWith('/organizations/org-1/runs/run-bbb/inspect');
+  });
+
+  // ── bug 1a: flow-name label must link to run-inspect, not the flow editor ──
+
+  it('the flow-name label links to the run-inspect page (not the flow editor)', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    const table = screen.getByRole('table');
+    // Default sort is enqueuedAt DESC; run-bbb is newer so it's the first row.
+    const nameLinks = within(table).getAllByRole('link', { name: 'My Cool Flow' });
+    expect(nameLinks[0]).toHaveAttribute('href', '/organizations/org-1/runs/run-bbb/inspect');
+    expect(nameLinks[1]).toHaveAttribute('href', '/organizations/org-1/runs/run-aaa/inspect');
+  });
+
+  it('renders a distinct "open flow in editor" action that links to /flows/:id and does not trigger row navigation', () => {
+    render(wrapper({ children: <LogsPage /> }));
+
+    const table = screen.getByRole('table');
+    const openInEditorLinks = within(table).getAllByRole('link', { name: /open flow in editor/i });
+    expect(openInEditorLinks[0]).toHaveAttribute('href', '/flows/flow-1');
+
+    fireEvent.click(openInEditorLinks[0]!);
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it('hides the "open flow in editor" action when the flow is deleted', () => {
+    useFlowFilterOptionsMock.mockReturnValue({
+      data: [{ flowId: 'flow-1', name: 'My Cool Flow', deletedAt: '2026-01-01T00:00:00Z' }],
+      isLoading: false,
+    });
+
+    render(wrapper({ children: <LogsPage /> }));
+
+    const table = screen.getByRole('table');
+    expect(within(table).queryByRole('link', { name: /open flow in editor/i })).toBeNull();
   });
 
   it('inline Cancel button does not trigger row navigation', () => {

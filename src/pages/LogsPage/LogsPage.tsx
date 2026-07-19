@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw,
+  Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw, Pencil,
 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
 import { formatUsdCents } from '@/lib/format/money';
-import { IconButton, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
+import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
 import { escapeCsvCell } from '@/lib/csvExport';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
@@ -481,7 +481,7 @@ export function LogsPage() {
                   </th>
                   <th className="px-4 py-2.5">{t('runs:list.column.cost')}</th>
                   <th className="px-4 py-2.5 text-right">{t('runs:list.column.duration')}</th>
-                  <th className="w-10 px-2 py-2.5" aria-label={t('common:label.actions')} />
+                  <th className="px-2 py-2.5" aria-label={t('common:label.actions')} />
                 </tr>
               </thead>
               <tbody>
@@ -514,7 +514,15 @@ export function LogsPage() {
                               {deletedFlowIds.has(run.flowId) ? (
                                 <span className="text-muted-fg">{flow.name}</span>
                               ) : (
-                                <Link to={`/flows/${flow.flowId}`}>{flow.name}</Link>
+                                // bug 1a: the row itself already navigates to run-inspect
+                                // (onClick above); the label used to override that with a
+                                // link to the flow EDITOR, silently redirecting anyone who
+                                // clicked the name instead of the row background. Point the
+                                // label at the same run-inspect destination — "open the flow
+                                // in the editor" is now a distinct action button below.
+                                <Link to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}>
+                                  {flow.name}
+                                </Link>
                               )}
                             </span>
                           ) : (
@@ -544,15 +552,27 @@ export function LogsPage() {
                           : '—'}
                       </td>
                       <td className="px-2 py-2.5 text-right">
-                        {canExecute && CANCELLABLE_STATUSES.has(run.status) ? (
-                          <IconButton
-                            aria-label={t('runs:inspect.cancel')}
-                            title={t('runs:inspect.cancel')}
-                            onClick={(e) => { e.stopPropagation(); setCancelTarget(run); }}
-                          >
-                            <X data-slot="icon" size={14} />
-                          </IconButton>
-                        ) : null}
+                        <div className="flex items-center justify-end gap-1">
+                          {flow && !deletedFlowIds.has(run.flowId) ? (
+                            <IconLink
+                              href={`/flows/${flow.flowId}`}
+                              aria-label={t('runs:list.openFlowInEditor')}
+                              title={t('runs:list.openFlowInEditor')}
+                              onClick={(e) => { e.stopPropagation(); }}
+                            >
+                              <Pencil data-slot="icon" size={14} />
+                            </IconLink>
+                          ) : null}
+                          {canExecute && CANCELLABLE_STATUSES.has(run.status) ? (
+                            <IconButton
+                              aria-label={t('runs:inspect.cancel')}
+                              title={t('runs:inspect.cancel')}
+                              onClick={(e) => { e.stopPropagation(); setCancelTarget(run); }}
+                            >
+                              <X data-slot="icon" size={14} />
+                            </IconButton>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   );

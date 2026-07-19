@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import type { ButtonHTMLAttributes } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react'
 import { Button as CatalystButton } from '@/components/catalyst/button'
 
 // Full prop type of the CatalystButton component (includes discriminated union).
@@ -11,6 +11,9 @@ type CatalystButtonAllProps = React.ComponentPropsWithRef<typeof CatalystButton>
 type SolidProps = Extract<CatalystButtonAllProps, { color?: string; outline?: never; plain?: never; href?: never }>
 type OutlineProps = Extract<CatalystButtonAllProps, { outline: true; href?: never }>
 type PlainProps = Extract<CatalystButtonAllProps, { plain: true; href?: never }>
+// The href-carrying counterpart of PlainProps — renders as an <a> (react-router
+// Link when internal) instead of a <button>. Backs IconLink below.
+type PlainLinkProps = Extract<CatalystButtonAllProps, { plain: true; href: string }>
 
 // IntentButtonProps: what callers supply. Does NOT include the discriminant props
 // (color / outline / plain) — those are locked per intent button.
@@ -66,5 +69,24 @@ export const IconButton = forwardRef<HTMLElement, IntentButtonProps>(function Ic
   ref,
 ) {
   const p = { ...props, plain: true } as PlainProps
+  return <CatalystButton ref={ref} {...p} />
+})
+
+// IconLink: same visual treatment as IconButton (plain/icon-only), but
+// navigates via href instead of firing an onClick handler — for row actions
+// that are a real destination (e.g. "open flow in editor" in a table row),
+// where a <Link> gives native middle-click/open-in-new-tab behavior a
+// <button onClick={navigate(...)}> can't.
+export type IconLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'color' | 'href'> & {
+  href: string
+  children?: React.ReactNode
+  className?: string
+}
+
+export const IconLink = forwardRef<HTMLElement, IconLinkProps>(function IconLink(
+  props,
+  ref,
+) {
+  const p = { ...props, plain: true } as PlainLinkProps
   return <CatalystButton ref={ref} {...p} />
 })
