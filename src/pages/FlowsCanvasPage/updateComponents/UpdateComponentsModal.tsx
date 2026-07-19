@@ -12,7 +12,7 @@ import { applyUpgrade } from './applyUpgrade';
 import { ChangelogEntryView } from './ChangelogEntryView';
 import { useTranslatedManifests } from '@/hooks/useTranslatedManifests';
 import { PublishButton } from '../PublishButton';
-import { IconButton, PrimaryButton, CancelButton } from '@/components/ui';
+import { IconButton, PrimaryButton, CancelButton, Dialog } from '@/components/ui';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
 
@@ -108,13 +108,22 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
     onUpgraded?.();
   }
 
+  // Catalyst's Dialog (headlessui under the hood) portals to document.body,
+  // which is why this modal no longer sizes/centers against the toolbar's
+  // transformed ancestor (bug fix — see UpdateComponentsModal.test.tsx). The
+  // `!` overrides pin the panel to the original 900px two-pane width and
+  // strip Catalyst's default gutter padding so this component's own
+  // header/body/footer borders still run edge-to-edge, matching the
+  // pre-migration layout exactly (same pattern DataMapperModal uses for its
+  // own edge-to-edge chrome).
   return (
-    <div
-      role="dialog"
+    <Dialog
+      open
+      onClose={onClose}
       aria-label={t('updateComponents.title')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className="!max-w-[900px] !p-0"
     >
-      <div className="bg-card-bg w-[900px] max-h-[80vh] rounded-md shadow-xl flex flex-col">
+      <div className="flex flex-col max-h-[80vh] overflow-hidden">
         <header className="flex items-center justify-between p-4 border-b">
           <h2 className="text-lg font-semibold">{t('updateComponents.title')}</h2>
           <IconButton
@@ -252,7 +261,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
           )}
         </footer>
       </div>
-    </div>
+    </Dialog>
   );
 }
 

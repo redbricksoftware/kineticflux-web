@@ -153,6 +153,28 @@ function wrap() {
 }
 
 describe('UpdateComponentsModal', () => {
+  // Regression test for the modal-cutoff bug: the toolbar that opens this
+  // modal sits inside a `-translate-x-1/2` wrapper (FlowsCanvasPage.tsx). A
+  // CSS transform on an ancestor makes it the containing block for
+  // `position: fixed`, which previously re-anchored the hand-rolled overlay
+  // against the tiny toolbar pill instead of the viewport. Catalyst's Dialog
+  // portals to document.body, escaping any such ancestor.
+  it('renders via portal to document.body (escapes a transformed toolbar ancestor)', () => {
+    const { container } = render(
+      <div style={{ transform: 'translateX(-50%)' }} data-testid="toolbar-wrapper">
+        <UpdateComponentsModal
+          report={{ draft: drift, published: emptyPublished }}
+          onClose={() => {}}
+        />
+      </div>,
+      { wrapper: wrap() },
+    );
+    const modal = screen.getByRole('dialog', { name: /update components/i });
+    expect(modal).toBeInTheDocument();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.contains(modal)).toBe(true);
+  });
+
   it('renders the drift row and the changelog detail', () => {
     render(
       <UpdateComponentsModal
