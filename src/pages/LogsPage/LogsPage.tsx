@@ -541,6 +541,7 @@ export function LogsPage() {
                   return (
                     <tr
                       key={run.flowRunId}
+                      data-testid={`run-row-${run.flowRunId}`}
                       tabIndex={0}
                       onClick={() => navigate(`/organizations/${orgId}/runs/${run.flowRunId}/inspect`)}
                       onKeyDown={(e) => {
