@@ -264,7 +264,7 @@ export function RunInspectPage() {
       {incomplete && !incompleteBannerDismissed && (
         <Banner
           intent="warning"
-          role="alert"
+          role="status"
           className="mx-4 mt-2 flex items-start justify-between gap-3"
         >
           <span>{t('inspect.incompleteBanner')}</span>
