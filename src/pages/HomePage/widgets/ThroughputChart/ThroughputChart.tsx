@@ -51,8 +51,8 @@ export function ThroughputChart({ orgId, range }: Props) {
               <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip cursor={{ opacity: 0.1 }} />
-              <Area type="monotone" dataKey="successCount" stackId="1" stroke="#16a34a" fill="url(#ok)" name={t('dashboard.throughput.successSeries')} />
-              <Area type="monotone" dataKey="errorCount" stackId="1" stroke="#dc2626" fill="url(#err)" name={t('dashboard.throughput.errorSeries')} />
+              <Area type="monotone" dataKey="successCount" stroke="#16a34a" fill="url(#ok)" name={t('dashboard.throughput.successSeries')} />
+              <Area type="monotone" dataKey="errorCount" stroke="#dc2626" fill="url(#err)" name={t('dashboard.throughput.errorSeries')} />
             </AreaChart>
           </ResponsiveContainer>
         )}
