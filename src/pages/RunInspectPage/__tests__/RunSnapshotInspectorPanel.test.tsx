@@ -19,8 +19,13 @@ vi.mock('@/api/runs/useVertexInput', () => ({
 vi.mock('@/api/runs/useVertexOutput', () => ({
   useVertexOutput: () => ({ data: { output: { hello: 'out' } }, isLoading: false, isError: false }),
 }));
+// vi.fn()-wrapped so tests can also assert on the params the panel passes in
+// (VERTEXFIX Task 6 — iterationIndex null-forwarding), not just the returned data.
+const useVertexPayloadMock = vi.fn(
+  (_params: unknown): { data: VertexPayloadResponse | undefined; isFetching: boolean } => vertexPayloadOverride,
+);
 vi.mock('@/api/runs/useVertexPayload', () => ({
-  useVertexPayload: () => vertexPayloadOverride,
+  useVertexPayload: (params: unknown) => useVertexPayloadMock(params),
 }));
 
 // Allow per-test override of useDroppedUsage via module-level state.
@@ -104,6 +109,7 @@ describe('RunSnapshotInspectorPanel', () => {
   beforeEach(() => {
     vertexPayloadOverride = { data: undefined, isFetching: false };
     droppedUsageOverride = { data: [] };
+    useVertexPayloadMock.mockClear().mockImplementation(() => vertexPayloadOverride);
     useTranslatedManifestMock.mockReset().mockReturnValue({ name: 'logger' });
     useTierOrgConfigMock.mockReset().mockReturnValue({ data: undefined, isPending: false });
     useServedModelsMock.mockReset().mockReturnValue({ data: undefined, isLoading: false });
@@ -402,6 +408,42 @@ describe('RunSnapshotInspectorPanel', () => {
     // Payload endpoint value should win over legacy hook value
     expect(screen.getByText(/"from": "payload-endpoint"/)).toBeInTheDocument();
     expect(screen.getByText(/"result": "payload-out"/)).toBeInTheDocument();
+  });
+
+  // VERTEXFIX Task 6: non-loop vertices must pass iterationIndex: null (not 0)
+  // through to useVertexPayload — svc now treats an explicit 0 as
+  // loop-iteration-0, which 404s for a vertex that only has a NULL-keyed row.
+  it('passes iterationIndex: null to useVertexPayload for a non-loop vertex (vertexResult.iterationIndex undefined)', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(useVertexPayloadMock).toHaveBeenCalledWith(
+      expect.objectContaining({ iterationIndex: null }),
+    );
+  });
+
+  it('passes the numeric iterationIndex to useVertexPayload for a loop vertex', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          iterationIndex: 2,
+          iterationTotal: 3,
+        } as Partial<FlowRunVertexResultDTO>)}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(useVertexPayloadMock).toHaveBeenCalledWith(
+      expect.objectContaining({ iterationIndex: 2 }),
+    );
   });
 
   // web-29-F5: multi-iteration selector renders when iterationTotal > 1

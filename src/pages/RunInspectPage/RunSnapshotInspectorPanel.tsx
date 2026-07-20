@@ -123,9 +123,16 @@ export function RunSnapshotInspectorPanel({
   const servedModels = useServedModels(orgId, flowRunId, { enabled: canReveal });
   const servedEntry = servedModels.data?.find((s) => s.vertexId === vertexResult.vertexId);
 
-  // Loop iteration selector: default to vertexResult.iterationIndex when available.
-  const [selectedIteration, setSelectedIteration] = useState<number>(
-    vertexResult.iterationIndex ?? 0,
+  // Loop iteration selector: default to vertexResult.iterationIndex when
+  // available; null for non-loop vertices (VERTEXFIX Task 6 — must NOT
+  // collapse to 0, which svc's read path now treats as loop-iteration-0 and
+  // 404s for a vertex that only has a NULL-keyed row). The pill selector
+  // below only ever sets this to a real number, and only renders when
+  // hasMultipleIterations is true (i.e. vertexResult.iterationIndex was
+  // already numeric), so selectedIteration stays null exactly when there is
+  // no loop.
+  const [selectedIteration, setSelectedIteration] = useState<number | null>(
+    vertexResult.iterationIndex ?? null,
   );
   const iterationTotal = vertexResult.iterationTotal ?? null;
   const hasMultipleIterations = iterationTotal !== null && iterationTotal > 1;

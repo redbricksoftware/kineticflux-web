@@ -11,19 +11,26 @@ interface Params {
   orgId: string;
   flowRunId: string | null;
   vertexId: string | null;
-  iterationIndex?: number;
+  /**
+   * `null`/`undefined` for non-loop vertices — the query param is OMITTED
+   * entirely (VERTEXFIX Task 6: svc's read path now treats an explicit
+   * `?iterationIndex=0` as loop-iteration-0, which 404s for a vertex that
+   * only has a NULL-keyed row). A number selects a specific loop iteration.
+   */
+  iterationIndex?: number | null;
   enabled: boolean;
 }
 
 export function useVertexPayload(params: Params): UseQueryResult<VertexPayloadResponse, Error> {
-  const { orgId, flowRunId, vertexId, iterationIndex = 0, enabled } = params;
+  const { orgId, flowRunId, vertexId, iterationIndex, enabled } = params;
+  const hasIteration = typeof iterationIndex === 'number';
   return useQuery({
-    queryKey: ['runs', orgId, flowRunId, 'vertex-results', vertexId, 'payload', iterationIndex],
+    queryKey: ['runs', orgId, flowRunId, 'vertex-results', vertexId, 'payload', iterationIndex ?? null],
     queryFn: async () => {
-      const res = await client.get<VertexPayloadResponse>(
-        `/organizations/${orgId}/runs/${flowRunId}/vertex-results/${vertexId}/payload`,
-        { params: { iterationIndex } },
-      );
+      const url = `/organizations/${orgId}/runs/${flowRunId}/vertex-results/${vertexId}/payload`;
+      const res = hasIteration
+        ? await client.get<VertexPayloadResponse>(url, { params: { iterationIndex } })
+        : await client.get<VertexPayloadResponse>(url);
       return res.data;
     },
     enabled: enabled && Boolean(orgId && flowRunId && vertexId),
