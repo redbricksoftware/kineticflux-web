@@ -98,22 +98,32 @@ describe('ReadOnlyComponentNode snapshot affordances', () => {
     expect(screen.getByRole('button', { name: /inspect/i })).toBeInTheDocument();
   });
 
-  it('hides eye icon for PENDING vertices', () => {
+  // VERTEXFIX Task 4: the INSPECTABLE_STATUSES gate was dropped — any status
+  // with a result row (statusOverlay defined) is inspectable, since a
+  // finished run can have a truthfully-non-terminal vertex row (BUILDING
+  // stub / interrupted worker) that the user still needs to inspect.
+  it.each([
+    VertexResultStatusENUM.PENDING,
+    VertexResultStatusENUM.BUILDING,
+    VertexResultStatusENUM.CANCELLED,
+    VertexResultStatusENUM.SKIPPED,
+    VertexResultStatusENUM.TIMED_OUT,
+  ])('shows eye icon for %s vertices when onInspect is provided (all statuses inspectable)', (status) => {
     renderNode({
       data: {
         componentId: 'Logger',
-        statusOverlay: VertexResultStatusENUM.PENDING,
+        statusOverlay: status,
         onInspect: vi.fn(),
       },
     });
-    expect(screen.queryByRole('button', { name: /inspect/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /inspect/i })).toBeInTheDocument();
   });
 
-  it('hides eye icon for CANCELLED vertices', () => {
+  it('hides eye icon when there is no result row for the vertex, even with onInspect provided', () => {
     renderNode({
       data: {
         componentId: 'Logger',
-        statusOverlay: VertexResultStatusENUM.CANCELLED,
+        // statusOverlay intentionally omitted — no result row for this vertex
         onInspect: vi.fn(),
       },
     });

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { X } from 'lucide-react';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
@@ -8,7 +9,7 @@ import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
-import { LoadingState, ErrorState, AppLink } from '@/components/ui';
+import { LoadingState, ErrorState, AppLink, Banner, IconButton } from '@/components/ui';
 import { RunInspectHeader } from './RunInspectHeader';
 import { RunChainStrip } from './RunChainStrip';
 import { RunInspectMeta } from './RunInspectMeta';
@@ -116,7 +117,8 @@ export function RunInspectPage() {
   // the API returns first, not the one the user clicked.
   const [selectedIterationIndex, setSelectedIterationIndex] = useState<number | null>(null);
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
-  const { flowRun, vertexResults, isLoading, error, truncated, refetch } = useRunSnapshot(orgId, flowRunId);
+  const [incompleteBannerDismissed, setIncompleteBannerDismissed] = useState(false);
+  const { flowRun, vertexResults, isLoading, error, truncated, incomplete, refetch } = useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
   const { data: flowDetail } = useFlow(orgId, flowRun?.flowId ?? '');
   const { data: versionsData } = useFlowVersions(orgId, flowRun?.flowId ?? '');
@@ -255,6 +257,26 @@ export function RunInspectPage() {
         currentPublishedVersionNumber={currentPublishedVersionNumber}
         flowDeleted={flowDeleted}
       />
+      {/* VERTEXFIX Task 4: run is terminal but at least one deduped vertex
+          row is still non-terminal (worker interrupted, or a legacy
+          duplicate-row bug left a stale BUILDING stub). Dismissible —
+          purely informational, doesn't block inspecting what DID report. */}
+      {incomplete && !incompleteBannerDismissed && (
+        <Banner
+          intent="warning"
+          role="alert"
+          className="mx-4 mt-2 flex items-start justify-between gap-3"
+        >
+          <span>{t('inspect.incompleteBanner')}</span>
+          <IconButton
+            aria-label={t('inspect.incompleteBannerDismiss')}
+            onClick={() => setIncompleteBannerDismissed(true)}
+            className="shrink-0"
+          >
+            <X data-slot="icon" size={14} />
+          </IconButton>
+        </Banner>
+      )}
       <div className="relative min-h-0 flex-1">
         <RunInspectCanvas
           flowSnapshot={flowSnapshot}

@@ -602,6 +602,71 @@ describe('empty flowSnapshot (bug 1c)', () => {
   });
 });
 
+// VERTEXFIX Task 4: dismissible banner when a terminal run still has a
+// non-terminal (BUILDING/PENDING) deduped vertex row — indicates the worker
+// was interrupted, or a legacy duplicate-row bug left a stale stub.
+describe('incomplete-data banner', () => {
+  it('renders the incomplete-data banner when a terminal run has a non-terminal vertex row', async () => {
+    const incompleteResults = [
+      ...mockVertexResults,
+      {
+        ...mockVertexResults[0],
+        flowRunVertexResultId: 'vr-2',
+        vertexId: 'v2',
+        status: 'BUILDING',
+        iterationIndex: null,
+        loopVertexId: null,
+        eventSeq: '2',
+      },
+    ];
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: incompleteResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await screen.findByText(/run data is incomplete/i);
+  });
+
+  it('does not render the incomplete-data banner when every deduped vertex row is terminal', async () => {
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByTestId('react-flow'));
+    expect(screen.queryByText(/run data is incomplete/i)).toBeNull();
+  });
+
+  it('dismisses the incomplete-data banner when the dismiss button is clicked', async () => {
+    const incompleteResults = [
+      ...mockVertexResults,
+      {
+        ...mockVertexResults[0],
+        flowRunVertexResultId: 'vr-2',
+        vertexId: 'v2',
+        status: 'BUILDING',
+        iterationIndex: null,
+        loopVertexId: null,
+        eventSeq: '2',
+      },
+    ];
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: incompleteResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await screen.findByText(/run data is incomplete/i);
+    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
+    expect(screen.queryByText(/run data is incomplete/i)).toBeNull();
+  });
+});
+
 describe('version field in metadata bar', () => {
   const mockRunWithVersion = {
     flowRunId: 'run-abc123',

@@ -25,18 +25,6 @@ const SNAPSHOT_STATUS_BORDER: Record<VertexResultStatusENUM, string> = {
   [VertexResultStatusENUM.TIMED_OUT]:      'border-orange-500',
 };
 
-/**
- * Statuses for which an inspector affordance is shown when `onInspect` is
- * provided. These are the statuses where vertex output or error data was
- * captured by the runner.
- */
-const INSPECTABLE_STATUSES: ReadonlySet<VertexResultStatusENUM> = new Set([
-  VertexResultStatusENUM.BUILT,
-  VertexResultStatusENUM.CACHED,
-  VertexResultStatusENUM.FAILED,
-  VertexResultStatusENUM.FAILED_HANDLED,
-]);
-
 function ComponentIcon() {
   return <Plug size={14} />;
 }
@@ -91,7 +79,7 @@ export const READ_ONLY_COMPONENT_NODE_TYPE = 'readOnlyComponentNode';
  * - Optional `statusOverlay` prop controls border color per vertex terminal status.
  * - Optional `outputAvailable` dot in top-right corner (Phase 2).
  * - Optional eye-icon button in the header opens the inspector panel (when
- *   `onInspect` is provided AND the status is one of the INSPECTABLE_STATUSES).
+ *   `onInspect` is provided AND the vertex has a result row — any status).
  * - Optional red error badge in the top-right corner for failed vertices
  *   (when `hasError` is true); clicking it also calls `onInspect`.
  * - Handles rendered for visual fidelity; not interactive (parent canvas disables connect).
@@ -114,13 +102,16 @@ export function ReadOnlyComponentNode({
     : 'border-zinc-200 dark:border-zinc-700';
 
   const errorBadgeVisible = Boolean(data.hasError);
-  // When the error badge is visible it doubles as the inspect affordance,
-  // so we suppress the eye icon to avoid the two overlapping at top-right.
+  // VERTEXFIX Task 4: every status with a result row is inspectable — a
+  // finished run can legitimately have a non-terminal vertex row (worker
+  // interrupted mid-report, or a legacy duplicate-row bug) and the user still
+  // needs to see it, not just the "clean" terminal statuses. `statusOverlay`
+  // being defined IS "has a result row" (RunInspectCanvas only sets it from
+  // the vertex-results map). When the error badge is visible it doubles as
+  // the inspect affordance, so we suppress the eye icon to avoid the two
+  // overlapping at top-right.
   const isInspectable =
-    statusOverlay !== undefined &&
-    INSPECTABLE_STATUSES.has(statusOverlay) &&
-    Boolean(data.onInspect) &&
-    !errorBadgeVisible;
+    statusOverlay !== undefined && Boolean(data.onInspect) && !errorBadgeVisible;
   const handleInspect = () => data.onInspect?.(id);
 
   return (

@@ -454,9 +454,15 @@ export function RunSnapshotInspectorPanel({
           </Section>
         )}
 
+        {/* VERTEXFIX Task 4: PENDING truly hasn't started ("did not run"),
+            but BUILDING/CANCELLED/SKIPPED(no reason)/TIMED_OUT all mean the
+            vertex WAS attempted — "did not run" would misdescribe them, so
+            they get the neutral "no output captured" fallback instead. */}
         {!showIO && !vertexResult.skipReason && !vertexResult.error && (
           <p className="px-3 py-4 text-xs italic text-muted-fg">
-            {t('snapshotInspector.didNotRun')}
+            {vertexResult.status === VertexResultStatusENUM.PENDING
+              ? t('snapshotInspector.didNotRun')
+              : t('snapshotInspector.noOutputCaptured')}
           </p>
         )}
         </>

@@ -296,7 +296,11 @@ describe('RunSnapshotInspectorPanel', () => {
     expect(screen.queryByTestId('vertex-dropped-usage-v1')).not.toBeInTheDocument();
   });
 
-  it('renders "did not run" message for CANCELLED vertex with no error or skipReason', () => {
+  // VERTEXFIX Task 4: CANCELLED means the vertex STARTED and then got
+  // cancelled — "did not run" is factually wrong for it. Only PENDING (never
+  // started) gets that copy; every other blank-section status gets the
+  // generic "no output captured" fallback.
+  it('renders "no output captured" fallback for CANCELLED vertex with no error or skipReason', () => {
     renderWithClient(
       <RunSnapshotInspectorPanel
         orgId="o"
@@ -306,7 +310,74 @@ describe('RunSnapshotInspectorPanel', () => {
         onClose={() => {}}
       />,
     );
+    expect(screen.getByText(/no output was captured/i)).toBeInTheDocument();
+  });
+
+  it('renders "no output captured" fallback for BUILDING vertex (worker interrupted / stub row)', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.BUILDING, durationMs: null, finishedAt: null })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/no output was captured/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /^input$/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: /^output$/i })).toBeNull();
+  });
+
+  it('renders "no output captured" fallback for TIMED_OUT vertex with no error', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.TIMED_OUT })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/no output was captured/i)).toBeInTheDocument();
+  });
+
+  it('renders "no output captured" fallback for SKIPPED vertex with no skipReason', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.SKIPPED, skipReason: null })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/no output was captured/i)).toBeInTheDocument();
+  });
+
+  it('renders "did not run" only for PENDING vertices', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.PENDING, durationMs: null, finishedAt: null })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
     expect(screen.getByText(/did not run/i)).toBeInTheDocument();
+  });
+
+  it('header shows status for a BUILDING vertex without crashing', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({ status: VertexResultStatusENUM.BUILDING, durationMs: null, finishedAt: null })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/BUILDING/)).toBeInTheDocument();
   });
 
   // web-29-F5: payload endpoint takes priority over legacy hooks
