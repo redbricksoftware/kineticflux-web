@@ -314,6 +314,32 @@ describe('dedupeVertexResults', () => {
     expect(result[0]?.flowRunVertexResultId).toBe('real');
   });
 
+  // Review finding (Task 4 follow-up): when BOTH rows in a group are
+  // terminal (e.g. a duplicate write, or a retried vertex whose first
+  // attempt FAILED and whose retry BUILT), the tie-break must go by highest
+  // eventSeq — the most recently reported row — regardless of which status
+  // "looks" more final. Every other dedupe test pairs terminal vs
+  // non-terminal, so this is the only coverage of the terminal-vs-terminal
+  // branch in `pickWinningRow`.
+  it('tie-breaks two terminal rows in the same group by the highest eventSeq', () => {
+    const olderFailed = row({
+      flowRunVertexResultId: 'attempt-1',
+      status: VertexResultStatusENUM.FAILED,
+      eventSeq: '3',
+    });
+    const newerBuilt = row({
+      flowRunVertexResultId: 'attempt-2-retry',
+      status: VertexResultStatusENUM.BUILT,
+      eventSeq: '7',
+    });
+
+    const result = dedupeVertexResults([olderFailed, newerBuilt]);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.flowRunVertexResultId).toBe('attempt-2-retry');
+    expect(result[0]?.status).toBe(VertexResultStatusENUM.BUILT);
+  });
+
   it('keeps loop iterations distinct even when one is BUILT and iterationIndex is 0', () => {
     const iter0 = row({
       flowRunVertexResultId: 'iter-0',
