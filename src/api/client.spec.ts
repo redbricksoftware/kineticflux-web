@@ -381,6 +381,34 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     expect(alerts[0]!.description).toContain('200');
   });
 
+  // WEB-BUG-006: buildCreditsDescription read errData.remaining.year / cap.year
+  // without optional chaining. A malformed/partial CREDITS payload missing
+  // `remaining` throws inside this error-path handler, which drops the
+  // useAlertStore.push call entirely — the user gets NO toast instead of the
+  // credits message.
+  it('still fires a toast (not a thrown error) when a CREDITS payload is missing `remaining`', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: TokenBudgetBlockerENUM.CREDITS,
+            // `remaining` and `cap` omitted — malformed/partial server response.
+            currency: 'CREDITS',
+            message: 'Credit balance exhausted',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.variant).toBe('error');
+    expect(alerts[0]!.description).not.toMatch(/undefined/);
+  });
+
   // F2 review Finding 1: BILLING previously fell into the period-map lookups
   // (no BILLING entry) and rendered the raw i18n key literally
   // ("errors:budgetExceeded.bodyundefinedNoCap"). It must now render the

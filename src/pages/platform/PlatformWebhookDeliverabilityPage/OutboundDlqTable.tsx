@@ -43,7 +43,7 @@ export function OutboundDlqTable({ rows }: Props) {
                   >
                     <td className="px-4 py-2 tabular-nums text-zinc-500">
                       {canDrill ? (
-                        <AppLink href={`/organizations/${r.organizationId}/flows/${r.flowId}/runs/${r.flowRunId}`}>
+                        <AppLink href={`/organizations/${r.organizationId}/runs/${r.flowRunId}/inspect`}>
                           {fmtTime(r.receivedAt)}
                         </AppLink>
                       ) : (

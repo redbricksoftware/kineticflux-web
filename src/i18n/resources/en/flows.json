@@ -169,5 +169,7 @@
   "drift.breaking": "Breaking",
   "drift.publishPending": "Publish pending",
   "drift.rollup_one": "{{count}} flow needs updates",
-  "drift.rollup_other": "{{count}} flows need updates"
+  "drift.rollup_other": "{{count}} flows need updates",
+  "list.connectorFilter": "Connector: {{vendor}}",
+  "list.connectorFilter.clear": "Clear connector filter: {{vendor}}"
 }

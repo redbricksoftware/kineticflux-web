@@ -64,7 +64,7 @@ export function RecentVendorFailuresTable({ rows }: Props) {
                     </TableCell>
                     <TableCell>
                       {r.flowId && r.flowName ? (
-                        <AppLink href={`/flows/${r.flowId}`}>
+                        <AppLink href={`/platform/flows/${r.organizationId}/${r.flowId}`}>
                           {r.flowName}
                         </AppLink>
                       ) : (

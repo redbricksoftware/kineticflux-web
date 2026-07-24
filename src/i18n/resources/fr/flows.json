@@ -169,5 +169,7 @@
   "drift.breaking": "Changement cassant",
   "drift.publishPending": "Publication en attente",
   "drift.rollup_one": "{{count}} flux nécessite des mises à jour",
-  "drift.rollup_other": "{{count}} flux nécessitent des mises à jour"
+  "drift.rollup_other": "{{count}} flux nécessitent des mises à jour",
+  "list.connectorFilter": "Connecteur : {{vendor}}",
+  "list.connectorFilter.clear": "Effacer le filtre de connecteur : {{vendor}}"
 }

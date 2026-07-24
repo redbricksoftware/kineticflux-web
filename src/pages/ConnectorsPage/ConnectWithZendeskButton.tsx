@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useZendeskOauthStatus, useZendeskOauthStart } from '@/api/connectors/useZendeskOauth';
+import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import { Input } from '@/components/ui';
 import { useOauthPopup } from './useOauthPopup';
@@ -54,8 +55,8 @@ export function ConnectWithZendeskButton({ orgId, onConnected }: ConnectWithZend
   const handleSuccess = useCallback(
     (payload: ZendeskOauthSuccess) => {
       // Invalidate the instances list so the parent's React Query refetch
-      // sees the new row.
-      void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
+      // sees the new row. WEB-BUG-005: must match the real list query key.
+      void queryClient.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
       onConnected(payload.instanceId, payload.subdomain);
       setSubdomain('');
       setError(null);

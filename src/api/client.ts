@@ -43,8 +43,11 @@ function buildCreditsDescription(
   errData: BudgetExceededErrorDTO,
   t: typeof i18n.t,
 ): string {
-  const remainingCredits = Number(errData.remaining.year ?? '0');
-  const capCredits = errData.cap.year ?? '0';
+  // WEB-BUG-006: `remaining`/`cap` are non-optional in the DTO type, but that's
+  // only a compile-time contract on the wire body — a malformed/partial server
+  // response must not throw inside this error-path handler and drop the toast.
+  const remainingCredits = Number(errData.remaining?.year ?? '0');
+  const capCredits = errData.cap?.year ?? '0';
   const body = remainingCredits < 0
     ? t('errors:budgetExceeded.bodyCreditsOverage', {
         overageCredits: String(Math.abs(remainingCredits)),

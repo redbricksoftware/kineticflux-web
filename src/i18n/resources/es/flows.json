@@ -169,5 +169,7 @@
   "drift.breaking": "Cambio incompatible",
   "drift.publishPending": "Publicación pendiente",
   "drift.rollup_one": "{{count}} flujo necesita actualizaciones",
-  "drift.rollup_other": "{{count}} flujos necesitan actualizaciones"
+  "drift.rollup_other": "{{count}} flujos necesitan actualizaciones",
+  "list.connectorFilter": "Conector: {{vendor}}",
+  "list.connectorFilter.clear": "Quitar filtro de conector: {{vendor}}"
 }

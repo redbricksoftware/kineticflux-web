@@ -215,6 +215,27 @@ describe('FlowsListPage', () => {
     expect(screen.getByTestId('flow-row-flow-disabled')).toBeInTheDocument();
   });
 
+  // WEB-BUG-021: dashboard ConnectorStatusRow deep-links to /flows?connector=<vendor>,
+  // but this page never read that param — the click landed on the unfiltered
+  // list. componentId is `${vendor}.${name}` (flow-JSON-stable), so the filter
+  // is derivable client-side from FlowRowDTO.componentIds with no backend change.
+  it('filters visible rows by connector vendor when navigated with ?connector=<vendor>', () => {
+    mockRows = [
+      makeRow({ flowId: 'flow-slack', name: 'Slack Flow', componentIds: ['slack.postMessage', 'system.if'] }),
+      makeRow({ flowId: 'flow-stripe', name: 'Stripe Flow', componentIds: ['stripe.createCharge'] }),
+    ];
+    render(
+      <QueryClientProvider client={makeQC()}>
+        <MemoryRouter initialEntries={['/flows?connector=slack']}>
+          <FlowsListPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('flow-row-flow-slack')).toBeInTheDocument();
+    expect(screen.queryByTestId('flow-row-flow-stripe')).not.toBeInTheDocument();
+  });
+
   // Loading state
   it('shows loading text while query is loading', () => {
     mockIsLoading = true;

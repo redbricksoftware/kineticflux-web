@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGoogleOauthStatus, useStartGoogleOauth } from '@/api/connectors/useGoogleOauth';
+import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { isSafeSignedUrl } from '@/lib/isSafeSignedUrl';
 import { useOauthPopup } from './useOauthPopup';
 
@@ -37,7 +38,8 @@ export function SignInWithGoogleButton({ orgId, onConnected }: SignInWithGoogleB
 
   const handleSuccess = useCallback(
     (payload: GoogleOauthSuccess) => {
-      void queryClient.invalidateQueries({ queryKey: ['connector-instances', orgId] });
+      // WEB-BUG-005: must match the real list query key.
+      void queryClient.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
       onConnected(payload.instanceId, payload.accountEmail);
       setError(null);
     },

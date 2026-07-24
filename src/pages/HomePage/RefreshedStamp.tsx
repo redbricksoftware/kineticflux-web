@@ -22,7 +22,9 @@ export function RefreshedStamp({ dataUpdatedAt }: Props) {
     return () => window.clearInterval(id);
   }, []);
 
-  const since = dataUpdatedAt ?? now;
+  // react-query's dataUpdatedAt is 0 (falsy, not nullish) until the first
+  // fetch resolves — `??` doesn't catch it, so use `||` (WEB-BUG-020).
+  const since = dataUpdatedAt || now;
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
 
   return <span className="text-xs text-muted-fg">{t('dashboard.refreshedAgo', { seconds })}</span>;

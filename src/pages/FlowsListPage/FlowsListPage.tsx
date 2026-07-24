@@ -43,11 +43,25 @@ export function FlowsListPage() {
     });
     return s;
   }, [driftMap]);
-  const { search, setSearch, showDisabled, setShowDisabled, driftOnly, setDriftOnly, filtered } = useFlowFilters(data, driftedFlowIds);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // WEB-BUG-021: dashboard ConnectorStatusTable rows deep-link here with
+  // ?connector=<vendor> — seed the filter once on mount (mirrors the ?new=1
+  // pattern below) rather than keeping it URL-synced on every filter change.
+  const connectorParam = searchParams.get('connector') ?? undefined;
+  const {
+    search,
+    setSearch,
+    showDisabled,
+    setShowDisabled,
+    driftOnly,
+    setDriftOnly,
+    connectorVendor,
+    setConnectorVendor,
+    filtered,
+  } = useFlowFilters(data, driftedFlowIds, connectorParam);
 
   const [catalogOpen, setCatalogOpen] = useState(false);
 
-  const [searchParams, setSearchParams] = useSearchParams();
   const newParam = searchParams.get('new');
   useEffect(() => {
     if (newParam !== '1') return;
@@ -64,6 +78,22 @@ export function FlowsListPage() {
       { replace: true },
     );
   }, [newParam, canEdit, hasOrg, setSearchParams]);
+
+  // Strip the one-time ?connector= seed once consumed into filter state above
+  // so a later manual clear doesn't get re-applied by a stale URL on refresh.
+  useEffect(() => {
+    if (!connectorParam) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('connector');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [connectorParam, setSearchParams]);
+
+  const clearConnectorFilter = () => setConnectorVendor('');
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -115,6 +145,18 @@ export function FlowsListPage() {
           />
           {t('common:home.showDisabled')}
         </label>
+        {connectorVendor && (
+          // eslint-disable-next-line no-restricted-syntax -- dismissible filter chip; no Catalyst intent variant matches the compact pill+clear-button treatment
+          <button
+            type="button"
+            onClick={clearConnectorFilter}
+            aria-label={t('flows:list.connectorFilter.clear', { vendor: connectorVendor })}
+            className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-200 dark:bg-blue-900/40 dark:text-blue-300"
+          >
+            {t('flows:list.connectorFilter', { vendor: connectorVendor })}
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
       </div>
 
       {!hasOrg && (

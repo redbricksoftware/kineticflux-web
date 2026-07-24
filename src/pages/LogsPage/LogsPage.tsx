@@ -208,7 +208,10 @@ export function LogsPage() {
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  // WEB-BUG-021: dashboard RecentAlerts rows deep-link with `?runId=<id>`
+  // (per spec §5.A widget 5) rather than `q` — accept it as a seed for the
+  // same search filter, which already matches on flowRunId substring.
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? searchParams.get('runId') ?? '');
   const [filterStatuses, setFilterStatuses] = useState<Set<RunStatusENUM>>(() =>
     parseStatusParam(searchParams.get('status')),
   );
@@ -249,6 +252,10 @@ export function LogsPage() {
 
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
+    // One-time seed alias (WEB-BUG-021) — once consumed into `search` above,
+    // the canonical `q` param below takes over; drop the alias so it doesn't
+    // linger in the URL.
+    next.delete('runId');
     if (filterStatuses.size === 0) {
       next.delete('status');
     } else {

@@ -36,6 +36,19 @@ describe('RefreshedStamp', () => {
     expect(elapsed).toBeGreaterThanOrEqual(5);
   });
 
+  it('does not render the epoch value when dataUpdatedAt is 0 (WEB-BUG-020: falsy, not nullish)', () => {
+    vi.useFakeTimers();
+    // react-query's dataUpdatedAt is 0 (not null/undefined) until the first
+    // fetch resolves, and resets to 0 on every query-key change. `?? now`
+    // does not catch 0 (only null/undefined), so this must fall back via `||`.
+    render(<RefreshedStamp dataUpdatedAt={0} />);
+    const text = screen.getByText(/\d+/).textContent ?? '';
+    const match = /(\d+)/.exec(text);
+    expect(match).not.toBeNull();
+    // With the bug, seconds = Math.floor((now - 0) / 1000) ≈ 1.75 billion.
+    expect(Number(match![1])).toBeLessThan(60);
+  });
+
   it('resets the counter when dataUpdatedAt prop changes to a newer value', () => {
     vi.useFakeTimers();
     const tenSecondsAgo = Date.now() - 10_000;

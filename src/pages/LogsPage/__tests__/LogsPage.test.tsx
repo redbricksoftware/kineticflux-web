@@ -463,4 +463,38 @@ describe('LogsPage', () => {
       expect(navigateMock).toHaveBeenCalledTimes(1);
     });
   });
+
+  // ── WEB-BUG-021: dashboard AlertRow deep-links to /logs?runId=<id>, but
+  // this page only ever read `q` — the alert click landed on the unfiltered
+  // list. LogsPage must accept `runId` as an alias that seeds the same
+  // search/filter the `q` param drives (which already matches flowRunId).
+  describe('deep-link params (WEB-BUG-021)', () => {
+    it('filters to the matching run when navigated with ?runId=<flowRunId>', () => {
+      render(
+        <MemoryRouter initialEntries={['/logs?runId=run-bbb']}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <LogsPage />
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      expect(rows).toHaveLength(1);
+      expect(within(rows[0]!).getByText(/My Cool Flow/)).toBeInTheDocument();
+    });
+
+    it('seeds the visible search box from ?runId=<flowRunId>', () => {
+      render(
+        <MemoryRouter initialEntries={['/logs?runId=run-bbb']}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <LogsPage />
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+
+      const searchInput = screen.getByRole('searchbox');
+      expect(searchInput).toHaveValue('run-bbb');
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { ConnectWithSlackButton } from '../ConnectWithSlackButton';
 
 const mockGetStatus = vi.fn();
@@ -12,7 +13,8 @@ vi.mock('@/api/connectors', async () => ({
 
 function renderWithClient(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  const result = render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return { ...result, client };
 }
 
 const ORG = 'org-1';
@@ -84,6 +86,20 @@ describe('ConnectWithSlackButton', () => {
     fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'slack-oauth', ok: true, instanceId: 'ci-new', workspaceName: 'Acme' } }));
 
     expect(onConnected).toHaveBeenCalledWith('ci-new', 'Acme');
+  });
+
+  // WEB-BUG-005: this used to invalidate the literal ['connector-instances', orgId]
+  // key, a no-op — the real list query key is connectorInstancesQueryKey(orgId)
+  // (['connectors', 'instances', orgId]), the same helper create/update/delete use.
+  it('invalidates the shared connector-instances query key on a successful connect (WEB-BUG-005)', async () => {
+    mockGetStatus.mockResolvedValue({ configured: true });
+    const { client } = renderWithClient(<ConnectWithSlackButton orgId={ORG} onConnected={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByTestId('connect-with-slack-button')).toBeInTheDocument());
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+
+    fireEvent(window, new MessageEvent('message', { origin: SVC_ORIGIN, data: { type: 'slack-oauth', ok: true, instanceId: 'ci-new', workspaceName: 'Acme' } }));
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: connectorInstancesQueryKey(ORG) });
   });
 
   it('shows the error message when a failure postMessage arrives', async () => {
