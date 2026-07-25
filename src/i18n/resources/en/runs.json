@@ -264,5 +264,18 @@
   "droppedUsage.pill.label": "Unbilled usage",
   "droppedUsage.pill.tooltip": "{{count}} LLM usage record(s) could not be billed (missing model)",
   "droppedUsage.section.title": "Unbilled usage",
-  "droppedUsage.section.row": "{{input}} in / {{output}} out tokens — unbillable (missing model)"
+  "droppedUsage.section.row": "{{input}} in / {{output}} out tokens — unbillable (missing model)",
+  "diagnosis.title": "Diagnosis",
+  "diagnosis.toggleAriaLabel": "Toggle diagnosis section",
+  "diagnosis.meta.model": "Model",
+  "diagnosis.meta.generatedAt": "Generated",
+  "diagnosis.latestForFlow.note": "This diagnosis is from an earlier, identical failure.",
+  "diagnosis.latestForFlow.viewOriginal": "View original run",
+  "diagnosis.status.pending": "Diagnosis queued…",
+  "diagnosis.status.running": "Diagnosing…",
+  "diagnosis.status.failed": "Diagnosis could not be generated.",
+  "diagnosis.openInAssist": "Open in Assist",
+  "diagnosis.assistPrefill.template": "Here's the AI diagnosis for this run:\n\n{{markdown}}\n\nCan you help me fix this?",
+  "diagnosis.manualButton.label": "Diagnose with Assist",
+  "diagnosis.manualButton.prefillTemplate": "Diagnose flow run {{runId}}.\n\nError:\n```\n{{errorMessage}}\n```\n\nPlease help me understand what went wrong and how to fix it."
 }

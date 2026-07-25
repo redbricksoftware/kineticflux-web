@@ -264,5 +264,18 @@
   "droppedUsage.pill.label": "Uso no facturado",
   "droppedUsage.pill.tooltip": "{{count}} registro(s) de uso de LLM no se pudieron facturar (modelo faltante)",
   "droppedUsage.section.title": "Uso no facturado",
-  "droppedUsage.section.row": "{{input}} tokens de entrada / {{output}} de salida — no facturable (modelo faltante)"
+  "droppedUsage.section.row": "{{input}} tokens de entrada / {{output}} de salida — no facturable (modelo faltante)",
+  "diagnosis.title": "Diagnóstico",
+  "diagnosis.toggleAriaLabel": "Alternar sección de diagnóstico",
+  "diagnosis.meta.model": "Modelo",
+  "diagnosis.meta.generatedAt": "Generado",
+  "diagnosis.latestForFlow.note": "Este diagnóstico proviene de un fallo idéntico anterior.",
+  "diagnosis.latestForFlow.viewOriginal": "Ver ejecución original",
+  "diagnosis.status.pending": "Diagnóstico en cola…",
+  "diagnosis.status.running": "Diagnosticando…",
+  "diagnosis.status.failed": "No se pudo generar el diagnóstico.",
+  "diagnosis.openInAssist": "Abrir en Assist",
+  "diagnosis.assistPrefill.template": "Aquí está el diagnóstico de IA para esta ejecución:\n\n{{markdown}}\n\n¿Puedes ayudarme a corregir esto?",
+  "diagnosis.manualButton.label": "Diagnosticar con Assist",
+  "diagnosis.manualButton.prefillTemplate": "Diagnostica la ejecución {{runId}} del flujo.\n\nError:\n```\n{{errorMessage}}\n```\n\nAyúdame a entender qué salió mal y cómo solucionarlo."
 }

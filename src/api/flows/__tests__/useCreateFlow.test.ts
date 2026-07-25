@@ -33,6 +33,9 @@ const mockFlow: Flow = {
   proServiceQuoteActive: false,
   deletedByUserId: null,
   deletedByUser: null,
+  // AUTODIAG Task 1: new Flow columns (shared-dto pin bump, Task 7)
+  autoDiagnoseEnabled: false,
+  autoDiagnoseCooldownHours: 1,
 };
 
 vi.mock('@/api/client', () => ({

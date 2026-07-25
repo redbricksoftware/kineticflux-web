@@ -10,6 +10,7 @@ import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlow } from '@/api/flows/useFlow';
 import { useFlowVersions } from '@/api/flows/useFlowVersions';
 import { LoadingState, ErrorState, AppLink, Banner, IconButton } from '@/components/ui';
+import { DiagnosisPanel } from '@/components/runs/DiagnosisPanel';
 import { RunInspectHeader } from './RunInspectHeader';
 import { RunChainStrip } from './RunChainStrip';
 import { RunInspectMeta } from './RunInspectMeta';
@@ -257,6 +258,7 @@ export function RunInspectPage() {
         currentPublishedVersionNumber={currentPublishedVersionNumber}
         flowDeleted={flowDeleted}
       />
+      <DiagnosisPanel orgId={orgId} flowRunId={flowRun.flowRunId} />
       {/* VERTEXFIX Task 4: run is terminal but at least one deduped vertex
           row is still non-terminal (worker interrupted, or a legacy
           duplicate-row bug left a stale BUILDING stub). Dismissible —

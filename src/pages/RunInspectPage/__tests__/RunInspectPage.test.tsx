@@ -281,8 +281,20 @@ function isChainAware(h: { match: (url: string) => boolean }): boolean {
   return h.match('/organizations/org-1/runs/probe/chain') && !h.match('/organizations/org-1/runs/probe');
 }
 
+// AUTODIAG Task 7: DiagnosisPanel mounts unconditionally on the terminal-run
+// render path and fetches `/organizations/:orgId/runs/:flowRunId/diagnosis`,
+// which — like /chain above — also matches every caller's broad
+// `u.includes('/runs/')` run-detail handler. Default to "no diagnosis"
+// (null data, same as svc's real 404-as-null shape) so existing callers that
+// never registered their own diagnosis handler don't get the run-detail
+// object handed back as a diagnosis and crash on `diagnosis.status`.
+const diagnosisDefaultHandler = { match: (url: string) => url.endsWith('/diagnosis'), response: null };
+
 function mockGetByUrl(handlers: Array<{ match: (url: string) => boolean; response: unknown }>) {
-  const effective = handlers.some(isChainAware) ? handlers : [chainDefaultHandler, ...handlers];
+  const effective = [
+    diagnosisDefaultHandler,
+    ...(handlers.some(isChainAware) ? handlers : [chainDefaultHandler, ...handlers]),
+  ];
   vi.mocked(client.get).mockImplementation((url: string) => {
     const handler = effective.find((h) => h.match(url));
     if (!handler) return Promise.reject(new Error(`No mock for ${url}`));

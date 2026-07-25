@@ -9,6 +9,7 @@ import { deriveRerunActions } from '@/api/runs/deriveRerunActions';
 import { reportError } from '@/lib/reportError';
 import { IconButton, CancelButton } from '@/components/ui';
 import { RerunMenu, type RerunRequestBody } from '@/components/runs/RerunMenu';
+import { DiagnoseWithAssistButton } from './DiagnoseWithAssistButton';
 
 interface RunInspectHeaderProps {
   run: FlowRun;
@@ -96,6 +97,8 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
       <StatusBadge status={run.status} />
 
       <div className="ml-auto" />
+
+      <DiagnoseWithAssistButton run={run} orgId={orgId} />
 
       {rerunActions && (
         <RerunMenu actions={rerunActions} busy={rerunning} onRerun={(body) => void handleRerun(body)} />
