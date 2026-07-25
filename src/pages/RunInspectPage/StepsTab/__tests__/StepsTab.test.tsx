@@ -186,9 +186,11 @@ describe('StepsTab', () => {
     expect(screen.getByText(/all vertices.*2 blocks/i)).toBeInTheDocument();
   });
 
-  it('hard-caps the rendered blocks and shows a truncation notice (W27c)', () => {
-    // 250 blocks > MAX_RENDERED_BLOCKS (200): only the first 200 render and a
-    // "showing first N of M" notice appears, so a huge trace can't lock the tab.
+  it('hard-caps the rendered blocks to the LAST N and shows a truncation notice (W27c, WEB-BUG-013)', () => {
+    // 250 blocks > MAX_RENDERED_BLOCKS (200): only the LAST 200 render (the
+    // tail — final answer / terminal error — is the most important part of a
+    // long agent run) and a "showing last N of M" notice appears, so a huge
+    // trace can't lock the tab AND the ending is never hidden.
     const many = Array.from({ length: 250 }, (_, i) => makeTextBlock(`line ${i}`, 'agent-1'));
     vi.mocked(useRunStepsTrace).mockReturnValue(
       mockTrace({ blocks: many, status: 'replay' }),
@@ -201,10 +203,12 @@ describe('StepsTab', () => {
     expect(notice).toHaveTextContent(/200/);
     expect(notice).toHaveTextContent(/250/);
 
-    // Only the first 200 lines rendered; the 200th (index 199) is in, 201st (200) is out.
-    expect(screen.getByText('line 199')).toBeInTheDocument();
-    expect(screen.queryByText('line 200')).not.toBeInTheDocument();
-    expect(screen.queryByText('line 249')).not.toBeInTheDocument();
+    // Only the LAST 200 lines rendered; the tail (index 249, the terminal
+    // block) is in, the head (index 0-49) is out.
+    expect(screen.getByText('line 249')).toBeInTheDocument();
+    expect(screen.getByText('line 50')).toBeInTheDocument();
+    expect(screen.queryByText('line 49')).not.toBeInTheDocument();
+    expect(screen.queryByText('line 0')).not.toBeInTheDocument();
   });
 
   it('renders all blocks and no truncation notice when at or below the cap', () => {

@@ -19,6 +19,7 @@ import { IconButton } from '@/components/ui';
 import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
+import { redactRunPayload } from './redactRunOutput';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -44,7 +45,11 @@ interface Props {
 }
 
 function JsonView({ value, copyLabel }: { value: unknown; copyLabel: string }) {
-  const text = JSON.stringify(value, null, 2);
+  // WEB-SEC-005 DiD — svc is authoritative for redacting vertex I/O (tracked
+  // separately as the svc cross-package flag); this is a belt-and-suspenders
+  // client-side pass, applied once and reused for both display and the copy
+  // action so copy can never leak more than the DOM already shows.
+  const text = JSON.stringify(redactRunPayload(value), null, 2);
   return (
     <div className="group relative">
       <pre className="max-h-72 overflow-auto rounded bg-muted/40 p-2 font-mono text-[11px] leading-tight">

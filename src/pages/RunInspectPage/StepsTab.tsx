@@ -92,9 +92,12 @@ export const StepsTab: React.FC<Props> = ({
   const effectiveVertexId = showAllVertices ? undefined : (selectedVertexId ?? undefined);
 
   // Hard-cap the rendered blocks (no virtualization yet). When over the cap,
-  // render only the first N and surface a localized "showing first N of M" notice.
+  // render only the LAST N (WEB-BUG-013 — the tail carries the terminal
+  // error / final answer, the most important part of a long agent run;
+  // slicing the head instead hides it with no indication it's gone) and
+  // surface a localized "showing last N of M" notice.
   const isTruncated = blocks.length > MAX_RENDERED_BLOCKS;
-  const renderedBlocks = isTruncated ? blocks.slice(0, MAX_RENDERED_BLOCKS) : blocks;
+  const renderedBlocks = isTruncated ? blocks.slice(-MAX_RENDERED_BLOCKS) : blocks;
 
   return (
     <div className="flex flex-col gap-2 px-3 py-2">

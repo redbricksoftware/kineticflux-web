@@ -217,7 +217,7 @@
   "steps.error.signedUrlMint": "No se pudo generar una URL firmada para el rastro de pasos.",
   "steps.error.fetchFailed": "No se pudo obtener el rastro de pasos.",
   "steps.error.malformedLines": "⚠ No se pudieron analizar {{count}} bloques",
-  "steps.truncated": "Mostrando los primeros {{shown}} de {{total}} bloques. Descargue el artefacto de traza de pasos para ver el resto.",
+  "steps.truncated": "Mostrando los últimos {{shown}} de {{total}} bloques. Descargue el artefacto de traza de pasos para ver el resto.",
   "inspect.meta.flowVersion": "Versión",
   "inspect.meta.flowVersionValue": "v{{version}}",
   "inspect.meta.flowVersionCurrent": "(actual: v{{version}})",

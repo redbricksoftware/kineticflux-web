@@ -410,6 +410,63 @@ describe('RunSnapshotInspectorPanel', () => {
     expect(screen.getByText(/"result": "payload-out"/)).toBeInTheDocument();
   });
 
+  // WEB-SEC-005 DiD — client-side redaction net over vertex input/output.
+  // svc is the authoritative redactor (tracked separately); this proves the
+  // web-side belt-and-suspenders pass masks a secret-shaped value in both
+  // the rendered JSON and the "copy" action for the same section.
+  it('redacts a sensitive-keyed field in vertex input/output (WEB-SEC-005 DiD)', () => {
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: { apiKey: 'sk_live_abc', channel: '#general' },
+        outputPayload: { accessToken: 'eyJhbGciOiJIUzI1NiJ9', ok: true },
+        payloadPurgedAt: null,
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getAllByText(/"\[redacted\]"/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/sk_live_abc/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/eyJhbGciOiJIUzI1NiJ9/)).not.toBeInTheDocument();
+    // Non-sensitive sibling fields still render.
+    expect(screen.getByText(/"channel": "#general"/)).toBeInTheDocument();
+    expect(screen.getByText(/"ok": true/)).toBeInTheDocument();
+  });
+
+  it('copies the redacted text, not the raw secret, from the output copy button (WEB-SEC-005 DiD)', () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: { hello: 'in' },
+        outputPayload: { token: 'super-secret-value' },
+        payloadPurgedAt: null,
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    // Two copy buttons render (input + output sections); click the last one (output).
+    const copyButtons = screen.getAllByLabelText(/copy/i);
+    fireEvent.click(copyButtons[copyButtons.length - 1]!);
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('[redacted]'));
+    expect(writeText).not.toHaveBeenCalledWith(expect.stringContaining('super-secret-value'));
+  });
+
   // VERTEXFIX Task 6: non-loop vertices must pass iterationIndex: null (not 0)
   // through to useVertexPayload — svc now treats an explicit 0 as
   // loop-iteration-0, which 404s for a vertex that only has a NULL-keyed row.

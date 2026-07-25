@@ -217,7 +217,7 @@
   "steps.error.signedUrlMint": "Could not mint a signed URL for the step trace.",
   "steps.error.fetchFailed": "Could not fetch the step trace.",
   "steps.error.malformedLines": "⚠ {{count}} blocks could not be parsed",
-  "steps.truncated": "Showing the first {{shown}} of {{total}} blocks. Download the step-trace artifact to view the rest.",
+  "steps.truncated": "Showing the last {{shown}} of {{total}} blocks. Download the step-trace artifact to view the rest.",
   "inspect.loopGroup.iterations": "{{count}} iterations",
   "inspect.loopGroup.allPassed": "All passed",
   "inspect.loopGroup.someFailed": "{{count}} failed",
