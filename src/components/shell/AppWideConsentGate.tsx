@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import { ConsentGateTypeENUM } from '@kineticflux/shared-dto/enums/consent.enum';
-import { Dialog, DialogTitle } from '@/components/ui';
+import { Dialog, DialogTitle, DialogActions } from '@/components/ui';
+import { PrimaryButton, SecondaryButton } from '@/components/ui/buttons';
+import { useAuthStore } from '@/auth/authStore';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { usePendingConsents } from '@/api/consent/usePendingConsents';
 import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
@@ -22,18 +25,42 @@ import { ConsentModal } from '@/modals/ConsentModal/ConsentModal';
  * react-query's default retries mean isError only fires after those are
  * exhausted — a real failure, not a one-off blip — so a loading placeholder
  * on every mount is left out of scope for this fix.)
+ *
+ * Review follow-up: the fail-closed placeholder must not be a dead end — a
+ * user stuck behind it with no way out (no-op onClose, no retry) is a UX
+ * regression on its own. Retry re-runs the same query (react-query's default
+ * retries already exhausted before isError ever fires, so this is a genuine
+ * user-initiated attempt, not a redundant one); logout is the escape hatch
+ * for someone who can't clear the error client-side. The fail-closed posture
+ * itself is unchanged — no path here renders the gated app shell while
+ * isError is true.
  */
 export function AppWideConsentGate() {
-  const { t } = useTranslation('errors');
+  const { t } = useTranslation(['errors', 'common']);
+  const navigate = useNavigate();
+  const logout = useAuthStore((s) => s.logout);
   const orgId = useActiveOrgId();
-  const { data: pending, isError } = usePendingConsents(orgId);
+  const { data: pending, isError, refetch } = usePendingConsents(orgId);
 
   if (!orgId) return null;
 
   if (isError) {
     return (
       <Dialog open onClose={() => {}}>
-        <DialogTitle>{t('generic')}</DialogTitle>
+        <DialogTitle>{t('errors:generic')}</DialogTitle>
+        <DialogActions>
+          <SecondaryButton
+            onClick={() => {
+              void (async () => {
+                await logout();
+                navigate('/login', { replace: true });
+              })();
+            }}
+          >
+            {t('common:menu.logout')}
+          </SecondaryButton>
+          <PrimaryButton onClick={() => void refetch()}>{t('common:actions.retry')}</PrimaryButton>
+        </DialogActions>
       </Dialog>
     );
   }

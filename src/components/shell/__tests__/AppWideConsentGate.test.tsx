@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type * as ReactRouter from 'react-router';
 import type { PendingConsentNoticeDTO } from '@kineticflux/shared-dto/consent/consentNotice.dto';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
@@ -9,6 +11,15 @@ vi.mock('@/api/consent/usePendingConsents', () => ({
 vi.mock('@/auth/useActiveOrgId', () => ({
   useActiveOrgId: vi.fn(),
 }));
+const mockLogout = vi.fn();
+vi.mock('@/auth/authStore', () => ({
+  useAuthStore: (sel: (s: { logout: typeof mockLogout }) => unknown) => sel({ logout: mockLogout }),
+}));
+const navigateMock = vi.fn();
+vi.mock('react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof ReactRouter>();
+  return { ...actual, useNavigate: () => navigateMock };
+});
 // ConsentModal has its own full unit coverage (Task 10) — stub it here so
 // this test only asserts the gate's selection logic, not modal internals.
 vi.mock('@/modals/ConsentModal/ConsentModal', () => ({
@@ -92,10 +103,35 @@ describe('AppWideConsentGate', () => {
   // error, `data` stays undefined and the gate rendered nothing (unblocked),
   // even though this variant's own doc-comment says it's "blocking".
   it('blocks on a pending-consents fetch error instead of rendering nothing', () => {
-    mockPending.mockReturnValue({ data: undefined, isError: true } as never);
+    mockPending.mockReturnValue({ data: undefined, isError: true, refetch: vi.fn() } as never);
 
     renderWithProviders(<AppWideConsentGate />);
 
     expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
+  });
+
+  // Review follow-up: a fail-closed placeholder with NO way out is a UX dead
+  // end (no-op onClose, no retry) — the user must have levers while the
+  // posture stays fail-closed.
+  it('wires the Retry button on the error placeholder to refetch()', async () => {
+    const refetchMock = vi.fn();
+    mockPending.mockReturnValue({ data: undefined, isError: true, refetch: refetchMock } as never);
+
+    renderWithProviders(<AppWideConsentGate />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /retry/i }));
+
+    expect(refetchMock).toHaveBeenCalled();
+  });
+
+  it('wires the logout affordance on the error placeholder to log out + navigate to /login', async () => {
+    mockPending.mockReturnValue({ data: undefined, isError: true, refetch: vi.fn() } as never);
+
+    renderWithProviders(<AppWideConsentGate />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /log out/i }));
+
+    expect(mockLogout).toHaveBeenCalled();
+    await vi.waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/login', { replace: true }));
   });
 });

@@ -47,23 +47,41 @@ export function isSafeSignedUrl(url: string, allowedHostSuffixes?: readonly stri
 }
 
 /**
- * True when `url` is a same-origin, path-relative redirect/link target:
- * starts with a single `/` (not `//`, which the browser resolves as
- * protocol-relative to whatever host follows) and contains no backslash
- * anywhere. The WHATWG URL parser treats `\` as `/` for special schemes, so a
- * browser resolving an href/navigation target like "/\evil.com" against the
- * current page (base=document) normalizes it to "//evil.com" — protocol-
- * relative — which then resolves cross-origin to https://evil.com/, even
- * though the raw string naively "starts with / and not //". Rejecting any
- * backslash (not just a leading one) closes the same normalization for a
- * backslash appearing later in the path.
+ * True when `url` is a same-origin, path-relative redirect/link target.
+ *
+ * A hand-rolled character blocklist is NOT sufficient here — the WHATWG URL
+ * parser normalizes input in ways that are easy to under-enumerate. Two
+ * confirmed cases (verified against Node's spec-compliant URL, which browsers
+ * match): `\` is treated as `/` for special schemes, so "/\evil.com" becomes
+ * protocol-relative "//evil.com"; separately (and BEFORE that step), ASCII
+ * tab/CR/LF are stripped unconditionally, so "/\t/evil.com" also becomes
+ * "//evil.com" despite containing no backslash at all. Both resolve
+ * cross-origin to https://evil.com/ even though the raw string naively
+ * "starts with / and not //". Rather than keep discovering and patching one
+ * normalization quirk at a time, this delegates to the actual URL parser
+ * (the same one a browser uses) and asserts the RESULT is same-origin — that
+ * is authoritative over every current and future parser normalization,
+ * because it doesn't try to predict the parser, it just asks it.
+ *
+ * The `startsWith('/')` / `!startsWith('//')` checks are kept as a cheap
+ * shape guard (readability + preserves "must look like an app-relative path"
+ * intent, rejecting bare-authority strings like "evil.com" that `new URL`
+ * would otherwise resolve same-origin as a relative path segment) — the
+ * origin-resolution check below is what actually decides safety.
  *
  * Shared by isSafeHelpUrl's path-relative branch and LoginPage's post-login
  * redirect sanitizer — the two sites that independently carried this bug
  * class (WEB-SEC-006).
  */
 export function isSafePathRedirect(url: string): boolean {
-  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.includes('\\');
+  if (typeof url !== 'string' || url.length === 0) return false;
+  if (!url.startsWith('/') || url.startsWith('//')) return false;
+  try {
+    const resolved = new URL(url, window.location.origin);
+    return resolved.origin === window.location.origin;
+  } catch {
+    return false;
+  }
 }
 
 /**
