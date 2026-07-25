@@ -118,13 +118,15 @@ describe('DiagnoseWithAssistButton', () => {
     expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
-  // AUTODIAG Task 7 review, Finding 1 — same mechanism as DiagnosisPanel's
-  // equivalent test: a direct setComposerDraft call would be wiped by
-  // FlowsCanvasPage's setActiveFlow mount effect, since this button lives on
-  // RunInspectPage (never sets the assistant store's active flow). Drives
-  // the full trip: click, simulate FlowsCanvasPage's setActiveFlow, then
-  // mount the REAL Composer and assert the draft survives.
-  it('survives the cross-page trip to the canvas: the draft reaches composerDraft after simulated canvas arrival', async () => {
+  // AUTODIAG Task 7 review (round 1 Finding 1, round 2 refinement) — same
+  // mechanism as DiagnosisPanel's equivalent test: pendingComposerDraft is
+  // drained ATOMICALLY inside setActiveFlow itself (assistantStore.ts), in
+  // the same set() call that performs the flow-change reset, since this
+  // button lives on RunInspectPage (never sets the assistant store's active
+  // flow). Covers the cold-cache path (setActiveFlow's effect and Composer's
+  // mount staged into separate act()/render calls); the warm-cache co-mount
+  // case is covered by Composer.test.tsx's dedicated co-mount test.
+  it('survives the cross-page trip to the canvas: setActiveFlow atomically drains the draft into composerDraft', async () => {
     const { unmount } = renderWithProviders(<DiagnoseWithAssistButton run={makeRun()} orgId="org1" />);
 
     await userEvent.click(screen.getByRole('button', { name: /diagnose with assist/i }));
@@ -132,20 +134,21 @@ describe('DiagnoseWithAssistButton', () => {
 
     unmount(); // leaving RunInspectPage
 
+    // FlowsCanvasPage's own mount effect — the one atomic operation that
+    // both wipes the old state AND drains the pending draft.
     act(() => {
       useAssistantStore.getState().setActiveFlow('flow-1');
     });
-    expect(useAssistantStore.getState().composerDraft).toBe('');
-    expect(useAssistantStore.getState().pendingComposerDraft).toContain('run-1');
-
-    renderWithProviders(<Composer orgId="org1" flowId="flow-1" />);
-
-    await waitFor(() => {
-      expect(useAssistantStore.getState().composerDraft).toContain('run-1');
-      expect(useAssistantStore.getState().composerDraft).toContain('connect ECONNREFUSED');
-    });
+    expect(useAssistantStore.getState().composerDraft).toContain('run-1');
+    expect(useAssistantStore.getState().composerDraft).toContain('connect ECONNREFUSED');
     expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
     expect(useAssistantStore.getState().composerAutoSend).toBe(false);
+
+    // Composer, mounted afterward, just displays the already-correct value.
+    renderWithProviders(<Composer orgId="org1" flowId="flow-1" />);
+    expect(
+      (screen.getByRole('textbox', { name: 'Message Assist' }) as HTMLTextAreaElement).value,
+    ).toContain('run-1');
     expect(sendUserTextMock).not.toHaveBeenCalled();
   });
 });

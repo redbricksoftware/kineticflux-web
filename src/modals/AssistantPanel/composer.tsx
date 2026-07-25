@@ -24,8 +24,6 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const pendingSeedPrompt = useAssistantStore((s) => s.pendingSeedPrompt);
   const setPendingSeedPrompt = useAssistantStore((s) => s.setPendingSeedPrompt);
-  const pendingComposerDraft = useAssistantStore((s) => s.pendingComposerDraft);
-  const setPendingComposerDraft = useAssistantStore((s) => s.setPendingComposerDraft);
   const streaming = useAssistantStore((s) => s.streaming);
   const { sendUserText, abort } = useAssistStream(orgId, flowId);
   const disabled = streaming !== null;
@@ -76,24 +74,18 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
     if (text) void sendUserText(text);
   }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
 
-  // Drain the cross-page composer-draft handoff (AUTODIAG Task 7 review fix):
-  // DiagnosisPanel / DiagnoseWithAssistButton, mounted OUTSIDE the canvas, set
-  // `pendingComposerDraft` instead of `composerDraft` directly, because
-  // FlowsCanvasPage's mount effect calls `setActiveFlow`, which resets
-  // `composerDraft` to '' whenever `flowId` changes — always true when
-  // arriving from a page that never set the active flow. Same drain shape as
-  // the pendingSeedPrompt effect above, EXCEPT this hands the text to
-  // `setComposerDraft` (a prefilled, user-reviewable draft) instead of
-  // sending it, and never touches `composerAutoSend`. Reads the raw
-  // (untrimmed) store value so the drained result is byte-identical to what
-  // a direct `setComposerDraft(text)` call would have produced.
-  useEffect(() => {
-    if (!pendingComposerDraft) return;
-    if (disabled) return; // wait until any active stream finishes, same gate as above
-    const text = useAssistantStore.getState().pendingComposerDraft;
-    setPendingComposerDraft(null);
-    if (text) setComposerDraft(text);
-  }, [pendingComposerDraft, disabled, setPendingComposerDraft, setComposerDraft]);
+  // NOTE (AUTODIAG Task 7 review, round 2): there is deliberately NO
+  // `pendingComposerDraft` drain effect here. Round 1 had one, shaped like
+  // the `pendingSeedPrompt` effect above — but it raced `setActiveFlow`'s own
+  // reset effect on the parent (FlowsCanvasPage): when the flow's data is
+  // already warm, FlowsCanvasPage renders Composer on its FIRST commit, so
+  // this component and FlowsCanvasPage mount together; React fires passive
+  // effects child-before-parent, so this effect's write landed BEFORE
+  // setActiveFlow's reset, which then wiped it again. `pendingComposerDraft`
+  // is now drained atomically INSIDE `setActiveFlow` itself (assistantStore.ts)
+  // — the same `set()` call that performs the reset — so there is no second
+  // writer left to race. Composer only ever READS `composerDraft`; it never
+  // writes it on this path.
 
   const submit = async () => {
     // Guard on overLimit BEFORE clearing the draft so an over-length message is

@@ -1,10 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, type ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Composer } from '../composer';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
+
+// Minimal stand-in for FlowsCanvasPage's own mount effect
+// (`useEffect(() => { setActiveFlow(flowId); return () => setActiveFlow(null); }, [flowId, setActiveFlow]);`,
+// FlowsCanvasPage.tsx:197-201) — reproduces the EXACT React effect-firing
+// order a real co-mount produces (child effects fire before parent effects
+// within the same commit) without pulling in FlowsCanvasPage's full
+// xyflow/manifest dependency graph. Used by the co-mount test below (AUTODIAG
+// Task 7 review, round 2, Finding 1).
+function CanvasMountHarness({ flowId, children }: { flowId: string; children: ReactNode }) {
+  const setActiveFlow = useAssistantStore((s) => s.setActiveFlow);
+  useEffect(() => {
+    setActiveFlow(flowId);
+    return () => setActiveFlow(null);
+  }, [flowId, setActiveFlow]);
+  return <>{children}</>;
+}
 
 const sendUserTextMock = vi.fn();
 const abortMock = vi.fn();
@@ -137,40 +153,46 @@ describe('Composer', () => {
     expect(useAssistantStore.getState().pendingSeedPrompt).toBe('seed');
   });
 
-  // AUTODIAG Task 7 review fix (Finding 1): pendingComposerDraft is the
-  // non-auto-send analog of pendingSeedPrompt — same drain shape, but it
-  // populates composerDraft for the user to review/edit instead of sending.
-  it('drains pendingComposerDraft into composerDraft (NOT sent), then clears it', async () => {
-    useAssistantStore.setState({ pendingComposerDraft: 'Diagnose run r-1: connection refused' });
+  // AUTODIAG Task 7 review, round 2, Finding 1: pendingComposerDraft is now
+  // drained INSIDE assistantStore's setActiveFlow (see its doc comment),
+  // NOT by a Composer effect — a Composer-side drain effect raced
+  // setActiveFlow's own reset effect on the parent when both mounted in the
+  // same commit (see the co-mount test below). Composer itself no longer
+  // touches pendingComposerDraft at all — it only ever reads composerDraft.
+  it('does NOT itself drain pendingComposerDraft — mounting alone leaves it untouched (the store owns the drain)', () => {
+    useAssistantStore.setState({ pendingComposerDraft: 'untouched by Composer' });
     render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(useAssistantStore.getState().pendingComposerDraft).toBe('untouched by Composer');
+    expect(useAssistantStore.getState().composerDraft).toBe('');
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+  });
+
+  // THE regression test for the round-1 race: when the flow's data is
+  // already warm, FlowsCanvasPage renders the full canvas — Composer
+  // included — on its FIRST commit, so Composer (child) and FlowsCanvasPage
+  // (parent) mount in the SAME commit. React fires passive effects
+  // child-before-parent. Round 1's Composer-side drain effect wrote
+  // composerDraft first, then the parent's setActiveFlow reset immediately
+  // wiped it again — a real bug the round-1 staged-act() tests never
+  // exercised (they split the two effects into separate commits). Folding
+  // the drain into setActiveFlow's own set() call (assistantStore.ts) makes
+  // this structurally race-free: there is no longer a second writer for
+  // setActiveFlow to race against, regardless of mount/commit ordering.
+  it('co-mount (warm-cache path): parent setActiveFlow effect + child Composer mount in the SAME commit — the draft still survives', async () => {
+    useAssistantStore.setState({ flowId: null, pendingComposerDraft: 'Diagnose run r-1: connection refused' });
+
+    render(
+      <CanvasMountHarness flowId="flow-1">
+        <Composer orgId="org-1" flowId="flow-1" />
+      </CanvasMountHarness>,
+    );
+
     await waitFor(() =>
       expect(useAssistantStore.getState().composerDraft).toBe('Diagnose run r-1: connection refused'),
     );
     expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
     expect(sendUserTextMock).not.toHaveBeenCalled();
     expect(useAssistantStore.getState().composerAutoSend).toBe(false);
-  });
-
-  it('drains pendingComposerDraft exactly once under StrictMode (no duplicate/garbled draft)', async () => {
-    useAssistantStore.setState({ pendingComposerDraft: 'seed once' });
-    render(
-      <StrictMode>
-        <Composer orgId="org-1" flowId="flow-1" />
-      </StrictMode>,
-    );
-    await waitFor(() => expect(useAssistantStore.getState().composerDraft).toBe('seed once'));
-    expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
-    expect(sendUserTextMock).not.toHaveBeenCalled();
-  });
-
-  it('does NOT drain pendingComposerDraft while a stream is active', () => {
-    useAssistantStore.setState({
-      pendingComposerDraft: 'seed',
-      streaming: { messageId: 'm-1', pendingFormCallId: null },
-    });
-    render(<Composer orgId="org-1" flowId="flow-1" />);
-    expect(useAssistantStore.getState().pendingComposerDraft).toBe('seed');
-    expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
   // The assistant now asks users to paste sample payloads; an over-limit paste

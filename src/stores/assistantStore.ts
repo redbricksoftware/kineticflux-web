@@ -58,12 +58,21 @@ interface AssistantStoreState {
    * which happens on EVERY navigation into a flow's canvas from a page that
    * never set the active flow — so a caller outside the canvas cannot rely
    * on `setComposerDraft` alone; the draft would be wiped before the user
-   * ever sees it. Set this field instead (alongside `open('panel')`); the
-   * Composer drains it into `composerDraft` as soon as it mounts, then
-   * clears it — same drain shape as `pendingSeedPrompt`, except it calls
-   * `setComposerDraft` instead of sending, and NEVER touches
-   * `composerAutoSend`. Deliberately NOT reset by `setActiveFlow` for the
-   * same reason `pendingSeedPrompt` isn't.
+   * ever sees it. Set this field instead (alongside `open('panel')`).
+   *
+   * UNLIKE `pendingSeedPrompt` (drained by a Composer `useEffect`), this is
+   * drained INSIDE `setActiveFlow` itself, atomically with the same `set()`
+   * call that performs the reset (round-2 review fix). A Composer-side drain
+   * effect raced `setActiveFlow`'s own reset effect: when the flow's data is
+   * already warm (the common case — the user was just viewing this flow),
+   * FlowsCanvasPage renders the full canvas (Composer included) on its
+   * FIRST commit, so Composer (child) and FlowsCanvasPage (parent) mount in
+   * the SAME commit. React fires passive effects child-before-parent, so
+   * the child's drain-into-composerDraft ran, then the parent's
+   * setActiveFlow reset immediately wiped it again. Folding the drain into
+   * `setActiveFlow` removes the second writer entirely — there is no
+   * ordering left to race. See `setActiveFlow` below for the exact
+   * same-flow / different-real-flow / to-null semantics.
    */
   pendingComposerDraft: string | null;
 
@@ -106,7 +115,33 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   pendingComposerDraft: null,
 
   setActiveFlow(flowId) {
-    if (flowId === get().flowId) return;
+    const current = get().flowId;
+
+    if (flowId === current) {
+      // Same-flow no-op call: none of the other reset fields apply, but a
+      // pending draft must still be drained NOW. Without this, a draft set
+      // for THIS flow (same-flowId call) would sit un-drained — the
+      // different-flowId branch below never runs for a same-flow call — and
+      // could incorrectly leak into a LATER, unrelated flow the next time
+      // setActiveFlow actually fires a real transition.
+      const pending = get().pendingComposerDraft;
+      if (pending !== null) {
+        set({ composerDraft: pending, pendingComposerDraft: null });
+      }
+      return;
+    }
+
+    // Arriving at a REAL flow (non-null) is the one true delivery point for
+    // pendingComposerDraft — drained atomically in this SAME set() call, so
+    // there is no separate effect for anything else to race (see the field's
+    // doc comment above for the co-mount race this replaced).
+    //
+    // Leaving the canvas (flowId === null — e.g. FlowsCanvasPage's unmount
+    // cleanup) is NOT a delivery point: there's no Composer to show it to.
+    // pendingComposerDraft is preserved (not drained, not cleared) so it can
+    // still reach a later, real flow — an unmount on the way to the canvas
+    // is part of the handoff journey, not an abandonment signal.
+    const isRealDestination = flowId !== null;
     set({
       flowId,
       conversationId: null,
@@ -115,19 +150,15 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       totalCostUsd: 0,
       latestFlowSnapshot: null,
       testRunId: null,
-      composerDraft: '',
+      composerDraft: isRealDestination ? (get().pendingComposerDraft ?? '') : '',
       // web-36-F3: reset composerAutoSend for symmetry with composerDraft — an
       // auto-send latch must not carry across a flow navigation.
       composerAutoSend: false,
+      ...(isRealDestination ? { pendingComposerDraft: null } : {}),
       // NOTE: pendingSeedPrompt is intentionally NOT reset here. It is set while
       // navigating INTO this flow; resetting it on flow-change would race the
       // StrictMode mount cycle and wipe the seed before the Composer drains it.
       // The Composer clears it after sending.
-      //
-      // NOTE: pendingComposerDraft is likewise intentionally NOT reset here —
-      // see its doc comment above. It is set BEFORE navigating INTO this flow
-      // from a page outside the canvas; this is precisely the reset it must
-      // survive.
     });
   },
   open(mode) {
