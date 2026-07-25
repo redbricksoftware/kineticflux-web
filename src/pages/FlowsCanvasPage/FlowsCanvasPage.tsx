@@ -49,6 +49,7 @@ import { applyRunStyledEdges } from './runs/runStyledEdges';
 import { LogPanel } from './runs/LogPanel';
 import { NodeEditorPanel } from './NodeEditorPanel';
 import { RunErrorPill } from './runs/RunErrorPill';
+import { DiagnosisBanner } from './DiagnosisBanner';
 import { CanvasToolbarPill } from './toolbar/pill/CanvasToolbarPill';
 import { PublishFailedContext } from './publishFailedContext';
 import { WebhookSecretCacheProvider } from '@/canvas/WebhookSecretCacheProvider';
@@ -897,6 +898,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                 onJumpToVertex={jumpToVertex}
               />
             )}
+            {/* AUTODIAG Task 8: "recommend a fix" banner — flow's latest run
+                failed AND a recent COMPLETED diagnosis exists. */}
+            <DiagnosisBanner orgId={organizationId} flowId={flowId} />
             <CanvasToolbarPill
               orgId={organizationId}
               flowId={flowId}
@@ -941,6 +945,11 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
                   description: flow ? ((flow as { description?: string | null }).description ?? null) : null,
                   icon: flow ? ((flow as { icon?: string | null }).icon ?? null) : null,
                   gradient: flow ? ((flow as { gradient?: string | null }).gradient ?? null) : null,
+                  // AUTODIAG Task 8: Flow.autoDiagnoseEnabled/autoDiagnoseCooldownHours are
+                  // non-optional on the entity, but `flow` itself may still be undefined
+                  // while loading.
+                  autoDiagnoseEnabled: flow?.autoDiagnoseEnabled ?? false,
+                  autoDiagnoseCooldownHours: flow?.autoDiagnoseCooldownHours ?? 1,
                 },
                 flowFailureContact: flow
                   ? ((flow as { flowFailureContact?: string | null }).flowFailureContact ?? null)

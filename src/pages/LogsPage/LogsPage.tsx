@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw, Pencil,
+  Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw, Pencil, Sparkles,
 } from 'lucide-react';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
 import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
@@ -588,6 +588,21 @@ export function LogsPage() {
                             <span className="font-mono text-xs text-muted-fg">{run.flowId.slice(0, 8)}…</span>
                           )}
                           {(run.chainCount ?? 1) > 1 && <ChainBadge orgId={orgId} run={run} />}
+                          {run.hasDiagnosis && (
+                            // AUTODIAG Task 8: small AI-diagnosis indicator. Same destination as the
+                            // row's own click handler (run inspect, where the Diagnosis panel already
+                            // renders expanded by default) — this is a visible affordance, not a
+                            // different navigation target. stopPropagation so the row's onClick
+                            // doesn't ALSO fire (matches the "open flow in editor" IconLink above).
+                            <IconLink
+                              href={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
+                              aria-label={t('runs:list.diagnosisIndicator.label')}
+                              title={t('runs:list.diagnosisIndicator.label')}
+                              onClick={(e) => { e.stopPropagation(); }}
+                            >
+                              <Sparkles data-slot="icon" size={12} className="text-purple-500 dark:text-purple-400" />
+                            </IconLink>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-muted-fg" title={absoluteTime(run.enqueuedAt)}>

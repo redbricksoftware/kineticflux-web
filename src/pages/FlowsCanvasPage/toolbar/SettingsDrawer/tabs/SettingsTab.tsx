@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router';
 import {
   Input,
   Field,
+  Select,
+  Switch,
   CancelButton,
   PrimaryButton,
   DeleteButton,
@@ -12,6 +14,7 @@ import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
 import { useDeleteFlow } from '@/api/flows/useDeleteFlow';
 import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
+import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { DeleteFlowDialog } from './DeleteFlowDialog';
 
@@ -20,17 +23,33 @@ export interface SettingsTabProps {
   flowId: string;
   flowName: string;
   flowFailureContact: string | null;
+  /** AUTODIAG Task 8 — per-flow auto-diagnose opt-in (default off). */
+  autoDiagnoseEnabled: boolean;
+  /** Allowed values: 1 | 6 | 24 (hours). */
+  autoDiagnoseCooldownHours: number;
 }
 
-export function SettingsTab({ organizationId, flowId, flowName, flowFailureContact }: SettingsTabProps) {
+const COOLDOWN_HOURS_OPTIONS = [1, 6, 24] as const;
+
+export function SettingsTab({
+  organizationId,
+  flowId,
+  flowName,
+  flowFailureContact,
+  autoDiagnoseEnabled: initialAutoDiagnoseEnabled,
+  autoDiagnoseCooldownHours: initialAutoDiagnoseCooldownHours,
+}: SettingsTabProps) {
   const { t } = useTranslation('canvas');
   const navigate = useNavigate();
   const [value, setValue] = useState(flowFailureContact ?? '');
+  const [autoDiagnoseEnabled, setAutoDiagnoseEnabled] = useState(initialAutoDiagnoseEnabled);
+  const [autoDiagnoseCooldownHours, setAutoDiagnoseCooldownHours] = useState(initialAutoDiagnoseCooldownHours);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const updateFlow = useUpdateFlow(organizationId, flowId);
   const deleteFlow = useDeleteFlow(organizationId, flowId);
   const pushAlert = useAlertStore((s) => s.push);
   const canDelete = useAuthStore((s) => s.hasPermission(organizationId, PermissionENUM.FLOW_DELETE));
+  const { available: assistAvailable } = useAssistAvailability(organizationId);
 
   async function onSave() {
     const trimmed = value.trim();
@@ -40,7 +59,11 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
       return;
     }
     try {
-      await updateFlow.mutateAsync({ flowFailureContact: next });
+      await updateFlow.mutateAsync({
+        flowFailureContact: next,
+        autoDiagnoseEnabled,
+        autoDiagnoseCooldownHours,
+      });
       pushAlert({ variant: 'success', title: t('settings.tab.settings.saved') });
     } catch (e: unknown) {
       const msg =
@@ -89,6 +112,48 @@ export function SettingsTab({ organizationId, flowId, flowName, flowFailureConta
           {t('settings.tab.settings.failureContact.hint')}
         </p>
       </Field>
+
+      <Field className="flex items-center justify-between gap-4">
+        <span>
+          <label htmlFor="auto-diagnose-enabled" className="text-sm font-medium">
+            {t('settings.tab.settings.autoDiagnose.label')}
+          </label>
+          <p className="text-xs text-muted-fg">{t('settings.tab.settings.autoDiagnose.creditCopy')}</p>
+        </span>
+        <Switch
+          id="auto-diagnose-enabled"
+          checked={autoDiagnoseEnabled}
+          onChange={setAutoDiagnoseEnabled}
+          aria-label={t('settings.tab.settings.autoDiagnose.label')}
+        />
+      </Field>
+
+      <Field>
+        <label htmlFor="auto-diagnose-cooldown" className="text-sm font-medium">
+          {t('settings.tab.settings.autoDiagnose.cooldownLabel')}
+        </label>
+        <Select
+          id="auto-diagnose-cooldown"
+          value={String(autoDiagnoseCooldownHours)}
+          onChange={(e) => setAutoDiagnoseCooldownHours(Number(e.target.value))}
+          disabled={!autoDiagnoseEnabled}
+        >
+          {COOLDOWN_HOURS_OPTIONS.map((hours) => (
+            <option key={hours} value={hours}>
+              {t(`settings.tab.settings.autoDiagnose.cooldown.${hours}h`)}
+            </option>
+          ))}
+        </Select>
+        <p className="text-xs text-muted-fg">
+          {t('settings.tab.settings.autoDiagnose.repeatFailureNote')}
+        </p>
+      </Field>
+
+      {!assistAvailable && (
+        <p className="text-xs text-amber-600 dark:text-amber-400">
+          {t('settings.tab.settings.autoDiagnose.assistUnavailableHint')}
+        </p>
+      )}
 
       <div className="flex justify-end gap-2 pt-2">
         <CancelButton type="button" onClick={() => setValue('')}>

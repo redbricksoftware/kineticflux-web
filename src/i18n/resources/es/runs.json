@@ -11,6 +11,7 @@
   "list.errorLoad": "Error al cargar las ejecuciones. Por favor, inténtalo de nuevo.",
   "list.column.cost": "Costo",
   "list.openFlowInEditor": "Abrir flujo en el editor",
+  "list.diagnosisIndicator.label": "Diagnóstico de IA disponible",
   "filter.allTriggers": "Todos los activadores",
   "exportCsv": "Exportar CSV",
   "csv.enqueued": "En cola",

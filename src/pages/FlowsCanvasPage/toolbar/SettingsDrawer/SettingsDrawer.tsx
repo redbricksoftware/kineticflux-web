@@ -23,6 +23,11 @@ export interface SettingsDrawerProps {
     description: string | null;
     icon: string | null;
     gradient: string | null;
+    // Optional so pre-existing callers (and their test fixtures) that predate
+    // AUTODIAG Task 8 keep compiling — SettingsTab applies the real defaults
+    // (false / 1h) below.
+    autoDiagnoseEnabled?: boolean;
+    autoDiagnoseCooldownHours?: number;
   };
   flowFailureContact: string | null;
   draftVersionId: string | null;
@@ -91,6 +96,8 @@ export function SettingsDrawer(props: SettingsDrawerProps) {
                       flowId={props.flowId}
                       flowName={props.flow.name}
                       flowFailureContact={props.flowFailureContact}
+                      autoDiagnoseEnabled={props.flow.autoDiagnoseEnabled ?? false}
+                      autoDiagnoseCooldownHours={props.flow.autoDiagnoseCooldownHours ?? 1}
                     />
                   )}
                   {tab === 'history' && (

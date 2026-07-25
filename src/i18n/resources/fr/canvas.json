@@ -610,5 +610,21 @@
   "todos.assistPrompt.IDEA": "Travaille sur cette idée du flux actuel : \"{{text}}\"",
   "todos.limitReached": "Ce flux a atteint la limite de 200 éléments.",
   "rotate.readOnlyTooltip": "Nécessite une permission de modification pour régénérer cette clé",
-  "run.status.cached": "En cache"
+  "run.status.cached": "En cache",
+  "diagnosisBanner.ariaLabel": "Recommandation de diagnostic IA",
+  "diagnosisBanner.summaryFallback": "Un diagnostic IA est disponible pour le dernier échec.",
+  "diagnosisBanner.view": "Voir",
+  "diagnosisBanner.dismiss": "Ignorer le diagnostic",
+  "diagnosisBanner.slideOver.title": "Diagnostic IA",
+  "diagnosisBanner.slideOver.close": "Fermer",
+  "diagnosisBanner.openInAssist": "Ouvrir dans Assist",
+  "diagnosisBanner.assistPrefill.template": "Voici le diagnostic IA de la dernière exécution en échec de ce flux :\n\n{{markdown}}\n\nPeux-tu m'aider à corriger cela ?",
+  "settings.tab.settings.autoDiagnose.label": "Diagnostiquer automatiquement les échecs",
+  "settings.tab.settings.autoDiagnose.creditCopy": "Lorsqu'une exécution échoue, Assist l'analyse automatiquement et publie un diagnostic. Chaque diagnostic consomme des Flux Credits.",
+  "settings.tab.settings.autoDiagnose.cooldownLabel": "Délai entre diagnostics",
+  "settings.tab.settings.autoDiagnose.cooldown.1h": "1 heure",
+  "settings.tab.settings.autoDiagnose.cooldown.6h": "6 heures",
+  "settings.tab.settings.autoDiagnose.cooldown.24h": "24 heures",
+  "settings.tab.settings.autoDiagnose.repeatFailureNote": "Les échecs identiques répétés ne sont jamais re-diagnostiqués, même après l'expiration du délai.",
+  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist n'est pas encore configuré pour votre organisation — configurez-le d'abord pour permettre le diagnostic automatique."
 }

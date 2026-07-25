@@ -610,5 +610,21 @@
   "todos.assistPrompt.IDEA": "Work on this idea for the current flow: \"{{text}}\"",
   "todos.limitReached": "This flow has reached the 200-item limit.",
   "rotate.readOnlyTooltip": "Requires edit permission to rotate this key",
-  "run.status.cached": "Cached"
+  "run.status.cached": "Cached",
+  "diagnosisBanner.ariaLabel": "AI diagnosis recommendation",
+  "diagnosisBanner.summaryFallback": "An AI diagnosis is available for the latest failure.",
+  "diagnosisBanner.view": "View",
+  "diagnosisBanner.dismiss": "Dismiss diagnosis",
+  "diagnosisBanner.slideOver.title": "AI Diagnosis",
+  "diagnosisBanner.slideOver.close": "Close",
+  "diagnosisBanner.openInAssist": "Open in Assist",
+  "diagnosisBanner.assistPrefill.template": "Here's the AI diagnosis for this flow's latest failed run:\n\n{{markdown}}\n\nCan you help me fix this?",
+  "settings.tab.settings.autoDiagnose.label": "Auto-diagnose failed runs",
+  "settings.tab.settings.autoDiagnose.creditCopy": "When a run fails, Assist automatically analyzes it and posts a diagnosis. Each diagnosis consumes Flux Credits.",
+  "settings.tab.settings.autoDiagnose.cooldownLabel": "Diagnosis cooldown",
+  "settings.tab.settings.autoDiagnose.cooldown.1h": "1 hour",
+  "settings.tab.settings.autoDiagnose.cooldown.6h": "6 hours",
+  "settings.tab.settings.autoDiagnose.cooldown.24h": "24 hours",
+  "settings.tab.settings.autoDiagnose.repeatFailureNote": "Identical repeat failures are never re-diagnosed, even after the cooldown expires.",
+  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist isn't configured for your organization yet — configure it first so auto-diagnosis can run."
 }

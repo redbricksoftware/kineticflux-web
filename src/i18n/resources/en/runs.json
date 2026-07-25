@@ -28,6 +28,7 @@
   "list.errorLoad": "Failed to load runs. Please try again.",
   "list.column.cost": "Cost",
   "list.openFlowInEditor": "Open flow in editor",
+  "list.diagnosisIndicator.label": "AI diagnosis available",
   "filter.allTriggers": "All triggers",
   "exportCsv": "Export CSV",
   "csv.enqueued": "Enqueued",

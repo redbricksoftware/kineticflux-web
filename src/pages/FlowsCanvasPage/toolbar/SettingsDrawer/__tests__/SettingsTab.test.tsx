@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -35,10 +35,25 @@ vi.mock('@/auth/authStore', () => ({
     sel({ hasPermission: mockHasPermission }),
 }));
 
+// AUTODIAG Task 8 — assist-config availability signal for the settings hint.
+// Defaults to "available" so the pre-existing failure-contact tests (which
+// don't care about this hint) never see it.
+let mockAssistAvailability: { available: boolean; reason: string | null } = {
+  available: true,
+  reason: null,
+};
+vi.mock('@/hooks/useAssistAvailability', () => ({
+  useAssistAvailability: () => mockAssistAvailability,
+}));
+
 // ------------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------------
-function renderTab(initial: string | null = null, flowName = 'My Flow') {
+function renderTab(
+  initial: string | null = null,
+  flowName = 'My Flow',
+  autoDiagnose: { enabled?: boolean; cooldownHours?: number } = {},
+) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MemoryRouter>
@@ -48,6 +63,8 @@ function renderTab(initial: string | null = null, flowName = 'My Flow') {
           flowId="flow-1"
           flowName={flowName}
           flowFailureContact={initial}
+          autoDiagnoseEnabled={autoDiagnose.enabled ?? false}
+          autoDiagnoseCooldownHours={autoDiagnose.cooldownHours ?? 1}
         />
       </QueryClientProvider>
     </MemoryRouter>,
@@ -85,7 +102,13 @@ describe('SettingsTab', () => {
     renderTab();
     await user.type(screen.getByLabelText(/failure-notification recipient/i), '  ops@x.com  ');
     await user.click(screen.getByRole('button', { name: /^save$/i }));
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: 'ops@x.com' }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        flowFailureContact: 'ops@x.com',
+        autoDiagnoseEnabled: false,
+        autoDiagnoseCooldownHours: 1,
+      }),
+    );
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
   });
 
@@ -94,7 +117,13 @@ describe('SettingsTab', () => {
     renderTab('old@x.com');
     await user.clear(screen.getByLabelText(/failure-notification recipient/i));
     await user.click(screen.getByRole('button', { name: /^save$/i }));
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: null }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        flowFailureContact: null,
+        autoDiagnoseEnabled: false,
+        autoDiagnoseCooldownHours: 1,
+      }),
+    );
   });
 
   it('does not overwrite in-progress edits when the prop changes after mount', async () => {
@@ -103,7 +132,14 @@ describe('SettingsTab', () => {
     const { rerender } = render(
       <MemoryRouter>
         <QueryClientProvider client={qc}>
-          <SettingsTab organizationId="org-1" flowId="flow-1" flowName="F" flowFailureContact="old@x.com" />
+          <SettingsTab
+            organizationId="org-1"
+            flowId="flow-1"
+            flowName="F"
+            flowFailureContact="old@x.com"
+            autoDiagnoseEnabled={false}
+            autoDiagnoseCooldownHours={1}
+          />
         </QueryClientProvider>
       </MemoryRouter>,
     );
@@ -114,7 +150,14 @@ describe('SettingsTab', () => {
     rerender(
       <MemoryRouter>
         <QueryClientProvider client={qc}>
-          <SettingsTab organizationId="org-1" flowId="flow-1" flowName="F" flowFailureContact="server@x.com" />
+          <SettingsTab
+            organizationId="org-1"
+            flowId="flow-1"
+            flowName="F"
+            flowFailureContact="server@x.com"
+            autoDiagnoseEnabled={false}
+            autoDiagnoseCooldownHours={1}
+          />
         </QueryClientProvider>
       </MemoryRouter>,
     );
@@ -153,5 +196,72 @@ describe('SettingsTab — danger zone', () => {
     await user.click(screen.getByRole('button', { name: /delete flow/i }));
     // Dialog title contains the flow name
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+// ------------------------------------------------------------------
+// Tests — auto-diagnose opt-in controls (AUTODIAG Task 8)
+// ------------------------------------------------------------------
+describe('SettingsTab — auto-diagnose', () => {
+  beforeEach(() => {
+    mutateAsync.mockClear();
+    push.mockClear();
+    mockAssistAvailability = { available: true, reason: null };
+  });
+
+  it('renders the toggle and cooldown select reflecting the current flow values', () => {
+    renderTab(null, 'My Flow', { enabled: true, cooldownHours: 6 });
+    expect(screen.getByRole('switch', { name: /auto-diagnose/i })).toBeChecked();
+    expect(screen.getByRole('combobox', { name: /cooldown/i })).toHaveValue('6');
+  });
+
+  it('reflects a disabled/1h flow as unchecked with the 1h option selected', () => {
+    renderTab(null, 'My Flow', { enabled: false, cooldownHours: 1 });
+    expect(screen.getByRole('switch', { name: /auto-diagnose/i })).not.toBeChecked();
+    expect(screen.getByRole('combobox', { name: /cooldown/i })).toHaveValue('1');
+  });
+
+  it('the cooldown select offers exactly 1/6/24 hour options', () => {
+    renderTab(null, 'My Flow');
+    const select = screen.getByRole('combobox', { name: /cooldown/i });
+    const values = within(select).getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
+    expect(values).toEqual(['1', '6', '24']);
+  });
+
+  it('shows explicit flux-credit copy near the toggle', () => {
+    renderTab(null, 'My Flow');
+    expect(screen.getByText(/flux credit/i)).toBeInTheDocument();
+  });
+
+  it('shows the static "identical repeat failures are never re-diagnosed" note', () => {
+    renderTab(null, 'My Flow');
+    expect(screen.getByText(/never re-diagnosed/i)).toBeInTheDocument();
+  });
+
+  it('saves autoDiagnoseEnabled + autoDiagnoseCooldownHours via useUpdateFlow on Save', async () => {
+    const user = userEvent.setup();
+    renderTab(null, 'My Flow', { enabled: false, cooldownHours: 1 });
+
+    await user.click(screen.getByRole('switch', { name: /auto-diagnose/i }));
+    await user.selectOptions(screen.getByRole('combobox', { name: /cooldown/i }), '24');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ autoDiagnoseEnabled: true, autoDiagnoseCooldownHours: 24 }),
+      ),
+    );
+  });
+
+  it('shows a hint when org Assist config is unavailable', () => {
+    mockAssistAvailability = { available: false, reason: 'org_not_configured' };
+    renderTab(null, 'My Flow');
+    expect(screen.getByText(/assist isn't configured/i)).toBeInTheDocument();
+  });
+
+  it('does not show the Assist-unavailable hint when Assist is available', () => {
+    mockAssistAvailability = { available: true, reason: null };
+    renderTab(null, 'My Flow');
+    expect(screen.queryByText(/assist isn't configured/i)).not.toBeInTheDocument();
   });
 });

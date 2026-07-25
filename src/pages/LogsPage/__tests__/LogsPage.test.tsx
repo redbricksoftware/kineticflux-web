@@ -464,6 +464,51 @@ describe('LogsPage', () => {
     });
   });
 
+  // ── AUTODIAG Task 8: diagnosis indicator ─────────────────────────────────
+  describe('diagnosis indicator', () => {
+    const runsWithDiagnosis = [
+      { ...mockRuns[0], hasDiagnosis: false },
+      { ...mockRuns[1], hasDiagnosis: true },
+    ];
+
+    beforeEach(() => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: runsWithDiagnosis as unknown as RunsQueryResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as RunsQueryResult);
+    });
+
+    it('renders the diagnosis icon only for the row with hasDiagnosis, linking to the run inspect page', () => {
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const links = within(table).getAllByRole('link', { name: /ai diagnosis/i });
+      // Default sort desc: rows[0] = run-bbb (hasDiagnosis: true), rows[1] = run-aaa (hasDiagnosis: false).
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', '/organizations/org-1/runs/run-bbb/inspect');
+    });
+
+    it('does not render the diagnosis icon on rows without hasDiagnosis', () => {
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const rows = within(table).getAllByRole('row').slice(1);
+      expect(within(rows[1]!).queryByRole('link', { name: /ai diagnosis/i })).toBeNull();
+    });
+
+    it('clicking the diagnosis icon does not trigger row navigation (stopPropagation)', () => {
+      render(wrapper({ children: <LogsPage /> }));
+
+      const table = screen.getByRole('table');
+      const link = within(table).getByRole('link', { name: /ai diagnosis/i });
+      fireEvent.click(link);
+
+      expect(navigateMock).not.toHaveBeenCalled();
+    });
+  });
+
   // ── WEB-BUG-021: dashboard AlertRow deep-links to /logs?runId=<id>, but
   // this page only ever read `q` — the alert click landed on the unfiltered
   // list. LogsPage must accept `runId` as an alias that seeds the same

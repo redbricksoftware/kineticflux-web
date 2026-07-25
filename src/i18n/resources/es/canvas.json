@@ -610,5 +610,21 @@
   "todos.assistPrompt.IDEA": "Trabaja en esta idea del flujo actual: \"{{text}}\"",
   "todos.limitReached": "Este flujo alcanzó el límite de 200 elementos.",
   "rotate.readOnlyTooltip": "Requiere permiso de edición para rotar esta clave",
-  "run.status.cached": "En caché"
+  "run.status.cached": "En caché",
+  "diagnosisBanner.ariaLabel": "Recomendación de diagnóstico de IA",
+  "diagnosisBanner.summaryFallback": "Hay un diagnóstico de IA disponible para el último fallo.",
+  "diagnosisBanner.view": "Ver",
+  "diagnosisBanner.dismiss": "Descartar diagnóstico",
+  "diagnosisBanner.slideOver.title": "Diagnóstico de IA",
+  "diagnosisBanner.slideOver.close": "Cerrar",
+  "diagnosisBanner.openInAssist": "Abrir en Assist",
+  "diagnosisBanner.assistPrefill.template": "Aquí tienes el diagnóstico de IA de la última ejecución fallida de este flujo:\n\n{{markdown}}\n\n¿Puedes ayudarme a solucionarlo?",
+  "settings.tab.settings.autoDiagnose.label": "Diagnosticar automáticamente ejecuciones fallidas",
+  "settings.tab.settings.autoDiagnose.creditCopy": "Cuando una ejecución falla, Assist la analiza automáticamente y publica un diagnóstico. Cada diagnóstico consume Flux Credits.",
+  "settings.tab.settings.autoDiagnose.cooldownLabel": "Tiempo de espera entre diagnósticos",
+  "settings.tab.settings.autoDiagnose.cooldown.1h": "1 hora",
+  "settings.tab.settings.autoDiagnose.cooldown.6h": "6 horas",
+  "settings.tab.settings.autoDiagnose.cooldown.24h": "24 horas",
+  "settings.tab.settings.autoDiagnose.repeatFailureNote": "Los fallos idénticos repetidos nunca se vuelven a diagnosticar, incluso después de que expire el tiempo de espera.",
+  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist aún no está configurado para tu organización — configúralo primero para que el diagnóstico automático pueda funcionar."
 }

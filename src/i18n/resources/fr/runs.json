@@ -11,6 +11,7 @@
   "list.errorLoad": "Échec du chargement des exécutions. Veuillez réessayer.",
   "list.column.cost": "Coût",
   "list.openFlowInEditor": "Ouvrir le flux dans l'éditeur",
+  "list.diagnosisIndicator.label": "Diagnostic IA disponible",
   "filter.allTriggers": "Tous les déclencheurs",
   "exportCsv": "Exporter CSV",
   "csv.enqueued": "Mis en file",
