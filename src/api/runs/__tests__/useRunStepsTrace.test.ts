@@ -89,14 +89,14 @@ describe('useRunStepsTrace', () => {
           metadataJson: { kind: 'step-trace', schemaVersion: 1 },
           vertexId: 'run',
           destinationKind: 'S3',
-          signedUrl: 'https://s3.example.com/signed',
+          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
       ] }) // list artifacts
       .mockResolvedValueOnce({ data: {
         runArtifactId: 'trace-1',
-        signedUrl: 'https://s3.example.com/signed-fresh',
+        signedUrl: 'https://bucket.s3.amazonaws.com/signed-fresh',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
       } }); // single GET for signed URL
 
@@ -126,14 +126,14 @@ describe('useRunStepsTrace', () => {
           metadataJson: { kind: 'step-trace', schemaVersion: 1 },
           vertexId: 'run',
           destinationKind: 'S3',
-          signedUrl: 'https://s3.example.com/signed',
+          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
       ] })
       .mockResolvedValueOnce({ data: {
         runArtifactId: 'trace-sig',
-        signedUrl: 'https://s3.example.com/signed-fresh',
+        signedUrl: 'https://bucket.s3.amazonaws.com/signed-fresh',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
       } });
 
@@ -148,9 +148,44 @@ describe('useRunStepsTrace', () => {
 
     await waitFor(() => expect(result.current.status).toBe('replay'));
     expect(fetchSpy).toHaveBeenCalledWith(
-      'https://s3.example.com/signed-fresh',
+      'https://bucket.s3.amazonaws.com/signed-fresh',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+  });
+
+  // WEB-SEC-024: isSafeSignedUrl's host allowlist must actually be wired in
+  // here — a valid https URL on a non-S3 host must still be refused.
+  it('refuses a signed URL on a non-allowlisted host even though it is https (WEB-SEC-024)', async () => {
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: [
+        {
+          runArtifactId: 'trace-evil',
+          filename: 'steps.jsonl',
+          metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+          vertexId: 'run',
+          destinationKind: 'S3',
+          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
+          sizeBytes: 200,
+          mimeType: 'application/x-ndjson',
+        },
+      ] }) // list artifacts
+      .mockResolvedValueOnce({ data: {
+        runArtifactId: 'trace-evil',
+        // Valid https, but not the S3 domain family — a compromised or
+        // misconfigured svc response.
+        signedUrl: 'https://evil.com/signed',
+        metadataJson: { kind: 'step-trace', schemaVersion: 1 },
+      } }); // single GET for signed URL
+
+    const fetchSpy = vi.fn();
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('unavailable'));
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('refuses a non-https signed URL and never fetches it (W18 guard)', async () => {
@@ -162,7 +197,7 @@ describe('useRunStepsTrace', () => {
           metadataJson: { kind: 'step-trace', schemaVersion: 1 },
           vertexId: 'run',
           destinationKind: 'S3',
-          signedUrl: 'https://s3.example.com/signed',
+          signedUrl: 'https://bucket.s3.amazonaws.com/signed',
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
@@ -196,14 +231,14 @@ describe('useRunStepsTrace', () => {
           metadataJson: { kind: 'step-trace', schemaVersion: 1 },
           vertexId: 'run',
           destinationKind: 'S3',
-          signedUrl: 'https://s3.example.com/signed2',
+          signedUrl: 'https://bucket.s3.amazonaws.com/signed2',
           sizeBytes: 50,
           mimeType: 'application/x-ndjson',
         },
       ] })
       .mockResolvedValueOnce({ data: {
         runArtifactId: 'trace-2',
-        signedUrl: 'https://s3.example.com/signed2',
+        signedUrl: 'https://bucket.s3.amazonaws.com/signed2',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
       } });
 
@@ -252,14 +287,14 @@ describe('useRunStepsTrace', () => {
           metadataJson: { kind: 'step-trace', schemaVersion: 1 },
           vertexId: 'run',
           destinationKind: 'S3',
-          signedUrl: 'https://s3.example.com/signed3',
+          signedUrl: 'https://bucket.s3.amazonaws.com/signed3',
           sizeBytes: 300,
           mimeType: 'application/x-ndjson',
         },
       ] })
       .mockResolvedValueOnce({ data: {
         runArtifactId: 'trace-3',
-        signedUrl: 'https://s3.example.com/signed3',
+        signedUrl: 'https://bucket.s3.amazonaws.com/signed3',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
       } });
 

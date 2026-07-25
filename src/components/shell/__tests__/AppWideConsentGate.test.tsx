@@ -86,4 +86,16 @@ describe('AppWideConsentGate', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  // WEB-BUG-022 class audit: this gate shares usePendingConsents with
+  // useConsentGate but had NO isLoading/isError handling at all — on a fetch
+  // error, `data` stays undefined and the gate rendered nothing (unblocked),
+  // even though this variant's own doc-comment says it's "blocking".
+  it('blocks on a pending-consents fetch error instead of rendering nothing', () => {
+    mockPending.mockReturnValue({ data: undefined, isError: true } as never);
+
+    renderWithProviders(<AppWideConsentGate />);
+
+    expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
+  });
 });

@@ -52,6 +52,20 @@ describe('useConsentGate', () => {
     expect(result.current.orgId).toBe('org-1');
   });
 
+  // WEB-BUG-022: the hook's own doc-comment claims "fail-closed" but only
+  // handled isLoading — a fetch error left blocked:false, silently rendering
+  // the gated surface.
+  it('fails closed on a pending-consents fetch error', () => {
+    mockPending.mockReturnValue({ data: undefined, isLoading: false, isError: true } as never);
+
+    const { result } = renderHook(() => useConsentGate(ConsentFeatureKeyENUM.COMMUNITY_TEMPLATES));
+
+    expect(result.current.loading).toBe(false);
+    expect(result.current.blocked).toBe(true);
+    expect(result.current.notice).toBeNull();
+    expect(result.current.orgId).toBe('org-1');
+  });
+
   it('is not blocked when no pending notice matches the feature key', () => {
     mockPending.mockReturnValue({ data: [], isLoading: false } as never);
 

@@ -279,12 +279,33 @@ export default defineConfig([
               message:
                 "Import UI from '@/components/ui' (the intent layer), not Catalyst/Headless UI directly.",
             },
+            // WEB-SEC-001: this block's `no-restricted-imports` REPLACES the
+            // global block's for pages/modals (flat-config last-match-wins
+            // per rule) — without re-including these here, the two
+            // highest-risk UI dirs silently lost the crash-guard ban on a
+            // shared-dto root-barrel import (transitively loads NestJS/
+            // TypeORM, crashes the browser with "process is not defined").
+            {
+              name: '@kineticflux/shared-dto',
+              message:
+                'Web must not import from the shared-dto root barrel — it transitively loads NestJS/TypeORM, which crashes in the browser. Use the public exports subpaths instead: `import { XENUM } from "@kineticflux/shared-dto/enums/index"` (or `/enums/<name>.enum`) for enums/runtime values; `import type { X } from "@kineticflux/shared-dto/<feature>/<file>"` (e.g. `/runs/flow.entity`, `/components/component.dto`) for types. See docs/superpowers/specs/2026-05-03-web-shared-dto-import-discipline-design.md.',
+            },
+            {
+              name: '@kineticflux/runner',
+              message:
+                'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
+            },
           ],
           patterns: [
             {
               group: ['@/components/catalyst/*'],
               message:
                 "Import UI from '@/components/ui' (the intent layer), not Catalyst/Headless UI directly.",
+            },
+            {
+              group: ['@kineticflux/runner', '@kineticflux/runner/*'],
+              message:
+                'runner is server-only — its CJS graph pulls NestJS/TypeORM/pino transitively and crashes the browser. Duplicate the small pure engine fn inline in web instead.',
             },
           ],
         },

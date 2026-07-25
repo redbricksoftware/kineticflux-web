@@ -136,6 +136,63 @@ describe('client response interceptor — refresh failure handling', () => {
   });
 });
 
+describe('client response interceptor — no-refresh allowlist (WEB-BUG-001)', () => {
+  beforeEach(() => {
+    authStoreState.refreshAccessToken = vi.fn();
+    authStoreState.logout = vi.fn();
+    // Self-contained window.location override (same pattern as the "refresh
+    // failure handling" block above) so the regression-pin test's
+    // logout+redirect branch doesn't hit jsdom's "not implemented: navigation".
+    if (typeof window !== 'undefined') {
+      Object.defineProperty(window, 'location', {
+        writable: true,
+        configurable: true,
+        value: { pathname: '/runs', search: '', href: '' },
+      });
+    }
+  });
+
+  async function runResponseHandlerAllowlist(err: Partial<AxiosError>): Promise<unknown> {
+    const handlers = (client.interceptors.response as unknown as {
+      handlers: Array<{ rejected: (e: unknown) => unknown } | null>;
+    }).handlers;
+    const handler = handlers.find((h) => h && typeof h.rejected === 'function');
+    if (!handler) throw new Error('no response interceptor registered');
+    return handler.rejected(err);
+  }
+
+  // A wrong-current-password 401 on /auth/change-password must surface
+  // directly — treating it as a stale-token 401 silently refreshes + retries,
+  // masking the genuine "wrong password" error the user needs to see.
+  it('does NOT attempt a refresh for a 401 from /auth/change-password', async () => {
+    await expect(
+      runResponseHandlerAllowlist({
+        config: { url: '/auth/change-password', _retry: false } as unknown as AxiosError['config'],
+        response: { status: 401 } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+
+    expect(authStoreState.refreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  // Regression pin: an unrelated endpoint's 401 must still go through the
+  // normal refresh-then-retry path (only the allowlisted auth endpoints skip it).
+  it('still attempts a refresh for a 401 from an unrelated endpoint', async () => {
+    authStoreState.refreshAccessToken = vi.fn().mockRejectedValue(
+      Object.assign(new Error('bad token'), { response: { status: 401 } }),
+    );
+
+    await expect(
+      runResponseHandlerAllowlist({
+        config: { url: '/runs', _retry: false } as unknown as AxiosError['config'],
+        response: { status: 401 } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+
+    expect(authStoreState.refreshAccessToken).toHaveBeenCalled();
+  });
+});
+
 describe('client response interceptor — 403 PASSWORD_CHANGE_REQUIRED', () => {
   const originalLocation = window.location;
   let assignMock: ReturnType<typeof vi.fn>;

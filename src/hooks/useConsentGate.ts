@@ -23,13 +23,21 @@ export interface ConsentGateState {
  */
 export function useConsentGate(featureKey: ConsentFeatureKeyENUM): ConsentGateState {
   const orgId = useActiveOrgId();
-  const { data: pending, isLoading } = usePendingConsents(orgId);
+  const { data: pending, isLoading, isError } = usePendingConsents(orgId);
   const [ackedThisEntry, setAckedThisEntry] = useState(false);
   const markAcknowledged = () => setAckedThisEntry(true);
 
   if (isLoading) {
     // Fail-closed: we don't yet know whether a gate applies.
     return { loading: true, blocked: true, notice: null, orgId, markAcknowledged };
+  }
+
+  if (isError) {
+    // WEB-BUG-022: fail-closed on a fetch error too — an unknown state must
+    // never be treated as "no gate applies". This only affects whether the UI
+    // proactively shows/blocks the surface; the gated mutation itself is
+    // still server-enforced via @RequiresConsent regardless of this branch.
+    return { loading: false, blocked: true, notice: null, orgId, markAcknowledged };
   }
 
   const matched = pending?.find((n) => n.featureKey === featureKey) ?? null;

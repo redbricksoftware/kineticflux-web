@@ -205,7 +205,19 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
 
   const original = err.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
   if (!original || err.response?.status !== 401 || original._retry) throw err;
-  if (original.url?.includes('/auth/refresh_token') || original.url?.includes('/auth/login')) throw err;
+  // WEB-BUG-001: /auth/change-password's 401 means "wrong current password" —
+  // a genuine auth-flow answer, not a stale-token signal. Treating it as the
+  // latter silently refreshes + retries, masking the real error from the
+  // user. (Audited the rest of the /auth/* surface: password-reset/confirm
+  // returns 400 for an invalid/expired token per svc's auth.controller.ts,
+  // never 401, so it doesn't share this class.)
+  if (
+    original.url?.includes('/auth/refresh_token') ||
+    original.url?.includes('/auth/login') ||
+    original.url?.includes('/auth/change-password')
+  ) {
+    throw err;
+  }
 
   original._retry = true;
   // The store owns the single in-flight refresh promise (coalesced across the

@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
-import { useRunArtifacts, runArtifactsQueryKey } from '../useRunArtifacts';
+import { useRunArtifacts, useDownloadArtifact, runArtifactsQueryKey } from '../useRunArtifacts';
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -90,5 +90,64 @@ describe('useRunArtifacts', () => {
     });
     expect(result.current.isLoading).toBe(false);
     expect(client.get).not.toHaveBeenCalled();
+  });
+});
+
+// WEB-SEC-024: isSafeSignedUrl's host allowlist must actually be wired in
+// here, not just available as a parameter — an unused parameter is zero
+// protection.
+describe('useDownloadArtifact', () => {
+  const openSpy = vi.fn();
+
+  beforeEach(() => {
+    window.open = openSpy;
+  });
+
+  afterEach(() => {
+    openSpy.mockReset();
+  });
+
+  it('opens a real S3 signed URL', async () => {
+    vi.mocked(client.get).mockResolvedValue({
+      data: {
+        runArtifactId: 'a-1',
+        destinationKind: 'S3',
+        signedUrl: 'https://my-bucket.s3.us-east-1.amazonaws.com/obj?sig=x',
+      },
+    });
+
+    const { result } = renderHook(() => useDownloadArtifact(), { wrapper });
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.mutateAsync({ orgId: 'org-1', runArtifactId: 'a-1' });
+    });
+
+    expect(outcome).toEqual({ kind: 'opened' });
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://my-bucket.s3.us-east-1.amazonaws.com/obj?sig=x',
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('refuses a signed URL on a non-allowlisted host even though it is https', async () => {
+    vi.mocked(client.get).mockResolvedValue({
+      data: {
+        runArtifactId: 'a-2',
+        destinationKind: 'S3',
+        // A compromised/misconfigured svc returning an attacker host — valid
+        // https, but not the S3 domain family (WEB-SEC-024).
+        signedUrl: 'https://evil.com/steal',
+      },
+    });
+
+    const { result } = renderHook(() => useDownloadArtifact(), { wrapper });
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ orgId: 'org-1', runArtifactId: 'a-2' }),
+      ).rejects.toThrow('unsafe signed URL');
+    });
+
+    expect(openSpy).not.toHaveBeenCalled();
   });
 });

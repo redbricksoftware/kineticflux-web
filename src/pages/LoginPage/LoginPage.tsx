@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
+import { isSafePathRedirect } from '@/lib/isSafeSignedUrl';
 import {
   TextField,
   SaveButton,
@@ -38,7 +39,10 @@ export function LoginPage() {
     try {
       await login(values);
       const raw = params.get('redirect') ?? '/';
-      const redirect = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+      // WEB-SEC-006: isSafePathRedirect also rejects a backslash-smuggled
+      // target (e.g. "/\evil.com"), which the browser's URL parser would
+      // otherwise normalize to a cross-origin "//evil.com" navigation.
+      const redirect = isSafePathRedirect(raw) ? raw : '/';
       navigate(redirect, { replace: true });
     } catch (e: unknown) {
       const status = (e as { response?: { status?: number } })?.response?.status;

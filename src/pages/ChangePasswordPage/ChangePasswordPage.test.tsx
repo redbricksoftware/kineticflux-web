@@ -111,18 +111,21 @@ describe('ChangePasswordPage', () => {
     expect(s.accessToken).toBeTruthy();
   });
 
-  it('shows the wrongCurrent inline error on a 401 from the real handler and does not navigate', async () => {
+  it('shows the wrongCurrent inline error on a 401 from the real handler, does not navigate, and does not touch /auth/refresh_token', async () => {
     await seedUser();
-    // client.ts's response interceptor auto-retries ANY non-excluded 401
-    // (change-password included) through one `/auth/refresh_token` round-trip
-    // before rethrowing. Whether that retry's own cookie-backed request
-    // succeeds against the mock's in-memory refresh-session map isn't the
-    // point of this test, so force it to succeed — matching what a genuinely
-    // signed-in user (valid refresh cookie) experiences in production: a
-    // wasted-but-harmless refresh, then the SAME 401 surfaces on the retried
-    // request once `_retry` blocks a second attempt.
+    // WEB-BUG-001: /auth/change-password is on client.ts's no-refresh
+    // allowlist (a 401 there means "wrong current password", not a stale
+    // token), so this must resolve WITHOUT the interceptor ever calling
+    // /auth/refresh_token. Spy on the real msw handler rather than mock it
+    // away, so a regression that re-adds the refresh-then-retry round-trip
+    // for this endpoint fails this assertion instead of silently passing
+    // (the wrong-password error would still eventually surface either way,
+    // since `_retry` blocks a second attempt — refreshCallCount is what
+    // actually catches the regression).
+    let refreshCallCount = 0;
     server.use(
       http.post('/auth/refresh_token', async () => {
+        refreshCallCount += 1;
         const session = useAuthStore.getState();
         const accessToken = await signMockAccessToken(session.user!.userId, USERNAME);
         return HttpResponse.json({ accessToken, user: session.user });
@@ -136,6 +139,7 @@ describe('ChangePasswordPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/that current password is incorrect/i);
     expect(navigateMock).not.toHaveBeenCalled();
     expect(useAuthStore.getState().user?.mustChangePassword).toBe(true);
+    expect(refreshCallCount).toBe(0);
   });
 
   it('shows a mismatch error and does not submit when new/confirm differ', async () => {
