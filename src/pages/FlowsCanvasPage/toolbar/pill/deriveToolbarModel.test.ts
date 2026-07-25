@@ -69,6 +69,8 @@ describe('deriveToolbarModel — CTA (strictly sequential, one at a time)', () =
     expect(model.chip).toBeNull();
   });
   it('running → stop', () => expect(m({ running: true }).cta).toBe('stop'));
+  it('running without FLOW_EXECUTE → no CTA (WEB-SEC-009: cannot stop what you cannot run)', () =>
+    expect(m({ running: true, canExecute: false }).cta).toBeNull());
   it('readOnly → no CTA (quiet run instead)', () => {
     const model = m({ isReadOnly: true });
     expect(model.cta).toBeNull();

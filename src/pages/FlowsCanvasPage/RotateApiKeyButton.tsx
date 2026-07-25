@@ -23,16 +23,21 @@ interface Props {
   orgId: string;
   flowId: string;
   vertexId: string;
+  /** WEB-SEC-003: a view-only user (no FLOW_EDIT) must not be able to fire
+   *  the confirm dialog + rotate mutation — this was the only reveal-block
+   *  control not gated on readOnly. Disables with the same tooltip pattern
+   *  already used for the unsaved-vertex case. */
+  readOnly?: boolean;
 }
 
-export function RotateApiKeyButton({ orgId, flowId, vertexId }: Props) {
+export function RotateApiKeyButton({ orgId, flowId, vertexId, readOnly }: Props) {
   const { t } = useTranslation('canvas');
   const rotate = useRotateWebhookSecret(orgId, flowId);
   const [open, setOpen] = useState(false);
   const { data: flow } = useFlow(orgId, flowId);
   const vertexSaved = isVertexInSavedGraph(flow, vertexId);
-  const disabled = rotate.isPending || !vertexSaved;
-  const title = !vertexSaved ? t('rotate.saveFirstTooltip') : undefined;
+  const disabled = rotate.isPending || !vertexSaved || !!readOnly;
+  const title = readOnly ? t('rotate.readOnlyTooltip') : !vertexSaved ? t('rotate.saveFirstTooltip') : undefined;
 
   return (
     <>

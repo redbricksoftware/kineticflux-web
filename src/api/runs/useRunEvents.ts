@@ -281,7 +281,16 @@ export function useRunEvents(
           };
           nextLoopProgress.set(parsed.loopVertexId, entry);
         } else if ('vertexId' in parsed) {
-          const vs = VERTEX_STATUS_BY_EVENT[parsed.type];
+          // WEB-ARCH-002: a skip whose reason is 'reused-from-prior-run' is
+          // a CACHE HIT, not a real skip — on a partial rerun the operator
+          // needs to tell "this vertex's output was reused" apart from
+          // "this vertex genuinely didn't execute" (upstream failure/
+          // cancellation/untaken branch, which stay the generic gray
+          // 'skipped'). VERTEX_STATUS_BY_EVENT can't express this split — it
+          // keys purely on event `type`, and this depends on `reason`.
+          const vs = parsed.type === 'vertex-skipped' && parsed.reason === 'reused-from-prior-run'
+            ? 'cached'
+            : VERTEX_STATUS_BY_EVENT[parsed.type];
           if (vs) nextVertexStatus.set(parsed.vertexId, vs);
           if (parsed.type === 'vertex-failed' || parsed.type === 'vertex-failed-handled') {
             nextVertexErrors.set(parsed.vertexId, parsed.error);
@@ -331,7 +340,11 @@ export function useRunEvents(
           },
           onerror(err) {
             if (err instanceof FatalError) throw err;
-            // anything else: let library reconnect after default backoff
+            // anything else: let authenticatedFetchEventSource reconnect after
+            // its own real capped exponential backoff (WEB-QUAL-006) — a
+            // persistent 401 also gives up as FatalError after
+            // MAX_CONSECUTIVE_AUTH_RETRIES cycles instead of looping forever
+            // (WEB-SEC-002), caught by the outer try/catch below.
           },
         });
       } catch {

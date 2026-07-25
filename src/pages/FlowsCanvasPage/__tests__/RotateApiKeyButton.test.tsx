@@ -73,4 +73,26 @@ describe('RotateApiKeyButton', () => {
     expect(screen.queryByText(/old key stops working/i)).not.toBeInTheDocument();
     expect(client.patch).not.toHaveBeenCalled();
   });
+
+  // WEB-SEC-003: a view-only user (no FLOW_EDIT) could previously fire the
+  // confirm dialog + rotate mutation from a saved vertex — the server would
+  // 403, but the destructive affordance was offered regardless. Uses
+  // mockFlowWithVertex (vertexSaved=true) to isolate readOnly from the
+  // pre-existing save-state gate above.
+  it('disables button + sets no-permission tooltip when readOnly (WEB-SEC-003)', () => {
+    mockFlowWithVertex('wh1');
+    render(wrap(<RotateApiKeyButton orgId="org1" flowId="f1" vertexId="wh1" readOnly />));
+    const btn = screen.getByRole('button', { name: /rotate/i });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', expect.stringMatching(/permission/i));
+    fireEvent.click(btn);
+    expect(screen.queryByText(/old key stops working/i)).not.toBeInTheDocument();
+    expect(client.patch).not.toHaveBeenCalled();
+  });
+
+  it('stays enabled when readOnly is explicitly false and vertex is saved', () => {
+    mockFlowWithVertex('wh1');
+    render(wrap(<RotateApiKeyButton orgId="org1" flowId="f1" vertexId="wh1" readOnly={false} />));
+    expect(screen.getByRole('button', { name: /rotate/i })).toBeEnabled();
+  });
 });

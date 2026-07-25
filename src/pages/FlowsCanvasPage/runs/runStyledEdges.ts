@@ -34,6 +34,12 @@ export function edgeStyleForRun(targetStatus: VertexStatus | undefined): CSSProp
       return { stroke: '#f59e0b', strokeWidth: 2 }; // amber-500
     case 'skipped':
       return { stroke: '#9ca3af', strokeDasharray: '6 4' }; // gray-400 dashed
+    case 'cached':
+      // WEB-ARCH-002: a cached vertex DID receive data (reused from a prior
+      // run) — style it as "data flowed", distinct from building's blue-500.
+      // blue-400 matches RunInspectCanvas's CACHED color for the read-only
+      // snapshot canvas.
+      return { stroke: '#60a5fa', strokeWidth: 2 }; // blue-400
     default:
       return {};
   }

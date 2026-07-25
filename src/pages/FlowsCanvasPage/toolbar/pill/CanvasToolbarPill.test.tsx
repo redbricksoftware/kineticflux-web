@@ -194,6 +194,15 @@ describe('CanvasToolbarPill', () => {
     expect(screen.queryByTestId('test-run-button')).not.toBeInTheDocument();
   });
 
+  it('running without FLOW_EXECUTE: Stop CTA absent (WEB-SEC-009)', () => {
+    mockRunStatus = 'running';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1', canExecute: false }));
+
+    expect(screen.queryByTestId('stop-button')).not.toBeInTheDocument();
+    // Running chip still communicates state — only the destructive action is gated.
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Running…');
+  });
+
   it('readOnly: viewOnly chip + quiet Run; assist/auth/pro-services hidden', () => {
     render(pill({ ...baseProps, isReadOnly: true, canSubmitProServiceQuote: true, authSectionsPresent: true }));
 

@@ -115,7 +115,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
         const incoming = incomingByInput?.get(input.name);
         const isApiKey = providesSigningSecret && input.name === 'apiKey';
         const rotateSlot = isApiKey && nodeId && flowId
-          ? <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
+          ? <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} readOnly={readOnly} />
           : undefined;
 
         const showPickerButton =
@@ -205,7 +205,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                   {t('input.pollingKey.notGenerated')}
                 </p>
               )}
-              <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
+              <RotatePollingKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} readOnly={readOnly} />
             </div>
           </InputRow>
         </div>
@@ -232,7 +232,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
                   aria-label={t('input.signingSecret.label')}
                 />
               </div>
-              <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} />
+              <RotateApiKeyButton orgId={organizationId} flowId={flowId} vertexId={nodeId} readOnly={readOnly} />
             </div>
           </InputRow>
         </div>

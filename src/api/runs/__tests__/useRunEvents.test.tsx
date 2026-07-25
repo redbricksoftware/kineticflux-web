@@ -91,6 +91,38 @@ describe('useRunEvents', () => {
     expect(result.current.vertexStatus.get('vf')).toBe('skipped');
   });
 
+  // WEB-ARCH-002: 'vertex-skipped' with reason 'reused-from-prior-run' must
+  // map to a DISTINCT 'cached' status, not the generic gray 'skipped' border —
+  // on a partial rerun the user needs to tell "reused a prior run's output"
+  // apart from "genuinely didn't execute" (upstream failure / cancellation /
+  // untaken branch).
+  it('maps vertex-skipped reason:reused-from-prior-run to cached, distinct from a plain skip', () => {
+    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      dispatch(call, 'vertex-skipped', {
+        type: 'vertex-skipped', runId: 'fr-1', vertexId: 'reused', ts: 't',
+        reason: 'reused-from-prior-run', reusedFromRunId: 'fr-0',
+      });
+      dispatch(call, 'vertex-skipped', {
+        type: 'vertex-skipped', runId: 'fr-1', vertexId: 'upstream-failed', ts: 't',
+        reason: 'upstream-failed',
+      });
+      dispatch(call, 'vertex-skipped', {
+        type: 'vertex-skipped', runId: 'fr-1', vertexId: 'upstream-cancelled', ts: 't',
+        reason: 'upstream-cancelled',
+      });
+      dispatch(call, 'vertex-skipped', {
+        type: 'vertex-skipped', runId: 'fr-1', vertexId: 'branch-not-taken', ts: 't',
+        reason: 'conditional-branch-not-taken',
+      });
+    });
+    expect(result.current.vertexStatus.get('reused')).toBe('cached');
+    expect(result.current.vertexStatus.get('upstream-failed')).toBe('skipped');
+    expect(result.current.vertexStatus.get('upstream-cancelled')).toBe('skipped');
+    expect(result.current.vertexStatus.get('branch-not-taken')).toBe('skipped');
+  });
+
   it('starts with runStatus idle', () => {
     // Initial state stays "idle" until SSE confirms — we don't optimistically
     // flip to "running" because the user can navigate to a terminal run via

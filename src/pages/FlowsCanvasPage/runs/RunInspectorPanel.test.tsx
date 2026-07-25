@@ -7,7 +7,7 @@ import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { axiosResponse } from '@/test/axiosResponse';
 import { RunNodeStatusContext } from './RunEventsContext';
 import type { RunEventsState } from '@/api/runs/useRunEvents';
-import { RunInspectorPanel } from './RunInspectorPanel';
+import { RunInspectorPanel, VertexStatusDot } from './RunInspectorPanel';
 
 vi.mock('@/api/client', () => ({
   client: { get: vi.fn() },
@@ -283,5 +283,32 @@ describe('RunInspectorPanel', () => {
     await act(async () => { await Promise.resolve(); });
     expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/fr-1/error');
     expect(await screen.findByText(/at httpRequest:1/)).toBeInTheDocument();
+  });
+});
+
+describe('VertexStatusDot', () => {
+  // WEB-ARCH-002: 'cached' must get its OWN dedicated color, not silently
+  // fall through to the shared 'bg-muted' default that 'pending' and
+  // 'skipped' both use — otherwise a reused vertex is visually
+  // indistinguishable from a vertex that never ran at all, defeating the
+  // point of the dedicated status. Pinned against the fallback color
+  // directly (not just "differs from building") so a future refactor that
+  // reintroduces the fallback for 'cached' fails this test even though it
+  // would still differ from 'building'.
+  it('renders its own dedicated color, not the shared pending/skipped fallback', () => {
+    const { unmount: unmountCached } = render(<VertexStatusDot status="cached" />);
+    const cachedColorClass = screen.getByLabelText('Cached').querySelector('span')?.className;
+    unmountCached();
+
+    const { unmount: unmountPending } = render(<VertexStatusDot status="pending" />);
+    const fallbackColorClass = screen.getByLabelText('Pending').querySelector('span')?.className;
+    unmountPending();
+
+    render(<VertexStatusDot status="building" />);
+    const buildingColorClass = screen.getByLabelText('Building').querySelector('span')?.className;
+
+    expect(cachedColorClass).toBeTruthy();
+    expect(cachedColorClass).not.toBe(fallbackColorClass);
+    expect(cachedColorClass).not.toBe(buildingColorClass);
   });
 });

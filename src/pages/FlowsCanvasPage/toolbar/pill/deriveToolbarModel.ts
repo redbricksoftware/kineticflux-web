@@ -79,7 +79,13 @@ export function deriveToolbarModel(f: ToolbarFlags): ToolbarModel {
       break;
     case 'running':
       chip = 'running';
-      cta = 'stop';
+      // WEB-SEC-009: 'stop' was the only CTA not gated on FLOW_EXECUTE — every
+      // other lifecycle's action checks a permission (publish/run/testButton
+      // all gate on canPublish/canExecute). A viewer without FLOW_EXECUTE could
+      // see and click Stop on someone else's in-flight run (server 403s, but
+      // the affordance shouldn't be offered). The Running chip stays visible —
+      // only the destructive action is withheld.
+      cta = f.canExecute ? 'stop' : null;
       break;
     case 'readOnly':
       chip = 'viewOnly';

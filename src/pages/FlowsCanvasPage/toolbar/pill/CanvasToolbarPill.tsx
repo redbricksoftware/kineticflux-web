@@ -241,7 +241,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
           />
         );
       case 'stop':
-        return <StopButton activeFlowRunId={activeFlowRunId} orgId={orgId} />;
+        return <StopButton activeFlowRunId={activeFlowRunId} orgId={orgId} canExecute={canExecute} />;
       default:
         return null;
     }

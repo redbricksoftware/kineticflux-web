@@ -2,8 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   handleAuthedOpen,
   authenticatedFetchEventSource,
+  computeBackoffMs,
   RetriableError,
   FatalError,
+  MAX_CONSECUTIVE_AUTH_RETRIES,
+  BASE_RETRY_INTERVAL_MS,
+  MAX_RETRY_INTERVAL_MS,
+  type AuthRetryState,
 } from './authenticatedFetchEventSource';
 
 function eventStreamResponse(status: number): Response {
@@ -52,6 +57,149 @@ describe('handleAuthedOpen', () => {
     const refresh = vi.fn();
     await expect(handleAuthedOpen(eventStreamResponse(200), {}, refresh)).resolves.toBeUndefined();
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+// WEB-SEC-002: a persistent 401 that ISN'T fixed by refreshing (e.g. a
+// JWT_ACCESS_SECRET divergence between svc and sse-gateway) previously
+// refreshed + retried forever — each cycle a real refresh() network call.
+// handleAuthedOpen must give up after a bounded number of consecutive
+// refresh-then-still-401 cycles.
+describe('handleAuthedOpen — consecutive-401 cap (WEB-SEC-002)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it(`refreshes and retries for the first ${MAX_CONSECUTIVE_AUTH_RETRIES} consecutive 401s`, async () => {
+    const headers: Record<string, string> = {};
+    const refresh = vi.fn().mockResolvedValue('NEW');
+    const state: AuthRetryState = { consecutiveAuthRetries: 0 };
+    for (let i = 0; i < MAX_CONSECUTIVE_AUTH_RETRIES; i++) {
+      await expect(
+        handleAuthedOpen({ status: 401, ok: false } as Response, headers, refresh, state),
+      ).rejects.toBeInstanceOf(RetriableError);
+    }
+    expect(refresh).toHaveBeenCalledTimes(MAX_CONSECUTIVE_AUTH_RETRIES);
+  });
+
+  it(`gives up with FatalError (no further refresh) on the 401 after ${MAX_CONSECUTIVE_AUTH_RETRIES} refresh+retry cycles`, async () => {
+    const headers: Record<string, string> = {};
+    const refresh = vi.fn().mockResolvedValue('NEW');
+    const state: AuthRetryState = { consecutiveAuthRetries: 0 };
+    for (let i = 0; i < MAX_CONSECUTIVE_AUTH_RETRIES; i++) {
+      await expect(
+        handleAuthedOpen({ status: 401, ok: false } as Response, headers, refresh, state),
+      ).rejects.toBeInstanceOf(RetriableError);
+    }
+    refresh.mockClear();
+    // The (MAX+1)th consecutive 401 gives up instead of looping forever.
+    await expect(
+      handleAuthedOpen({ status: 401, ok: false } as Response, headers, refresh, state),
+    ).rejects.toBeInstanceOf(FatalError);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('a genuine successful open resets the consecutive-401 counter', async () => {
+    const headers: Record<string, string> = {};
+    const refresh = vi.fn().mockResolvedValue('NEW');
+    const state: AuthRetryState = { consecutiveAuthRetries: 0 };
+    for (let i = 0; i < MAX_CONSECUTIVE_AUTH_RETRIES; i++) {
+      await handleAuthedOpen({ status: 401, ok: false } as Response, headers, refresh, state).catch(() => {});
+    }
+    // A real successful connect in between resets the counter...
+    await handleAuthedOpen(eventStreamResponse(200), headers, refresh, state);
+    expect(state.consecutiveAuthRetries).toBe(0);
+    // ...so the stream can absorb another full run of retries afterward
+    // instead of immediately hitting the cap from stale count.
+    refresh.mockClear();
+    for (let i = 0; i < MAX_CONSECUTIVE_AUTH_RETRIES; i++) {
+      await expect(
+        handleAuthedOpen({ status: 401, ok: false } as Response, headers, refresh, state),
+      ).rejects.toBeInstanceOf(RetriableError);
+    }
+    expect(refresh).toHaveBeenCalledTimes(MAX_CONSECUTIVE_AUTH_RETRIES);
+  });
+
+  it('without an authRetryState arg (back-compat), never accumulates across separate calls', async () => {
+    // Existing callers/tests that omit the 4th arg must keep working — each
+    // call gets an implicit fresh counter, so this is NOT how the cap engages
+    // in practice (authenticatedFetchEventSource always supplies a persistent
+    // state object across reconnects).
+    const refresh = vi.fn().mockResolvedValue('NEW');
+    for (let i = 0; i < MAX_CONSECUTIVE_AUTH_RETRIES + 2; i++) {
+      await expect(
+        handleAuthedOpen({ status: 401, ok: false } as Response, {}, refresh),
+      ).rejects.toBeInstanceOf(RetriableError);
+    }
+  });
+});
+
+describe('computeBackoffMs (WEB-QUAL-006: real capped exponential backoff)', () => {
+  it('doubles per attempt starting from the base interval', () => {
+    expect(computeBackoffMs(1)).toBe(BASE_RETRY_INTERVAL_MS);
+    expect(computeBackoffMs(2)).toBe(BASE_RETRY_INTERVAL_MS * 2);
+    expect(computeBackoffMs(3)).toBe(BASE_RETRY_INTERVAL_MS * 4);
+    expect(computeBackoffMs(4)).toBe(BASE_RETRY_INTERVAL_MS * 8);
+  });
+
+  it('caps at MAX_RETRY_INTERVAL_MS regardless of how high the attempt count climbs', () => {
+    expect(computeBackoffMs(20)).toBe(MAX_RETRY_INTERVAL_MS);
+    expect(computeBackoffMs(1000)).toBe(MAX_RETRY_INTERVAL_MS);
+  });
+
+  it('treats attempt <= 1 as the base interval (no negative/zero exponent surprises)', () => {
+    expect(computeBackoffMs(0)).toBe(BASE_RETRY_INTERVAL_MS);
+    expect(computeBackoffMs(-5)).toBe(BASE_RETRY_INTERVAL_MS);
+  });
+});
+
+// End-to-end: the wrapper actually wires the cap + backoff into the library's
+// retry-interval hook (onerror's return value), and stops reconnecting rather
+// than looping forever. Deterministic via fake timers — no real-timing waits.
+describe('authenticatedFetchEventSource — persistent 401 gives up instead of looping forever', () => {
+  it('stops after MAX_CONSECUTIVE_AUTH_RETRIES cycles with growing backoff between attempts', async () => {
+    vi.useFakeTimers();
+    try {
+      let callCount = 0;
+      const fetchImpl = vi.fn(async () => {
+        callCount += 1;
+        return new Response(null, { status: 401 });
+      }) as unknown as typeof fetch;
+
+      const controller = new AbortController();
+      const streamPromise = authenticatedFetchEventSource('http://x/events', {
+        signal: controller.signal,
+        onmessage: () => {},
+        getAccessToken: () => 'stale',
+        refresh: async () => 'still-stale',
+        fetchImpl,
+      });
+      // Swallow the eventual rejection here; asserted below via `.rejects`.
+      streamPromise.catch(() => {});
+
+      // Let the initial connect settle.
+      await vi.advanceTimersByTimeAsync(0);
+      expect(callCount).toBe(1);
+
+      // Drain every retry cycle. Each cycle's wait grows (real exponential
+      // backoff, not the library's flat 1000ms) — advancing by the capped
+      // max is always enough to flush the next cycle regardless of the
+      // exact interval, keeping this assertion robust to the growth curve.
+      for (let i = 0; i < MAX_CONSECUTIVE_AUTH_RETRIES; i++) {
+        await vi.advanceTimersByTimeAsync(MAX_RETRY_INTERVAL_MS);
+      }
+
+      // No more reconnect attempts after the cap — the stream gave up.
+      expect(callCount).toBe(MAX_CONSECUTIVE_AUTH_RETRIES + 1);
+      await expect(streamPromise).rejects.toBeInstanceOf(FatalError);
+
+      // Advancing further must NOT produce another fetch — proves the loop
+      // actually stopped rather than merely being mid-backoff.
+      await vi.advanceTimersByTimeAsync(MAX_RETRY_INTERVAL_MS * 2);
+      expect(callCount).toBe(MAX_CONSECUTIVE_AUTH_RETRIES + 1);
+
+      controller.abort();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

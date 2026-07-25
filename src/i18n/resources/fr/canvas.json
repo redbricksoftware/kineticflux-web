@@ -608,5 +608,7 @@
   "todos.editor.close": "Fermer l'éditeur",
   "todos.assistPrompt.TODO": "Travaille sur cette tâche du flux actuel : \"{{text}}\"",
   "todos.assistPrompt.IDEA": "Travaille sur cette idée du flux actuel : \"{{text}}\"",
-  "todos.limitReached": "Ce flux a atteint la limite de 200 éléments."
+  "todos.limitReached": "Ce flux a atteint la limite de 200 éléments.",
+  "rotate.readOnlyTooltip": "Nécessite une permission de modification pour régénérer cette clé",
+  "run.status.cached": "En cache"
 }

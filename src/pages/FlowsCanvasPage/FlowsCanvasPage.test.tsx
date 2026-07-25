@@ -621,9 +621,36 @@ describe('FlowsCanvasPage', () => {
     expect(screen.queryByTestId('stop-button')).toBeNull();
   });
 
-  it('stop button is visible when runStatus is running (requires active run id)', async () => {
+  // WEB-SEC-009: a viewer with FLOW_EDIT but NOT FLOW_EXECUTE must not see
+  // the Stop control on an in-flight run — previously StopButton had no
+  // permission gate at all. Uses the explicit ?run=fr-1 MemoryRouter setup
+  // (not the `wrap()` helper, which omits it) so activeFlowRunId is actually
+  // set — otherwise this would pass trivially without exercising the
+  // permission gate at all (activeFlowRunId null already hides the button).
+  it('stop button is hidden when running without FLOW_EXECUTE (WEB-SEC-009)', async () => {
     mockRunStatus = 'running';
     setPermissions(['FLOW_EDIT']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/flows/f?run=fr-1']}>
+          <Routes>
+            <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('react-flow');
+    expect(screen.queryByTestId('stop-button')).toBeNull();
+  });
+
+  it('stop button is visible when runStatus is running (requires active run id)', async () => {
+    mockRunStatus = 'running';
+    // WEB-SEC-009: StopButton now also requires FLOW_EXECUTE (it's a run
+    // control, not an edit action) — grant both so this test still exercises
+    // "visible when running", not the separate permission gate.
+    setPermissions(['FLOW_EDIT', 'FLOW_EXECUTE']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
     // Pass ?run=fr-1 in the URL so activeFlowRunId is set
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -643,7 +670,8 @@ describe('FlowsCanvasPage', () => {
 
   it('stop button click calls cancelRun with orgId and activeFlowRunId', async () => {
     mockRunStatus = 'running';
-    setPermissions(['FLOW_EDIT']);
+    // WEB-SEC-009: FLOW_EXECUTE is required to see/click Stop.
+    setPermissions(['FLOW_EDIT', 'FLOW_EXECUTE']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(emptyFlow);
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -663,7 +691,9 @@ describe('FlowsCanvasPage', () => {
 
   it('NodeEditorPanel still opens alongside StopButton during a run', async () => {
     mockRunStatus = 'running';
-    setPermissions(['FLOW_EDIT']);
+    // WEB-SEC-009: FLOW_EXECUTE is required to see the Stop control this
+    // test asserts on.
+    setPermissions(['FLOW_EDIT', 'FLOW_EXECUTE']);
     (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(

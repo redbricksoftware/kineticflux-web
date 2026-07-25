@@ -19,25 +19,76 @@ import { useAuthStore } from '@/auth/authStore';
 // fetch reads the now-fresh token, and the loop is broken. Last-Event-ID is
 // managed by the library itself (it writes the cursor into its header copy).
 //
-// `RetriableError` -> library applies its capped exponential backoff and
-// reconnects. `FatalError` -> propagates out of fetchEventSource and stops the
+// `RetriableError` -> the wrapper's onerror computes a real capped exponential
+// backoff (see computeBackoffMs) and returns it as the library's next retry
+// interval. `FatalError` -> propagates out of fetchEventSource and stops the
 // stream (no reconnect storm).
 
 export class RetriableError extends Error {}
 export class FatalError extends Error {}
 
 /**
+ * WEB-SEC-002: caps consecutive (refresh-succeeded -> still-401) cycles. If
+ * the 401 cause is NOT a stale token — e.g. a JWT_ACCESS_SECRET divergence
+ * between svc and sse-gateway (fail-closed 401), or a gateway run/org
+ * ownership 401 — refreshing never fixes it, and without a cap the stream
+ * refreshes + reconnects once per second forever. After this many CONSECUTIVE
+ * 401s (each one already following a successful refresh), handleAuthedOpen
+ * gives up with a FatalError instead of refreshing again.
+ */
+export const MAX_CONSECUTIVE_AUTH_RETRIES = 3;
+
+/** WEB-QUAL-006: base + ceiling for the real exponential backoff below. */
+export const BASE_RETRY_INTERVAL_MS = 1000;
+export const MAX_RETRY_INTERVAL_MS = 30_000;
+
+/**
+ * Mutable counter threaded through repeated `handleAuthedOpen` calls across
+ * reconnects of the SAME stream. Each `authenticatedFetchEventSource()` call
+ * owns one instance so the cap is per-stream, not global.
+ */
+export interface AuthRetryState {
+  consecutiveAuthRetries: number;
+}
+
+/**
+ * Capped exponential backoff: 1s, 2s, 4s, 8s, ... up to MAX_RETRY_INTERVAL_MS.
+ * `attempt` is the 1-based consecutive-failure count; values <= 1 collapse to
+ * the base interval so a fresh stream's first retry is never zero/negative.
+ *
+ * Deliberately no jitter — the caller (a single browser tab reconnecting to
+ * its own run/health stream) isn't part of a thundering herd the way a
+ * server-side client pool would be, and a bare deterministic curve keeps
+ * fake-timer tests exact instead of asserting on a random range.
+ */
+export function computeBackoffMs(attempt: number): number {
+  const safeAttempt = Math.max(1, attempt);
+  return Math.min(MAX_RETRY_INTERVAL_MS, BASE_RETRY_INTERVAL_MS * 2 ** (safeAttempt - 1));
+}
+
+/**
  * Inspect the SSE open response and decide retry/fatal/ok. On 401 it refreshes
  * the access token and mutates `headers.Authorization` in place so the retry
- * uses the fresh token.
+ * uses the fresh token — capped at MAX_CONSECUTIVE_AUTH_RETRIES consecutive
+ * 401s (WEB-SEC-002). `authRetryState` defaults to a fresh per-call counter so
+ * existing single-call callers/tests are unaffected; the real reconnect path
+ * (`authenticatedFetchEventSource` below) always passes a state object that
+ * persists across the stream's reconnects.
  */
 export async function handleAuthedOpen(
   res: Response,
   headers: Record<string, string>,
   refresh: () => Promise<string>,
+  authRetryState: AuthRetryState = { consecutiveAuthRetries: 0 },
 ): Promise<void> {
   const contentType = res.headers?.get('content-type') ?? '';
-  if (res.ok && contentType.includes(EventStreamContentType)) return;
+  if (res.ok && contentType.includes(EventStreamContentType)) {
+    // A genuine successful connect means the session is healthy again —
+    // forgive any earlier 401 cycles so a later transient blip gets its own
+    // full retry budget instead of inheriting a stale count.
+    authRetryState.consecutiveAuthRetries = 0;
+    return;
+  }
   if (res.ok) {
     // 200 with the wrong content type usually means the request hit the SPA
     // shell (proxy misconfig) instead of the SSE backend. Fatal — retrying
@@ -45,6 +96,16 @@ export async function handleAuthedOpen(
     throw new FatalError(`SSE wrong content-type: ${contentType || '(none)'}`);
   }
   if (res.status === 401) {
+    authRetryState.consecutiveAuthRetries += 1;
+    if (authRetryState.consecutiveAuthRetries > MAX_CONSECUTIVE_AUTH_RETRIES) {
+      // Refreshing has already been tried MAX_CONSECUTIVE_AUTH_RETRIES times
+      // in a row without curing the 401 — the cause isn't a stale token.
+      // Stop refreshing/reconnecting and surface fatal so the caller can show
+      // a "stream lost" state instead of hammering the refresh endpoint.
+      throw new FatalError(
+        `SSE still 401 after ${MAX_CONSECUTIVE_AUTH_RETRIES} refresh+retry cycles — giving up`,
+      );
+    }
     let token: string;
     try {
       token = await refresh();
@@ -54,12 +115,14 @@ export async function handleAuthedOpen(
       throw new FatalError('SSE refresh failed');
     }
     headers.Authorization = `Bearer ${token}`;
-    throw new RetriableError(`auth refreshed, retry`);
+    throw new RetriableError(
+      `auth refreshed, retry (${authRetryState.consecutiveAuthRetries}/${MAX_CONSECUTIVE_AUTH_RETRIES})`,
+    );
   }
   if (res.status >= 400 && res.status < 500) {
     throw new FatalError(`SSE rejected: ${res.status}`);
   }
-  // 5xx / other — transient; let the library back off and reconnect.
+  // 5xx / other — transient; let the wrapper's onerror back off and reconnect.
   throw new RetriableError(`SSE non-OK: ${res.status}`);
 }
 
@@ -115,6 +178,14 @@ export function authenticatedFetchEventSource(
   const initialLastEventId = opts.getLastEventId?.();
   if (initialLastEventId) headers['Last-Event-ID'] = initialLastEventId;
 
+  // WEB-SEC-002 / WEB-QUAL-006: persists across every reconnect of THIS
+  // stream (not module-level — a second concurrent stream gets its own
+  // counters). authRetryState caps the 401-refresh cycle; consecutiveRetries
+  // drives the real exponential backoff below, incremented on every retry
+  // (401 or otherwise) and reset once a connect actually succeeds.
+  const authRetryState: AuthRetryState = { consecutiveAuthRetries: 0 };
+  let consecutiveRetries = 0;
+
   // The library snapshots headers once and reuses its private copy on retry, so
   // we inject the live token at request time. This is what actually defeats the
   // stale-Bearer reconnect loop (mutating the caller's object does not reach the
@@ -133,13 +204,22 @@ export function authenticatedFetchEventSource(
     headers,
     fetch: authedFetch,
     async onopen(res) {
-      await handleAuthedOpen(res, headers, refresh);
+      await handleAuthedOpen(res, headers, refresh, authRetryState);
+      // A successful open means this reconnect cycle is over — the next
+      // failure (if any) starts a fresh backoff curve rather than continuing
+      // to climb from wherever a prior, now-resolved outage left off.
+      consecutiveRetries = 0;
       opts.onConnected?.();
     },
     onmessage: opts.onmessage,
     onerror(err) {
       if (err instanceof FatalError) throw err;
-      return opts.onerror?.(err);
+      consecutiveRetries += 1;
+      const callerInterval = opts.onerror?.(err);
+      // A caller-supplied interval always wins (mirrors the library's own
+      // onerror contract); otherwise apply our real capped exponential
+      // backoff instead of the library's flat 1000ms DefaultRetryInterval.
+      return typeof callerInterval === 'number' ? callerInterval : computeBackoffMs(consecutiveRetries);
     },
     onclose() {
       opts.onclose?.();

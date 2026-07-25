@@ -28,6 +28,17 @@ describe('edgeStyleForRun', () => {
   it('grey-dashed for skipped', () => {
     expect(edgeStyleForRun('skipped')).toMatchObject({ stroke: '#9ca3af', strokeDasharray: expect.any(String) });
   });
+
+  // WEB-ARCH-002: an edge into a cached (reused-from-prior-run) vertex DID
+  // carry data — it should read as "data flowed", not fall through to the
+  // default empty style that pending/never-reached edges get. Uses the same
+  // blue-400 (#60a5fa) the read-only RunInspectCanvas snapshot already uses
+  // for VertexResultStatusENUM.CACHED, keeping live-run and snapshot canvases
+  // visually consistent. Distinct from building's blue-500 (#3b82f6).
+  it('blue-400 for cached, distinct from building', () => {
+    expect(edgeStyleForRun('cached')).toMatchObject({ stroke: '#60a5fa' });
+    expect(edgeStyleForRun('cached').stroke).not.toBe(edgeStyleForRun('building').stroke);
+  });
 });
 
 describe('applyRunStyledEdges', () => {

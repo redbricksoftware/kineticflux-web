@@ -608,5 +608,7 @@
   "todos.editor.close": "Close editor",
   "todos.assistPrompt.TODO": "Work on this todo for the current flow: \"{{text}}\"",
   "todos.assistPrompt.IDEA": "Work on this idea for the current flow: \"{{text}}\"",
-  "todos.limitReached": "This flow has reached the 200-item limit."
+  "todos.limitReached": "This flow has reached the 200-item limit.",
+  "rotate.readOnlyTooltip": "Requires edit permission to rotate this key",
+  "run.status.cached": "Cached"
 }

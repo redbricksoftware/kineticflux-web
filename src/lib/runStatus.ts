@@ -10,7 +10,7 @@ import type { RunEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
  * FlowRun rows.
  */
 export const VERTEX_STATUSES = [
-  'pending', 'building', 'built', 'failed', 'failed-handled', 'cancelled', 'skipped',
+  'pending', 'building', 'built', 'failed', 'failed-handled', 'cancelled', 'skipped', 'cached',
 ] as const;
 export type VertexStatus = typeof VERTEX_STATUSES[number];
 
@@ -35,8 +35,20 @@ export const STATUS_BORDER: Record<VertexStatus, string> = {
   'failed-handled': 'border-orange-500',
   cancelled: 'border-red-900',
   skipped: 'border-zinc-400',
+  // WEB-ARCH-002: mirrors the RunInspectPage snapshot convention
+  // (VertexResultStatusENUM.CACHED -> 'border-blue-400' in
+  // ReadOnlyComponentNode.tsx) so a live-run reused vertex and a
+  // post-run-snapshot reused vertex read the same visually.
+  cached: 'border-blue-400',
 };
 
+/**
+ * Default per-event-type status. `vertex-skipped` defaults to the generic
+ * 'skipped' here, but the reducer (useRunEvents.ts) overrides it to 'cached'
+ * when `reason === 'reused-from-prior-run'` (WEB-ARCH-002) — that split can't
+ * be expressed in this event-type-keyed table since it depends on the
+ * event's `reason` field, not its `type`.
+ */
 export const VERTEX_STATUS_BY_EVENT: Partial<Record<RunEvent['type'], VertexStatus>> = {
   'vertex-started': 'building',
   'vertex-built': 'built',

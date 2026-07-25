@@ -7,7 +7,13 @@ import { authenticatedFetchEventSource, FatalError } from './authenticatedFetchE
 //   - on 401, calls the SHARED coalescing refreshAccessToken() and reconnects
 //     with the fresh Bearer (RetriableError); a failed refresh becomes a
 //     FatalError instead of a 1Hz reconnect loop;
-//   - exponential backoff on transient failures; fatal 4xx surfaces as 'error'.
+//   - a 401 that refresh does NOT fix (e.g. a JWT_ACCESS_SECRET divergence
+//     between svc and sse-gateway) is capped at MAX_CONSECUTIVE_AUTH_RETRIES
+//     consecutive refresh+retry cycles before giving up as FatalError —
+//     WEB-SEC-002: this used to loop forever, refreshing once a second;
+//   - real capped exponential backoff (computeBackoffMs) between reconnect
+//     attempts — WEB-QUAL-006: previously a flat 1000ms regardless of how
+//     many times the stream had already failed; fatal 4xx surfaces as 'error'.
 
 export type SSEStatus = 'connecting' | 'connected' | 'reconnecting' | 'error';
 
@@ -70,8 +76,10 @@ export function useAuthenticatedSSE({
               throw err;
             }
             setStatus('reconnecting');
-            // Returning undefined lets the library apply its default retry
-            // backoff (capped exponential). Returning a number overrides.
+            // Returning undefined lets authenticatedFetchEventSource apply its
+            // own real capped exponential backoff (computeBackoffMs) — NOT the
+            // underlying library's default, which is a flat 1000ms regardless
+            // of retry count (WEB-QUAL-006). Returning a number overrides both.
           },
           onclose() {
             if (cancelled) return;

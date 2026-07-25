@@ -608,5 +608,7 @@
   "todos.editor.close": "Cerrar editor",
   "todos.assistPrompt.TODO": "Trabaja en esta tarea del flujo actual: \"{{text}}\"",
   "todos.assistPrompt.IDEA": "Trabaja en esta idea del flujo actual: \"{{text}}\"",
-  "todos.limitReached": "Este flujo alcanzó el límite de 200 elementos."
+  "todos.limitReached": "Este flujo alcanzó el límite de 200 elementos.",
+  "rotate.readOnlyTooltip": "Requiere permiso de edición para rotar esta clave",
+  "run.status.cached": "En caché"
 }

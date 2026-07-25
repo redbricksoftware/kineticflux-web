@@ -168,6 +168,11 @@ export function VertexStatusDot({ status }: { status: VertexStatus | string }) {
     status === 'failed' || status === 'failed-handled' ? 'bg-red-500' :
     status === 'building' ? 'bg-blue-500' :
     status === 'cancelled' ? 'bg-muted-fg' :
+    // WEB-ARCH-002: dedicated color so a reused-from-prior-run vertex isn't
+    // visually identical to a never-ran 'pending'/'skipped' vertex (the
+    // shared 'bg-muted' fallback below). Cyan rather than building's blue-500
+    // so the two remain distinguishable at a glance.
+    status === 'cached' ? 'bg-cyan-500' :
     'bg-muted';
   // PATTERN-ENUMLABEL: never render the raw enum string — map through a
   // localized label. Color alone is insufficient; the label also carries it.
