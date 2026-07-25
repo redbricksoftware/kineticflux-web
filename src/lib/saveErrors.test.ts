@@ -197,6 +197,39 @@ describe('formatValidationError', () => {
     expect(result).toContain('saveErrors.templateLoopUnknownField');
   });
 
+  it('FLOW_INTERFACE_INVALID_FIELD_TYPE with value and allowed', () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const tSpy = (key: string, params?: Record<string, unknown>) => {
+      calls.push([key, params ?? {}]);
+      return key;
+    };
+    const result = formatValidationError(
+      e('FLOW_INTERFACE_INVALID_FIELD_TYPE', { nodeId, fieldName: 'x', value: 'banana', allowed: ['STRING', 'NUMBER', 'BOOLEAN'] }),
+      tSpy as never,
+    );
+    expect(result).toContain('saveErrors.flowInterfaceInvalidFieldType');
+    const [key, params] = calls[0]!;
+    expect(key).toBe('saveErrors.flowInterfaceInvalidFieldType');
+    expect(params['fieldName']).toBe('x');
+    expect(params['value']).toBe('banana');
+    expect(params['allowed']).toBe('STRING, NUMBER, BOOLEAN');
+  });
+
+  it('FLOW_INTERFACE_INVALID_FIELD_TYPE degrades gracefully when value/allowed are absent (current svc payload)', () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const tSpy = (key: string, params?: Record<string, unknown>) => {
+      calls.push([key, params ?? {}]);
+      return key;
+    };
+    const result = formatValidationError(e('FLOW_INTERFACE_INVALID_FIELD_TYPE', { nodeId, fieldName: 'x' }), tSpy as never);
+    expect(result).toContain('saveErrors.flowInterfaceInvalidFieldTypeUnknown');
+    const [key, params] = calls[0]!;
+    expect(key).toBe('saveErrors.flowInterfaceInvalidFieldTypeUnknown');
+    expect(params['fieldName']).toBe('x');
+    expect(params['value']).toBeUndefined();
+    expect(params['allowed']).toBeUndefined();
+  });
+
   it('formats INVALID_TIMEZONE', () => {
     const calls: [string, Record<string, unknown>][] = [];
     const tSpy = (key: string, params?: Record<string, unknown>) => {

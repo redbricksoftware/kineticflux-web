@@ -529,6 +529,8 @@
   "saveErrors.flowInterfaceDuplicateField": "Node {{nodeId}}: duplicate field name \"{{fieldName}}\".",
   "saveErrors.flowInterfaceEnumMissingValues": "Node {{nodeId}}: enum field \"{{fieldName}}\" needs at least one allowed value.",
   "saveErrors.flowInterfaceMultipleTriggers": "Flow has more than one Flow Input node ({{nodeId}}). Only one is allowed.",
+  "saveErrors.flowInterfaceInvalidFieldType": "Node {{nodeId}}: field \"{{fieldName}}\" has an unknown type \"{{value}}\". Allowed: {{allowed}}.",
+  "saveErrors.flowInterfaceInvalidFieldTypeUnknown": "Node {{nodeId}}: field \"{{fieldName}}\" has an unknown type.",
   "saveErrors.invalidTimezone": "Node {{nodeId}} · {{inputName}}: '{{zone}}' is not a valid IANA timezone",
   "saveErrors.invalidDateInput": "Node {{nodeId}} · {{inputName}}: value from {{referencedNodeId}} is not a date ({{actualType}})",
   "saveErrors.reservedNodeId": "Node id '{{nodeId}}' is reserved for the date/time template token",

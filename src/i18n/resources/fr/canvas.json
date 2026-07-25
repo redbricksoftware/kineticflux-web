@@ -529,6 +529,8 @@
   "saveErrors.flowInterfaceDuplicateField": "Nœud {{nodeId}} : nom de champ en double « {{fieldName}} ».",
   "saveErrors.flowInterfaceEnumMissingValues": "Nœud {{nodeId}} : le champ enum « {{fieldName}} » doit avoir au moins une valeur autorisée.",
   "saveErrors.flowInterfaceMultipleTriggers": "Le flux comporte plusieurs nœuds d'entrée ({{nodeId}}). Un seul est autorisé.",
+  "saveErrors.flowInterfaceInvalidFieldType": "Nœud {{nodeId}} : le champ « {{fieldName}} » a un type inconnu « {{value}} ». Autorisés : {{allowed}}.",
+  "saveErrors.flowInterfaceInvalidFieldTypeUnknown": "Nœud {{nodeId}} : le champ « {{fieldName}} » a un type inconnu.",
   "saveErrors.invalidTimezone": "Nœud {{nodeId}} · {{inputName}} : '{{zone}}' n'est pas un fuseau horaire IANA valide",
   "saveErrors.invalidDateInput": "Nœud {{nodeId}} · {{inputName}} : la valeur de {{referencedNodeId}} n'est pas une date ({{actualType}})",
   "saveErrors.reservedNodeId": "L'id de nœud '{{nodeId}}' est réservé au token de modèle date/heure",

@@ -529,6 +529,8 @@
   "saveErrors.flowInterfaceDuplicateField": "Nodo {{nodeId}}: nombre de campo duplicado \"{{fieldName}}\".",
   "saveErrors.flowInterfaceEnumMissingValues": "Nodo {{nodeId}}: el campo enum \"{{fieldName}}\" necesita al menos un valor permitido.",
   "saveErrors.flowInterfaceMultipleTriggers": "El flujo tiene más de un nodo de entrada ({{nodeId}}). Solo se permite uno.",
+  "saveErrors.flowInterfaceInvalidFieldType": "Nodo {{nodeId}}: el campo \"{{fieldName}}\" tiene un tipo desconocido \"{{value}}\". Permitidos: {{allowed}}.",
+  "saveErrors.flowInterfaceInvalidFieldTypeUnknown": "Nodo {{nodeId}}: el campo \"{{fieldName}}\" tiene un tipo desconocido.",
   "saveErrors.invalidTimezone": "Nodo {{nodeId}} · {{inputName}}: '{{zone}}' no es una zona horaria IANA válida",
   "saveErrors.invalidDateInput": "Nodo {{nodeId}} · {{inputName}}: el valor de {{referencedNodeId}} no es una fecha ({{actualType}})",
   "saveErrors.reservedNodeId": "El id de nodo '{{nodeId}}' está reservado para el token de plantilla de fecha/hora",

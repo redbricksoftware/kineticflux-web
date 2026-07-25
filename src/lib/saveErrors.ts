@@ -15,6 +15,21 @@ function shortId(id: string): string {
  * needs to be updated).
  */
 export function formatValidationError(e: ValidationError, t: TFunction): string {
+  // FLOW_INTERFACE_INVALID_FIELD_TYPE is not yet a member of the shared-dto ValidationError
+  // union — the svc side of this fix is landing in parallel and the type bump hasn't landed.
+  // Handled ahead of the switch (rather than as a `case`) because tsc's switch-label
+  // comparability check (TS2678) rejects a literal absent from the discriminant union; a plain
+  // `===` against a widened `string` has no such restriction. Fold into the switch once
+  // shared-dto adds the variant.
+  const code = (e as { code: string }).code;
+  if (code === 'FLOW_INTERFACE_INVALID_FIELD_TYPE') {
+    // Current svc payload only sends {code, nodeId, fieldName}; value/allowed are an
+    // anticipated future addition, so degrade gracefully when they're absent.
+    const err = e as unknown as { nodeId: string; fieldName: string; value?: string; allowed?: readonly string[] };
+    return err.value !== undefined && err.allowed !== undefined
+      ? t('saveErrors.flowInterfaceInvalidFieldType', { nodeId: shortId(err.nodeId), fieldName: err.fieldName, value: err.value, allowed: err.allowed.join(', ') })
+      : t('saveErrors.flowInterfaceInvalidFieldTypeUnknown', { nodeId: shortId(err.nodeId), fieldName: err.fieldName });
+  }
   switch (e.code) {
     case 'MISSING_REQUIRED_INPUT':
       return t('saveErrors.missingRequiredInput', { nodeId: shortId(e.nodeId), inputName: e.inputName });
