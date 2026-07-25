@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
-import { redactRunPayload } from '../../redactRunOutput';
+import { redactToolPayload } from '../../redactRunOutput';
 
 /**
  * Rendered when the block.type is not one of the 5 first-class types.
@@ -15,8 +15,10 @@ export const UnknownTypeFallback: React.FC<ContentBlockRendererProps> = ({ block
       </div>
       <pre className="text-xs font-mono mt-1 rounded bg-muted/40 p-1.5 max-h-40 overflow-auto">
         {/* WEB-SEC-019 DiD — svc is authoritative; this is a belt-and-suspenders
-            client-side redaction pass, see redactRunOutput.ts */}
-        {JSON.stringify(redactRunPayload(block), null, 2)}
+            client-side redaction pass (key + value shape — this is a raw,
+            unrecognized block whose shape/keys we don't control), see
+            redactRunOutput.ts */}
+        {JSON.stringify(redactToolPayload(block), null, 2)}
       </pre>
     </div>
   );
@@ -32,7 +34,8 @@ export const UnknownHintFallback: React.FC<ContentBlockRendererProps> = ({ block
 
   // WEB-SEC-019 DiD — redact once and reuse for both display and the copy
   // action, so "Copy JSON" can never leak more than the DOM already shows.
-  const redactedPayloadText = JSON.stringify(redactRunPayload(block.payload), null, 2);
+  // Key + value shape: the payload's keys are vendor/LLM-controlled.
+  const redactedPayloadText = JSON.stringify(redactToolPayload(block.payload), null, 2);
 
   const handleCopy = () => {
     void navigator.clipboard.writeText(redactedPayloadText);

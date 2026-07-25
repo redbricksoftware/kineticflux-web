@@ -467,6 +467,35 @@ describe('RunSnapshotInspectorPanel', () => {
     expect(writeText).not.toHaveBeenCalledWith(expect.stringContaining('super-secret-value'));
   });
 
+  // WEB-SEC-005 review fix — vertex I/O is key-based ONLY (redactRunPayload),
+  // not key+value (redactToolPayload): the keys here are our own
+  // component-authored field names, so a value-shape scan on top would just
+  // false-positive on ordinary high-entropy config (hashes/digests/ids).
+  it('does NOT redact a secret-shaped value under a non-sensitive key in vertex input/output (over-redaction fix)', () => {
+    const anthropicKey = 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789';
+    const sha256Digest = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    vertexPayloadOverride = {
+      data: {
+        inputPayload: { config: anthropicKey },
+        outputPayload: { digest: sha256Digest },
+        payloadPurgedAt: null,
+      },
+      isFetching: false,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(new RegExp(anthropicKey))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(sha256Digest))).toBeInTheDocument();
+    expect(screen.queryByText(/\[redacted\]/)).not.toBeInTheDocument();
+  });
+
   // VERTEXFIX Task 6: non-loop vertices must pass iterationIndex: null (not 0)
   // through to useVertexPayload — svc now treats an explicit 0 as
   // loop-iteration-0, which 404s for a vertex that only has a NULL-keyed row.

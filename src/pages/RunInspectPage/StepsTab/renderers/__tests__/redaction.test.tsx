@@ -12,6 +12,11 @@ import { UnknownTypeFallback, UnknownHintFallback } from '../UnknownFallback';
 // reaches the DOM (or a clipboard copy), independent of what svc sent.
 
 const ANTHROPIC_KEY = 'sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789';
+// SHA-256/docker-digest-class and git-SHA-class pure-hex fixtures — the
+// local hex-digest exemption (redactRunOutput.ts) must NOT flag these on the
+// value-shape pass that StepsTab tool-block renderers retain.
+const HEX_64 = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const HEX_40 = '0123456789abcdef0123456789abcdef01234567';
 
 describe('ToolResultRenderer — client-side redaction (WEB-SEC-019 DiD)', () => {
   it('redacts a sensitive-keyed field in block.output', () => {
@@ -48,6 +53,18 @@ describe('ToolResultRenderer — client-side redaction (WEB-SEC-019 DiD)', () =>
     );
     expect(screen.getByText(/"rows": 3/)).toBeInTheDocument();
   });
+
+  it('does NOT redact a hex-digest-class value under a non-suspicious key (local hex exemption)', () => {
+    render(
+      <ToolResultRenderer
+        block={{ type: 'tool-result', toolCallId: 't1', output: { digest: HEX_64 } }}
+        vertexId="v1"
+        ts="2026-01-01T00:00:00.000Z"
+      />,
+    );
+    expect(screen.getByText(new RegExp(HEX_64))).toBeInTheDocument();
+    expect(screen.queryByText(/\[redacted\]/)).not.toBeInTheDocument();
+  });
 });
 
 describe('ToolUseRenderer — client-side redaction (WEB-SEC-019 DiD)', () => {
@@ -66,6 +83,18 @@ describe('ToolUseRenderer — client-side redaction (WEB-SEC-019 DiD)', () => {
     );
     expect(screen.getByText(/"token": "\[redacted\]"/)).toBeInTheDocument();
     expect(screen.queryByText(/shh-secret/)).not.toBeInTheDocument();
+  });
+
+  it('does NOT redact a git-SHA-class value under a non-suspicious key (local hex exemption)', () => {
+    render(
+      <ToolUseRenderer
+        block={{ type: 'tool-use', toolCallId: 't1', toolName: 'checkout', toolInput: { commitSha: HEX_40 } }}
+        vertexId="v1"
+        ts="2026-01-01T00:00:00.000Z"
+      />,
+    );
+    expect(screen.getByText(new RegExp(HEX_40))).toBeInTheDocument();
+    expect(screen.queryByText(/\[redacted\]/)).not.toBeInTheDocument();
   });
 });
 
@@ -91,6 +120,22 @@ describe('TextDeltaRenderer — client-side redaction (WEB-SEC-019 DiD)', () => 
       />,
     );
     expect(screen.getByText('The flow completed successfully.')).toBeInTheDocument();
+  });
+
+  it('masks a key embedded mid-string inside a URL query param (substring pass, not per-token)', () => {
+    render(
+      <TextDeltaRenderer
+        block={{
+          type: 'text-delta',
+          text: `Calling https://api.example.com/callback?api_key=${ANTHROPIC_KEY}&state=xyz now.`,
+        }}
+        vertexId="v1"
+        ts="2026-01-01T00:00:00.000Z"
+      />,
+    );
+    expect(screen.queryByText(new RegExp(ANTHROPIC_KEY))).not.toBeInTheDocument();
+    expect(screen.getByText(/\[redacted\]/)).toBeInTheDocument();
+    expect(screen.getByText(/&state=xyz now\./)).toBeInTheDocument();
   });
 });
 
@@ -125,5 +170,17 @@ describe('UnknownFallback renderers — client-side redaction (WEB-SEC-019 DiD)'
     fireEvent.click(screen.getByRole('button', { name: /copy json/i }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('[redacted]'));
     expect(writeText).not.toHaveBeenCalledWith(expect.stringContaining('sk_live_x'));
+  });
+
+  it('UnknownHintFallback does NOT redact a hex-digest-class value (local hex exemption)', () => {
+    render(
+      <UnknownHintFallback
+        block={{ type: 'custom', rendererHint: 'memory/x', payload: { digest: HEX_64 } }}
+        vertexId="v1"
+        ts="2026-01-01T00:00:00.000Z"
+      />,
+    );
+    expect(screen.getByText(new RegExp(HEX_64))).toBeInTheDocument();
+    expect(screen.queryByText(/\[redacted\]/)).not.toBeInTheDocument();
   });
 });

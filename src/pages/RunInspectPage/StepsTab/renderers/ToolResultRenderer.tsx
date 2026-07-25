@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ContentBlockRendererProps } from './types';
-import { redactRunPayload } from '../../redactRunOutput';
+import { redactToolPayload } from '../../redactRunOutput';
 
 export const ToolResultRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {
   const { t } = useTranslation('runs');
@@ -16,8 +16,9 @@ export const ToolResultRenderer: React.FC<ContentBlockRendererProps> = ({ block 
       {block.output !== undefined && block.output !== null && (
         <pre className="text-xs font-mono mt-1 rounded bg-muted/40 p-1.5 max-h-40 overflow-auto">
           {/* WEB-SEC-019 DiD — svc is authoritative; this is a belt-and-suspenders
-              client-side redaction pass, see redactRunOutput.ts */}
-          {JSON.stringify(redactRunPayload(block.output), null, 2)}
+              client-side redaction pass (key + value shape — tool-output keys
+              are vendor-controlled), see redactRunOutput.ts */}
+          {JSON.stringify(redactToolPayload(block.output), null, 2)}
         </pre>
       )}
     </div>

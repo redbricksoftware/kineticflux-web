@@ -21,7 +21,7 @@ const SENSITIVE_KEY_PATTERN =
 const REDACTED = '[redacted]';
 
 /** Returns true for plain object literals (not class instances, not null). */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object') return false;
   const proto = Object.getPrototypeOf(value) as unknown;
   return proto === Object.prototype || proto === null;
