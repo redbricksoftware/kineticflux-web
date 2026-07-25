@@ -105,4 +105,22 @@ describe('useRunDiagnosis', () => {
   it('builds the query key from orgId + flowRunId', () => {
     expect(runDiagnosisQueryKey('org1', 'run1')).toEqual(['runs', 'org1', 'run1', 'diagnosis']);
   });
+
+  // AUTODIAG Task 7 review, Finding 2: DiagnosisPanel needs a way to poll
+  // while a diagnosis is still generating (mirrors useRun.ts's
+  // refetchInterval passthrough).
+  it('forwards a refetchInterval option straight through to useQuery', async () => {
+    vi.mocked(client.get).mockResolvedValue({ data: DIAGNOSIS });
+    const qc = makeQC();
+    const refetchInterval = vi.fn().mockReturnValue(3000);
+
+    const { result } = renderHook(() => useRunDiagnosis('org1', 'run1', { refetchInterval }), {
+      wrapper: makeWrapper(qc),
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual(DIAGNOSIS));
+    // TanStack Query calls the refetchInterval fn at least once after a
+    // successful fetch to decide whether/when to schedule the next refetch.
+    await waitFor(() => expect(refetchInterval).toHaveBeenCalled());
+  });
 });

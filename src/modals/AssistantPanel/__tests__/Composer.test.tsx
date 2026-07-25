@@ -33,6 +33,7 @@ describe('Composer', () => {
       composerDraft: '',
       composerAutoSend: false,
       pendingSeedPrompt: null,
+      pendingComposerDraft: null,
     });
   });
 
@@ -134,6 +135,42 @@ describe('Composer', () => {
     render(<Composer orgId="org-1" flowId="flow-1" />);
     expect(sendUserTextMock).not.toHaveBeenCalled();
     expect(useAssistantStore.getState().pendingSeedPrompt).toBe('seed');
+  });
+
+  // AUTODIAG Task 7 review fix (Finding 1): pendingComposerDraft is the
+  // non-auto-send analog of pendingSeedPrompt — same drain shape, but it
+  // populates composerDraft for the user to review/edit instead of sending.
+  it('drains pendingComposerDraft into composerDraft (NOT sent), then clears it', async () => {
+    useAssistantStore.setState({ pendingComposerDraft: 'Diagnose run r-1: connection refused' });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    await waitFor(() =>
+      expect(useAssistantStore.getState().composerDraft).toBe('Diagnose run r-1: connection refused'),
+    );
+    expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+    expect(useAssistantStore.getState().composerAutoSend).toBe(false);
+  });
+
+  it('drains pendingComposerDraft exactly once under StrictMode (no duplicate/garbled draft)', async () => {
+    useAssistantStore.setState({ pendingComposerDraft: 'seed once' });
+    render(
+      <StrictMode>
+        <Composer orgId="org-1" flowId="flow-1" />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(useAssistantStore.getState().composerDraft).toBe('seed once'));
+    expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
+    expect(sendUserTextMock).not.toHaveBeenCalled();
+  });
+
+  it('does NOT drain pendingComposerDraft while a stream is active', () => {
+    useAssistantStore.setState({
+      pendingComposerDraft: 'seed',
+      streaming: { messageId: 'm-1', pendingFormCallId: null },
+    });
+    render(<Composer orgId="org-1" flowId="flow-1" />);
+    expect(useAssistantStore.getState().pendingComposerDraft).toBe('seed');
+    expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
   // The assistant now asks users to paste sample payloads; an over-limit paste

@@ -27,6 +27,14 @@ const STATUS_ONE_LINER_KEY: Record<
   [FlowDiagnosisStatusENUM.FAILED]: 'diagnosis.status.failed',
 };
 
+const PENDING_DIAGNOSIS_STATUSES: ReadonlySet<FlowDiagnosisStatusENUM> = new Set([
+  FlowDiagnosisStatusENUM.PENDING,
+  FlowDiagnosisStatusENUM.RUNNING,
+]);
+
+// Same poll cadence as useRunSnapshot.ts's POLL_MS for a live (non-terminal) run.
+const DIAGNOSIS_POLL_MS = 3000;
+
 /**
  * Collapsible "AI Diagnosis" section for the run-inspect page (AUTODIAG
  * Task 7). Fetches via `useRunDiagnosis`, which maps svc's 404 (no diagnosis
@@ -38,33 +46,38 @@ const STATUS_ONE_LINER_KEY: Record<
  * row) matches `RunInspectMeta`; the collapse affordance (chevron toggle
  * button) matches the `Section` pattern in `RunSnapshotInspectorPanel`.
  *
- * NOTE (known limitation, flagged at implementation time): "Open in Assist"
- * calls the exact hook contract given in the AUTODIAG Task 7 brief —
- * `open('panel')` then `setComposerDraft(text)`, never touching
- * `composerAutoSend` — and additionally navigates to the flow's canvas
- * (`/flows/:flowId`) since `<AssistantPanel>` is only mounted inside
- * `FlowsCanvasPage` (web/src/pages/FlowsCanvasPage/FlowsCanvasPage.tsx:1041)
- * and would otherwise never become visible from this page. However,
- * `FlowsCanvasPage`'s `setActiveFlow` effect resets `composerDraft` to `''`
- * whenever `flowId` changes (assistantStore.ts's `setActiveFlow`), which it
- * will here since this page never sets the assistant store's active flow —
- * so the prefilled text is likely to be cleared before the user sees it.
- * This is the same tension the org-Assist seed handoff already worked around
- * by using the separate, always-auto-send `pendingSeedPrompt` field instead
- * of `composerDraft` (see FlowsCanvasPage.tsx:219-222) — not usable here
- * since this feature must NOT auto-send. Fixing this for real needs a new
- * non-auto-send analog of `pendingSeedPrompt` in assistantStore.ts, drained
- * by FlowsCanvasPage's Composer without sending; both files are outside this
- * task's/agent's ownership (shared store + canvas). Flagged for a follow-up.
+ * Polls every 3s (same cadence as `useRunSnapshot`'s live-run polling) while
+ * the diagnosis itself is still PENDING/RUNNING, so an in-flight diagnosis
+ * reaches COMPLETED without a manual reload (AUTODIAG Task 7 review, Finding
+ * 2). Stops polling once the diagnosis is terminal (COMPLETED/FAILED) or
+ * absent (null — no diagnosis row at all, distinct from "still generating").
+ *
+ * "Open in Assist" hands off to Assist via `open('panel')` +
+ * `setPendingComposerDraft(text)` (NOT `setComposerDraft` directly, and
+ * `composerAutoSend` is never touched) and navigates to the flow's canvas
+ * (`/flows/:flowId`), since `<AssistantPanel>` only mounts inside
+ * `FlowsCanvasPage`. `pendingComposerDraft` (assistantStore.ts) is the
+ * non-auto-send analog of `pendingSeedPrompt`, specifically so this survives
+ * `FlowsCanvasPage`'s `setActiveFlow` mount effect, which resets
+ * `composerDraft` to `''` on every arrival here (AUTODIAG Task 7 review,
+ * Finding 1 — see `pendingComposerDraft`'s doc comment in assistantStore.ts
+ * and the drain effect in `AssistantPanel/composer.tsx` for the full
+ * mechanism).
  */
 export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
   const { t } = useTranslation('runs');
   const navigate = useNavigate();
   const openAssistPanel = useAssistantStore((s) => s.open);
-  const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
+  const setPendingComposerDraft = useAssistantStore((s) => s.setPendingComposerDraft);
   const [open, setOpen] = useState(true);
 
-  const { data, isLoading } = useRunDiagnosis(orgId, flowRunId);
+  const { data, isLoading } = useRunDiagnosis(orgId, flowRunId, {
+    refetchInterval: (query) => {
+      const d = query.state.data;
+      if (!d) return false;
+      return PENDING_DIAGNOSIS_STATUSES.has(d.diagnosis.status) ? DIAGNOSIS_POLL_MS : false;
+    },
+  });
 
   if (isLoading || !data) return null;
 
@@ -75,7 +88,7 @@ export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
   function handleOpenInAssist() {
     const template = t('diagnosis.assistPrefill.template', { markdown: bodyText });
     openAssistPanel('panel');
-    setComposerDraft(template);
+    setPendingComposerDraft(template);
     navigate(`/flows/${diagnosis.flowId}`);
   }
 

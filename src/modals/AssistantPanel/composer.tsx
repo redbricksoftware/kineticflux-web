@@ -24,6 +24,8 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const pendingSeedPrompt = useAssistantStore((s) => s.pendingSeedPrompt);
   const setPendingSeedPrompt = useAssistantStore((s) => s.setPendingSeedPrompt);
+  const pendingComposerDraft = useAssistantStore((s) => s.pendingComposerDraft);
+  const setPendingComposerDraft = useAssistantStore((s) => s.setPendingComposerDraft);
   const streaming = useAssistantStore((s) => s.streaming);
   const { sendUserText, abort } = useAssistStream(orgId, flowId);
   const disabled = streaming !== null;
@@ -73,6 +75,25 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
     setPendingSeedPrompt(null);
     if (text) void sendUserText(text);
   }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
+
+  // Drain the cross-page composer-draft handoff (AUTODIAG Task 7 review fix):
+  // DiagnosisPanel / DiagnoseWithAssistButton, mounted OUTSIDE the canvas, set
+  // `pendingComposerDraft` instead of `composerDraft` directly, because
+  // FlowsCanvasPage's mount effect calls `setActiveFlow`, which resets
+  // `composerDraft` to '' whenever `flowId` changes — always true when
+  // arriving from a page that never set the active flow. Same drain shape as
+  // the pendingSeedPrompt effect above, EXCEPT this hands the text to
+  // `setComposerDraft` (a prefilled, user-reviewable draft) instead of
+  // sending it, and never touches `composerAutoSend`. Reads the raw
+  // (untrimmed) store value so the drained result is byte-identical to what
+  // a direct `setComposerDraft(text)` call would have produced.
+  useEffect(() => {
+    if (!pendingComposerDraft) return;
+    if (disabled) return; // wait until any active stream finishes, same gate as above
+    const text = useAssistantStore.getState().pendingComposerDraft;
+    setPendingComposerDraft(null);
+    if (text) setComposerDraft(text);
+  }, [pendingComposerDraft, disabled, setPendingComposerDraft, setComposerDraft]);
 
   const submit = async () => {
     // Guard on overLimit BEFORE clearing the draft so an over-length message is

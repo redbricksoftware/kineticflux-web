@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult, type UseQueryOptions } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import type { RunDiagnosisResponseDTO } from '@kineticflux/shared-dto/flow-diagnosis/flowDiagnosis.dto';
 import { client } from '@/api/client';
@@ -9,6 +9,15 @@ export const runDiagnosisQueryKey = (orgId: string, flowRunId: string) =>
 
 export interface UseRunDiagnosisOptions {
   enabled?: boolean;
+  /**
+   * Same shape as `UseRunOptions.refetchInterval` (`useRun.ts`) — pass a
+   * function of the current query state to poll while a diagnosis is still
+   * being generated (AUTODIAG Task 7 review, Finding 2).
+   */
+  refetchInterval?: UseQueryOptions<
+    RunDiagnosisResponseDTO | null,
+    AxiosError<unknown>
+  >['refetchInterval'];
 }
 
 /**
@@ -40,5 +49,6 @@ export function useRunDiagnosis(
     },
     enabled: (opts?.enabled ?? true) && Boolean(orgId && flowRunId),
     staleTime: 30_000,
+    refetchInterval: opts?.refetchInterval,
   });
 }

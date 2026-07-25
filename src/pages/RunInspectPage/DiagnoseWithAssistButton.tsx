@@ -26,26 +26,33 @@ interface RunTerminalError {
  * Free, manual "Diagnose with Assist" trigger for the run-inspect header
  * (AUTODIAG Task 7). Visible only when auto-diagnosis wouldn't already have
  * fired/produced something to show: a terminal-failed FULL run with no
- * diagnosis data (own or the flow's latest fallback) yet. Clicking hands the
- * failure context (run id + error message) to Assist as a prefilled,
- * NOT auto-sent draft — same known cross-page limitation as DiagnosisPanel's
- * "Open in Assist" (see the doc comment on that component): `<AssistantPanel>`
- * only mounts inside FlowsCanvasPage, and its `setActiveFlow` effect resets
- * `composerDraft` on navigation, so the prefill may not survive the trip to
- * the canvas until a follow-up store fix lands. Navigating there anyway is
- * still strictly better than a click with no visible effect at all.
+ * diagnosis data (own or the flow's latest fallback) yet. NOTE: this
+ * includes a run whose OWN diagnosis exists but is itself FAILED (generation
+ * failed) — the button stays hidden rather than offering a retry. Recorded
+ * as-is per AUTODIAG Task 7 review; not changed here.
+ *
+ * Clicking hands the failure context (run id + error message) to Assist via
+ * `open('panel')` + `setPendingComposerDraft(text)` (NOT `setComposerDraft`
+ * directly, and `composerAutoSend` is never touched) and navigates to the
+ * flow's canvas (`/flows/:flowId`), since `<AssistantPanel>` only mounts
+ * inside `FlowsCanvasPage`. `pendingComposerDraft` (assistantStore.ts) is the
+ * non-auto-send analog of `pendingSeedPrompt`, specifically so this survives
+ * `FlowsCanvasPage`'s `setActiveFlow` mount effect, which resets
+ * `composerDraft` to `''` on every arrival here (AUTODIAG Task 7 review,
+ * Finding 1 — see `pendingComposerDraft`'s doc comment in assistantStore.ts
+ * and the drain effect in `AssistantPanel/composer.tsx` for the full
+ * mechanism).
  */
 export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButtonProps) {
   const { t } = useTranslation('runs');
   const navigate = useNavigate();
   const openAssistPanel = useAssistantStore((s) => s.open);
-  const setComposerDraft = useAssistantStore((s) => s.setComposerDraft);
-
-  const { data, isLoading } = useRunDiagnosis(orgId, run.flowRunId, {
-    enabled: DIAGNOSABLE_STATUSES.has(run.status) && run.kind === FlowRunKindENUM.FULL,
-  });
+  const setPendingComposerDraft = useAssistantStore((s) => s.setPendingComposerDraft);
 
   const eligible = DIAGNOSABLE_STATUSES.has(run.status) && run.kind === FlowRunKindENUM.FULL;
+
+  const { data, isLoading } = useRunDiagnosis(orgId, run.flowRunId, { enabled: eligible });
+
   if (!eligible || isLoading || data) return null;
 
   function handleClick() {
@@ -55,7 +62,7 @@ export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButto
       errorMessage,
     });
     openAssistPanel('panel');
-    setComposerDraft(template);
+    setPendingComposerDraft(template);
     navigate(`/flows/${run.flowId}`);
   }
 

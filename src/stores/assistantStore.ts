@@ -50,6 +50,22 @@ interface AssistantStoreState {
    * run→cleanup→run) would otherwise wipe it before the Composer ever sees it.
    */
   pendingSeedPrompt: string | null;
+  /**
+   * Non-auto-send analog of `pendingSeedPrompt` — a one-shot composer-draft
+   * handoff from a page OUTSIDE the canvas (e.g. RunInspectPage's Diagnosis
+   * panel / "Diagnose with Assist" button, AUTODIAG Task 7 review fix).
+   * `setActiveFlow` resets `composerDraft` to '' whenever `flowId` changes,
+   * which happens on EVERY navigation into a flow's canvas from a page that
+   * never set the active flow — so a caller outside the canvas cannot rely
+   * on `setComposerDraft` alone; the draft would be wiped before the user
+   * ever sees it. Set this field instead (alongside `open('panel')`); the
+   * Composer drains it into `composerDraft` as soon as it mounts, then
+   * clears it — same drain shape as `pendingSeedPrompt`, except it calls
+   * `setComposerDraft` instead of sending, and NEVER touches
+   * `composerAutoSend`. Deliberately NOT reset by `setActiveFlow` for the
+   * same reason `pendingSeedPrompt` isn't.
+   */
+  pendingComposerDraft: string | null;
 
   setActiveFlow(flowId: string | null): void;
   open(mode: 'panel' | 'fullscreen'): void;
@@ -61,6 +77,7 @@ interface AssistantStoreState {
   setComposerDraft(s: string): void;
   setComposerAutoSend(v: boolean): void;
   setPendingSeedPrompt(v: string | null): void;
+  setPendingComposerDraft(v: string | null): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
    * subscribers re-render. SSE handlers must use this for per-event updates
@@ -86,6 +103,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   composerDraft: '',
   composerAutoSend: false,
   pendingSeedPrompt: null,
+  pendingComposerDraft: null,
 
   setActiveFlow(flowId) {
     if (flowId === get().flowId) return;
@@ -105,6 +123,11 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       // navigating INTO this flow; resetting it on flow-change would race the
       // StrictMode mount cycle and wipe the seed before the Composer drains it.
       // The Composer clears it after sending.
+      //
+      // NOTE: pendingComposerDraft is likewise intentionally NOT reset here —
+      // see its doc comment above. It is set BEFORE navigating INTO this flow
+      // from a page outside the canvas; this is precisely the reset it must
+      // survive.
     });
   },
   open(mode) {
@@ -159,5 +182,8 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   },
   setPendingSeedPrompt(v) {
     set({ pendingSeedPrompt: v });
+  },
+  setPendingComposerDraft(v) {
+    set({ pendingComposerDraft: v });
   },
 }));

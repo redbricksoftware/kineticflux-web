@@ -107,6 +107,29 @@ describe('assistantStore', () => {
     expect(useAssistantStore.getState().pendingSeedPrompt).toBeNull();
   });
 
+  // AUTODIAG Task 7 review fix: DiagnosisPanel / DiagnoseWithAssistButton set
+  // this from RunInspectPage (outside the canvas) BEFORE navigating into the
+  // flow's canvas. setActiveFlow's flow-change reset must not wipe it — same
+  // rationale as pendingSeedPrompt above, but this field is drained WITHOUT
+  // auto-sending (Composer.test.tsx covers the drain itself).
+  it('pendingComposerDraft is NOT cleared on flow change (survives the cross-page Assist handoff)', () => {
+    useAssistantStore.getState().setPendingComposerDraft('diagnose run r-1: connection refused');
+    useAssistantStore.getState().setActiveFlow('flow-1');
+    expect(useAssistantStore.getState().pendingComposerDraft).toBe('diagnose run r-1: connection refused');
+    // composerDraft itself IS reset — proves the two fields are genuinely
+    // independent, not that the reset was simply skipped wholesale.
+    expect(useAssistantStore.getState().composerDraft).toBe('');
+    useAssistantStore.getState().setPendingComposerDraft(null);
+    expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
+  });
+
+  it('pendingComposerDraft can be set and cleared independently of composerDraft/composerAutoSend', () => {
+    useAssistantStore.getState().setPendingComposerDraft('hello');
+    expect(useAssistantStore.getState().pendingComposerDraft).toBe('hello');
+    expect(useAssistantStore.getState().composerDraft).toBe('');
+    expect(useAssistantStore.getState().composerAutoSend).toBe(false);
+  });
+
   it('NaN-safe: malformed costUsd does not poison totalCostUsd', () => {
     useAssistantStore.getState().setConversation('c-1', [
       makeMessage({ id: 'm-1', costUsd: 'abc' }),
