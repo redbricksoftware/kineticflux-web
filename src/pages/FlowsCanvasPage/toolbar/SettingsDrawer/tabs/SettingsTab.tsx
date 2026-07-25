@@ -16,6 +16,7 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useAuthStore } from '@/auth/authStore';
 import { useAssistAvailability } from '@/hooks/useAssistAvailability';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
+import type { UpdateFlowDTO } from '@kineticflux/shared-dto/runs/flow.entity';
 import { DeleteFlowDialog } from './DeleteFlowDialog';
 
 export interface SettingsTabProps {
@@ -44,6 +45,13 @@ export function SettingsTab({
   const [value, setValue] = useState(flowFailureContact ?? '');
   const [autoDiagnoseEnabled, setAutoDiagnoseEnabled] = useState(initialAutoDiagnoseEnabled);
   const [autoDiagnoseCooldownHours, setAutoDiagnoseCooldownHours] = useState(initialAutoDiagnoseCooldownHours);
+  // Frozen snapshot of what the controls were seeded with. The seed can be a
+  // placeholder default (`flow` still loading, or a stale query cache), so Save
+  // must PATCH these fields only when the user actually moved them away from it.
+  const [seededAutoDiagnose] = useState(() => ({
+    enabled: initialAutoDiagnoseEnabled,
+    cooldownHours: initialAutoDiagnoseCooldownHours,
+  }));
   const [deleteOpen, setDeleteOpen] = useState(false);
   const updateFlow = useUpdateFlow(organizationId, flowId);
   const deleteFlow = useDeleteFlow(organizationId, flowId);
@@ -58,12 +66,15 @@ export function SettingsTab({
       pushAlert({ variant: 'error', title: t('settings.tab.settings.invalidEmail') });
       return;
     }
+    const body: UpdateFlowDTO = { flowFailureContact: next };
+    if (autoDiagnoseEnabled !== seededAutoDiagnose.enabled) {
+      body.autoDiagnoseEnabled = autoDiagnoseEnabled;
+    }
+    if (autoDiagnoseCooldownHours !== seededAutoDiagnose.cooldownHours) {
+      body.autoDiagnoseCooldownHours = autoDiagnoseCooldownHours;
+    }
     try {
-      await updateFlow.mutateAsync({
-        flowFailureContact: next,
-        autoDiagnoseEnabled,
-        autoDiagnoseCooldownHours,
-      });
+      await updateFlow.mutateAsync(body);
       pushAlert({ variant: 'success', title: t('settings.tab.settings.saved') });
     } catch (e: unknown) {
       const msg =

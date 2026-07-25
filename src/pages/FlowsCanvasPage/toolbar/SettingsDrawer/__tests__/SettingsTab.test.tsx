@@ -103,11 +103,7 @@ describe('SettingsTab', () => {
     await user.type(screen.getByLabelText(/failure-notification recipient/i), '  ops@x.com  ');
     await user.click(screen.getByRole('button', { name: /^save$/i }));
     await waitFor(() =>
-      expect(mutateAsync).toHaveBeenCalledWith({
-        flowFailureContact: 'ops@x.com',
-        autoDiagnoseEnabled: false,
-        autoDiagnoseCooldownHours: 1,
-      }),
+      expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: 'ops@x.com' }),
     );
     expect(push).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
   });
@@ -118,11 +114,7 @@ describe('SettingsTab', () => {
     await user.clear(screen.getByLabelText(/failure-notification recipient/i));
     await user.click(screen.getByRole('button', { name: /^save$/i }));
     await waitFor(() =>
-      expect(mutateAsync).toHaveBeenCalledWith({
-        flowFailureContact: null,
-        autoDiagnoseEnabled: false,
-        autoDiagnoseCooldownHours: 1,
-      }),
+      expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: null }),
     );
   });
 
@@ -251,6 +243,62 @@ describe('SettingsTab — auto-diagnose', () => {
         expect.objectContaining({ autoDiagnoseEnabled: true, autoDiagnoseCooldownHours: 24 }),
       ),
     );
+  });
+
+  it('omits both auto-diagnose fields from the PATCH when the user never touched them', async () => {
+    const user = userEvent.setup();
+    // Seeded ON/6h — a save driven only by the failure-contact field must not
+    // echo these back (the seed can be a load-race/stale-cache default).
+    renderTab(null, 'My Flow', { enabled: true, cooldownHours: 6 });
+
+    await user.type(screen.getByLabelText(/failure-notification recipient/i), 'ops@x.com');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: 'ops@x.com' }),
+    );
+  });
+
+  it('includes only autoDiagnoseEnabled when just the toggle changed', async () => {
+    const user = userEvent.setup();
+    renderTab(null, 'My Flow', { enabled: false, cooldownHours: 1 });
+
+    await user.click(screen.getByRole('switch', { name: /auto-diagnose/i }));
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        flowFailureContact: null,
+        autoDiagnoseEnabled: true,
+      }),
+    );
+  });
+
+  it('includes only autoDiagnoseCooldownHours when just the cooldown changed', async () => {
+    const user = userEvent.setup();
+    renderTab(null, 'My Flow', { enabled: true, cooldownHours: 1 });
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /cooldown/i }), '24');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        flowFailureContact: null,
+        autoDiagnoseCooldownHours: 24,
+      }),
+    );
+  });
+
+  it('omits autoDiagnoseEnabled when the toggle is returned to its seeded value', async () => {
+    const user = userEvent.setup();
+    renderTab(null, 'My Flow', { enabled: true, cooldownHours: 6 });
+
+    const toggle = screen.getByRole('switch', { name: /auto-diagnose/i });
+    await user.click(toggle);
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ flowFailureContact: null }));
   });
 
   it('shows a hint when org Assist config is unavailable', () => {
