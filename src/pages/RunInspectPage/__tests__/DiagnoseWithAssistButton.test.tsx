@@ -102,7 +102,7 @@ describe('DiagnoseWithAssistButton', () => {
     expect(screen.queryByRole('button', { name: /diagnose with assist/i })).not.toBeInTheDocument();
   });
 
-  it('clicking prefills the failure context (run id + error message) into pendingComposerDraft, opens the panel, and never touches composerAutoSend', async () => {
+  it('clicking prefills the failure context (run id + error message) into a target-scoped pendingComposerDraft, opens the panel, and never touches composerAutoSend', async () => {
     renderWithProviders(<DiagnoseWithAssistButton run={makeRun()} orgId="org1" />);
 
     await userEvent.click(screen.getByRole('button', { name: /diagnose with assist/i }));
@@ -110,45 +110,47 @@ describe('DiagnoseWithAssistButton', () => {
     await waitFor(() => {
       const state = useAssistantStore.getState();
       expect(state.layoutMode).toBe('panel');
-      expect(state.pendingComposerDraft).toContain('run-1');
-      expect(state.pendingComposerDraft).toContain('connect ECONNREFUSED');
+      expect(state.pendingComposerDraft?.flowId).toBe('flow-1'); // makeRun()'s flowId
+      expect(state.pendingComposerDraft?.text).toContain('run-1');
+      expect(state.pendingComposerDraft?.text).toContain('connect ECONNREFUSED');
       expect(state.composerAutoSend).toBe(false);
     });
     // NOT set directly — see the cross-page-trip test below for why.
     expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
-  // AUTODIAG Task 7 review (round 1 Finding 1, round 2 refinement) — same
-  // mechanism as DiagnosisPanel's equivalent test: pendingComposerDraft is
-  // drained ATOMICALLY inside setActiveFlow itself (assistantStore.ts), in
-  // the same set() call that performs the flow-change reset, since this
-  // button lives on RunInspectPage (never sets the assistant store's active
-  // flow). Covers the cold-cache path (setActiveFlow's effect and Composer's
-  // mount staged into separate act()/render calls); the warm-cache co-mount
-  // case is covered by Composer.test.tsx's dedicated co-mount test.
-  it('survives the cross-page trip to the canvas: setActiveFlow atomically drains the draft into composerDraft', async () => {
+  // AUTODIAG Task 7 review (round 1 Finding 1, round 2 refinement, round 3
+  // final fix) — same mechanism as DiagnosisPanel's equivalent test:
+  // setActiveFlow performs ONLY the original, pre-campaign reset
+  // (composerDraft: '') and never drains pendingComposerDraft itself as of
+  // round 3 (that proved racy twice). Only Composer's convergent drain
+  // effect ever populates composerDraft from the pending handoff. Covers the
+  // cold-cache path (setActiveFlow's effect and Composer's mount staged into
+  // separate act()/render calls); the warm-cache co-mount case (plus its
+  // React StrictMode variant) is covered by Composer.test.tsx.
+  it('survives the cross-page trip to the canvas: composerDraft is reset (not drained) by setActiveFlow, then converges once Composer mounts', async () => {
     const { unmount } = renderWithProviders(<DiagnoseWithAssistButton run={makeRun()} orgId="org1" />);
 
     await userEvent.click(screen.getByRole('button', { name: /diagnose with assist/i }));
-    await waitFor(() => expect(useAssistantStore.getState().pendingComposerDraft).toContain('run-1'));
+    await waitFor(() => expect(useAssistantStore.getState().pendingComposerDraft?.text).toContain('run-1'));
 
     unmount(); // leaving RunInspectPage
 
-    // FlowsCanvasPage's own mount effect — the one atomic operation that
-    // both wipes the old state AND drains the pending draft.
+    // FlowsCanvasPage's own mount effect: performs ONLY the original reset.
     act(() => {
       useAssistantStore.getState().setActiveFlow('flow-1');
     });
-    expect(useAssistantStore.getState().composerDraft).toContain('run-1');
-    expect(useAssistantStore.getState().composerDraft).toContain('connect ECONNREFUSED');
-    expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
+    expect(useAssistantStore.getState().composerDraft).toBe('');
+    expect(useAssistantStore.getState().pendingComposerDraft?.text).toContain('run-1');
     expect(useAssistantStore.getState().composerAutoSend).toBe(false);
 
-    // Composer, mounted afterward, just displays the already-correct value.
+    // Composer, mounted afterward, is what actually converges composerDraft.
     renderWithProviders(<Composer orgId="org1" flowId="flow-1" />);
-    expect(
-      (screen.getByRole('textbox', { name: 'Message Assist' }) as HTMLTextAreaElement).value,
-    ).toContain('run-1');
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('textbox', { name: 'Message Assist' }) as HTMLTextAreaElement).value,
+      ).toContain('run-1'),
+    );
     expect(sendUserTextMock).not.toHaveBeenCalled();
   });
 });

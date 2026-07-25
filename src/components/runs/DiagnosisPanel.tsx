@@ -53,16 +53,13 @@ const DIAGNOSIS_POLL_MS = 3000;
  * absent (null — no diagnosis row at all, distinct from "still generating").
  *
  * "Open in Assist" hands off to Assist via `open('panel')` +
- * `setPendingComposerDraft(text)` (NOT `setComposerDraft` directly, and
- * `composerAutoSend` is never touched) and navigates to the flow's canvas
- * (`/flows/:flowId`), since `<AssistantPanel>` only mounts inside
- * `FlowsCanvasPage`. `pendingComposerDraft` (assistantStore.ts) is the
- * non-auto-send analog of `pendingSeedPrompt`, specifically so this survives
- * `FlowsCanvasPage`'s `setActiveFlow` mount effect, which resets
- * `composerDraft` to `''` on every arrival here (AUTODIAG Task 7 review,
- * Finding 1 — see `pendingComposerDraft`'s doc comment in assistantStore.ts
- * and the drain effect in `AssistantPanel/composer.tsx` for the full
- * mechanism).
+ * `setPendingComposerDraft(diagnosis.flowId, text)` (NOT `setComposerDraft`
+ * directly, and `composerAutoSend` is never touched) and navigates to the
+ * flow's canvas (`/flows/:flowId`), since `<AssistantPanel>` only mounts
+ * inside `FlowsCanvasPage`. `pendingComposerDraft` (assistantStore.ts) is
+ * target-scoped and drained CONVERGENTLY by a re-applying effect in
+ * `AssistantPanel/composer.tsx` — see that field's doc comment for the full
+ * mechanism and why two earlier, simpler designs both proved racy.
  */
 export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
   const { t } = useTranslation('runs');
@@ -88,7 +85,7 @@ export function DiagnosisPanel({ orgId, flowRunId }: DiagnosisPanelProps) {
   function handleOpenInAssist() {
     const template = t('diagnosis.assistPrefill.template', { markdown: bodyText });
     openAssistPanel('panel');
-    setPendingComposerDraft(template);
+    setPendingComposerDraft(diagnosis.flowId, template);
     navigate(`/flows/${diagnosis.flowId}`);
   }
 

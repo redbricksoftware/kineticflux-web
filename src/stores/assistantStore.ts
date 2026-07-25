@@ -53,28 +53,40 @@ interface AssistantStoreState {
   /**
    * Non-auto-send analog of `pendingSeedPrompt` — a one-shot composer-draft
    * handoff from a page OUTSIDE the canvas (e.g. RunInspectPage's Diagnosis
-   * panel / "Diagnose with Assist" button, AUTODIAG Task 7 review fix).
-   * `setActiveFlow` resets `composerDraft` to '' whenever `flowId` changes,
-   * which happens on EVERY navigation into a flow's canvas from a page that
-   * never set the active flow — so a caller outside the canvas cannot rely
-   * on `setComposerDraft` alone; the draft would be wiped before the user
-   * ever sees it. Set this field instead (alongside `open('panel')`).
+   * panel / "Diagnose with Assist" button, AUTODIAG Task 7 review). Target-
+   * scoped to the flow it's destined for (`flowId`), because `setActiveFlow`
+   * NEVER touches this field (see below) — the ONLY thing that decides
+   * whether it's safe to apply is "does the store's current `flowId` match
+   * the destination now."
    *
-   * UNLIKE `pendingSeedPrompt` (drained by a Composer `useEffect`), this is
-   * drained INSIDE `setActiveFlow` itself, atomically with the same `set()`
-   * call that performs the reset (round-2 review fix). A Composer-side drain
-   * effect raced `setActiveFlow`'s own reset effect: when the flow's data is
-   * already warm (the common case — the user was just viewing this flow),
-   * FlowsCanvasPage renders the full canvas (Composer included) on its
-   * FIRST commit, so Composer (child) and FlowsCanvasPage (parent) mount in
-   * the SAME commit. React fires passive effects child-before-parent, so
-   * the child's drain-into-composerDraft ran, then the parent's
-   * setActiveFlow reset immediately wiped it again. Folding the drain into
-   * `setActiveFlow` removes the second writer entirely — there is no
-   * ordering left to race. See `setActiveFlow` below for the exact
-   * same-flow / different-real-flow / to-null semantics.
+   * ROUND-3 DESIGN (after two prior mechanisms both proved racy — see git
+   * history on this field for the full postmortem): this is CONVERGENT, not
+   * consume-once. `setActiveFlow` never drains or clears it (except the
+   * stale-mismatch hygiene noted on that method). Composer.tsx owns a
+   * re-applying `useEffect`, subscribed to (pendingComposerDraft, flowId,
+   * composerDraft), that re-asserts `composerDraft = pending.text` via a raw
+   * `useAssistantStore.setState` call (bypassing `setComposerDraft`, which
+   * would otherwise immediately clear `pendingComposerDraft` again — see
+   * that action) EVERY time it observes `composerDraft !== pending.text`
+   * while `pending.flowId === flowId`. Any wipe (React StrictMode's
+   * mount→cleanup→mount, a `setActiveFlow` reset, or any other ordering
+   * variant) changes `composerDraft`, which re-fires the effect and
+   * re-applies the pending text — the loop provably converges because the
+   * re-run condition (`composerDraft !== pending.text`) goes false the
+   * instant it applies.
+   *
+   * `pendingComposerDraft` dies only two ways: (1) `setComposerDraft` is
+   * called with a value that differs from `pending.text` — covers the
+   * user's first keystroke after the handoff lands, the send path's
+   * post-submit clear, and any unrelated prefill (e.g.
+   * VertexInspectorDrawer's "Ask Assist to fix") overriding it; (2)
+   * `setActiveFlow`'s stale-mismatch hygiene, when arriving at a REAL flow
+   * that differs from `pending.flowId` (the handoff was for a DIFFERENT
+   * flow than the one just opened — drop it rather than let it silently
+   * resurface if the user visits its real destination later in the
+   * session).
    */
-  pendingComposerDraft: string | null;
+  pendingComposerDraft: { flowId: string; text: string } | null;
 
   setActiveFlow(flowId: string | null): void;
   open(mode: 'panel' | 'fullscreen'): void;
@@ -83,10 +95,21 @@ interface AssistantStoreState {
   setConversation(conversationId: string, messages: AssistMessageDTO[]): void;
   appendMessage(m: AssistMessageDTO): void;
   setTestRunId(id: string | null): void;
+  /**
+   * Sets the Composer's draft text. ALSO clears `pendingComposerDraft`
+   * whenever the new value differs from the pending handoff's text — this
+   * is what lets a convergent, re-applying drain (composer.tsx) coexist
+   * with normal typing: any call that diverges from the pending text (a
+   * keystroke, the post-send clear, an unrelated prefill) permanently kills
+   * the pending handoff so it can never fight the user again. The drain
+   * itself must NOT go through this action (it uses a raw `setState` call)
+   * or it would immediately clear the very value it just applied.
+   */
   setComposerDraft(s: string): void;
   setComposerAutoSend(v: boolean): void;
   setPendingSeedPrompt(v: string | null): void;
-  setPendingComposerDraft(v: string | null): void;
+  /** `flowId` is the flow the caller is about to navigate to (or already on). */
+  setPendingComposerDraft(flowId: string, text: string): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
    * subscribers re-render. SSE handlers must use this for per-event updates
@@ -115,33 +138,8 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   pendingComposerDraft: null,
 
   setActiveFlow(flowId) {
-    const current = get().flowId;
-
-    if (flowId === current) {
-      // Same-flow no-op call: none of the other reset fields apply, but a
-      // pending draft must still be drained NOW. Without this, a draft set
-      // for THIS flow (same-flowId call) would sit un-drained — the
-      // different-flowId branch below never runs for a same-flow call — and
-      // could incorrectly leak into a LATER, unrelated flow the next time
-      // setActiveFlow actually fires a real transition.
-      const pending = get().pendingComposerDraft;
-      if (pending !== null) {
-        set({ composerDraft: pending, pendingComposerDraft: null });
-      }
-      return;
-    }
-
-    // Arriving at a REAL flow (non-null) is the one true delivery point for
-    // pendingComposerDraft — drained atomically in this SAME set() call, so
-    // there is no separate effect for anything else to race (see the field's
-    // doc comment above for the co-mount race this replaced).
-    //
-    // Leaving the canvas (flowId === null — e.g. FlowsCanvasPage's unmount
-    // cleanup) is NOT a delivery point: there's no Composer to show it to.
-    // pendingComposerDraft is preserved (not drained, not cleared) so it can
-    // still reach a later, real flow — an unmount on the way to the canvas
-    // is part of the handoff journey, not an abandonment signal.
-    const isRealDestination = flowId !== null;
+    if (flowId === get().flowId) return;
+    const pending = get().pendingComposerDraft;
     set({
       flowId,
       conversationId: null,
@@ -150,11 +148,22 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
       totalCostUsd: 0,
       latestFlowSnapshot: null,
       testRunId: null,
-      composerDraft: isRealDestination ? (get().pendingComposerDraft ?? '') : '',
+      composerDraft: '',
       // web-36-F3: reset composerAutoSend for symmetry with composerDraft — an
       // auto-send latch must not carry across a flow navigation.
       composerAutoSend: false,
-      ...(isRealDestination ? { pendingComposerDraft: null } : {}),
+      // ROUND-3: setActiveFlow NEVER drains pendingComposerDraft (that raced
+      // its own reset — see the field's doc comment for the two prior,
+      // eventually-racy designs this replaced). Composer.tsx's convergent
+      // drain effect is the ONLY thing that ever applies it. The one thing
+      // this method still does: drop a pending draft that was destined for a
+      // DIFFERENT, real flow than the one we're now arriving at (stale
+      // handoff hygiene) — otherwise it would sit silently and could
+      // resurface if the user visits its real destination later in the
+      // session. A pending draft matching this flowId, or flowId === null
+      // (leaving the canvas — not a delivery point, and not evidence of
+      // abandonment either), is left completely untouched.
+      ...(pending && flowId !== null && pending.flowId !== flowId ? { pendingComposerDraft: null } : {}),
       // NOTE: pendingSeedPrompt is intentionally NOT reset here. It is set while
       // navigating INTO this flow; resetting it on flow-change would race the
       // StrictMode mount cycle and wipe the seed before the Composer drains it.
@@ -206,7 +215,17 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
     set({ testRunId: id });
   },
   setComposerDraft(s) {
-    set({ composerDraft: s });
+    set((state) => ({
+      composerDraft: s,
+      // Any divergent write kills the pending handoff for good — see this
+      // action's doc comment above. Comparing against the CURRENT state (not
+      // a stale closure) matters because this can fire from a user keystroke
+      // arbitrarily long after the handoff landed.
+      pendingComposerDraft:
+        state.pendingComposerDraft && s !== state.pendingComposerDraft.text
+          ? null
+          : state.pendingComposerDraft,
+    }));
   },
   setComposerAutoSend(v) {
     set({ composerAutoSend: v });
@@ -214,7 +233,7 @@ export const useAssistantStore = create<AssistantStoreState>((set, get) => ({
   setPendingSeedPrompt(v) {
     set({ pendingSeedPrompt: v });
   },
-  setPendingComposerDraft(v) {
-    set({ pendingComposerDraft: v });
+  setPendingComposerDraft(flowId, text) {
+    set({ pendingComposerDraft: { flowId, text } });
   },
 }));

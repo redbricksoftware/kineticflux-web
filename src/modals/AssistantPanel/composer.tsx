@@ -24,6 +24,10 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
   const setComposerAutoSend = useAssistantStore((s) => s.setComposerAutoSend);
   const pendingSeedPrompt = useAssistantStore((s) => s.pendingSeedPrompt);
   const setPendingSeedPrompt = useAssistantStore((s) => s.setPendingSeedPrompt);
+  const pendingComposerDraft = useAssistantStore((s) => s.pendingComposerDraft);
+  // Distinct name from the `flowId` PROP below — the STORE's own tracked
+  // active flow is what the drain effect must watch (see that effect for why).
+  const storeFlowId = useAssistantStore((s) => s.flowId);
   const streaming = useAssistantStore((s) => s.streaming);
   const { sendUserText, abort } = useAssistStream(orgId, flowId);
   const disabled = streaming !== null;
@@ -74,18 +78,38 @@ export function Composer({ orgId, flowId, onRefetchConversation }: Props) {
     if (text) void sendUserText(text);
   }, [pendingSeedPrompt, disabled, sendUserText, setPendingSeedPrompt]);
 
-  // NOTE (AUTODIAG Task 7 review, round 2): there is deliberately NO
-  // `pendingComposerDraft` drain effect here. Round 1 had one, shaped like
-  // the `pendingSeedPrompt` effect above — but it raced `setActiveFlow`'s own
-  // reset effect on the parent (FlowsCanvasPage): when the flow's data is
-  // already warm, FlowsCanvasPage renders Composer on its FIRST commit, so
-  // this component and FlowsCanvasPage mount together; React fires passive
-  // effects child-before-parent, so this effect's write landed BEFORE
-  // setActiveFlow's reset, which then wiped it again. `pendingComposerDraft`
-  // is now drained atomically INSIDE `setActiveFlow` itself (assistantStore.ts)
-  // — the same `set()` call that performs the reset — so there is no second
-  // writer left to race. Composer only ever READS `composerDraft`; it never
-  // writes it on this path.
+  // Convergent, re-applying drain for the cross-page composer-draft handoff
+  // (AUTODIAG Task 7 review, round 3 — see `pendingComposerDraft`'s doc
+  // comment in assistantStore.ts for the two prior, eventually-racy designs
+  // this replaced: round 1's plain drain-on-mount effect raced
+  // setActiveFlow's own reset when both mounted in the same commit; round
+  // 2's atomic in-setActiveFlow drain was consume-once and couldn't survive
+  // React StrictMode's mount→cleanup→mount cycle re-firing the wipe after
+  // the one-shot drain had already fired and cleared itself).
+  //
+  // Re-reads LIVE state via `getState()` (not the subscribed closures below
+  // — same StrictMode-safe idiom as the pendingSeedPrompt effect above) every
+  // time ANY of its three dependencies changes, and re-applies `pending.text`
+  // via a raw `useAssistantStore.setState` call — bypassing `setComposerDraft`,
+  // which would otherwise immediately clear the very value just applied (see
+  // that action's doc comment) — whenever it observes `composerDraft` has
+  // drifted from the pending text while `flowId` still matches the
+  // destination. It NEVER clears `pendingComposerDraft` itself.
+  //
+  // Convergence: any wipe (StrictMode's cleanup, a setActiveFlow reset, or
+  // any other ordering variant) changes `composerDraft`, which re-fires this
+  // effect and re-applies — the loop provably terminates because the re-run
+  // condition (`composerDraft !== pending.text`) goes false the instant it
+  // applies. The pending handoff itself dies only via a divergent
+  // `setComposerDraft` call (user edit, send, or an unrelated prefill) or
+  // `setActiveFlow`'s stale-flow-mismatch hygiene — never via this effect.
+  useEffect(() => {
+    const state = useAssistantStore.getState();
+    const pending = state.pendingComposerDraft;
+    if (pending && pending.flowId === state.flowId && state.composerDraft !== pending.text) {
+      useAssistantStore.setState({ composerDraft: pending.text });
+    }
+  }, [pendingComposerDraft, storeFlowId, draft]);
 
   const submit = async () => {
     // Guard on overLimit BEFORE clearing the draft so an over-length message is

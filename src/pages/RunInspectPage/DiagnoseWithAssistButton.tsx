@@ -32,16 +32,14 @@ interface RunTerminalError {
  * as-is per AUTODIAG Task 7 review; not changed here.
  *
  * Clicking hands the failure context (run id + error message) to Assist via
- * `open('panel')` + `setPendingComposerDraft(text)` (NOT `setComposerDraft`
- * directly, and `composerAutoSend` is never touched) and navigates to the
- * flow's canvas (`/flows/:flowId`), since `<AssistantPanel>` only mounts
- * inside `FlowsCanvasPage`. `pendingComposerDraft` (assistantStore.ts) is the
- * non-auto-send analog of `pendingSeedPrompt`, specifically so this survives
- * `FlowsCanvasPage`'s `setActiveFlow` mount effect, which resets
- * `composerDraft` to `''` on every arrival here (AUTODIAG Task 7 review,
- * Finding 1 — see `pendingComposerDraft`'s doc comment in assistantStore.ts
- * and the drain effect in `AssistantPanel/composer.tsx` for the full
- * mechanism).
+ * `open('panel')` + `setPendingComposerDraft(run.flowId, text)` (NOT
+ * `setComposerDraft` directly, and `composerAutoSend` is never touched) and
+ * navigates to the flow's canvas (`/flows/:flowId`), since `<AssistantPanel>`
+ * only mounts inside `FlowsCanvasPage`. `pendingComposerDraft`
+ * (assistantStore.ts) is target-scoped and drained CONVERGENTLY by a
+ * re-applying effect in `AssistantPanel/composer.tsx` — see that field's doc
+ * comment for the full mechanism and why two earlier, simpler designs both
+ * proved racy.
  */
 export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButtonProps) {
   const { t } = useTranslation('runs');
@@ -62,7 +60,7 @@ export function DiagnoseWithAssistButton({ run, orgId }: DiagnoseWithAssistButto
       errorMessage,
     });
     openAssistPanel('panel');
-    setPendingComposerDraft(template);
+    setPendingComposerDraft(run.flowId, template);
     navigate(`/flows/${run.flowId}`);
   }
 

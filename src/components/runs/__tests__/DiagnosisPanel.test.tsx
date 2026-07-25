@@ -124,7 +124,7 @@ describe('DiagnosisPanel', () => {
     expect(screen.queryByRole('button', { name: /open in assist/i })).not.toBeInTheDocument();
   });
 
-  it('"Open in Assist" sets pendingComposerDraft to a string containing the diagnosis markdown, opens the panel, and never touches composerAutoSend', async () => {
+  it('"Open in Assist" sets a target-scoped pendingComposerDraft (flowId + text containing the diagnosis markdown), opens the panel, and never touches composerAutoSend', async () => {
     queryResult = { data: { relation: 'OWN', diagnosis: makeDiagnosis() }, isLoading: false };
     renderWithProviders(<DiagnosisPanel orgId="org1" flowRunId="run1" />);
 
@@ -133,41 +133,37 @@ describe('DiagnosisPanel', () => {
     await waitFor(() => {
       const state = useAssistantStore.getState();
       expect(state.layoutMode).toBe('panel');
-      expect(state.pendingComposerDraft).toContain('The **HTTP step** failed due to a timeout.');
+      expect(state.pendingComposerDraft?.flowId).toBe('flow1'); // makeDiagnosis()'s flowId
+      expect(state.pendingComposerDraft?.text).toContain('The **HTTP step** failed due to a timeout.');
       expect(state.composerAutoSend).toBe(false);
     });
-    // NOT set directly — composerDraft is only populated once the Composer
-    // mounts and drains pendingComposerDraft (see the cross-page-trip test
-    // below). Setting it here directly is exactly what FlowsCanvasPage's
-    // setActiveFlow reset would silently wipe.
+    // NOT set directly on composerDraft — it's only populated once Composer
+    // mounts AND its flowId matches (see the cross-page-trip test below).
+    // Setting composerDraft here directly is exactly what
+    // FlowsCanvasPage's setActiveFlow reset would silently wipe.
     expect(useAssistantStore.getState().composerDraft).toBe('');
   });
 
-  // AUTODIAG Task 7 review (round 1 Finding 1, round 2 refinement):
-  // DiagnosisPanel lives on RunInspectPage, a route entirely outside the
-  // canvas. <AssistantPanel> (and its Composer) only mount inside
-  // FlowsCanvasPage, whose mount effect calls `setActiveFlow(flowId)`.
-  // pendingComposerDraft is now drained ATOMICALLY inside setActiveFlow
-  // itself (assistantStore.ts), in the SAME set() call that performs the
-  // rest of the flow-change reset — so by the time this act() call returns,
-  // composerDraft is already correct; nothing else needs to run. This
-  // covers the COLD-cache path (FlowsCanvasPage's own setActiveFlow effect
-  // fires in an earlier commit than when Composer eventually mounts, once
-  // flow data resolves) — the two are staged into separate act()/render
-  // calls below, deliberately NOT co-mounted. The WARM-cache co-mount case
-  // (parent's setActiveFlow effect and child Composer's effects firing in
-  // the SAME commit) is covered by Composer.test.tsx's dedicated co-mount
-  // test, which is what actually proves this is race-free regardless of
-  // effect ordering — this test proves the store-level atomicity + that
-  // Composer, whenever it does mount, correctly reflects a value already
-  // drained into composerDraft (it plays no active role in the drain).
-  it('survives the cross-page trip to the canvas: setActiveFlow atomically drains the draft into composerDraft', async () => {
+  // AUTODIAG Task 7 review (round 1 Finding 1, round 2 refinement, round 3
+  // final fix): DiagnosisPanel lives on RunInspectPage, a route entirely
+  // outside the canvas. <AssistantPanel> (and its Composer) only mount
+  // inside FlowsCanvasPage, whose mount effect calls `setActiveFlow(flowId)`
+  // — which performs the ORIGINAL, pre-campaign reset (composerDraft: '')
+  // and, as of round 3, NEVER drains pendingComposerDraft itself (that
+  // proved racy twice — see assistantStore.ts's field doc comment). Only
+  // Composer's own convergent, re-applying drain effect ever populates
+  // composerDraft from the pending handoff. This test covers the COLD-cache
+  // path: setActiveFlow's reset and Composer's later mount are staged into
+  // separate act()/render calls (deliberately NOT co-mounted — that's
+  // Composer.test.tsx's job, including its StrictMode reproduction of the
+  // round-2 regression).
+  it('survives the cross-page trip to the canvas: composerDraft is reset (not drained) by setActiveFlow, then converges once Composer mounts', async () => {
     queryResult = { data: { relation: 'OWN', diagnosis: makeDiagnosis() }, isLoading: false };
     const { unmount } = renderWithProviders(<DiagnosisPanel orgId="org1" flowRunId="run1" />);
 
     await userEvent.click(screen.getByRole('button', { name: /open in assist/i }));
     await waitFor(() =>
-      expect(useAssistantStore.getState().pendingComposerDraft).toContain(
+      expect(useAssistantStore.getState().pendingComposerDraft?.text).toContain(
         'The **HTTP step** failed due to a timeout.',
       ),
     );
@@ -175,27 +171,29 @@ describe('DiagnosisPanel', () => {
     // Leaving RunInspectPage (react-router would unmount it on navigation).
     unmount();
 
-    // FlowsCanvasPage's own mount effect: setActiveFlow(newFlowId). This is
-    // the ONE atomic operation that both wipes the old state AND drains the
-    // pending draft — no further step is required for composerDraft to be
-    // correct.
+    // FlowsCanvasPage's own mount effect: setActiveFlow(newFlowId). This
+    // performs ONLY the original reset — composerDraft goes to '' same as
+    // every other field, and pendingComposerDraft (its flowId matches) is
+    // left completely untouched.
     act(() => {
       useAssistantStore.getState().setActiveFlow('flow1');
     });
-    expect(useAssistantStore.getState().composerDraft).toContain(
+    expect(useAssistantStore.getState().composerDraft).toBe('');
+    expect(useAssistantStore.getState().pendingComposerDraft?.text).toContain(
       'The **HTTP step** failed due to a timeout.',
     );
-    expect(useAssistantStore.getState().pendingComposerDraft).toBeNull();
     expect(useAssistantStore.getState().composerAutoSend).toBe(false);
 
     // FlowsCanvasPage rendering <AssistantPanel> -> <Composer> afterward
-    // (cold-cache: a later commit) — Composer just displays the
-    // already-correct composerDraft; it does not itself drain anything.
+    // (cold-cache: a later commit) — THIS is what actually converges
+    // composerDraft to the pending text, via Composer's own drain effect.
     renderWithProviders(<Composer orgId="org1" flowId="flow1" />);
 
-    expect(
-      (screen.getByRole('textbox', { name: 'Message Assist' }) as HTMLTextAreaElement).value,
-    ).toContain('The **HTTP step** failed due to a timeout.');
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('textbox', { name: 'Message Assist' }) as HTMLTextAreaElement).value,
+      ).toContain('The **HTTP step** failed due to a timeout.'),
+    );
     expect(sendUserTextMock).not.toHaveBeenCalled();
   });
 
