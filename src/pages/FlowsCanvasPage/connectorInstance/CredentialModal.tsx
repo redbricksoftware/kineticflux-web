@@ -347,9 +347,18 @@ export function CredentialModal({
   const [initialNonSecretCoerced, setInitialNonSecretCoerced] = useState<Record<string, string | number> | null>(null);
 
   // Last test result persisted across renders so it rides along on Save.
-  const [lastTestStatus, setLastTestStatus] = useState<CredentialTestStatusENUM | null>(null);
+  // Seeded from existingInstance so reopening an edit modal for an instance
+  // that already has a persisted FAILED/VERIFIED result shows the badge
+  // immediately, not only after a fresh in-modal Test click (CONNSAVE-SSRF T6b).
+  // No lastTestReason equivalent exists server-side to seed from — it stays
+  // null until a fresh Test runs; the failed-chip copy tolerates an empty reason.
+  const [lastTestStatus, setLastTestStatus] = useState<CredentialTestStatusENUM | null>(
+    existingInstance?.lastTestStatus ?? null,
+  );
   const [lastTestReason, setLastTestReason] = useState<string | null>(null);
-  const [lastTestedAt, setLastTestedAt] = useState<string | null>(null);
+  const [lastTestedAt, setLastTestedAt] = useState<string | null>(
+    existingInstance?.lastTestedAt ?? null,
+  );
 
   const setFieldValue = (key: string, v: string) =>
     setFieldValues((prev) => ({ ...prev, [key]: v }));

@@ -1501,4 +1501,51 @@ describe('CredentialModal', () => {
       expect(testCredentialsForInstance).not.toHaveBeenCalled();
     });
   });
+
+  describe('T6b: seeds test-status badge from existingInstance on open', () => {
+    it('EDIT mode: shows the FAILED badge on initial mount when existingInstance.lastTestStatus is FAILED (no Test click)', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({
+            lastTestStatus: CredentialTestStatusENUM.FAILED,
+            lastTestedAt: '2026-01-01T00:00:00.000Z',
+          })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      // The badge must come from the persisted instance, not a fresh Test call.
+      expect(testCredentialsForInstance).not.toHaveBeenCalled();
+      expect(testCredentials).not.toHaveBeenCalled();
+      await screen.findByText(/✗/);
+    });
+
+    it('EDIT mode: shows no badge on initial mount when existingInstance.lastTestStatus is null', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({ lastTestStatus: null, lastTestedAt: null })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      expect(screen.queryByText(/✗/)).toBeNull();
+      expect(screen.queryByText(/Authenticated/)).toBeNull();
+    });
+  });
 });
