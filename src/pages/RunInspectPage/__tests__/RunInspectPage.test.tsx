@@ -4,7 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { axiosResponse } from '@/test/axiosResponse';
+import { useAuthStore } from '@/auth/authStore';
 import { RunInspectPage } from '../RunInspectPage';
 
 // ── API client mock ───────────────────────────────────────────────────────────
@@ -201,8 +203,15 @@ function renderPage(initialPath = '/organizations/org-1/runs/run-abc123/inspect'
   );
 }
 
+/** WEB-SEC-009 class — rerun is an execute affordance, so the header gates it on
+ *  FLOW_EXECUTE. Tests that expect the Rerun control need the grant. */
+function grantPermissions(perms: PermissionENUM[]): void {
+  useAuthStore.setState({ userPermissions: [{ organizationId: 'org-1', permissions: perms }] });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  grantPermissions([PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EXECUTE]);
   // Default: useListFlows returns the matching flow (i.e. flow is active)
   useListFlowsMock.mockReturnValue({ data: [mockFlowRow], isLoading: false, error: null });
 });
@@ -324,6 +333,24 @@ describe('RunInspectPage', () => {
     const rerunBtn = screen.getByRole('button', { name: /re-run/i });
     expect(rerunBtn).toBeTruthy();
     expect((rerunBtn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  // W4.4 review #36 — svc's rerunOptions.rerunnable folds in terminal-status and
+  // flow-deleted checks but says nothing about the CALLER'S permission, so a
+  // FLOW_READ-only viewer got a live Rerun split-button that 403s on click.
+  // Same affordance-without-permission class WEB-SEC-009 fixed for StopButton,
+  // and the same gate LogsPage already applies to RowRerunButton.
+  it('renders no rerun button for a FLOW_READ-only viewer (W4.4 review #36)', async () => {
+    grantPermissions([PermissionENUM.FLOW_READ]);
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: mockVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+
+    await waitFor(() => screen.getByTestId('react-flow'));
+    expect(screen.queryByRole('button', { name: /re-run/i })).toBeNull();
   });
 
   it('renders 404 error state when run not found', async () => {

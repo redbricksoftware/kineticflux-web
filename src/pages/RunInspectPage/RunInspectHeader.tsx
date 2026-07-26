@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Copy, Check } from 'lucide-react';
+import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
+import { useAuthStore } from '@/auth/authStore';
 import { StatusBadge } from '@/components/runs/StatusBadge';
 import { rerunRun } from '@/api/runs';
 import { deriveRerunActions } from '@/api/runs/deriveRerunActions';
@@ -27,9 +29,15 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
   const shortId = `${run.flowRunId.slice(0, 8)}…`;
   // svc's rerunOptions.rerunnable already folds in terminal-status AND
   // flow-deleted checks (RerunOptionsDTO) — no separate client-side gate
-  // needed. null means "no rerun affordance at all" (non-terminal run,
-  // PARTIAL run kind, or deleted flow).
+  // needed for RUN STATE. null means "no rerun affordance at all"
+  // (non-terminal run, PARTIAL run kind, or deleted flow).
   const rerunActions = deriveRerunActions(run.rerunOptions);
+  // …but rerunnable says nothing about the CALLER'S permission, so a
+  // FLOW_READ-only viewer saw a live Rerun split-button that 403s on click.
+  // Rerun is an execute affordance: gate it exactly as LogsPage gates
+  // RowRerunButton, and as WEB-SEC-009 gated StopButton.
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canExecute = hasPermission(orgId, PermissionENUM.FLOW_EXECUTE);
 
   function handleCopyId() {
     // web-29-F2: add a .catch so a denied/missing clipboard does not produce
@@ -100,7 +108,7 @@ export function RunInspectHeader({ run, orgId, flowName, flowDeleted = false }: 
 
       <DiagnoseWithAssistButton run={run} orgId={orgId} />
 
-      {rerunActions && (
+      {canExecute && rerunActions && (
         <RerunMenu actions={rerunActions} busy={rerunning} onRerun={(body) => void handleRerun(body)} />
       )}
     </header>
