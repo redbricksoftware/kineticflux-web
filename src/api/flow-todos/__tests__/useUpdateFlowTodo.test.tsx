@@ -3,6 +3,8 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { FlowTodoItemRead } from '@/api/flow-todos';
+import { makeAxiosError } from '@/test/makeAxiosError';
+import { useAlertStore } from '@/stores/alertStore';
 import { useUpdateFlowTodo } from '../useUpdateFlowTodo';
 import { flowTodosQueryKey } from '../useFlowTodos';
 
@@ -35,6 +37,7 @@ describe('useUpdateFlowTodo', () => {
     qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     qc.setQueryData(flowTodosQueryKey(ORG, FLOW), [item]);
     patchMock.mockReset();
+    useAlertStore.setState({ alerts: [] });
   });
 
   it('applies completed:true optimistically', async () => {
@@ -54,5 +57,15 @@ describe('useUpdateFlowTodo', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     const cached = qc.getQueryData<FlowTodoItemRead[]>(flowTodosQueryKey(ORG, FLOW));
     expect(cached?.[0]!.completedAt).toBeNull();
+  });
+
+  it('surfaces an error toast on rollback instead of failing silently', async () => {
+    patchMock.mockRejectedValue(makeAxiosError(500));
+    const { result } = renderHook(() => useUpdateFlowTodo(ORG, FLOW), { wrapper: makeWrapper(qc) });
+    act(() => { result.current.mutate({ flowTodoItemId: 'item-1', body: { completed: true } }); });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.variant).toBe('error');
   });
 });

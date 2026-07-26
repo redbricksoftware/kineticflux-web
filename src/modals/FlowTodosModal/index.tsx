@@ -13,7 +13,7 @@ import { AddBar } from './AddBar';
 import { TodoRow } from './TodoRow';
 import { CompletedGroup } from './CompletedGroup';
 import { EditorPane } from './EditorPane';
-import { buildReorderPatch } from './sortOrderUtils';
+import { buildReorderPatch, computeInsertSortOrder } from './sortOrderUtils';
 import { useAssistHandoff } from './useAssistHandoff';
 
 export interface FlowTodosModalProps {
@@ -66,6 +66,12 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
   const selectedItem = items.find((i) => i.flowTodoItemId === selectedId) ?? null;
   const saveItem = (id: string, patch: { text?: string; kind?: FlowTodoKindENUM }) =>
     update.mutate({ flowTodoItemId: id, body: patch });
+  // Guard against redundant selection churn: re-clicking the already-selected row
+  // (e.g. a stray double click, or a click that lands while a window-focus refetch
+  // is in flight) must not disturb selectedId — the functional form returns the
+  // SAME reference when the id is unchanged, so React bails without touching the
+  // still-mounted EditorPane's dirty draft.
+  const selectItem = (id: string) => setSelectedId((prev) => (prev === id ? prev : id));
 
   // Sorted client-side by sortOrder: the optimistic PATCH updates the cached
   // sortOrder immediately, but list ORDER otherwise comes from the server
@@ -103,8 +109,23 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
     ideas: openItems.filter((i) => i.kind === FlowTodoKindENUM.IDEA).length,
   };
 
-  const toggle = (item: FlowTodoItemRead) =>
-    update.mutate({ flowTodoItemId: item.flowTodoItemId, body: { completed: item.completedAt === null } });
+  // Completing needs no position change — the item just drops out of openItems
+  // (filtered by completedAt) into the completed group. Un-completing is the
+  // mirror case: it re-enters openItems at its OLD sortOrder unless we assign it
+  // a fresh one, which would pop it back into whatever slot it held before it was
+  // completed instead of re-appending it to the bottom of the open list. openItems
+  // already excludes this item (its completedAt is still non-null here), so
+  // appending after its length gives the correct "past the last open row" slot —
+  // sent in the same PATCH so the server-persisted order matches the optimistic
+  // one and doesn't snap back on refetch.
+  const toggle = (item: FlowTodoItemRead) => {
+    if (item.completedAt === null) {
+      update.mutate({ flowTodoItemId: item.flowTodoItemId, body: { completed: true } });
+    } else {
+      const sortOrder = computeInsertSortOrder(openItems, openItems.length);
+      update.mutate({ flowTodoItemId: item.flowTodoItemId, body: { completed: false, sortOrder } });
+    }
+  };
 
   const chips: Array<{ key: Filter; label: string; testid: string }> = [
     { key: 'all', label: t('todos.filter.all', { count: counts.all }), testid: 'todos-filter-all' },
@@ -168,7 +189,7 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
                         canEdit={canEdit}
                         selected={selectedId === item.flowTodoItemId}
                         sortable={sortable}
-                        onSelect={() => setSelectedId(item.flowTodoItemId)}
+                        onSelect={() => selectItem(item.flowTodoItemId)}
                         onToggle={() => toggle(item)}
                         onDelete={() => remove.mutate({ flowTodoItemId: item.flowTodoItemId })}
                         onAssist={() => sendToAssist(item)}
@@ -183,7 +204,7 @@ function FlowTodosModalInner({ orgId, flowId, canEdit, onClose }: Omit<FlowTodos
                 canEdit={canEdit}
                 onToggle={toggle}
                 onDelete={(i) => remove.mutate({ flowTodoItemId: i.flowTodoItemId })}
-                onSelect={(i) => setSelectedId(i.flowTodoItemId)}
+                onSelect={(i) => selectItem(i.flowTodoItemId)}
                 selectedId={selectedId}
               />
             </>

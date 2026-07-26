@@ -8,5 +8,10 @@ export function useFlowTodos(orgId: string, flowId: string) {
     queryKey: flowTodosQueryKey(orgId, flowId),
     queryFn: () => getFlowTodos(orgId, flowId),
     enabled: Boolean(orgId && flowId),
+    // Shared, multi-editor list (any collaborator's edits show up here) — refresh
+    // on focus so a stale list left open in a background tab catches up, same as
+    // usePendingConsents/the dashboard queries. Overrides queryClient's SSE-paired
+    // default of false; this list has no live stream backing it.
+    refetchOnWindowFocus: true,
   });
 }

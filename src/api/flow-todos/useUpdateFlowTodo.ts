@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
+import { useTranslation } from 'react-i18next';
 import { updateFlowTodo, type FlowTodoItemRead, type UpdateFlowTodoBody } from '@/api/flow-todos';
+import { messageFor } from '@/lib/httpError';
+import { useAlertStore } from '@/stores/alertStore';
 import { flowTodosQueryKey } from './useFlowTodos';
 
 export interface UpdateFlowTodoVars {
@@ -11,6 +14,8 @@ export interface UpdateFlowTodoVars {
 export function useUpdateFlowTodo(orgId: string, flowId: string) {
   const qc = useQueryClient();
   const key = flowTodosQueryKey(orgId, flowId);
+  const { t } = useTranslation('errors');
+  const push = useAlertStore((s) => s.push);
   return useMutation<FlowTodoItemRead, AxiosError<unknown>, UpdateFlowTodoVars, { prev?: FlowTodoItemRead[] }>({
     mutationFn: ({ flowTodoItemId, body }) => updateFlowTodo(orgId, flowId, flowTodoItemId, body),
     onMutate: async ({ flowTodoItemId, body }) => {
@@ -34,8 +39,14 @@ export function useUpdateFlowTodo(orgId: string, flowId: string) {
       );
       return { prev };
     },
-    onError: (_err, _vars, ctx) => {
+    // Defining onError here takes over toast responsibility from the global
+    // MutationCache safety net (see queryClient.ts globalMutationOnError) — that
+    // net skips any mutation with its own hook-level onError. Previously this
+    // handler only rolled back the optimistic write and left the failure silent;
+    // now it also surfaces it, mirroring useCreateFlowTodo's onError.
+    onError: (err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(key, ctx.prev);
+      push({ variant: 'error', title: messageFor(err, t) });
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: key });

@@ -94,6 +94,18 @@ describe('FlowTodosModal', () => {
     expect(mockUpdateMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i1', body: { completed: true } });
   });
 
+  it('un-completing re-appends the item to the end of the open list (not its old sortOrder slot)', () => {
+    // i3 is completed with sortOrder 500 — lower than both open items (i1: 1000,
+    // i2: 2000). Naively clearing completedAt without a new sortOrder would pop it
+    // in ABOVE i1 once the open list re-sorts. The fix must send a sortOrder past
+    // the last open item (i2 at 2000) in the SAME PATCH as completed:false.
+    renderModal();
+    fireEvent.click(screen.getByTestId('todos-completed-toggle'));
+    const row = screen.getByTestId('todo-row-i3');
+    fireEvent.click(within(row).getByRole('checkbox'));
+    expect(mockUpdateMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i3', body: { completed: false, sortOrder: 3000 } });
+  });
+
   it('deletes from the row', () => {
     renderModal();
     const row = screen.getByTestId('todo-row-i1');
@@ -172,6 +184,15 @@ describe('FlowTodosModal', () => {
     fireEvent.change(screen.getByTestId('todos-editor-text'), { target: { value: 'dirty edit' } });
     fireEvent.click(within(screen.getByTestId('todo-row-i2')).getByText('branch on deal size'));
     expect(mockUpdateMutate).toHaveBeenCalledWith({ flowTodoItemId: 'i1', body: { text: 'dirty edit' } });
+  });
+
+  it('re-selecting the already-selected row is a no-op: dirty draft survives, no implicit-save fires', () => {
+    renderModal();
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    fireEvent.change(screen.getByTestId('todos-editor-text'), { target: { value: 'dirty edit' } });
+    fireEvent.click(within(screen.getByTestId('todo-row-i1')).getByText('wire the trigger'));
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+    expect(screen.getByTestId('todos-editor-text')).toHaveValue('dirty edit');
   });
 
   it('switching rows without edits fires no implicit-save PATCH', () => {
