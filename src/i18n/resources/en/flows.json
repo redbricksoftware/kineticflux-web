@@ -138,6 +138,8 @@
   "saveAsTemplate.stripPanel.keepAll": "Keep all",
   "saveAsTemplate.stripPanel.alwaysBlanked": "Always blanked",
   "saveAsTemplate.stripPanel.suspectedSecret": "looks like a secret",
+  "saveAsTemplate.stripPanel.sampleDataField": "Sample output data",
+  "saveAsTemplate.stripPanel.capturedSamplesRemoved": "{{removed}} sample(s) captured from a real run will be removed; {{kept}} hand-written kept",
   "saveAsTemplate.stripPanel.counts": "{{locked}} locked-blank · {{kept}} kept · {{blanked}} blanked",
   "canvas.flowPreview.unknownComponent": "Unknown component",
   "canvas.flowPreview.outputAvailable": "Output available",

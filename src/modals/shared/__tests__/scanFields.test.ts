@@ -1,4 +1,5 @@
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { VERTEX_SAMPLE_OUTPUTS_KEY, VertexSampleSourceENUM } from '@kineticflux/shared-dto/components/component-sample.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { scanFields } from '../scanFields';
 
@@ -117,5 +118,40 @@ describe('scanFields', () => {
     expect(flagged).toEqual(['apiKey', 'connectorInstanceId', 'text']);
     // channel is the only survivor.
     expect(rows.find((r) => r.fieldName === 'channel')!.kind).toBe('OPTIONAL');
+  });
+});
+
+// ── WEB-SEC-171 / SVC-SEC-171: captured-run sample data ─────────────────────
+describe('scanFields — captured-run sample data', () => {
+  const authored = { label: 'Example', data: { name: 'Jane Example' }, source: VertexSampleSourceENUM.USER_PASTED };
+  const captured = {
+    label: 'From last run',
+    data: { ssn: '123-45-6789' },
+    source: VertexSampleSourceENUM.CAPTURED_RUN,
+    capturedFromRunId: SECRET_REF_UUID,
+    capturedAt: '2026-07-20T10:00:00.000Z',
+  };
+
+  it('surfaces a CAPTURED_SAMPLE row with the strip/keep counts, never echoing the payload', () => {
+    const rows = scanFields({ nodes: [node('n1', { [VERTEX_SAMPLE_OUTPUTS_KEY]: [authored, captured] })] }, MANIFESTS);
+    const row = rows.find((r) => r.fieldName === VERTEX_SAMPLE_OUTPUTS_KEY)!;
+    expect(row.kind).toBe('CAPTURED_SAMPLE');
+    expect(row.sampleCounts).toEqual({ retained: 1, removed: 1 });
+    expect(row.currentValue).toBe('');
+    expect(JSON.stringify(row)).not.toContain('123-45-6789');
+  });
+
+  it('leaves an all-hand-authored sample list OPTIONAL (nothing is being stripped)', () => {
+    const rows = scanFields({ nodes: [node('n1', { [VERTEX_SAMPLE_OUTPUTS_KEY]: [authored] })] }, MANIFESTS);
+    const row = rows.find((r) => r.fieldName === VERTEX_SAMPLE_OUTPUTS_KEY)!;
+    expect(row.kind).toBe('OPTIONAL');
+    expect(row.sampleCounts).toBeUndefined();
+  });
+
+  it('PARITY: what the UI marks as stripped is what svc actually strips', () => {
+    // svc deletes captured entries at publish (applyBlanking) and again at
+    // serve/clone; the UI must not present that field as an untouched OPTIONAL.
+    const rows = scanFields({ nodes: [node('n1', { [VERTEX_SAMPLE_OUTPUTS_KEY]: [captured] })] }, MANIFESTS);
+    expect(rows.find((r) => r.fieldName === VERTEX_SAMPLE_OUTPUTS_KEY)!.kind).not.toBe('OPTIONAL');
   });
 });

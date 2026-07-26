@@ -1,5 +1,11 @@
-import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import {
+  LOCKED_INPUT_TYPES,
+  RESERVED_NODE_DATA_KEYS,
+  VERTEX_SAMPLE_OUTPUTS_KEY,
+  scrubVertexSamplesForTemplate,
+  type TemplateFieldKind,
+} from '@kineticflux/shared-dto/templates/templateFieldClassification';
 
 /**
  * Pure, non-mutating scanner. Walks a flow's nodes and identifies every
@@ -11,14 +17,14 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
  * `node.data.node.template` shape real graphs never have, so it returned ZERO
  * rows and the review UI was always empty — WEB-SEC-170.)
  *
- * This predicate MUST stay identical to svc's publish-time blanker
- * (`svc/src/shared/templates/templateFieldClassifier.ts` + `templateBlanking.ts`,
- * SVC-SEC-146): the set of fields flagged here (SECRET_LOCKED ∪ SECRET_SUSPECTED)
- * must equal the set svc blanks, or the review UI shows something different from
- * what actually ships. web cannot import svc code, so the two are kept in
- * lockstep by hand + parity tests.
+ * The set of fields flagged here must equal the set svc blanks, or the review UI
+ * shows something different from what actually ships. web cannot import svc
+ * code, so the classification PRIMITIVES now come from shared-dto
+ * (`templates/templateFieldClassification`) and both sides import the same
+ * definitions — the hand-synced duplicate is gone (SVC-SEC-146 / WEB-SEC-170,
+ * closed out by SVC-SEC-171/172).
  *
- * Fields are classified into three kinds:
+ * Fields are classified into four kinds:
  *   - SECRET_LOCKED — manifest input type ∈ {SECRET, SECRET_FILE,
  *     CONNECTOR_INSTANCE}. Always blanked (a bound secret field stores a bare
  *     secretRefId UUID that the value heuristic can't see; a connector-instance
@@ -26,17 +32,13 @@ import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/co
  *   - SECRET_SUSPECTED — a plain, non-secret-typed field whose VALUE looks like
  *     a raw credential (WEB-SEC-005 defense-in-depth). Blanked by default; the
  *     user may untick to keep, but svc still strips it server-authoritatively.
+ *   - CAPTURED_SAMPLE — `__sampleOutputs` holding samples captured from a real
+ *     run. Those entries are always stripped (WEB-SEC-171 / SVC-SEC-171); the
+ *     hand-authored ones ship unless the user blanks the field.
  *   - OPTIONAL — everything else with a value; kept by default, user may blank.
  */
 
-export type FieldKind = 'SECRET_LOCKED' | 'SECRET_SUSPECTED' | 'OPTIONAL';
-
-/** Keys on `node.data` that are framework metadata, never component inputs. */
-const RESERVED_NODE_DATA_KEYS = new Set(['componentId', 'componentVersion', 'errorPolicy']);
-
-/** Manifest input types whose value must never ship in a template. Mirrors svc's
- *  LOCKED_INPUT_TYPES (templateFieldClassifier.ts) exactly. */
-const LOCKED_INPUT_TYPES = new Set<InputTypeENUM>([InputTypeENUM.SECRET, InputTypeENUM.SECRET_FILE, InputTypeENUM.CONNECTOR_INSTANCE]);
+export type FieldKind = TemplateFieldKind;
 
 // --- Content heuristic (WEB-SEC-005) ------------------------------------------
 // A raw credential pasted into a plain-text field (e.g. a token embedded in a URL
@@ -97,12 +99,19 @@ export interface FieldRow {
   fieldDisplayName: string;
   kind: FieldKind;
   currentValue: string;
+  /** CAPTURED_SAMPLE rows only — how many sample entries ship vs. are stripped. */
+  sampleCounts?: { retained: number; removed: number };
 }
 
 /** Classify a single flat field value. Identical predicate to svc's
  *  classifyTemplateField — the manifest input TYPE is the load-bearing gate. */
-function classify(input: ComponentManifestDTO['inputs'][number] | undefined, value: unknown): FieldKind {
+function classify(input: ComponentManifestDTO['inputs'][number] | undefined, fieldName: string, value: unknown): FieldKind {
   if (input && LOCKED_INPUT_TYPES.has(input.type)) return 'SECRET_LOCKED';
+  // Sample data is scanned as sample data, never as a config value — a plain
+  // secret scan would flag the whole key and hide the captured/authored split.
+  if (fieldName === VERTEX_SAMPLE_OUTPUTS_KEY) {
+    return scrubVertexSamplesForTemplate(value).changed ? 'CAPTURED_SAMPLE' : 'OPTIONAL';
+  }
   if (typeof value === 'string' && looksLikeSecretValue(value)) return 'SECRET_SUSPECTED';
   return 'OPTIONAL';
 }
@@ -115,6 +124,11 @@ function hasValue(v: unknown): boolean {
   if (Array.isArray(v)) return v.length > 0;
   if (typeof v === 'object') return Object.keys(v).length > 0;
   return true;
+}
+
+function sampleCountsFor(value: unknown): { retained: number; removed: number } {
+  const { retained, removedCount } = scrubVertexSamplesForTemplate(value);
+  return { retained: retained.length, removed: removedCount };
 }
 
 function redactForDisplay(value: unknown, mask: boolean): string {
@@ -142,7 +156,8 @@ export function scanFields(graph: { nodes: { id: string; data?: unknown }[] }, m
       if (RESERVED_NODE_DATA_KEYS.has(fieldName)) continue;
       if (!hasValue(value)) continue;
       const input = manifest?.inputs.find((i) => i.name === fieldName);
-      const kind = classify(input, value);
+      const kind = classify(input, fieldName, value);
+      const isSampleKey = fieldName === VERTEX_SAMPLE_OUTPUTS_KEY;
       rows.push({
         nodeId: node.id,
         fieldName,
@@ -150,8 +165,11 @@ export function scanFields(graph: { nodes: { id: string; data?: unknown }[] }, m
         fieldDisplayName: input?.displayName ?? fieldName,
         kind,
         // Mask locked + suspected values so a secret-shaped value (or a bound
-        // secretRefId UUID) is never echoed raw in the review list.
-        currentValue: redactForDisplay(value, kind === 'SECRET_LOCKED' || kind === 'SECRET_SUSPECTED'),
+        // secretRefId UUID) is never echoed raw in the review list. Sample
+        // payloads are captured production data, so they are never echoed
+        // either — the panel renders the counts below instead.
+        currentValue: isSampleKey ? '' : redactForDisplay(value, kind === 'SECRET_LOCKED' || kind === 'SECRET_SUSPECTED'),
+        ...(isSampleKey && kind === 'CAPTURED_SAMPLE' ? { sampleCounts: sampleCountsFor(value) } : {}),
       });
     }
   }

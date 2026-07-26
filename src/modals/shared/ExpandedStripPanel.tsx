@@ -1,3 +1,4 @@
+import { VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/templateFieldClassification';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CancelButton, Checkbox } from '@/components/ui';
@@ -13,6 +14,10 @@ const key = (r: FieldRow) => `${r.nodeId}::${r.fieldName}`;
 
 export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStripPanelProps) {
   const { t } = useTranslation('flows');
+  // `__sampleOutputs` is a reserved framework key with no manifest input, so it
+  // has no displayName to fall back on — name it here rather than showing the
+  // raw key.
+  const fieldLabel = (r: FieldRow) => (r.fieldName === VERTEX_SAMPLE_OUTPUTS_KEY ? t('saveAsTemplate.stripPanel.sampleDataField') : r.fieldDisplayName);
   const grouped = useMemo(() => {
     const m = new Map<string, FieldRow[]>();
     for (const r of rows) {
@@ -70,21 +75,29 @@ export function ExpandedStripPanel({ rows, blankedSet, onChange }: ExpandedStrip
                   {r.kind === 'SECRET_LOCKED' ? (
                     <>
                       <span aria-hidden>🔒</span>
-                      <span className="text-fg">{r.fieldDisplayName}</span>
+                      <span className="text-fg">{fieldLabel(r)}</span>
                       <span className="text-xs text-muted-fg">{t('saveAsTemplate.stripPanel.alwaysBlanked')}</span>
                       <span className="ml-auto text-xs text-muted-fg">{r.currentValue}</span>
                     </>
                   ) : (
                     <label className="flex w-full items-center gap-2">
                       <Checkbox
-                        aria-label={r.fieldDisplayName}
+                        aria-label={fieldLabel(r)}
                         checked={blankedSet.has(key(r))}
                         onChange={() => toggle(r)}
                       />
-                      <span className="text-fg">{r.fieldDisplayName}</span>
+                      <span className="text-fg">{fieldLabel(r)}</span>
                       {r.kind === 'SECRET_SUSPECTED' && (
                         <span className="text-xs text-amber-600 dark:text-amber-400">
                           {t('saveAsTemplate.stripPanel.suspectedSecret')}
+                        </span>
+                      )}
+                      {r.kind === 'CAPTURED_SAMPLE' && r.sampleCounts && (
+                        <span className="text-xs text-amber-600 dark:text-amber-400">
+                          {t('saveAsTemplate.stripPanel.capturedSamplesRemoved', {
+                            removed: r.sampleCounts.removed,
+                            kept: r.sampleCounts.retained,
+                          })}
                         </span>
                       )}
                       <span className="ml-auto text-xs text-muted-fg">{r.currentValue}</span>

@@ -132,6 +132,8 @@
   "saveAsTemplate.stripPanel.keepAll": "Conserver tout",
   "saveAsTemplate.stripPanel.alwaysBlanked": "Toujours vide",
   "saveAsTemplate.stripPanel.suspectedSecret": "ressemble à un secret",
+  "saveAsTemplate.stripPanel.sampleDataField": "Données de sortie d’exemple",
+  "saveAsTemplate.stripPanel.capturedSamplesRemoved": "{{removed}} échantillon(s) capturé(s) lors d’une exécution réelle seront supprimés ; {{kept}} rédigé(s) à la main conservé(s)",
   "saveAsTemplate.stripPanel.counts": "{{locked}} verrouillé-vide · {{kept}} conservé · {{blanked}} vidé",
   "canvas.flowPreview.unknownComponent": "Composant inconnu",
   "canvas.flowPreview.outputAvailable": "Sortie disponible",
