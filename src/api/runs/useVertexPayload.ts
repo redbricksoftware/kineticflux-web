@@ -18,19 +18,44 @@ interface Params {
    * only has a NULL-keyed row). A number selects a specific loop iteration.
    */
   iterationIndex?: number | null;
+  /**
+   * The R2 upsert-key discriminator, e.g. `'2.0.7'`. Send it whenever the row
+   * has one: it is the ONLY way to address a single iteration of a NESTED loop,
+   * where several rows share an `iterationIndex`. Omitted when null/undefined,
+   * in which case svc falls back to the `iterationIndex` predicate — the
+   * pre-R2 behavior, which stays correct for flat loops and non-loop vertices.
+   */
+  loopIterationPath?: string | null;
   enabled: boolean;
 }
 
 export function useVertexPayload(params: Params): UseQueryResult<VertexPayloadResponse, Error> {
-  const { orgId, flowRunId, vertexId, iterationIndex, enabled } = params;
+  const { orgId, flowRunId, vertexId, iterationIndex, loopIterationPath, enabled } = params;
   const hasIteration = typeof iterationIndex === 'number';
+  const hasPath = typeof loopIterationPath === 'string' && loopIterationPath.length > 0;
   return useQuery({
-    queryKey: ['runs', orgId, flowRunId, 'vertex-results', vertexId, 'payload', iterationIndex ?? null],
+    // The path is part of the key: two nested iterations share an
+    // iterationIndex, so keying on the index alone would serve one iteration's
+    // cached payload for another.
+    queryKey: [
+      'runs',
+      orgId,
+      flowRunId,
+      'vertex-results',
+      vertexId,
+      'payload',
+      iterationIndex ?? null,
+      loopIterationPath ?? null,
+    ],
     queryFn: async () => {
       const url = `/organizations/${orgId}/runs/${flowRunId}/vertex-results/${vertexId}/payload`;
-      const res = hasIteration
-        ? await client.get<VertexPayloadResponse>(url, { params: { iterationIndex } })
-        : await client.get<VertexPayloadResponse>(url);
+      const query: Record<string, string | number> = {};
+      if (hasIteration) query.iterationIndex = iterationIndex;
+      if (hasPath) query.loopIterationPath = loopIterationPath;
+      const res =
+        Object.keys(query).length > 0
+          ? await client.get<VertexPayloadResponse>(url, { params: query })
+          : await client.get<VertexPayloadResponse>(url);
       return res.data;
     },
     enabled: enabled && Boolean(orgId && flowRunId && vertexId),

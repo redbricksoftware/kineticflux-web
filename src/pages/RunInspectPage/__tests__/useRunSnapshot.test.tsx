@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
-import { useRunSnapshot, dedupeVertexResults } from '../useRunSnapshot';
+import { useRunSnapshot, dedupeVertexResults, siblingIterationPath } from '../useRunSnapshot';
 
 // ── API client mock ───────────────────────────────────────────────────────────
 
@@ -379,5 +379,131 @@ describe('dedupeVertexResults', () => {
 
   it('returns an empty array for an empty input', () => {
     expect(dedupeVertexResults([])).toEqual([]);
+  });
+
+  // R2 — the reason the grouping key moved off iterationIndex.
+  it('keeps NESTED loop iterations distinct when they share an iterationIndex', () => {
+    const outer0 = row({
+      flowRunVertexResultId: 'n-0-0',
+      vertexId: 'body-1',
+      loopVertexId: 'inner-loop',
+      iterationIndex: 0,
+      loopIterationPath: '0.0',
+      eventSeq: '1',
+      status: VertexResultStatusENUM.BUILT,
+    });
+    const outer1 = row({
+      flowRunVertexResultId: 'n-1-0',
+      vertexId: 'body-1',
+      loopVertexId: 'inner-loop',
+      iterationIndex: 0,
+      loopIterationPath: '1.0',
+      eventSeq: '2',
+      status: VertexResultStatusENUM.BUILT,
+    });
+
+    const result = dedupeVertexResults([outer0, outer1]);
+
+    // Keyed on iterationIndex these collapsed to one row and pickWinningRow
+    // discarded the other — the run viewer lost half the audit.
+    expect(result).toHaveLength(2);
+    expect(result.map((r) => r.flowRunVertexResultId).sort()).toEqual(['n-0-0', 'n-1-0']);
+  });
+
+  it('still merges true duplicates that share a path', () => {
+    const building = row({
+      flowRunVertexResultId: 'dup-building',
+      vertexId: 'body-1',
+      loopVertexId: 'inner-loop',
+      iterationIndex: 0,
+      loopIterationPath: '1.0',
+      eventSeq: '1',
+      status: VertexResultStatusENUM.BUILDING,
+    });
+    const built = row({
+      flowRunVertexResultId: 'dup-built',
+      vertexId: 'body-1',
+      loopVertexId: 'inner-loop',
+      iterationIndex: 0,
+      loopIterationPath: '1.0',
+      eventSeq: '2',
+      status: VertexResultStatusENUM.BUILT,
+    });
+
+    const result = dedupeVertexResults([building, built]);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.flowRunVertexResultId).toBe('dup-built');
+  });
+
+  it("groups a path of '0' with a pathless iterationIndex 0 — same iteration, different server builds", () => {
+    const pathless = row({
+      flowRunVertexResultId: 'old',
+      vertexId: 'body-1',
+      loopVertexId: 'loop-1',
+      iterationIndex: 0,
+      eventSeq: '1',
+      status: VertexResultStatusENUM.BUILDING,
+    });
+    const withPath = row({
+      flowRunVertexResultId: 'new',
+      vertexId: 'body-1',
+      loopVertexId: 'loop-1',
+      iterationIndex: 0,
+      loopIterationPath: '0',
+      eventSeq: '2',
+      status: VertexResultStatusENUM.BUILT,
+    });
+
+    expect(dedupeVertexResults([pathless, withPath])).toHaveLength(1);
+  });
+
+  // The legacy non-loop stub fold must survive the R2 backfill, which gave the
+  // stub a path of '0' (from iterationIndex::text) while the real row kept null.
+  // Consulting the path first would split the pair back apart.
+  it('still folds the legacy non-loop stub into the NULL row after the backfill gave it a path', () => {
+    const stub = row({
+      flowRunVertexResultId: 'stub',
+      vertexId: 'v1',
+      loopVertexId: null,
+      iterationIndex: 0,
+      loopIterationPath: '0',
+      eventSeq: '0',
+      status: VertexResultStatusENUM.BUILDING,
+    });
+    const real = row({
+      flowRunVertexResultId: 'real',
+      vertexId: 'v1',
+      loopVertexId: null,
+      iterationIndex: null,
+      loopIterationPath: null,
+      eventSeq: '900',
+      status: VertexResultStatusENUM.BUILT,
+    });
+
+    const result = dedupeVertexResults([stub, real]);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.flowRunVertexResultId).toBe('real');
+  });
+});
+
+describe('siblingIterationPath', () => {
+  it('replaces the last segment — siblings of a nested loop share their ancestor prefix', () => {
+    expect(siblingIterationPath('1.0', 2)).toBe('1.2');
+    expect(siblingIterationPath('2.0.7', 3)).toBe('2.0.3');
+  });
+
+  it('is the plain index for a flat loop, matching what the runner sends', () => {
+    expect(siblingIterationPath('0', 4)).toBe('4');
+  });
+
+  it('is a no-op round trip for the iteration it was derived from', () => {
+    expect(siblingIterationPath('1.2', 2)).toBe('1.2');
+  });
+
+  it('returns null when there is nothing to derive from, so callers fall back to the index', () => {
+    expect(siblingIterationPath(null, 1)).toBeNull();
+    expect(siblingIterationPath('1.0', null)).toBeNull();
   });
 });

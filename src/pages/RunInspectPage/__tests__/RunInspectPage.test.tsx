@@ -128,12 +128,16 @@ vi.mock('@/pages/RunInspectPage/RunSnapshotInspectorPanel', () => ({
   RunSnapshotInspectorPanel: (props: {
     displayName: string;
     onClose: () => void;
-    vertexResult: { iterationIndex?: number | null };
+    vertexResult: { iterationIndex?: number | null; loopIterationPath?: string | null; flowRunVertexResultId?: string };
   }) => (
     <div
       data-testid="inspector-panel"
       data-display-name={props.displayName}
       data-iteration-index={props.vertexResult.iterationIndex ?? ''}
+      // The path is what disambiguates nested iterations — assert on it, since
+      // two distinct rows can share a data-iteration-index.
+      data-iteration-path={props.vertexResult.loopIterationPath ?? ''}
+      data-result-id={props.vertexResult.flowRunVertexResultId ?? ''}
     >
       <button type="button" onClick={props.onClose}>close</button>
     </div>
@@ -144,15 +148,41 @@ vi.mock('@/pages/RunInspectPage/RunSnapshotInspectorPanel', () => ({
 
 vi.mock('@/pages/RunInspectPage/LoopIterationDrawer', () => ({
   LoopIterationDrawer: (props: {
-    onSelectVertex: (vertexId: string, iterationIndex: number) => void;
+    onSelectVertex: (selection: {
+      vertexId: string;
+      iterationIndex: number | null;
+      loopIterationPath: string | null;
+    }) => void;
     onClose: () => void;
   }) => (
     <div data-testid="loop-iteration-drawer">
-      <button type="button" onClick={() => props.onSelectVertex('body-1', 0)}>
+      <button
+        type="button"
+        onClick={() => props.onSelectVertex({ vertexId: 'body-1', iterationIndex: 0, loopIterationPath: '0' })}
+      >
         select-iteration-0
       </button>
-      <button type="button" onClick={() => props.onSelectVertex('body-1', 1)}>
+      <button
+        type="button"
+        onClick={() => props.onSelectVertex({ vertexId: 'body-1', iterationIndex: 1, loopIterationPath: '1' })}
+      >
         select-iteration-1
+      </button>
+      {/* Two NESTED iterations sharing an iterationIndex — only the path tells
+          the page which one was clicked (R2). */}
+      <button
+        type="button"
+        onClick={() => props.onSelectVertex({ vertexId: 'body-1', iterationIndex: 0, loopIterationPath: '1.0' })}
+      >
+        select-nested-1-0
+      </button>
+      {/* A pathless row, as served by a runner/server predating the field —
+          the page must still resolve it by index alone. */}
+      <button
+        type="button"
+        onClick={() => props.onSelectVertex({ vertexId: 'body-1', iterationIndex: 1, loopIterationPath: null })}
+      >
+        select-pathless-1
       </button>
       <button type="button" onClick={props.onClose}>close-drawer</button>
     </div>
@@ -490,6 +520,7 @@ describe('RunInspectPage', () => {
         vertexId: 'body-1',
         loopVertexId: 'v1',
         iterationIndex: 0,
+        loopIterationPath: '0',
       },
       {
         ...mockVertexResults[0],
@@ -497,6 +528,7 @@ describe('RunInspectPage', () => {
         vertexId: 'body-1',
         loopVertexId: 'v1',
         iterationIndex: 1,
+        loopIterationPath: '1',
       },
     ];
 
@@ -517,6 +549,78 @@ describe('RunInspectPage', () => {
 
     const panel = await screen.findByTestId('inspector-panel');
     expect(panel.getAttribute('data-iteration-index')).toBe('1');
+  });
+
+  // R2: the nested case WEB-BUG-008's index-only predicate could not express.
+  // An inner-loop body vertex reports only the INNERMOST index, so these two
+  // rows both carry iterationIndex 0 and are separable ONLY by their path.
+  it('opens the inspector on the clicked NESTED iteration, where two rows share an iterationIndex', async () => {
+    const nestedVertexResults = [
+      ...mockVertexResults,
+      {
+        ...mockVertexResults[0],
+        flowRunVertexResultId: 'vr-nested-0-0',
+        vertexId: 'body-1',
+        loopVertexId: 'v1',
+        iterationIndex: 0,
+        loopIterationPath: '0.0',
+      },
+      {
+        ...mockVertexResults[0],
+        flowRunVertexResultId: 'vr-nested-1-0',
+        vertexId: 'body-1',
+        loopVertexId: 'v1',
+        iterationIndex: 0,
+        loopIterationPath: '1.0',
+      },
+    ];
+
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: nestedVertexResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+    await waitFor(() => screen.getByRole('button', { name: 'inspect-v1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'inspect-v1' }));
+    await screen.findByTestId('loop-iteration-drawer');
+
+    // '1.0' is SECOND in array order and shares its index with '0.0', so an
+    // index-only lookup would resolve to '0.0' here.
+    fireEvent.click(screen.getByRole('button', { name: 'select-nested-1-0' }));
+
+    const panel = await screen.findByTestId('inspector-panel');
+    expect(panel.getAttribute('data-iteration-path')).toBe('1.0');
+    expect(panel.getAttribute('data-result-id')).toBe('vr-nested-1-0');
+    // The displayed index is still the innermost one — addressing changed, not
+    // presentation.
+    expect(panel.getAttribute('data-iteration-index')).toBe('0');
+  });
+
+  // Back-compat: rows served without a path (server predating svc's toDTO
+  // mapping) must still resolve by index alone.
+  it('resolves a pathless row by iterationIndex alone', async () => {
+    const pathlessResults = [
+      ...mockVertexResults,
+      { ...mockVertexResults[0], flowRunVertexResultId: 'vr-p0', vertexId: 'body-1', loopVertexId: 'v1', iterationIndex: 0 },
+      { ...mockVertexResults[0], flowRunVertexResultId: 'vr-p1', vertexId: 'body-1', loopVertexId: 'v1', iterationIndex: 1 },
+    ];
+
+    mockGetByUrl([
+      { match: (u) => u.includes('/vertex-results'), response: pathlessResults },
+      { match: (u) => u.includes('/runs/'), response: mockRun },
+    ]);
+
+    renderPage();
+    await waitFor(() => screen.getByRole('button', { name: 'inspect-v1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'inspect-v1' }));
+    await screen.findByTestId('loop-iteration-drawer');
+
+    fireEvent.click(screen.getByRole('button', { name: 'select-pathless-1' }));
+
+    const panel = await screen.findByTestId('inspector-panel');
+    expect(panel.getAttribute('data-iteration-index')).toBe('1');
+    expect(panel.getAttribute('data-result-id')).toBe('vr-p1');
   });
 
   it('closes inspector panel when onClose fires', async () => {

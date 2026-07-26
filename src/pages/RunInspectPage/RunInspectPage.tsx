@@ -19,7 +19,7 @@ import { RunInProgressState } from './RunInProgressState';
 import { RunSnapshotToolbar } from './RunSnapshotToolbar';
 import { RunSnapshotInspectorPanel } from './RunSnapshotInspectorPanel';
 import { LoopIterationDrawer } from './LoopIterationDrawer';
-import { useRunSnapshot, isTerminalRunStatus } from './useRunSnapshot';
+import { useRunSnapshot, isTerminalRunStatus, iterationPathOf } from './useRunSnapshot';
 
 const EMPTY_FLOW_GRAPH: FlowGraph = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
 
@@ -117,6 +117,12 @@ export function RunInspectPage() {
   // same vertexId, so a plain vertexId lookup resolves to whichever result
   // the API returns first, not the one the user clicked.
   const [selectedIterationIndex, setSelectedIterationIndex] = useState<number | null>(null);
+  // R2: the exact iteration path of the clicked row. `selectedIterationIndex`
+  // cannot identify one on its own once loops nest — every iteration of an
+  // inner loop reports the same innermost index, so the index matches several
+  // rows. Null for non-loop vertices and for rows from a server predating the
+  // field, where the index alone is still unambiguous.
+  const [selectedIterationPath, setSelectedIterationPath] = useState<string | null>(null);
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const [incompleteBannerDismissed, setIncompleteBannerDismissed] = useState(false);
   const { flowRun, vertexResults, isLoading, error, truncated, incomplete, refetch } = useRunSnapshot(orgId, flowRunId);
@@ -134,9 +140,11 @@ export function RunInspectPage() {
         setInspectingLoop(vertexId);
         setSelectedVertexId(null);
         setSelectedIterationIndex(null);
+        setSelectedIterationPath(null);
       } else {
         setSelectedVertexId(vertexId);
         setSelectedIterationIndex(null);
+        setSelectedIterationPath(null);
         setInspectingLoop(null);
       }
     },
@@ -213,16 +221,22 @@ export function RunInspectPage() {
     );
   }
 
-  // WEB-BUG-008: resolve by vertexId AND iterationIndex when a specific
-  // iteration was clicked (loop-body vertices have one result per iteration
-  // sharing the same vertexId) — a plain vertexId .find() opened on whichever
-  // iteration the API happened to return first.
+  // WEB-BUG-008: resolve by vertexId AND iteration when a specific iteration
+  // was clicked (loop-body vertices have one result per iteration sharing the
+  // same vertexId) — a plain vertexId .find() opened on whichever iteration the
+  // API happened to return first.
+  //
+  // R2: match on the PATH first. Under nested loops several rows share an
+  // `iterationIndex`, so the index-only predicate re-introduced exactly the bug
+  // WEB-BUG-008 fixed — it matches multiple rows and `.find()` takes whichever
+  // comes first. Fall back to the index when no path was captured (non-loop
+  // vertices, or rows from a server predating the field), which is unambiguous.
   const selectedVertexResult = selectedVertexId
-    ? vertexResults.find(
-        (r) =>
-          r.vertexId === selectedVertexId &&
-          (selectedIterationIndex === null || r.iterationIndex === selectedIterationIndex),
-      ) ?? null
+    ? vertexResults.find((r) => {
+        if (r.vertexId !== selectedVertexId) return false;
+        if (selectedIterationPath !== null) return iterationPathOf(r) === selectedIterationPath;
+        return selectedIterationIndex === null || r.iterationIndex === selectedIterationIndex;
+      }) ?? null
     : null;
   const selectedVertexNode = selectedVertexId
     ? flowSnapshot.nodes.find((n) => n.id === selectedVertexId)
@@ -288,7 +302,11 @@ export function RunInspectPage() {
         />
         {selectedVertexResult && (
           <RunSnapshotInspectorPanel
-            key={`${selectedVertexId}:${selectedIterationIndex ?? ''}`}
+            // Remount on iteration change so the panel's own selector state
+            // reseeds. The path is part of the key: two nested iterations share
+            // an index, so without it the panel would keep the previous
+            // iteration's state when the user switches between them.
+            key={`${selectedVertexId}:${selectedIterationIndex ?? ''}:${selectedIterationPath ?? ''}`}
             orgId={orgId}
             flowRunId={flowRun.flowRunId}
             vertexResult={selectedVertexResult}
@@ -302,9 +320,10 @@ export function RunInspectPage() {
             loopVertexId={inspectingLoop}
             displayName={inspectingLoopDisplayName}
             vertexResults={vertexResults}
-            onSelectVertex={(vertexId, iterationIndex) => {
-              setSelectedVertexId(vertexId);
-              setSelectedIterationIndex(iterationIndex);
+            onSelectVertex={(selection) => {
+              setSelectedVertexId(selection.vertexId);
+              setSelectedIterationIndex(selection.iterationIndex);
+              setSelectedIterationPath(selection.loopIterationPath);
               setInspectingLoop(null);
             }}
             onClose={() => setInspectingLoop(null)}

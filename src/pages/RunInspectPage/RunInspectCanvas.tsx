@@ -24,6 +24,7 @@ import {
   LoopGroupNode,
 } from './LoopGroupNode';
 import { cn } from '@/lib/utils';
+import { iterationPathOf } from './useRunSnapshot';
 
 // Module-scope: prevents xyflow remount on every render
 const nodeTypes = {
@@ -126,12 +127,17 @@ function RunInspectCanvasInner({ flowSnapshot, vertexResults, truncated, onInspe
         (loopSnapshotNode.data as { componentId?: string } | undefined)?.componentId ??
         loopVertexId;
 
-      // Derive aggregate status from body results
-      const uniqueIterations = new Set<number>();
+      // Derive aggregate status from body results. Count DISTINCT iterations by
+      // path (R2), not by index: a nested loop's rows all carry the innermost
+      // index, so counting indices undercounts an outer x inner fan-out to just
+      // `inner`. A flat loop's path is the index as a string, so its count is
+      // unchanged; pathless rows still fall back to the index.
+      const uniqueIterations = new Set<string>();
       let failedCount = 0;
       let cancelledCount = 0;
       for (const r of bodyResults) {
-        if (r.iterationIndex != null) uniqueIterations.add(r.iterationIndex);
+        const iterationKey = iterationPathOf(r) ?? (r.iterationIndex != null ? String(r.iterationIndex) : null);
+        if (iterationKey !== null) uniqueIterations.add(iterationKey);
         if (
           r.status === VertexResultStatusENUM.FAILED ||
           r.status === VertexResultStatusENUM.FAILED_HANDLED

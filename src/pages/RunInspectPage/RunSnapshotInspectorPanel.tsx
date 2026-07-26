@@ -20,6 +20,7 @@ import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
 import { redactRunPayload, redactRunText } from './redactRunOutput';
+import { siblingIterationPath } from './useRunSnapshot';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -142,6 +143,16 @@ export function RunSnapshotInspectorPanel({
   const iterationTotal = vertexResult.iterationTotal ?? null;
   const hasMultipleIterations = iterationTotal !== null && iterationTotal > 1;
 
+  // R2 addressing: the pills below select an iteration of THIS loop, and the
+  // selected row's own path tells us which loop that is. Siblings differ only in
+  // the path's last segment, so we can name the pill's iteration exactly without
+  // holding its row. Null (non-loop vertex, or a server predating the field)
+  // falls back to plain iterationIndex addressing, which is unambiguous there.
+  const selectedIterationPath = siblingIterationPath(
+    vertexResult.loopIterationPath ?? null,
+    selectedIteration,
+  );
+
   // Derive a VertexStatus key for cache-invalidation re-keying in the legacy
   // input/output hooks. VertexResultStatusENUM values are uppercase ('BUILT')
   // while VertexStatus is lowercase ('built'). Lowercasing the enum value
@@ -172,6 +183,7 @@ export function RunSnapshotInspectorPanel({
     flowRunId,
     vertexId: vertexResult.vertexId,
     iterationIndex: selectedIteration,
+    loopIterationPath: selectedIterationPath,
     enabled: showIO,
   });
 

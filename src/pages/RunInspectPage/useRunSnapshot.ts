@@ -39,20 +39,86 @@ function isTerminalVertexResultStatus(status: VertexResultStatusENUM): boolean {
 }
 
 /**
- * Groups key for `dedupeVertexResults`. Loop-body iterations (loopVertexId
- * set) get one group per iterationIndex. Non-loop vertices normally carry
- * `iterationIndex: null` — but a wire-contract bug (fixed upstream; legacy
- * rows persist in existing DBs) additionally wrote an `iterationIndex: 0,
- * eventSeq: '0'` BUILDING stub for every non-loop vertex, alongside the real
- * NULL-keyed row. Fold that stub into the NULL row's group so the pair
- * collapses to one logical vertex; loop iteration 0 (which always carries a
- * non-null loopVertexId) is unaffected.
+ * Identity of one selected vertex result. `loopIterationPath` is the addressing
+ * key (R2) — nested-loop iterations share an `iterationIndex`, so the index
+ * alone cannot name one of them. `iterationIndex` rides along because it stays
+ * the DISPLAYED value and is the fallback for rows that carry no path.
+ */
+export interface VertexSelection {
+  vertexId: string;
+  iterationIndex: number | null;
+  loopIterationPath: string | null;
+}
+
+/** Normalizes a result row to its selection identity. */
+export function vertexSelectionOf(r: FlowRunVertexResultDTO): VertexSelection {
+  return {
+    vertexId: r.vertexId,
+    iterationIndex: r.iterationIndex,
+    loopIterationPath: iterationPathOf(r),
+  };
+}
+
+/**
+ * The row's iteration path, or null when it has none. The DTO field is OPTIONAL
+ * (absent on servers predating svc's `toDTO` mapping) and NULLABLE (non-loop
+ * vertices, and rows predating the column), and both mean the same thing here —
+ * "no path, fall back to the index". Never read absence as "not in a loop".
+ */
+export function iterationPathOf(r: FlowRunVertexResultDTO): string | null {
+  return r.loopIterationPath ?? null;
+}
+
+/**
+ * Path of iteration `index` of the SAME loop that produced `path`.
+ *
+ * Iteration paths are the dot-joined chain of ancestor iteration indices,
+ * outermost-first, so two iterations of one loop differ only in their LAST
+ * segment — `'1.0'` and `'1.2'` are iterations 0 and 2 of an inner loop running
+ * inside outer iteration 1. Replacing that segment therefore names a sibling
+ * exactly, which is what lets a caller holding one row address the others
+ * without having fetched them.
+ *
+ * Returns null when there is no path to derive from, so the caller falls back
+ * to plain `iterationIndex` addressing.
+ */
+export function siblingIterationPath(path: string | null, index: number | null): string | null {
+  if (path === null || index === null) return null;
+  const segments = path.split('.');
+  segments[segments.length - 1] = String(index);
+  return segments.join('.');
+}
+
+/**
+ * Groups key for `dedupeVertexResults`. Loop-body iterations get one group per
+ * `loopIterationPath`, falling back to `iterationIndex` for rows without one.
+ *
+ * Path-first is what makes nested loops correct: an inner-loop body vertex runs
+ * outer x inner times and every row carries only the INNERMOST index, so keying
+ * on `iterationIndex` collapsed genuinely distinct iterations into one group and
+ * `pickWinningRow` then discarded all but one. A non-nested loop's path is just
+ * the index rendered as a string, so its grouping is unchanged — and a path of
+ * `'0'` deliberately lands in the same bucket as a pathless `iterationIndex: 0`,
+ * since those are the same logical iteration reported by different server builds.
+ *
+ * Non-loop vertices normally carry `iterationIndex: null` — but a wire-contract
+ * bug (fixed upstream; legacy rows persist in existing DBs) additionally wrote an
+ * `iterationIndex: 0, eventSeq: '0'` BUILDING stub for every non-loop vertex,
+ * alongside the real NULL-keyed row. That stub is folded into the NULL row's
+ * group BEFORE the path is consulted — the R2 backfill set its path to `'0'`
+ * (from `iterationIndex::text`), which would otherwise split the pair back apart
+ * and undo the fold. Loop iteration 0 always carries a non-null loopVertexId and
+ * is unaffected.
  */
 function vertexGroupKey(r: FlowRunVertexResultDTO): string {
   const isLegacyNonLoopStub =
     r.loopVertexId === null && r.iterationIndex === 0 && r.eventSeq === '0';
-  const iterationKey =
-    r.iterationIndex === null || isLegacyNonLoopStub ? 'null' : String(r.iterationIndex);
+  if (isLegacyNonLoopStub) return `${r.vertexId}::null`;
+
+  const path = iterationPathOf(r);
+  if (path !== null) return `${r.vertexId}::${path}`;
+
+  const iterationKey = r.iterationIndex === null ? 'null' : String(r.iterationIndex);
   return `${r.vertexId}::${iterationKey}`;
 }
 
@@ -66,10 +132,11 @@ function pickWinningRow(rows: FlowRunVertexResultDTO[]): FlowRunVertexResultDTO 
 }
 
 /**
- * Collapses `vertexResults` to one row per logical (vertexId, iterationIndex)
- * pair, preferring a terminal-status row over a BUILDING/PENDING one. Defends
- * the UI against backend duplicate rows (see `vertexGroupKey`) regardless of
- * whether the upstream bug has been cleaned up in a given org's data.
+ * Collapses `vertexResults` to one row per logical (vertexId, loopIterationPath)
+ * pair — falling back to iterationIndex for pathless rows — preferring a
+ * terminal-status row over a BUILDING/PENDING one. Defends the UI against
+ * backend duplicate rows (see `vertexGroupKey`) regardless of whether the
+ * upstream bug has been cleaned up in a given org's data.
  */
 export function dedupeVertexResults(
   results: readonly FlowRunVertexResultDTO[],

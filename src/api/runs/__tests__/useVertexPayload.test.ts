@@ -121,6 +121,83 @@ describe('useVertexPayload', () => {
     });
   });
 
+  // R2 — the only way to address one iteration of a NESTED loop, where several
+  // rows share an iterationIndex.
+  it('sends loopIterationPath alongside iterationIndex when the row has one', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce({
+      data: { inputPayload: null, outputPayload: { ok: true }, payloadPurgedAt: null },
+    });
+
+    const { result } = renderHook(
+      () =>
+        useVertexPayload({
+          orgId: 'o',
+          flowRunId: 'r',
+          vertexId: 'v',
+          iterationIndex: 7,
+          loopIterationPath: '2.0.7',
+          enabled: true,
+        }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.get).toHaveBeenCalledWith('/organizations/o/runs/r/vertex-results/v/payload', {
+      params: { iterationIndex: 7, loopIterationPath: '2.0.7' },
+    });
+  });
+
+  it('omits loopIterationPath when null, leaving svc on the iterationIndex fallback', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce({
+      data: { inputPayload: null, outputPayload: null, payloadPurgedAt: null },
+    });
+
+    const { result } = renderHook(
+      () =>
+        useVertexPayload({
+          orgId: 'o',
+          flowRunId: 'r',
+          vertexId: 'v',
+          iterationIndex: 2,
+          loopIterationPath: null,
+          enabled: true,
+        }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.get).toHaveBeenCalledWith('/organizations/o/runs/r/vertex-results/v/payload', {
+      params: { iterationIndex: 2 },
+    });
+  });
+
+  it('caches nested iterations separately — a shared iterationIndex must not share a cache entry', async () => {
+    vi.mocked(client.get)
+      .mockResolvedValueOnce({ data: { inputPayload: null, outputPayload: { which: '0.0' }, payloadPurgedAt: null } })
+      .mockResolvedValueOnce({ data: { inputPayload: null, outputPayload: { which: '1.0' }, payloadPurgedAt: null } });
+
+    const { result, rerender } = renderHook(
+      ({ loopIterationPath }: { loopIterationPath: string }) =>
+        useVertexPayload({
+          orgId: 'o',
+          flowRunId: 'r',
+          vertexId: 'v',
+          iterationIndex: 0, // identical across both — only the path differs
+          loopIterationPath,
+          enabled: true,
+        }),
+      { wrapper, initialProps: { loopIterationPath: '0.0' } },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.outputPayload).toEqual({ which: '0.0' });
+
+    rerender({ loopIterationPath: '1.0' });
+
+    await waitFor(() => expect(result.current.data?.outputPayload).toEqual({ which: '1.0' }));
+    expect(client.get).toHaveBeenCalledTimes(2);
+  });
+
   it('does not fetch when enabled is false', () => {
     const { result } = renderHook(
       () =>

@@ -230,6 +230,7 @@
   "inspect.iterationDrawer.all": "Todos",
   "inspect.iterationDrawer.close": "Cerrar",
   "inspect.iterationDrawer.iterationLabel": "Iteración {{index}} de {{total}}",
+  "inspect.iterationDrawer.iterationPath": "(ruta {{path}})",
   "inspect.iterationDrawer.next": "Siguiente",
   "inspect.iterationDrawer.noResults": "Sin resultados para esta iteración",
   "inspect.iterationDrawer.prev": "Anterior",

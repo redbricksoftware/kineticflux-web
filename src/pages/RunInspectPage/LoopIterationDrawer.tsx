@@ -5,6 +5,7 @@ import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRu
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { cn } from '@/lib/utils';
 import { IconButton } from '@/components/ui';
+import { iterationPathOf, vertexSelectionOf, type VertexSelection } from './useRunSnapshot';
 
 // ── Status dot colors ──────────────────────────────────────────────────────────
 
@@ -27,7 +28,12 @@ export interface LoopIterationDrawerProps {
   displayName: string;
   /** All vertex results for this run — filtered internally by loopVertexId. */
   vertexResults: FlowRunVertexResultDTO[];
-  onSelectVertex: (vertexId: string, iterationIndex: number) => void;
+  /**
+   * Emits the clicked row's full identity, not just its index. A nested loop's
+   * rows share an `iterationIndex`, so the index alone cannot tell the page
+   * WHICH row was clicked — see `VertexSelection`.
+   */
+  onSelectVertex: (selection: VertexSelection) => void;
   onClose: () => void;
 }
 
@@ -69,13 +75,25 @@ function ResultRow({ result, onClick }: ResultRowProps) {
 interface IterationHeaderProps {
   index: number;
   total: number;
+  /**
+   * Full iteration path, rendered only when the displayed index alone would be
+   * ambiguous (a nested loop repeats its innermost index across outer
+   * iterations, so several headings would otherwise read identically). Null
+   * keeps the heading byte-identical to its pre-R2 form for every flat loop.
+   */
+  path?: string | null;
 }
 
-function IterationHeader({ index, total }: IterationHeaderProps) {
+function IterationHeader({ index, total, path = null }: IterationHeaderProps) {
   const { t } = useTranslation('runs');
   return (
     <div className="sticky top-0 z-10 border-b border-border bg-muted/80 px-3 py-1.5 text-[11px] font-semibold text-muted-fg backdrop-blur-sm">
       {t('inspect.iterationDrawer.iterationLabel', { index: index + 1, total })}
+      {path != null && (
+        <span className="ml-1 font-normal">
+          {t('inspect.iterationDrawer.iterationPath', { path })}
+        </span>
+      )}
     </div>
   );
 }
@@ -104,36 +122,63 @@ export function LoopIterationDrawer({
     [vertexResults, loopVertexId],
   );
 
-  // Group by iteration index — memoized so the Map is not rebuilt on every render
+  // Group by ITERATION PATH, not index (R2) — memoized so the Map is not
+  // rebuilt on every render. Under a nested loop every row here carries the
+  // innermost index only, so `iterationIndex` repeats across outer iterations
+  // and grouping on it silently merged distinct iterations (and undercounted
+  // them). The path is injective, so each real iteration gets its own group.
+  // Rows with no path fall back to the index, which is what a flat loop's path
+  // is anyway — so non-nested behavior is unchanged.
   const byIteration = useMemo(() => {
-    const m = new Map<number, FlowRunVertexResultDTO[]>();
+    const m = new Map<string, { displayIndex: number; path: string | null; rows: FlowRunVertexResultDTO[] }>();
     for (const r of loopResults) {
-      const idx = r.iterationIndex ?? 0;
-      const existing = m.get(idx) ?? [];
-      existing.push(r);
-      m.set(idx, existing);
+      const path = iterationPathOf(r);
+      const displayIndex = r.iterationIndex ?? 0;
+      const key = path ?? String(displayIndex);
+      const existing = m.get(key);
+      if (existing) existing.rows.push(r);
+      else m.set(key, { displayIndex, path, rows: [r] });
     }
     return m;
   }, [loopResults]);
 
-  // Sorted iteration indices
-  const iterationIndices = useMemo(
-    () => Array.from(byIteration.keys()).sort((a, b) => a - b),
+  // Iteration groups in execution order. Sorting on the path's numeric segments
+  // (rather than the raw string) keeps '2' before '10' and orders nested
+  // iterations outermost-first — a lexical sort would not.
+  const iterationGroups = useMemo(
+    () =>
+      Array.from(byIteration.values()).sort((a, b) => {
+        const as = (a.path ?? String(a.displayIndex)).split('.').map(Number);
+        const bs = (b.path ?? String(b.displayIndex)).split('.').map(Number);
+        for (let i = 0; i < Math.max(as.length, bs.length); i += 1) {
+          const d = (as[i] ?? -1) - (bs[i] ?? -1);
+          if (d !== 0) return d;
+        }
+        return 0;
+      }),
     [byIteration],
   );
-  const totalIterations = loopResults[0]?.iterationTotal ?? iterationIndices.length;
+  const totalIterations = loopResults[0]?.iterationTotal ?? iterationGroups.length;
+  // A nested loop produces several groups per displayed index, so the index
+  // alone is an ambiguous heading — surface the path alongside it in that case.
+  const hasAmbiguousDisplayIndex = useMemo(
+    () => new Set(iterationGroups.map((g) => g.displayIndex)).size !== iterationGroups.length,
+    [iterationGroups],
+  );
 
   const handlePrev = () => {
     if (selectedIndex > 0) setSelectedIndex((i) => i - 1);
   };
   const handleNext = () => {
-    if (selectedIndex < iterationIndices.length - 1) setSelectedIndex((i) => i + 1);
+    if (selectedIndex < iterationGroups.length - 1) setSelectedIndex((i) => i + 1);
   };
 
-  // Clamp selectedIndex to valid range
-  const clampedIndex = Math.min(selectedIndex, Math.max(0, iterationIndices.length - 1));
-  const currentIterIdx = iterationIndices[clampedIndex] ?? 0;
-  const currentResults = byIteration.get(currentIterIdx) ?? [];
+  // Clamp selectedIndex to valid range. It is a position in `iterationGroups`,
+  // not an iterationIndex — those diverge as soon as the loop is nested.
+  const clampedIndex = Math.min(selectedIndex, Math.max(0, iterationGroups.length - 1));
+  const currentGroup = iterationGroups[clampedIndex];
+  const currentIterIdx = currentGroup?.displayIndex ?? 0;
+  const currentResults = currentGroup?.rows ?? [];
 
   return (
     <div
@@ -208,10 +253,15 @@ export function LoopIterationDrawer({
                 index: currentIterIdx + 1,
                 total: totalIterations,
               })}
+              {hasAmbiguousDisplayIndex && currentGroup?.path != null && (
+                <span className="ml-1 font-normal text-muted-fg">
+                  {t('inspect.iterationDrawer.iterationPath', { path: currentGroup.path })}
+                </span>
+              )}
             </span>
             <IconButton
               onClick={handleNext}
-              disabled={clampedIndex >= iterationIndices.length - 1}
+              disabled={clampedIndex >= iterationGroups.length - 1}
               aria-label={t('inspect.iterationDrawer.next')}
             >
               <ChevronRight data-slot="icon" size={16} />
@@ -227,7 +277,9 @@ export function LoopIterationDrawer({
                 <ResultRow
                   key={r.flowRunVertexResultId}
                   result={r}
-                  onClick={() => onSelectVertex(r.vertexId, currentIterIdx)}
+                  // Emit the ROW's own identity rather than the group heading —
+                  // the row knows its exact path, the heading only its index.
+                  onClick={() => onSelectVertex(vertexSelectionOf(r))}
                 />
               ))
             )}
@@ -238,22 +290,25 @@ export function LoopIterationDrawer({
       {/* All mode: all iterations stacked */}
       {viewMode === 'all' && (
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {iterationIndices.length === 0 ? (
+          {iterationGroups.length === 0 ? (
             <p className="px-3 py-4 text-xs text-muted-fg">
               {t('inspect.iterationDrawer.noResults')}
             </p>
           ) : (
-            iterationIndices.map((iterIdx) => {
-              const iterResults = byIteration.get(iterIdx) ?? [];
+            iterationGroups.map((group) => {
               return (
-                <div key={iterIdx}>
-                  <IterationHeader index={iterIdx} total={totalIterations} />
+                <div key={group.path ?? String(group.displayIndex)}>
+                  <IterationHeader
+                    index={group.displayIndex}
+                    total={totalIterations}
+                    path={hasAmbiguousDisplayIndex ? group.path : null}
+                  />
                   <div className="px-2 py-1">
-                    {iterResults.map((r) => (
+                    {group.rows.map((r) => (
                       <ResultRow
                         key={r.flowRunVertexResultId}
                         result={r}
-                        onClick={() => onSelectVertex(r.vertexId, iterIdx)}
+                        onClick={() => onSelectVertex(vertexSelectionOf(r))}
                       />
                     ))}
                   </div>
