@@ -109,15 +109,65 @@ describe('scanFields', () => {
 
   it('PARITY: the flagged set (SECRET_LOCKED ∪ SECRET_SUSPECTED) equals what svc blanks', () => {
     // svc deletes: manifest SECRET/SECRET_FILE/CONNECTOR_INSTANCE + secret-shaped
-    // plain strings. Assert the web flags exactly that set for a mixed node.
+    // values, now including ones nested inside object/array fields. Assert the
+    // web flags exactly that set for a mixed node.
     const rows = scanFields(
-      { nodes: [node('n1', { apiKey: SECRET_REF_UUID, connectorInstanceId: SECRET_REF_UUID, text: ANTHROPIC_KEY, channel: '#ops' })] },
+      {
+        nodes: [
+          node('n1', {
+            apiKey: SECRET_REF_UUID,
+            connectorInstanceId: SECRET_REF_UUID,
+            text: ANTHROPIC_KEY,
+            headers: { Authorization: `Bearer ${ANTHROPIC_KEY}` },
+            channel: '#ops',
+          }),
+        ],
+      },
       MANIFESTS,
     );
     const flagged = rows.filter((r) => r.kind === 'SECRET_LOCKED' || r.kind === 'SECRET_SUSPECTED').map((r) => r.fieldName).sort();
-    expect(flagged).toEqual(['apiKey', 'connectorInstanceId', 'text']);
+    expect(flagged).toEqual(['apiKey', 'connectorInstanceId', 'headers', 'text']);
     // channel is the only survivor.
     expect(rows.find((r) => r.fieldName === 'channel')!.kind).toBe('OPTIONAL');
+  });
+});
+
+// ── WEB-SEC-171: object/array-valued fields were skipped entirely ────────────
+describe('scanFields — object/array-valued fields', () => {
+  it('flags a DATA-typed headers object holding a bearer token and does NOT echo it', () => {
+    // The reported leak: `classify` only ran the value heuristic on strings, so
+    // this row was OPTIONAL and `redactForDisplay` printed the first 80 chars of
+    // the JSON — the bearer token — verbatim in the review list.
+    const rows = scanFields({ nodes: [node('n1', { headers: { Authorization: `Bearer ${ANTHROPIC_KEY}` } })] }, MANIFESTS);
+    const row = rows.find((r) => r.fieldName === 'headers')!;
+    expect(row.kind).toBe('SECRET_SUSPECTED');
+    expect(row.currentValue).toBe('••••••••');
+    expect(row.currentValue).not.toContain('sk-ant');
+  });
+
+  it('flags a credential nested deeper in a config object or inside an array', () => {
+    const rows = scanFields(
+      { nodes: [node('n1', { cfg: { auth: { nested: [{ apiKey: SLACK_TOKEN }] } }, rows: [{ token: ANTHROPIC_KEY }] })] },
+      MANIFESTS,
+    );
+    expect(rows.find((r) => r.fieldName === 'cfg')!.kind).toBe('SECRET_SUSPECTED');
+    expect(rows.find((r) => r.fieldName === 'rows')!.kind).toBe('SECRET_SUSPECTED');
+  });
+
+  it('keeps an ordinary {key,value} table and data-mapper config OPTIONAL', () => {
+    const rows = scanFields(
+      {
+        nodes: [
+          node('n1', {
+            headers: [{ key: 'Content-Type', value: 'application/json' }],
+            mapper: { mappings: [{ sourcePath: 'worker.legalName', targetPath: 'employee.name' }] },
+          }),
+        ],
+      },
+      MANIFESTS,
+    );
+    expect(rows.find((r) => r.fieldName === 'headers')!.kind).toBe('OPTIONAL');
+    expect(rows.find((r) => r.fieldName === 'mapper')!.kind).toBe('OPTIONAL');
   });
 });
 
@@ -146,6 +196,12 @@ describe('scanFields — captured-run sample data', () => {
     const row = rows.find((r) => r.fieldName === VERTEX_SAMPLE_OUTPUTS_KEY)!;
     expect(row.kind).toBe('OPTIONAL');
     expect(row.sampleCounts).toBeUndefined();
+  });
+
+  it('flags the field as a suspected secret when a hand-authored sample has a credential in it', () => {
+    const poisoned = { label: 'Example', data: { headers: { Authorization: `Bearer ${ANTHROPIC_KEY}` } }, source: VertexSampleSourceENUM.USER_PASTED };
+    const rows = scanFields({ nodes: [node('n1', { [VERTEX_SAMPLE_OUTPUTS_KEY]: [poisoned] })] }, MANIFESTS);
+    expect(rows.find((r) => r.fieldName === VERTEX_SAMPLE_OUTPUTS_KEY)!.kind).toBe('SECRET_SUSPECTED');
   });
 
   it('PARITY: what the UI marks as stripped is what svc actually strips', () => {

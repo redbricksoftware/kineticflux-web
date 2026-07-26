@@ -3,6 +3,7 @@ import {
   LOCKED_INPUT_TYPES,
   RESERVED_NODE_DATA_KEYS,
   VERTEX_SAMPLE_OUTPUTS_KEY,
+  containsNestedSecret,
   scrubVertexSamplesForTemplate,
   type TemplateFieldKind,
 } from '@kineticflux/shared-dto/templates/templateFieldClassification';
@@ -29,9 +30,10 @@ import {
  *     CONNECTOR_INSTANCE}. Always blanked (a bound secret field stores a bare
  *     secretRefId UUID that the value heuristic can't see; a connector-instance
  *     id is org-specific and useless cross-org). No opt-out.
- *   - SECRET_SUSPECTED — a plain, non-secret-typed field whose VALUE looks like
- *     a raw credential (WEB-SEC-005 defense-in-depth). Blanked by default; the
- *     user may untick to keep, but svc still strips it server-authoritatively.
+ *   - SECRET_SUSPECTED — a non-secret-typed field whose value looks like a raw
+ *     credential, either directly or NESTED inside an object/array value
+ *     (WEB-SEC-005 / WEB-SEC-171). Blanked by default; the user may untick to
+ *     keep, but svc still strips it server-authoritatively.
  *   - CAPTURED_SAMPLE — `__sampleOutputs` holding samples captured from a real
  *     run. Those entries are always stripped (WEB-SEC-171 / SVC-SEC-171); the
  *     hand-authored ones ship unless the user blanks the field.
@@ -110,9 +112,13 @@ function classify(input: ComponentManifestDTO['inputs'][number] | undefined, fie
   // Sample data is scanned as sample data, never as a config value — a plain
   // secret scan would flag the whole key and hide the captured/authored split.
   if (fieldName === VERTEX_SAMPLE_OUTPUTS_KEY) {
-    return scrubVertexSamplesForTemplate(value).changed ? 'CAPTURED_SAMPLE' : 'OPTIONAL';
+    const { retained, changed } = scrubVertexSamplesForTemplate(value);
+    if (retained.length > 0 && containsNestedSecret(retained, looksLikeSecretValue)) return 'SECRET_SUSPECTED';
+    return changed ? 'CAPTURED_SAMPLE' : 'OPTIONAL';
   }
-  if (typeof value === 'string' && looksLikeSecretValue(value)) return 'SECRET_SUSPECTED';
+  // Recurses into object/array values (DATA, TABLE, DATA_MAPPER_CONFIG,
+  // JSON_SCHEMA); for a plain string this is exactly `looksLikeSecretValue`.
+  if (containsNestedSecret(value, looksLikeSecretValue)) return 'SECRET_SUSPECTED';
   return 'OPTIONAL';
 }
 
