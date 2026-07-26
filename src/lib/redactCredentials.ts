@@ -20,6 +20,53 @@ const SENSITIVE_KEY_PATTERN =
 
 const REDACTED = '[redacted]';
 
+/**
+ * Carve-out for benign LLM token-COUNT keys (W4.4 review #32).
+ *
+ * `SENSITIVE_KEY_PATTERN` matches SUBSTRINGS, so `/token/i` also swallows every
+ * LLM usage counter an LLM component emits (`inputTokens`, `outputTokens`,
+ * `cache_read_input_tokens`) and the declared `maxTokens` input — the run
+ * inspector rendered them all as "[redacted]" and operators could not debug
+ * cost or truncation.
+ *
+ * The carve-out is VOCABULARY-based rather than a fixed key list: the key is
+ * split into words and exempted only when (a) one of those words is
+ * `token`/`tokens`, (b) EVERY word comes from the counting vocabulary below,
+ * and (c) at least one word is an actual quantifier. Any foreign word keeps the
+ * key redacted — `accessToken`, `apiToken`, `tokenSecret`, `maxTokensSecret`
+ * all still redact — so genuine credential keys are untouched, and bare
+ * `token`/`tokens` (no quantifier) stays redacted too.
+ */
+const TOKEN_COUNT_QUANTIFIERS = new Set([
+  'max', 'min', 'num', 'count', 'total', 'limit', 'budget', 'used', 'usage',
+  'remaining', 'estimated', 'input', 'output', 'prompt', 'completion',
+  'reasoning', 'thinking',
+]);
+/** Words that may accompany a quantifier without making the key a credential. */
+const TOKEN_COUNT_MODIFIERS = new Set([
+  'token', 'tokens', 'cache', 'cached', 'read', 'creation', 'write', 'billed',
+  'per', 'second',
+]);
+
+/** Splits a key into lowercase words across camelCase, snake_case and kebab-case. */
+function splitKeyWords(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter((word) => word.length > 0 && !/^\d+$/.test(word))
+    .map((word) => word.toLowerCase());
+}
+
+function isTokenCountKey(key: string): boolean {
+  const words = splitKeyWords(key);
+  if (!words.some((word) => word === 'token' || word === 'tokens')) return false;
+  if (!words.every((word) => TOKEN_COUNT_QUANTIFIERS.has(word) || TOKEN_COUNT_MODIFIERS.has(word))) {
+    return false;
+  }
+  return words.some((word) => TOKEN_COUNT_QUANTIFIERS.has(word));
+}
+
 /** Returns true for plain object literals (not class instances, not null). */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== 'object') return false;
@@ -34,7 +81,7 @@ export function redactCredentials(value: unknown): unknown {
   if (isPlainObject(value)) {
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(value)) {
-      if (SENSITIVE_KEY_PATTERN.test(key)) {
+      if (SENSITIVE_KEY_PATTERN.test(key) && !isTokenCountKey(key)) {
         out[key] = REDACTED;
       } else {
         out[key] = redactCredentials(value[key]);

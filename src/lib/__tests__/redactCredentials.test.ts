@@ -53,6 +53,67 @@ describe('redactCredentials', () => {
     expect(redactCredentials(undefined)).toBeUndefined();
   });
 
+  // W4.4 review #32 — `SENSITIVE_KEY_PATTERN` matches SUBSTRINGS, so every LLM
+  // usage counter (`inputTokens`, `outputTokens`) and the `maxTokens` config
+  // input matched `/token/i` and rendered as "[redacted]" in the run inspector.
+  describe('benign LLM token-count keys are NOT redacted', () => {
+    it.each([
+      ['inputTokens', 512],
+      ['outputTokens', 1024],
+      ['maxTokens', 4096],
+      ['totalTokens', 1536],
+      ['promptTokens', 100],
+      ['completionTokens', 200],
+      ['maxOutputTokens', 8192],
+      ['tokenCount', 42],
+      ['tokensUsed', 42],
+      ['tokenLimit', 200000],
+      ['input_tokens', 512],
+      ['cache_read_input_tokens', 64],
+      ['cache_creation_input_tokens', 128],
+      ['MAX_TOKENS', 4096],
+      ['reasoningTokens', 300],
+    ])('keeps %s visible', (key, value) => {
+      const out = redactCredentials({ [key]: value }) as Record<string, unknown>;
+      expect(out[key]).toBe(value);
+    });
+
+    it('keeps a whole LLM usage block visible', () => {
+      const usage = { inputTokens: 12, outputTokens: 34, maxTokens: 4096 };
+      expect(redactCredentials({ usage })).toEqual({ usage });
+    });
+  });
+
+  describe('genuine credential keys are still redacted (no weakening)', () => {
+    it.each([
+      'token',
+      'tokens',
+      'accessToken',
+      'refreshToken',
+      'apiToken',
+      'bearerToken',
+      'idToken',
+      'tokenSecret',
+      'maxTokensSecret',
+      'readToken',
+      'writeToken',
+      'tokenUrl',
+      'access_token',
+      'apiKey',
+      'api_key',
+      'authorization',
+      'password',
+      'credentials',
+      'clientSecret',
+    ])('redacts %s', (key) => {
+      const out = redactCredentials({ [key]: 'sk-ant-real-secret-value' }) as Record<
+        string,
+        unknown
+      >;
+      expect(out[key]).toBe('[redacted]');
+    });
+  });
+
   it('handles an axios-style error body with a token field', () => {
     const payload = {
       apiKey: 'sk_live_ABC',

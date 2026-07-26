@@ -46,6 +46,17 @@ describe('redactRunPayload — key-based ONLY (vertex I/O, component-authored ke
     expect(out.digest).toBe(value);
   });
 
+  it('keeps LLM usage counters and maxTokens visible on vertex I/O (W4.4 review #32)', () => {
+    const out = redactRunPayload({
+      maxTokens: 4096,
+      result: { text: 'hi', inputTokens: 812, outputTokens: 96, apiKey: 'sk_live_x' },
+    }) as { maxTokens: unknown; result: Record<string, unknown> };
+    expect(out.maxTokens).toBe(4096);
+    expect(out.result.inputTokens).toBe(812);
+    expect(out.result.outputTokens).toBe(96);
+    expect(out.result.apiKey).toBe('[redacted]');
+  });
+
   it('recurses into nested objects and arrays, key-based only', () => {
     const out = redactRunPayload({
       result: { token: 'abc', items: [{ apiKey: 'shh' }, { note: ANTHROPIC_KEY }] },
