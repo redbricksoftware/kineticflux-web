@@ -3,6 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RunButton } from './RunButton';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
+import { flowInterfaceQueryKey } from '@/api/flows/useFlowInterface';
 import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 // ------------------------------------------------------------------
@@ -15,18 +16,25 @@ vi.mock('@xyflow/react', () => ({
 }));
 
 // ------------------------------------------------------------------
-// Mock @/api/client — intercept POST requests in tests
+// Mock @/api/client — intercept POST (run trigger) and GET (flow interface,
+// via usePublishedRunInputFields -> useFlowInterface) requests in tests.
+// Default GET rejection mirrors the common case (flow has no typed
+// interface / 422 FLOW_NOT_CALLABLE) so existing tests keep exercising the
+// canvas-node fallback path unchanged.
 // ------------------------------------------------------------------
 vi.mock('@/api/client', () => {
   const postMock = vi.fn();
+  const getMock = vi.fn().mockRejectedValue(new Error('FLOW_NOT_CALLABLE'));
   return {
-    client: { post: postMock },
+    client: { post: postMock, get: getMock },
     __postMock: postMock,
+    __getMock: getMock,
   };
 });
 
 import * as clientModule from '@/api/client';
 const postMock = (clientModule as unknown as { __postMock: ReturnType<typeof vi.fn> }).__postMock;
+const getMock = (clientModule as unknown as { __getMock: ReturnType<typeof vi.fn> }).__getMock;
 
 // ------------------------------------------------------------------
 // Helpers
@@ -270,6 +278,39 @@ describe('RunButton', () => {
 
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith('run-clean'));
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  // FLOWIO-TYPES-FU (g): RunButton always runs mode:'prod', matching
+  // getVersionInterface's publishedVersionId-first resolution — so it prefers
+  // svc's normalized interface (which canonicalizes legacy alias-cased field
+  // types on read) over the live canvas node's raw __inputs (empty here,
+  // since @xyflow/react's useNodes is mocked to return []).
+  it('opens the inputs dialog with network-derived fields once the interface fetch resolves', async () => {
+    getMock.mockResolvedValueOnce({
+      data: {
+        callable: true,
+        inputs: [{ name: 'assignee', type: 'STRING', required: true }],
+        outputs: [],
+        hash: 'h',
+      },
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <RunNodeStatusContext.Provider value={makeRunStatus('idle')}>
+          <RunButton {...baseProps} />
+        </RunNodeStatusContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(qc.getQueryState(flowInterfaceQueryKey(defaultOrgId, defaultFlow.flowId))?.status).toBe('success'),
+    );
+
+    await act(async () => { screen.getByTestId('run-button').click(); });
+
+    expect(screen.getByTestId('run-input-assignee')).toBeInTheDocument();
   });
 
   it('appearance=quiet renders the ghost skin, cta (default) the accent skin', () => {

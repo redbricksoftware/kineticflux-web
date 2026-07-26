@@ -5,7 +5,7 @@ import { Ellipsis, Check, KeyRound } from 'lucide-react';
 import { Dropdown, DropdownButton, DropdownMenu, DropdownItem } from '@/components/ui';
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from '../../runs/RunEventsContext';
-import { useFlowTypedInputs } from '../../hooks/useFlowTypedInputs';
+import { usePublishedRunInputFields } from '../../hooks/usePublishedRunInputFields';
 import { RunWithInputsDialog } from '../../RunWithInputsDialog';
 import { LockToggle } from '../../LockToggle';
 import { PublishButton } from '../../PublishButton';
@@ -155,9 +155,10 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   };
   const model = deriveToolbarModel(flags);
 
-  // Run-published overflow action — mirrors RunButton.executeRun exactly.
+  // Run-published overflow action — mirrors RunButton.executeRun exactly,
+  // including its mode:'prod'-correct normalized-first input source.
   const runMutation = useRunFlow(orgId, flowId);
-  const { inputFields, hasTypedInputs } = useFlowTypedInputs();
+  const { inputFields, hasTypedInputs } = usePublishedRunInputFields(orgId, flowId);
   const [runPublishedInputsOpen, setRunPublishedInputsOpen] = useState(false);
 
   async function executeRunPublished(inputs: Record<string, unknown> = {}): Promise<void> {

@@ -5,7 +5,7 @@ import { FormDialog, CancelButton, SecondaryButton, PrimaryButton } from '@/comp
 import { useRunFlow } from '@/api/flows/useRunFlow';
 import { useRunNodeStatusContext } from './runs/RunEventsContext';
 import { RunWithInputsDialog } from './RunWithInputsDialog';
-import { useFlowTypedInputs } from './hooks/useFlowTypedInputs';
+import { usePublishedRunInputFields } from './hooks/usePublishedRunInputFields';
 import { PillCtaButton, PillQuietButton } from './toolbar/pill/pillAtoms';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -48,7 +48,9 @@ export function RunButton({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inputsDialogOpen, setInputsDialogOpen] = useState(false);
 
-  const { inputFields, hasTypedInputs } = useFlowTypedInputs();
+  // RunButton always executes mode:'prod' (flow.publishedVersionId) — the
+  // normalized-first data source is correct here (unlike TestRunButton).
+  const { inputFields, hasTypedInputs } = usePublishedRunInputFields(orgId, flow.flowId);
 
   // Compute disabled state + tooltip
   const isInFlight = runStatus === 'running';

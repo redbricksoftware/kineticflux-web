@@ -37,6 +37,12 @@ export function TestRunButton({ flow, orgId, canExecute, canEdit, dirty, onSave,
   else if (isInFlight) title = t('canvas.testRun.disabled.inFlight');
   else title = t('canvas.testRun.tooltip');
 
+  // Deliberately canvas-derived, NOT usePublishedRunInputFields: Test Run always
+  // executes mode:'test' (flow.draftVersionId), but svc's normalized interface
+  // endpoint resolves publishedVersionId FIRST — using it here would show a
+  // stale published-version field list while an unpublished draft edit is in
+  // flight (RunButton/pill's "Run published" action use the normalized source
+  // instead, since they always execute the published version it matches).
   const { inputFields, hasTypedInputs } = useFlowTypedInputs();
 
   async function executeTestRun(inputs: Record<string, unknown> = {}): Promise<void> {
