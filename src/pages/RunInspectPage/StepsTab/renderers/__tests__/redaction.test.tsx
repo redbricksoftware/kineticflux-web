@@ -5,6 +5,7 @@ import { ToolResultRenderer } from '../ToolResultRenderer';
 import { ToolUseRenderer } from '../ToolUseRenderer';
 import { TextDeltaRenderer } from '../TextDeltaRenderer';
 import { UnknownTypeFallback, UnknownHintFallback } from '../UnknownFallback';
+import { ErrorRenderer } from '../ErrorRenderer';
 
 // WEB-SEC-005 + WEB-SEC-019 — client-side defense-in-depth redaction. svc is
 // the authoritative redactor; these tests prove the web-side belt-and-
@@ -182,5 +183,37 @@ describe('UnknownFallback renderers — client-side redaction (WEB-SEC-019 DiD)'
     );
     expect(screen.getByText(new RegExp(HEX_64))).toBeInTheDocument();
     expect(screen.queryByText(/\[redacted\]/)).not.toBeInTheDocument();
+  });
+});
+
+// W4.4 review #35 — the b779e5dd pass wired every JSON.stringify site but left
+// ErrorRenderer's `block.message` raw. A failing connector's error text is a
+// prime place for an echoed Authorization value or a key-bearing URL to land.
+describe('ErrorRenderer — client-side redaction (W4.4 review #35)', () => {
+  it('redacts a secret embedded in the error message', () => {
+    render(
+      <ErrorRenderer
+        block={{
+          type: 'error',
+          reason: 'tool-error',
+          message: `Upstream rejected Authorization: Bearer ${ANTHROPIC_KEY}`,
+        }}
+        vertexId="v1"
+        ts="2026-01-01T00:00:00.000Z"
+      />,
+    );
+    expect(screen.queryByText(new RegExp(ANTHROPIC_KEY))).not.toBeInTheDocument();
+    expect(screen.getByText(/\[redacted\]/)).toBeInTheDocument();
+  });
+
+  it('leaves an ordinary error message untouched', () => {
+    render(
+      <ErrorRenderer
+        block={{ type: 'error', reason: 'tool-error', message: 'Connection reset by peer' }}
+        vertexId="v1"
+        ts="2026-01-01T00:00:00.000Z"
+      />,
+    );
+    expect(screen.getByText('Connection reset by peer')).toBeInTheDocument();
   });
 });

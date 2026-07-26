@@ -19,7 +19,7 @@ import { IconButton } from '@/components/ui';
 import { TierBadge } from '@/components/common/TierBadge';
 import { ArtifactsTab } from './ArtifactsTab';
 import { StepsTab } from './StepsTab';
-import { redactRunPayload } from './redactRunOutput';
+import { redactRunPayload, redactRunText } from './redactRunOutput';
 
 const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
   VertexResultStatusENUM.BUILT,
@@ -440,7 +440,12 @@ export function RunSnapshotInspectorPanel({
               </div>
               <div>
                 <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.message')}:</dt>{' '}
-                <dd className={cn('inline', 'text-red-600')}>{vertexResult.error.message}</dd>
+                {/* WEB-SEC-005 DiD — `redactedStack` below arrives svc-redacted,
+                    but `message` does not, and a failing HTTP connector's message
+                    is exactly where a key-bearing URL lands (W4.4 review #35). */}
+                <dd className={cn('inline', 'text-red-600')}>
+                  {redactRunText(vertexResult.error.message)}
+                </dd>
               </div>
               <div>
                 <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}

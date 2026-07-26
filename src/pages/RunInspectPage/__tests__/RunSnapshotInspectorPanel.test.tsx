@@ -218,6 +218,36 @@ describe('RunSnapshotInspectorPanel', () => {
     expect(screen.getByText('boom')).toBeInTheDocument();
   });
 
+  // W4.4 review #35 — the client-side redaction pass wired every JSON.stringify
+  // site but left error.message raw. A failing HTTP connector's message is
+  // exactly where a URL with an embedded key, or an upstream provider's echoed
+  // Authorization value, lands; error.redactedStack is svc-redacted, message is not.
+  it('redacts a secret embedded in the FAILED vertex error message', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult({
+          status: VertexResultStatusENUM.FAILED,
+          error: {
+            errorType: 'ComponentExecError',
+            code: null,
+            message:
+              'Request failed: GET https://api.example.com/v1/items?api_key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 returned 401',
+            retryable: false,
+            userMessage: null,
+          },
+        })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByText(/sk-ant-api03/)).toBeNull();
+    expect(screen.getByText(/\[redacted\]/)).toBeInTheDocument();
+    // Surrounding diagnostic context survives — the message is still useful.
+    expect(screen.getByText(/returned 401/)).toBeInTheDocument();
+  });
+
   it('renders skipReason for SKIPPED vertex without Input/Output sections', () => {
     renderWithClient(
       <RunSnapshotInspectorPanel

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { redactRunText } from '../../redactRunOutput';
 import type { ContentBlockRendererProps } from './types';
 
 export const ErrorRenderer: React.FC<ContentBlockRendererProps> = ({ block }) => {
@@ -9,7 +10,10 @@ export const ErrorRenderer: React.FC<ContentBlockRendererProps> = ({ block }) =>
   return (
     <div className="border-l-2 border-red-500 pl-3 py-2">
       <div className="text-xs text-red-500">{t(reasonI18nKey)}</div>
-      <div className="text-sm text-fg mt-0.5">{block.message}</div>
+      {/* WEB-SEC-019 DiD — a failing connector's error text is a prime place for
+          a key-bearing URL or an echoed Authorization value to land, and unlike
+          error.redactedStack it is NOT redacted server-side (W4.4 review #35). */}
+      <div className="text-sm text-fg mt-0.5">{redactRunText(block.message)}</div>
     </div>
   );
 };
