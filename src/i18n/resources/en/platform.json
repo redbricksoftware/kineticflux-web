@@ -18,7 +18,8 @@
     "impersonateHistory": "Impersonation history",
     "deletedFlows": "Deleted flows",
     "unbillableUsage": "Unbillable usage",
-    "comingLater": "Coming later"
+    "comingLater": "Coming later",
+    "flowInterfaceHealth": "Flow interface health"
   },
   "dashboard": {
     "title": "Cross-Org Dashboard",
@@ -345,5 +346,15 @@
     "openInspector": "Open full run inspector",
     "inspectorNote": "The inspector is org-scoped — you may need FLOW_READ permission in this organization.",
     "notFound": "Run not found"
+  },
+  "flowInterfaceHealth": {
+    "title": "Flow interface health",
+    "description": "Published flows whose declared inputs can no longer be turned into a schema. These fail silently: scheduled runs stop firing and the flow disappears from its MCP servers. The owning organization fixes one by correcting the field on the Flow Input Trigger and republishing.",
+    "empty": "Every published flow interface derives cleanly.",
+    "row": {
+      "scheduleBlocked": "Schedule not firing",
+      "mcpToolMissing_one": "Missing from {{count}} MCP server",
+      "mcpToolMissing_other": "Missing from {{count}} MCP servers"
+    }
   }
 }

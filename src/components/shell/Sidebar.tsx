@@ -28,6 +28,7 @@ import {
   Boxes,
   AlertCircle,
   FileClock,
+  FileWarning,
   Activity,
   HeartPulse,
   Layers,
@@ -246,6 +247,11 @@ export function Sidebar() {
                   <NavItem to="/platform" end icon={Gauge} label={t('platform:nav.dashboard')} />
                   <NavItem to="/platform/flows" icon={GitBranch} label={t('platform:nav.flows')} />
                   <NavItem to="/platform/drift" icon={Boxes} label={t('platform:nav.drift')} />
+                  <NavItem
+                    to="/platform/flow-interface-health"
+                    icon={FileWarning}
+                    label={t('platform:nav.flowInterfaceHealth')}
+                  />
                   <NavItem to="/platform/runs/failed" icon={AlertCircle} label={t('platform:nav.failedRuns')} />
                   <NavItem to="/platform/audit" icon={FileClock} label={t('platform:nav.auditLog')} />
                   <NavItem to="/platform/health" icon={HeartPulse} label={t('platform:nav.systemHealth')} />

@@ -18,7 +18,8 @@
     "impersonateHistory": "Historial de suplantaciones",
     "deletedFlows": "Flujos eliminados",
     "unbillableUsage": "Uso no facturable",
-    "comingLater": "Próximamente"
+    "comingLater": "Próximamente",
+    "flowInterfaceHealth": "Estado de interfaces de flujo"
   },
   "dashboard": {
     "title": "Panel global",
@@ -345,5 +346,15 @@
     "openInspector": "Abrir inspector completo de ejecución",
     "inspectorNote": "El inspector está limitado por organización — puede que necesites el permiso FLOW_READ en esta organización.",
     "notFound": "Ejecución no encontrada"
+  },
+  "flowInterfaceHealth": {
+    "title": "Estado de interfaces de flujo",
+    "description": "Flujos publicados cuyas entradas declaradas ya no pueden convertirse en un esquema. Fallan en silencio: las ejecuciones programadas dejan de dispararse y el flujo desaparece de sus servidores MCP. La organización propietaria lo corrige arreglando el campo en el disparador de entrada del flujo y volviendo a publicar.",
+    "empty": "Todas las interfaces de flujo publicadas se derivan correctamente.",
+    "row": {
+      "scheduleBlocked": "Programación sin ejecutarse",
+      "mcpToolMissing_one": "Ausente en {{count}} servidor MCP",
+      "mcpToolMissing_other": "Ausente en {{count}} servidores MCP"
+    }
   }
 }

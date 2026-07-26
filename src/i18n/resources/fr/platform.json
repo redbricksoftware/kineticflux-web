@@ -18,7 +18,8 @@
     "impersonateHistory": "Historique d'usurpation",
     "deletedFlows": "Flux supprimés",
     "unbillableUsage": "Usage non facturable",
-    "comingLater": "À venir"
+    "comingLater": "À venir",
+    "flowInterfaceHealth": "État des interfaces de flux"
   },
   "dashboard": {
     "title": "Tableau de bord global",
@@ -345,5 +346,15 @@
     "openInspector": "Ouvrir l'inspecteur complet",
     "inspectorNote": "L'inspecteur est limité à l'organisation — vous aurez peut-être besoin de la permission FLOW_READ dans cette organisation.",
     "notFound": "Exécution introuvable"
+  },
+  "flowInterfaceHealth": {
+    "title": "État des interfaces de flux",
+    "description": "Flux publiés dont les entrées déclarées ne peuvent plus être converties en schéma. L'échec est silencieux : les exécutions planifiées cessent de se déclencher et le flux disparaît de ses serveurs MCP. L'organisation propriétaire corrige le champ sur le déclencheur d'entrée du flux, puis republie.",
+    "empty": "Toutes les interfaces de flux publiées se dérivent correctement.",
+    "row": {
+      "scheduleBlocked": "Planification inactive",
+      "mcpToolMissing_one": "Absent de {{count}} serveur MCP",
+      "mcpToolMissing_other": "Absent de {{count}} serveurs MCP"
+    }
   }
 }

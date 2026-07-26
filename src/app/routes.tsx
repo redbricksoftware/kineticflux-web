@@ -206,6 +206,11 @@ const DriftHeatmapPage = lazy(() =>
     default: m.DriftHeatmapPage,
   })),
 );
+const FlowInterfaceHealthPage = lazy(() =>
+  import('@/pages/platform/FlowInterfaceHealthPage/FlowInterfaceHealthPage').then((m) => ({
+    default: m.FlowInterfaceHealthPage,
+  })),
+);
 const FailedRunsPage = lazy(() =>
   import('@/pages/platform/FailedRunsPage/FailedRunsPage').then((m) => ({
     default: m.FailedRunsPage,
@@ -584,6 +589,7 @@ export const router = createBrowserRouter(
           <Route path="/platform" element={<PlatformDashboardPage />} />
           <Route path="/platform/flows" element={<FlowsInventoryPage />} />
           <Route path="/platform/drift" element={<DriftHeatmapPage />} />
+          <Route path="/platform/flow-interface-health" element={<FlowInterfaceHealthPage />} />
           <Route path="/platform/runs/failed" element={<FailedRunsPage />} />
           <Route path="/platform/runs/:flowRunId" element={<PlatformRunDetailPage />} />
           <Route path="/platform/audit" element={<AuditLogPage />} />
