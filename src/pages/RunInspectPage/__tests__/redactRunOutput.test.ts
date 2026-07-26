@@ -187,4 +187,63 @@ describe('redactRunText', () => {
     const text = `Resolved commit ${value} successfully.`;
     expect(redactRunText(text)).toBe(text);
   });
+
+  // W4.4 review #33 — the prefix-less entropy fallback flagged ANY 32+ char
+  // token in the allowed charset, so ordinary long identifiers, error codes and
+  // paths in an agent's answer (the highest-value content on the Steps tab)
+  // came out as "[redacted]".
+  describe('ordinary long identifiers, error codes and paths survive (#33)', () => {
+    it.each([
+      ['camelCase identifier', 'ThisIsAVeryLongCamelCaseIdentifierName'],
+      ['kebab package id', 'kineticflux-connector-salesforce-oauth2'],
+      ['snake_case prose', 'The_quick_brown_fox_jumps_over_lazydog'],
+      ['mixed id + hex fragments', 'organizations-3f2a-runs-9d1c-inspect-x'],
+      ['SCREAMING_SNAKE error code', 'CONNECTOR_INSTANCE_CREDENTIALS_NOT_RESOLVED'],
+      ['source path', 'src/pages/RunInspectPage/StepsTab/renderers/ErrorRenderer.tsx'],
+      ['repo URL', 'https://github.com/redbricksoftware/kineticflux-svc'],
+      ['hostname', 'salesforce.sandbox.my.example-company.internal'],
+    ])('leaves a %s untouched', (_label, value) => {
+      const text = `Resolved ${value} while running.`;
+      expect(redactRunText(text)).toBe(text);
+    });
+
+    it('leaves an API route containing two canonical UUIDs untouched', () => {
+      const text =
+        'Called /organizations/9f3b2c1a-4d5e-6f7a-8b9c-0d1e2f3a4b5c' +
+        '/runs/018f4e2a-1b2c-7d3e-8f90-1a2b3c4d5e6f/inspect for the trace.';
+      expect(redactRunText(text)).toBe(text);
+    });
+  });
+
+  describe('realistic prefix-less secrets are STILL redacted (#33 must not weaken)', () => {
+    it.each([
+      ['base64 of random bytes', 'XKLfPofxbT+DmVZsdlI7cu0JHcEhDly3UpzwocFdsj8='],
+      ['base64url of random bytes', 'quYlxcICD8g2qhatwCMFX_Zy8S1kaCI-zk_z-_u29kw'],
+      ['base64 of ASCII text', 'dGhpcyBpcyBhIHZlcnkgc2VjcmV0IHRva2VuIHZhbHVlIGhlcmUgb2s='],
+      ['dense mixed-case alnum', 'xK7pQ2mZ9vR4tY6uI8oP1aS3dF5gH0jK2lZ4xC6v'],
+      ['upper+digit alnum', 'A1B2C3D4E5F6G7H8I9J0KLMNOPQRSTUVWXYZABCD'],
+      ['50-char hex (non-digest length)', 'be4f7b84a0f46f3c964647435af1c850b1dbdccfb283a866Zz'],
+    ])('masks a %s', (_label, value) => {
+      const out = redactRunText(`Using ${value} now.`);
+      expect(out).not.toContain(value);
+      expect(out).toContain('[redacted]');
+    });
+
+    it('does not let the prose exemption override a vendor-prefixed shape', () => {
+      // `Bearer sometokenvalue…` decomposes into real words, so the prose
+      // heuristic alone would exempt it — the vendor pass must still win.
+      const out = redactRunText('Header was Bearer sometokenvaluethatlookswordy12345 here.');
+      expect(out).not.toContain('sometokenvaluethatlookswordy12345');
+      expect(out).toContain('[redacted]');
+    });
+  });
+
+  it('preserves punctuation adjacent to a redacted token (#33 secondary)', () => {
+    const secret = 'xK7pQ2mZ9vR4tY6uI8oP1aS3dF5gH0jK2lZ4xC6v';
+    expect(redactRunText(`(${secret}),`)).toBe('([redacted]),');
+  });
+
+  it('leaves an all-punctuation token untouched', () => {
+    expect(redactRunText('-- ... !')).toBe('-- ... !');
+  });
 });

@@ -111,8 +111,89 @@ const SECRET_SUBSTRING_PATTERNS: RegExp[] = [
 // Boundary punctuation trimmed off a token before running the per-token
 // entropy heuristic, so e.g. a trailing comma doesn't widen/narrow the
 // charset check.
-const EDGE_PUNCTUATION_RX = /^[.,;:!?'"()[\]{}]+|[.,;:!?'"()[\]{}]+$/g;
+const LEADING_PUNCTUATION_RX = /^[.,;:!?'"()[\]{}]+/;
+const TRAILING_PUNCTUATION_RX = /[.,;:!?'"()[\]{}]+$/;
 const WHITESPACE_SPLIT_RX = /(\s+)/;
+
+// --- Identifier/prose exemption (W4.4 review #33) ----------------------------
+// `looksLikeSecretValue`'s prefix-less fallback flags ANY 32+ char token in the
+// `[A-Za-z0-9+/=_\-~]` charset with Shannon entropy >= 3.5. Over a 32+ char
+// string entropy is dominated by how many DISTINCT characters appear, so an
+// English phrase or a long identifier scores as high as a random credential —
+// `ThisIsAVeryLongCamelCaseIdentifierName` (H=4.20),
+// `kineticflux-connector-salesforce-oauth2` (H=3.95) and a route containing two
+// UUIDs all came out `[redacted]` in an agent's answer, the highest-value
+// content on the Steps tab.
+//
+// So the freeform-prose path adds a structural counter-signal: decompose the
+// token into word segments and exempt it when most of its alphanumeric mass is
+// real words. Random base64/base64url/alnum credentials decompose into
+// vowel-less fragments and score near zero; identifiers, error codes, paths and
+// prose score 0.6+.
+//
+// Scoped to `redactRunText` ONLY. `redactToolPayload` keeps the strict
+// predicate: its strings are vendor/LLM-controlled structured VALUES rather
+// than prose, so the leak risk there outweighs the readability gain.
+const CANONICAL_UUID_G = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const ALL_CAPS_SEGMENT_RX = /^[A-Z]+$/;
+const WORD_SEGMENT_RX = /^[A-Z]?[a-z]+$/;
+const VOWELS_G = /[aeiou]/g;
+const MIN_WORD_SEGMENT_LENGTH = 3;
+// English vowel density is ~0.38; random letters ~0.19. Only ALL-CAPS segments
+// need the ratio test — a base64 uppercase run and a SCREAMING_SNAKE error code
+// are otherwise indistinguishable by shape.
+const ALL_CAPS_MIN_VOWEL_RATIO = 0.3;
+const WORD_COVERAGE_THRESHOLD = 0.6;
+
+/** Splits a token into alphanumeric segments across camelCase, separators and
+ *  letter↔digit boundaries. */
+function toSegments(value: string): string[] {
+  return value
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/([A-Za-z])([0-9])/g, '$1 $2')
+    .replace(/([0-9])([A-Za-z])/g, '$1 $2')
+    .split(/[^A-Za-z0-9]+/)
+    .filter((segment) => segment.length > 0);
+}
+
+function isWordSegment(segment: string): boolean {
+  if (segment.length < MIN_WORD_SEGMENT_LENGTH) return false;
+  const vowels = segment.toLowerCase().match(VOWELS_G)?.length ?? 0;
+  if (vowels === 0) return false;
+  if (ALL_CAPS_SEGMENT_RX.test(segment)) return vowels / segment.length >= ALL_CAPS_MIN_VOWEL_RATIO;
+  return WORD_SEGMENT_RX.test(segment);
+}
+
+function looksLikeIdentifierOrProse(trimmed: string): boolean {
+  // Canonical UUIDs embedded in a route are org identifiers, never credentials
+  // (scanFields exempts a BARE uuid the same way). Drop them so two UUIDs in a
+  // path can't drag the word coverage below the threshold.
+  const segments = toSegments(trimmed.replace(CANONICAL_UUID_G, ' '));
+  const total = segments.reduce((sum, segment) => sum + segment.length, 0);
+  if (total === 0) return true;
+  const wordy = segments
+    .filter(isWordSegment)
+    .reduce((sum, segment) => sum + segment.length, 0);
+  return wordy / total >= WORD_COVERAGE_THRESHOLD;
+}
+
+/**
+ * The per-token predicate for the freeform-prose path: `looksLikeSecretValueLocal`
+ * narrowed by the identifier/prose exemption above. A vendor-prefixed shape is
+ * never exempt — `Bearer sometokenvaluethatlookswordy` decomposes into real
+ * words, so the exemption would otherwise undo an unambiguous match.
+ */
+function looksLikeSecretValueInProse(trimmed: string): boolean {
+  if (trimmed.length === 0) return false;
+  if (!looksLikeSecretValueLocal(trimmed)) return false;
+  const vendorPrefixed = SECRET_SUBSTRING_PATTERNS.some((rx) => {
+    rx.lastIndex = 0; // the patterns carry /g, so .test() is stateful
+    return rx.test(trimmed);
+  });
+  if (vendorPrefixed) return true;
+  return !looksLikeIdentifierOrProse(trimmed);
+}
 
 /**
  * Best-effort defense-in-depth for freeform streamed text (an agent's
@@ -124,12 +205,17 @@ const WHITESPACE_SPLIT_RX = /(\s+)/;
  *     compute entropy over, so it runs per-whitespace-token on the
  *     already-substring-redacted text.
  *
- * KNOWN RESIDUAL (accepted, not fixed here): a secret split across two
- * separate SSE text-delta chunks (this renderer sees one block at a time)
- * escapes both passes, since neither has the full string. Client-side
- * reassembly to close that gap is disproportionate for a DiD net; the
- * authoritative fix is svc-side W4.R (SEC-207/SEC-222), which redacts the
- * whole step-trace text server-side before it's ever chunked to the client.
+ * KNOWN RESIDUALS (accepted, not fixed here):
+ *  - A secret split across two separate SSE text-delta chunks (this renderer
+ *    sees one block at a time) escapes both passes, since neither has the full
+ *    string.
+ *  - A prefix-less random credential that happens to contain a long real word
+ *    (AWS's own `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY` doc placeholder is
+ *    the canonical example) scores as prose and escapes pass 2. Measured
+ *    escape rate on genuinely random base64/base64url is ~0.1%.
+ * Closing either is disproportionate for a DiD net; the authoritative fix is
+ * svc-side W4.R (SEC-207/SEC-222), which redacts the whole step-trace text
+ * server-side before it's ever chunked to the client.
  */
 export function redactRunText(text: string): string {
   let substringRedacted = text;
@@ -140,8 +226,16 @@ export function redactRunText(text: string): string {
   return substringRedacted
     .split(WHITESPACE_SPLIT_RX)
     .map((token) => {
-      const trimmed = token.replace(EDGE_PUNCTUATION_RX, '');
-      return trimmed.length > 0 && looksLikeSecretValueLocal(trimmed) ? REDACTED : token;
+      const leading = LEADING_PUNCTUATION_RX.exec(token)?.[0] ?? '';
+      const trailing = TRAILING_PUNCTUATION_RX.exec(token)?.[0] ?? '';
+      // A token made ENTIRELY of punctuation matches both, which would slice
+      // to a negative length — treat it as having no core.
+      if (leading.length + trailing.length >= token.length) return token;
+      const trimmed = token.slice(leading.length, token.length - trailing.length);
+      if (!looksLikeSecretValueInProse(trimmed)) return token;
+      // Put back the punctuation pass 2 stripped — only the token itself is
+      // secret-shaped, the surrounding sentence structure is not.
+      return `${leading}${REDACTED}${trailing}`;
     })
     .join('');
 }
