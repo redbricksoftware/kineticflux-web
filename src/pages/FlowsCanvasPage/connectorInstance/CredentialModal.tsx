@@ -346,19 +346,23 @@ export function CredentialModal({
   // written safely inside the adjust-during-render block.
   const [initialNonSecretCoerced, setInitialNonSecretCoerced] = useState<Record<string, string | number> | null>(null);
 
-  // Last test result persisted across renders so it rides along on Save.
-  // Seeded from existingInstance so reopening an edit modal for an instance
-  // that already has a persisted FAILED/VERIFIED result shows the badge
+  // Result of a Test clicked in THIS modal session. Null until the user clicks
+  // Test — never seeded from existingInstance, because this is the value that
+  // rides along on Save. Seeding it re-asserted a stale VERIFIED whenever the
+  // user rotated a secret without re-testing: svc does not clear the field on a
+  // credsJson change, it applies whatever the PATCH carries, so the instance
+  // kept a green "Verified" badge for a credential that had never been tested
+  // (W4.4 review #34).
+  const [sessionTestStatus, setSessionTestStatus] = useState<CredentialTestStatusENUM | null>(null);
+  const [sessionTestReason, setSessionTestReason] = useState<string | null>(null);
+  const [sessionTestedAt, setSessionTestedAt] = useState<string | null>(null);
+
+  // Display-only: falls back to the persisted result so reopening an edit modal
+  // for an instance that already has a FAILED/VERIFIED result shows the badge
   // immediately, not only after a fresh in-modal Test click (CONNSAVE-SSRF T6b).
   // No lastTestReason equivalent exists server-side to seed from — it stays
   // null until a fresh Test runs; the failed-chip copy tolerates an empty reason.
-  const [lastTestStatus, setLastTestStatus] = useState<CredentialTestStatusENUM | null>(
-    existingInstance?.lastTestStatus ?? null,
-  );
-  const [lastTestReason, setLastTestReason] = useState<string | null>(null);
-  const [lastTestedAt, setLastTestedAt] = useState<string | null>(
-    existingInstance?.lastTestedAt ?? null,
-  );
+  const displayTestStatus = sessionTestStatus ?? existingInstance?.lastTestStatus ?? null;
 
   const setFieldValue = (key: string, v: string) =>
     setFieldValues((prev) => ({ ...prev, [key]: v }));
@@ -471,15 +475,15 @@ export function CredentialModal({
       const visibleFields = schema.fields.filter((f) => isFieldVisible(f, fieldValues));
       const fieldsToSend = coerceFieldValuesForApi(visibleFields, fieldValues);
       const res = await testMut.mutateAsync(fieldsToSend);
-      setLastTestStatus(res.status);
-      setLastTestReason(res.reason ?? null);
-      setLastTestedAt(new Date().toISOString());
+      setSessionTestStatus(res.status);
+      setSessionTestReason(res.reason ?? null);
+      setSessionTestedAt(new Date().toISOString());
     } catch (err) {
       // Surface the server's failure detail via the shared messageFor helper —
       // same helper the Save error pill uses, which handles axios error narrowing.
-      setLastTestStatus(CredentialTestStatusENUM.FAILED);
-      setLastTestReason(messageFor(err, t));
-      setLastTestedAt(new Date().toISOString());
+      setSessionTestStatus(CredentialTestStatusENUM.FAILED);
+      setSessionTestReason(messageFor(err, t));
+      setSessionTestedAt(new Date().toISOString());
     }
   };
 
@@ -540,9 +544,11 @@ export function CredentialModal({
         // send neither — only name/environment update.
       }
 
-      if (lastTestStatus) {
-        patch.lastTestStatus = lastTestStatus;
-        if (lastTestedAt) patch.lastTestedAt = lastTestedAt;
+      // Only a test run in THIS session may stamp the status — see the
+      // sessionTestStatus declaration (W4.4 review #34).
+      if (sessionTestStatus) {
+        patch.lastTestStatus = sessionTestStatus;
+        if (sessionTestedAt) patch.lastTestedAt = sessionTestedAt;
       }
       try {
         const result = await updateMut.mutateAsync(patch);
@@ -728,17 +734,17 @@ export function CredentialModal({
             {testMut.isPending ? t('auth.modal.testing') : t('auth.modal.test')}
           </SecondaryButton>
         ) : null}
-        {lastTestStatus === CredentialTestStatusENUM.VERIFIED ? (
+        {displayTestStatus === CredentialTestStatusENUM.VERIFIED ? (
           <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
             {t('auth.modal.testStatus.verified')}
           </span>
         ) : null}
-        {lastTestStatus === CredentialTestStatusENUM.FAILED ? (
+        {displayTestStatus === CredentialTestStatusENUM.FAILED ? (
           <span
             className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
-            title={lastTestReason ?? ''}
+            title={sessionTestReason ?? ''}
           >
-            {t('auth.modal.testStatus.failed', { reason: lastTestReason ?? '' })}
+            {t('auth.modal.testStatus.failed', { reason: sessionTestReason ?? '' })}
           </span>
         ) : null}
       </div>

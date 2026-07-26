@@ -330,6 +330,110 @@ describe('CredentialModal', () => {
     expect(patchArg.credsJson).toEqual({ clientId: 'newcid', clientSecret: 'newsec' });
   });
 
+  // CONNSAVE-SSRF T6 seeded `lastTestStatus` from the existing instance to fix the
+  // badge, but the SAME state variable is what the edit-mode PATCH sends — so
+  // rotating a secret without re-testing re-asserted a stale VERIFIED (svc does
+  // NOT clear the field on a credsJson change; it applies whatever we send).
+  // W4.4 review #34: display state and save-payload state must be separate.
+  describe('stale test-status on rotation (W4.4 review #34)', () => {
+    const verifiedInstance = () =>
+      makeInstance({
+        lastTestStatus: CredentialTestStatusENUM.VERIFIED,
+        lastTestedAt: '2026-01-01T00:00:00.000Z',
+      });
+
+    it('still seeds the badge from a previously-VERIFIED instance', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={verifiedInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      expect(screen.getByText(/Authenticated/)).toBeInTheDocument();
+    });
+
+    it('does NOT re-assert the stale status when a secret is rotated without re-testing', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={verifiedInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client Secret/);
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+      // Paste a new (untested) API key, then Save without clicking Test.
+      fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'rotated' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      // The rotation itself must still go through…
+      expect(patchArg.credsJson).toEqual({ clientId: 'cid', clientSecret: 'rotated' });
+      // …but the untested status must not ride along, so svc keeps ownership.
+      expect(patchArg).not.toHaveProperty('lastTestStatus');
+      expect(patchArg).not.toHaveProperty('lastTestedAt');
+    });
+
+    it('DOES send a status produced by a fresh in-modal Test', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (testCredentialsForInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.FAILED,
+        durationMs: 10,
+        reason: 'Bad creds',
+      });
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={verifiedInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client Secret/);
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+      fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'rotated' } });
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+      await screen.findByText(/Bad creds/);
+
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      expect(patchArg.lastTestStatus).toBe(CredentialTestStatusENUM.FAILED);
+      expect(patchArg).toHaveProperty('lastTestedAt');
+    });
+  });
+
   it('noDialogShell=true: does not render its own Dialog wrapper, still renders body + footer', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
 
