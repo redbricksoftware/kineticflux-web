@@ -1,7 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuthStore } from '@/auth/authStore';
 import { TokenSvcAdminPage } from './index';
 import type * as TokenSvcUi from '@kineticflux/token-svc-ui';
 
@@ -25,7 +26,20 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('TokenSvcAdminPage', () => {
-  it('renders <AdminConsole basePath="/admin/token-svc" />', () => {
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: null, isRefreshing: false });
+  });
+
+  it('does not mount AdminConsole before auth is ready (FU-2 defense-in-depth gate)', () => {
+    useAuthStore.setState({ accessToken: null, isRefreshing: false });
+    render(<TokenSvcAdminPage />, { wrapper });
+
+    expect(screen.queryByTestId('admin-console-stub')).toBeNull();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
+  it('renders <AdminConsole basePath="/admin/token-svc" /> once auth is ready', () => {
+    useAuthStore.setState({ accessToken: 'test-token', isRefreshing: false });
     render(<TokenSvcAdminPage />, { wrapper });
     const stub = screen.getByTestId('admin-console-stub');
     expect(stub.textContent).toContain('basePath=/admin/token-svc');

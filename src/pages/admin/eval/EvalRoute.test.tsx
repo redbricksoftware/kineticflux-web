@@ -23,11 +23,23 @@ vi.mock('@kineticflux/eval-svc-ui', () => ({
 // Mutable auth state — tests reconfigure via setHasPlatformAdmin.
 let hasPlatformAdmin = false;
 
+// EvalAdminPage nests RequireAuthReady (FU-2 defense-in-depth gate) inside
+// EvalAdminConsole, so the mocked store must also carry accessToken/
+// isRefreshing — a settled, non-refreshing token — or that gate would render
+// its own loading state instead of the stubbed console.
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: <T,>(sel: (s: { hasPermission: (orgId: string | null, p: PermissionENUM) => boolean }) => T) =>
+  useAuthStore: <T,>(
+    sel: (s: {
+      hasPermission: (orgId: string | null, p: PermissionENUM) => boolean;
+      accessToken: string | null;
+      isRefreshing: boolean;
+    }) => T,
+  ) =>
     sel({
       hasPermission: (_orgId, p) =>
         hasPlatformAdmin && p === PermissionENUM.PLATFORM_ADMIN,
+      accessToken: 'test-token',
+      isRefreshing: false,
     }),
 }));
 

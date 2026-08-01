@@ -57,9 +57,13 @@ vi.mock('@kineticflux/token-svc-ui', () => ({
   }),
 }));
 
+// RequireAuthReady (FU-2 defense-in-depth gate) reads accessToken/isRefreshing
+// from the same store — the mock must carry a settled, non-refreshing token or
+// FluxPricingPage renders its loading state instead of FluxPricingContent.
 vi.mock('@/auth/authStore', () => ({
-  useAuthStore: (selector: (s: { user: { userId: string } }) => unknown) =>
-    selector({ user: { userId: 'user-1' } }),
+  useAuthStore: (
+    selector: (s: { user: { userId: string }; accessToken: string | null; isRefreshing: boolean }) => unknown,
+  ) => selector({ user: { userId: 'user-1' }, accessToken: 'test-token', isRefreshing: false }),
 }));
 
 function withProviders(ui: React.ReactNode) {
