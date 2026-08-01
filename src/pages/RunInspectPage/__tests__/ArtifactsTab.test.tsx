@@ -122,8 +122,12 @@ describe('ArtifactsTab', () => {
   });
 
   it('download click calls single-GET endpoint then window.open for S3 rows', async () => {
+    // WEB-SEC-024: useDownloadArtifact host-allowlists signed URLs to
+    // amazonaws.com — a non-AWS host (e.g. the old `s3.example.com` fixture)
+    // is correctly refused, so this fixture must use a real S3 host to
+    // exercise the intended (allowed) path.
     const art = makeArtifact({
-      signedUrl: 'https://s3.example.com/signed',
+      signedUrl: 'https://my-bucket.s3.amazonaws.com/signed',
     });
     vi.mocked(client.get)
       .mockResolvedValueOnce({ data: [art] }) // list
@@ -141,7 +145,7 @@ describe('ArtifactsTab', () => {
       expect(client.get).toHaveBeenCalledWith('/organizations/org-1/artifacts/art-1'),
     );
     expect(windowOpen).toHaveBeenCalledWith(
-      'https://s3.example.com/signed',
+      'https://my-bucket.s3.amazonaws.com/signed',
       '_blank',
       'noopener,noreferrer',
     );
