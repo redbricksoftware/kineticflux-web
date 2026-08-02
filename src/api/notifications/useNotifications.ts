@@ -13,10 +13,31 @@ export function unreadCountQueryKey(orgId: string) {
   return ['org', orgId, 'notifications', 'unread-count'] as const;
 }
 
+/**
+ * Poll backstop for the bell (ADR 2026-08-02, P1).
+ *
+ * svc fans `notification.created` out over Redis pub/sub so the pod holding
+ * this user's stream gets it regardless of which pod created the row — but
+ * pub/sub is fire-and-forget, so a frame published while this browser's stream
+ * was reconnecting is simply gone. `queryClient.ts` sets
+ * `refetchOnWindowFocus: false` globally and the SSE handler is otherwise the
+ * ONLY thing that invalidates these queries, so without this interval a dropped
+ * frame left the badge stale until a hard remount.
+ *
+ * 60s because the only producer today is the token-svc billing bridge —
+ * credit-threshold notices, where a minute of latency is immaterial and the
+ * request is a single indexed COUNT. `refetchIntervalInBackground` is left off,
+ * so a hidden tab does not poll.
+ */
+const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
+
 function useNotificationsList(orgId: string | undefined) {
   return useInfiniteQuery({
     queryKey: notificationsQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
+    // Mounted only while the notification panel is open, so this polls exactly
+    // as long as someone is looking at the list.
+    refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const res = await client.get<NotificationListDTO>(`/organizations/${orgId}/notifications`, {
@@ -38,6 +59,9 @@ export function useUnreadNotificationCount(orgId: string | undefined) {
   return useQuery({
     queryKey: unreadCountQueryKey(orgId ?? ''),
     enabled: Boolean(orgId),
+    // The bell is always-mounted shell chrome, so this is the poll that
+    // actually backstops a dropped SSE frame — see NOTIFICATION_POLL_INTERVAL_MS.
+    refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,
     queryFn: async () =>
       (await client.get<{ count: number }>(`/organizations/${orgId}/notifications/unread-count`)).data.count,
   });

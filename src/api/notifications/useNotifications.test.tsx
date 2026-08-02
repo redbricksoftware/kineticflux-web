@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAlertStore } from '@/stores/alertStore';
+import { client } from '@/api/client';
 
 // Capture the onEvent callback + enabled flag passed to useAuthenticatedSSE so
 // tests can simulate incoming SSE frames — mirrors useEventLogStream.test.tsx's
@@ -20,7 +21,11 @@ vi.mock('@/api/sse/useAuthenticatedSSE', () => ({
   }),
 }));
 
-import { useNotificationStream, notificationsQueryKey, unreadCountQueryKey } from './useNotifications';
+vi.mock('@/api/client', () => ({
+  client: { get: vi.fn() },
+}));
+
+import { useNotificationStream, useUnreadNotificationCount, notificationsQueryKey, unreadCountQueryKey } from './useNotifications';
 
 function makeWrapper(qc: QueryClient) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -132,5 +137,64 @@ describe('useNotificationStream', () => {
     });
 
     expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * ADR 2026-08-02 (P1): svc now fans `notification.created` out over Redis
+ * pub/sub, which is fire-and-forget — a frame published while this browser's
+ * stream was reconnecting is gone. `queryClient.ts` disables
+ * `refetchOnWindowFocus` globally and the SSE handler is otherwise the ONLY
+ * invalidator, so without an interval the badge stays stale until a hard
+ * remount.
+ */
+describe('useUnreadNotificationCount — poll backstop', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (client.get as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { count: 3 } });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function freshClient() {
+    return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } });
+  }
+
+  it('refetches the unread count on the poll interval without any SSE frame', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const qc = freshClient();
+    renderHook(() => useUnreadNotificationCount('org-1'), { wrapper: makeWrapper(qc) });
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.get).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(client.get).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(client.get).toHaveBeenCalledTimes(3);
+  });
+
+  it('does NOT refetch before the interval elapses', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const qc = freshClient();
+    renderHook(() => useUnreadNotificationCount('org-1'), { wrapper: makeWrapper(qc) });
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.get).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(client.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not poll when there is no active org', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const qc = freshClient();
+    renderHook(() => useUnreadNotificationCount(undefined), { wrapper: makeWrapper(qc) });
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(client.get).not.toHaveBeenCalled();
   });
 });

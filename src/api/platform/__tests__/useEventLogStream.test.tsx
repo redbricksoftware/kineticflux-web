@@ -16,6 +16,11 @@ vi.mock('../../../api/sse/useAuthenticatedSSE', () => ({
   }),
 }));
 
+vi.mock('@/api/client', () => ({
+  client: { get: vi.fn() },
+}));
+
+import { client } from '@/api/client';
 import { useEventLogStream } from '../useEventLogStream';
 
 beforeEach(() => {
@@ -191,6 +196,119 @@ describe('useEventLogStream — SSE parse guard', () => {
     // Same filter values, but a NEW object identity — filterKey (a JSON
     // string) is unchanged, so entries must survive.
     rerender({ eventName: 'flow.created' });
+
+    expect(result.current.entries).toHaveLength(1);
+  });
+});
+
+/**
+ * ADR 2026-08-02 (P5): the tail is now fed by Redis pub/sub, which is
+ * fire-and-forget — rows published while this connection was down are gone and
+ * the wire says nothing about it (the `gap` frame only counts the server's own
+ * per-tick backpressure drops). Every reconnect must pull the last page back.
+ */
+describe('useEventLogStream — reconnect recovery', () => {
+  const NO_FILTERS: UseEventLogStreamFilters = {};
+
+  function makeRow(id: string, eventName = 'flow.created') {
+    return {
+      id,
+      occurredAt: new Date().toISOString(),
+      eventName,
+      organizationId: null,
+      organization: null,
+      actorUserId: null,
+      actor: null,
+      redactionStatus: 'redacted',
+      payload: {},
+      impersonationSessionId: null,
+    };
+  }
+
+  const mockGet = client.get as ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    capturedStatus = 'connecting';
+    mockGet.mockReset();
+  });
+
+  it('refetches the last page when the stream reconnects', async () => {
+    mockGet.mockResolvedValue({ data: { items: [makeRow('evt-2'), makeRow('evt-1')], nextCursor: null } });
+    const { result, rerender } = renderHook(() => useEventLogStream(NO_FILTERS));
+
+    capturedStatus = 'reconnecting';
+    rerender();
+    capturedStatus = 'connected';
+    await act(async () => {
+      rerender();
+    });
+
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(mockGet.mock.calls[0]![0]).toBe('/platform/event-log');
+    // Oldest-first, so the recovered rows read in the same direction as live ones.
+    expect(result.current.entries.map((e) => (e.kind === 'log' ? e.row.id : 'gap'))).toEqual(['evt-1', 'evt-2']);
+  });
+
+  it('does NOT refetch on the first connect — a tail starts empty by design', async () => {
+    mockGet.mockResolvedValue({ data: { items: [makeRow('evt-1')], nextCursor: null } });
+    const { result, rerender } = renderHook(() => useEventLogStream(NO_FILTERS));
+
+    capturedStatus = 'connected';
+    await act(async () => {
+      rerender();
+    });
+
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(result.current.entries).toHaveLength(0);
+  });
+
+  it('does not duplicate rows the tail already received live', async () => {
+    mockGet.mockResolvedValue({ data: { items: [makeRow('evt-2'), makeRow('evt-1')], nextCursor: null } });
+    const { result, rerender } = renderHook(() => useEventLogStream(NO_FILTERS));
+
+    act(() => {
+      capturedOnEvent!('log', JSON.stringify(makeRow('evt-1')));
+    });
+
+    capturedStatus = 'reconnecting';
+    rerender();
+    capturedStatus = 'connected';
+    await act(async () => {
+      rerender();
+    });
+
+    expect(result.current.entries.map((e) => (e.kind === 'log' ? e.row.id : 'gap'))).toEqual(['evt-1', 'evt-2']);
+  });
+
+  it('passes the active filters to the recovery fetch', async () => {
+    mockGet.mockResolvedValue({ data: { items: [], nextCursor: null } });
+    const filters: UseEventLogStreamFilters = { eventName: 'flow.*', organizationId: 'org-1' };
+    const { rerender } = renderHook(() => useEventLogStream(filters));
+
+    capturedStatus = 'reconnecting';
+    rerender();
+    capturedStatus = 'connected';
+    await act(async () => {
+      rerender();
+    });
+
+    expect(mockGet.mock.calls[0]![1]).toMatchObject({ params: { eventName: 'flow.*', organizationId: 'org-1' } });
+  });
+
+  it('leaves the tail intact when the recovery fetch fails', async () => {
+    mockGet.mockRejectedValue(new Error('network'));
+    const { result, rerender } = renderHook(() => useEventLogStream(NO_FILTERS));
+
+    act(() => {
+      capturedOnEvent!('log', JSON.stringify(makeRow('evt-1')));
+    });
+
+    capturedStatus = 'reconnecting';
+    rerender();
+    capturedStatus = 'connected';
+    await act(async () => {
+      rerender();
+    });
 
     expect(result.current.entries).toHaveLength(1);
   });
