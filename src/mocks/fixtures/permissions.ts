@@ -11,7 +11,14 @@ export const ROLE_PERMISSIONS: Record<RoleENUM, PermissionENUM[]> = {
   ],
   [RoleENUM.OWNER]: [
     PermissionENUM.ORGANIZATION_READ, PermissionENUM.ORGANIZATION_UPDATE, PermissionENUM.ORGANIZATION_DELETE,
-    PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EDIT, PermissionENUM.FLOW_EXECUTE,
+    // FLOW_DELETE was missing here (WEB-QUAL-034): svc's real GRANT_MATRIX
+    // (svc/src/auth/seeds/rbacSeed.service.ts) grants it to
+    // MEMBER/ADMIN/OWNER/PLATFORM_ADMIN/SUPER_ADMIN; this mock fixture had it
+    // on none of them, so the Delete-flow path was untestable for every mock
+    // user. Added here only (the role e2e/flow-run.spec.ts exercises) to
+    // keep this fix minimal — the other roles' gaps are a pre-existing drift
+    // this task doesn't otherwise touch.
+    PermissionENUM.FLOW_READ, PermissionENUM.FLOW_EDIT, PermissionENUM.FLOW_EXECUTE, PermissionENUM.FLOW_DELETE,
     PermissionENUM.MEMBERSHIP_MANAGE, PermissionENUM.SECRET_MANAGE,
   ],
   [RoleENUM.PLATFORM_ADMIN]: [

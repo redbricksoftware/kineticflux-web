@@ -196,6 +196,39 @@ describe('authStore', () => {
       expect(s.isAuthenticated).toBe(false);
       expect(s.accessToken).toBeNull();
     });
+
+    // WEB-TEST-004: the test above only asserted in-memory state, which a
+    // regression that drops the server call would still satisfy — the
+    // HttpOnly kf_refresh cookie would stay live server-side and the
+    // "logged out" session would still be refreshable. Spy the handler to
+    // prove the POST actually fired, not just that local state was cleared.
+    it('calls the server /auth/logout endpoint', async () => {
+      await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
+
+      let logoutRequestFired = false;
+      server.use(
+        http.post('/auth/logout', () => {
+          logoutRequestFired = true;
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      await useAuthStore.getState().logout();
+
+      expect(logoutRequestFired).toBe(true);
+    });
+
+    it('clears local state even when the server /auth/logout call fails (best-effort)', async () => {
+      await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
+      server.use(
+        http.post('/auth/logout', () => HttpResponse.json({ message: 'boom' }, { status: 500 })),
+      );
+
+      await expect(useAuthStore.getState().logout()).resolves.toBeUndefined();
+      const s = useAuthStore.getState();
+      expect(s.isAuthenticated).toBe(false);
+      expect(s.accessToken).toBeNull();
+    });
   });
 
   describe('dbUnavailable', () => {

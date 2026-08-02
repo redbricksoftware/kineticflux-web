@@ -5,6 +5,7 @@ import { organizationsHandlers } from './organizations';
 import { membershipsHandlers } from './memberships';
 import { tokenSvcHandlers } from './tokenSvc';
 import { vaultHandlers } from './vault';
+import { flowsHandlers } from './flows';
 
 export const handlers = [
   ...authHandlers,
@@ -14,4 +15,5 @@ export const handlers = [
   ...membershipsHandlers,
   ...tokenSvcHandlers,
   ...vaultHandlers,
+  ...flowsHandlers,
 ];

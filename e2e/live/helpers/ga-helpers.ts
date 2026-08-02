@@ -129,6 +129,13 @@ interface DecodedAccessToken {
 
 export function decodeAccessToken(accessToken: string): DecodedAccessToken {
   const payload = accessToken.split('.')[1];
+  // WEB-TS-002: under noUncheckedIndexedAccess (tsconfig.e2e.json) `payload`
+  // is `string | undefined` — guard it so a malformed token (<2 dot
+  // segments) throws a clear error here instead of an opaque one inside
+  // Buffer.from.
+  if (!payload) {
+    throw new Error('decodeAccessToken: malformed token (expected 3 dot-separated segments)');
+  }
   return JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) as DecodedAccessToken;
 }
 
