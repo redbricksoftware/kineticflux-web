@@ -80,19 +80,48 @@ describe('CreditMeter', () => {
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 
-  it('renders remainingCredits above 2^53 exactly (no float round-trip through Number())', () => {
+  it('renders remainingCredits and spentCredits above 2^53 exactly (no float round-trip through Number())', () => {
     // 9007199254740993 = 2^53 + 1 — the smallest integer JS's Number type
     // cannot represent exactly (it silently rounds to 9007199254740992, an
     // off-by-one). Routing this string through BigInt end-to-end must render
     // the exact digit string.
+    //
+    // The clock is pinned because the projection branch is date-derived: on
+    // days 1-2 of a period computeSpendProjection returns `tooEarly`, whose
+    // line echoes spentCredits back as an EXACT count. That branch used to
+    // render it from the float, so this test passed for most of a month and
+    // failed on the 1st and 2nd. Day 2 is pinned deliberately — it exercises
+    // the branch that was wrong rather than avoiding it.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-02T12:00:00Z'));
     mockBalance({
       allotmentCredits: '18014398509481986',
       spentCredits: '9007199254740993',
       remainingCredits: '9007199254740993',
+      effectiveLimitCredits: '18014398509481986',
     });
     render(<CreditMeter orgId="org-1" />);
     expect(screen.getByText(/9,007,199,254,740,993 credits left/)).toBeInTheDocument();
+    expect(screen.getByText(/9,007,199,254,740,993 credits spent so far this period/)).toBeInTheDocument();
     expect(screen.queryByText(/9,007,199,254,740,992/)).not.toBeInTheDocument();
+  });
+
+  it('renders the projection cap above 2^53 exactly while the projected estimate stays a float', () => {
+    // 18014398509481985 = 2^54 + 1, likewise unrepresentable (rounds to
+    // ...984). The cap is a configured limit the user reads as exact, so it
+    // comes from the bigint string; `projected` is an inherently approximate
+    // linear extrapolation and is allowed to be float-derived.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
+    mockBalance({
+      allotmentCredits: '18014398509481985',
+      spentCredits: '9007199254740993',
+      remainingCredits: '9007199254740992',
+      effectiveLimitCredits: '18014398509481985',
+    });
+    render(<CreditMeter orgId="org-1" />);
+    expect(screen.getByText(/of 18,014,398,509,481,985 credits/)).toBeInTheDocument();
+    expect(screen.queryByText(/18,014,398,509,481,984/)).not.toBeInTheDocument();
   });
 
   it('renders a not-configured message when the org has no credit policy or grants', () => {

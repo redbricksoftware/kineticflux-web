@@ -20,6 +20,16 @@ function formatCredits(value: string, locale = i18n.language || 'en'): string {
   return new Intl.NumberFormat(locale).format(BigInt(value));
 }
 
+/** Locale-formatted integer for a value that is INHERENTLY an estimate (the
+ * linear run-out projection), so float precision is acceptable. Formats the
+ * number directly rather than via `BigInt(String(Math.round(n)))`: past 1e21
+ * `String()` yields exponential notation, which `BigInt()` rejects outright and
+ * would take the whole meter down with a SyntaxError. Never use this for a
+ * figure the user reads as an exact credit count — that's `formatCredits`. */
+function formatApproxCredits(value: number, locale = i18n.language || 'en'): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+}
+
 /** Maps an org's billing period to the current period's [start, end) — used to
  * re-denominate `CapProjectionHero`'s spend-projection math to credits. */
 function periodRangeFor(billingPeriod: CreditBillingPeriodENUM, now = new Date()): { start: Date; end: Date } {
@@ -39,6 +49,11 @@ function periodRangeFor(billingPeriod: CreditBillingPeriodENUM, now = new Date()
   return { start: new Date(Date.UTC(y, m, 1)), end: new Date(Date.UTC(y, m + 1, 1)) };
 }
 
+/** The linear run-out model is float math, so the bigint strings are narrowed to
+ * Number here. Only the DERIVED estimates on the result (`projected`, `pct`,
+ * `crossDate`) may be rendered — the result's `spent`/`cap` are just these
+ * inputs echoed back, and above 2^53 they come back off by one, so the render
+ * re-derives those two from the DTO's bigint strings instead. */
 function projectionFor(data: CreditVerdictDTO, billingPeriod: CreditBillingPeriodENUM) {
   const spent = Number(data.spentCredits);
   const cap = Number(data.effectiveLimitCredits);
@@ -154,16 +169,14 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
           )}
           {projection.kind === 'tooEarly' && (
             <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-              {t('credits.meter.projection.tooEarly', {
-                spent: formatCredits(String(Math.round(projection.spent))),
-              })}
+              {t('credits.meter.projection.tooEarly', { spent: formatCredits(spentBig.toString()) })}
             </Text>
           )}
           {projection.kind === 'onTrack' && (
             <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
               {t('credits.meter.projection.onTrack', {
-                spent: formatCredits(String(Math.round(projection.spent))),
-                cap: formatCredits(String(Math.round(projection.cap))),
+                spent: formatCredits(spentBig.toString()),
+                cap: formatCredits(data.effectiveLimitCredits),
                 pct: projection.pct,
               })}
             </Text>
@@ -171,8 +184,8 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
           {projection.kind === 'crosses' && (
             <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
               {t('credits.meter.projection.crosses', {
-                projected: formatCredits(String(Math.round(projection.projected))),
-                cap: formatCredits(String(Math.round(projection.cap))),
+                projected: formatApproxCredits(projection.projected),
+                cap: formatCredits(data.effectiveLimitCredits),
                 pct: projection.pct,
                 date: formatShortDate(projection.crossDate),
               })}
