@@ -208,7 +208,7 @@ export function PaletteDrawer({
                 className="flex w-full items-center justify-between px-3 bg-muted border-b border-border h-8"
               >
                 <span className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-fg">{section.label}</span>
+                  <span className="text-xs font-semibold text-fg">{t(section.label)}</span>
                   <span className="text-[10px] text-muted-fg font-normal">({items.length})</span>
                 </span>
                 {createElement(isCollapsed ? ChevronRight : ChevronDown, {

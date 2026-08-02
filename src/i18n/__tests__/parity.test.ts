@@ -301,7 +301,9 @@ const UNTRANSLATED_BASELINE: Record<string, Record<string, number>> = {
     // global PROPER_NOUN_ALLOWLIST so common words like "Page"/"Date" can't
     // mask real untranslated strings in other namespaces/locales.
     components: 233,
-    admin: 1,            // quotes.detail.estimateRange format — format-only, no text to translate
+    admin: 2,            // quotes.detail.estimateRange format — format-only, no text to translate;
+                          // quoteSettings.testResult.ok "OK ({{statusCode}})" — "OK" is used
+                          // unchanged in French tech UI copy (WEB-QUAL-022)
     assist: 1,           // pipeline.header.test "Test" — same word in French
     canvas: 6,           // format-only strings: version arrows, secretRefBadge, versionPrefix + failureContact placeholder
     'flow-io': 1,        // field.enumValuesPlaceholder "val1, val2, …" — technical placeholder

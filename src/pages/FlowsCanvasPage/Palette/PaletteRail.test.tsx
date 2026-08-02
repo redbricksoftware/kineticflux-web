@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import i18n from 'i18next';
 import { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import { PaletteRail } from './PaletteRail';
 import { RAIL_CATEGORIES } from './categories';
@@ -15,9 +16,13 @@ describe('PaletteRail', () => {
         onCategoryClick={() => {}}
       />,
     );
-    // Each category has an aria-label matching its label.
+    // Each category has an aria-label matching its TRANSLATED label
+    // (WEB-QUAL-008: cat.label is an i18n key in the 'canvas' namespace, not
+    // literal display text).
     for (const cat of RAIL_CATEGORIES) {
-      expect(screen.getByRole('button', { name: cat.label })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: i18n.t(cat.label, { ns: 'canvas' }) }),
+      ).toBeInTheDocument();
     }
   });
 

@@ -26,7 +26,11 @@ export function InboundHourlyChart({ hourly }: Props) {
                 key={b.hourStart}
                 className="relative flex-1"
                 style={{ height: `${heightPct}%`, minHeight: total > 0 ? '2px' : 0 }}
-                title={`${new Date(b.hourStart).toLocaleString()} · ${b.accepted} accepted / ${b.rejected} rejected`}
+                title={t('inbound.chartTooltip', {
+                  time: new Date(b.hourStart).toLocaleString(),
+                  accepted: b.accepted,
+                  rejected: b.rejected,
+                })}
               >
                 <div className="absolute inset-0 bg-red-500" />
                 <div

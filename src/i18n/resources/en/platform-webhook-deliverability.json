@@ -10,6 +10,7 @@
       "rejected": "Rejected"
     },
     "chartTitle": "Inbound by hour",
+    "chartTooltip": "{{time}} · {{accepted}} accepted / {{rejected}} rejected",
     "empty": "No inbound webhooks in the last 24 hours."
   },
   "vendors": {

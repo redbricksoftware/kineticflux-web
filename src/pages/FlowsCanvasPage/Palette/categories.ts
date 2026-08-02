@@ -4,6 +4,11 @@ import type { LucideIcon } from 'lucide-react';
 
 export interface CategoryMeta {
   key: ComponentCategoryENUM;
+  /**
+   * WEB-QUAL-008: an i18n key in the 'canvas' namespace, NOT literal display
+   * text — every consumer (PaletteDrawer's section header, PaletteRail's
+   * aria-label) MUST call `t(label)` rather than rendering it verbatim.
+   */
   label: string;
   icon: LucideIcon;
   /** Rail display order (0 = top) */
@@ -21,12 +26,12 @@ export interface CategoryMeta {
  * (DATA enum value does not exist in shared-dto; omitted.)
  */
 export const CATEGORY_META: ReadonlyArray<CategoryMeta> = [
-  { key: ComponentCategoryENUM.TRIGGER,      label: 'Triggers',   icon: Zap,        order: 0 },
-  { key: ComponentCategoryENUM.CONNECTOR,    label: 'Connectors', icon: Plug2,      order: 1 },
-  { key: ComponentCategoryENUM.AGENT,        label: 'AI',         icon: Bot,        order: 2 },
-  { key: ComponentCategoryENUM.LLM,          label: 'AI',         icon: Bot,        order: 2, mergedInto: ComponentCategoryENUM.AGENT },
-  { key: ComponentCategoryENUM.LOGIC,        label: 'Logic',      icon: GitBranch,  order: 3 },
-  { key: ComponentCategoryENUM.INPUT_OUTPUT, label: 'I/O',        icon: FileOutput, order: 4 },
+  { key: ComponentCategoryENUM.TRIGGER,      label: 'palette.category.trigger',   icon: Zap,        order: 0 },
+  { key: ComponentCategoryENUM.CONNECTOR,    label: 'palette.category.connector', icon: Plug2,      order: 1 },
+  { key: ComponentCategoryENUM.AGENT,        label: 'palette.category.ai',        icon: Bot,        order: 2 },
+  { key: ComponentCategoryENUM.LLM,          label: 'palette.category.ai',        icon: Bot,        order: 2, mergedInto: ComponentCategoryENUM.AGENT },
+  { key: ComponentCategoryENUM.LOGIC,        label: 'palette.category.logic',     icon: GitBranch,  order: 3 },
+  { key: ComponentCategoryENUM.INPUT_OUTPUT, label: 'palette.category.io',        icon: FileOutput, order: 4 },
 ];
 
 /** Categories that appear as individual buttons on the rail (no duplicates for merged categories). */

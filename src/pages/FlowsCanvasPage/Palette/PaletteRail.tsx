@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ComponentCategoryENUM } from '@kineticflux/shared-dto/enums/index';
 import { RAIL_CATEGORIES, type CategoryMeta } from './categories';
 
@@ -15,6 +16,7 @@ export function PaletteRail({
   emptyCategoryKeys,
   onCategoryClick,
 }: Props) {
+  const { t } = useTranslation('canvas');
   return (
     <div className="w-11 bg-[#3F5765] text-white flex flex-col items-center py-3 gap-1.5">
       {categories.map((cat) => {
@@ -26,7 +28,7 @@ export function PaletteRail({
           <button
             key={cat.key}
             type="button"
-            aria-label={cat.label}
+            aria-label={t(cat.label)}
             aria-disabled={isEmpty ? 'true' : undefined}
             onClick={isEmpty ? undefined : () => onCategoryClick(cat.key)}
             className={[

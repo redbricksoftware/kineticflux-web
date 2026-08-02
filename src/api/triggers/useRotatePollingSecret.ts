@@ -13,6 +13,7 @@
  */
 import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
+import { useTranslation } from 'react-i18next';
 import type { TriggerWithSecretDTO } from '@kineticflux/shared-dto/triggers/triggerCreate.dto';
 import { client } from '@/api/client';
 import { useWebhookSecretCacheOptional } from '@/canvas/WebhookSecretCacheContext';
@@ -21,6 +22,7 @@ import { useAlertStore } from '@/stores/alertStore';
 export function useRotatePollingSecret(orgId: string, flowId: string) {
   const cache = useWebhookSecretCacheOptional();
   const push = useAlertStore((s) => s.push);
+  const { t } = useTranslation('canvas');
   return useMutation<TriggerWithSecretDTO, AxiosError<unknown>, { vertexId: string }>({
     mutationFn: async ({ vertexId }) => {
       const res = await client.patch<TriggerWithSecretDTO>(
@@ -38,12 +40,12 @@ export function useRotatePollingSecret(orgId: string, flowId: string) {
       if (err.response?.status === 404) {
         push({
           variant: 'error',
-          title: 'Save the flow first',
-          description: "This webhook isn't in the saved graph yet — Save, then try again.",
+          title: t('rotate.saveFirstToast.title'),
+          description: t('rotate.saveFirstToast.description'),
         });
         return;
       }
-      push({ variant: 'error', title: 'Failed to rotate polling key' });
+      push({ variant: 'error', title: t('rotate.pollingFailedToast') });
     },
   });
 }

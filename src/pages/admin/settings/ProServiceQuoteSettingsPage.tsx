@@ -92,12 +92,18 @@ export function ProServiceQuoteSettingsPage() {
 
   const sendTest = async () => {
     setTesting(true);
-    setTestResult('Sending…');
+    setTestResult(t('quoteSettings.testResult.sending'));
     try {
       const r = await proServiceQuotesAdminApi.testWebhook();
-      setTestResult(r.status === 'ok' ? `OK (${r.statusCode})` : `Failed: ${r.detail ?? 'unknown'}`);
+      setTestResult(
+        r.status === 'ok'
+          ? t('quoteSettings.testResult.ok', { statusCode: r.statusCode })
+          : t('quoteSettings.testResult.failed', {
+              detail: r.detail ?? t('quoteSettings.testResult.unknownDetail'),
+            }),
+      );
     } catch {
-      setTestResult('Failed: request error');
+      setTestResult(t('quoteSettings.testResult.requestError'));
     } finally {
       setTesting(false);
     }

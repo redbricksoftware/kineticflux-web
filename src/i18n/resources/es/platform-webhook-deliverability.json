@@ -6,6 +6,7 @@
     "heading": "Entrantes (últimas 24h)",
     "kpi": { "total": "Entrantes totales", "accepted": "Aceptados", "rejected": "Rechazados" },
     "chartTitle": "Entrantes por hora",
+    "chartTooltip": "{{time}} · {{accepted}} aceptados / {{rejected}} rechazados",
     "empty": "No hubo webhooks entrantes en las últimas 24 horas."
   },
   "vendors": {
