@@ -1,7 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { findAnomalies } from '../anomalyDetection';
+import { CREDITS_METRIC, findAnomalies } from '../anomalyDetection';
 
 const day = (d: string, costCents: number) => ({ date: d, totalCostCents: String(costCents), eventCount: '1' });
+
+/** A day charged in credits only — the flow-compute meter writes no cents. */
+const computeDay = (d: string, credits: number) => ({
+  date: d,
+  totalCostCents: '0',
+  eventCount: '0',
+  totalCreditsMicro: String(credits * 1_000_000),
+  llmCreditsMicro: '0',
+  flowComputeCreditsMicro: String(credits * 1_000_000),
+  flowComputeEventCount: '1',
+});
 
 describe('findAnomalies', () => {
   it('returns empty for empty input', () => {
@@ -104,5 +115,37 @@ describe('findAnomalies', () => {
     const flags = findAnomalies([...mixed, spike]);
     // NaN entries are filtered from the window; the spike is still detected.
     expect(flags).toContain('2026-05-12');
+  });
+});
+
+describe('findAnomalies with CREDITS_METRIC', () => {
+  const baseline = ['04', '05', '06', '07', '08', '09', '10', '11'].map((d) =>
+    computeDay(`2026-05-${d}`, 10),
+  );
+  const spike = computeDay('2026-05-12', 1_000);
+
+  it('flags a flow-compute-only spike', () => {
+    expect(findAnomalies([...baseline, spike], CREDITS_METRIC)).toContain('2026-05-12');
+  });
+
+  // Negative control: proves the metric argument is what does the work, not
+  // some incidental property of the fixture. Under the cents metric every one
+  // of these days reads as 0¢, so the spike is invisible — the exact blindness
+  // that made a flow-compute-only org render "$0.00 spent".
+  it('the default cents metric is blind to the same flow-compute spike', () => {
+    expect(findAnomalies([...baseline, spike])).toEqual([]);
+  });
+
+  it('suppresses a sub-1-credit spike as near-zero noise', () => {
+    const tinyBaseline = ['04', '05', '06', '07', '08', '09', '10', '11'].map((d) => ({
+      ...computeDay(`2026-05-${d}`, 0),
+      totalCreditsMicro: '1000',
+    }));
+    const tinySpike = { ...computeDay('2026-05-12', 0), totalCreditsMicro: '500000' };
+    expect(findAnomalies([...tinyBaseline, tinySpike], CREDITS_METRIC)).toEqual([]);
+  });
+
+  it('treats a missing totalCreditsMicro as zero rather than throwing', () => {
+    expect(findAnomalies([...baseline, day('2026-05-12', 10_000)], CREDITS_METRIC)).toEqual([]);
   });
 });
