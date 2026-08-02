@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { CapProjectionHero } from './CapProjectionHero';
 import { CostTrendChart } from './CostTrendChart';
 import { TopFlowsCard } from './TopFlowsCard';
 import { ViewRawEventsLink } from './ViewRawEventsLink';
@@ -16,9 +15,12 @@ function currentMonthRange(): { from: string; to: string } {
 export function OrgCostInsightsDashboard({ orgId }: Props) {
   const { from, to } = useMemo(() => currentMonthRange(), []);
 
+  // CapProjectionHero used to head this dashboard. It is deleted rather than
+  // re-denominated: CreditMeter already renders the run-out projection, and
+  // against the org's REAL billing period rather than this dashboard's
+  // hardcoded calendar month.
   return (
     <div className="space-y-4">
-      <CapProjectionHero orgId={orgId} from={from} to={to} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <CostTrendChart orgId={orgId} from={from} to={to} />

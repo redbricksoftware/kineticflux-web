@@ -1,10 +1,18 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTopFlowsByCost } from '@/api/cost/useTopFlowsByCost';
-import { formatUsdCents } from '@/lib/format/money';
+import { formatCreditsMicro, sumCreditsMicro } from '@/lib/format/credits';
 import { Subheading, Text, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
 
 interface Props { orgId: string; from: string; to: string; }
+
+/** Share of the listed total, as a whole percent. Ratio only — an inherently
+ * approximate figure, so the bigint totals are narrowed here and nowhere else. */
+function sharePercent(itemMicro: string, totalMicro: string): number {
+  const total = Number(totalMicro);
+  if (!Number.isFinite(total) || total <= 0) return 0;
+  return Math.round((Number(itemMicro) / total) * 100);
+}
 
 export function TopFlowsCard({ orgId, from, to }: Props) {
   const { t } = useTranslation('settings');
@@ -12,8 +20,10 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
 
   const totals = useMemo(() => {
     const items = topFlows.data?.items ?? [];
-    const sum = items.reduce((s, i) => s + Number(i.totalCostCents), 0);
-    return { items, sum: sum || 1 };
+    // Exact bigint sum. `Number(i.totalCostCents)` was the old reducer; credits
+    // are micro-denominated bigint strings, so a Number() sum drifts on large
+    // totals (web f99e0970's float-narrowing class).
+    return { items, sumMicro: sumCreditsMicro(items.map((i) => i.totalCreditsMicro)) };
   }, [topFlows.data]);
 
   if (topFlows.isPending) {
@@ -47,24 +57,22 @@ export function TopFlowsCard({ orgId, from, to }: Props) {
     <section className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
       <Subheading className="text-sm font-medium">{t('usage.dashboard.topFlows.title')}</Subheading>
       <ol className="mt-2 space-y-1 text-sm">
-        {totals.items.map((item) => {
-          const cents = Number(item.totalCostCents);
-          const pct = Math.round((cents / totals.sum) * 100);
-          return (
-            <li key={item.flowId} className="flex items-center justify-between gap-2">
-              <span className="flex-1 truncate">
-                {item.flowName ?? t('usage.dashboard.topFlows.deletedFlowFallback')}
-              </span>
-              <Text className="text-xs">
-                {t('usage.dashboard.topFlows.flowStats', {
-                  cost: formatUsdCents(String(cents)),
-                  pct,
-                  runCount: t('usage.dashboard.topFlows.runCount', { count: Number(item.runCount) }),
-                })}
-              </Text>
-            </li>
-          );
-        })}
+        {totals.items.map((item) => (
+          <li key={item.flowId} className="flex items-center justify-between gap-2">
+            <span className="flex-1 truncate">
+              {item.flowName ?? t('usage.dashboard.topFlows.deletedFlowFallback')}
+            </span>
+            <Text className="text-xs">
+              {t('usage.dashboard.topFlows.flowStats', {
+                cost: t('usage.dashboard.creditsValue', {
+                  credits: formatCreditsMicro(item.totalCreditsMicro),
+                }),
+                pct: sharePercent(item.totalCreditsMicro ?? '0', totals.sumMicro),
+                runCount: t('usage.dashboard.topFlows.runCount', { count: Number(item.runCount) }),
+              })}
+            </Text>
+          </li>
+        ))}
       </ol>
     </section>
   );

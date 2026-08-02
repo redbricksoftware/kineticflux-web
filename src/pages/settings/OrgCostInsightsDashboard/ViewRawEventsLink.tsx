@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import { AppLink } from '@/components/ui';
+import { AppLink, Text } from '@/components/ui';
 
 export function ViewRawEventsLink() {
   const { t } = useTranslation('settings');
@@ -8,9 +8,16 @@ export function ViewRawEventsLink() {
   const to = orgId
     ? `/organizations/${orgId}/settings/usage/raw`
     : '/settings/usage/raw';
+  // The raw-events page is the pre-credits USD console (token-svc-ui's
+  // OrgUsageHistory over `usage_events`), so it shows LLM spend and nothing
+  // else. Say so here rather than letting a reader carry the credit-denominated
+  // dashboard's both-meters coverage across the link.
   return (
-    <AppLink href={to} className="text-xs">
-      {t('usage.dashboard.viewRawEvents')}
-    </AppLink>
+    <div className="inline-flex flex-col items-end gap-0.5">
+      <AppLink href={to} className="text-xs">
+        {t('usage.dashboard.viewRawEvents')}
+      </AppLink>
+      <Text className="text-xs">{t('usage.dashboard.llmOnlyNote')}</Text>
+    </div>
   );
 }

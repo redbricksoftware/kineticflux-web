@@ -27,6 +27,17 @@
   --color-accent: var(--color-muted);
   --color-accent-foreground: var(--color-fg);
 
+  /* ── Chart categorical series ───────────────────────────────────── */
+  /* Slots 1-2 of the data-viz categorical order (blue, orange). Both modes
+     are separately stepped for their own surface, not an automatic flip.
+     Validated as a pair against #ffffff (light card) and #18181b (dark card):
+     all six checks PASS in both modes — lightness band, chroma floor, CVD
+     separation (worst all-pairs ΔE 24.7 light / 26.8 dark, ≥8 target),
+     normal-vision floor (33.6 / 31.8, ≥15 floor) and ≥3:1 contrast vs the
+     surface. Re-run the validator before changing either hex. */
+  --color-series-1: #2a78d6;
+  --color-series-2: #eb6834;
+
   --radius: 0.5rem;
   --font-sans: 'Inter', sans-serif;
 }
@@ -54,6 +65,11 @@ html.dark {
   --color-muted-foreground: var(--color-muted-fg);
   --color-accent: #E9C46A;
   --color-accent-foreground: #111827;
+
+  /* Dark steps of the same two hues, chosen for the dark band and validated
+     against the #18181b card surface — see the light block above. */
+  --color-series-1: #3987e5;
+  --color-series-2: #d95926;
 }
 
 html, body, #root {
