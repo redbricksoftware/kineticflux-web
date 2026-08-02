@@ -10,9 +10,6 @@ vi.mock('@kineticflux/token-svc-ui', async (importOriginal) => {
   const actual = await importOriginal<typeof TokenSvcUi>();
   return {
     ...actual,
-    OrgBudgetStatus: ({ orgId }: { orgId: string }) => (
-      <div data-testid="org-budget-status-stub">orgId={orgId}</div>
-    ),
     OrgUsageHistory: ({ orgId }: { orgId: string }) => (
       <div data-testid="org-usage-history-stub">orgId={orgId}</div>
     ),
@@ -37,28 +34,36 @@ describe('UsageRawEventsPage', () => {
     useAuthStore.setState({ accessToken: null, isRefreshing: false });
   });
 
-  it('does not mount the token-svc-ui panels before auth is ready (FU-2 defense-in-depth gate)', () => {
+  it('does not mount the token-svc-ui panel before auth is ready (FU-2 defense-in-depth gate)', () => {
     useAuthStore.setState({ accessToken: null, isRefreshing: false });
     renderAtOrgRoute();
 
-    expect(screen.queryByTestId('org-budget-status-stub')).toBeNull();
     expect(screen.queryByTestId('org-usage-history-stub')).toBeNull();
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
-  it('does not mount the panels while a refresh is in flight, even with a still-valid token', () => {
+  it('does not mount the panel while a refresh is in flight, even with a still-valid token', () => {
     useAuthStore.setState({ accessToken: 'stale-but-valid', isRefreshing: true });
     renderAtOrgRoute();
 
-    expect(screen.queryByTestId('org-budget-status-stub')).toBeNull();
+    expect(screen.queryByTestId('org-usage-history-stub')).toBeNull();
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
-  it('renders both panels scoped to the route orgId once auth is ready', () => {
+  it('renders the usage history scoped to the route orgId once auth is ready', () => {
     useAuthStore.setState({ accessToken: 'test-token', isRefreshing: false });
     renderAtOrgRoute();
 
-    expect(screen.getByTestId('org-budget-status-stub').textContent).toContain('orgId=org-1');
     expect(screen.getByTestId('org-usage-history-stub').textContent).toContain('orgId=org-1');
+  });
+
+  // FLUX-UX-1 C3 negative control: the cents balance card is GONE, not merely
+  // unasserted. Without this, dropping the assertions above would look like a
+  // passing test while the panel quietly stayed mounted.
+  it('no longer renders the retired cents budget-status card', () => {
+    useAuthStore.setState({ accessToken: 'test-token', isRefreshing: false });
+    renderAtOrgRoute();
+
+    expect(screen.queryByTestId('org-budget-status-stub')).toBeNull();
   });
 });
