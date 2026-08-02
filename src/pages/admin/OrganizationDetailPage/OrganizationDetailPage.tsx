@@ -13,12 +13,13 @@ import { useGetOrg } from '@/api/organizations/useGetOrg';
 import { SettingsTab } from './SettingsTab';
 import { MembersTab } from './MembersTab';
 import { VaultAdminTab } from './VaultAdminTab';
+import { CreditsCard } from './CreditsCard';
 
-const TAB_VALUES = ['settings', 'members', 'vault'] as const;
+const TAB_VALUES = ['settings', 'members', 'vault', 'credits'] as const;
 type TabValue = (typeof TAB_VALUES)[number];
 
 function isTabValue(s: string | null): s is TabValue {
-  return s === 'settings' || s === 'members' || s === 'vault';
+  return s === 'settings' || s === 'members' || s === 'vault' || s === 'credits';
 }
 
 export function OrganizationDetailPage() {
@@ -77,6 +78,7 @@ export function OrganizationDetailPage() {
           <Tab>{t('orgDetail.tab.settings')}</Tab>
           <Tab>{t('orgDetail.tab.members')}</Tab>
           <Tab>{t('orgDetail.tab.vault')}</Tab>
+          <Tab>{t('orgDetail.tab.credits')}</Tab>
         </TabList>
         <TabPanels>
           <TabPanel>
@@ -87,6 +89,9 @@ export function OrganizationDetailPage() {
           </TabPanel>
           <TabPanel>
             <VaultAdminTab />
+          </TabPanel>
+          <TabPanel>
+            <CreditsCard orgId={orgId} />
           </TabPanel>
         </TabPanels>
       </Tabs>
