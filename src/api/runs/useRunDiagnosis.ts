@@ -26,8 +26,7 @@ export interface UseRunDiagnosisOptions {
  * diagnosis as a fallback (`relation: 'LATEST_FOR_FLOW'`). svc 404s when
  * neither exists; mapped to `null` data here (not a query error) so callers
  * (DiagnosisPanel) can render "no diagnosis" without a separate error
- * branch — same 404-as-null idiom as `useOrgBudgetConfigForOrg`
- * (src/api/budget/index.ts).
+ * branch.
  */
 export function useRunDiagnosis(
   orgId: string,

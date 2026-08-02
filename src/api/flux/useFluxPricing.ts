@@ -13,8 +13,7 @@ import type { TierKeyENUM } from '@kineticflux/shared-dto/enums/tierKey.enum';
  * react-query hooks for svc's Flux Credit proxy routes
  * (`/admin/token-svc/credit/*`, `/organizations/:orgId/token-svc/credit/*`),
  * mirroring the `client` + query-key + invalidation conventions established
- * in `src/api/cost/useUsageBreakdown.ts`, `src/api/organizations/useUpdateOrg.ts`,
- * and `src/api/budget/index.ts`.
+ * in `src/api/cost/useUsageBreakdown.ts` and `src/api/organizations/useUpdateOrg.ts`.
  *
  * The peg-authoring and tier-rate-authoring request bodies
  * (`SetPegDTO` / `CreateTierRateDTO` / `PublishTierRateDTO`) are token-svc-LOCAL
