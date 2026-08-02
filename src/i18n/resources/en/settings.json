@@ -375,6 +375,25 @@
       "percentValue": "{{pct}}%",
       "readOnlyHint": "These terms are negotiated with your account team and can't be edited here."
     },
+    "creditSummary": {
+      "line": "{{remaining}} of {{allotment}} credits remaining this period.",
+      "viewUsage": "View usage"
+    },
+    "velocity": {
+      "title": "Spend velocity caps",
+      "subtitle": "Optional day- and week-level guardrails on top of your credit allotment. Runs are refused once a window’s cutoff is reached, and an alert fires at its warning level.",
+      "readOnlyHint": "Managing spend caps requires the Organization Budget Manage permission.",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "warningLabel": "Warn at",
+      "cutoffLabel": "Cut off at",
+      "creditsHint": "Whole credits. Leave a window blank for no cap.",
+      "save": "Save",
+      "saved": "Saved",
+      "errorPairRequired": "Set both warning and cutoff for this window, or leave both blank.",
+      "errorWarningGtCutoff": "Warning must be less than or equal to cutoff.",
+      "errorNotInteger": "Enter a whole number of credits."
+    },
     "invoices": {
       "title": "Invoice history",
       "empty": "No invoices yet.",

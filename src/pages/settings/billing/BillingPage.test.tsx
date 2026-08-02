@@ -15,11 +15,17 @@ vi.mock('@/api/billing/useBilling', () => ({
   useBillingInvoices: vi.fn(),
 }));
 
-// D's live credit meter is embedded, not owned by this task — stub it so
-// BillingPage's own tests don't depend on CreditMeter's separately-tested
-// internals (its own hooks aren't mocked here).
-vi.mock('@/pages/settings/CreditMeter', () => ({
-  CreditMeter: ({ orgId }: { orgId: string }) => <div data-testid="credit-meter-stub">{orgId}</div>,
+// The three credit surfaces are embedded, not owned by this page — each has
+// its own test file, and their hooks aren't mocked here. Stub them so
+// BillingPage's tests stay about plan/status/banners/invoices.
+vi.mock('./CreditBalanceSummary', () => ({
+  CreditBalanceSummary: ({ orgId }: { orgId: string }) => <div data-testid="credit-balance-summary">{orgId}</div>,
+}));
+vi.mock('./CreditPolicyForm', () => ({
+  CreditPolicyForm: ({ orgId }: { orgId: string }) => <div data-testid="credit-policy-form">{orgId}</div>,
+}));
+vi.mock('./CreditVelocityCapsForm', () => ({
+  CreditVelocityCapsForm: ({ orgId }: { orgId: string }) => <div data-testid="credit-velocity-caps-form">{orgId}</div>,
 }));
 
 vi.mock('@/stores/alertStore', () => ({
@@ -153,6 +159,24 @@ describe('BillingPage', () => {
     expect(screen.getByText('2,000,000')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+  });
+
+  // FLUX-UX-2 ruling #11: billing TERMS live here, behind BILLING_MANAGE —
+  // not on the ORGANIZATION_READ Usage tab where every org member saw them.
+  it('mounts the credit policy form and the velocity-caps form', () => {
+    mocks.useBillingSubscription.mockReturnValue({ isPending: false, isError: false, data: baseSubscription });
+    render(wrap());
+    expect(screen.getByTestId('credit-policy-form')).toHaveTextContent('org-1');
+    expect(screen.getByTestId('credit-velocity-caps-form')).toHaveTextContent('org-1');
+  });
+
+  // The full second CreditMeter this page used to embed is reduced to a
+  // one-line balance summary; the meter itself belongs to Usage.
+  it('renders the one-line balance summary in place of a second CreditMeter', () => {
+    mocks.useBillingSubscription.mockReturnValue({ isPending: false, isError: false, data: baseSubscription });
+    render(wrap());
+    expect(screen.getByTestId('credit-balance-summary')).toHaveTextContent('org-1');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('renders a loading state while the subscription query is pending', () => {

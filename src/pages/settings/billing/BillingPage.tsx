@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { PlanKeyENUM } from '@kineticflux/shared-dto/enums/planKey.enum';
 import { SubscriptionStatusENUM } from '@kineticflux/shared-dto/enums/subscriptionStatus.enum';
 import { useBillingSubscription } from '@/api/billing/useBilling';
-import { CreditMeter } from '@/pages/settings/CreditMeter';
 import { BillingStatusBanner } from './BillingStatusBanner';
 import { TopUpButton } from './TopUpButton';
 import { ManageBillingButton } from './ManageBillingButton';
 import { InvoiceHistory } from './InvoiceHistory';
 import { EnterpriseTerms } from './EnterpriseTerms';
+import { CreditBalanceSummary } from './CreditBalanceSummary';
+import { CreditPolicyForm } from './CreditPolicyForm';
+import { CreditVelocityCapsForm } from './CreditVelocityCapsForm';
 import { PageHeader, Section, Text, StatusBadge, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
 
 type StatusBadgeIntent = NonNullable<ComponentProps<typeof StatusBadge>['intent']>;
@@ -30,9 +32,14 @@ const STATUS_INTENT: Record<SubscriptionStatusENUM, StatusBadgeIntent> = {
  * `BILLING_MANAGE` at the route level (see `app/routes.tsx`), same pattern as
  * every other permission-scoped settings page.
  *
- * D's live credit meter (`CreditMeter`) is embedded as-is — this page renders
- * plan/status/invoices/banners AROUND it, per the task brief; it does not own
- * or duplicate the meter's balance/allotment/% logic.
+ * FLUX-UX-2 ruling #11 re-cut the two tabs by ownership. Usage answers "what
+ * did we spend?" and keeps the sole `CreditMeter`; this page answers "what are
+ * our terms, and how do we pay?" and therefore also owns `CreditPolicyForm`
+ * (moved off Usage, where its PLATFORM_ADMIN-only fields rendered to every org
+ * member) and the credit-denominated velocity caps that replace the retired
+ * cents `OrgBudgetSettingsForm`. The full second `CreditMeter` this page used
+ * to embed is reduced to `CreditBalanceSummary`, a one-line balance linking
+ * back to Usage.
  */
 export function BillingPage() {
   const { orgId = '' } = useParams<{ orgId: string }>();
@@ -85,11 +92,15 @@ export function BillingPage() {
         )}
       </Section>
 
-      <CreditMeter orgId={orgId} />
+      <CreditBalanceSummary orgId={orgId} />
 
       {subscription.planKey === PlanKeyENUM.ENTERPRISE && subscription.enterpriseTerms && (
         <EnterpriseTerms terms={subscription.enterpriseTerms} />
       )}
+
+      <CreditPolicyForm orgId={orgId} />
+
+      <CreditVelocityCapsForm orgId={orgId} />
 
       <InvoiceHistory orgId={orgId} />
     </div>

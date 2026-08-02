@@ -375,6 +375,25 @@
       "percentValue": "{{pct}}%",
       "readOnlyHint": "Estas condiciones se negocian con su equipo de cuenta y no se pueden editar aquí."
     },
+    "creditSummary": {
+      "line": "Quedan {{remaining}} de {{allotment}} créditos en este período.",
+      "viewUsage": "Ver uso"
+    },
+    "velocity": {
+      "title": "Límites de velocidad de gasto",
+      "subtitle": "Protecciones opcionales por día y por semana, adicionales a tu asignación de créditos. Las ejecuciones se rechazan al alcanzar el límite de una ventana, y se envía una alerta en su nivel de aviso.",
+      "readOnlyHint": "Gestionar los límites de gasto requiere el permiso de gestión de presupuesto de la organización.",
+      "daily": "Diario",
+      "weekly": "Semanal",
+      "warningLabel": "Avisar en",
+      "cutoffLabel": "Cortar en",
+      "creditsHint": "Créditos enteros. Deja una ventana en blanco para no aplicar límite.",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "errorPairRequired": "Define el aviso y el límite de esta ventana, o deja ambos en blanco.",
+      "errorWarningGtCutoff": "El aviso debe ser menor o igual que el límite.",
+      "errorNotInteger": "Introduce un número entero de créditos."
+    },
     "invoices": {
       "title": "Historial de facturas",
       "empty": "Aún no hay facturas.",

@@ -375,6 +375,25 @@
       "percentValue": "{{pct}} %",
       "readOnlyHint": "Ces conditions sont négociées avec votre équipe de compte et ne peuvent pas être modifiées ici."
     },
+    "creditSummary": {
+      "line": "Il reste {{remaining}} crédits sur {{allotment}} pour cette période.",
+      "viewUsage": "Voir l’utilisation"
+    },
+    "velocity": {
+      "title": "Plafonds de vitesse de dépense",
+      "subtitle": "Garde-fous facultatifs par jour et par semaine, en plus de votre dotation de crédits. Les exécutions sont refusées dès qu’un plafond de fenêtre est atteint, et une alerte est envoyée à son seuil d’avertissement.",
+      "readOnlyHint": "La gestion des plafonds de dépense nécessite l’autorisation de gestion du budget de l’organisation.",
+      "daily": "Quotidien",
+      "weekly": "Hebdomadaire",
+      "warningLabel": "Avertir à",
+      "cutoffLabel": "Bloquer à",
+      "creditsHint": "Crédits entiers. Laissez une fenêtre vide pour ne pas appliquer de plafond.",
+      "save": "Enregistrer",
+      "saved": "Enregistré",
+      "errorPairRequired": "Définissez l’avertissement et le plafond de cette fenêtre, ou laissez les deux vides.",
+      "errorWarningGtCutoff": "L’avertissement doit être inférieur ou égal au plafond.",
+      "errorNotInteger": "Saisissez un nombre entier de crédits."
+    },
     "invoices": {
       "title": "Historique des factures",
       "empty": "Aucune facture pour l'instant.",

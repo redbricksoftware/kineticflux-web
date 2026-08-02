@@ -11,13 +11,12 @@ vi.mock('./OrgCostInsightsDashboard', () => ({
   ),
 }));
 
-// Mock CreditMeter and CreditPolicyForm — covered by their own test files;
-// this test stays focused on the page shell.
+// CreditMeter is covered by its own test file; this test stays focused on the
+// page shell. CreditPolicyForm is deliberately NOT mocked — the negative
+// control below asserts its fields are absent from the real render, which a
+// stub would make vacuous.
 vi.mock('./CreditMeter', () => ({
   CreditMeter: ({ orgId }: { orgId: string }) => <div data-testid="credit-meter">orgId={orgId}</div>,
-}));
-vi.mock('./CreditPolicyForm', () => ({
-  CreditPolicyForm: ({ orgId }: { orgId: string }) => <div data-testid="credit-policy-form">orgId={orgId}</div>,
 }));
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -39,9 +38,29 @@ describe('UsageAndBudgetPage', () => {
     expect(screen.getByTestId('org-cost-insights-dashboard').textContent).toContain('orgId=org-1');
   });
 
-  it('mounts CreditMeter and CreditPolicyForm', () => {
+  it('mounts CreditMeter', () => {
     render(<UsageAndBudgetPage />, { wrapper });
     expect(screen.getByTestId('credit-meter').textContent).toContain('orgId=org-1');
-    expect(screen.getByTestId('credit-policy-form').textContent).toContain('orgId=org-1');
+  });
+
+  // FLUX-UX-2 ruling #11: the billing-terms fields moved to the Billing tab
+  // (BILLING_MANAGE). This page is ORGANIZATION_READ, so every org member sees
+  // it — the six PLATFORM_ADMIN-only terms must not render here at all, not
+  // even disabled. Asserting the FIELDS rather than the component means
+  // re-mounting CreditPolicyForm under any name still fails this test.
+  it('does not render the billing-terms fields', () => {
+    render(<UsageAndBudgetPage />, { wrapper });
+    for (const label of [
+      /billing mode/i,
+      /billing period/i,
+      /allotment \(credits\)/i,
+      /overage cap \(credits\)/i,
+      /rollover/i,
+      /negotiated overage rate/i,
+      /alert thresholds/i,
+    ]) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/credit policy/i)).not.toBeInTheDocument();
   });
 });
