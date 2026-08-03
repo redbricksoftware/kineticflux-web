@@ -24,6 +24,7 @@ const pendingRow: AdminCommunityTemplateRowDTO = {
   publishedByUserId: 'user-1',
   attribution: TemplateAttributionENUM.ORG_NAME,
   reviewStatus: TemplateReviewStatusENUM.PENDING_REVIEW,
+  pendingMetadata: null,
   pendingReviewStatus: null,
   scanVerdict: {
     scannerVersion: 1,
@@ -51,6 +52,7 @@ const liveWithPendingUpdateRow: AdminCommunityTemplateRowDTO = {
   publishedByUserId: 'user-2',
   attribution: TemplateAttributionENUM.ANONYMOUS,
   reviewStatus: TemplateReviewStatusENUM.LIVE,
+  pendingMetadata: null,
   pendingReviewStatus: TemplateReviewStatusENUM.PENDING_REVIEW,
   scanVerdict: { scannerVersion: 1, scannedAt: '2026-05-01T00:00:00Z', findings: [], llm: 'CLEAN' },
   pendingScanVerdict: {
@@ -77,6 +79,7 @@ const suspendedRow: AdminCommunityTemplateRowDTO = {
   publishedByUserId: 'user-3',
   attribution: TemplateAttributionENUM.ORG_NAME,
   reviewStatus: TemplateReviewStatusENUM.SUSPENDED,
+  pendingMetadata: null,
   pendingReviewStatus: null,
   scanVerdict: null,
   pendingScanVerdict: null,
