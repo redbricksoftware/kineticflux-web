@@ -105,7 +105,10 @@ const baseProps: CanvasToolbarPillProps = {
   onToggleAuth: vi.fn(),
   depsPaneOpen: false,
   onToggleDeps: vi.fn(),
-  onSave: vi.fn().mockResolvedValue(undefined),
+  // onSave resolves `true`/`false` on the boolean save-success contract
+  // (WEB-BUG-003) — an `undefined` mock resolution here would be stale vs
+  // the CanvasToolbarPillProps.onSave: () => Promise<boolean> contract.
+  onSave: vi.fn().mockResolvedValue(true),
   onRunStarted: vi.fn(),
   onPublished: vi.fn(),
   onPublishFailed: vi.fn(),

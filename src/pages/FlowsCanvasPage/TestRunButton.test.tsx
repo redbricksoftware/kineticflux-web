@@ -181,6 +181,10 @@ describe('TestRunButton', () => {
     });
 
     expect(onSave).toHaveBeenCalledTimes(1);
+    // Race-guard (mirrors VertexRunButton.test.tsx): give any (incorrect)
+    // fire-through a tick to happen before asserting, so this test would
+    // actually fail if the gate regressed instead of racing past it.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(postMock).not.toHaveBeenCalled();
     expect(onStarted).not.toHaveBeenCalled();
   });
