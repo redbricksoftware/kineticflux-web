@@ -1152,4 +1152,158 @@ describe('FlowsCanvasPage', () => {
       });
     });
   });
+  // ------------------------------------------------------------------
+  // W9.4 / WEB-BUG-004 — optimistic-lock 409 (FLOW_VERSION_STALE)
+  // ------------------------------------------------------------------
+  describe('save conflict (FLOW_VERSION_STALE)', () => {
+    const staleErr = {
+      response: {
+        data: {
+          code: 'FLOW_VERSION_STALE',
+          currentVersionId: 'v2-theirs',
+          currentVersionNumber: 2,
+          updatedByUserId: 'other-user',
+          updatedAt: '2026-08-03T12:00:00.000Z',
+        },
+      },
+    };
+
+    const renderCanvas = async () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      await screen.findByTestId('pill-container');
+    };
+
+    const save = async () => {
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 's', metaKey: true });
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    };
+
+    beforeEach(() => {
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    });
+
+    // THE regression that matters: a rejected save must not cost the user their
+    // work. If this ever fails, the feature is doing the exact harm it exists to
+    // prevent — losing the graph AND blaming the user for the conflict.
+    it('leaves the in-memory graph completely untouched', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await renderCanvas();
+      expect(await screen.findByTestId('mock-node-n1')).toBeInTheDocument();
+
+      await save();
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      // Assert the conflict path actually ran first — without this the
+      // graph-unchanged assertion below is vacuous and would still pass if the
+      // 409 handler did nothing at all.
+      expect(await screen.findByText('Someone else saved this flow')).toBeInTheDocument();
+      // The node the user was editing is still on the canvas.
+      expect(screen.getByTestId('mock-node-n1')).toBeInTheDocument();
+    });
+
+    it('does NOT refetch the flow (a refetch would reseed the canvas and eat the work)', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await renderCanvas();
+      const callsAfterLoad = (getFlow as ReturnType<typeof vi.fn>).mock.calls.length;
+
+      await save();
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      expect((getFlow as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsAfterLoad);
+    });
+
+    it('sends the loaded version as expectedVersionId', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await renderCanvas();
+
+      await save();
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      expect(updateFlowMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ expectedVersionId: 'v1' }));
+    });
+
+    it('opens the conflict dialog instead of a toast', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await renderCanvas();
+
+      await save();
+
+      expect(await screen.findByText('Someone else saved this flow')).toBeInTheDocument();
+      // A toast would be dismissible and would take the recovery affordance with it.
+      await waitFor(() => {
+        const alerts = useAlertStore.getState().alerts;
+        expect(alerts.some((a) => a.title.includes('saveError.generic'))).toBe(false);
+      });
+    });
+
+    it('"Keep editing" dismisses without touching the graph', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await renderCanvas();
+      await save();
+      await screen.findByText('Someone else saved this flow');
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Keep editing'));
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(screen.queryByText('Someone else saved this flow')).not.toBeInTheDocument());
+      expect(screen.getByTestId('mock-node-n1')).toBeInTheDocument();
+    });
+
+    it('"Overwrite" re-sends the same graph against the server version from the 409', async () => {
+      updateFlowMutateAsync.mockRejectedValue(staleErr);
+      await renderCanvas();
+      await save();
+      await screen.findByText('Someone else saved this flow');
+      updateFlowMutateAsync.mockClear();
+      updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v3-mine' });
+
+      await act(async () => {
+        fireEvent.click(screen.getByText('Overwrite their version'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      expect(updateFlowMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ expectedVersionId: 'v2-theirs' }));
+    });
+
+    it('advances the token from the save RESPONSE, so a second save uses the new version', async () => {
+      updateFlowMutateAsync.mockResolvedValue({ draftVersionId: 'v9-fresh' });
+      await renderCanvas();
+
+      await save();
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ expectedVersionId: 'v1' })));
+      updateFlowMutateAsync.mockClear();
+
+      await save();
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      expect(updateFlowMutateAsync).toHaveBeenCalledWith(expect.objectContaining({ expectedVersionId: 'v9-fresh' }));
+    });
+
+    it('does not open the conflict dialog for an unrelated error', async () => {
+      updateFlowMutateAsync.mockRejectedValue({ response: { data: { code: 'SOMETHING_ELSE' } } });
+      await renderCanvas();
+
+      await save();
+
+      await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
+      expect(screen.queryByText('Someone else saved this flow')).not.toBeInTheDocument();
+    });
+  });
 });

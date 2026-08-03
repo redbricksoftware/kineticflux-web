@@ -637,5 +637,15 @@
   "settings.tab.settings.autoDiagnose.cooldown.6h": "6 heures",
   "settings.tab.settings.autoDiagnose.cooldown.24h": "24 heures",
   "settings.tab.settings.autoDiagnose.repeatFailureNote": "Les échecs identiques répétés ne sont jamais re-diagnostiqués, même après l'expiration du délai.",
-  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist n'est pas encore configuré pour votre organisation — configurez-le d'abord pour permettre le diagnostic automatique."
+  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist n'est pas encore configuré pour votre organisation — configurez-le d'abord pour permettre le diagnostic automatique.",
+  "saveConflict.title": "Une autre personne a enregistré ce flux",
+  "saveConflict.description": "{{who}} a enregistré des modifications sur ce flux pendant que vous éditiez. Votre travail est toujours là : rien n'a été supprimé.",
+  "saveConflict.descriptionWithTime": "{{who}} a enregistré des modifications sur ce flux à {{when}}, pendant que vous éditiez. Votre travail est toujours là : rien n'a été supprimé.",
+  "saveConflict.reassurance": "Choisissez comment continuer. Conserver vos modifications est toujours sans risque : vous pouvez copier ce dont vous avez besoin avant de décider.",
+  "saveConflict.keepEditing": "Continuer à éditer",
+  "saveConflict.overwrite": "Écraser leur version",
+  "saveConflict.discardMine": "Abandonner la mienne, charger la leur",
+  "saveConflict.viewTheirs": "Voir leur version",
+  "saveConflict.takeLock": "Prendre le verrou d'édition",
+  "saveConflict.unknownUser": "Un autre utilisateur"
 }

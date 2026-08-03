@@ -1,0 +1,86 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { SaveConflictDialog, type FlowVersionConflict } from '../SaveConflictDialog';
+
+const conflict: FlowVersionConflict = {
+  code: 'FLOW_VERSION_STALE',
+  currentVersionId: 'v2-theirs',
+  currentVersionNumber: 2,
+  updatedByUserId: 'ada@example.com',
+  updatedAt: '2026-08-03T12:00:00.000Z',
+};
+
+const handlers = () => ({
+  onKeepEditing: vi.fn(),
+  onOverwrite: vi.fn(),
+  onDiscardMine: vi.fn(),
+});
+
+describe('SaveConflictDialog', () => {
+  it('renders nothing until there is a conflict', () => {
+    render(<SaveConflictDialog conflict={null} {...handlers()} />);
+    expect(screen.queryByText('Someone else saved this flow')).not.toBeInTheDocument();
+  });
+
+  it('names who saved so the user knows who to talk to', () => {
+    render(<SaveConflictDialog conflict={conflict} {...handlers()} />);
+    expect(screen.getByText(/ada@example\.com/)).toBeInTheDocument();
+  });
+
+  it('falls back to a generic actor when the server could not identify one', () => {
+    render(<SaveConflictDialog conflict={{ ...conflict, updatedByUserId: null }} {...handlers()} />);
+    expect(screen.getByText(/Another user/)).toBeInTheDocument();
+  });
+
+  it('omits the timestamp clause when the server sent no time', () => {
+    render(<SaveConflictDialog conflict={{ ...conflict, updatedAt: null }} {...handlers()} />);
+    // The with-time variant is the only copy containing ", at" — its absence
+    // proves we took the plain branch rather than rendering "at null".
+    expect(screen.queryByText(/at null/)).not.toBeInTheDocument();
+    expect(screen.getByText(/ada@example\.com/)).toBeInTheDocument();
+  });
+
+  it('reassures the user their work is intact — the whole point of the dialog', () => {
+    render(<SaveConflictDialog conflict={conflict} {...handlers()} />);
+    expect(screen.getByText(/nothing has been discarded/i)).toBeInTheDocument();
+  });
+
+  it('wires each action to its own callback', () => {
+    const h = handlers();
+    render(<SaveConflictDialog conflict={conflict} {...h} />);
+
+    fireEvent.click(screen.getByText('Overwrite their version'));
+    expect(h.onOverwrite).toHaveBeenCalledTimes(1);
+    expect(h.onDiscardMine).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('Discard mine, load theirs'));
+    expect(h.onDiscardMine).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText('Keep editing'));
+    expect(h.onKeepEditing).toHaveBeenCalledTimes(1);
+  });
+
+  it('treats dismissal as "Keep editing" — the non-destructive default', () => {
+    const h = handlers();
+    render(<SaveConflictDialog conflict={conflict} {...h} />);
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    expect(h.onKeepEditing).toHaveBeenCalled();
+    // Escaping must never be routed to a destructive action.
+    expect(h.onDiscardMine).not.toHaveBeenCalled();
+    expect(h.onOverwrite).not.toHaveBeenCalled();
+  });
+
+  it('hides the optional affordances when their handlers are not wired', () => {
+    render(<SaveConflictDialog conflict={conflict} {...handlers()} />);
+    expect(screen.queryByText('View their version')).not.toBeInTheDocument();
+    expect(screen.queryByText('Take the edit lock')).not.toBeInTheDocument();
+  });
+
+  it('shows the optional affordances once wired', () => {
+    render(<SaveConflictDialog conflict={conflict} {...handlers()} onViewTheirs={vi.fn()} onTakeLock={vi.fn()} />);
+    expect(screen.getByText('View their version')).toBeInTheDocument();
+    expect(screen.getByText('Take the edit lock')).toBeInTheDocument();
+  });
+});

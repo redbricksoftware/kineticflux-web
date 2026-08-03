@@ -637,5 +637,15 @@
   "settings.tab.settings.autoDiagnose.cooldown.6h": "6 hours",
   "settings.tab.settings.autoDiagnose.cooldown.24h": "24 hours",
   "settings.tab.settings.autoDiagnose.repeatFailureNote": "Identical repeat failures are never re-diagnosed, even after the cooldown expires.",
-  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist isn't configured for your organization yet — configure it first so auto-diagnosis can run."
+  "settings.tab.settings.autoDiagnose.assistUnavailableHint": "Assist isn't configured for your organization yet — configure it first so auto-diagnosis can run.",
+  "saveConflict.title": "Someone else saved this flow",
+  "saveConflict.description": "{{who}} saved changes to this flow while you were editing. Your work is still here — nothing has been discarded.",
+  "saveConflict.descriptionWithTime": "{{who}} saved changes to this flow at {{when}}, while you were editing. Your work is still here — nothing has been discarded.",
+  "saveConflict.reassurance": "Choose how to continue. Keeping your edits is always safe — you can copy anything you need before deciding.",
+  "saveConflict.keepEditing": "Keep editing",
+  "saveConflict.overwrite": "Overwrite their version",
+  "saveConflict.discardMine": "Discard mine, load theirs",
+  "saveConflict.viewTheirs": "View their version",
+  "saveConflict.takeLock": "Take the edit lock",
+  "saveConflict.unknownUser": "Another user"
 }
