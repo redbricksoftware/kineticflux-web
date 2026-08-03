@@ -146,3 +146,49 @@ describe('SecretsPage — empty-orgId guard', () => {
     );
   });
 });
+
+describe('SecretsPage — WEB-BUG-023 secret VALUE byte-exactness', () => {
+  beforeEach(() => {
+    mockUseActiveOrgId.mockReturnValue('org-abc');
+    mockListSecretRefs.mockReset();
+    mockCreateSecretRef.mockReset();
+    mockListSecretRefs.mockResolvedValue([]);
+    mockCreateSecretRef.mockResolvedValue({
+      secretRefId: 'sr-new',
+      organizationId: 'org-abc',
+      name: 'DB_PASSWORD',
+      kind: 'DB_PASSWORD',
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+  });
+
+  // A secret value with significant leading/trailing whitespace must reach
+  // the API byte-for-byte. Trimming it silently corrupts the stored
+  // credential — it stops matching what the user actually pasted, and the
+  // failure only shows up later as a confusing auth error. Only the NAME
+  // field is safe to trim (it's a display label, not a credential).
+  it('submits the secret value verbatim, without trimming leading/trailing whitespace', async () => {
+    const VALUE_WITH_WHITESPACE = '  s3cr3t-p@ss with spaces  ';
+
+    mockUseActiveOrgId.mockReturnValue('org-abc');
+    renderWithClient(<SecretsPage />);
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /new secret/i })).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /new secret/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText(/name/i), { target: { value: '  DB_PASSWORD  ' } });
+    fireEvent.change(screen.getByLabelText(/value/i), { target: { value: VALUE_WITH_WHITESPACE } });
+
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockCreateSecretRef).toHaveBeenCalled());
+    // orgId is the first positional arg to createSecretRef (see useSecretRefs.ts).
+    const [, body] = mockCreateSecretRef.mock.calls[0] as [string, { name: string; value: string }];
+    expect(body.value).toBe(VALUE_WITH_WHITESPACE);
+    // The name label IS trimmed — it's not a credential.
+    expect(body.name).toBe('DB_PASSWORD');
+  });
+});

@@ -57,7 +57,13 @@ function AddSecretModal({ open, orgId, onClose }: AddSecretModalProps) {
     if (!value.trim()) { setError(t('settings:secrets.create.errorValueRequired')); return; }
     setError('');
     try {
-      await create.mutateAsync({ name: name.trim(), value: value.trim(), kind });
+      // WEB-BUG-023: the trim above is for the empty-check ONLY. The value
+      // itself must go through byte-exact — leading/trailing whitespace can
+      // be significant in a credential (e.g. a DB_PASSWORD or GENERIC secret),
+      // and silently stripping it stores a secret that doesn't match what the
+      // user pasted, failing at runtime with a misleading auth error. Only
+      // the name (a display label, not a credential) is safe to trim.
+      await create.mutateAsync({ name: name.trim(), value, kind });
       handleClose();
     } catch {
       setError(t('settings:secrets.create.errorSaveFailed'));
