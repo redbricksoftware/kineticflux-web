@@ -39,7 +39,7 @@ export function useDropdownOptions(params: Params): UseQueryResult<DropdownOptio
     queryKey: ['dropdown-options', orgId, componentName, inputName, stableStringify(inputs)],
     queryFn: async () => {
       const res = await client.post<DropdownOptionsResponse>(
-        `/organizations/${orgId}/components/${componentName}/inputs/${inputName}/options`,
+        `/organizations/${encodeURIComponent(orgId)}/components/${encodeURIComponent(componentName)}/inputs/${encodeURIComponent(inputName)}/options`,
         { inputs },
       );
       return res.data;

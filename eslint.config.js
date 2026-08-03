@@ -1,6 +1,7 @@
 import react from '@kineticflux/eslint-config/react';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import i18nextPlugin from 'eslint-plugin-i18next';
+import encodeUriPathSegment from './eslint-rules/encode-uri-path-segment.js';
 
 // The shared `react` preset provides: js.recommended + typescript-eslint
 // recommended + react-hooks (flat) + react-refresh (vite) + browser globals +
@@ -346,6 +347,30 @@ export default defineConfig([
             'useForm(...) must specify defaultValues so all fields are controlled from the first render (avoids React "changing an uncontrolled input to be controlled" warnings).',
         },
       ],
+    },
+  },
+  {
+    // WEB-SEC-015 / WEB-SEC-023 / WEB-QUAL-015: require encodeURIComponent(...)
+    // around variables interpolated into a URL template literal. Scoped to
+    // src/api/**  — the only layer allowed to build request URLs (data-access
+    // classes; routes/components consume them and never call fetch directly).
+    // See eslint-rules/encode-uri-path-segment.js for the rule + rationale.
+    files: ['src/api/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', '**/__tests__/**'],
+    plugins: { local: { rules: { 'encode-uri-path-segment': encodeUriPathSegment } } },
+    rules: {
+      // NOT 'error': a full repo sweep found ~170 pre-existing unencoded
+      // `${orgId}` (and similarly `${flowId}`) interpolations across
+      // virtually every file in this layer — those are UUIDs sourced from
+      // useActiveOrgId()/route params (low injection surface; already
+      // documented as such in WEB-SEC-015), not the free-text-slug class of
+      // miss this rule exists to catch (componentName, vertexId, ticket,
+      // etc.). Fixing all ~170 at once is a large, separate sweep outside
+      // this task's scope — 'error' here would red-bar CI on unrelated
+      // pre-existing debt. 'warn' keeps the signal visible (new code shows
+      // up in `git diff`-adjacent lint output) without blocking merges.
+      // Escalate to 'error' once that sweep lands.
+      'local/encode-uri-path-segment': 'warn',
     },
   },
   {

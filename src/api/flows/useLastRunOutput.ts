@@ -14,7 +14,7 @@ export function useLastRunOutput({ orgId, flowId, vertexId, enabled = false }: P
     queryKey: ['last-run-output', orgId, flowId, vertexId],
     queryFn: async (): Promise<LastRunVertexOutputDTO> => {
       const res = await client.get<LastRunVertexOutputDTO>(
-        `/organizations/${orgId}/flows/${flowId}/vertices/${vertexId}/last-run-output`,
+        `/organizations/${encodeURIComponent(orgId)}/flows/${encodeURIComponent(flowId)}/vertices/${encodeURIComponent(vertexId)}/last-run-output`,
       );
       return res.data;
     },

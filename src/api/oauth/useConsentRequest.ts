@@ -24,7 +24,7 @@ export function useConsentRequest(ticket: string) {
     queryKey: consentRequestKey(ticket),
     enabled: !!ticket,
     queryFn: async (): Promise<ConsentRequestDTO> => {
-      const res = await client.get<ConsentRequestDTO>(`/oauth/consent-requests/${ticket}`);
+      const res = await client.get<ConsentRequestDTO>(`/oauth/consent-requests/${encodeURIComponent(ticket)}`);
       return res.data;
     },
   });
@@ -33,7 +33,7 @@ export function useConsentRequest(ticket: string) {
 export function useApproveConsentRequest(ticket: string) {
   return useMutation({
     mutationFn: async (): Promise<ConsentDecisionResponseDTO> => {
-      const res = await client.post<ConsentDecisionResponseDTO>(`/oauth/consent-requests/${ticket}/approve`);
+      const res = await client.post<ConsentDecisionResponseDTO>(`/oauth/consent-requests/${encodeURIComponent(ticket)}/approve`);
       return res.data;
     },
   });
@@ -42,7 +42,7 @@ export function useApproveConsentRequest(ticket: string) {
 export function useDenyConsentRequest(ticket: string) {
   return useMutation({
     mutationFn: async (): Promise<ConsentDecisionResponseDTO> => {
-      const res = await client.post<ConsentDecisionResponseDTO>(`/oauth/consent-requests/${ticket}/deny`);
+      const res = await client.post<ConsentDecisionResponseDTO>(`/oauth/consent-requests/${encodeURIComponent(ticket)}/deny`);
       return res.data;
     },
   });

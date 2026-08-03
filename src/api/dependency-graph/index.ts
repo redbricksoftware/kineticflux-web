@@ -6,7 +6,7 @@ import { client } from '@/api/client';
 export type { AtlasPageDTO, DependentFlowDTO, EdgesWithNamesDTO, GraphEdgeDTO, GraphNodeDTO, ReconcileResultDTO, FlowDependencyEdge };
 
 export async function getAtlas(orgId: string, params: { nodeType?: NodeTypeENUM[]; cursor?: string; limit?: number } = {}): Promise<AtlasPageDTO> {
-  const res = await client.get<AtlasPageDTO>(`/organizations/${orgId}/dependency-graph/atlas`, {
+  const res = await client.get<AtlasPageDTO>(`/organizations/${encodeURIComponent(orgId)}/dependency-graph/atlas`, {
     params: {
       nodeType: params.nodeType?.join(','),
       cursor: params.cursor,
@@ -17,26 +17,26 @@ export async function getAtlas(orgId: string, params: { nodeType?: NodeTypeENUM[
 }
 
 export async function getInbound(orgId: string, targetType: NodeTypeENUM, targetId: string): Promise<EdgesWithNamesDTO> {
-  const res = await client.get<EdgesWithNamesDTO>(`/organizations/${orgId}/dependency-graph/inbound`, { params: { targetType, targetId } });
+  const res = await client.get<EdgesWithNamesDTO>(`/organizations/${encodeURIComponent(orgId)}/dependency-graph/inbound`, { params: { targetType, targetId } });
   return res.data;
 }
 
 export async function getOutbound(orgId: string, sourceType: NodeTypeENUM, sourceId: string): Promise<EdgesWithNamesDTO> {
-  const res = await client.get<EdgesWithNamesDTO>(`/organizations/${orgId}/dependency-graph/outbound`, { params: { sourceType, sourceId } });
+  const res = await client.get<EdgesWithNamesDTO>(`/organizations/${encodeURIComponent(orgId)}/dependency-graph/outbound`, { params: { sourceType, sourceId } });
   return res.data;
 }
 
 export async function reconcileOrg(orgId: string): Promise<ReconcileResultDTO> {
-  const res = await client.post<ReconcileResultDTO>(`/organizations/${orgId}/dependency-graph/reconcile`);
+  const res = await client.post<ReconcileResultDTO>(`/organizations/${encodeURIComponent(orgId)}/dependency-graph/reconcile`);
   return res.data;
 }
 
 export async function getConnectorInstanceDependents(orgId: string, id: string): Promise<DependentFlowDTO[]> {
-  const res = await client.get<DependentFlowDTO[]>(`/organizations/${orgId}/connectors/${id}/dependents`);
+  const res = await client.get<DependentFlowDTO[]>(`/organizations/${encodeURIComponent(orgId)}/connectors/${encodeURIComponent(id)}/dependents`);
   return res.data;
 }
 
 export async function getSecretRefDependents(orgId: string, id: string): Promise<DependentFlowDTO[]> {
-  const res = await client.get<DependentFlowDTO[]>(`/organizations/${orgId}/secret-refs/${id}/dependents`);
+  const res = await client.get<DependentFlowDTO[]>(`/organizations/${encodeURIComponent(orgId)}/secret-refs/${encodeURIComponent(id)}/dependents`);
   return res.data;
 }
