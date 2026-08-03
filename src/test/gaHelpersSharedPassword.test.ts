@@ -47,6 +47,15 @@ describe('ga-helpers SHARED_TEST_PASSWORD (WEB-SEC-027)', () => {
     await expect(import(GA_HELPERS_PATH)).rejects.toThrow(/KF_TEST_PASSWORD/);
   });
 
+  // Whitespace-only hardening: a non-empty whitespace string is truthy in
+  // JS, so a bare `!kfTestPassword` check would treat KF_TEST_PASSWORD='   '
+  // as "configured" and let it through to a real login attempt, failing
+  // later with an opaque error instead of this clear message.
+  it('throws on import when KF_TEST_PASSWORD is whitespace-only', async () => {
+    process.env.KF_TEST_PASSWORD = '   ';
+    await expect(import(GA_HELPERS_PATH)).rejects.toThrow(/KF_TEST_PASSWORD/);
+  });
+
   it('never throws the retired committed literal — the thrown error carries no password value', async () => {
     delete process.env.KF_TEST_PASSWORD;
     await expect(import(GA_HELPERS_PATH)).rejects.not.toThrow(/REMOVED-QA-PASSWORD/);

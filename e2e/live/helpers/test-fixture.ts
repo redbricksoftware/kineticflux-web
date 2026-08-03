@@ -16,7 +16,10 @@ import { loginAs } from './ga-helpers';
 export const test = base.extend({
   page: async ({ page }, provide) => {
     const password = process.env.KF_TEST_PASSWORD;
-    if (!password) {
+    // Same whitespace-only footgun as ga-helpers.ts's SHARED_TEST_PASSWORD
+    // guard (WEB-SEC-027 minor): `!password` alone would treat
+    // KF_TEST_PASSWORD='   ' as "set" since a non-empty string is truthy.
+    if (!password || password.trim().length === 0) {
       throw new Error('KF_TEST_PASSWORD env var required for live e2e tests.');
     }
     const email = process.env.KF_TEST_EMAIL ?? 'bryce@redbricksoftware.com';

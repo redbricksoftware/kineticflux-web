@@ -34,7 +34,14 @@ import type { Page } from '@playwright/test';
  * where a hardcoded password string can be used.
  */
 const kfTestPassword = process.env.KF_TEST_PASSWORD;
-if (!kfTestPassword) {
+// `!kfTestPassword` alone treats a whitespace-only value (e.g. `'   '`) as
+// "set" — a non-empty string is truthy in JS regardless of its content — so
+// KF_TEST_PASSWORD='   ' would silently slip past this guard and fail later
+// with an opaque login error instead of the clear message below. The
+// `.trim()` check catches that; the exported value itself stays UNTRIMMED
+// (a real password may legitimately carry meaningful whitespace — see
+// WEB-BUG-023's byte-exactness fix for the same principle on secret values).
+if (!kfTestPassword || kfTestPassword.trim().length === 0) {
   throw new Error(
     '[e2e] KF_TEST_PASSWORD env var is required to import ga-helpers.ts. ' +
     'Set it to the password provisioned for your test DB (see seed/rbac-accounts.sql). ' +
