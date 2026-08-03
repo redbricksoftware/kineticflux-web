@@ -1,8 +1,8 @@
 import type { AxiosError, AxiosRequestConfig } from 'axios';
 import axios from 'axios';
 import { useAuthStore } from '@/auth/authStore';
-import { getCachedElevationReason, setCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { promptElevationReason } from '@/auth/impersonation/elevationPrompt';
+import { encodeImpersonationReason } from '@/auth/impersonation/reasonTransport';
 import { useAlertStore } from '@/stores/alertStore';
 import { queryClient } from '@/api/queryClient';
 import i18n from '@/i18n';
@@ -72,8 +72,6 @@ export function setImpersonationActiveMirror(active: boolean): void {
   impersonationActive = active;
 }
 
-const ELEVATION_REASON_CACHE_TTL_MS = 30_000;
-
 function describeRequest(cfg: { method?: string; url?: string }): string {
   return `${(cfg.method ?? 'GET').toUpperCase()} ${cfg.url ?? ''}`;
 }
@@ -96,24 +94,29 @@ client.interceptors.request.use(async (cfg) => {
   if (cfg.url?.startsWith('/platform/impersonate')) return cfg;
   if (cfg.url?.startsWith('/auth/')) return cfg;
 
-  const cached = getCachedElevationReason();
-  if (cached) {
-    cfg.headers = cfg.headers ?? {};
-    (cfg.headers as Record<string, string>)['X-Impersonation-Elevate'] = '1';
-    (cfg.headers as Record<string, string>)['X-Impersonation-Reason'] = cached.reason;
-    return cfg;
-  }
-
+  // WEB-SEC-004: elevation is scoped to a single action — every mutating
+  // request prompts fresh; a reason typed for one write is NEVER reused to
+  // silently authorize a later, unrelated one. Requests that arrive while a
+  // prompt is already open for a different write join the SAME modal
+  // (promptElevationReason coalesces concurrent in-flight callers onto one
+  // promise — see elevationPrompt.ts), which is the sanctioned "same user
+  // action" case (e.g. a bulk operation firing N concurrent requests).
+  // Anything that reaches this interceptor after the modal has already
+  // closed always re-prompts, so the audit trail's per-write reason can
+  // never mis-attribute a write to a justification the admin never gave it.
   const reason = await promptElevationReason(describeRequest(cfg));
   if (!reason) {
     const err = new Error('Elevation canceled by user');
     (err as Error & { code?: string }).code = 'ELEVATION_CANCELED';
     throw err;
   }
-  setCachedElevationReason(reason, ELEVATION_REASON_CACHE_TTL_MS);
   cfg.headers = cfg.headers ?? {};
   (cfg.headers as Record<string, string>)['X-Impersonation-Elevate'] = '1';
-  (cfg.headers as Record<string, string>)['X-Impersonation-Reason'] = reason;
+  // WEB-BUG-002: base64-encode so non-Latin1 reasons (accents, CJK, emoji,
+  // …) survive the HTTP header ByteString restriction instead of throwing
+  // out of setRequestHeader. svc decodes the mirror transform before
+  // validating/persisting — see impersonationReasonTransport.ts on that side.
+  (cfg.headers as Record<string, string>)['X-Impersonation-Reason'] = encodeImpersonationReason(reason);
   return cfg;
 });
 

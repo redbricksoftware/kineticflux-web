@@ -211,7 +211,7 @@
       "reason": "Raison : \"{{reason}}\"",
       "remaining": "{{minutes}}m restantes",
       "endNow": "Terminer maintenant",
-      "elevationActive": "Privilèges élevés actifs pour {{seconds}}s — {{name}}, raison : \"{{reason}}\"",
+      "elevationRecent": "Dernière écriture élevée — {{name}}, raison : \"{{reason}}\"",
       "endingSoon": "Session se terminant bientôt — interagissez pour prolonger."
     },
     "start": {

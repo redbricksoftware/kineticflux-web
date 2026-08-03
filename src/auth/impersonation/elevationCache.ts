@@ -1,3 +1,12 @@
+// WEB-SEC-004: this cache is DISPLAY-ONLY (ImpersonationBanner's "recently
+// justified" echo). It has no bearing on authorization — the axios request
+// interceptor (api/client.ts) never reads it to decide whether to prompt for
+// a new elevation reason; every mutating write always prompts fresh (or joins
+// an already-open prompt for a genuinely concurrent write — see
+// elevationPrompt.ts). Do not reintroduce a read path here that lets a stale
+// reason silently justify a later, unrelated write.
+export const ELEVATION_REASON_DISPLAY_TTL_MS = 30_000;
+
 type CachedElevation = { reason: string; expiresAt: number };
 
 let cached: CachedElevation | null = null;

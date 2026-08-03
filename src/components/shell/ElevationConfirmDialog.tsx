@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useImpersonationCurrent } from '@/api/platform/useImpersonationCurrent';
 import { registerElevationPromptListener } from '@/auth/impersonation/elevationPrompt';
-import { setCachedElevationReason } from '@/auth/impersonation/elevationCache';
+import { setCachedElevationReason, ELEVATION_REASON_DISPLAY_TTL_MS } from '@/auth/impersonation/elevationCache';
 import {
   Dialog,
   DialogTitle,
@@ -16,8 +16,6 @@ import {
   Label,
   Text,
 } from '@/components/ui';
-
-const REASON_CACHE_TTL_MS = 30_000;
 
 export function ElevationConfirmDialog() {
   const { t } = useTranslation('platform');
@@ -47,7 +45,10 @@ export function ElevationConfirmDialog() {
   }
   function submit() {
     if (!reasonValid) return;
-    setCachedElevationReason(reason, REASON_CACHE_TTL_MS);
+    // Display-only echo for ImpersonationBanner — see the WEB-SEC-004 comment
+    // on elevationCache.ts. This does NOT make the reason reusable for a
+    // future write; api/client.ts always prompts fresh.
+    setCachedElevationReason(reason, ELEVATION_REASON_DISPLAY_TTL_MS);
     resolverRef.current?.(reason);
     setOpen(false);
   }

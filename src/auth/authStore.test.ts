@@ -5,6 +5,7 @@ import { useAuthStore } from './authStore';
 import { ACME_ORG_ID } from '@/mocks/fixtures/organizations';
 import { server } from '@/mocks/server';
 import { signMockAccessToken } from '@/mocks/fixtures/jwt';
+import { setCachedElevationReason, getCachedElevationReason } from '@/auth/impersonation/elevationCache';
 
 describe('authStore', () => {
   beforeEach(() => {
@@ -228,6 +229,33 @@ describe('authStore', () => {
       const s = useAuthStore.getState();
       expect(s.isAuthenticated).toBe(false);
       expect(s.accessToken).toBeNull();
+    });
+
+    // WEB-SEC-013: a cached elevation-reason echo left over from an
+    // impersonation session must not survive logout — assert the CACHE STORE
+    // ITSELF is empty afterward, not merely that the logout call fired (a
+    // regression that drops the cache-clear call but still logs out would
+    // pass a weaker assertion).
+    it('clears the impersonation elevation cache', async () => {
+      await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
+      setCachedElevationReason('reason from the impersonation session', 30_000);
+      expect(getCachedElevationReason()).not.toBeNull();
+
+      await useAuthStore.getState().logout();
+
+      expect(getCachedElevationReason()).toBeNull();
+    });
+
+    it('clears the impersonation elevation cache even when the server /auth/logout call fails', async () => {
+      await useAuthStore.getState().login({ emailOrUserName: 'bryce@acme.com', password: 'password' });
+      setCachedElevationReason('reason from the impersonation session', 30_000);
+      server.use(
+        http.post('/auth/logout', () => HttpResponse.json({ message: 'boom' }, { status: 500 })),
+      );
+
+      await useAuthStore.getState().logout();
+
+      expect(getCachedElevationReason()).toBeNull();
     });
   });
 

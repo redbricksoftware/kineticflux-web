@@ -13,21 +13,17 @@ let listener: Listener | null = null;
 // reason — we never open a second modal or null-out an earlier caller. Once it
 // settles it is cleared so the next distinct call opens a fresh prompt.
 //
-// AUDIT-FIDELITY NOTE (web-09-F1): this is a TIME-WINDOW annotation model.
-// The admin-supplied justification text covers all impersonation writes that
-// occur within the ELEVATION_REASON_CACHE_TTL_MS window (30 s in client.ts)
-// — not just the single action described in the modal. A second, different
-// write that arrives while the modal is open joins the same promise and its
-// X-Impersonation-Reason header will carry the justification that was entered
-// for the first action's description.
+// AUDIT-FIDELITY (WEB-SEC-004, fixed): this coalescing is now the ONLY way a
+// reason is ever shared across requests. api/client.ts calls
+// promptElevationReason() unconditionally on every mutating write during
+// impersonation — there is no cross-request cache it can read to skip
+// prompting, so a resolved reason can never be silently reused for a write
+// that arrives after the modal has already closed. Two writes only ever
+// share a reason when BOTH were pending here at the same time (a single user
+// action, e.g. a bulk operation firing N concurrent requests) — that is the
+// single-action scope the modal copy already describes ("this write will be
+// recorded as YOU performing it").
 //
-// This is an intentional UX tradeoff: requiring a separate approval for every
-// concurrent write would be disruptive and could result in aborted operations
-// while still open modals stack. The trade-off is explicit here rather than
-// silently implicit.
-//
-// The modal copy should be updated to reflect this time-window semantics
-// (e.g. "your reason will cover all admin writes for the next 30 seconds").
 // A future improvement could re-prompt when describeRequest() differs from the
 // in-flight description, or restrict coalescing to same-resource operations.
 let inFlight: Promise<string | null> | null = null;

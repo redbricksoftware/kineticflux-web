@@ -211,7 +211,7 @@
       "reason": "Reason: \"{{reason}}\"",
       "remaining": "{{minutes}}m remaining",
       "endNow": "End now",
-      "elevationActive": "Elevation active for next {{seconds}}s — {{name}}, reason: \"{{reason}}\"",
+      "elevationRecent": "Last elevated write — {{name}}, reason: \"{{reason}}\"",
       "endingSoon": "Session ending soon — interact to extend."
     },
     "start": {

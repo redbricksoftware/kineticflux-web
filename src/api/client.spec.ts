@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { AxiosError } from 'axios';
 import { client, setImpersonationActiveMirror } from './client';
 import { setCachedElevationReason, clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
+import { decodeImpersonationReasonForTests } from '@/auth/impersonation/reasonTransport';
 
-vi.mock('@/auth/impersonation/elevationPrompt', () => ({
+const { promptElevationReason } = vi.hoisted(() => ({
   promptElevationReason: vi.fn().mockResolvedValue('valid reason for the test'),
 }));
+vi.mock('@/auth/impersonation/elevationPrompt', () => ({ promptElevationReason }));
 
 // authStore mock is mutable per-test — different tests need different
 // refreshAccessToken behavior to exercise the 401-vs-5xx branching in the
@@ -27,7 +29,16 @@ vi.mock('@/auth/authStore', () => ({
 }));
 
 describe('client elevation interceptor', () => {
-  beforeEach(() => { clearCachedElevationReason(); setImpersonationActiveMirror(false); });
+  beforeEach(() => {
+    clearCachedElevationReason();
+    setImpersonationActiveMirror(false);
+    // Full reset (not just mockClear) so a `mockResolvedValueOnce` queued by
+    // one test can never bleed into the next — e.g. a test whose scenario
+    // means the mock is skipped entirely (the pre-fix cache short-circuit)
+    // must not leave a stale queued value for the following test to consume.
+    promptElevationReason.mockReset();
+    promptElevationReason.mockResolvedValue('valid reason for the test');
+  });
 
   it('does NOT add elevation headers on GET', async () => {
     setImpersonationActiveMirror(true);
@@ -35,12 +46,43 @@ describe('client elevation interceptor', () => {
     expect(cfg.headers?.['X-Impersonation-Elevate']).toBeUndefined();
   });
 
-  it('adds headers on POST from cache when present', async () => {
+  // WEB-SEC-004 regression pin: a reason left over from an earlier, unrelated
+  // write must NEVER be silently reused to justify a new one. Pre-fix, the
+  // interceptor read `getCachedElevationReason()` first and, finding it set,
+  // skipped prompting entirely — attaching the STALE reason to a write the
+  // admin was never asked to justify. Post-fix there is no such read path:
+  // every write prompts fresh (mocked here to resolve a distinct reason), so
+  // the header must carry the FRESH reason, never the stale cached one.
+  it('does NOT reuse a reason cached by an earlier, unrelated write', async () => {
     setImpersonationActiveMirror(true);
-    setCachedElevationReason('cached reason text', 30_000);
+    setCachedElevationReason('stale reason from a PRIOR unrelated write', 30_000);
+    promptElevationReason.mockResolvedValueOnce('fresh reason for THIS write');
+
     const cfg = await runRequestInterceptor({ method: 'post', url: '/x' });
+
+    expect(promptElevationReason).toHaveBeenCalled();
     expect(cfg.headers?.['X-Impersonation-Elevate']).toBe('1');
-    expect(cfg.headers?.['X-Impersonation-Reason']).toBe('cached reason text');
+    const sentHeader = cfg.headers?.['X-Impersonation-Reason'] as string;
+    expect(decodeImpersonationReasonForTests(sentHeader)).toBe('fresh reason for THIS write');
+    expect(decodeImpersonationReasonForTests(sentHeader)).not.toBe('stale reason from a PRIOR unrelated write');
+  });
+
+  // WEB-BUG-002 regression pin at the integration boundary (unit-level
+  // round-trip coverage lives in reasonTransport.test.ts): a reason with
+  // characters outside the HTTP header ByteString range must reach the
+  // header base64-encoded, in plain ASCII, and decode back byte-for-byte —
+  // never thrown, truncated, or mangled.
+  it('base64-encodes a non-Latin1 reason so it survives as a header value', async () => {
+    setImpersonationActiveMirror(true);
+    const nonLatin1Reason = 'Résolution 🔥 中文 ticket — "urgent"';
+    promptElevationReason.mockResolvedValueOnce(nonLatin1Reason);
+
+    const cfg = await runRequestInterceptor({ method: 'post', url: '/x' });
+
+    const sentHeader = cfg.headers?.['X-Impersonation-Reason'] as string;
+    expect(sentHeader).toMatch(/^[A-Za-z0-9+/=]*$/);
+    expect(() => new Headers({ 'X-Impersonation-Reason': sentHeader })).not.toThrow();
+    expect(decodeImpersonationReasonForTests(sentHeader)).toBe(nonLatin1Reason);
   });
 
   it('does NOT touch /platform/impersonate/* requests', async () => {

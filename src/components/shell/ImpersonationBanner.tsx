@@ -54,8 +54,11 @@ export function ImpersonationBanner() {
       </SecondaryButton>
       {cachedElev && (
         <div className="basis-full text-xs text-amber-900/70 italic">
-          {t('impersonation.banner.elevationActive', {
-            seconds: Math.max(0, Math.ceil((cachedElev.expiresAt - now) / 1000)),
+          {/* WEB-SEC-004: display-only echo of the most recently used
+              elevation reason — it does NOT mean the reason will be reused
+              for the next write, so the copy must not imply an "active"
+              forward-looking window. */}
+          {t('impersonation.banner.elevationRecent', {
             name: data.targetUser.name,
             reason: cachedElev.reason,
           })}
