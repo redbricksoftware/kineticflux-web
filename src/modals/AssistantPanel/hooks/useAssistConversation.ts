@@ -16,8 +16,30 @@ export function useAssistConversation(orgId: string, flowId: string) {
     queryFn: () => fetchConversation(orgId, flowId),
     staleTime: Infinity,
   });
+  // BUG-QA-1/A2: apply only SETTLED server data. The unguarded version replaced
+  // the store's messages wholesale the moment the mount-time GET resolved —
+  // and svc auto-creates an EMPTY conversation, so a turn that started before
+  // the GET came back (the start_flow_build seed drain, or any fast typist) had
+  // its locally-appended message wiped and the panel went blank; the in-flight
+  // consume() closure then no-op'd every subsequent update because the message
+  // id it held no longer existed in the store.
+  //
+  // Same three guards OrgAssistPage already carries (OrgAssistPage.tsx):
+  //   1. skip while a fetch is in flight, so a stale cached value can't flash in;
+  //   2. never clobber an in-flight stream;
+  //   3. never SHRINK the in-memory view — the store is fed live by SSE and can
+  //      legitimately be ahead of a lagging fetch. Guard 3 also covers
+  //      `conversationId === null`, which is the panel's own starting state:
+  //      the first turn appends messages locally before any id is known, so
+  //      keying purely on a matching id would leave that exact case unguarded
+  //      once the stream ends (setConversation is the only writer of the id).
   useEffect(() => {
-    if (q.data) setConversation(q.data.id, q.data.messages);
-  }, [q.data, setConversation]);
+    if (!q.isSuccess || q.isFetching || !q.data) return;
+    const st = useAssistantStore.getState();
+    if (st.streaming) return;
+    const sameConversation = st.conversationId === q.data.id || st.conversationId === null;
+    if (sameConversation && st.messages.length > q.data.messages.length) return;
+    setConversation(q.data.id, q.data.messages);
+  }, [q.isSuccess, q.isFetching, q.data, setConversation]);
   return q;
 }
