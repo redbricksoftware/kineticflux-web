@@ -33,6 +33,28 @@ function serverMessageOf(err: unknown): string | undefined {
 }
 
 /**
+ * A server-authored, user-presentable message from a DELIBERATE application
+ * error — a body carrying BOTH a `code` and a `message`.
+ *
+ * The `code` requirement is what makes this safe to surface for 5xx as well as
+ * 4xx: svc's own exceptions always carry one and their messages are written for
+ * users (e.g. BUDGET_CHECK_UNAVAILABLE's "Billing service is temporarily
+ * unavailable — please try again in a moment"), whereas Nest's default 500 body
+ * is a bare `{statusCode, message: 'Internal server error'}` that reads worse
+ * than the localized generic copy. Callers decide when to prefer this over
+ * `messageFor` — it is deliberately NOT folded into `messageFor`, whose 4xx
+ * behavior (any `message` string, no `code` needed) is relied on elsewhere.
+ */
+export function structuredServerMessageOf(err: unknown): string | undefined {
+  if (!isAxiosError(err)) return undefined;
+  const data: unknown = err.response?.data;
+  if (data === null || typeof data !== 'object') return undefined;
+  const { code, message } = data as Record<string, unknown>;
+  if (typeof code !== 'string' || code.length === 0) return undefined;
+  return typeof message === 'string' && message.length > 0 ? message : undefined;
+}
+
+/**
  * Derive a localized, user-facing message from an unknown error.
  *
  *   - undefined status (network / timeout / non-axios) → errors:network
