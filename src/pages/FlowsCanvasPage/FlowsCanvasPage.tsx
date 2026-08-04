@@ -10,7 +10,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { X } from 'lucide-react';
-import { DangerConfirmDialog, IconButton } from '@/components/ui';
+import { DangerConfirmDialog, EmptyState, IconButton, SecondaryButton } from '@/components/ui';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
@@ -42,6 +42,7 @@ import { batchLoopDeleteRequired, findPairedLoopVertex, countLoopBodyVertices } 
 import { applyUpstreamFlipOnConnect } from './data-mapper/applyUpstreamFlipOnConnect';
 import { applyUpstreamFlipOnLoad } from './data-mapper/applyUpstreamFlipOnLoad';
 import { reportError } from '@/lib/reportError';
+import { httpStatusOf } from '@/lib/httpError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
@@ -874,6 +875,26 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
 
   if (isLoading) return <div className="p-4 text-sm text-muted-foreground">{t('canvas.loading')}</div>;
   if (error) {
+    // A 404 is the ordinary case — a deleted flow, a stale bookmark, or a link
+    // to another org's flow (svc scopes every read by :orgId, so a foreign id
+    // is simply not found). The QA sweep hit exactly that and got no state at
+    // all to read. Name it and give the user a way out instead of the generic
+    // "failed to load", which reads like an outage they should retry.
+    if (httpStatusOf(error) === 404) {
+      return (
+        <div className="p-8">
+          <EmptyState
+            title={t('canvas.notFound.title')}
+            description={t('canvas.notFound.body')}
+            action={
+              <SecondaryButton type="button" onClick={() => void navigate('/flows')}>
+                {t('canvas.notFound.backToFlows')}
+              </SecondaryButton>
+            }
+          />
+        </div>
+      );
+    }
     return <div className="p-4 text-sm text-muted-foreground">{t('canvas.failedToLoad')}</div>;
   }
 

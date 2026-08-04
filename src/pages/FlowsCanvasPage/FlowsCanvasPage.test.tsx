@@ -9,6 +9,7 @@ import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type * as CanvasHelpers from './canvasHelpers';
+import { makeAxiosError } from '@/test/makeAxiosError';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
@@ -1304,6 +1305,42 @@ describe('FlowsCanvasPage', () => {
 
       await waitFor(() => expect(updateFlowMutateAsync).toHaveBeenCalled());
       expect(screen.queryByText('Someone else saved this flow')).not.toBeInTheDocument();
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Flow GET 404 — deleted flow, stale bookmark, or a link to another org's
+  // flow (svc scopes every read by :orgId, so a foreign id is simply not
+  // found). The QA sweep hit this and got no readable state at all.
+  // ------------------------------------------------------------------
+  describe('flow not found', () => {
+    beforeEach(() => {
+      setPermissions(['FLOW_EDIT']);
+    });
+
+    it('renders a not-found state with a way back, not a loading or failure state', async () => {
+      (getFlow as ReturnType<typeof vi.fn>).mockRejectedValue(makeAxiosError(404, { message: 'Not found' }));
+
+      render(wrap(<FlowsCanvasPage />));
+
+      expect(await screen.findByText("This flow isn't available")).toBeInTheDocument();
+      expect(
+        screen.getByText(/deleted, or the link points to a flow in a different organization/i),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /back to flows/i })).toBeInTheDocument();
+      // The two states it must NOT be stuck in.
+      expect(screen.queryByText('Loading flow…')).not.toBeInTheDocument();
+      expect(screen.queryByText('Failed to load flow.')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('react-flow')).not.toBeInTheDocument();
+    });
+
+    it('keeps the generic failure copy for a non-404 error', async () => {
+      (getFlow as ReturnType<typeof vi.fn>).mockRejectedValue(makeAxiosError(500));
+
+      render(wrap(<FlowsCanvasPage />));
+
+      expect(await screen.findByText('Failed to load flow.')).toBeInTheDocument();
+      expect(screen.queryByText("This flow isn't available")).not.toBeInTheDocument();
     });
   });
 });
