@@ -2,6 +2,8 @@
   "flowSave.validation_one": "Échec de l'enregistrement — {{count}} erreur de validation",
   "flowSave.validation_other": "Échec de l'enregistrement — {{count}} erreurs de validation",
   "flowSave.generic": "Échec de l'enregistrement",
+  "flowPublish.validation_one": "Échec de la publication — {{count}} erreur de validation",
+  "flowPublish.validation_other": "Échec de la publication — {{count}} erreurs de validation",
   "flowLoad.generic": "Impossible de charger le flux",
   "http": "La requête a échoué (HTTP {{status}})",
   "unknown": "Une erreur s'est produite",

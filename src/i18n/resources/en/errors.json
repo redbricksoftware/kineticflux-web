@@ -2,6 +2,8 @@
   "flowSave.validation_one": "Save failed — {{count}} validation error",
   "flowSave.validation_other": "Save failed — {{count}} validation errors",
   "flowSave.generic": "Save failed",
+  "flowPublish.validation_one": "Publish failed — {{count}} validation error",
+  "flowPublish.validation_other": "Publish failed — {{count}} validation errors",
   "flowLoad.generic": "Failed to load flow",
   "http": "Request failed (HTTP {{status}})",
   "unknown": "Something went wrong",

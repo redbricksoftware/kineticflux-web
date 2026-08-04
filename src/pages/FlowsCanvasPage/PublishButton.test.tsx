@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PublishButton } from './PublishButton';
+import { useErrorConsoleStore } from '@/stores/errorConsoleStore';
 
 const { mockMutateAsync, mockIsPending } = vi.hoisted(() => ({
   mockMutateAsync: vi.fn().mockResolvedValue({}),
@@ -14,10 +15,16 @@ vi.mock('@/api/flows/usePublishFlow', () => ({
   }),
 }));
 
+// `reportError` reaches the store imperatively via `useAlertStore.getState()`,
+// so the mock has to expose BOTH shapes the app uses — the hook call and the
+// static getState accessor. Without getState the publish error path throws
+// inside the catch block and the test failure points nowhere near the cause.
 const { mockPush } = vi.hoisted(() => ({ mockPush: vi.fn() }));
-vi.mock('@/stores/alertStore', () => ({
-  useAlertStore: () => ({ push: mockPush }),
-}));
+vi.mock('@/stores/alertStore', () => {
+  const useAlertStore = () => ({ push: mockPush });
+  useAlertStore.getState = () => ({ push: mockPush });
+  return { useAlertStore };
+});
 
 function renderBtn(props: Partial<Parameters<typeof PublishButton>[0]> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -41,6 +48,7 @@ describe('PublishButton', () => {
     mockMutateAsync.mockReset();
     mockMutateAsync.mockResolvedValue({});
     mockPush.mockReset();
+    useErrorConsoleStore.getState().clear();
   });
 
   it('returns null when canPublish is false', () => {
@@ -108,15 +116,58 @@ describe('PublishButton', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
 
     await waitFor(() => expect(onFailed).toHaveBeenCalledWith(['n1', 'n2']));
-    expect(mockPush).toHaveBeenCalledWith(
-      expect.objectContaining({
-        variant: 'error',
-        title: expect.stringMatching(/2 nodes have/i),
-      }),
-    );
+    // BUG-QA-3: one toast PER error carrying the server's actual detail —
+    // not a single "2 nodes have validation errors" count with the code,
+    // inputName and referencedNodeId thrown away.
+    expect(mockPush).toHaveBeenCalledTimes(3);
+    const titles = mockPush.mock.calls.map((c) => (c[0] as { title: string }).title);
+    expect(titles).toEqual([
+      "node n1: 'channel' is required",
+      "node n1: 'timestamp' is required",
+      "node n2: 'subject' is required",
+    ]);
   });
 
-  it('uses singular toast wording when exactly one node has validation errors', async () => {
+  it('records the raw 422 payload in the error console under the publish boundary', async () => {
+    mockMutateAsync.mockRejectedValueOnce({
+      response: {
+        data: {
+          errors: [
+            {
+              code: 'TEMPLATE_UNKNOWN_NODE_REF',
+              nodeId: 'render-1',
+              inputName: 'template',
+              referencedNodeId: 'name',
+            },
+          ],
+        },
+      },
+    });
+
+    renderBtn({ dirty: false, draftVersionId: 'draft-1', publishedVersionId: 'pub-1' });
+    fireEvent.click(screen.getByTestId('publish-button'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publish' }));
+
+    // The detail the QA sweep could only recover from the network tab.
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'error',
+          title: "node render-1: 'template' references unknown node name",
+        }),
+      ),
+    );
+
+    const entries = useErrorConsoleStore.getState().entries;
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.boundary).toBe('publish');
+    expect(entries[0]?.id).toBe('canvas.publish');
+    // 'publish' must not borrow save's summary copy.
+    expect(entries[0]?.summary).toMatch(/publish failed/i);
+    expect(entries[0]?.summary).not.toMatch(/save failed/i);
+  });
+
+  it('uses per-error detail (not a count) when exactly one node has validation errors', async () => {
     const error422 = {
       response: {
         data: {
@@ -141,22 +192,31 @@ describe('PublishButton', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
 
     await waitFor(() => expect(onFailed).toHaveBeenCalledWith(['only-node']));
+    expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith(
       expect.objectContaining({
         variant: 'error',
-        title: expect.stringMatching(/1 node has/i),
+        // formatValidationError shortens ids past 8 chars ('only-node' -> 'only-nod').
+        title: "node only-nod: 'channel' is required",
       }),
     );
   });
 
-  it('falls back to publish.failed toast when 422 has no nodeIds', async () => {
+  it('falls back to the generic publish.failed toast (with a details affordance) when the body carries no errors', async () => {
     mockMutateAsync.mockRejectedValueOnce({ response: { data: { errors: [] } } });
     renderBtn({ dirty: false, draftVersionId: 'd1', publishedVersionId: 'p1' });
     fireEvent.click(screen.getByTestId('publish-button'));
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
     await waitFor(() =>
-      expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ variant: 'error' })),
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'error',
+          title: expect.stringMatching(/publish failed/i),
+          action: expect.objectContaining({ label: expect.any(String) }),
+        }),
+      ),
     );
+    expect(useErrorConsoleStore.getState().entries[0]?.boundary).toBe('publish');
   });
 });

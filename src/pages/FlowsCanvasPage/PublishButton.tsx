@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Upload, AlertTriangle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { ConfirmDialog } from '@/components/ui';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
+import { formatValidationError } from '@/lib/saveErrors';
+import { reportError } from '@/lib/reportError';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -88,16 +91,38 @@ export function PublishButton({
       push({ variant: 'success', title: t('publish.success') });
       onPublished?.();
     } catch (err) {
-      const ax = err as { response?: { data?: { errors?: Array<{ nodeId?: string }> } } };
+      // BUG-QA-3: the payload used to be typed as `Array<{ nodeId?: string }>`,
+      // which discarded code/inputName/referencedNodeId AT THE TYPE LEVEL — all
+      // the user ever saw was "N nodes have validation errors", and the node
+      // config panel showed nothing wrong. The save path already does this
+      // right (FlowsCanvasPage handleSave -> formatValidationError); mirror it,
+      // and record the raw payload in the error console so the full server
+      // detail survives the toasts auto-dismissing.
+      const ax = err as { response?: { data?: { errors?: ValidationError[] } } };
       const errs = ax?.response?.data?.errors ?? [];
       const nodeIds = Array.from(
-        new Set(errs.map((e) => e.nodeId).filter((id): id is string => typeof id === 'string')),
+        new Set(
+          errs
+            .map((e) => (e as { nodeId?: string }).nodeId)
+            .filter((id): id is string => typeof id === 'string'),
+        ),
       );
-      if (nodeIds.length > 0) {
-        push({ variant: 'error', title: t('publish.failedToast', { count: nodeIds.length }) });
-        onPublishFailed?.(nodeIds);
+      if (errs.length > 0) {
+        reportError({ id: 'canvas.publish', boundary: 'publish', error: err, toast: false });
+        for (const e of errs) {
+          push({ variant: 'error', title: formatValidationError(e, t) });
+        }
+        if (nodeIds.length > 0) onPublishFailed?.(nodeIds);
       } else {
-        push({ variant: 'error', title: t('publish.failed') });
+        // No structured errors (network, 500, lock conflict): keep the existing
+        // copy but route it through reportError so the toast carries a
+        // "Show details" affordance into the error console.
+        reportError({
+          id: 'canvas.publish',
+          boundary: 'publish',
+          error: err,
+          summaryOverride: t('publish.failed'),
+        });
       }
     } finally {
       setConfirmOpen(false);

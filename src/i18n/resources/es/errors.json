@@ -2,6 +2,8 @@
   "flowSave.validation_one": "Error al guardar — {{count}} error de validación",
   "flowSave.validation_other": "Error al guardar — {{count}} errores de validación",
   "flowSave.generic": "Error al guardar",
+  "flowPublish.validation_one": "Error al publicar — {{count}} error de validación",
+  "flowPublish.validation_other": "Error al publicar — {{count}} errores de validación",
   "flowLoad.generic": "Error al cargar el flujo",
   "http": "La solicitud falló (HTTP {{status}})",
   "unknown": "Algo salió mal",

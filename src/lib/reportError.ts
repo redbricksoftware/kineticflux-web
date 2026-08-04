@@ -45,6 +45,17 @@ export function summarizeError(error: unknown, boundary: ErrorBoundary): string 
     }
   }
 
+  // BUG-QA-3: publish gets its own summary, not save's. The two 422s look
+  // alike on the wire but are different actions — "Publish failed" is what the
+  // user needs to read in the console, and a save-worded summary on a publish
+  // entry sends them looking at the wrong thing.
+  if (boundary === 'publish') {
+    const errors = ax?.response?.data?.errors;
+    if (Array.isArray(errors) && errors.length > 0) {
+      return i18n.t('flowPublish.validation', { count: errors.length, ns: 'errors' });
+    }
+  }
+
   const status = ax?.response?.status;
   if (typeof status === 'number') {
     return i18n.t('http', { status, ns: 'errors' });

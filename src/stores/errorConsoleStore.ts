@@ -30,7 +30,19 @@ function projectError(err: unknown): unknown {
   return err;
 }
 
-export type ErrorBoundary = 'save' | 'load' | 'run' | 'http' | 'storage' | 'stream' | 'render';
+// 'publish' is deliberately distinct from 'save': both can carry a
+// ValidationError[] body, but they are different user actions with different
+// recovery paths, and the console's boundary label is how a user tells the two
+// apart when triaging. Do not fold publish into save (BUG-QA-3).
+export type ErrorBoundary =
+  | 'save'
+  | 'publish'
+  | 'load'
+  | 'run'
+  | 'http'
+  | 'storage'
+  | 'stream'
+  | 'render';
 
 export interface ErrorConsoleEntry {
   /** Stable id used for dedup and mute. Examples: 'canvas.save', 'canvas.load', 'runs.start'. */
