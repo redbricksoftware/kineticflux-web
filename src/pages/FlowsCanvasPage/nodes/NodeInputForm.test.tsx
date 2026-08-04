@@ -144,4 +144,58 @@ describe('NodeInputForm', () => {
       expect(screen.queryByText('OpenAI Credential')).not.toBeInTheDocument();
     });
   });
+
+  // ── BUG-QA-2: templateExpressions:false ──────────────────────────────────
+  // A field that owns its own {{…}} dialect (Handlebars in Template Render,
+  // {{key}} in Logger) must not be offered the node-ref picker, and its braces
+  // must not be decoded into node-ref chips — the editor was mislabelling
+  // Handlebars variables as references to nodes that do not exist.
+  describe('templateExpressions:false — no picker, no node-ref chips', () => {
+    const bracesManifest: ComponentManifestDTO = {
+      ...manifest,
+      inputs: [
+        { type: InputTypeENUM.STRING, name: 'plain', displayName: 'Plain' },
+        { type: InputTypeENUM.STRING, name: 'ownBraces', displayName: 'Own Braces', templateExpressions: false } as InputDefinitionDTO,
+      ],
+    };
+
+    const pickerProps = {
+      nodeId: 'n1',
+      allNodes: [{ id: 'n1', type: 'component', data: { componentId: 'x' } }],
+      allEdges: [] as Array<{ source: string; target: string }>,
+      manifests: new Map([['x', manifest]]) as ReadonlyMap<string, ComponentManifestDTO>,
+    };
+
+    function renderForm(data: Record<string, unknown>) {
+      return render(
+        withQueryClient(
+          <NodeInputForm manifest={bracesManifest} data={data} organizationId="o" onChange={vi.fn()} {...pickerProps} />,
+        ),
+      );
+    }
+
+    it('offers the template picker on a normal input but not on a flagged one', () => {
+      renderForm({ plain: '', ownBraces: '' });
+      const pickers = screen.getAllByRole('button', { name: /insert reference to upstream node output/i });
+      // Exactly one picker button — the `plain` row's. The flagged row has none.
+      expect(pickers).toHaveLength(1);
+      const flaggedRow = document.querySelector('[data-input-name="ownBraces"]');
+      expect(flaggedRow).not.toBeNull();
+      expect(flaggedRow?.querySelector('button')).toBeNull();
+    });
+
+    it('does not decode a flagged input value into node-ref chips', () => {
+      renderForm({ plain: '', ownBraces: 'Hello {{name}}' });
+      // DecodedPreview renders the referenced node name as a chip; with the
+      // opt-out honored the raw literal is all that appears.
+      const flaggedRow = document.querySelector('[data-input-name="ownBraces"]');
+      expect(flaggedRow?.textContent).not.toContain('name');
+    });
+
+    it('NEGATIVE CONTROL: an unflagged input with the same value still decodes into a chip', () => {
+      renderForm({ plain: 'Hello {{name}}', ownBraces: '' });
+      const plainRow = document.querySelector('[data-input-name="plain"]');
+      expect(plainRow?.textContent).toContain('name');
+    });
+  });
 });

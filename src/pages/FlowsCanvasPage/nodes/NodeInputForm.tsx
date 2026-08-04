@@ -64,6 +64,19 @@ function isConnectorAuthInput(input: InputDefinitionDTO): boolean {
   return (input as InputWithAuth).auth?.scope === 'connector';
 }
 
+/**
+ * True when the input declares `templateExpressions: false` — its `{{…}}` is
+ * the component's own dialect (Handlebars in Template Render, `{{key}}` in
+ * Logger), not a flow-level node reference. Such a field must not get the
+ * template-picker affordance (it would insert a ref that no longer resolves)
+ * and must not render the DecodedPreview, which would mislabel Handlebars
+ * variables as node-ref chips. Read defensively: manifests come from the API
+ * and an svc on a runner pin predating the flag simply omits it. (BUG-QA-2)
+ */
+function ownsItsOwnBraces(input: InputDefinitionDTO): boolean {
+  return (input as { templateExpressions?: unknown }).templateExpressions === false;
+}
+
 export function NodeInputForm({ manifest, data, organizationId, errors, incomingByInput, placeholders, nodeId, flowId, readOnly, onChange, onNormalize, onUpstreamSelect, allNodes, allEdges, manifests }: Props) {
   const { t } = useTranslation('canvas');
   const { t: tPicker } = useTranslation('template-picker');
@@ -123,6 +136,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           !incoming &&
           !readOnly &&
           !('readOnly' in input && (input as { readOnly?: boolean }).readOnly) &&
+          !ownsItsOwnBraces(input) &&
           TEMPLATE_PICKER_TYPES.has(input.type);
 
         const currentValue = data[input.name];
