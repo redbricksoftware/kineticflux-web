@@ -51,7 +51,16 @@ vi.mock('@/auth/useActiveOrgId', () => ({
 
 // Stub the SSE hook — its consume() calls fetchEventSource which would error
 // in tests. We don't exercise it from this file.
-const abortMock = vi.fn();
+//
+// The stub MUST clear `streaming` the way the real `abort()` does
+// (useAssistStream.ts: `abortRef.current?.abort(); setStreaming(null)`).
+// useAssistConversation now refuses to apply server data while a stream is in
+// flight (BUG-QA-1/A2), so a stub that leaves `streaming` set would make the
+// Stop → refetch → render-persisted-block path below fail for a reason that
+// cannot happen in the app.
+const abortMock = vi.fn(() => {
+  useAssistantStore.getState().setStreaming(null);
+});
 vi.mock('../hooks/useAssistStream', () => ({
   useAssistStream: () => ({ sendUserText: vi.fn(), submitForm: vi.fn(), abort: abortMock }),
 }));
