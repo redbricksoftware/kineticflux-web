@@ -68,4 +68,21 @@ describe('formatRelativeTime', () => {
     i18n.changeLanguage('fr');
     expect(formatRelativeTime(NOW - 10_000, t, NOW)).toBe(t('time.justNow'));
   });
+
+  // The Runs & Logs "Created" column rendered the literal string
+  // "time.justNow" to users: LogsPage calls useTranslation(['runs', 'common']),
+  // and react-i18next binds `t` to namespaces[0] only — the second entry is not
+  // a fallback. Six namespaces' worth of call sites shared this bug. Guarded
+  // here (at the single point that owns the key) rather than by copying the
+  // string into each namespace's bundle.
+  it('resolves "just now" through a t bound to a namespace that lacks the key', () => {
+    i18n.changeLanguage('en');
+    const runsT = i18n.getFixedT(null, 'runs') as TFunction;
+    // Precondition: this is genuinely the broken binding — a bare lookup fails.
+    expect(runsT('time.justNow')).toBe('time.justNow');
+
+    expect(formatRelativeTime(NOW - 10_000, runsT, NOW)).toBe('just now');
+    // And it is not silently falling back to the raw key.
+    expect(formatRelativeTime(NOW - 10_000, runsT, NOW)).not.toBe('time.justNow');
+  });
 });

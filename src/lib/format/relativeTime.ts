@@ -27,8 +27,8 @@ const JUST_NOW_MS = 60_000;
  *
  * - `tsMsOrIso` — the instant to describe, as epoch milliseconds or an ISO
  *   string.
- * - `t` — used only for the `< 60s` "just now" copy (`time.justNow`), which is
- *   hand-authored per locale rather than emitted by `Intl`.
+ * - `t` — used only for the `< 60s` "just now" copy (`common:time.justNow`),
+ *   which is hand-authored per locale rather than emitted by `Intl`.
  * - `now` — override for the reference instant (defaults to `Date.now()`);
  *   primarily for deterministic tests.
  *
@@ -48,7 +48,23 @@ export function formatRelativeTime(
 
   const deltaMs = ts - now;
   if (Math.abs(deltaMs) < JUST_NOW_MS) {
-    return t('time.justNow');
+    // Resolve against `common` EXPLICITLY rather than whatever namespace the
+    // caller's `t` happens to be bound to.
+    //
+    // react-i18next binds `useTranslation(['runs', 'common'])` to namespaces[0]
+    // ONLY — the second entry is not a fallback unless `nsMode: 'fallback'` is
+    // set (useTranslation.js: `nsMode === 'fallback' ? namespaces : namespaces[0]`).
+    // So every caller bound to a namespace that lacks this key rendered the raw
+    // string "time.justNow" to users: Runs & Logs and Run Inspect (`runs`), the
+    // save-as-template overwrite dialog (`flows`), agent + connector cards
+    // (`settings`), MCP clients (`mcp-servers`) and deleted flows (`admin`).
+    // Only `canvas` and `notifications` were unaffected, because each had
+    // previously copied the key into its own bundle to work around this.
+    //
+    // `common` is a CORE namespace (resourceLoader.CORE_NAMESPACES), loaded
+    // before first paint in every locale, so this always resolves — and new
+    // call sites can't reintroduce the bug by picking a namespace.
+    return t('time.justNow', { ns: 'common' });
   }
 
   const locale = i18n.language || 'en';
