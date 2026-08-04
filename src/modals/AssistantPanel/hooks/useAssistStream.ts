@@ -48,8 +48,37 @@ export function useAssistStream(orgId: string, flowId: string) {
   // 'closed' -> AssistantPanel returns null) unmounts Composer without
   // aborting the controller — the SSE stream (openWhenHidden:true) kept
   // running and mutating the global assistantStore with no UI attached.
+  //
+  // BUG-QA-1/A1: the abort must be DEFERRED, not synchronous. React StrictMode
+  // (main.tsx) runs setup -> cleanup -> setup synchronously on mount. Every
+  // mount-time auto-send in the Composer (pendingSeedPrompt, composerAutoSend,
+  // pendingComposerDraft) fires during the FIRST setup, so a synchronous
+  // cleanup abort killed the turn microseconds after dispatch — svc never ran
+  // it, and the second setup found the one-shot flag already drained, so
+  // nothing retried. `@microsoft/fetch-event-source` RESOLVES on external
+  // abort, which is why this failed completely silently.
+  //
+  // Deferring to a macrotask lets the synchronous remount re-set `mountedRef`
+  // first; the abort then no-ops. A REAL close (panel X, navigation) leaves
+  // `mountedRef` false past the macrotask, so the stream is still aborted and
+  // WEB-PERF-003 holds. The controller is captured at CLEANUP time so a stream
+  // started after a remount can never be aborted by a stale cleanup.
+  const mountedRef = useRef(true);
+  const deferredAbortRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    return () => abortRef.current?.abort();
+    mountedRef.current = true;
+    if (deferredAbortRef.current !== null) {
+      clearTimeout(deferredAbortRef.current);
+      deferredAbortRef.current = null;
+    }
+    return () => {
+      mountedRef.current = false;
+      const controller = abortRef.current;
+      deferredAbortRef.current = setTimeout(() => {
+        deferredAbortRef.current = null;
+        if (!mountedRef.current) controller?.abort();
+      }, 0);
+    };
   }, []);
 
   const consume = useCallback(

@@ -255,7 +255,13 @@ describe('useAssistStream', () => {
   // WEB-PERF-003: closing the panel unmounts Composer (and this hook) without
   // aborting the in-flight controller — the SSE stream (openWhenHidden:true)
   // kept running and mutating the global store with no UI attached.
-  it('aborts the in-flight SSE signal on unmount', async () => {
+  //
+  // BUG-QA-1/A1: the abort is now DEFERRED by one macrotask so React
+  // StrictMode's synchronous unmount->remount does not kill a turn dispatched
+  // by the first mount (see Composer.strictMode.test.tsx). The contract this
+  // test guards is unchanged — a real unmount still aborts — it just settles a
+  // tick later, so the assertion has to wait for that tick.
+  it('aborts the in-flight SSE signal on unmount (deferred by one macrotask)', async () => {
     const { result, unmount } = renderHook(() => useAssistStream('org-1', 'flow-1'));
     await act(async () => {
       void result.current.sendUserText('hello');
@@ -265,6 +271,9 @@ describe('useAssistStream', () => {
     expect(signal!.aborted).toBe(false);
 
     unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
 
     expect(signal!.aborted).toBe(true);
   });
