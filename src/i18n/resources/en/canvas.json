@@ -84,6 +84,8 @@
   "input.pollingKey.info": "Send as X-Api-Key on GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Not yet generated. Click Rotate to mint one.",
   "input.pollingKey.ariaLabel": "Polling API key",
+  "input.eventType.label": "Event Type",
+  "input.eventType.info": "Which event type this trigger accepts. Required — a webhook delivery for any other event type will not fire this flow.",
   "palette.category.trigger": "Triggers",
   "palette.category.connector": "Connectors",
   "palette.category.ai": "AI",

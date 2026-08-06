@@ -83,6 +83,8 @@
   "input.pollingKey.info": "Envoyez en tant que X-Api-Key sur GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Pas encore générée. Cliquez Régénérer pour en créer une.",
   "input.pollingKey.ariaLabel": "Clé d'API d'interrogation",
+  "input.eventType.label": "Type d'événement",
+  "input.eventType.info": "Quel type d'événement ce déclencheur accepte. Obligatoire — une livraison de webhook pour tout autre type d'événement ne déclenchera pas ce flux.",
   "palette.category.trigger": "Déclencheurs",
   "palette.category.connector": "Connecteurs",
   "palette.category.ai": "IA",

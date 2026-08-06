@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Braces } from 'lucide-react';
-import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
+import type { ComponentManifestDTO, InputDefinitionDTO, DropdownInputDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { InputRow } from './inputs/InputRow';
 import { MultilineStringInput } from './inputs/MultilineStringInput';
+import { DropdownInput } from './inputs/DropdownInput';
 import { renderInput } from './inputs/inputRenderer';
 import { useWebhookSecret, useWebhookPollingKey } from '@/canvas/WebhookSecretCacheContext';
 import { RotateApiKeyButton } from '../RotateApiKeyButton';
@@ -58,6 +59,47 @@ const TEMPLATE_PICKER_TYPES = new Set([
   InputTypeENUM.DATA,
 ]);
 
+/**
+ * GitHub and Zendesk single-event-type authoring (web-triggerfire).
+ *
+ * Unlike Slack/Stripe/ADP/monday/Notion/GitLab (an `eventTypes` array input the
+ * runner manifest declares and the generic form renders via MULTISELECT), the
+ * GitHub and Zendesk runner triggers declare NO canvas input for this at all —
+ * their `configSchema.eventType` is dev-facing documentation only, never read
+ * by the engine or svc. There is nothing in `manifest.inputs` to render
+ * generically, so this block is a bespoke addition (same pattern as the
+ * signing-secret / polling-key reveal blocks below).
+ *
+ * This is a REQUIRED single value, not an optional filter: svc's ingress
+ * controllers gate on it as an identity check before any event-type
+ * comparison — `if (!cfg?.['eventType']) throw new UnauthorizedException()`
+ * (svc/src/connectors/github/github-webhook-trigger.controller.ts,
+ * .../zendesk/zendesk-events-trigger.controller.ts). A missing `eventType`
+ * 401s EVERY delivery — there is no "leave it empty to accept everything"
+ * case for these two vendors (unlike every other connector webhook trigger).
+ * The DropdownInput below auto-corrects an unset/invalid value to the first
+ * option (same behavior every other DROPDOWN input already has), so the field
+ * can never be saved empty.
+ *
+ * Mirror of the options declared in runner's SUPPORTED_EVENT_TYPES:
+ *   - src/connectors/github/github-webhook.trigger.ts
+ *   - src/connectors/zendesk/zendesk-events.trigger.ts
+ * Keep in sync with those files.
+ */
+const GITHUB_EVENT_TYPES = [
+  'push',
+  'pull_request.opened',
+  'pull_request.closed',
+  'issues.opened',
+  'issues.closed',
+  'issue_comment.created',
+] as const;
+const ZENDESK_EVENT_TYPES = ['ticket.created', 'ticket.updated', 'comment.created'] as const;
+const EVENT_TYPE_OPTIONS_BY_COMPONENT_ID: Record<string, readonly string[]> = {
+  'github.github_webhook_trigger': GITHUB_EVENT_TYPES,
+  'zendesk.zendesk_events_trigger': ZENDESK_EVENT_TYPES,
+};
+
 type InputWithAuth = InputDefinitionDTO & { auth?: { scope?: string } };
 
 function isConnectorAuthInput(input: InputDefinitionDTO): boolean {
@@ -100,6 +142,7 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
   // The generic webhook_trigger keeps its apiKey-input reveal path unchanged.
   const providesSigningSecret = manifest.webhookSignature === true;
   const hasApiKeyInput = manifest.inputs.some((i: InputDefinitionDTO) => i.name === 'apiKey');
+  const eventTypeOptions = EVENT_TYPE_OPTIONS_BY_COMPONENT_ID[manifest.componentId];
 
   if (isManualTrigger) {
     return (
@@ -196,6 +239,34 @@ export function NodeInputForm({ manifest, data, organizationId, errors, incoming
           </div>
         );
       })}
+
+      {/* GitHub / Zendesk single event-type picker — see EVENT_TYPE_OPTIONS_BY_COMPONENT_ID
+          above for why this can't be a manifest-driven input yet. */}
+      {eventTypeOptions && (
+        <div data-input-row data-input-name="eventType">
+          <InputRow
+            label={t('input.eventType.label')}
+            required
+            info={t('input.eventType.info')}
+          >
+            <DropdownInput
+              def={{
+                type: InputTypeENUM.DROPDOWN,
+                name: 'eventType',
+                displayName: t('input.eventType.label'),
+                options: [...eventTypeOptions],
+                required: true,
+              } satisfies DropdownInputDTO}
+              value={typeof data['eventType'] === 'string' ? (data['eventType'] as string) : ''}
+              onChange={(v) => onChange('eventType', v)}
+              onNormalize={onNormalize ? (v) => onNormalize('eventType', v) : undefined}
+              nodeData={data}
+              orgId={organizationId}
+              componentName={manifest.name}
+            />
+          </InputRow>
+        </div>
+      )}
 
       {/* Polling API key reveal block — only for webhook trigger nodes */}
       {isWebhookTrigger && nodeId && flowId && (
