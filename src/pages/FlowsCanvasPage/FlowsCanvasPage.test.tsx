@@ -10,6 +10,7 @@ import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineti
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type * as CanvasHelpers from './canvasHelpers';
 import { makeAxiosError } from '@/test/makeAxiosError';
+import { markReseedIntent, resetReseedIntents } from '@/lib/canvasReseedIntent';
 
 // ------------------------------------------------------------------
 // Mock @xyflow/react — it requires browser APIs (ResizeObserver, etc.)
@@ -475,6 +476,9 @@ describe('FlowsCanvasPage', () => {
     useAssistantStore.getState().setLatestFlowSnapshot(null);
     // Reset toasts so the Cmd+S lock-toast assertions don't see bleed-through.
     useAlertStore.setState({ alerts: [] });
+    // A declared reload leaking into the next test would let a version change
+    // clobber a dirty canvas there — exactly what these tests check for.
+    resetReseedIntents();
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {
@@ -1039,6 +1043,10 @@ describe('FlowsCanvasPage', () => {
           data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
         },
       });
+      // What useRevertFlow's onMutate does before its invalidation — the
+      // declaration is the only thing that distinguishes this from another
+      // editor's save landing, which must NOT clobber (see the test below).
+      markReseedIntent('f', 'v2', 'revert');
       await act(async () => {
         await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });
       });
@@ -1048,6 +1056,60 @@ describe('FlowsCanvasPage', () => {
       // No Save CTA renders once clean (hidden, not disabled).
       await waitFor(() => expect(screen.queryAllByTestId(/^mock-node-/)).toHaveLength(0));
       await waitFor(() => expect(screen.queryByTestId('save-button')).not.toBeInTheDocument());
+    });
+
+    it('does NOT reload when the version changes with no reload declared — raises the conflict instead', async () => {
+      // WEB-BUG-0XX: byte-for-byte the sequence above minus the declaration.
+      // This is another editor saving while this user has unsaved work, which
+      // used to be indistinguishable from a Revert and silently replaced the
+      // whole graph.
+      setPermissions(['FLOW_EDIT']);
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      render(
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={['/flows/f']}>
+            <Routes>
+              <Route path="/flows/:id" element={<FlowsCanvasPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      await screen.findByTestId('react-flow');
+      const dropTarget = screen.getByTestId('flow-canvas-drop');
+      primeNextDrop('test.comp');
+      await act(async () => {
+        fireEvent.drop(dropTarget);
+      });
+      await waitFor(() => expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2));
+
+      (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...flowWithNode,
+        draftVersionId: 'v2',
+        publishedVersionId: 'v2',
+        draftVersion: {
+          flowVersionId: 'v2',
+          versionNumber: 2,
+          data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
+        },
+      });
+      await act(async () => {
+        await qc.invalidateQueries({ queryKey: ['flow', 'o', 'f'] });
+      });
+
+      // The user is told, and asked. Nothing was taken from them to do it.
+      await screen.findByText('This flow changed while you were editing');
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
+      expect(screen.getByTestId('save-button')).toHaveTextContent('Save');
+
+      // "Keep editing" is the default and does nothing at all.
+      fireEvent.click(screen.getByText('Keep editing'));
+      await waitFor(() =>
+        expect(screen.queryByText('This flow changed while you were editing')).not.toBeInTheDocument(),
+      );
+      expect(screen.getAllByTestId(/^mock-node-/)).toHaveLength(2);
     });
   });
 
