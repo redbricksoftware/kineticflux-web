@@ -9,6 +9,7 @@ import { flowQueryKey } from '@/api/flows/useFlow';
 import { IconButton } from '@/components/ui';
 import { TextBlock } from './blocks/TextBlock';
 import { ErrorBlock } from './blocks/ErrorBlock';
+import { WarningBlock } from './blocks/WarningBlock';
 import { FormPromptBlock } from './blocks/FormPromptBlock';
 import { FormSubmissionBlock } from './blocks/FormSubmissionBlock';
 import { ConfirmationBlock } from './blocks/ConfirmationBlock';
@@ -297,6 +298,9 @@ function renderItem(
       return <FormSubmissionBlock key={idx} values={b.values} />;
     case 'error':
       return <ErrorBlock key={idx} code={b.code} message={b.message} />;
+    case 'warning':
+      // Non-fatal advisory streamed mid-turn; live-only, never persisted.
+      return <WarningBlock key={idx} code={b.code} message={b.message} />;
     case 'trigger-secret':
       // Live-only: plaintext delivered via SSE, never persisted by web.
       return (

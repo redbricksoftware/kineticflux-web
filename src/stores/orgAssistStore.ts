@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AssistMessageDTO } from '@/api/assist/types';
+import type { PanelMessage } from '@/api/assist/types';
 
 /**
  * Org-level Assist Zustand store.
@@ -25,7 +25,7 @@ export interface OrgAssistPendingBuild {
 
 interface OrgAssistStoreState {
   conversationId: string | null;
-  messages: AssistMessageDTO[];
+  messages: PanelMessage[];
   streaming: OrgAssistStreaming | null;
   totalCostUsd: number;
   composerDraft: string;
@@ -36,10 +36,10 @@ interface OrgAssistStoreState {
    */
   pendingBuild: OrgAssistPendingBuild | null;
 
-  setConversation(conversationId: string, messages: AssistMessageDTO[]): void;
+  setConversation(conversationId: string, messages: PanelMessage[]): void;
   /** Claim a conversation id (from the URL param, or the conversation-meta frame on lazy create). */
   setConversationId(conversationId: string | null): void;
-  appendMessage(m: AssistMessageDTO): void;
+  appendMessage(m: PanelMessage): void;
   /**
    * Patch a stored message by id and produce a new `messages` array so
    * subscribers re-render. SSE handlers must use this for per-event updates
@@ -47,7 +47,7 @@ interface OrgAssistStoreState {
    * of `messages[i]` does NOT trigger re-renders because the selector
    * `(s) => s.messages` compares by reference.
    */
-  updateMessage(messageId: string, patch: Partial<AssistMessageDTO>): void;
+  updateMessage(messageId: string, patch: Partial<PanelMessage>): void;
   setStreaming(s: OrgAssistStreaming | null): void;
   addCost(usd: number): void;
   setComposerDraft(s: string): void;

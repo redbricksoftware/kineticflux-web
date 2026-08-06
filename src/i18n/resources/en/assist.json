@@ -109,6 +109,7 @@
   "error.flow_graph_invalid": "The flow couldn't be built — the resulting graph was invalid.",
   "error.auth_refresh_failed": "Your session has expired. Sign in again to continue the conversation.",
   "error.generic": "Assistant error: {{code}}",
+  "warning.generic": "Assistant warning: {{code}}",
   "panel.confirmation.confirm": "Confirm",
   "panel.confirmation.cancel": "Cancel",
   "panel.confirmation.ariaLabel": "Action confirmation required",

@@ -9,13 +9,14 @@ import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useOrgAssistStream } from './useOrgAssistStream';
 import { TextBlock } from '@/modals/AssistantPanel/blocks/TextBlock';
 import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
+import { WarningBlock } from '@/modals/AssistantPanel/blocks/WarningBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
 import { ToolGroup } from '@/modals/AssistantPanel/conversation-thread';
 import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, Select } from '@/components/ui';
 import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
 import { useAlertStore } from '@/stores/alertStore';
 import type {
-  AssistMessageBlock,
+  PanelBlock,
   AssistFormSubmissionValues,
   AssistConfirmationSubmission,
   AssistFormDescriptor,
@@ -210,16 +211,16 @@ function OrgConfirmationBlock({ callId, summary, submitForm }: OrgConfirmationBl
 // Conversation thread (reads from orgAssistStore)
 // ---------------------------------------------------------------------------
 
-type ToolCallBlockT = Extract<AssistMessageBlock, { kind: 'tool-call' }>;
-type ToolResultBlockT = Extract<AssistMessageBlock, { kind: 'tool-result' }>;
+type ToolCallBlockT = Extract<PanelBlock, { kind: 'tool-call' }>;
+type ToolResultBlockT = Extract<PanelBlock, { kind: 'tool-result' }>;
 type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
 
 type RenderItem =
-  | { kind: 'block'; block: AssistMessageBlock }
+  | { kind: 'block'; block: PanelBlock }
   | { kind: 'tool-group'; pairs: ToolPair[] }
   | { kind: 'tool-card'; node: React.ReactNode };
 
-function groupBlocks(blocks: AssistMessageBlock[]): RenderItem[] {
+function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
   const out: RenderItem[] = [];
   let current: ToolPair[] | null = null;
 
@@ -358,6 +359,9 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
                     return <FormSubmissionBlock key={i} values={b.values} />;
                   case 'error':
                     return <ErrorBlock key={i} code={b.code} message={b.message} />;
+                  case 'warning':
+                    // Non-fatal advisory streamed mid-turn; live-only.
+                    return <WarningBlock key={i} code={b.code} message={b.message} />;
                   default:
                     return null;
                 }

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConversationThread } from '../conversation-thread';
 import { useAssistantStore } from '../../../stores/assistantStore';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../../api/assist/types';
-import type { AssistMessageBlock } from '../../../api/assist/types';
+import type { PanelBlock } from '../../../api/assist/types';
 
 vi.mock('../hooks/useAssistConversation', () => ({
   useAssistConversation: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('../blocks/ErrorBlock', () => ({ ErrorBlock: () => <div data-testid="err
 vi.mock('../blocks/FormPromptBlock', () => ({ FormPromptBlock: () => null }));
 vi.mock('../blocks/FormSubmissionBlock', () => ({ FormSubmissionBlock: () => null }));
 
-function makeMessage(id: string, blocks: AssistMessageBlock[] = [{ kind: 'text', text: 'hi' }]) {
+function makeMessage(id: string, blocks: PanelBlock[] = [{ kind: 'text', text: 'hi' }]) {
   return {
     id,
     conversationId: 'c-1',
@@ -314,5 +314,27 @@ describe('ConversationThread thinking indicator', () => {
     useAssistantStore.setState({ streaming: { messageId: 'm-1', pendingFormCallId: 'c-9' } });
     const { queryByTestId } = renderThread();
     expect(queryByTestId('assist-thinking')).toBeNull();
+  });
+});
+
+describe('ConversationThread — warning blocks', () => {
+  beforeEach(resetStore);
+
+  it('renders a live-only `warning` block with its localized headline and code', () => {
+    const { getByTestId } = renderThread();
+    act(() => {
+      useAssistantStore.setState({
+        messages: [
+          makeMessage('m-1', [
+            { kind: 'warning', code: 'partial_catalog', message: 'Some connectors were unavailable.' },
+          ]),
+        ],
+      });
+    });
+    const block = getByTestId('assist-warning-block');
+    // Falls back to the generic warning headline for an unmapped code, and
+    // always shows the raw `code: message` debug line — same shape as ErrorBlock.
+    expect(block.textContent).toContain('partial_catalog');
+    expect(block.textContent).toContain('Some connectors were unavailable.');
   });
 });

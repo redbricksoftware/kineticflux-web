@@ -109,6 +109,7 @@
   "error.flow_graph_invalid": "No se pudo crear el flujo: el grafo resultante no era válido.",
   "error.auth_refresh_failed": "Tu sesión ha caducado. Inicia sesión de nuevo para continuar la conversación.",
   "error.generic": "Error del asistente: {{code}}",
+  "warning.generic": "Advertencia del asistente: {{code}}",
   "panel.confirmation.confirm": "Confirmar",
   "panel.confirmation.cancel": "Cancelar",
   "panel.confirmation.ariaLabel": "Se requiere confirmación de acción",

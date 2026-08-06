@@ -14,3 +14,15 @@ export function humanizeAssistError(code: string, t: TFunction): string {
   if (localized) return localized;
   return t('error.generic', { code });
 }
+
+/**
+ * Same lookup for NON-fatal `warning` stream frames, under the `warning.*` key
+ * space. Kept separate from the error table so a code that means one thing as a
+ * warning and another as an error can never collide.
+ */
+export function humanizeAssistWarning(code: string, t: TFunction): string {
+  const key = `warning.${code}` as const;
+  const localized = t(key, { defaultValue: '' }) as string;
+  if (localized) return localized;
+  return t('warning.generic', { code });
+}

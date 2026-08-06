@@ -416,3 +416,33 @@ describe('useOrgAssistStream — failed token refresh', () => {
     expect(() => onerror!(thrown)).not.toThrow();
   });
 });
+
+describe('useOrgAssistStream — warning frames', () => {
+  it('renders a `warning` frame as a warning block without ending the turn', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const onmessage = captured[0]!.init.onmessage!;
+    act(() => {
+      onmessage({ event: 'text-delta', data: JSON.stringify({ messageId: 'm1', delta: 'working' }) });
+      onmessage({
+        event: 'warning',
+        data: JSON.stringify({
+          messageId: 'm1',
+          code: 'partial_catalog',
+          message: 'Some connectors were unavailable.',
+        }),
+      });
+    });
+
+    const blocks = useOrgAssistStore.getState().messages.at(-1)?.blocks ?? [];
+    expect(blocks).toContainEqual({
+      kind: 'warning',
+      code: 'partial_catalog',
+      message: 'Some connectors were unavailable.',
+    });
+    // Non-fatal: the turn is still in flight.
+    expect(useOrgAssistStore.getState().streaming).not.toBeNull();
+  });
+});

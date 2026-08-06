@@ -362,6 +362,18 @@ export function useAssistStream(orgId: string, flowId: string) {
                 message: event.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'warning') {
+              // Non-fatal advisory — the turn keeps going, so `streaming` is
+              // deliberately untouched. `warning` has no persisted counterpart
+              // in shared-dto's block union (it lives on PanelBlock), so a
+              // reloaded conversation simply won't show it.
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'warning',
+                code: event.code,
+                message: event.message,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'done') {
               const last = assistantBlocks.at(-1);
               const pending =

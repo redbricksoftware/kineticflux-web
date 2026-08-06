@@ -8,8 +8,8 @@ import {
   AssistMessageRoleENUM,
   AssistToolNameENUM,
   type AssistStreamEvent,
-  type AssistMessageDTO,
-  type AssistMessageBlock,
+  type PanelMessage,
+  type PanelBlock,
   type AssistFormSubmissionValues,
   type AssistConfirmationSubmission,
   type ListOrgAssistConversationsResponse,
@@ -75,14 +75,14 @@ export function useOrgAssistStream(orgId: string) {
 
       const { appendMessage, updateMessage, setStreaming, addCost } =
         useOrgAssistStore.getState();
-      let inflight: AssistMessageDTO | null = null;
-      const assistantBlocks: AssistMessageBlock[] = [];
+      let inflight: PanelMessage | null = null;
+      const assistantBlocks: PanelBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
       devLog('consume start', body);
 
-      const ensureInflight = (messageId: string): AssistMessageDTO => {
+      const ensureInflight = (messageId: string): PanelMessage => {
         if (inflight) return inflight;
-        const msg: AssistMessageDTO = {
+        const msg: PanelMessage = {
           id: messageId || `local-error-${Date.now()}`,
           conversationId: '',
           organizationId: '',
@@ -202,7 +202,7 @@ export function useOrgAssistStream(orgId: string) {
               // Match the originating tool-call by callId (the result frame
               // carries no toolName).
               const originatingCall = assistantBlocks.find(
-                (b): b is Extract<AssistMessageBlock, { kind: 'tool-call' }> =>
+                (b): b is Extract<PanelBlock, { kind: 'tool-call' }> =>
                   b.kind === 'tool-call' && b.callId === event.callId,
               );
               if (
@@ -259,6 +259,17 @@ export function useOrgAssistStream(orgId: string) {
               const msg = ensureInflight(event.messageId);
               assistantBlocks.push({
                 kind: 'error',
+                code: event.code,
+                message: event.message,
+              });
+              updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            } else if (event.type === 'warning') {
+              // Non-fatal advisory — the turn keeps going, so `streaming` stays
+              // as-is. Same class as the flow panel's handler; without it the
+              // frame was silently dropped.
+              const msg = ensureInflight(event.messageId);
+              assistantBlocks.push({
+                kind: 'warning',
                 code: event.code,
                 message: event.message,
               });

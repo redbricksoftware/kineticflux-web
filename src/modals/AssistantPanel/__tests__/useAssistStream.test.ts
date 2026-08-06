@@ -639,3 +639,226 @@ describe('useAssistStream — failed token refresh', () => {
     expect(() => onerror!(thrown)).not.toThrow();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Per-event handling (F7 — these branches shipped with no coverage at all)
+// ---------------------------------------------------------------------------
+describe('useAssistStream — event handling', () => {
+  async function startStream() {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    return { result, onmessage: captured[0]!.init.onmessage! };
+  }
+
+  it('`done` resets streaming when the turn ended on ordinary content', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({ event: 'text-delta', data: JSON.stringify({ messageId: 'm-1', delta: 'hi' }) });
+      onmessage({ event: 'done', data: JSON.stringify({ messageId: 'm-1' }) });
+    });
+    expect(storeState.streaming).toBeNull();
+  });
+
+  it('`done` KEEPS the pending call when the turn ended on a form prompt', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({
+        event: 'form-prompt',
+        data: JSON.stringify({ messageId: 'm-1', callId: 'c-creds', form: { fields: [] } }),
+      });
+      onmessage({ event: 'done', data: JSON.stringify({ messageId: 'm-1' }) });
+    });
+    expect(storeState.streaming).toEqual({ messageId: 'm-1', pendingFormCallId: 'c-creds' });
+  });
+
+  it('`done` KEEPS the pending call when the turn ended on a confirmation prompt', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({
+        event: 'confirmation-required',
+        data: JSON.stringify({
+          messageId: 'm-1',
+          callId: 'c-confirm',
+          toolName: 'publish_flow',
+          summary: { title: 'Publish?', detail: 'v3' },
+        }),
+      });
+      onmessage({ event: 'done', data: JSON.stringify({ messageId: 'm-1' }) });
+    });
+    expect(storeState.streaming).toEqual({ messageId: 'm-1', pendingFormCallId: 'c-confirm' });
+  });
+
+  it('`usage` patches token counts onto the inflight message and adds the cost', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({ event: 'text-delta', data: JSON.stringify({ messageId: 'm-1', delta: 'hi' }) });
+      onmessage({
+        event: 'usage',
+        data: JSON.stringify({
+          messageId: 'm-1',
+          inputTokens: 120,
+          outputTokens: 34,
+          cacheCreationTokens: 0,
+          cacheReadTokens: 800,
+          costUsd: '0.0125',
+          modelId: 'claude-opus-5',
+        }),
+      });
+    });
+    expect(mockUpdateMessage).toHaveBeenCalledWith('m-1', {
+      inputTokens: 120,
+      outputTokens: 34,
+      costUsd: '0.0125',
+      modelId: 'claude-opus-5',
+    });
+    expect(mockAddCost).toHaveBeenCalledWith(0.0125);
+  });
+
+  it('`usage` with an unparseable costUsd patches tokens but adds no cost', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({ event: 'text-delta', data: JSON.stringify({ messageId: 'm-1', delta: 'hi' }) });
+      onmessage({
+        event: 'usage',
+        data: JSON.stringify({
+          messageId: 'm-1',
+          inputTokens: 1,
+          outputTokens: 1,
+          cacheCreationTokens: 0,
+          cacheReadTokens: 0,
+          costUsd: 'not-a-number',
+          modelId: 'claude-opus-5',
+        }),
+      });
+    });
+    expect(mockAddCost).not.toHaveBeenCalled();
+  });
+
+  it('`usage` before any message allocation is a no-op (no phantom message)', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({
+        event: 'usage',
+        data: JSON.stringify({
+          messageId: 'm-1',
+          inputTokens: 5,
+          outputTokens: 5,
+          cacheCreationTokens: 0,
+          cacheReadTokens: 0,
+          costUsd: '0.01',
+          modelId: 'claude-opus-5',
+        }),
+      });
+    });
+    // Only the echoed USER message exists — no assistant message was allocated.
+    expect(mockAppendMessage).toHaveBeenCalledTimes(1);
+    expect(mockUpdateMessage).not.toHaveBeenCalled();
+    expect(mockAddCost).not.toHaveBeenCalled();
+  });
+
+  it('an `error` event before any text-delta still allocates a message and renders', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({
+        event: 'error',
+        data: JSON.stringify({ messageId: '', code: 'budget_exceeded', message: 'cap hit' }),
+      });
+    });
+    // calls[0] is the echoed USER message from sendUserText; the assistant
+    // message is the lazily-allocated one under test.
+    expect(mockAppendMessage).toHaveBeenCalledTimes(2);
+    const allocatedId = (mockAppendMessage.mock.calls[1]![0] as { id: string }).id;
+    expect(mockUpdateMessage).toHaveBeenCalledWith(allocatedId, {
+      blocks: [{ kind: 'error', code: 'budget_exceeded', message: 'cap hit' }],
+    });
+  });
+
+  it('a `trigger-secret` event renders the plaintext block verbatim', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({
+        event: 'trigger-secret',
+        data: JSON.stringify({
+          messageId: 'm-1',
+          vertexId: 'v-9',
+          componentId: 'github_webhook_trigger',
+          signingSecret: 'whsec_live_value',
+        }),
+      });
+    });
+    expect(mockUpdateMessage).toHaveBeenCalledWith('m-1', {
+      blocks: [
+        {
+          kind: 'trigger-secret',
+          vertexId: 'v-9',
+          componentId: 'github_webhook_trigger',
+          signingSecret: 'whsec_live_value',
+        },
+      ],
+    });
+  });
+
+  // The shared-dto stream union carries `warning`; the handler was missing, so
+  // every advisory svc emitted was dropped on the floor.
+  it('a `warning` event renders a warning block without ending the turn', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({ event: 'text-delta', data: JSON.stringify({ messageId: 'm-1', delta: 'working' }) });
+      onmessage({
+        event: 'warning',
+        data: JSON.stringify({
+          messageId: 'm-1',
+          code: 'partial_catalog',
+          message: 'Some connectors were unavailable.',
+        }),
+      });
+    });
+    expect(mockUpdateMessage).toHaveBeenLastCalledWith('m-1', {
+      blocks: [
+        { kind: 'text', text: 'working' },
+        { kind: 'warning', code: 'partial_catalog', message: 'Some connectors were unavailable.' },
+      ],
+    });
+    // Non-fatal: the turn is still in flight.
+    expect(storeState.streaming).not.toBeNull();
+  });
+
+  it('a `warning` before any text-delta lazily allocates a message', async () => {
+    const { onmessage } = await startStream();
+    act(() => {
+      onmessage({
+        event: 'warning',
+        data: JSON.stringify({ messageId: 'm-1', code: 'slow_provider', message: 'Provider is slow.' }),
+      });
+    });
+    // calls[0] is the echoed USER message from sendUserText.
+    expect(mockAppendMessage).toHaveBeenCalledTimes(2);
+    expect((mockAppendMessage.mock.calls[1]![0] as { id: string }).id).toBe('m-1');
+    expect(mockUpdateMessage).toHaveBeenCalledWith('m-1', {
+      blocks: [{ kind: 'warning', code: 'slow_provider', message: 'Provider is slow.' }],
+    });
+  });
+
+  it('onopen treats a 200 with a non-event-stream content type as FATAL (proxy misconfig)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen, onerror } = captured[0]!.init;
+
+    let thrown: unknown;
+    await act(async () => {
+      try {
+        await onopen!(fakeResponse(200, 'text/html'));
+      } catch (e) {
+        thrown = e;
+      }
+    });
+    expect((thrown as Error).message).toContain('SSE wrong content-type: text/html');
+    // Fatal means STOP: the library must not reconnect into the SPA shell.
+    expect(() => onerror!(thrown)).toThrow();
+    expect(storeState.streaming).toBeNull();
+  });
+});
