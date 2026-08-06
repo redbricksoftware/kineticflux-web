@@ -125,7 +125,9 @@ export function RunInspectPage() {
   const [selectedIterationPath, setSelectedIterationPath] = useState<string | null>(null);
   const [inspectingLoop, setInspectingLoop] = useState<string | null>(null);
   const [incompleteBannerDismissed, setIncompleteBannerDismissed] = useState(false);
-  const { flowRun, vertexResults, isLoading, error, truncated, incomplete, refetch } = useRunSnapshot(orgId, flowRunId);
+  const [pendingSyncBannerDismissed, setPendingSyncBannerDismissed] = useState(false);
+  const { flowRun, vertexResults, isLoading, error, truncated, incomplete, pendingSync, refetch } =
+    useRunSnapshot(orgId, flowRunId);
   const { data: flows } = useListFlows(orgId);
   const { data: flowDetail } = useFlow(orgId, flowRun?.flowId ?? '');
   const { data: versionsData } = useFlowVersions(orgId, flowRun?.flowId ?? '');
@@ -273,6 +275,27 @@ export function RunInspectPage() {
         flowDeleted={flowDeleted}
       />
       <DiagnosisPanel orgId={orgId} flowRunId={flowRun.flowRunId} />
+      {/* BUG-QA-5 follow-up: a pendingEventSync stub row means svc hasn't yet
+          persisted this vertex's real status — the run may already have
+          finished successfully. Neutral/self-healing, distinct from the
+          `incomplete` (worker-interrupted) banner below; useVertexResults
+          keeps polling while this is true so it clears on its own. */}
+      {pendingSync && !pendingSyncBannerDismissed && (
+        <Banner
+          intent="info"
+          role="status"
+          className="mx-4 mt-2 flex items-start justify-between gap-3"
+        >
+          <span>{t('inspect.pendingEventSyncBanner')}</span>
+          <IconButton
+            aria-label={t('inspect.incompleteBannerDismiss')}
+            onClick={() => setPendingSyncBannerDismissed(true)}
+            className="shrink-0"
+          >
+            <X data-slot="icon" size={14} />
+          </IconButton>
+        </Banner>
+      )}
       {/* VERTEXFIX Task 4: run is terminal but at least one deduped vertex
           row is still non-terminal (worker interrupted, or a legacy
           duplicate-row bug left a stale BUILDING stub). Dismissible —

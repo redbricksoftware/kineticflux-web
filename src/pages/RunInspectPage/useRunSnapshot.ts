@@ -2,9 +2,8 @@ import { useMemo } from 'react';
 import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import type { FlowRun } from '@kineticflux/shared-dto/runs/flowRun.entity';
-import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import { useRun } from '@/api/runs/useRun';
-import { useVertexResults } from '@/api/runs/useVertexResults';
+import { useVertexResults, type FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
 
 const TERMINAL_STATUSES: ReadonlySet<RunStatusENUM> = new Set([
   RunStatusENUM.SUCCEEDED,
@@ -39,6 +38,17 @@ function isTerminalVertexResultStatus(status: VertexResultStatusENUM): boolean {
 }
 
 /**
+ * True when a non-terminal row is a BUG-QA-5 write-convergence stub (svc's
+ * payload writer beat its run-events consumer) rather than a genuinely
+ * unreported vertex — see `FlowRunVertexResultRow`'s doc comment. Undefined
+ * (server predates the field) is treated as "not a stub", which keeps the
+ * pre-existing incomplete-run behavior for those rows unchanged.
+ */
+function isPendingEventSyncStub(r: FlowRunVertexResultRow): boolean {
+  return r.pendingEventSync === true;
+}
+
+/**
  * Identity of one selected vertex result. `loopIterationPath` is the addressing
  * key (R2) — nested-loop iterations share an `iterationIndex`, so the index
  * alone cannot name one of them. `iterationIndex` rides along because it stays
@@ -51,7 +61,7 @@ export interface VertexSelection {
 }
 
 /** Normalizes a result row to its selection identity. */
-export function vertexSelectionOf(r: FlowRunVertexResultDTO): VertexSelection {
+export function vertexSelectionOf(r: FlowRunVertexResultRow): VertexSelection {
   return {
     vertexId: r.vertexId,
     iterationIndex: r.iterationIndex,
@@ -65,7 +75,7 @@ export function vertexSelectionOf(r: FlowRunVertexResultDTO): VertexSelection {
  * vertices, and rows predating the column), and both mean the same thing here —
  * "no path, fall back to the index". Never read absence as "not in a loop".
  */
-export function iterationPathOf(r: FlowRunVertexResultDTO): string | null {
+export function iterationPathOf(r: FlowRunVertexResultRow): string | null {
   return r.loopIterationPath ?? null;
 }
 
@@ -110,7 +120,7 @@ export function siblingIterationPath(path: string | null, index: number | null):
  * and undo the fold. Loop iteration 0 always carries a non-null loopVertexId and
  * is unaffected.
  */
-function vertexGroupKey(r: FlowRunVertexResultDTO): string {
+function vertexGroupKey(r: FlowRunVertexResultRow): string {
   const isLegacyNonLoopStub =
     r.loopVertexId === null && r.iterationIndex === 0 && r.eventSeq === '0';
   if (isLegacyNonLoopStub) return `${r.vertexId}::null`;
@@ -122,7 +132,7 @@ function vertexGroupKey(r: FlowRunVertexResultDTO): string {
   return `${r.vertexId}::${iterationKey}`;
 }
 
-function pickWinningRow(rows: FlowRunVertexResultDTO[]): FlowRunVertexResultDTO {
+function pickWinningRow(rows: FlowRunVertexResultRow[]): FlowRunVertexResultRow {
   if (rows.length === 1) return rows[0]!;
   const terminalRows = rows.filter((r) => isTerminalVertexResultStatus(r.status));
   const candidates = terminalRows.length > 0 ? terminalRows : rows;
@@ -139,9 +149,9 @@ function pickWinningRow(rows: FlowRunVertexResultDTO[]): FlowRunVertexResultDTO 
  * upstream bug has been cleaned up in a given org's data.
  */
 export function dedupeVertexResults(
-  results: readonly FlowRunVertexResultDTO[],
-): FlowRunVertexResultDTO[] {
-  const groups = new Map<string, FlowRunVertexResultDTO[]>();
+  results: readonly FlowRunVertexResultRow[],
+): FlowRunVertexResultRow[] {
+  const groups = new Map<string, FlowRunVertexResultRow[]>();
   for (const r of results) {
     const key = vertexGroupKey(r);
     const bucket = groups.get(key);
@@ -149,7 +159,7 @@ export function dedupeVertexResults(
     else groups.set(key, [r]);
   }
 
-  const deduped: FlowRunVertexResultDTO[] = [];
+  const deduped: FlowRunVertexResultRow[] = [];
   for (const rows of groups.values()) {
     deduped.push(pickWinningRow(rows));
   }
@@ -158,7 +168,7 @@ export function dedupeVertexResults(
 
 export interface RunSnapshotState {
   flowRun: FlowRun | undefined;
-  vertexResults: FlowRunVertexResultDTO[];
+  vertexResults: FlowRunVertexResultRow[];
   isLoading: boolean;
   /**
    * True while the run is still active and the hook is polling for updates.
@@ -174,12 +184,25 @@ export interface RunSnapshotState {
   truncated: boolean;
   /**
    * True when the run is terminal but at least one deduped vertex-result row
-   * is still non-terminal (BUILDING/PENDING) — the worker was interrupted (or
-   * a legacy stub row was never cleaned up) before reporting all steps.
-   * Callers should render an "incomplete data" banner; vertices that DID
-   * report remain fully inspectable.
+   * is still non-terminal (BUILDING/PENDING) for a reason OTHER than
+   * write-convergence lag — the worker was interrupted (or a legacy stub row
+   * was never cleaned up) before reporting all steps. Excludes rows counted
+   * by `pendingSync` (see below), so this never fires on a run that has
+   * actually finished cleanly. Callers should render an "incomplete data"
+   * banner; vertices that DID report remain fully inspectable.
    */
   incomplete: boolean;
+  /**
+   * True when the run is terminal but at least one deduped vertex-result row
+   * is `pendingEventSync: true` (BUG-QA-5) — svc's payload writer inserted the
+   * row before its run-events consumer wrote the real status/timings. The run
+   * may already have finished successfully; this is NOT evidence of an
+   * interrupted worker. Callers should render a neutral "waiting for run
+   * events" state, not the `incomplete` banner. Self-healing: `useVertexResults`
+   * keeps polling while this is true and it flips to `false` once the real
+   * row lands.
+   */
+  pendingSync: boolean;
   /** Re-fetches the run (used by the in-progress state, where vertex results
    *  are not yet fetched). Does not re-fetch terminal vertex results. */
   refetch: () => Promise<void>;
@@ -213,7 +236,7 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
     runQuery.isLoading || (terminal && vertexResultsQuery.isLoading);
   const error = (runQuery.error ?? vertexResultsQuery.error) as Error | null;
 
-  const rawVertexResults: FlowRunVertexResultDTO[] = useMemo(
+  const rawVertexResults: FlowRunVertexResultRow[] = useMemo(
     () => vertexResultsQuery.data ?? [],
     [vertexResultsQuery.data],
   );
@@ -221,7 +244,7 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
   // Dedupe centrally so every consumer (canvas borders, eye-icon gate,
   // inspector panel, loop drawer) sees a truthful one-row-per-logical-vertex
   // view regardless of backend data quality (see `vertexGroupKey`).
-  const vertexResults: FlowRunVertexResultDTO[] = useMemo(
+  const vertexResults: FlowRunVertexResultRow[] = useMemo(
     () => dedupeVertexResults(rawVertexResults),
     [rawVertexResults],
   );
@@ -237,7 +260,16 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
     if (!run) return false;
     return (
       isTerminalRunStatus(run.status) &&
-      vertexResults.some((r) => !isTerminalVertexResultStatus(r.status))
+      vertexResults.some((r) => !isTerminalVertexResultStatus(r.status) && !isPendingEventSyncStub(r))
+    );
+  }, [runQuery.data, vertexResults]);
+
+  const pendingSync = useMemo(() => {
+    const run = runQuery.data;
+    if (!run) return false;
+    return (
+      isTerminalRunStatus(run.status) &&
+      vertexResults.some((r) => !isTerminalVertexResultStatus(r.status) && isPendingEventSyncStub(r))
     );
   }, [runQuery.data, vertexResults]);
 
@@ -251,6 +283,7 @@ export function useRunSnapshot(orgId: string, flowRunId: string): RunSnapshotSta
     error,
     truncated,
     incomplete,
+    pendingSync,
     refetch: async () => {
       await runQuery.refetch();
     },

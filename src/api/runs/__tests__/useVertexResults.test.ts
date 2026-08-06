@@ -3,7 +3,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
-import { useVertexResults } from '../useVertexResults';
+import { useVertexResults, vertexResultsRefetchInterval } from '../useVertexResults';
+import type { FlowRunVertexResultRow } from '../useVertexResults';
 
 vi.mock('@/api/client', () => ({
   client: {
@@ -80,5 +81,55 @@ describe('useVertexResults', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBe(err);
+  });
+
+  // BUG-QA-5 follow-up: svc's additive pendingEventSync flag must survive the
+  // round trip untouched — this is the wire contract useRunSnapshot builds on.
+  it('passes the pendingEventSync flag through on the fetched rows', async () => {
+    const mockResults = [
+      { flowRunVertexResultId: 'vr-1', vertexId: 'v1', status: 'BUILDING', flowRunId: 'run-1', pendingEventSync: true },
+    ];
+    vi.mocked(client.get).mockResolvedValueOnce({ data: mockResults });
+
+    const { result } = renderHook(
+      () => useVertexResults('org-1', 'run-1'),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.[0]!.pendingEventSync).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// vertexResultsRefetchInterval — the pure decision function used by the query
+// (same pattern as runsRefetchInterval in runStatus.ts)
+// ---------------------------------------------------------------------------
+
+describe('vertexResultsRefetchInterval', () => {
+  function row(overrides: Partial<FlowRunVertexResultRow>): FlowRunVertexResultRow {
+    return { flowRunVertexResultId: 'vr', vertexId: 'v1', status: 'BUILT', ...overrides } as FlowRunVertexResultRow;
+  }
+
+  it('returns the poll interval when any row is still pendingEventSync', () => {
+    expect(
+      vertexResultsRefetchInterval([row({ pendingEventSync: true }), row({ pendingEventSync: false })]),
+    ).toBe(3000);
+  });
+
+  it('returns false when no row is pendingEventSync', () => {
+    expect(vertexResultsRefetchInterval([row({ pendingEventSync: false }), row({})])).toBe(false);
+  });
+
+  it('returns false for an empty array', () => {
+    expect(vertexResultsRefetchInterval([])).toBe(false);
+  });
+
+  it('returns false for undefined (not yet loaded)', () => {
+    expect(vertexResultsRefetchInterval(undefined)).toBe(false);
+  });
+
+  it('treats a missing pendingEventSync field (pre-field server) as false, not pending', () => {
+    expect(vertexResultsRefetchInterval([row({})])).toBe(false);
   });
 });

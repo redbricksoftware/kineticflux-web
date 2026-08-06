@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Copy, ChevronDown, ChevronRight } from 'lucide-react';
 import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
+import type { FlowRunVertexResultRow } from '@/api/runs/useVertexResults';
 import { useDroppedUsage } from '@/api/runs/useDroppedUsage';
 import { useVertexInput } from '@/api/runs/useVertexInput';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
@@ -32,7 +32,7 @@ const SHOW_IO: ReadonlySet<VertexResultStatusENUM> = new Set([
 interface Props {
   orgId: string;
   flowRunId: string;
-  vertexResult: FlowRunVertexResultDTO;
+  vertexResult: FlowRunVertexResultRow;
   displayName: string;
   /**
    * The vertex's config data as authored in the flow's snapshotted graph
@@ -486,12 +486,18 @@ export function RunSnapshotInspectorPanel({
         {/* VERTEXFIX Task 4: PENDING truly hasn't started ("did not run"),
             but BUILDING/CANCELLED/SKIPPED(no reason)/TIMED_OUT all mean the
             vertex WAS attempted — "did not run" would misdescribe them, so
-            they get the neutral "no output captured" fallback instead. */}
+            they get the neutral "no output captured" fallback instead.
+            BUG-QA-5 follow-up: a pendingEventSync stub takes priority over
+            both — its BUILDING status is fabricated by svc's payload writer,
+            not a real observation, so "no output was captured" would be just
+            as misleading as "worker interrupted" was. */}
         {!showIO && !vertexResult.skipReason && !vertexResult.error && (
           <p className="px-3 py-4 text-xs italic text-muted-fg">
-            {vertexResult.status === VertexResultStatusENUM.PENDING
-              ? t('snapshotInspector.didNotRun')
-              : t('snapshotInspector.noOutputCaptured')}
+            {vertexResult.pendingEventSync === true
+              ? t('snapshotInspector.pendingEventSync')
+              : vertexResult.status === VertexResultStatusENUM.PENDING
+                ? t('snapshotInspector.didNotRun')
+                : t('snapshotInspector.noOutputCaptured')}
           </p>
         )}
         </>
