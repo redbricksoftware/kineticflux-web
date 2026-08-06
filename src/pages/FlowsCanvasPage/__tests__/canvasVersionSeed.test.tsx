@@ -61,12 +61,20 @@ interface Captured {
 /** The harness's latest committed state, republished after every commit. */
 let latest!: Captured;
 
-function Harness({ flow, versionId }: { flow: ReturnType<typeof flowAt> | undefined; versionId: string | null }) {
+function Harness({
+  flow,
+  versionId,
+  flowId = FLOW_ID,
+}: {
+  flow: ReturnType<typeof flowAt> | undefined;
+  versionId: string | null;
+  flowId?: string;
+}) {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [dirty, setDirty] = useState(false);
   const seed = useCanvasVersionSeed({
-    flowId: FLOW_ID,
+    flowId,
     flow,
     draftVersionId: versionId,
     publishedVersionId: null,
@@ -90,6 +98,12 @@ function renderAt(versionId: string, graph: FlowGraph) {
     /** Push a fresh query result, exactly like a refetch landing. */
     arrive(nextVersionId: string, nextGraph: FlowGraph) {
       view.rerender(<Harness flow={flowAt(nextVersionId, nextGraph)} versionId={nextVersionId} />);
+    },
+    /** Navigate to a different flow — FlowsCanvasInner is not keyed by flowId. */
+    switchFlow(nextFlowId: string, nextVersionId: string, nextGraph: FlowGraph) {
+      view.rerender(
+        <Harness flow={flowAt(nextVersionId, nextGraph)} versionId={nextVersionId} flowId={nextFlowId} />,
+      );
     },
   };
 }
@@ -220,6 +234,20 @@ describe('useCanvasVersionSeed', () => {
     expect(latest.dirty).toBe(false);
     expect(latest.seed.incomingConflict).toBeNull();
     expect(latest.seed.savedVersionIdRef.current).toBe('v2');
+  });
+
+  it('loads a different flow instead of treating it as their version arriving', () => {
+    // The canvas is not remounted per flow, so its refs survive the navigation.
+    // Opening flow B must not read as flow A's version moving under the editor
+    // — even though the unsaved-changes guard lets the user through while dirty.
+    const view = renderAt('v1', GRAPH_V1);
+    editLocally();
+
+    view.switchFlow('flow-2', 'other-v1', GRAPH_V3);
+
+    expect(nodeIds()).toEqual(['theirs-v3']);
+    expect(latest.seed.incomingConflict).toBeNull();
+    expect(latest.seed.savedVersionIdRef.current).toBe('other-v1');
   });
 
   it('markSaved keeps the post-save refetch from looking like someone else\'s change', () => {

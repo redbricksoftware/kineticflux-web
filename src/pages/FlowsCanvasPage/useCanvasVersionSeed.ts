@@ -164,6 +164,10 @@ export function useCanvasVersionSeed({
   const lastSeededVersionIdRef = useRef<string | null | undefined>(undefined);
   const conflictNotifiedVersionIdRef = useRef<string | null | undefined>(undefined);
   const savedVersionIdRef = useRef<string | null>(null);
+  // FlowsCanvasInner is not keyed by flowId, so navigating between flows reuses
+  // this instance and every ref above with it. Without this, flow B's first load
+  // would look like flow A's version moving underneath the editor.
+  const seededFlowIdRef = useRef<string | undefined>(undefined);
   // `dirty` is read through a ref rather than declared as a dependency on
   // purpose: keying the effect on it would re-run the whole decision whenever
   // the flag flips, and `flow` can be a version behind at that moment — a
@@ -214,6 +218,17 @@ export function useCanvasVersionSeed({
     if (!flow) return;
     const graph = resolveFlowGraph(flow);
     if (!graph) return;
+
+    if (seededFlowIdRef.current !== flowId) {
+      // A different flow entirely — start over rather than compare its version
+      // against the last one. `dirty` is left alone: it belongs to the page, and
+      // resetting the seed pointer already routes this through the first-load
+      // branch, which seeds regardless.
+      seededFlowIdRef.current = flowId;
+      lastSeededVersionIdRef.current = undefined;
+      conflictNotifiedVersionIdRef.current = undefined;
+      savedVersionIdRef.current = null;
+    }
 
     const intent = consumeReseedIntent(flowId, versionId);
     const decision = decideVersionSeed({
