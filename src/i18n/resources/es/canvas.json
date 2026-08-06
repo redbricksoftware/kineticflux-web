@@ -85,8 +85,6 @@
   "input.pollingKey.info": "Enviar como X-Api-Key en GET /webhooks/:flowId/:triggerId/runs/:flowRunId",
   "input.pollingKey.notGenerated": "Aún no generada. Haz clic en Rotar para crear una.",
   "input.pollingKey.ariaLabel": "Clave de API de sondeo",
-  "input.eventType.label": "Tipo de evento",
-  "input.eventType.info": "Qué tipo de evento acepta este disparador. Obligatorio — una entrega de webhook de cualquier otro tipo de evento no activará este flujo.",
   "palette.category.trigger": "Disparadores",
   "palette.category.connector": "Conectores",
   "palette.category.ai": "IA",

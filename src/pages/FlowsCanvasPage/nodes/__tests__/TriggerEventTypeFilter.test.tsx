@@ -1,22 +1,35 @@
 /**
  * Regression coverage for the trigger-workstream event-type filter across all
- * five vendors that needed web-side work:
+ * five vendors that needed web-side work: github, zendesk, monday, notion,
+ * gitlab.
  *
- *  - github / zendesk: brand-new authoring UI (no manifest input existed —
- *    see the bespoke block + comment in NodeInputForm.tsx). Single REQUIRED
- *    value (`eventType`) — svc's ingress controllers 401 every delivery when
- *    it is absent, so there is no accept-all case for these two.
- *  - monday / notion / gitlab: LOW-2 from the trigger security review
- *    (2026-08-03) claimed the "Event Types" multiselect was rendered but
- *    never applied. Tracing the full save path (NodeInputForm → renderInput →
- *    MultiselectInput → onChange → rfInstance.toObject() →
- *    normalizeFlowForSave → PATCH) found no vendor-specific code or field
- *    stripping anywhere — the generic manifest-driven path already carries
- *    `eventTypes` through untouched, same as Stripe/ADP. The actual bug was
- *    runner-side (`buildSync` never read the filter) and was already fixed in
- *    runner commit 972493b9 before this session started. These tests lock in
- *    that the web round-trip has no regression: empty/absent means accept-all,
- *    and a saved selection round-trips back onto re-render.
+ * github/zendesk history (read before touching this file): the first pass
+ * here added a bespoke NodeInputForm block with a REQUIRED single-select
+ * `eventType`, because at the time svc's ingress controllers hard-401'd any
+ * delivery when `config.eventType` was absent — there was no accept-all case.
+ * The orchestrator ruling settled on accept-all parity with every other
+ * vendor instead: the runner-side fix (kineticflux-runner `3de303f6` +
+ * `7d2cba0c`) added the standard OPTIONAL `eventTypes` array input to both
+ * triggers, mirroring monday/notion/gitlab exactly, and the svc-side
+ * presence-401 gate was removed to match. The bespoke web block has been
+ * fully reverted (NodeInputForm.tsx is back to byte-identical with before
+ * that first pass) — github/zendesk now render through the exact same
+ * generic manifest-driven MULTISELECT path as monday/notion/gitlab, so
+ * their tests below are now the same shape as those three.
+ *
+ * monday/notion/gitlab history: LOW-2 from the trigger security review
+ * (2026-08-03) claimed the "Event Types" multiselect was rendered but never
+ * applied. Tracing the full save path (NodeInputForm → renderInput →
+ * MultiselectInput → onChange → rfInstance.toObject() → normalizeFlowForSave
+ * → PATCH) found no vendor-specific code or field stripping anywhere — the
+ * generic manifest-driven path already carries `eventTypes` through
+ * untouched, same as Stripe/ADP. The actual bug was runner-side (`buildSync`
+ * never read the filter) and was already fixed in runner commit `972493b9`
+ * before this session started.
+ *
+ * All five describe blocks below lock in the same contract: empty/absent
+ * `eventTypes` means accept-all, and a saved selection round-trips back onto
+ * re-render (the saved graph carries the filter).
  */
 import type { ReactElement } from 'react';
 import { describe, it, expect, vi } from 'vitest';
@@ -37,7 +50,7 @@ function baseManifest(overrides: Partial<ComponentManifestDTO> & Pick<ComponentM
     icon: '',
     category: ComponentCategoryENUM.TRIGGER,
     kind: ComponentKindENUM.TRIGGER,
-    version: 1,
+    version: 2,
     changelog: [],
     outputs: [],
     webhookSignature: true,
@@ -45,109 +58,104 @@ function baseManifest(overrides: Partial<ComponentManifestDTO> & Pick<ComponentM
   };
 }
 
-// ─── github / zendesk — new single-value authoring ─────────────────────────
-
-describe('TriggerEventTypeFilter — github (new authoring UI)', () => {
+describe('TriggerEventTypeFilter — GitHub (generic MULTISELECT path)', () => {
   const manifest = baseManifest({
     componentId: 'github.github_webhook_trigger',
     vendor: 'github',
     name: 'github_webhook_trigger',
     displayName: 'GitHub Webhook',
-    inputs: [{ type: InputTypeENUM.STRING, name: 'data', displayName: 'Raw Payload', required: false }],
+    inputs: [
+      { type: InputTypeENUM.STRING, name: 'data', displayName: 'Raw Payload', required: false },
+      {
+        type: InputTypeENUM.MULTISELECT,
+        name: 'eventTypes',
+        displayName: 'Event Types',
+        options: ['push', 'pull_request.opened', 'pull_request.closed', 'issues.opened', 'issues.closed', 'issue_comment.created'],
+        value: [],
+      },
+    ],
   });
 
-  it('renders the Event Type field with the runner-mirrored option list', () => {
-    render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'pull_request.opened' }} organizationId="org1" onChange={vi.fn()} />,
-    ));
-    expect(screen.getByText('Event Type')).toBeInTheDocument();
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.value)).toEqual([
-      'push', 'pull_request.opened', 'pull_request.closed', 'issues.opened', 'issues.closed', 'issue_comment.created',
-    ]);
+  it('absent eventTypes renders every option unchecked (accept-all)', () => {
+    render(withQueryClient(<NodeInputForm manifest={manifest} data={{}} organizationId="org1" onChange={vi.fn()} />));
+    expect(screen.getByLabelText('push')).not.toBeChecked();
+    expect(screen.getByLabelText('pull_request.opened')).not.toBeChecked();
   });
 
-  it('round-trips a previously-saved eventType onto the select (saved graph carries the filter)', () => {
-    render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'issues.closed' }} organizationId="org1" onChange={vi.fn()} />,
-    ));
-    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('issues.closed');
-  });
-
-  it('changing the selection calls onChange with the new eventType', () => {
+  it('authoring a filter calls onChange with the array, and it round-trips back onto the checkboxes', () => {
     const onChange = vi.fn();
-    render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'push' }} organizationId="org1" onChange={onChange} />,
-    ));
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'issue_comment.created' } });
-    expect(onChange).toHaveBeenCalledWith('eventType', 'issue_comment.created');
-  });
-
-  // Deliberately NOT "clearing round-trips to accept-all" — that is false for
-  // this vendor. svc's ingress controller 401s every delivery when
-  // config.eventType is absent (identity/gate check, not a filter), so an
-  // unset value auto-corrects to the first option instead (same behavior
-  // every other DROPDOWN input already has) rather than staying empty.
-  it('an absent eventType auto-corrects to the first option instead of staying empty (no accept-all case for this vendor)', () => {
-    const onChange = vi.fn();
-    render(withQueryClient(
+    const { rerender } = render(withQueryClient(
       <NodeInputForm manifest={manifest} data={{}} organizationId="org1" onChange={onChange} />,
     ));
-    expect(onChange).toHaveBeenCalledWith('eventType', 'push');
+    fireEvent.click(screen.getByLabelText('pull_request.opened'));
+    expect(onChange).toHaveBeenCalledWith('eventTypes', ['pull_request.opened']);
+
+    // Simulate the saved-graph round trip: re-render with the persisted value.
+    rerender(withQueryClient(
+      <NodeInputForm manifest={manifest} data={{ eventTypes: ['pull_request.opened'] }} organizationId="org1" onChange={onChange} />,
+    ));
+    expect(screen.getByLabelText('pull_request.opened')).toBeChecked();
+    expect(screen.getByLabelText('push')).not.toBeChecked();
+  });
+
+  it('clearing the filter back to [] round-trips to accept-all', () => {
+    const onChange = vi.fn();
+    render(withQueryClient(
+      <NodeInputForm manifest={manifest} data={{ eventTypes: ['pull_request.opened'] }} organizationId="org1" onChange={onChange} />,
+    ));
+    fireEvent.click(screen.getByLabelText('pull_request.opened'));
+    expect(onChange).toHaveBeenCalledWith('eventTypes', []);
   });
 });
 
-describe('TriggerEventTypeFilter — zendesk (new authoring UI)', () => {
+describe('TriggerEventTypeFilter — Zendesk (generic MULTISELECT path)', () => {
   const manifest = baseManifest({
     componentId: 'zendesk.zendesk_events_trigger',
     vendor: 'zendesk',
     name: 'zendesk_events_trigger',
     displayName: 'Zendesk Events',
-    inputs: [{ type: InputTypeENUM.STRING, name: 'data', displayName: 'Raw Payload', required: false }],
+    inputs: [
+      { type: InputTypeENUM.STRING, name: 'data', displayName: 'Raw Payload', required: false },
+      {
+        type: InputTypeENUM.MULTISELECT,
+        name: 'eventTypes',
+        displayName: 'Event Types',
+        options: ['ticket.created', 'ticket.updated', 'comment.created'],
+        value: [],
+      },
+    ],
   });
 
-  it('renders the Event Type field with the runner-mirrored option list', () => {
-    render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'ticket.created' }} organizationId="org1" onChange={vi.fn()} />,
+  it('absent eventTypes renders every option unchecked (accept-all)', () => {
+    render(withQueryClient(<NodeInputForm manifest={manifest} data={{}} organizationId="org1" onChange={vi.fn()} />));
+    expect(screen.getByLabelText('ticket.created')).not.toBeChecked();
+    expect(screen.getByLabelText('comment.created')).not.toBeChecked();
+  });
+
+  it('authoring a filter calls onChange with the array, and it round-trips back onto the checkboxes', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(withQueryClient(
+      <NodeInputForm manifest={manifest} data={{}} organizationId="org1" onChange={onChange} />,
     ));
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(['ticket.created', 'ticket.updated', 'comment.created']);
-  });
+    fireEvent.click(screen.getByLabelText('ticket.created'));
+    expect(onChange).toHaveBeenCalledWith('eventTypes', ['ticket.created']);
 
-  it('round-trips a previously-saved eventType onto the select', () => {
-    render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'comment.created' }} organizationId="org1" onChange={vi.fn()} />,
+    rerender(withQueryClient(
+      <NodeInputForm manifest={manifest} data={{ eventTypes: ['ticket.created'] }} organizationId="org1" onChange={onChange} />,
     ));
-    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('comment.created');
+    expect(screen.getByLabelText('ticket.created')).toBeChecked();
+    expect(screen.getByLabelText('comment.created')).not.toBeChecked();
   });
 
-  it('changing the selection calls onChange with the new eventType', () => {
+  it('clearing the filter back to [] round-trips to accept-all', () => {
     const onChange = vi.fn();
     render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'ticket.created' }} organizationId="org1" onChange={onChange} />,
+      <NodeInputForm manifest={manifest} data={{ eventTypes: ['ticket.created'] }} organizationId="org1" onChange={onChange} />,
     ));
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'ticket.updated' } });
-    expect(onChange).toHaveBeenCalledWith('eventType', 'ticket.updated');
+    fireEvent.click(screen.getByLabelText('ticket.created'));
+    expect(onChange).toHaveBeenCalledWith('eventTypes', []);
   });
 });
-
-describe('TriggerEventTypeFilter — vendors without a bespoke block stay untouched', () => {
-  it('a manifest that is not github/zendesk renders no Event Type field even with matching data keys', () => {
-    const manifest = baseManifest({
-      componentId: 'slack.slack_events_trigger',
-      vendor: 'slack',
-      name: 'slack_events_trigger',
-      displayName: 'Slack Events',
-      inputs: [{ type: InputTypeENUM.STRING, name: 'data', displayName: 'Raw Payload', required: false }],
-    });
-    render(withQueryClient(
-      <NodeInputForm manifest={manifest} data={{ eventType: 'app_mention' }} organizationId="org1" onChange={vi.fn()} />,
-    ));
-    expect(screen.queryByText('Event Type')).not.toBeInTheDocument();
-  });
-});
-
-// ─── monday / notion / gitlab — LOW-2 regression (already-generic path) ────
 
 describe('TriggerEventTypeFilter — monday.com (LOW-2 regression, generic MULTISELECT path)', () => {
   const manifest = baseManifest({
@@ -155,6 +163,7 @@ describe('TriggerEventTypeFilter — monday.com (LOW-2 regression, generic MULTI
     vendor: 'monday',
     name: 'monday_webhook_trigger',
     displayName: 'Monday.com Webhook',
+    version: 1,
     inputs: [
       {
         type: InputTypeENUM.MULTISELECT,
@@ -204,6 +213,7 @@ describe('TriggerEventTypeFilter — Notion (LOW-2 regression, generic MULTISELE
     vendor: 'notion',
     name: 'notion_webhook_trigger',
     displayName: 'Notion Webhook',
+    version: 1,
     inputs: [
       {
         type: InputTypeENUM.MULTISELECT,
@@ -239,6 +249,7 @@ describe('TriggerEventTypeFilter — GitLab (LOW-2 regression, generic MULTISELE
     vendor: 'gitlab',
     name: 'gitlab_webhook_trigger',
     displayName: 'GitLab Webhook',
+    version: 1,
     inputs: [
       {
         type: InputTypeENUM.MULTISELECT,
