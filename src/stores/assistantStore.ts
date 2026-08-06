@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AssistMessageDTO } from '../api/assist/types';
+import type { PanelMessage } from '../api/assist/types';
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
 
 export type AssistLayoutMode = 'closed' | 'panel' | 'fullscreen';
@@ -8,7 +8,7 @@ interface AssistantStoreState {
   flowId: string | null;
   layoutMode: AssistLayoutMode;
   conversationId: string | null;
-  messages: AssistMessageDTO[];
+  messages: PanelMessage[];
   streaming: { messageId: string; pendingFormCallId: string | null } | null;
   totalCostUsd: number;
   /**
@@ -92,8 +92,8 @@ interface AssistantStoreState {
   open(mode: 'panel' | 'fullscreen'): void;
   close(): void;
   setLayout(mode: AssistLayoutMode): void;
-  setConversation(conversationId: string, messages: AssistMessageDTO[]): void;
-  appendMessage(m: AssistMessageDTO): void;
+  setConversation(conversationId: string, messages: PanelMessage[]): void;
+  appendMessage(m: PanelMessage): void;
   setTestRunId(id: string | null): void;
   /**
    * Sets the Composer's draft text. ALSO clears `pendingComposerDraft`
@@ -117,7 +117,7 @@ interface AssistantStoreState {
    * of `messages[i]` does NOT trigger re-renders because the selector
    * `(s) => s.messages` compares by reference.
    */
-  updateMessage(messageId: string, patch: Partial<AssistMessageDTO>): void;
+  updateMessage(messageId: string, patch: Partial<PanelMessage>): void;
   setStreaming(s: AssistantStoreState['streaming']): void;
   addCost(usd: number): void;
   setLatestFlowSnapshot(graph: FlowGraph | null): void;

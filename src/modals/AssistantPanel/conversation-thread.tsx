@@ -25,15 +25,15 @@ import { diffFlowGraphs } from './lib/diffFlowGraphs';
 import type { FlowGraphDiff } from './lib/diffFlowGraphs';
 import { useAssistUndo } from './hooks/useAssistUndo';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../api/assist/types';
-import type { AssistMessageBlock, PanelBlock } from '../../api/assist/types';
+import type { PanelBlock } from '../../api/assist/types';
 
 interface Props {
   orgId: string;
   flowId: string;
 }
 
-type ToolCallBlockT = Extract<AssistMessageBlock, { kind: 'tool-call' }>;
-type ToolResultBlockT = Extract<AssistMessageBlock, { kind: 'tool-result' }>;
+type ToolCallBlockT = Extract<PanelBlock, { kind: 'tool-call' }>;
+type ToolResultBlockT = Extract<PanelBlock, { kind: 'tool-result' }>;
 type ToolPair = { call: ToolCallBlockT; result?: ToolResultBlockT };
 
 /** Failure is an envelope-level fact: the tool-result block's `isError` flag. */
@@ -79,7 +79,7 @@ function extractToolResultError(
 }
 
 type RenderItem =
-  | { kind: 'block'; block: AssistMessageBlock }
+  | { kind: 'block'; block: PanelBlock }
   | { kind: 'tool-group'; pairs: ToolPair[] }
   | { kind: 'pro-quote'; reason: string };
 
@@ -87,7 +87,7 @@ type RenderItem =
 // so a multi-iteration tool loop renders as one collapsed row instead of N×2.
 // SUGGEST_PRO_SERVICE_QUOTE is excluded because its result is a CTA card the
 // user must see, not a buried entry.
-function groupBlocks(blocks: AssistMessageBlock[]): RenderItem[] {
+function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
   const out: RenderItem[] = [];
   let current: ToolPair[] | null = null;
   const proQuoteCallIds = new Set<string>();
@@ -267,9 +267,7 @@ function renderItem(
       <ProServiceQuoteSuggestionCard key={idx} reason={it.reason} onRequest={onRequestQuote} />
     );
   }
-  // Cast to PanelBlock to handle the live-only `trigger-secret` variant (which
-  // carries the plaintext signing secret and is never persisted by the server).
-  const b = it.block as PanelBlock;
+  const b = it.block;
   switch (b.kind) {
     case 'text':
       return <TextBlock key={idx} text={b.text} />;

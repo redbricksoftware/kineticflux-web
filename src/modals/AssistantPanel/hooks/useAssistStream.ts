@@ -16,8 +16,8 @@ import {
   AssistMessageRoleENUM,
   AssistToolNameENUM,
   type AssistStreamEvent,
-  type AssistMessageDTO,
-  type AssistMessageBlock,
+  type PanelMessage,
+  type PanelBlock,
   type AssistFormSubmissionValues,
   type AssistConfirmationSubmission,
 } from '../../../api/assist/types';
@@ -123,8 +123,8 @@ export function useAssistStream(orgId: string, flowId: string) {
       setStreamController(streamKey, controller);
 
       const { appendMessage, updateMessage, setStreaming, addCost, setLatestFlowSnapshot } = useAssistantStore.getState();
-      let inflight: AssistMessageDTO | null = null;
-      let assistantBlocks: AssistMessageBlock[] = [];
+      let inflight: PanelMessage | null = null;
+      let assistantBlocks: PanelBlock[] = [];
       setStreaming({ messageId: '', pendingFormCallId: null });
       devLog('consume start', body);
 
@@ -142,10 +142,10 @@ export function useAssistStream(orgId: string, flowId: string) {
       // id is unchanged or the event carries no messageId (a lazily-allocated
       // error/onerror block). Collapsing the two messages into the first id made
       // the credential form-prompt inherit the echo's id and 404 on submit.
-      const ensureInflight = (messageId: string): AssistMessageDTO => {
+      const ensureInflight = (messageId: string): PanelMessage => {
         const targetId = messageId || inflight?.id || `local-error-${Date.now()}`;
         if (inflight && inflight.id === targetId) return inflight;
-        const msg: AssistMessageDTO = {
+        const msg: PanelMessage = {
           id: targetId,
           conversationId: '',
           organizationId: '',
@@ -281,7 +281,7 @@ export function useAssistStream(orgId: string, flowId: string) {
               // connectorInstance picker form shows it immediately — otherwise the 30s
               // React Query staleTime hides it (the original bug: the second component's
               // dropdown was empty right after the first created its connection).
-              const callBlock = assistantBlocks.find((b): b is Extract<AssistMessageBlock, { kind: 'tool-call' }> => b.kind === 'tool-call' && b.callId === event.callId);
+              const callBlock = assistantBlocks.find((b): b is Extract<PanelBlock, { kind: 'tool-call' }> => b.kind === 'tool-call' && b.callId === event.callId);
               if (callBlock?.toolName === AssistToolNameENUM.CREATE_CONNECTOR_INSTANCE) {
                 void queryClient.invalidateQueries({ queryKey: connectorInstancesQueryKey(orgId) });
               }
@@ -328,7 +328,7 @@ export function useAssistStream(orgId: string, flowId: string) {
                 vertexId: event.vertexId,
                 componentId: event.componentId,
                 signingSecret: event.signingSecret,
-              } as unknown as AssistMessageBlock);
+              });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
             } else if (event.type === 'form-submission') {
               const msg = ensureInflight(event.messageId);

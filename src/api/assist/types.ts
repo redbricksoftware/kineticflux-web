@@ -23,17 +23,34 @@ export interface ListOrgAssistConversationsResponse {
 }
 
 import type { FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-// Local binding (the line-6 `export type` only re-exports it; PanelBlock below
-// needs AssistMessageBlock in local scope).
+// Local bindings (the `export type` blocks above only re-export these; the
+// panel types below need them in local scope).
 import type { AssistMessageBlock } from '@kineticflux/shared-dto/assist/assist-message-block.dto';
+import type { AssistMessageDTO } from '@kineticflux/shared-dto/assist/assist-message.dto';
 
 // Web-local block type that extends shared-dto's AssistMessageBlock with the
-// live-only `trigger-secret` variant (which carries the plaintext signing
-// secret). This variant is NEVER persisted — on reload the server sends the
-// plaintext-free `trigger-secret-delivered` block from shared-dto instead.
+// live-only variants the server streams but never persists:
+//
+//  - `trigger-secret` carries the plaintext signing secret. On reload the
+//    server sends the plaintext-free `trigger-secret-delivered` block instead.
+//  - `warning` is a non-fatal advisory from a `warning` stream frame. There is
+//    no persisted counterpart — a reloaded conversation simply won't show it.
 export type PanelBlock =
   | AssistMessageBlock
-  | { kind: 'trigger-secret'; vertexId: string; componentId: string; signingSecret: string };
+  | { kind: 'trigger-secret'; vertexId: string; componentId: string; signingSecret: string }
+  | { kind: 'warning'; code: string; message: string };
+
+/**
+ * Web-local view of an assist message. Identical to the server DTO except that
+ * `blocks` is widened to `PanelBlock`, so the live-only variants above are
+ * representable in the panel stores WITHOUT a cast. The `trigger-secret` block
+ * carries a live signing secret; a cast there silently disabled the shape
+ * checking that keeps that field from drifting.
+ *
+ * Server payloads (`AssistMessageDTO`) assign to this directly — the block
+ * union is a superset.
+ */
+export type PanelMessage = Omit<AssistMessageDTO, 'blocks'> & { blocks: PanelBlock[] };
 
 export interface AssistUndoAvailability {
   available: boolean;
