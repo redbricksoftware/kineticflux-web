@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import i18n from 'i18next';
 import { setupI18nForTests } from '@/i18n/testUtils';
 import { makeAxiosError } from '@/test/makeAxiosError';
-import { httpStatusOf, messageFor } from './httpError';
+import { httpStatusOf, messageFor, structuredServerMessageOf, localizedServerMessageOf } from './httpError';
 
 // Real i18next `t`, bound to the global instance (initialized once by
 // src/test/setup.ts / setupI18nForTests, safe to call again here). A
@@ -103,5 +103,60 @@ describe('messageFor', () => {
     for (const err of cases) {
       expect(messageFor(err, t)).not.toMatch(/^errors\./);
     }
+  });
+});
+
+describe('structuredServerMessageOf', () => {
+  it('returns the raw message when the body carries both code and message', () => {
+    expect(structuredServerMessageOf(makeAxiosError(503, { code: 'X', message: 'nope' }))).toBe(
+      'nope',
+    );
+  });
+
+  it('returns undefined when code is missing', () => {
+    expect(structuredServerMessageOf(makeAxiosError(503, { message: 'nope' }))).toBeUndefined();
+  });
+
+  it('returns undefined when message is missing', () => {
+    expect(structuredServerMessageOf(makeAxiosError(503, { code: 'X' }))).toBeUndefined();
+  });
+
+  it('returns undefined for a non-axios error', () => {
+    expect(structuredServerMessageOf(new Error('weird'))).toBeUndefined();
+  });
+});
+
+// web QA P2: BUDGET_CHECK_UNAVAILABLE's raw svc message was English-only,
+// violating the project's every-user-facing-string-is-i18n rule. This is
+// the first structured code to get a translated `errors:*` key that must
+// win over the raw wire message.
+describe('localizedServerMessageOf', () => {
+  it('resolves the translated errors:budgetCheckUnavailable copy for BUDGET_CHECK_UNAVAILABLE, ignoring the raw server message', () => {
+    const err = makeAxiosError(503, {
+      code: 'BUDGET_CHECK_UNAVAILABLE',
+      message: 'raw svc wording that must NOT win',
+    });
+    expect(localizedServerMessageOf(err, t)).toBe(
+      'Billing service is temporarily unavailable — your credit balance could not be checked. Please try again in a moment.',
+    );
+  });
+
+  it('falls back to the raw server message for a structured code with no localized key', () => {
+    const err = makeAxiosError(503, { code: 'SOME_OTHER_CODE', message: 'nope' });
+    expect(localizedServerMessageOf(err, t)).toBe('nope');
+  });
+
+  it('returns undefined when the body has no code (nothing structured to localize or fall back to)', () => {
+    expect(localizedServerMessageOf(makeAxiosError(503, { message: 'nope' }), t)).toBeUndefined();
+  });
+
+  it('returns undefined for a non-axios error', () => {
+    expect(localizedServerMessageOf(new Error('weird'), t)).toBeUndefined();
+  });
+
+  it('never returns an unresolved i18n key path (regression guard for WEB-XUX-001)', () => {
+    const err = makeAxiosError(503, { code: 'BUDGET_CHECK_UNAVAILABLE', message: 'nope' });
+    expect(localizedServerMessageOf(err, t)).not.toMatch(/^budgetCheckUnavailable$/);
+    expect(localizedServerMessageOf(err, t)).not.toMatch(/^errors\./);
   });
 });

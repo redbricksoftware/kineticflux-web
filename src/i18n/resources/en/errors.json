@@ -12,6 +12,7 @@
   "notFound": "We couldn't find what you were looking for.",
   "badRequest": "That request couldn't be completed.",
   "serverError": "The server ran into a problem. Please try again shortly.",
+  "budgetCheckUnavailable": "Billing service is temporarily unavailable — your credit balance could not be checked. Please try again in a moment.",
   "generic": "Something went wrong. Please try again.",
   "route.title": "This page hit an error",
   "route.body": "Something went wrong while rendering this page. The rest of the app is still working — you can reload this page or navigate elsewhere.",

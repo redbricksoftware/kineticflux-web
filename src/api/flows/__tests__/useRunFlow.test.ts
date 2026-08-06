@@ -158,12 +158,18 @@ describe('useRunFlow', () => {
   // BUG-QA-4: the observed failure was a 503 BUDGET_CHECK_UNAVAILABLE whose body
   // carried a deliberate, actionable, user-facing message that the generic 5xx
   // copy threw away.
-  it('surfaces the server message for a 5xx that carries a structured {code, message} body', async () => {
+  //
+  // web QA P2: svc's raw message is English-only, which violates the project's
+  // every-user-facing-string-is-i18n rule — BUDGET_CHECK_UNAVAILABLE now has a
+  // translated `errors:budgetCheckUnavailable` key that must win over the raw
+  // wire message. The server message below is deliberately DIFFERENT from the
+  // en resource string, so this test can only pass if the localized key —
+  // not the raw server text — is what reaches the toast.
+  it('prefers the localized errors:budgetCheckUnavailable key over the raw server message', async () => {
     vi.mocked(client.post).mockRejectedValueOnce(
       makeAxiosError(503, {
         code: 'BUDGET_CHECK_UNAVAILABLE',
-        message:
-          'Billing service is temporarily unavailable — your credit balance could not be checked. Please try again in a moment.',
+        message: 'raw svc wording that must NOT reach the toast',
         statusCode: 503,
       }),
     );
@@ -178,8 +184,29 @@ describe('useRunFlow', () => {
 
     const alerts = useAlertStore.getState().alerts;
     expect(alerts).toHaveLength(1);
-    expect(alerts[0]!.title).toMatch(/Billing service is temporarily unavailable/);
-    expect(alerts[0]!.title).toMatch(/try again in a moment/);
+    expect(alerts[0]!.title).toBe(
+      'Billing service is temporarily unavailable — your credit balance could not be checked. Please try again in a moment.',
+    );
+    expect(alerts[0]!.title).not.toContain('raw svc wording');
+  });
+
+  // Negative control for the above: a structured code with NO translation
+  // entry must still fall back to the raw server message (existing BUG-QA-4
+  // behavior for every code that hasn't earned a localized key yet).
+  it('falls back to the raw server message for a structured code with no localized key', async () => {
+    vi.mocked(client.post).mockRejectedValueOnce(
+      makeAxiosError(503, { code: 'SOME_OTHER_CODE', message: 'nope' }),
+    );
+
+    const { result } = renderHook(() => useRunFlow('org-1', 'flow-1'), { wrapper });
+
+    await act(async () => {
+      result.current.mutate({ inputs: {}, mode: 'prod' });
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(useAlertStore.getState().alerts[0]!.title).toBe('nope');
   });
 
   it('keeps the run-failure toast on screen until dismissed (ttl null)', async () => {

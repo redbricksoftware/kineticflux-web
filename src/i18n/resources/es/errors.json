@@ -12,6 +12,7 @@
   "notFound": "No encontramos lo que buscabas.",
   "badRequest": "No se pudo completar esa solicitud.",
   "serverError": "El servidor tuvo un problema. Inténtalo de nuevo en un momento.",
+  "budgetCheckUnavailable": "El servicio de facturación no está disponible temporalmente — no se pudo comprobar tu saldo de crédito. Inténtalo de nuevo en un momento.",
   "generic": "Algo salió mal. Inténtalo de nuevo.",
   "route.title": "Esta página encontró un error",
   "route.body": "Algo salió mal al renderizar esta página. El resto de la aplicación sigue funcionando — puedes recargar esta página o navegar a otro lugar.",

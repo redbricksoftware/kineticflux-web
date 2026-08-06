@@ -55,6 +55,49 @@ export function structuredServerMessageOf(err: unknown): string | undefined {
 }
 
 /**
+ * The `code` off a body carrying both `code` and `message` (see
+ * `structuredServerMessageOf`) — undefined otherwise. Kept private: callers
+ * that need the raw message use `structuredServerMessageOf`; callers that
+ * need a localized message use `localizedServerMessageOf` below.
+ */
+function structuredServerCodeOf(err: unknown): string | undefined {
+  if (!isAxiosError(err)) return undefined;
+  const data: unknown = err.response?.data;
+  if (data === null || typeof data !== 'object') return undefined;
+  const { code, message } = data as Record<string, unknown>;
+  if (typeof code !== 'string' || code.length === 0) return undefined;
+  return typeof message === 'string' && message.length > 0 ? code : undefined;
+}
+
+/**
+ * Codes with a translated i18n key that should win over svc's own (English)
+ * wording — see `localizedServerMessageOf`. Add an entry here + the matching
+ * `errors:<key>` string in en/fr/es as each structured code earns a proper
+ * translation; every other code keeps falling back to the raw server message.
+ *
+ * BUDGET_CHECK_UNAVAILABLE (568ea9ee / BUG-QA-4) was the first case: honest
+ * but English-only, since svc's message string is never run through i18next.
+ */
+const LOCALIZED_SERVER_ERROR_KEYS: Readonly<Record<string, string>> = {
+  BUDGET_CHECK_UNAVAILABLE: 'budgetCheckUnavailable',
+};
+
+/**
+ * `structuredServerMessageOf`, but a localized string wins over the raw
+ * server message when the error's `code` has a translation entry in
+ * `LOCALIZED_SERVER_ERROR_KEYS`. Falls back to the raw server message for
+ * every other structured code (still safe — svc authors those for users),
+ * and to undefined when the body isn't structured at all — same contract as
+ * `structuredServerMessageOf`.
+ */
+export function localizedServerMessageOf(err: unknown, t: TFunction): string | undefined {
+  const code = structuredServerCodeOf(err);
+  const key = code !== undefined ? LOCALIZED_SERVER_ERROR_KEYS[code] : undefined;
+  if (key !== undefined) return t(key, { ns: 'errors' });
+  return structuredServerMessageOf(err);
+}
+
+/**
  * Derive a localized, user-facing message from an unknown error.
  *
  *   - undefined status (network / timeout / non-axios) → errors:network

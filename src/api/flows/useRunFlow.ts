@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { client } from '@/api/client';
-import { messageFor, httpStatusOf, structuredServerMessageOf } from '@/lib/httpError';
+import { messageFor, httpStatusOf, localizedServerMessageOf } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 
 export interface RunFlowInput {
@@ -43,10 +43,16 @@ export function useRunFlow(orgId: string, flowId: string) {
     //     is consequential and easy to miss (the QA sweep recorded it as "zero
     //     feedback"), so it stays until dismissed — same treatment reportError
     //     gives its toasts.
+    // web QA P2 follow-up: `structuredServerMessageOf` surfaced svc's raw
+    // (English-only) message string, which violated the project's every-
+    // string-is-i18n rule. `localizedServerMessageOf` prefers a translated
+    // `errors:*` key for codes that have one (BUDGET_CHECK_UNAVAILABLE is the
+    // first) and only falls back to the raw server string for codes without
+    // a key yet.
     onError: (err) => {
       const status = httpStatusOf(err);
       const serverMessage =
-        status !== undefined && status >= 500 ? structuredServerMessageOf(err) : undefined;
+        status !== undefined && status >= 500 ? localizedServerMessageOf(err, t) : undefined;
       push({
         variant: 'error',
         title: serverMessage ?? messageFor(err, t),
