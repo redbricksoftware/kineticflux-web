@@ -116,7 +116,7 @@ describe('ConversationThread tool grouping', () => {
   beforeEach(resetStore);
 
   it('renders consecutive tool-call/tool-result pairs as one collapsed group', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} },
       { kind: 'tool-result', callId: 'c1', result: {} },
       { kind: 'tool-call', callId: 'c2', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
@@ -136,7 +136,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('uses singular "tool call" label for a single pair', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} },
       { kind: 'tool-result', callId: 'c1', result: {} },
     ];
@@ -147,7 +147,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('splits into separate groups when a text block appears between tool loops', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} },
       { kind: 'tool-result', callId: 'c1', result: {} },
       { kind: 'text', text: 'partial thought' },
@@ -167,7 +167,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('shows pending pulse for an unresolved tool-call (no matching result yet)', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} },
     ];
     useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
@@ -179,7 +179,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('renders a failed indicator (not a success check) for a tool-result with { error: { code, message } }', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
       {
         kind: 'tool-result',
@@ -203,7 +203,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('renders a failed indicator for a tool-result with { error: string }', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_EDGE, args: {} },
       {
         kind: 'tool-result',
@@ -222,7 +222,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('renders a success check (not a failed indicator) for a tool-result without error', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.SEARCH_COMPONENTS, args: {} },
       { kind: 'tool-result', callId: 'c1', result: { nodes: [] } },
     ];
@@ -238,7 +238,7 @@ describe('ConversationThread tool grouping', () => {
   });
 
   it('auto-expands the group when any pair has a failed result', () => {
-    const blocks: AssistMessageBlock[] = [
+    const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
       {
         kind: 'tool-result',
@@ -268,7 +268,7 @@ describe('ConversationThread signing-secret blocks', () => {
             vertexId: 'v1',
             componentId: 'adp.adp_trigger',
             signingSecret: 'sig-xyz',
-          } as unknown as AssistMessageBlock,
+          },
         ]),
       ],
     });
@@ -285,7 +285,7 @@ describe('ConversationThread signing-secret blocks', () => {
               kind: 'trigger-secret-delivered',
               vertexId: 'v1',
               componentId: 'adp.adp_trigger',
-            } as AssistMessageBlock,
+            },
           ]),
         ],
       });
