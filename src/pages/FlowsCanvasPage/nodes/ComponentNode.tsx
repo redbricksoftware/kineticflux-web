@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useNodeConnections } from '@xyflow/react';
-import React, { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
@@ -203,12 +203,6 @@ export const ComponentNode = React.memo(function ComponentNode({
   const visibleMissing = missingInputs.slice(0, 5);
   const overflowCount = Math.max(0, missingCount - 5);
 
-  useEffect(() => {
-    if (selected && publishFailed) {
-      clearFailed(id);
-    }
-  }, [selected, publishFailed, id, clearFailed]);
-
   if (!manifest) return <UnknownNodeFallback id={componentId} />;
 
   const tierBadge = deriveLlmTierBadge(manifest.name, data as Record<string, unknown>);
@@ -296,6 +290,33 @@ export const ComponentNode = React.memo(function ComponentNode({
                     {t('node.missingInputsMore', { count: overflowCount })}
                   </div>
                 )}
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {/* QA finding #10: the red publish-error ring used to self-clear the
+              moment the user selected the node — before they'd changed
+              anything — leaving no way to tell whether the error was still
+              live. It now persists until the node is edited (setInputValue
+              below) or explicitly dismissed here, mirroring the amber
+              missing-inputs badge's info+tooltip shape. */}
+          {publishFailed && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="node-publish-failed-badge"
+                  aria-label={t('node.publishFailedBadgeAria')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    clearFailed(id);
+                  }}
+                  className="pointer-events-auto inline-flex h-4 min-w-[16px] cursor-pointer items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white shadow-sm outline-none hover:bg-red-600 focus-visible:ring-2 focus-visible:ring-red-300"
+                >
+                  !
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end" data-testid="node-publish-failed-tooltip">
+                {t('node.publishFailedTooltip')}
               </TooltipContent>
             </Tooltip>
           )}

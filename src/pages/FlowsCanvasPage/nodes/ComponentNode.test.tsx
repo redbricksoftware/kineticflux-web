@@ -5,7 +5,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import { ComponentNode } from './ComponentNode';
@@ -15,6 +15,8 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { CanvasRunControlsContext } from './CanvasRunControlsContext';
 import type { CanvasRunControls } from './CanvasRunControlsContext';
 import { IncomingByInputProvider } from './IncomingByInputContext';
+import { PublishFailedContext } from '../publishFailedContext';
+import type { PublishFailedCtxValue } from '../publishFailedContext';
 
 const fakeManifest: ComponentManifestDTO = {
   componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
@@ -512,5 +514,106 @@ describe('ComponentNode — opaque tier badge', () => {
   it('hides the tier badge for non-llm components', () => {
     render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper });
     expect(screen.queryByTestId('tier-badge')).toBeNull();
+  });
+});
+
+// QA finding #10: the publish-error red ring (`publishFailedNodes` in
+// FlowsCanvasPage, surfaced here via PublishFailedContext) used to self-clear
+// the instant the user selected the node to investigate it — before they had
+// changed anything — leaving no visual trace that the error was still live.
+// This harness mimics FlowsCanvasPage's real Set<nodeId> state (a plain
+// static mock couldn't prove `clear` actually removes the node) so these
+// tests exercise the real persist/clear lifecycle, not just prop plumbing.
+function PublishFailedHarness({
+  initiallyFailed,
+  children,
+}: {
+  initiallyFailed: string[];
+  children: ReactNode;
+}) {
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set(initiallyFailed));
+  const value: PublishFailedCtxValue = {
+    isFailed: (nodeId) => failed.has(nodeId),
+    clear: (nodeId) =>
+      setFailed((prev) => {
+        if (!prev.has(nodeId)) return prev;
+        const next = new Set(prev);
+        next.delete(nodeId);
+        return next;
+      }),
+  };
+  return <PublishFailedContext.Provider value={value}>{children}</PublishFailedContext.Provider>;
+}
+
+describe('ComponentNode — publish-failed red ring persistence (QA finding #10)', () => {
+  it('renders the red ring when the node is flagged as publish-failed', () => {
+    const { container } = render(
+      <PublishFailedHarness initiallyFailed={['n1']}>
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </PublishFailedHarness>,
+      { wrapper },
+    );
+    const card = container.querySelector('[data-status]');
+    expect(card?.className).toContain('ring-red-500');
+    expect(screen.getByTestId('node-publish-failed-badge')).toBeInTheDocument();
+  });
+
+  it('does NOT clear the red ring on mere selection — it must survive the user clicking the node to investigate it', () => {
+    const { container } = render(
+      <PublishFailedHarness initiallyFailed={['n1']}>
+        <ComponentNode {...baseProps} selected={true} data={{ componentId: 'adp.adp_api_request' }} />
+      </PublishFailedHarness>,
+      { wrapper },
+    );
+    const card = container.querySelector('[data-status]');
+    expect(card?.className).toContain('ring-red-500');
+    expect(screen.getByTestId('node-publish-failed-badge')).toBeInTheDocument();
+  });
+
+  it('clears the red ring once the underlying validation error is resolved (the node is edited)', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PublishFailedHarness initiallyFailed={['agent-1']}>
+        <ComponentNode {...baseProps} id="agent-1" data={{ componentId: 'kineticflux.agent' }} />
+      </PublishFailedHarness>,
+      { wrapper },
+    );
+
+    expect(container.querySelector('[data-status]')?.className).toContain('ring-red-500');
+
+    const input = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      '[data-input-row][data-input-name="system_prompt"] input, [data-input-row][data-input-name="system_prompt"] textarea',
+    );
+    expect(input, 'system_prompt input should be rendered by ComponentNode').not.toBeNull();
+    await user.type(input!, 'x');
+
+    expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
+    expect(screen.queryByTestId('node-publish-failed-badge')).not.toBeInTheDocument();
+  });
+
+  it('clears the red ring when the dismiss badge is explicitly clicked', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PublishFailedHarness initiallyFailed={['n1']}>
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </PublishFailedHarness>,
+      { wrapper },
+    );
+
+    expect(container.querySelector('[data-status]')?.className).toContain('ring-red-500');
+
+    await user.click(screen.getByTestId('node-publish-failed-badge'));
+
+    expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
+    expect(screen.queryByTestId('node-publish-failed-badge')).not.toBeInTheDocument();
+  });
+
+  it('renders no red ring or badge when the node is not publish-failed', () => {
+    const { container } = render(
+      <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />,
+      { wrapper },
+    );
+    expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
+    expect(screen.queryByTestId('node-publish-failed-badge')).not.toBeInTheDocument();
   });
 });

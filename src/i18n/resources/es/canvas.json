@@ -15,6 +15,8 @@
   "node.missingInputsBadgeAria": "{{count}} entradas obligatorias faltantes",
   "node.missingInputsMore": "+{{count}} más",
   "node.missingInputsTooltip": "Entradas obligatorias faltantes:",
+  "node.publishFailedBadgeAria": "Error de validación de publicación en este paso",
+  "node.publishFailedTooltip": "La publicación falló para este paso. Edita su configuración para resolverlo, o haz clic para descartar.",
   "node.unknown": "Componente desconocido",
   "node.categoryVersion": "{{category}} · v{{version}}",
   "dataMapper.transform.addGlyph": "＋",
