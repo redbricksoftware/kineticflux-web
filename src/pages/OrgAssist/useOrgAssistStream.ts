@@ -19,7 +19,19 @@ import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
 
 class RetriableError extends Error {}
-class FatalError extends Error {}
+/**
+ * Non-retryable stream failure. `code` is the machine-readable id rendered by
+ * `ErrorBlock` (looked up in the `assist` i18n namespace via
+ * `humanizeAssistError`); `message` stays a raw English debug string.
+ */
+class FatalError extends Error {
+  constructor(
+    message: string,
+    readonly code: string = 'stream_fatal',
+  ) {
+    super(message);
+  }
+}
 
 const DEV = import.meta.env.DEV;
 function devLog(...args: unknown[]): void {
@@ -123,7 +135,19 @@ export function useOrgAssistStream(orgId: string) {
             devLog('onopen', { status: res.status, contentType });
             if (res.ok && contentType.startsWith('text/event-stream')) return;
             if (res.status === 401) {
-              await useAuthStore.getState().refreshAccessToken();
+              try {
+                await useAuthStore.getState().refreshAccessToken();
+              } catch (e) {
+                // A REJECTED refresh means the session is gone. Unclassified it
+                // escaped as a plain Error, which onerror treats as transient —
+                // the library then reconnected on its ~1s backoff forever,
+                // hammering /auth/refresh_token with the composer locked.
+                devLog('token refresh failed during onopen', e);
+                throw new FatalError(
+                  e instanceof Error ? e.message : 'token refresh failed',
+                  'auth_refresh_failed',
+                );
+              }
               throw new RetriableError('auth refreshed, retry');
             }
             if (res.ok) {
@@ -283,7 +307,7 @@ export function useOrgAssistStream(orgId: string) {
               const msg = ensureInflight('');
               assistantBlocks.push({
                 kind: 'error',
-                code: 'stream_fatal',
+                code: err.code,
                 message: err.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
@@ -298,9 +322,16 @@ export function useOrgAssistStream(orgId: string) {
           console.error('[org-assist] consume threw', err);
         }
       } finally {
-        const cur = useOrgAssistStore.getState().streaming;
-        if (cur && !cur.pendingFormCallId) setStreaming(null);
-        if (abortRef.current === controller) abortRef.current = null;
+        // Only the CURRENT stream may reset `streaming`. `fetchEventSource`
+        // resolves on external abort, so an aborted predecessor reaches this
+        // block a microtask AFTER its successor claimed `streaming`; clearing
+        // unconditionally unlocked the composer and hid Stop mid-stream.
+        const isCurrent = abortRef.current === controller;
+        if (isCurrent) {
+          const cur = useOrgAssistStore.getState().streaming;
+          if (cur && !cur.pendingFormCallId) setStreaming(null);
+          abortRef.current = null;
+        }
         void queryClient.invalidateQueries({ queryKey: ['org-assist-conversations', orgId] });
       }
     },

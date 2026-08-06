@@ -15,6 +15,8 @@ interface CapturedInit {
   fetch?: typeof fetch;
   signal?: AbortSignal;
   onmessage?: (ev: { event: string; data: string; id?: string }) => void;
+  onopen?: (res: { ok: boolean; status: number; headers: { get: (k: string) => string | null } }) => Promise<void>;
+  onerror?: (err: unknown) => void;
 }
 // `resolve` lets a test settle the stream promise on demand (needed to observe
 // the `finally`-block cleanup, e.g. the post-stream conversations-list
@@ -312,5 +314,105 @@ describe('useOrgAssistStream — conversation history wiring (Task 7)', () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: conversationsKey });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Same defect class as useAssistStream's F2/F3 — verified present here by
+// direct code read, so fixed in both hooks.
+// ---------------------------------------------------------------------------
+describe('useOrgAssistStream — stale stream teardown', () => {
+  it("an aborted stream's finally does not clear its successor's streaming state", async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('first');
+    });
+    await act(async () => {
+      void result.current.sendUserText('second');
+    });
+    expect(captured).toHaveLength(2);
+    expect(useOrgAssistStore.getState().streaming).not.toBeNull();
+
+    // `@microsoft/fetch-event-source` RESOLVES on external abort, so stream #1's
+    // `finally` lands a microtask AFTER #2 claimed `streaming` — clearing it
+    // unlocks the composer and hides Stop while #2 is still running.
+    await act(async () => {
+      captured[0]!.resolve();
+      await Promise.resolve();
+    });
+
+    expect(useOrgAssistStore.getState().streaming).not.toBeNull();
+  });
+
+  it("the current stream's finally still clears streaming (negative control)", async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('only');
+    });
+    expect(useOrgAssistStore.getState().streaming).not.toBeNull();
+
+    await act(async () => {
+      captured[0]!.resolve();
+      await Promise.resolve();
+    });
+
+    expect(useOrgAssistStore.getState().streaming).toBeNull();
+  });
+});
+
+describe('useOrgAssistStream — failed token refresh', () => {
+  function fakeResponse(status: number, contentType = 'text/event-stream') {
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      headers: { get: (k: string) => (k === 'content-type' ? contentType : null) },
+    };
+  }
+
+  it('surfaces a rejected refreshAccessToken as fatal instead of retrying forever', async () => {
+    mockRefreshAccessToken.mockRejectedValueOnce(new Error('refresh token expired'));
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen, onerror } = captured[0]!.init;
+
+    let thrown: unknown;
+    await act(async () => {
+      try {
+        await onopen!(fakeResponse(401));
+      } catch (e) {
+        thrown = e;
+      }
+    });
+    expect(thrown).toBeDefined();
+
+    // onerror returning undefined means "reconnect" — a dead session must stop
+    // the loop instead of hammering /auth/refresh_token with the composer locked.
+    expect(() => onerror!(thrown)).toThrow();
+    const blocks = useOrgAssistStore.getState().messages.at(-1)?.blocks ?? [];
+    expect(blocks).toContainEqual(
+      expect.objectContaining({ kind: 'error', code: 'auth_refresh_failed' }),
+    );
+    expect(useOrgAssistStore.getState().streaming).toBeNull();
+  });
+
+  it('a SUCCESSFUL refresh still yields a retriable error (negative control)', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen, onerror } = captured[0]!.init;
+
+    let thrown: unknown;
+    await act(async () => {
+      try {
+        await onopen!(fakeResponse(401));
+      } catch (e) {
+        thrown = e;
+      }
+    });
+    expect((thrown as Error).message).toBe('auth refreshed, retry');
+    expect(() => onerror!(thrown)).not.toThrow();
   });
 });
