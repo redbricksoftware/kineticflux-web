@@ -107,6 +107,7 @@
   "error.budget_exceeded": "Le budget IA de cette organisation est atteint. Réessayez plus tard ou augmentez le budget.",
   "error.rate_limited": "L'assistant est limité en débit. Veuillez patienter un instant et réessayer.",
   "error.flow_graph_invalid": "Le flux n'a pas pu être créé — le graphe résultant était invalide.",
+  "error.auth_refresh_failed": "Votre session a expiré. Reconnectez-vous pour poursuivre la conversation.",
   "error.generic": "Erreur de l'assistant : {{code}}",
   "panel.confirmation.confirm": "Confirmer",
   "panel.confirmation.cancel": "Annuler",

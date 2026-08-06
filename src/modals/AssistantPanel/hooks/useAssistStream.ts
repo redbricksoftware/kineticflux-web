@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { messagesUrl } from '../../../api/assist';
 import { useAssistantStore } from '../../../stores/assistantStore';
+import {
+  assistStreamKey,
+  clearStreamController,
+  getStreamController,
+  hasStreamMounts,
+  releaseStreamMount,
+  retainStreamMount,
+  setStreamController,
+} from './assistStreamRegistry';
 import {
   AssistMessageRoleENUM,
   AssistToolNameENUM,
@@ -18,7 +27,20 @@ import { reportError } from '@/lib/reportError';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 
 class RetriableError extends Error {}
-class FatalError extends Error {}
+/**
+ * Non-retryable stream failure. `code` is the machine-readable id rendered by
+ * `ErrorBlock` (it is looked up in the `assist` i18n namespace via
+ * `humanizeAssistError`); `message` stays a raw English debug string shown on
+ * the secondary line, matching the rest of the error taxonomy.
+ */
+class FatalError extends Error {
+  constructor(
+    message: string,
+    readonly code: string = 'stream_fatal',
+  ) {
+    super(message);
+  }
+}
 
 const DEV = import.meta.env.DEV;
 function devLog(...args: unknown[]): void {
@@ -41,7 +63,12 @@ export function useAssistStream(orgId: string, flowId: string) {
   // can abort the previous stream before kicking off a new one. Without this,
   // the older stream's `onmessage` handler keeps mutating the assistant store
   // (text-delta accumulation, block pushes), producing visibly garbled blocks.
-  const abortRef = useRef<AbortController | null>(null);
+  //
+  // The controller lives in a module-level registry keyed by (orgId, flowId),
+  // NOT in a ref: Composer, FormPromptBlock and ConfirmationBlock each
+  // instantiate this hook separately, and a per-instance ref left every
+  // instance blind to the others' streams (see assistStreamRegistry.ts).
+  const streamKey = useMemo(() => assistStreamKey(orgId, flowId), [orgId, flowId]);
   const queryClient = useQueryClient();
 
   // WEB-PERF-003: closing the panel (Header X -> store.close() -> layoutMode
@@ -58,38 +85,42 @@ export function useAssistStream(orgId: string, flowId: string) {
   // nothing retried. `@microsoft/fetch-event-source` RESOLVES on external
   // abort, which is why this failed completely silently.
   //
-  // Deferring to a macrotask lets the synchronous remount re-set `mountedRef`
-  // first; the abort then no-ops. A REAL close (panel X, navigation) leaves
-  // `mountedRef` false past the macrotask, so the stream is still aborted and
+  // Deferring to a macrotask lets the synchronous remount re-register first;
+  // the abort then no-ops. A REAL close (panel X, navigation) leaves the mount
+  // count at zero past the macrotask, so the stream is still aborted and
   // WEB-PERF-003 holds. The controller is captured at CLEANUP time so a stream
   // started after a remount can never be aborted by a stale cleanup.
-  const mountedRef = useRef(true);
+  //
+  // The mount count is per (orgId, flowId) across ALL hook instances, not
+  // per-instance: with a shared controller, a single FormPromptBlock leaving
+  // the thread must not kill a turn the still-mounted Composer is watching.
   const deferredAbortRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    mountedRef.current = true;
+    retainStreamMount(streamKey);
     if (deferredAbortRef.current !== null) {
       clearTimeout(deferredAbortRef.current);
       deferredAbortRef.current = null;
     }
     return () => {
-      mountedRef.current = false;
-      const controller = abortRef.current;
+      releaseStreamMount(streamKey);
+      const controller = getStreamController(streamKey);
       deferredAbortRef.current = setTimeout(() => {
         deferredAbortRef.current = null;
-        if (!mountedRef.current) controller?.abort();
+        if (!hasStreamMounts(streamKey)) controller?.abort();
       }, 0);
     };
-  }, []);
+  }, [streamKey]);
 
   const consume = useCallback(
     async (body: {
       text?: string;
       formSubmission?: { callId: string; values: AssistFormSubmissionValues | AssistConfirmationSubmission };
     }) => {
-      // Abort any in-flight stream before starting a new one.
-      abortRef.current?.abort();
+      // Abort any in-flight stream before starting a new one — including one
+      // opened by a DIFFERENT hook instance for this same flow.
+      getStreamController(streamKey)?.abort();
       const controller = new AbortController();
-      abortRef.current = controller;
+      setStreamController(streamKey, controller);
 
       const { appendMessage, updateMessage, setStreaming, addCost, setLatestFlowSnapshot } = useAssistantStore.getState();
       let inflight: AssistMessageDTO | null = null;
@@ -134,22 +165,20 @@ export function useAssistStream(orgId: string, flowId: string) {
         return msg;
       };
 
-      function buildHeaders(): Record<string, string> {
-        const hdrs: Record<string, string> = { 'Content-Type': 'application/json' };
-        const token = useAuthStore.getState().accessToken;
-        if (token) hdrs.Authorization = `Bearer ${token}`;
-        return hdrs;
-      }
-
       // WEB-BUG-005: @microsoft/fetch-event-source snapshots the `headers`
       // object ONCE (Object.assign({}, inputHeaders)) and reuses its private
-      // copy on every reconnect — the comment this replaced claimed
-      // buildHeaders() was re-read per (re)connect, but it is only ever
-      // called once, at the initial fetchEventSource(...) call below. On a
-      // 401, onopen refreshed the token but the reconnect still carried the
-      // ORIGINAL (now-expired) Authorization header, looping 401->refresh->
-      // retry-with-stale-token forever. Inject the live token at request
-      // time via a custom fetch instead — same technique as
+      // copy on every reconnect — it is only ever read at the initial
+      // fetchEventSource(...) call below. On a 401, onopen refreshed the token
+      // but the reconnect still carried the ORIGINAL (now-expired)
+      // Authorization header, looping 401->refresh->retry-with-stale-token
+      // forever. So Authorization deliberately does NOT go in here — it is
+      // injected per request by `authedFetch` instead. Putting it back would
+      // reintroduce a stale-credential path: after a logout clears the token,
+      // authedFetch leaves the header alone and the snapshot would replay the
+      // dead Bearer on every reconnect.
+      const staticHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+
+      // Injects the LIVE token at request time — same technique as
       // useComponentAssistStream / authenticatedFetchEventSource — so the
       // 401-retry actually carries the freshly-refreshed Bearer.
       const authedFetch: typeof fetch = (input, init) => {
@@ -162,7 +191,7 @@ export function useAssistStream(orgId: string, flowId: string) {
       try {
         await fetchEventSource(messagesUrl(orgId, flowId), {
           method: 'POST',
-          headers: buildHeaders(),
+          headers: staticHeaders,
           body: JSON.stringify(body),
           openWhenHidden: true,
           signal: controller.signal,
@@ -172,9 +201,22 @@ export function useAssistStream(orgId: string, flowId: string) {
             devLog('onopen', { status: res.status, contentType });
             if (res.ok && contentType.startsWith('text/event-stream')) return;
             if (res.status === 401) {
-              // Trigger token refresh; throw RetriableError so the library
-              // reconnects with the fresh Authorization header from buildHeaders().
-              await useAuthStore.getState().refreshAccessToken();
+              // Refresh, then throw RetriableError so the library reconnects —
+              // `authedFetch` reads the freshly-rotated token at request time.
+              try {
+                await useAuthStore.getState().refreshAccessToken();
+              } catch (e) {
+                // A REJECTED refresh means the session is gone (expired or
+                // revoked refresh cookie). Left unclassified this escaped as a
+                // plain Error, which onerror treats as transient — the library
+                // then reconnected on its ~1s backoff forever, hammering
+                // /auth/refresh_token with the composer locked. Fail closed.
+                devLog('token refresh failed during onopen', e);
+                throw new FatalError(
+                  e instanceof Error ? e.message : 'token refresh failed',
+                  'auth_refresh_failed',
+                );
+              }
               throw new RetriableError('auth refreshed, retry');
             }
             // 200 OK with a non-event-stream content type means our request
@@ -351,7 +393,7 @@ export function useAssistStream(orgId: string, flowId: string) {
               const msg = ensureInflight('');
               assistantBlocks.push({
                 kind: 'error',
-                code: 'stream_fatal',
+                code: err.code,
                 message: err.message,
               });
               updateMessage(msg.id, { blocks: [...assistantBlocks] });
@@ -370,16 +412,24 @@ export function useAssistStream(orgId: string, flowId: string) {
           console.error('[assist] consume threw', err);
         }
       } finally {
-        // Always reset streaming state when the stream terminates — without
-        // this, a terminal error leaves `streaming` non-null forever and the
-        // UI shows stale "connecting" state on subsequent turns.
-        const cur = useAssistantStore.getState().streaming;
-        if (cur && !cur.pendingFormCallId) setStreaming(null);
-        // Only clear the ref if a newer consume() hasn't already replaced us.
-        if (abortRef.current === controller) abortRef.current = null;
+        // Reset streaming state when the stream terminates — without this, a
+        // terminal error leaves `streaming` non-null forever and the UI shows
+        // stale "connecting" state on subsequent turns.
+        //
+        // Only the CURRENT stream may do so. `fetchEventSource` resolves on
+        // external abort, so an aborted predecessor reaches this block a
+        // microtask AFTER its successor has already claimed `streaming`;
+        // clearing unconditionally unlocked the composer and hid the Stop
+        // button while the successor was still running.
+        const isCurrent = getStreamController(streamKey) === controller;
+        if (isCurrent) {
+          const cur = useAssistantStore.getState().streaming;
+          if (cur && !cur.pendingFormCallId) setStreaming(null);
+        }
+        clearStreamController(streamKey, controller);
       }
     },
-    [orgId, flowId, queryClient],
+    [orgId, flowId, queryClient, streamKey],
   );
 
   const sendUserText = useCallback(
@@ -437,9 +487,9 @@ export function useAssistStream(orgId: string, flowId: string) {
   // consume() is preserved as defense-in-depth so a rapid follow-up send still
   // cancels its predecessor cleanly.
   const abort = useCallback(() => {
-    abortRef.current?.abort();
+    getStreamController(streamKey)?.abort();
     useAssistantStore.getState().setStreaming(null);
-  }, []);
+  }, [streamKey]);
 
   return { sendUserText, submitForm, abort };
 }

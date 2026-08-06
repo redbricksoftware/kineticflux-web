@@ -155,12 +155,17 @@ describe('useAssistStream', () => {
     expect(captured[0]?.url).toContain('/organizations/org-1/flows/flow-1/assist/messages');
   });
 
-  it('attaches Authorization: Bearer header from authStore', async () => {
+  // The static header object is snapshotted ONCE by fetch-event-source and
+  // replayed on every reconnect, so Authorization must NOT live there — a
+  // logout that clears the token would otherwise keep replaying the dead
+  // Bearer. authedFetch (below) is the only thing that sets it.
+  it('does NOT snapshot Authorization into the reused header object', async () => {
     const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
     await act(async () => {
       void result.current.sendUserText('hello');
     });
-    expect(captured[0]?.init.headers?.Authorization).toBe('Bearer initial-token');
+    expect(captured[0]?.init.headers?.Authorization).toBeUndefined();
+    expect(captured[0]?.init.headers?.['Content-Type']).toBe('application/json');
   });
 
   // WEB-BUG-005: fetch-event-source snapshots `headers` once and reuses it on

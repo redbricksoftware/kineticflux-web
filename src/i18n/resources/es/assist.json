@@ -107,6 +107,7 @@
   "error.budget_exceeded": "Se ha alcanzado el presupuesto de IA de esta organización. Inténtalo más tarde o aumenta el presupuesto.",
   "error.rate_limited": "El asistente está limitado por tasa. Espera un momento e inténtalo de nuevo.",
   "error.flow_graph_invalid": "No se pudo crear el flujo: el grafo resultante no era válido.",
+  "error.auth_refresh_failed": "Tu sesión ha caducado. Inicia sesión de nuevo para continuar la conversación.",
   "error.generic": "Error del asistente: {{code}}",
   "panel.confirmation.confirm": "Confirmar",
   "panel.confirmation.cancel": "Cancelar",
