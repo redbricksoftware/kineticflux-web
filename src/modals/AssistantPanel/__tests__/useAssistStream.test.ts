@@ -18,11 +18,18 @@ interface CapturedCall {
 }
 
 const captured: CapturedCall[] = [];
+// Resolver per captured call. `fetchEventSource` RESOLVES (never rejects) when
+// the caller aborts externally, so tests that exercise the post-stream
+// `finally` block — including the stale-successor race — need to settle an
+// earlier call's promise on demand, after a later call has already started.
+const settle: Array<() => void> = [];
 
 vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn((url: string, init: CapturedCall['init']) => {
     captured.push({ url, init });
-    return new Promise(() => {});
+    return new Promise<void>((resolve) => {
+      settle.push(resolve);
+    });
   }),
 }));
 
@@ -46,19 +53,38 @@ vi.mock('@/auth/authStore', () => ({
 // Stable spies on setStreaming let tests assert that abort() clears the
 // streaming state. The previous mock recreated spies on every getState() call
 // which made that assertion impossible.
-const mockSetStreaming = vi.fn();
-const mockAppendMessage = vi.fn();
-const mockUpdateMessage = vi.fn();
+//
+// `streaming` is STATEFUL (setStreaming writes it back), not pinned to null:
+// the hook's `finally` reads the live value to decide whether to clear it, so
+// a hard-coded null made every path through that branch untestable.
+type StreamingState = { messageId: string; pendingFormCallId: string | null } | null;
+const storeState: {
+  streaming: StreamingState;
+  appendMessage: ReturnType<typeof vi.fn>;
+  updateMessage: ReturnType<typeof vi.fn>;
+  setStreaming: (s: StreamingState) => void;
+  addCost: ReturnType<typeof vi.fn>;
+  setLatestFlowSnapshot: ReturnType<typeof vi.fn>;
+} = {
+  streaming: null,
+  appendMessage: vi.fn(),
+  updateMessage: vi.fn(),
+  setStreaming: (s: StreamingState) => {
+    storeState.streaming = s;
+  },
+  addCost: vi.fn(),
+  setLatestFlowSnapshot: vi.fn(),
+};
+const mockSetStreaming = vi.fn((s: StreamingState) => {
+  storeState.streaming = s;
+});
+const mockAppendMessage = storeState.appendMessage;
+const mockUpdateMessage = storeState.updateMessage;
+const mockAddCost = storeState.addCost;
+storeState.setStreaming = mockSetStreaming;
 vi.mock('../../../stores/assistantStore', () => ({
   useAssistantStore: {
-    getState: () => ({
-      appendMessage: mockAppendMessage,
-      updateMessage: mockUpdateMessage,
-      setStreaming: mockSetStreaming,
-      addCost: vi.fn(),
-      setLatestFlowSnapshot: vi.fn(),
-      streaming: null,
-    }),
+    getState: () => storeState,
   },
 }));
 
@@ -81,18 +107,23 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 });
 
 import { useAssistStream } from '../hooks/useAssistStream';
+import { resetAssistStreamRegistry } from '../hooks/assistStreamRegistry';
 import { AssistToolNameENUM } from '../../../api/assist/types';
 import { connectorInstancesQueryKey } from '@/api/connectors/useConnectorInstances';
 import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 
 beforeEach(() => {
   captured.length = 0;
+  settle.length = 0;
+  storeState.streaming = null;
+  resetAssistStreamRegistry();
   mockAccessToken = 'initial-token';
   mockRefreshAccessToken.mockClear();
   mockRefreshAccessToken.mockResolvedValue(undefined);
   mockSetStreaming.mockClear();
   mockAppendMessage.mockClear();
   mockUpdateMessage.mockClear();
+  mockAddCost.mockClear();
   mockReportError.mockClear();
   mockInvalidateQueries.mockClear();
 });
@@ -379,5 +410,227 @@ describe('useAssistStream', () => {
       void result.current.sendUserText('a'.repeat(ASSIST_MESSAGE_MAX_TEXT_LENGTH));
     });
     expect(captured).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Cross-instance abort (F1)
+//
+// The hook is instantiated INDEPENDENTLY by Composer, FormPromptBlock and
+// ConfirmationBlock — all against the same (orgId, flowId). With one
+// AbortController per React instance, a stream started by a form submission was
+// invisible to Composer: Stop aborted its own null ref and nulled `streaming`,
+// leaving the real stream running (and billing) with the composer unlocked, and
+// the next send opened a SECOND concurrent stream that the same-instance
+// abort-previous defense could not reach — the exact store-corruption scenario
+// that defense exists to prevent.
+// ---------------------------------------------------------------------------
+describe('useAssistStream — cross-instance stream ownership', () => {
+  it('abort() on one instance aborts a stream started by another instance', async () => {
+    const formBlock = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    const composer = renderHook(() => useAssistStream('org-1', 'flow-1'));
+
+    await act(async () => {
+      void formBlock.result.current.submitForm('c-1', { apiKey: 'x' });
+    });
+    expect(captured).toHaveLength(1);
+    const signal = captured[0]!.init.signal!;
+    expect(signal.aborted).toBe(false);
+
+    act(() => {
+      composer.result.current.abort();
+    });
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  it('a send from one instance aborts the in-flight stream of another instance', async () => {
+    const formBlock = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    const composer = renderHook(() => useAssistStream('org-1', 'flow-1'));
+
+    await act(async () => {
+      void formBlock.result.current.submitForm('c-1', { apiKey: 'x' });
+    });
+    const firstSignal = captured[0]!.init.signal!;
+
+    await act(async () => {
+      void composer.result.current.sendUserText('follow-up');
+    });
+
+    expect(captured).toHaveLength(2);
+    expect(firstSignal.aborted).toBe(true);
+    expect(captured[1]!.init.signal!.aborted).toBe(false);
+  });
+
+  it('streams for a DIFFERENT flow are untouched by this flow\'s abort', async () => {
+    const flowA = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    const flowB = renderHook(() => useAssistStream('org-1', 'flow-2'));
+
+    await act(async () => {
+      void flowA.result.current.sendUserText('a');
+    });
+    await act(async () => {
+      void flowB.result.current.sendUserText('b');
+    });
+    const signalA = captured[0]!.init.signal!;
+    const signalB = captured[1]!.init.signal!;
+
+    act(() => {
+      flowA.result.current.abort();
+    });
+
+    expect(signalA.aborted).toBe(true);
+    expect(signalB.aborted).toBe(false);
+  });
+
+  it('unmounting ONE of several mounted instances does not abort the shared stream', async () => {
+    const composer = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    const formBlock = renderHook(() => useAssistStream('org-1', 'flow-1'));
+
+    await act(async () => {
+      void composer.result.current.sendUserText('hello');
+    });
+    const signal = captured[0]!.init.signal!;
+
+    // The form block disappears from the thread (its message was replaced) —
+    // the composer is still mounted and the turn must keep running.
+    formBlock.unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(signal.aborted).toBe(false);
+
+    // Once the LAST consumer unmounts (panel closed), WEB-PERF-003 still holds.
+    composer.unmount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(signal.aborted).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Stale-successor race (F2)
+// ---------------------------------------------------------------------------
+describe('useAssistStream — stale stream teardown', () => {
+  it("an aborted stream's finally does not clear its successor's streaming state", async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+
+    await act(async () => {
+      void result.current.sendUserText('first');
+    });
+    expect(captured).toHaveLength(1);
+
+    await act(async () => {
+      void result.current.sendUserText('second');
+    });
+    expect(captured).toHaveLength(2);
+    expect(storeState.streaming).not.toBeNull();
+
+    // `@microsoft/fetch-event-source` RESOLVES (never rejects) on external
+    // abort, so stream #1's `finally` runs a microtask AFTER #2 already
+    // claimed `streaming`. Ungated, it unlocks the composer and hides Stop
+    // while stream #2 is still running.
+    await act(async () => {
+      settle[0]!();
+      await Promise.resolve();
+    });
+
+    expect(storeState.streaming).not.toBeNull();
+  });
+
+  it('the CURRENT stream\'s finally still clears streaming (negative control)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+
+    await act(async () => {
+      void result.current.sendUserText('only');
+    });
+    expect(storeState.streaming).not.toBeNull();
+
+    await act(async () => {
+      settle[0]!();
+      await Promise.resolve();
+    });
+
+    expect(storeState.streaming).toBeNull();
+  });
+
+  it('a pending form prompt survives its own stream\'s finally', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+
+    await act(async () => {
+      void result.current.sendUserText('need creds');
+    });
+    act(() => {
+      captured[0]!.init.onmessage!({
+        event: 'form-prompt',
+        data: JSON.stringify({ messageId: 'm-1', callId: 'c-creds', form: { fields: [] } }),
+      });
+    });
+
+    await act(async () => {
+      settle[0]!();
+      await Promise.resolve();
+    });
+
+    expect(storeState.streaming).toEqual({ messageId: 'm-1', pendingFormCallId: 'c-creds' });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Failed token refresh (F3)
+// ---------------------------------------------------------------------------
+describe('useAssistStream — failed token refresh', () => {
+  it('surfaces a rejected refreshAccessToken as fatal instead of retrying forever', async () => {
+    mockRefreshAccessToken.mockRejectedValue(new Error('refresh token expired'));
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen, onerror } = captured[0]!.init;
+
+    let thrown: unknown;
+    await act(async () => {
+      try {
+        await onopen!(fakeResponse(401));
+      } catch (e) {
+        thrown = e;
+      }
+    });
+    expect(thrown).toBeDefined();
+
+    // The library reconnects whenever onerror returns undefined. A dead session
+    // must STOP the loop — otherwise it hammers /auth/refresh_token ~1×/s with
+    // the composer locked forever.
+    expect(() => onerror!(thrown)).toThrow();
+    expect(mockUpdateMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        blocks: expect.arrayContaining([
+          expect.objectContaining({ kind: 'error', code: 'auth_refresh_failed' }),
+        ]),
+      }),
+    );
+    expect(storeState.streaming).toBeNull();
+  });
+
+  it('a SUCCESSFUL refresh still yields a retriable error (negative control)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen, onerror } = captured[0]!.init;
+
+    let thrown: unknown;
+    await act(async () => {
+      try {
+        await onopen!(fakeResponse(401));
+      } catch (e) {
+        thrown = e;
+      }
+    });
+    expect((thrown as Error).message).toBe('auth refreshed, retry');
+    expect(() => onerror!(thrown)).not.toThrow();
   });
 });
