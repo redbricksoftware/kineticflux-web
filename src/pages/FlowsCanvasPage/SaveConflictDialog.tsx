@@ -1,6 +1,12 @@
 /**
  * W9.4 / WEB-BUG-004 — shown when a save is rejected with 409 FLOW_VERSION_STALE
- * because another editor saved the same flow first.
+ * because another editor saved the same flow first (`variant="save"`), and
+ * WEB-BUG-0XX — shown when their version arrives on a plain refetch while this
+ * user is still editing, before any save is attempted (`variant="incoming"`).
+ *
+ * One dialog for both because it is one situation from the user's side: someone
+ * else's work and yours both exist, and only they can say which wins. The
+ * variants differ in nothing but the sentence that explains how we found out.
  *
  * Design invariant: this dialog NEVER touches the canvas graph on its own. The
  * user's unsaved work stays exactly where it was until they explicitly pick one
@@ -28,6 +34,11 @@ export interface FlowVersionConflict {
 
 export interface SaveConflictDialogProps {
   conflict: FlowVersionConflict | null;
+  /**
+   * 'save' — your save was rejected (409). 'incoming' — their version turned up
+   * on a refetch and we declined to apply it over your unsaved edits.
+   */
+  variant?: 'save' | 'incoming';
   /** Dismiss. Canvas untouched, still dirty. The default action. */
   onKeepEditing: () => void;
   /** Re-send the same graph against `conflict.currentVersionId`. */
@@ -54,11 +65,12 @@ export interface SaveConflictDialogProps {
   busy?: boolean;
 }
 
-export function SaveConflictDialog({ conflict, onKeepEditing, onOverwrite, onDiscardMine, onViewTheirs, onTakeLock, busy }: SaveConflictDialogProps) {
+export function SaveConflictDialog({ conflict, variant = 'save', onKeepEditing, onOverwrite, onDiscardMine, onViewTheirs, onTakeLock, busy }: SaveConflictDialogProps) {
   const { t } = useTranslation('canvas');
 
   const who = conflict?.updatedByUserId ?? t('saveConflict.unknownUser');
   const when = conflict?.updatedAt ? new Date(conflict.updatedAt).toLocaleString() : null;
+  const incoming = variant === 'incoming';
 
   return (
     <FormDialog
@@ -66,8 +78,16 @@ export function SaveConflictDialog({ conflict, onKeepEditing, onOverwrite, onDis
       // Esc and backdrop click both land here — routed to the non-destructive
       // action on purpose. Dismissing must never cost the user their graph.
       onClose={onKeepEditing}
-      title={t('saveConflict.title')}
-      description={when ? t('saveConflict.descriptionWithTime', { who, when }) : t('saveConflict.description', { who })}
+      title={incoming ? t('saveConflict.incoming.title') : t('saveConflict.title')}
+      description={
+        incoming
+          ? when
+            ? t('saveConflict.incoming.descriptionWithTime', { who, when })
+            : t('saveConflict.incoming.description', { who })
+          : when
+            ? t('saveConflict.descriptionWithTime', { who, when })
+            : t('saveConflict.description', { who })
+      }
       footer={
         <>
           {/* Destructive, and named as such — never the default. */}
@@ -75,7 +95,7 @@ export function SaveConflictDialog({ conflict, onKeepEditing, onOverwrite, onDis
             {t('saveConflict.discardMine')}
           </DeleteButton>
           <CancelButton onClick={onOverwrite} disabled={busy}>
-            {t('saveConflict.overwrite')}
+            {incoming ? t('saveConflict.incoming.overwrite') : t('saveConflict.overwrite')}
           </CancelButton>
           {/* Default. Does nothing, which is the point. */}
           <PrimaryButton onClick={onKeepEditing} disabled={busy} autoFocus>

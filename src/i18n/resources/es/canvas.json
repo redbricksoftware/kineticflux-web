@@ -654,5 +654,9 @@
   "saveConflict.discardMine": "Descartar la mía, cargar la suya",
   "saveConflict.viewTheirs": "Ver su versión",
   "saveConflict.takeLock": "Tomar el bloqueo de edición",
-  "saveConflict.unknownUser": "Otro usuario"
+  "saveConflict.unknownUser": "Otro usuario",
+  "saveConflict.incoming.title": "Este flujo cambió mientras usted editaba",
+  "saveConflict.incoming.description": "{{who}} guardó una nueva versión de este flujo. No la hemos cargado: sus ediciones sin guardar están tal como las dejó.",
+  "saveConflict.incoming.descriptionWithTime": "{{who}} guardó una nueva versión de este flujo a las {{when}}. No la hemos cargado: sus ediciones sin guardar están tal como las dejó.",
+  "saveConflict.incoming.overwrite": "Conservar la mía y sobrescribir la suya"
 }

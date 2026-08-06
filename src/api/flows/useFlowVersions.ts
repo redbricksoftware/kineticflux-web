@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FlowVersionDetailDTO, FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { client } from '@/api/client';
+import { clearReseedIntent, markReseedIntent } from '@/lib/canvasReseedIntent';
 import { flowQueryKey } from './useFlow';
 import { flowsQueryKey } from './useListFlows';
 
@@ -54,12 +55,25 @@ type RevertPayload = {
 export function useRevertFlow(orgId: string, flowId: string) {
   const qc = useQueryClient();
   const mutation = useMutation<RevertPayload, Error, string>({
+    // Declared in onMutate, before the request goes out, so the intent is on
+    // record no matter how fast the invalidation below turns into a refetch.
+    // svc's revert() repoints BOTH draftVersionId and publishedVersionId at the
+    // target version in one transaction, so the version id the canvas is about
+    // to resolve to is exactly the one being reverted to — which is what makes
+    // it safe to name it here rather than trust a bare "expect a reload" flag.
+    onMutate: (versionId: string) => {
+      markReseedIntent(flowId, versionId, 'revert');
+    },
     mutationFn: async (versionId: string) => {
       const res = await client.post<RevertPayload>(
         `/organizations/${orgId}/flows/${flowId}/revert/${versionId}`,
       );
       return res.data;
     },
+    // A revert that failed reloads nothing, so its declaration must not survive
+    // to authorize replacing the canvas if that version id later arrives from
+    // some other cause.
+    onError: () => clearReseedIntent(flowId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       void qc.invalidateQueries({ queryKey: flowsQueryKey(orgId) });

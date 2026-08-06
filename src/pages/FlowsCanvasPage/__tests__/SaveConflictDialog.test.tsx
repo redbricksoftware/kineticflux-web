@@ -83,4 +83,39 @@ describe('SaveConflictDialog', () => {
     expect(screen.getByText('View their version')).toBeInTheDocument();
     expect(screen.getByText('Take the edit lock')).toBeInTheDocument();
   });
+
+  describe('incoming variant (WEB-BUG-0XX)', () => {
+    it('explains that their version arrived rather than that a save was rejected', () => {
+      render(<SaveConflictDialog conflict={conflict} variant="incoming" {...handlers()} />);
+      expect(screen.getByText('This flow changed while you were editing')).toBeInTheDocument();
+      expect(screen.queryByText('Someone else saved this flow')).not.toBeInTheDocument();
+    });
+
+    it('states outright that the arriving version was NOT loaded', () => {
+      // The user's whole question at this moment is "is my work still here".
+      render(<SaveConflictDialog conflict={conflict} variant="incoming" {...handlers()} />);
+      expect(screen.getByText(/have not loaded it/i)).toBeInTheDocument();
+    });
+
+    it('still names who saved and when', () => {
+      render(<SaveConflictDialog conflict={conflict} variant="incoming" {...handlers()} />);
+      expect(screen.getByText(/ada@example\.com/)).toBeInTheDocument();
+    });
+
+    it('labels overwrite as saving over theirs — no save has been attempted yet', () => {
+      const h = handlers();
+      render(<SaveConflictDialog conflict={conflict} variant="incoming" {...h} />);
+      fireEvent.click(screen.getByText('Keep mine and save over theirs'));
+      expect(h.onOverwrite).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the same non-destructive default as the save variant', () => {
+      const h = handlers();
+      render(<SaveConflictDialog conflict={conflict} variant="incoming" {...h} />);
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      expect(h.onKeepEditing).toHaveBeenCalled();
+      expect(h.onDiscardMine).not.toHaveBeenCalled();
+      expect(h.onOverwrite).not.toHaveBeenCalled();
+    });
+  });
 });

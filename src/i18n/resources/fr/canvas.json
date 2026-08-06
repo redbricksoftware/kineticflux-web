@@ -654,5 +654,9 @@
   "saveConflict.discardMine": "Abandonner la mienne, charger la leur",
   "saveConflict.viewTheirs": "Voir leur version",
   "saveConflict.takeLock": "Prendre le verrou d'édition",
-  "saveConflict.unknownUser": "Un autre utilisateur"
+  "saveConflict.unknownUser": "Un autre utilisateur",
+  "saveConflict.incoming.title": "Ce flux a changé pendant que vous éditiez",
+  "saveConflict.incoming.description": "{{who}} a enregistré une nouvelle version de ce flux. Nous ne l'avons pas chargée : vos modifications non enregistrées sont telles que vous les avez laissées.",
+  "saveConflict.incoming.descriptionWithTime": "{{who}} a enregistré une nouvelle version de ce flux à {{when}}. Nous ne l'avons pas chargée : vos modifications non enregistrées sont telles que vous les avez laissées.",
+  "saveConflict.incoming.overwrite": "Conserver la mienne et écraser la leur"
 }

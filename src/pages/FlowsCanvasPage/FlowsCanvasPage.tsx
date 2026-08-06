@@ -16,7 +16,6 @@ import { PermissionENUM, FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/
 import type { ComponentNodeData } from '@kineticflux/shared-dto/components/component-node.dto';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
 import type { Flow, FlowGraph } from '@kineticflux/shared-dto/runs/flow.entity';
-import type { FlowVersionDetailDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
 import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { SaveAsTemplateModal } from '@/modals/SaveAsTemplateModal';
 import { SaveConflictDialog, type FlowVersionConflict } from './SaveConflictDialog';
@@ -31,6 +30,8 @@ import { useAlertStore } from '@/stores/alertStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFlow, flowQueryKey } from '@/api/flows/useFlow';
 import { useUpdateFlow } from '@/api/flows/useUpdateFlow';
+import { markReseedIntent } from '@/lib/canvasReseedIntent';
+import { resolveFlowGraph, useCanvasVersionSeed } from './useCanvasVersionSeed';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { ComponentNode } from './nodes/ComponentNode';
 import { CanvasRunControlsProvider } from './nodes/CanvasRunControlsContext';
@@ -73,20 +74,6 @@ const nodeTypes = { [COMPONENT_NODE_TYPE]: ComponentNode } as const;
 const defaultEdgeOptions = { type: 'default' } as const; // bezier (ReactFlow default)
 
 type RightPanel = { nodeId: string; initialTab?: 'config' | 'advanced' | 'output' } | null;
-
-/**
- * Resolve the graph data to render in the canvas.
- * After Phase 1 migration, flows return draftVersion with graph data.
- * Falls back to publishedVersion if draftVersion is null (defensive).
- * The 'data' field on Flow no longer exists after the migration.
- */
-function resolveFlowGraph(flow: { draftVersion?: unknown; publishedVersion?: unknown }): FlowGraph | null {
-  const draftVersion = flow.draftVersion as FlowVersionDetailDTO | null | undefined;
-  const publishedVersion = flow.publishedVersion as FlowVersionDetailDTO | null | undefined;
-  if (draftVersion?.data) return draftVersion.data;
-  if (publishedVersion?.data) return publishedVersion.data;
-  return null;
-}
 
 /**
  * Pass mode="readOnly" to render the canvas without save/run/palette/edit
@@ -267,83 +254,46 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setEdges(sanitizeGraphEdges(snapshotNodes, manifestsById, latestFlowSnapshot.edges as Edge[]));
   }, [latestFlowSnapshot, manifestsById, setNodes, setEdges]);
 
-  // Guards the destructive reseed below against re-firing on a `flow` refetch
-  // that leaves the loaded graph unchanged. useFlow has staleTime 0 and
-  // useLockFlow/useUnlockFlow/useUpdateFlow all invalidate the flow query, so
-  // `flow` gets a fresh object reference (React Query structural sharing
-  // still produces a new top-level object whenever ANY field — e.g.
-  // isLocked/lockedAt from a Lock toggle — changes) far more often than the
-  // canvas graph itself actually changes. Compares the resolved version
-  // identity (draft, falling back to published — the same precedence
-  // `resolveFlowGraph` uses) rather than `dirty`: an explicit Revert (see
-  // VersionHistoryPanel's `useRevertFlow`, which repoints both
-  // draftVersionId/publishedVersionId server-side and relies entirely on
-  // this effect to reload the canvas) must still apply even when the user
-  // has unsaved edits — that is the whole point of reverting. Starts at a
-  // sentinel that cannot equal a real version id, so the first load — with
-  // no unsaved edits to protect — still seeds unconditionally (WEB-BUG-001).
-  const lastSeededVersionIdRef = useRef<string | null | undefined>(undefined);
-
-  // W9.4 — the optimistic-concurrency token sent with the next graph save: the
-  // version the canvas currently shows. Seeded HERE, in the same pass that seeds
-  // nodes/edges, so the token always describes the graph on screen; seeding it
-  // from a separate effect is how you end up sending a token for a graph the user
-  // is not looking at. Advanced from the PATCH *response* on save success (see
-  // handleSave) rather than from a refetch — see the warning on this effect.
-  const savedVersionIdRef = useRef<string | null>(null);
-
-  // Set by the conflict dialog's "Overwrite their version" action, consumed and
-  // cleared by the next handleSave. Null on every ordinary save.
+  // Set by either conflict dialog's "Overwrite their version" action, consumed
+  // and cleared by the next handleSave. Null on every ordinary save.
   const overrideVersionIdRef = useRef<string | null>(null);
 
   // The 409 payload when a save lost a race, or null. Non-null renders the
   // conflict dialog; it never touches the canvas graph.
   const [saveConflict, setSaveConflict] = useState<FlowVersionConflict | null>(null);
 
-  // ⚠ W9.4 — DO NOT invalidate/refetch the flow query on a failed save.
-  // This effect replaces nodes/edges whenever the resolved version id changes,
-  // deliberately WITHOUT checking `dirty` (that is what makes Revert work). So a
-  // refetch after a 409 would pull the other editor's new draftVersionId and
-  // silently destroy the user's unsaved graph — losing their work AND blaming
-  // them for the conflict. useUpdateFlow invalidates in onSuccess ONLY; adding an
-  // onError/onSettled invalidation there reintroduces that data-loss path.
-  // (The same hazard exists today on non-409 refetches — tracked separately in
-  // meta/todo_and_plans/2026-08-03-canvas-reseed-unsaved-work-loss.md.)
-  useEffect(() => {
-    if (!flow) return;
-    // After Phase 1, graph lives in draftVersion (or publishedVersion fallback).
-    const graph = resolveFlowGraph(flow as { draftVersion?: unknown; publishedVersion?: unknown });
-    if (!graph) return;
-
-    const versionId = draftVersionId ?? publishedVersionId;
-    if (versionId === lastSeededVersionIdRef.current) return;
-    lastSeededVersionIdRef.current = versionId;
-    savedVersionIdRef.current = versionId;
-
-    // Migrate older flows: when an edge was already wired to a Data Mapper's
-    // `source` input before the upstream-source feature shipped, the saved
-    // node still has `source.kind: 'sample'`. The on-connect auto-flip never
-    // ran (it only fires on user-initiated wires), so backfill here. Safe by
-    // the same `mappings.length === 0` guard the on-connect path uses.
-    // applyUpstreamFlipOnLoad returns the SAME nodes reference when nothing
-    // changed. When it DID flip a node's source.kind to 'upstream', the
-    // in-memory graph now diverges from what's persisted — mark the canvas
-    // dirty so an explicit Save writes the migrated shape. Leaving it clean
-    // risked Publish round-tripping the stale pre-migration graph.
-    const sourceNodes = graph.nodes as Node[];
-    const flippedNodes = applyUpstreamFlipOnLoad(sourceNodes, graph.edges as Edge[]);
-    const didFlip = flippedNodes !== sourceNodes;
-    setNodes(flippedNodes as Node[]);
-    // Persisted graphs are pre-validated by svc (no edges into non-wirable
-    // handles), so the load path needs no sanitize — the crash vector is the
-    // assistant live-apply snapshot above, which IS sanitized.
-    setEdges(graph.edges as Edge[]);
-    setDirty(didFlip);
-    // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
-    // which fires when the loaded targets become derivable (after manifests
-    // resolve) and the canvas is still clean — see that effect for why this is
-    // resolution-order-independent.
-  }, [flow, setNodes, setEdges, draftVersionId, publishedVersionId]);
+  // Owns the graph→canvas seed, the W9.4 save token, and the decision of whether
+  // an arriving version is allowed to replace what the user is editing: an
+  // intentional reload (Revert, "discard mine") declares itself through
+  // markReseedIntent and always applies; anything else that moves the version
+  // pointer while dirty raises `incomingConflict` instead of clobbering.
+  //
+  // The auto-inherit baseline is (re-)seeded by the dedicated effect below,
+  // which fires when the loaded targets become derivable (after manifests
+  // resolve) and the canvas is still clean — see that effect for why this is
+  // resolution-order-independent.
+  //
+  // ⚠ W9.4 — still DO NOT invalidate/refetch the flow query on a failed save.
+  // The seed hook would now decline to apply the other editor's graph over
+  // unsaved edits, so this is no longer a data-loss path, but a post-409 refetch
+  // buys nothing and replaces the dialog the user is answering with a second one
+  // about the same versions. useUpdateFlow invalidates in onSuccess ONLY.
+  const {
+    incomingConflict,
+    keepEditing: dismissIncomingConflict,
+    loadTheirs,
+    savedVersionIdRef,
+    markSaved,
+  } = useCanvasVersionSeed({
+    flowId,
+    flow: flow as { draftVersion?: unknown; publishedVersion?: unknown } | undefined,
+    draftVersionId,
+    publishedVersionId,
+    dirty,
+    setNodes,
+    setEdges,
+    setDirty,
+  });
 
   useEffect(() => {
     if (rfInstance && initialViewport) rfInstance.setViewport(initialViewport);
@@ -482,9 +432,12 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       const saved = await patch.mutateAsync(expectedVersionId ? { data, expectedVersionId } : { data });
       // Advance the token from the RESPONSE, not a refetch: refetching is what
       // would trip the reseed effect, and this also lets two saves in a row
-      // succeed without a round-trip.
+      // succeed without a round-trip. markSaved also records the new version as
+      // the one on screen — it is the graph we just sent — so the invalidation
+      // in useUpdateFlow's onSuccess cannot come back looking like someone
+      // else's change and interrupt an edit made in the meantime.
       const nextVersionId = (saved as { draftVersionId?: string | null } | undefined)?.draftVersionId;
-      if (nextVersionId) savedVersionIdRef.current = nextVersionId;
+      if (nextVersionId) markSaved(nextVersionId);
       setDirty(false);
       return true;
     } catch (err) {
@@ -517,7 +470,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       }
       return false;
     }
-  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t]);
+  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef]);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {
@@ -530,18 +483,20 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
     setDirty(false);
   }, [flow, setNodes, setEdges]);
 
-  // W9.4 — "Discard mine and load theirs". The ONLY path that throws away the
-  // user's unsaved graph, and only because they explicitly chose it by name.
-  // Clearing `dirty` first means the reseed effect's own setDirty(didFlip) lands
-  // on a clean baseline; the refetch then returns the other editor's
-  // draftVersionId, which differs from lastSeededVersionIdRef and so drives the
-  // reseed. This is the one place a post-409 refetch is correct — see the
-  // warning on that effect for why it is wrong everywhere else.
+  // W9.4 — "Discard mine and load theirs" from the SAVE-conflict dialog. One of
+  // only two paths that throw away the user's unsaved graph, and only because
+  // they explicitly chose it by name. Declaring the intent is what authorizes
+  // the reseed the refetch triggers: without it the arriving version is
+  // indistinguishable from the silent clobber this dialog exists to prevent.
+  // The declaration names the version the 409 reported, so it can authorize
+  // loading that version and nothing else.
   const handleDiscardMineAndReload = useCallback(() => {
+    const theirVersionId = saveConflict?.currentVersionId ?? null;
+    if (theirVersionId) markReseedIntent(flowId, theirVersionId, 'discardMine');
     setSaveConflict(null);
     setDirty(false);
     void qc.invalidateQueries({ queryKey: flowQueryKey(organizationId, flowId) });
-  }, [qc, organizationId, flowId]);
+  }, [qc, organizationId, flowId, saveConflict]);
 
   // Cmd+S / Ctrl+S keyboard shortcut to save. Keyed on handleSave so the
   // bound listener always closes over the freshest lock state — handleSave is
@@ -1094,6 +1049,25 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               void handleSave();
             }}
             onDiscardMine={handleDiscardMineAndReload}
+          />
+
+          {/* Someone else's version arrived on a plain refetch while this user
+              had unsaved edits. Same three choices, same non-destructive
+              default; the save dialog wins if both somehow apply, since a
+              rejected save is the more urgent thing to resolve. */}
+          <SaveConflictDialog
+            variant="incoming"
+            conflict={saveConflict ? null : incomingConflict}
+            busy={patch.isPending}
+            onKeepEditing={dismissIncomingConflict}
+            onOverwrite={() => {
+              // Save mine on top of theirs now, rather than making the user
+              // save, collect a 409, and answer the same question twice.
+              overrideVersionIdRef.current = incomingConflict?.currentVersionId ?? null;
+              dismissIncomingConflict();
+              void handleSave();
+            }}
+            onDiscardMine={loadTheirs}
           />
 
           {activeFlowRunId && (
