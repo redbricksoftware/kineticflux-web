@@ -1,10 +1,35 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Routes, Route } from 'react-router';
 import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import { DataMapperModal } from './DataMapperModal';
+
+// The upstream-source sync path (useUpstreamSourceSync) needs a resolvable
+// orgId + flowId + a stubbable fetch. Mock the orgId hook to a fixed value and
+// spy the flows-API fetch so the upstream tests can assert it fired and drive
+// the resolved payload. Non-upstream tests never trigger the fetch, so these
+// mocks are inert for them.
+vi.mock('@/auth/useActiveOrgId', () => ({
+  useActiveOrgId: () => 'org-1',
+}));
+
+vi.mock('@/api/flows', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/flows')>();
+  return { ...actual, getLatestVertexOutput: vi.fn() };
+});
+
+// Spy cryptoRandomId (kept calling through to the real impl) so the dynamic-field
+// F3 test can assert the modal generates ids via the helper — not raw
+// crypto.randomUUID, which throws in contexts lacking the WebCrypto API.
+vi.mock('./dmUtils', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./dmUtils')>();
+  return { ...actual, cryptoRandomId: vi.fn(actual.cryptoRandomId) };
+});
+
+import { getLatestVertexOutput } from '@/api/flows';
+import { cryptoRandomId } from './dmUtils';
 
 const initial: DataMapperConfigDTO = {
   mode: 'manual',
@@ -45,6 +70,21 @@ const initialWithMappings: DataMapperConfigDTO = {
   ],
 };
 
+// An initial config whose source is already bound to an upstream vertex, used
+// to exercise the on-open fetch → onResolved → onSave side effect.
+const initialUpstream: DataMapperConfigDTO = {
+  ...initial,
+  source: {
+    kind: 'upstream',
+    vertexId: 'agent-1',
+    outputName: 'response',
+    inferred: { kind: 'object', optional: false, fields: {} },
+    data: null,
+    capturedFromRunId: null,
+    capturedAt: null,
+  },
+};
+
 function wrapper({ children }: { children: ReactNode }) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
@@ -54,7 +94,28 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+// Wrapper that mounts the modal under a `/flows/:id` route so useUpstreamSourceSync's
+// `useParams().id` resolves to a real flowId (the plain wrapper leaves it empty,
+// which short-circuits the fetch).
+function routedWrapper({ children }: { children: ReactNode }) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <MemoryRouter initialEntries={['/flows/flow-1']}>
+      <QueryClientProvider client={qc}>
+        <Routes>
+          <Route path="/flows/:id" element={children} />
+        </Routes>
+      </QueryClientProvider>
+    </MemoryRouter>
+  );
+}
+
 describe('DataMapperModal', () => {
+  beforeEach(() => {
+    vi.mocked(getLatestVertexOutput).mockReset();
+    vi.mocked(cryptoRandomId).mockClear();
+  });
+
   it('renders source + target panes when open', () => {
     render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
     expect(screen.getByText('Data Mapper')).toBeInTheDocument();
@@ -171,6 +232,116 @@ describe('DataMapperModal', () => {
           outputName: 'response',
         }),
       }),
+    );
+  });
+
+  // F4 coverage: mode toggle → AI center pane branch.
+  it('shows the AI-mode center pane when the mode toggle switches to AI', () => {
+    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
+    // Manual mode initially: the AI prompt textarea is not mounted.
+    expect(screen.queryByPlaceholderText(/Describe how to map/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'AI' }));
+    expect(screen.getByPlaceholderText(/Describe how to map/)).toBeInTheDocument();
+  });
+
+  // F4 coverage: previewOpen → PreviewPane toggle.
+  it('toggles the preview pane open and closed via the toolbar button', () => {
+    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
+    const toggle = screen.getByTestId('toolbar-preview-toggle');
+    // Closed initially: the PreviewPane "Output preview" label is not shown.
+    expect(screen.queryByText('Output preview')).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText('Output preview')).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.queryByText('Output preview')).not.toBeInTheDocument();
+  });
+
+  // F4 coverage + F3: adding a dynamic field opens the DynamicFieldEditor and
+  // the id is generated via the cryptoRandomId helper (not raw crypto.randomUUID).
+  it('opens the DynamicFieldEditor when a dynamic field is added, using cryptoRandomId', () => {
+    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={() => {}} />, { wrapper });
+    // The "Add field" button in the existing tests is the TARGET-schema add; the
+    // dynamic-field add is the "+ Dynamic" button in the Source pane.
+    fireEvent.click(screen.getByText('+ Dynamic'));
+    // The editor mounts — its name Input carries the literal `fieldName` placeholder.
+    expect(screen.getByPlaceholderText('fieldName')).toBeInTheDocument();
+    // F3: the dynamic-field id came from the cryptoRandomId helper.
+    expect(vi.mocked(cryptoRandomId)).toHaveBeenCalled();
+  });
+
+  // F4 coverage: keyboard pip pick-up (source) → map-to (target) creates a mapping.
+  it('creates a mapping via the keyboard pip handlers', () => {
+    const onSave = vi.fn();
+    render(<DataMapperModal open initial={initial} onOpenChange={() => {}} onSave={onSave} />, { wrapper });
+    const sourcePip = document.querySelector('[data-mapper-pip][data-side="right"]');
+    const targetPip = document.querySelector('[data-mapper-pip][data-side="left"]');
+    expect(sourcePip).not.toBeNull();
+    expect(targetPip).not.toBeNull();
+    // Pick up the source field, then map it onto the target field.
+    fireEvent.keyDown(sourcePip!, { key: 'Enter' });
+    fireEvent.keyDown(targetPip!, { key: 'Enter' });
+    // The new mapping makes the modal dirty; Save emits it.
+    fireEvent.click(screen.getByTestId('modal-save'));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mappings: expect.arrayContaining([
+          expect.objectContaining({ sourcePath: '$.firstName', targetPath: '$.FirstName' }),
+        ]),
+      }),
+    );
+  });
+
+  // F1: clicking "Use upstream" must trigger the upstream fetch itself (not wait
+  // for a manual Refresh) and populate the Source pane.
+  it('fetches upstream output and populates the Source pane when "Use upstream" is clicked', async () => {
+    vi.mocked(getLatestVertexOutput).mockResolvedValue({
+      output: { response: { greeting: 'hi' } },
+      flowRunId: 'run-1',
+      capturedAt: '2026-08-01T00:00:00.000Z',
+    });
+    render(
+      <DataMapperModal
+        open
+        initial={initial}
+        onOpenChange={() => {}}
+        onSave={() => {}}
+        wiredUpstream={{ vertexId: 'agent-1', outputName: 'response' }}
+      />,
+      { wrapper: routedWrapper },
+    );
+    fireEvent.click(screen.getByTestId('source-reset-to-upstream'));
+    // The fetch fires as part of the reset — no manual Refresh click.
+    await waitFor(() =>
+      expect(vi.mocked(getLatestVertexOutput)).toHaveBeenCalledWith('org-1', 'flow-1', 'agent-1'),
+    );
+    // The Source pane now renders the inferred field from the fetched payload.
+    expect(await screen.findByText('greeting')).toBeInTheDocument();
+  });
+
+  // F4 coverage: an upstream-kind source fetches on open and pushes the resolved
+  // snapshot back to the node via onSave (the silent cache-persist side effect).
+  it('persists the resolved upstream snapshot via onSave when opened on an upstream source', async () => {
+    const onSave = vi.fn();
+    vi.mocked(getLatestVertexOutput).mockResolvedValue({
+      output: { response: { greeting: 'hi' } },
+      flowRunId: 'run-1',
+      capturedAt: '2026-08-01T00:00:00.000Z',
+    });
+    render(
+      <DataMapperModal open initial={initialUpstream} onOpenChange={() => {}} onSave={onSave} />,
+      { wrapper: routedWrapper },
+    );
+    await waitFor(() => expect(vi.mocked(getLatestVertexOutput)).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source: expect.objectContaining({
+            kind: 'upstream',
+            data: { greeting: 'hi' },
+            capturedFromRunId: 'run-1',
+          }),
+        }),
+      ),
     );
   });
 });
