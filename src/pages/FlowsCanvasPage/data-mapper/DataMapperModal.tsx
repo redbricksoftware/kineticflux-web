@@ -123,6 +123,18 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   // an edge is wired into `source` AND the current source kind is not
   // already `upstream`. Lets the user opt-in even when the on-load auto-flip
   // was skipped because of pre-existing authored mappings.
+  //
+  // F1: flipping the source to `upstream` must ALSO fetch the latest output —
+  // useUpstreamSourceSync only auto-fetches on an open false→true transition or
+  // a runStatus flip to 'succeeded', neither of which fires when the source
+  // changes while the modal is already open. We can't call upstream.refresh()
+  // inline here: the hook reads its bound source from a ref it updates in a
+  // layout effect, so at this point the ref still holds the pre-reset (null)
+  // source and fetchNow would early-return. Instead flag a pending refresh and
+  // fire it from the effect below once the draft source has actually committed
+  // to `upstream` (by then the hook's ref is up to date). The hook's own
+  // open-transition guard prevents any double-fetch.
+  const pendingUpstreamRefreshRef = useRef(false);
   const handleResetToUpstream = useCallback(() => {
     if (!wiredUpstream) return;
     cfg.setSource({
@@ -134,7 +146,15 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
       capturedFromRunId: null,
       capturedAt: null,
     });
+    pendingUpstreamRefreshRef.current = true;
   }, [cfg, wiredUpstream]);
+
+  useEffect(() => {
+    if (pendingUpstreamRefreshRef.current && cfg.draft.source.kind === 'upstream') {
+      pendingUpstreamRefreshRef.current = false;
+      void upstream.refresh();
+    }
+  }, [cfg.draft.source, upstream.refresh]);
 
   // Compute current record from source data. `sample` and `upstream` both
   // carry raw payloads in `data`; `swagger` and `manual` don't surface a
@@ -385,7 +405,9 @@ function DataMapperModalContent({
               dynamicFields={cfg.draft.dynamicFields}
               onDynamicFieldClick={(id) => setEditingDynamicId(id)}
               onAddDynamicField={() => {
-                const id = crypto.randomUUID();
+                // F3: use the cryptoRandomId helper (Math.random fallback) so
+                // adding a field never throws in a context lacking crypto.randomUUID.
+                const id = cryptoRandomId();
                 cfg.addDynamicField({
                   id,
                   name: `field_${cfg.draft.dynamicFields.length + 1}`,
