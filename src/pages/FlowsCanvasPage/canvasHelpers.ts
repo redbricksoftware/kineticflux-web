@@ -118,6 +118,11 @@ function resolveTargetHandle(
   const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
   const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
   if (inp) {
+    // An input hidden by an unmet activeWhen renders no target handle
+    // (ComponentNode omits it from wirableInputs), so it must not be a valid
+    // wire target either — keep connection validity in sync with the rendered
+    // handle so a connection can never target an input the user can't see.
+    if (!isInputActive(inp, tgt.data as Record<string, unknown>)) return null;
     const accepts = effectiveAcceptsForInputDef(inp);
     return accepts === null ? null : { accepts, label: inp.displayName ?? inp.name };
   }

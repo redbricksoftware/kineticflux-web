@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react';
 import { Handle, Position, useReactFlow, useNodeConnections } from '@xyflow/react';
-import React, { createElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Plug, Eye, ArrowRightLeft } from 'lucide-react';
@@ -11,6 +11,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useTranslatedManifestCtx, useTranslatedManifestsCtx } from './TranslatedManifestsContext';
 import { computeMissingRequiredInputs } from './nodeCompleteness';
+import { isInputActive } from '../canvasHelpers';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useFlowComponentDrift } from '@/api/flows/useFlowComponentDrift';
 import { useNodePlaceholders } from '../useNodePlaceholders';
@@ -84,6 +85,15 @@ export const ComponentNode = React.memo(function ComponentNode({
   const [previewOpen, setPreviewOpen] = useState(false);
   const { isFailed, clear: clearFailed } = usePublishFailedContext();
   const publishFailed = isFailed(id);
+
+  // Close the output preview whenever the active run clears. RunParamClearer
+  // drops the `run` URL param on terminal, so activeFlowRunId goes falsy while
+  // this node stays mounted (xyflow has no run-keyed remount). Without this,
+  // previewOpen would survive the modal's unmount and a subsequent run
+  // re-setting activeFlowRunId would auto-reopen the modal with no user action.
+  useEffect(() => {
+    if (!activeFlowRunId) setPreviewOpen(false);
+  }, [activeFlowRunId]);
 
   // ── Incoming-edges map ──────────────────────────────────────────────────────
   // Computed once per graph change in FlowsCanvasPage via IncomingByInputProvider
@@ -213,15 +223,22 @@ export const ComponentNode = React.memo(function ComponentNode({
   const isBuilt = status === 'built';
   const showPreviewEye = isBuilt && !!activeFlowRunId;
 
-  // Inputs that get a handle dot: non-advanced AND wirable per the same
-  // compat rules buildIsValidConnection enforces. Deriving from
-  // effectiveAcceptsForInputDef (instead of a local type list) guarantees a
-  // dot renders iff a wire can actually attach — it returns null for
-  // noHandle inputs and for never-wirable types (SECRET, SECRET_FILE,
-  // CONNECTOR_INSTANCE, TABLE, TAB, DATA_MAPPER_CONFIG, JSON_SCHEMA).
+  // Inputs that get a handle dot: non-advanced, currently ACTIVE (its
+  // activeWhen gate is satisfied), AND wirable per the same compat rules
+  // buildIsValidConnection enforces. Deriving from effectiveAcceptsForInputDef
+  // (instead of a local type list) guarantees a dot renders iff a wire can
+  // actually attach — it returns null for noHandle inputs and for never-wirable
+  // types (SECRET, SECRET_FILE, CONNECTOR_INSTANCE, TABLE, TAB,
+  // DATA_MAPPER_CONFIG, JSON_SCHEMA). The isInputActive check keeps handle
+  // rendering in sync with NodeInputForm's row rendering (which also hides
+  // inactive inputs): an input hidden by an unmet activeWhen has no measured
+  // row, so without this filter its handle collapsed to a dead floating dot
+  // near the header. Reactive — when activeWhen later becomes satisfied (e.g. a
+  // mode change), `data` changes, this recomputes, and the handle reappears.
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
+      isInputActive(i, data as Record<string, unknown>) &&
       effectiveAcceptsForInputDef(i) !== null,
   );
 
@@ -259,7 +276,10 @@ export const ComponentNode = React.memo(function ComponentNode({
           {tierBadge && (
             <TierBadge tier={tierBadge.tier} versionPin={tierBadge.versionPin} className="shrink-0" />
           )}
-          <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />
+          {/* Hide the Assist edit-affordance in read-only mode. AssistVertexButton
+              drives the apply path (applyConfigPatchToVertex → setDirty), so it
+              must respect the same read-only contract that hides inline edits. */}
+          {!isReadOnly && <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />}
           <VertexRunButton vertexId={id} />
           {missingCount > 0 && (
             <Tooltip>

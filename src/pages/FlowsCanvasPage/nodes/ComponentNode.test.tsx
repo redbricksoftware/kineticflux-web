@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactFlowProvider } from '@xyflow/react';
@@ -17,6 +17,8 @@ import type { CanvasRunControls } from './CanvasRunControlsContext';
 import { IncomingByInputProvider } from './IncomingByInputContext';
 import { PublishFailedContext } from '../publishFailedContext';
 import type { PublishFailedCtxValue } from '../publishFailedContext';
+import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
+import type { VertexStatus } from '@/lib/runStatus';
 
 const fakeManifest: ComponentManifestDTO = {
   componentId: 'adp.adp_api_request', vendor: 'adp', name: 'adp_api_request',
@@ -95,7 +97,23 @@ const connectorInstanceManifest: ComponentManifestDTO = {
   outputs: [],
 };
 
-const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest, connectorInstanceManifest];
+// Roulette F1 — a component with a non-advanced, activeWhen-gated STRING input.
+// `gated` is active only when data.mode === 'ADVANCED'; under the default
+// (mode unset) it is inactive → NodeInputForm renders no row and ComponentNode
+// must render NO target handle for it (no floating header-fallback dot).
+const gatedInputManifest: ComponentManifestDTO = {
+  componentId: 'test.gated_input', vendor: 'test', name: 'gated_input',
+  displayName: 'Gated Input', description: '', icon: 'plug',
+  category: ComponentCategoryENUM.CONNECTOR, kind: ComponentKindENUM.ACTION, version: 1,
+  changelog: [],
+  inputs: [
+    { type: InputTypeENUM.STRING, name: 'always', displayName: 'Always' },
+    { type: InputTypeENUM.STRING, name: 'gated', displayName: 'Gated', activeWhen: { mode: 'ADVANCED' } },
+  ],
+  outputs: [],
+};
+
+const allManifests = [fakeManifest, fakeManifestWithAdvanced, llmManifest, agentManifest, oneRequiredManifest, sevenRequiredManifest, connectorInstanceManifest, gatedInputManifest];
 const manifestMap = new Map(allManifests.map((m) => [m.componentId, m]));
 
 vi.mock('./TranslatedManifestsContext', () => ({
@@ -127,6 +145,20 @@ const { mockUseFlowComponentDrift } = vi.hoisted(() => ({
 }));
 vi.mock('@/api/flows/useFlowComponentDrift', () => ({
   useFlowComponentDrift: mockUseFlowComponentDrift,
+}));
+
+// AssistVertexButton hides itself when Assist is unavailable. Default to
+// unavailable — this replicates the prior in-test behavior (no assist config
+// query data) so existing tab-order-sensitive tests are unaffected. The F2
+// suite flips it to available so read-only gating is the ONLY thing hiding it.
+const { mockUseAssistAvailability } = vi.hoisted(() => ({
+  mockUseAssistAvailability: vi.fn<() => { available: boolean; reason: string | null }>(() => ({
+    available: false,
+    reason: null,
+  })),
+}));
+vi.mock('@/hooks/useAssistAvailability', () => ({
+  useAssistAvailability: mockUseAssistAvailability,
 }));
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -615,5 +647,165 @@ describe('ComponentNode — publish-failed red ring persistence (QA finding #10)
     );
     expect(container.querySelector('[data-status]')?.className).not.toContain('ring-red-500');
     expect(screen.queryByTestId('node-publish-failed-badge')).not.toBeInTheDocument();
+  });
+});
+
+// ── Shared run-status/run-controls harness for the preview-eye + loop-pill
+//    coverage (F5/F6) ─────────────────────────────────────────────────────────
+function runState(overrides: Partial<RunEventsState>): RunEventsState {
+  return {
+    runStatus: 'idle',
+    vertexStatus: new Map(),
+    vertexErrors: new Map(),
+    vertexOutputSummaries: new Map(),
+    lastEventId: null,
+    contentBlocks: [],
+    loopProgress: new Map(),
+    logs: [],
+    ...overrides,
+  };
+}
+
+function RunContextHarness({
+  activeFlowRunId,
+  status,
+  children,
+}: {
+  activeFlowRunId: string | null;
+  status: VertexStatus;
+  children: ReactNode;
+}) {
+  const controls: CanvasRunControls = {
+    flowId: 'f1',
+    activeFlowRunId,
+    canExecute: true,
+    dirty: false,
+    ensureSaved: vi.fn(async () => true),
+    onRunStarted: vi.fn(),
+    onNodeInputChange: vi.fn(),
+  };
+  return (
+    <RunNodeStatusContext.Provider value={runState({ vertexStatus: new Map([['n1', status]]) })}>
+      <CanvasRunControlsContext.Provider value={controls}>{children}</CanvasRunControlsContext.Provider>
+    </RunNodeStatusContext.Provider>
+  );
+}
+
+// ── Finding F1 (2026-08-07-componentnod-1-1) — activeWhen-gated input handles ──
+describe('ComponentNode — activeWhen-gated input handles (roulette F1)', () => {
+  it('renders NO target handle for an input hidden by an unmet activeWhen', () => {
+    const { container } = render(
+      <ComponentNode {...baseProps} data={{ componentId: 'test.gated_input' }} />,
+      { wrapper },
+    );
+    const ids = [...container.querySelectorAll('.react-flow__handle')].map((h) =>
+      h.getAttribute('data-handleid'),
+    );
+    // `gated` is inactive (data.mode !== 'ADVANCED') → no floating header-fallback
+    // dot; only the always-active input renders a handle.
+    expect(ids).toContain('always');
+    expect(ids).not.toContain('gated');
+  });
+
+  it('renders the target handle once the activeWhen gate is satisfied (reactivation)', () => {
+    const { container } = render(
+      <ComponentNode {...baseProps} data={{ componentId: 'test.gated_input', mode: 'ADVANCED' }} />,
+      { wrapper },
+    );
+    const ids = [...container.querySelectorAll('.react-flow__handle')].map((h) =>
+      h.getAttribute('data-handleid'),
+    );
+    expect(ids).toContain('always');
+    expect(ids).toContain('gated');
+  });
+});
+
+// ── Finding F2 (2026-08-07-componentnod-1-2) — Assist button read-only gating ──
+describe('ComponentNode — Assist button read-only gating (roulette F2)', () => {
+  beforeEach(() => {
+    // Assist must be AVAILABLE so the only thing that can hide the button is
+    // the read-only gate under test (otherwise the read-only assertion passes
+    // vacuously). Reset in afterEach so later suites keep the file default.
+    mockUseAssistAvailability.mockReturnValue({ available: true, reason: null });
+  });
+  afterEach(() => {
+    mockUseAssistAvailability.mockReturnValue({ available: false, reason: null });
+  });
+
+  it('renders the Assist button in edit mode', () => {
+    render(<ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />, { wrapper });
+    expect(screen.getByTestId('assist-vertex-button')).toBeInTheDocument();
+  });
+
+  it('does NOT render the Assist button when the canvas is read-only', () => {
+    render(
+      <CanvasModeProvider value="readOnly">
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </CanvasModeProvider>,
+      { wrapper },
+    );
+    expect(screen.queryByTestId('assist-vertex-button')).not.toBeInTheDocument();
+  });
+});
+
+// ── Finding F5 (2026-08-07-componentnod-1-5) — preview modal must not auto-reopen ─
+// ── + F6 (2026-08-07-componentnod-1-6) — preview-eye + loop-pill coverage ────────
+describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/F6)', () => {
+  it('the preview eye opens the OutputPreviewModal when built with an active run (F6)', async () => {
+    const user = userEvent.setup();
+    render(
+      <RunContextHarness activeFlowRunId="run-1" status="built">
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </RunContextHarness>,
+      { wrapper },
+    );
+    // Closed until the user clicks.
+    expect(screen.queryByTestId('output-preview-modal')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Preview output' }));
+    expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
+  });
+
+  it('does NOT auto-reopen the preview when a cleared run is re-set by a new run (F5)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <RunContextHarness activeFlowRunId="run-1" status="built">
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </RunContextHarness>,
+      { wrapper },
+    );
+
+    // User opens the preview during the run.
+    await user.click(screen.getByRole('button', { name: 'Preview output' }));
+    expect(screen.getByTestId('output-preview-modal')).toBeInTheDocument();
+
+    // Run terminates → RunParamClearer drops the `run` param → activeFlowRunId null.
+    // The modal unmounts; the node stays mounted (no run-keyed remount in xyflow).
+    rerender(
+      <RunContextHarness activeFlowRunId={null} status="built">
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </RunContextHarness>,
+    );
+    expect(screen.queryByTestId('output-preview-modal')).not.toBeInTheDocument();
+
+    // A NEW run re-sets activeFlowRunId while the vertex is still 'built'. The
+    // modal MUST stay closed — reopening requires an explicit eye click.
+    rerender(
+      <RunContextHarness activeFlowRunId="run-2" status="built">
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </RunContextHarness>,
+    );
+    expect(screen.queryByTestId('output-preview-modal')).not.toBeInTheDocument();
+  });
+
+  it('renders the loop iteration pill for a non-empty loopProgress entry (F6)', () => {
+    render(
+      <RunNodeStatusContext.Provider
+        value={runState({ loopProgress: new Map([['n1', { current: 2, total: 5, finished: false }]]) })}
+      >
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </RunNodeStatusContext.Provider>,
+      { wrapper },
+    );
+    expect(screen.getByText('iter 2/5')).toBeInTheDocument();
   });
 });

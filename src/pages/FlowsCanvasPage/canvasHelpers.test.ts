@@ -33,8 +33,18 @@ const CONFIG_CONSUMER: ComponentManifestDTO = {
     { type: InputTypeENUM.DATA_MAPPER_CONFIG, name: 'config', displayName: 'Config' },
   ],
 };
+// Roulette F1 — a consumer whose wirable `gated` HANDLE input is active only
+// when data.mode === 'ADVANCED'. When inactive ComponentNode renders no handle
+// for it, so buildIsValidConnection must also refuse a wire into it (the two
+// must stay in sync). The `ng_off`/`ng_on` nodes exercise both gate states.
+const GATED_CONSUMER: ComponentManifestDTO = {
+  ...CONSUMER, componentId: 'g',
+  inputs: [
+    { type: InputTypeENUM.HANDLE, name: 'gated', displayName: 'Gated', accepts: 'X', activeWhen: { mode: 'ADVANCED' } },
+  ],
+};
 const manifestsById = new Map<string, ComponentManifestDTO>([
-  ['p', PRODUCER], ['c', CONSUMER], ['cs', STRING_CONSUMER], ['dm', CONFIG_CONSUMER],
+  ['p', PRODUCER], ['c', CONSUMER], ['cs', STRING_CONSUMER], ['dm', CONFIG_CONSUMER], ['g', GATED_CONSUMER],
 ]);
 
 const nodes = [
@@ -42,6 +52,8 @@ const nodes = [
   { id: 'nc', type: COMPONENT_NODE_TYPE, data: { componentId: 'c' } },
   { id: 'ns', type: COMPONENT_NODE_TYPE, data: { componentId: 'cs' } },
   { id: 'ndm', type: COMPONENT_NODE_TYPE, data: { componentId: 'dm' } },
+  { id: 'ng_off', type: COMPONENT_NODE_TYPE, data: { componentId: 'g' } },
+  { id: 'ng_on', type: COMPONENT_NODE_TYPE, data: { componentId: 'g', mode: 'ADVANCED' } },
   { id: 'nl', type: 'httpRequest', data: { method: 'GET' } },
 ];
 
@@ -66,6 +78,17 @@ describe('buildIsValidConnection', () => {
 
   it('returns true (defers to server) when either side is legacy', () => {
     expect(ok({ source: 'np', target: 'nl', sourceHandle: 'out', targetHandle: null })).toBe(true);
+  });
+
+  it('rejects a connection into an activeWhen-inactive input — roulette F1', () => {
+    // `gated` is inactive on ng_off (data.mode !== 'ADVANCED'); its handle is
+    // not rendered, so the wire must be refused.
+    expect(ok({ source: 'np', target: 'ng_off', sourceHandle: 'out', targetHandle: 'gated' })).toBe(false);
+  });
+
+  it('accepts the connection once the gate is satisfied (input reactivated) — roulette F1', () => {
+    // ng_on has data.mode === 'ADVANCED', so `gated` is active and wirable.
+    expect(ok({ source: 'np', target: 'ng_on', sourceHandle: 'out', targetHandle: 'gated' })).toBe(true);
   });
 });
 
