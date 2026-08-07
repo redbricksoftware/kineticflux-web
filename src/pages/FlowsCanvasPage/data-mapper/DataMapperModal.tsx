@@ -57,8 +57,25 @@ interface Props {
  * so closing the modal discards draft state. The `key={nodeId}` pattern handles the
  * reseed-on-different-vertex case if the modal is kept mounted across nodes.
  */
-export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wiredUpstream }: Props) {
+export function DataMapperModal(props: Props) {
+  // F2: KeyboardMappingProvider wraps the content so DataMapperModalContent can
+  // call useKeyboardMapping() below it. The content owns ALL modal state directly
+  // — there is NO prop-drilling between the two. (A prior split threaded ~34 props
+  // through a `ContentProps` interface whose hand-written setter signatures had
+  // silently drifted from React's real Dispatch<SetStateAction<T>> types — e.g.
+  // setPreviewOpen was typed function-only. Colocating the state in the content
+  // removes that whole drift hazard class rather than re-typing a fragile
+  // pass-through.)
+  return (
+    <KeyboardMappingProvider>
+      <DataMapperModalContent {...props} />
+    </KeyboardMappingProvider>
+  );
+}
+
+function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wiredUpstream }: Props) {
   const { t } = useTranslation('canvas');
+  const kbd = useKeyboardMapping();
   const resolvedTitle = title ?? t('dataMapper.title');
   const cfg = useMapperConfig(initial);
   // These three are memoized with [] deps inside useMapperConfig, so they are
@@ -118,6 +135,9 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
     source: upstreamSource,
     onResolved: handleUpstreamResolved,
   });
+  // Destructure the stable refresh callback so the F1 effect below can depend on
+  // it directly — `upstream` itself is a fresh object literal each render.
+  const { refresh: refreshUpstream } = upstream;
 
   // Per spec §4.4: a "Use upstream" button surfaces in the Source pane when
   // an edge is wired into `source` AND the current source kind is not
@@ -152,9 +172,9 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
   useEffect(() => {
     if (pendingUpstreamRefreshRef.current && cfg.draft.source.kind === 'upstream') {
       pendingUpstreamRefreshRef.current = false;
-      void upstream.refresh();
+      void refreshUpstream();
     }
-  }, [cfg.draft.source, upstream.refresh]);
+  }, [cfg.draft.source, refreshUpstream]);
 
   // Compute current record from source data. `sample` and `upstream` both
   // carry raw payloads in `data`; `swagger` and `manual` don't surface a
@@ -217,6 +237,17 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
     [removeMapping],
   );
 
+  // R3 finding #19: keyboard pip activation — source picks up, target maps, __cancel__ cancels.
+  const handleSourcePipKeyboard = useCallback((path: string) => {
+    if (path === '__cancel__') { kbd.cancel(); return; }
+    kbd.pickUp(path);
+  }, [kbd]);
+
+  const handleTargetPipKeyboard = useCallback((path: string) => {
+    if (path === '__cancel__') { kbd.cancel(); return; }
+    kbd.mapTo(path, handleCreateMapping);
+  }, [kbd, handleCreateMapping]);
+
   const handleAttemptClose = (next: boolean) => {
     if (!next && cfg.isDirty) {
       // R3 finding #14 (W9): never window.confirm — use shared DangerConfirmDialog
@@ -230,115 +261,6 @@ export function DataMapperModal({ open, onOpenChange, initial, onSave, title, wi
     onSave(cfg.commit());
     onOpenChange(false);
   };
-
-  return (
-    <KeyboardMappingProvider>
-    <DataMapperModalContent
-      open={open}
-      cfg={cfg}
-      upstream={upstream}
-      resolvedTitle={resolvedTitle}
-      wiredUpstream={wiredUpstream}
-      handleResetToUpstream={handleResetToUpstream}
-      handleAttemptClose={handleAttemptClose}
-      handleSave={handleSave}
-      handleCreateMapping={handleCreateMapping}
-      handleRemoveMapping={handleRemoveMapping}
-      handleChangeTransforms={handleChangeTransforms}
-      discardOpen={discardOpen}
-      setDiscardOpen={setDiscardOpen}
-      onOpenChange={onOpenChange}
-      recordCount={recordCount}
-      recordIndex={recordIndex}
-      setRecordIndex={setRecordIndex}
-      previewOpen={previewOpen}
-      setPreviewOpen={setPreviewOpen}
-      scope={scope}
-      setScope={setScope}
-      currentRecord={currentRecord}
-      computedOutput={computedOutput}
-      setEditingMappingId={setEditingMappingId}
-      editingMapping={editingMapping}
-      editingInitialValue={editingInitialValue}
-      editingDynamicId={editingDynamicId}
-      setEditingDynamicId={setEditingDynamicId}
-      pasteOpen={pasteOpen}
-      setPasteOpen={setPasteOpen}
-      swaggerOpen={swaggerOpen}
-      setSwaggerOpen={setSwaggerOpen}
-      sourcePaneRef={sourcePaneRef}
-      targetPaneRef={targetPaneRef}
-    />
-    </KeyboardMappingProvider>
-  );
-}
-
-// Props passed down to the inner content component that uses keyboard mapping context.
-// This lets us call useKeyboardMapping() inside without lifting the provider above the Dialog.
-interface ContentProps {
-  open: boolean;
-  cfg: ReturnType<typeof useMapperConfig>;
-  upstream: { refresh: () => Promise<void> };
-  resolvedTitle: string;
-  wiredUpstream?: { vertexId: string; outputName: string } | null;
-  handleResetToUpstream: () => void;
-  handleAttemptClose: (next: boolean) => void;
-  handleSave: () => void;
-  handleCreateMapping: (sourcePath: string, targetPath: string) => void;
-  handleRemoveMapping: (id: string) => void;
-  handleChangeTransforms: (mappingId: string, transforms: TransformStepDTO[]) => void;
-  discardOpen: boolean;
-  setDiscardOpen: (v: boolean) => void;
-  onOpenChange: (v: boolean) => void;
-  recordCount: number;
-  recordIndex: number;
-  setRecordIndex: (v: number) => void;
-  previewOpen: boolean;
-  setPreviewOpen: (fn: (prev: boolean) => boolean) => void;
-  scope: string;
-  setScope: (v: string) => void;
-  currentRecord: unknown;
-  computedOutput: unknown;
-  setEditingMappingId: (v: string | null) => void;
-  editingMapping: FieldMappingDTO | null;
-  editingInitialValue: unknown;
-  editingDynamicId: string | null;
-  setEditingDynamicId: (v: string | null) => void;
-  pasteOpen: boolean;
-  setPasteOpen: (v: boolean) => void;
-  swaggerOpen: boolean;
-  setSwaggerOpen: (v: boolean) => void;
-  sourcePaneRef: React.RefObject<HTMLDivElement | null>;
-  targetPaneRef: React.RefObject<HTMLDivElement | null>;
-}
-
-function DataMapperModalContent({
-  open, cfg, upstream, resolvedTitle, wiredUpstream,
-  handleResetToUpstream, handleAttemptClose, handleSave,
-  handleCreateMapping, handleRemoveMapping, handleChangeTransforms,
-  discardOpen, setDiscardOpen, onOpenChange,
-  recordCount, recordIndex, setRecordIndex,
-  previewOpen, setPreviewOpen,
-  scope, setScope,
-  currentRecord, computedOutput,
-  setEditingMappingId, editingMapping, editingInitialValue,
-  editingDynamicId, setEditingDynamicId,
-  pasteOpen, setPasteOpen, swaggerOpen, setSwaggerOpen,
-  sourcePaneRef, targetPaneRef,
-}: ContentProps) {
-  const { t } = useTranslation('canvas');
-  const kbd = useKeyboardMapping();
-
-  // R3 finding #19: keyboard pip activation — source picks up, target maps, __cancel__ cancels
-  const handleSourcePipKeyboard = useCallback((path: string) => {
-    if (path === '__cancel__') { kbd.cancel(); return; }
-    kbd.pickUp(path);
-  }, [kbd]);
-
-  const handleTargetPipKeyboard = useCallback((path: string) => {
-    if (path === '__cancel__') { kbd.cancel(); return; }
-    kbd.mapTo(path, handleCreateMapping);
-  }, [kbd, handleCreateMapping]);
 
   return (
     <>

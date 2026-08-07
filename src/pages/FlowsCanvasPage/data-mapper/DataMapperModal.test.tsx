@@ -16,7 +16,7 @@ vi.mock('@/auth/useActiveOrgId', () => ({
 }));
 
 vi.mock('@/api/flows', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/api/flows')>();
+  const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, getLatestVertexOutput: vi.fn() };
 });
 
@@ -24,8 +24,9 @@ vi.mock('@/api/flows', async (importOriginal) => {
 // F3 test can assert the modal generates ids via the helper — not raw
 // crypto.randomUUID, which throws in contexts lacking the WebCrypto API.
 vi.mock('./dmUtils', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./dmUtils')>();
-  return { ...actual, cryptoRandomId: vi.fn(actual.cryptoRandomId) };
+  const actual = await importOriginal<Record<string, unknown>>();
+  const realCryptoRandomId = actual.cryptoRandomId as () => string;
+  return { ...actual, cryptoRandomId: vi.fn(realCryptoRandomId) };
 });
 
 import { getLatestVertexOutput } from '@/api/flows';
