@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -82,7 +82,18 @@ function extractToolResultError(
 type RenderItem =
   | { kind: 'block'; block: PanelBlock }
   | { kind: 'tool-group'; pairs: ToolPair[] }
-  | { kind: 'pro-quote'; reason: string };
+  // `reason`/`code`/`message` are null when the wire payload didn't carry a
+  // usable string; renderItem substitutes a translated fallback (it holds `t`,
+  // groupBlocks is pure).
+  | { kind: 'pro-quote'; reason: string | null }
+  | { kind: 'pro-quote-error'; code: string | null; message: string | null };
+
+/** Reads `result.reason` only when it is genuinely a string (never `String(obj)`). */
+function readProQuoteReason(result: unknown): string | null {
+  if (result === null || typeof result !== 'object') return null;
+  const reason = (result as { reason?: unknown }).reason;
+  return typeof reason === 'string' ? reason : null;
+}
 
 // Buckets consecutive tool-call / tool-result blocks into a single tool-group
 // so a multi-iteration tool loop renders as one collapsed row instead of N×2.
@@ -92,6 +103,13 @@ function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
   const out: RenderItem[] = [];
   let current: ToolPair[] | null = null;
   const proQuoteCallIds = new Set<string>();
+  // A tool-result can arrive AFTER its group was closed: svc emits every
+  // parallel tool-call before any result, so a batch containing
+  // SUGGEST_PRO_SERVICE_QUOTE (or any group-closing block) strands the other
+  // calls' results. Matching only against the open group dropped them, leaving
+  // the call pulsing "pending" forever. Index every slot by callId so a late
+  // result still lands on its call — the group it belongs to stays put.
+  const slotsByCallId = new Map<string, ToolPair[]>();
   const closeGroup = () => {
     current = null;
   };
@@ -107,17 +125,31 @@ function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
         current = [];
         out.push({ kind: 'tool-group', pairs: current });
       }
-      current.push({ call: b });
+      const pair: ToolPair = { call: b };
+      current.push(pair);
+      const slots = slotsByCallId.get(b.callId);
+      if (slots) slots.push(pair);
+      else slotsByCallId.set(b.callId, [pair]);
       continue;
     }
     if (b.kind === 'tool-result') {
       if (proQuoteCallIds.has(b.callId)) {
         closeGroup();
-        const r = b.result as { reason?: string } | null;
-        out.push({ kind: 'pro-quote', reason: String(r?.reason ?? '') });
+        // A failed dispatch (RBAC denial, inputSchema rejection) must surface as
+        // an error, not as a suggestion card with an empty body.
+        if (toolResultFailed(b)) {
+          const err = extractToolResultError(b.result);
+          out.push({
+            kind: 'pro-quote-error',
+            code: err?.code ?? null,
+            message: err?.message ?? null,
+          });
+          continue;
+        }
+        out.push({ kind: 'pro-quote', reason: readProQuoteReason(b.result) });
         continue;
       }
-      const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
+      const slot = slotsByCallId.get(b.callId)?.find((p) => !p.result);
       if (slot) slot.result = b;
       continue;
     }
@@ -140,6 +172,22 @@ export function ConversationThread({ orgId, flowId }: Props) {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
   const lastBlocksLength = messages.at(-1)?.blocks.length ?? 0;
+
+  // Group once per store update rather than on every render, and record which
+  // tool-group is last in each message — the undo handle attaches only there,
+  // never to earlier groups in the same message.
+  const renderMessages = useMemo(
+    () =>
+      messages.map((m) => {
+        const items = groupBlocks(m.blocks);
+        let lastToolGroupIdx = -1;
+        items.forEach((it, i) => {
+          if (it.kind === 'tool-group') lastToolGroupIdx = i;
+        });
+        return { message: m, items, lastToolGroupIdx };
+      }),
+    [messages],
+  );
 
   useEffect(() => {
     if (pinnedToBottom && containerRef.current) {
@@ -180,19 +228,9 @@ export function ConversationThread({ orgId, flowId }: Props) {
   return (
     <>
       <div ref={containerRef} onScroll={onScroll} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        {messages.map((m) => {
+        {renderMessages.map(({ message: m, items, lastToolGroupIdx }) => {
           const isUser = m.role === AssistMessageRoleENUM.USER;
-          const items = groupBlocks(m.blocks);
-
-          // Identify the last tool-group index so we only attach the undo
-          // handle to that single group (not all groups in the message).
           const undoForMsg = undo.available && undo.messageId === m.id ? undo : undefined;
-          const toolGroupIdxs = items
-            .map((it, i) => (it.kind === 'tool-group' ? i : -1))
-            .filter((i) => i >= 0);
-          const lastToolGroupIdx = toolGroupIdxs.length
-            ? toolGroupIdxs[toolGroupIdxs.length - 1]
-            : -1;
 
           return (
             <div
@@ -208,16 +246,16 @@ export function ConversationThread({ orgId, flowId }: Props) {
                 }
               >
                 {items.map((it, i) =>
-                  renderItem(
-                    it,
-                    m.id,
+                  renderItem({
+                    item: it,
+                    messageId: m.id,
                     orgId,
                     flowId,
-                    i,
-                    openQuoteModal,
+                    idx: i,
+                    onRequestQuote: openQuoteModal,
                     t,
-                    i === lastToolGroupIdx ? undoForMsg : undefined,
-                  ),
+                    undo: i === lastToolGroupIdx ? undoForMsg : undefined,
+                  }),
                 )}
               </div>
             </div>
@@ -250,22 +288,49 @@ export function ConversationThread({ orgId, flowId }: Props) {
   );
 }
 
-function renderItem(
-  it: RenderItem,
-  messageId: string,
-  orgId: string,
-  flowId: string,
-  idx: number,
-  onRequestQuote: () => void,
-  t: ReturnType<typeof useTranslation>['t'],
-  undo?: ReturnType<typeof useAssistUndo>,
-) {
+// Named props rather than a positional list: messageId / orgId / flowId are
+// three adjacent strings, and a transposition there is invisible at the call
+// site and silent at runtime.
+interface RenderItemArgs {
+  item: RenderItem;
+  messageId: string;
+  orgId: string;
+  flowId: string;
+  idx: number;
+  onRequestQuote: () => void;
+  t: ReturnType<typeof useTranslation>['t'];
+  undo?: ReturnType<typeof useAssistUndo>;
+}
+
+function renderItem({
+  item: it,
+  messageId,
+  orgId,
+  flowId,
+  idx,
+  onRequestQuote,
+  t,
+  undo,
+}: RenderItemArgs) {
   if (it.kind === 'tool-group') {
     return <ToolGroup key={idx} pairs={it.pairs} t={t} undo={undo} />;
   }
   if (it.kind === 'pro-quote') {
     return (
-      <ProServiceQuoteSuggestionCard key={idx} reason={it.reason} onRequest={onRequestQuote} />
+      <ProServiceQuoteSuggestionCard
+        key={idx}
+        reason={it.reason ?? t('panel.thread.proQuote.reasonFallback')}
+        onRequest={onRequestQuote}
+      />
+    );
+  }
+  if (it.kind === 'pro-quote-error') {
+    return (
+      <ErrorBlock
+        key={idx}
+        code={it.code ?? 'tool_error'}
+        message={it.message ?? t('panel.thread.proQuote.errorFallback')}
+      />
     );
   }
   const b = it.block;
@@ -317,6 +382,34 @@ function renderItem(
   return null;
 }
 
+/** Longest config value rendered inline in a diff row before it is elided. */
+const DIFF_VALUE_MAX_LEN = 80;
+
+/**
+ * Renders one side of a config field change. `diffFlowGraphs` types field
+ * values as `unknown`, so an object or array reaches `String()` and prints
+ * '[object Object]' — the same class as the web-16-F4 fix in
+ * `extractToolResultError`. JSON-encode those instead, and cap the length so a
+ * single large value can't blow the diff row out of the panel.
+ */
+function formatDiffValue(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  let s: string;
+  if (typeof v === 'string') {
+    s = v;
+  } else if (typeof v === 'object') {
+    try {
+      s = JSON.stringify(v) ?? String(v);
+    } catch {
+      // Circular or otherwise non-encodable — better a lossy label than a crash.
+      s = String(v);
+    }
+  } else {
+    s = String(v);
+  }
+  return s.length > DIFF_VALUE_MAX_LEN ? `${s.slice(0, DIFF_VALUE_MAX_LEN)}…` : s;
+}
+
 // Translates + joins summary fragments into the collapsed tool-group label.
 // Lower-case clause strings are authored in i18n; the first letter is upper-cased here.
 function renderToolSummary(
@@ -343,20 +436,29 @@ export function ToolGroup({
   // the reason without having to click to open the disclosure.
   const hasError = pairs.some((p) => toolResultFailed(p.result));
 
-  const summaryPairs: ToolPairForSummary[] = pairs.map((p) => ({
-    toolName: p.call.toolName,
-    hasResult: Boolean(p.result),
-    isFailed: toolResultFailed(p.result),
-    result: p.result?.result,
-  }));
-  const summaryFragments = summarizeToolGroup(summaryPairs);
+  const summaryFragments = useMemo(() => {
+    const summaryPairs: ToolPairForSummary[] = pairs.map((p) => ({
+      toolName: p.call.toolName,
+      hasResult: Boolean(p.result),
+      isFailed: toolResultFailed(p.result),
+      result: p.result?.result,
+    }));
+    return summarizeToolGroup(summaryPairs);
+  }, [pairs]);
 
   // Compute the structural diff once — only when undo is available and both
-  // graphs are present.
-  const diff: FlowGraphDiff | null =
-    undo?.available && undo.preGraph && undo.currentGraph
-      ? diffFlowGraphs(undo.preGraph, undo.currentGraph)
-      : null;
+  // graphs are present. Read off `undo` first: the React Compiler only accepts
+  // plain identifiers as manual deps, not optional-chained member reads.
+  const undoAvailable = undo?.available ?? false;
+  const undoPreGraph = undo?.preGraph;
+  const undoCurrentGraph = undo?.currentGraph;
+  const diff: FlowGraphDiff | null = useMemo(
+    () =>
+      undoAvailable && undoPreGraph && undoCurrentGraph
+        ? diffFlowGraphs(undoPreGraph, undoCurrentGraph)
+        : null,
+    [undoAvailable, undoPreGraph, undoCurrentGraph],
+  );
 
   const undoChangeCount = diff
     ? diff.nodesAdded.length +
@@ -437,8 +539,8 @@ export function ToolGroup({
                     <li key={`${nc.id}-${fc.field}`} className="pl-3">
                       {t('panel.thread.diff.fieldChange', {
                         field: fc.field,
-                        old: String(fc.old ?? ''),
-                        new: String(fc.new ?? ''),
+                        old: formatDiffValue(fc.old),
+                        new: formatDiffValue(fc.new),
                       })}
                     </li>
                   )),
@@ -475,6 +577,12 @@ export function ToolGroup({
           const errorMessage = isFailed
             ? (toolError?.code ? humanizeAssistError(toolError.code, t) : (toolError?.message ?? t('error.generic', { code: 'tool_error' })))
             : null;
+          // Humanizing a code discards the server's message, and an UNMAPPED
+          // code humanizes to "Assistant error: <code>" — which would leave the
+          // only real diagnostic invisible. Keep it as a secondary
+          // `code: message` line, the same shape ErrorBlock uses in this panel.
+          const errorDetail =
+            toolError?.code && toolError.message ? `${toolError.code}: ${toolError.message}` : null;
 
           return (
             <li
@@ -503,12 +611,22 @@ export function ToolGroup({
                 )}
               </div>
               {isFailed && errorMessage && (
-                <p
-                  className="mt-0.5 text-[10px] text-destructive"
-                  data-testid="assist-tool-error-message"
-                >
-                  {errorMessage}
-                </p>
+                <>
+                  <p
+                    className="mt-0.5 text-[10px] text-destructive"
+                    data-testid="assist-tool-error-message"
+                  >
+                    {errorMessage}
+                  </p>
+                  {errorDetail && (
+                    <p
+                      className="text-[10px] text-destructive/80"
+                      data-testid="assist-tool-error-detail"
+                    >
+                      {errorDetail}
+                    </p>
+                  )}
+                </>
               )}
             </li>
           );

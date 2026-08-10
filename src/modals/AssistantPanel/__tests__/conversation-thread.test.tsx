@@ -178,6 +178,48 @@ describe('ConversationThread tool grouping', () => {
     expect(groups[0]!.querySelector('.animate-ping')).not.toBeNull();
   });
 
+  it('matches a tool-result back to its call after a group-closing block (parallel batch)', () => {
+    // svc emits every tool-call of a parallel batch before any result. A
+    // SUGGEST_PRO_SERVICE_QUOTE in the batch closes the open group, so ADD_NODE's
+    // result arrives when no group is open. It must still land on its call —
+    // otherwise the call pulses "pending" forever and the summary miscounts.
+    const blocks: PanelBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
+      {
+        kind: 'tool-call',
+        callId: 'c2',
+        toolName: AssistToolNameENUM.SUGGEST_PRO_SERVICE_QUOTE,
+        args: {},
+      },
+      { kind: 'tool-result', callId: 'c2', result: { reason: 'This flow is intricate.' } },
+      { kind: 'tool-result', callId: 'c1', result: {} },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const group = container.querySelector('[data-testid="assist-tool-group"]');
+    expect(group).not.toBeNull();
+    // Result landed: no pending pulse, and the summary counts the node.
+    expect(group!.querySelector('.animate-ping')).toBeNull();
+    expect(group!.textContent).toContain('Added 1 node');
+  });
+
+  it('does not steal a late result into a group opened after the close', () => {
+    // c1's result must fill c1's slot in the FIRST group, leaving the second
+    // group's own pending call untouched.
+    const blocks: PanelBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
+      { kind: 'text', text: 'thinking' },
+      { kind: 'tool-call', callId: 'c2', toolName: AssistToolNameENUM.ADD_EDGE, args: {} },
+      { kind: 'tool-result', callId: 'c1', result: {} },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const groups = container.querySelectorAll('[data-testid="assist-tool-group"]');
+    expect(groups.length).toBe(2);
+    expect(groups[0]!.querySelector('.animate-ping')).toBeNull();
+    expect(groups[1]!.querySelector('.animate-ping')).not.toBeNull();
+  });
+
   it('renders a failed indicator (not a success check) for a tool-result with { error: { code, message } }', () => {
     const blocks: PanelBlock[] = [
       { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
@@ -200,6 +242,52 @@ describe('ConversationThread tool grouping', () => {
     const errMsg = group!.querySelector('[data-testid="assist-tool-error-message"]');
     expect(errMsg).not.toBeNull();
     expect(errMsg!.textContent).toBe("You don't have permission to do that.");
+  });
+
+  it('keeps the raw server message alongside the humanized headline for a known code', () => {
+    const blocks: PanelBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
+      {
+        kind: 'tool-result',
+        callId: 'c1',
+        result: {
+          error: { code: 'tool_permission_denied', message: 'FLOW_EDIT required on flow-1' },
+        },
+        isError: true,
+      },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const pair = container.querySelector('[data-testid="assist-tool-pair"]')!;
+    expect(pair.querySelector('[data-testid="assist-tool-error-message"]')!.textContent).toBe(
+      "You don't have permission to do that.",
+    );
+    expect(pair.querySelector('[data-testid="assist-tool-error-detail"]')!.textContent).toBe(
+      'tool_permission_denied: FLOW_EDIT required on flow-1',
+    );
+  });
+
+  it('does not drop the server message when the error code has no i18n entry', () => {
+    const blocks: PanelBlock[] = [
+      { kind: 'tool-call', callId: 'c1', toolName: AssistToolNameENUM.ADD_NODE, args: {} },
+      {
+        kind: 'tool-result',
+        callId: 'c1',
+        result: { error: { code: 'unmapped_code_xyz', message: 'Vertex slug already taken' } },
+        isError: true,
+      },
+    ];
+    useAssistantStore.setState({ messages: [makeMessage('m-1', blocks)] });
+    const { container } = renderThread();
+    const pair = container.querySelector('[data-testid="assist-tool-pair"]')!;
+    // The headline degrades to the generic "Assistant error: <code>" copy…
+    expect(pair.querySelector('[data-testid="assist-tool-error-message"]')!.textContent).toBe(
+      'Assistant error: unmapped_code_xyz',
+    );
+    // …so the message is the ONLY diagnostic left — it must still be shown.
+    expect(pair.querySelector('[data-testid="assist-tool-error-detail"]')!.textContent).toContain(
+      'Vertex slug already taken',
+    );
   });
 
   it('renders a failed indicator for a tool-result with { error: string }', () => {

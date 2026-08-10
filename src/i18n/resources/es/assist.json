@@ -133,6 +133,8 @@
   "panel.thread.diff.edgesRemoved_other": "{{count}} conexiones eliminadas",
   "panel.thread.diff.fieldChange": "{{field}}: {{old}} → {{new}}",
   "panel.thread.diff.edge": "{{source}} → {{target}}",
+  "panel.thread.proQuote.reasonFallback": "Assist cree que nuestro equipo de servicios profesionales podría ayudarte con este flujo.",
+  "panel.thread.proQuote.errorFallback": "No se pudo preparar la sugerencia de servicios profesionales.",
   "panel.triggerSecret.title": "Secreto de firma",
   "panel.triggerSecret.body": "Configúralo como el secreto compartido en la configuración de notificaciones de eventos de tu proveedor. Se muestra una vez — abre el activador y haz clic en Rotar para generar uno nuevo.",
   "panel.triggerSecret.delivered": "Aquí se te entregó un secreto de firma (mostrado una vez). Abre el activador y haz clic en Rotar para generar uno nuevo.",

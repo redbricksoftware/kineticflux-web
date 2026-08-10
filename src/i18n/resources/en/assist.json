@@ -133,6 +133,8 @@
   "panel.thread.diff.edgesRemoved_other": "{{count}} connections removed",
   "panel.thread.diff.fieldChange": "{{field}}: {{old}} → {{new}}",
   "panel.thread.diff.edge": "{{source}} → {{target}}",
+  "panel.thread.proQuote.reasonFallback": "Assist thinks our professional services team could help with this flow.",
+  "panel.thread.proQuote.errorFallback": "The professional-services suggestion could not be prepared.",
   "panel.triggerSecret.title": "Signing secret",
   "panel.triggerSecret.body": "Configure this as the shared secret in your provider's event-notification settings. Shown once — open the trigger and click Rotate to mint a new one.",
   "panel.triggerSecret.delivered": "A signing secret was delivered to you here (shown once). Open the trigger and click Rotate to mint a new one.",

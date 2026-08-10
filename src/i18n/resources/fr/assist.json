@@ -133,6 +133,8 @@
   "panel.thread.diff.edgesRemoved_other": "{{count}} connexions supprimées",
   "panel.thread.diff.fieldChange": "{{field}} : {{old}} → {{new}}",
   "panel.thread.diff.edge": "{{source}} → {{target}}",
+  "panel.thread.proQuote.reasonFallback": "Assist estime que notre équipe de services professionnels pourrait vous aider sur ce flux.",
+  "panel.thread.proQuote.errorFallback": "La suggestion de services professionnels n'a pas pu être préparée.",
   "panel.triggerSecret.title": "Secret de signature",
   "panel.triggerSecret.body": "Configurez-le comme secret partagé dans les paramètres de notification d'événements de votre fournisseur. Affiché une seule fois — ouvrez le déclencheur et cliquez sur Régénérer pour en créer un nouveau.",
   "panel.triggerSecret.delivered": "Un secret de signature vous a été remis ici (affiché une seule fois). Ouvrez le déclencheur et cliquez sur Régénérer pour en créer un nouveau.",

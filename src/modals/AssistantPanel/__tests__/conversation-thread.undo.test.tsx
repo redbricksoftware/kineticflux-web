@@ -119,6 +119,50 @@ describe('ToolGroup — undo affordance', () => {
     });
   });
 
+  describe('diff panel — config field values', () => {
+    /** Same node id in both graphs so the node reads as CHANGED, not added. */
+    function graphWithConfig(config: Record<string, unknown>): FlowGraph {
+      return {
+        nodes: [
+          {
+            id: 'n1',
+            data: { label: 'Http', config },
+            position: { x: 0, y: 0 },
+          } as unknown as FlowGraph['nodes'][0],
+        ],
+        edges: [],
+      };
+    }
+
+    it('JSON-encodes object/array config values instead of rendering [object Object]', () => {
+      const t = getT();
+      const undo = makeUndoHandle({
+        preGraph: graphWithConfig({ headers: { 'X-Api-Key': 'old' } }),
+        currentGraph: graphWithConfig({ headers: { 'X-Api-Key': 'new' } }),
+      });
+      const { container } = render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={t} undo={undo} />);
+
+      const diff = container.querySelector('[data-testid="assist-undo-diff"]');
+      expect(diff!.textContent).not.toContain('[object Object]');
+      expect(diff!.textContent).toContain('{"X-Api-Key":"old"}');
+      expect(diff!.textContent).toContain('{"X-Api-Key":"new"}');
+    });
+
+    it('truncates a long value so one field cannot blow out the row', () => {
+      const t = getT();
+      const long = 'x'.repeat(300);
+      const undo = makeUndoHandle({
+        preGraph: graphWithConfig({ body: '' }),
+        currentGraph: graphWithConfig({ body: long }),
+      });
+      const { container } = render(<ToolGroup pairs={SINGLE_TOOL_PAIR} t={t} undo={undo} />);
+
+      const diff = container.querySelector('[data-testid="assist-undo-diff"]');
+      expect(diff!.textContent).not.toContain(long);
+      expect(diff!.textContent).toContain(`${'x'.repeat(80)}…`);
+    });
+  });
+
   describe('clicking the undo button — success path', () => {
     it('calls performUndo and pushes a success alert with the plural copy', async () => {
       const t = getT();
