@@ -1,6 +1,7 @@
 {
   "page.title": "Flujos",
   "list.newFlow": "Nuevo flujo",
+  "list.seeAll": "Ver los {{total}} flujos",
   "list.newFlowNoOrgHint": "Selecciona una organización primero",
   "list.noOrgHint": "Selecciona o suplanta una organización para crear y ver flujos.",
   "list.search.placeholder": "Buscar flujos…",

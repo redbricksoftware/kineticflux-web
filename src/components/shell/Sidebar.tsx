@@ -159,6 +159,16 @@ export function Sidebar() {
               </span>
             )}
           </NavLink>
+          {canEdit && (
+            <button
+              type="button"
+              aria-label={t('flows:list.newFlow')}
+              onClick={() => navigate('/flows?new=1')}
+              className="flex h-8 w-6 items-center justify-center text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+            >
+              <Plus size={13} />
+            </button>
+          )}
           <button
             type="button"
             aria-label={t('common:nav.toggleFlows')}
@@ -193,15 +203,14 @@ export function Sidebar() {
               </NavLink>
             ))}
 
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => navigate('/flows?new=1')}
+            {flows && flows.length > recentFlows.length && (
+              <NavLink
+                to="/flows"
+                end
                 className="flex h-7 items-center gap-2 rounded-md px-1.5 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
               >
-                <Plus size={12} />
-                {t('flows:list.newFlow')}
-              </button>
+                {t('flows:list.seeAll', { total: flows.length })}
+              </NavLink>
             )}
           </div>
         )}

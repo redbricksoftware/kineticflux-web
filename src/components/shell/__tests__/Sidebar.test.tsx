@@ -90,6 +90,17 @@ describe('Sidebar', () => {
     );
     // The count badge still reports the full total.
     expect(screen.getByText('15')).toBeTruthy();
+    // Slack-pattern footer: "See all" links to the full list page.
+    const seeAll = screen.getByRole('link', { name: /see all 15 flows/i });
+    expect(seeAll.getAttribute('href')).toBe('/flows');
+  });
+
+  it('omits the "See all" row when every flow already fits in the nav', () => {
+    mockFlows.data = Array.from({ length: 3 }, (_, i) =>
+      makeFlow(i + 1, new Date(Date.UTC(2026, 0, i + 1)).toISOString()),
+    );
+    renderSidebar();
+    expect(screen.queryByRole('link', { name: /see all/i })).toBeNull();
   });
 
   it('navigates to /flows?new=1 when New Flow is clicked', () => {

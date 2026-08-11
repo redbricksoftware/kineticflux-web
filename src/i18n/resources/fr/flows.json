@@ -1,6 +1,7 @@
 {
   "page.title": "Flux",
   "list.newFlow": "Nouveau flux",
+  "list.seeAll": "Voir les {{total}} flux",
   "list.newFlowNoOrgHint": "Sélectionnez d'abord une organisation",
   "list.noOrgHint": "Sélectionnez ou empruntez l'identité d'une organisation pour créer et afficher des flux.",
   "list.search.placeholder": "Rechercher des flux…",
