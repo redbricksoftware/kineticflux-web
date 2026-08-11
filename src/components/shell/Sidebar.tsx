@@ -51,6 +51,8 @@ import { useListFlows } from '@/api/flows/useListFlows';
 import { cn } from '@/lib/utils';
 import { resolveGradient } from '@/lib/gradients';
 
+const MAX_NAV_FLOWS = 10;
+
 function SectionHeader({ label }: { label: string }) {
   return (
     <p className="mb-1 mt-5 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-fg first:mt-0">
@@ -95,7 +97,16 @@ export function Sidebar() {
   const canEdit = has(primaryOrgId, PermissionENUM.FLOW_EDIT);
 
   const { data: flows } = useListFlows(primaryOrgId);
-  const activeFlows = flows?.filter((f) => f.isActive) ?? [];
+  // Nav shows only the most recently touched flows; the full list lives on
+  // /flows (the parent link) and the badge still reports the total count.
+  const recentFlows = (flows?.filter((f) => f.isActive) ?? [])
+    .slice()
+    .sort(
+      (a, b) =>
+        new Date(b.updatedAt ?? b.createdAt ?? 0).getTime() -
+        new Date(a.updatedAt ?? a.createdAt ?? 0).getTime(),
+    )
+    .slice(0, MAX_NAV_FLOWS);
 
   const [flowsOpen, setFlowsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -161,7 +172,7 @@ export function Sidebar() {
 
         {flowsOpen && (
           <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
-            {activeFlows.map((flow) => (
+            {recentFlows.map((flow) => (
               <NavLink
                 key={flow.flowId}
                 to={`/flows/${flow.flowId}`}

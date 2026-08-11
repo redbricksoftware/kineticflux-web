@@ -37,9 +37,23 @@ vi.mock('@/auth/authStore', () => ({
     }),
 }));
 
+// Mutable flow list read by the hoisted vi.mock factory below.
+const mockFlows: { data: unknown[] } = { data: [] };
+
 vi.mock('@/api/flows/useListFlows', () => ({
-  useListFlows: () => ({ data: [] }),
+  useListFlows: () => ({ data: mockFlows.data }),
 }));
+
+function makeFlow(i: number, updatedAt: string) {
+  return {
+    flowId: `flow-${i}`,
+    name: `Flow ${i}`,
+    isActive: true,
+    gradient: null,
+    createdAt: updatedAt,
+    updatedAt,
+  };
+}
 
 function renderSidebar() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -58,6 +72,24 @@ describe('Sidebar', () => {
   beforeEach(() => {
     setAuth({ permissions: [PermissionENUM.FLOW_EDIT], isPlatformAdmin: false });
     mockNavigate.mockReset();
+    mockFlows.data = [];
+  });
+
+  it('caps the nav flow list at the 10 most recently updated flows', () => {
+    // 15 active flows, flow-15 newest → flow-1 oldest.
+    mockFlows.data = Array.from({ length: 15 }, (_, i) =>
+      makeFlow(i + 1, new Date(Date.UTC(2026, 0, i + 1)).toISOString()),
+    );
+    renderSidebar();
+    const flowLinks = screen
+      .getAllByRole('link')
+      .filter((l) => /^\/flows\/flow-\d+$/.test(l.getAttribute('href') ?? ''));
+    // Newest first; the 5 oldest (flow-1..flow-5) are dropped.
+    expect(flowLinks.map((l) => l.getAttribute('href'))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `/flows/flow-${15 - i}`),
+    );
+    // The count badge still reports the full total.
+    expect(screen.getByText('15')).toBeTruthy();
   });
 
   it('navigates to /flows?new=1 when New Flow is clicked', () => {
