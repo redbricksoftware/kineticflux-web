@@ -40,7 +40,6 @@
   "nav.workspace": "Espace de travail",
   "nav.workflows": "Flux de travail",
   "nav.dashboard": "Tableau de bord",
-  "nav.toggleFlows": "Afficher/masquer la liste des flux",
   "search.placeholder": "Rechercher…",
   "pagination.previous": "Précédent",
   "pagination.next": "Suivant",

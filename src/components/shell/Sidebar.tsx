@@ -108,7 +108,6 @@ export function Sidebar() {
     )
     .slice(0, MAX_NAV_FLOWS);
 
-  const [flowsOpen, setFlowsOpen] = useState(true);
   const [adminOpen, setAdminOpen] = useState(false);
   const [platformOpen, setPlatformOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -144,7 +143,8 @@ export function Sidebar() {
             end
             className={({ isActive }) =>
               cn(
-                'flex h-8 flex-1 items-center gap-2.5 rounded-l-md px-2 text-sm transition-colors',
+                'flex h-8 flex-1 items-center gap-2.5 px-2 text-sm transition-colors',
+                canEdit ? 'rounded-l-md' : 'rounded-md',
                 isActive
                   ? 'bg-border font-medium text-fg'
                   : 'text-muted-fg hover:bg-muted hover:text-fg',
@@ -164,56 +164,45 @@ export function Sidebar() {
               type="button"
               aria-label={t('flows:list.newFlow')}
               onClick={() => navigate('/flows?new=1')}
-              className="flex h-8 w-6 items-center justify-center text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+              className="flex h-8 w-6 items-center justify-center rounded-r-md text-muted-fg transition-colors hover:bg-muted hover:text-fg"
             >
               <Plus size={13} />
             </button>
           )}
-          <button
-            type="button"
-            aria-label={t('common:nav.toggleFlows')}
-            aria-expanded={flowsOpen}
-            onClick={() => setFlowsOpen((o) => !o)}
-            className="flex h-8 w-6 items-center justify-center rounded-r-md text-muted-fg transition-colors hover:bg-muted hover:text-fg"
-          >
-            {flowsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          </button>
         </div>
 
-        {flowsOpen && (
-          <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
-            {recentFlows.map((flow) => (
-              <NavLink
-                key={flow.flowId}
-                to={`/flows/${flow.flowId}`}
-                className={({ isActive }) =>
-                  cn(
-                    'flex h-7 items-center gap-2 rounded-md px-1.5 text-sm transition-colors',
-                    isActive
-                      ? 'bg-border font-medium text-fg'
-                      : 'text-muted-fg hover:bg-muted hover:text-fg',
-                  )
-                }
-              >
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${resolveGradient(flow.gradient)}`}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-xs">{flow.name}</span>
-              </NavLink>
-            ))}
+        <div className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-border pl-2">
+          {recentFlows.map((flow) => (
+            <NavLink
+              key={flow.flowId}
+              to={`/flows/${flow.flowId}`}
+              className={({ isActive }) =>
+                cn(
+                  'flex h-7 items-center gap-2 rounded-md px-1.5 text-sm transition-colors',
+                  isActive
+                    ? 'bg-border font-medium text-fg'
+                    : 'text-muted-fg hover:bg-muted hover:text-fg',
+                )
+              }
+            >
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${resolveGradient(flow.gradient)}`}
+                aria-hidden="true"
+              />
+              <span className="truncate text-xs">{flow.name}</span>
+            </NavLink>
+          ))}
 
-            {flows && flows.length > recentFlows.length && (
-              <NavLink
-                to="/flows"
-                end
-                className="flex h-7 items-center gap-2 rounded-md px-1.5 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
-              >
-                {t('flows:list.seeAll', { total: flows.length })}
-              </NavLink>
-            )}
-          </div>
-        )}
+          {flows && flows.length > recentFlows.length && (
+            <NavLink
+              to="/flows"
+              end
+              className="flex h-7 items-center gap-2 rounded-md px-1.5 text-xs text-muted-fg transition-colors hover:bg-muted hover:text-fg"
+            >
+              {t('flows:list.seeAll', { total: flows.length })}
+            </NavLink>
+          )}
+        </div>
       </div>
 
       {isAdmin && (

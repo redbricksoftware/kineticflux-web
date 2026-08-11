@@ -40,7 +40,6 @@
   "nav.workspace": "Workspace",
   "nav.workflows": "Workflows",
   "nav.dashboard": "Dashboard",
-  "nav.toggleFlows": "Toggle flows list",
   "search.placeholder": "Search…",
   "pagination.previous": "Previous",
   "pagination.next": "Next",
