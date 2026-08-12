@@ -38,7 +38,9 @@ export function Banner({
 }
 
 // Wrap the existing store so call sites use intent verbs.
-// alertStore uses variant: 'success' | 'error' | 'info' — map accordingly.
+// alertStore uses variant: 'success' | 'error' | 'warning' | 'info' — map
+// accordingly. No `warning` verb here yet; the one partial-outcome call site
+// (LogsPage's bulk rerun) pushes the store directly.
 export function useToast() {
   const push = useAlertStore((s) => s.push)
   return {
