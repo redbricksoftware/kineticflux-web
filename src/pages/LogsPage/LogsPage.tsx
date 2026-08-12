@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Search, Download, X, Clock, ChevronUp, ChevronDown, RotateCcw, Pencil, Sparkles,
 } from 'lucide-react';
@@ -9,7 +11,7 @@ import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/sha
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { useActiveOrgId } from '@/auth/useActiveOrgId';
 import { useAuthStore } from '@/auth/authStore';
-import { useListRuns } from '@/api/runs/useListRuns';
+import { useListRuns, runsQueryKey } from '@/api/runs/useListRuns';
 import { useListFlows } from '@/api/flows/useListFlows';
 import { useFlowFilterOptions } from '@/api/flows/useFlowFilterOptions';
 import { isTerminalRunStatus } from '@/api/runs/runStatus';
@@ -18,17 +20,45 @@ import { CancelRunModal } from '@/modals/CancelRunModal/CancelRunModal';
 import { StatusBadge } from '@/components/runs/StatusBadge';
 import { STATUS_STYLES, useStatusLabels } from '@/components/runs/statusLabels';
 import { useAlertStore } from '@/stores/alertStore';
+import type { Alert } from '@/stores/alertStore';
 import { client } from '@/api/client';
 import { reportError } from '@/lib/reportError';
 import { cn } from '@/lib/utils';
 import { formatRelativeTime } from '@/lib/format/relativeTime';
 import { formatDuration } from '@/lib/format/duration';
-import { formatUsdCents } from '@/lib/format/money';
+import { formatUsdMicros } from '@/lib/formatUsdMicros';
 import { IconButton, IconLink, Input, Select, SecondaryButton, CancelButton, ErrorState } from '@/components/ui';
 import { escapeCsvCell } from '@/lib/csvExport';
 import { RowRerunButton } from './RowRerunButton';
 
 const CANCELLABLE_STATUSES: ReadonlySet<RunStatusENUM> = new Set([RunStatusENUM.QUEUED, RunStatusENUM.RUNNING]);
+
+/**
+ * Wire shape of svc's `BulkRerunResponseDTO` (POST .../rerun-failed): both
+ * fields are lists, not counts.
+ */
+interface BulkRerunResponse {
+  accepted: string[];
+  rejected: Array<{ flowRunId: string; reason: string }>;
+}
+
+/**
+ * Pick the toast that honestly describes a bulk-rerun outcome. Everything used
+ * to be pushed as `info`, so a call that enqueued nothing looked identical to
+ * one that enqueued everything.
+ */
+function rerunAlertFor(accepted: number, rejected: number, t: TFunction): Omit<Alert, 'id'> {
+  if (accepted === 0 && rejected === 0) {
+    return { variant: 'info', title: t('runs:rerunAllFailed.none') };
+  }
+  if (rejected === 0) {
+    return { variant: 'success', title: t('runs:rerunAllFailed.success', { accepted }) };
+  }
+  if (accepted === 0) {
+    return { variant: 'error', title: t('runs:rerunAllFailed.noneAccepted', { rejected }) };
+  }
+  return { variant: 'warning', title: t('runs:rerunAllFailed.partial', { accepted, rejected }) };
+}
 
 // svc caps the runs list at 200 (ListRunsQueryDTO @Max(200)); all filter/sort/
 // search below is client-side over this window. When the raw result hits the cap,
@@ -187,6 +217,7 @@ export function LogsPage() {
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canExecute = hasPermission(orgId, PermissionENUM.FLOW_EXECUTE);
   const { push } = useAlertStore();
+  const queryClient = useQueryClient();
   const [rerunPending, setRerunPending] = useState(false);
 
   const flowsById = useMemo(
@@ -231,15 +262,21 @@ export function LogsPage() {
     if (!filterFlowId) return;
     setRerunPending(true);
     try {
-      const resp = await client.post<{ accepted: number; rejected: number }>(
+      // svc's BulkRerunResponseDTO returns ARRAYS, not counts — interpolating
+      // them straight into the toast rendered the accepted ids and a literal
+      // "[object Object]" for the rejections.
+      const resp = await client.post<BulkRerunResponse>(
         `/organizations/${orgId}/runs/flows/${filterFlowId}/rerun-failed`,
         {},
       );
-      const { accepted, rejected } = resp.data;
-      push({
-        variant: 'info',
-        title: t('runs:rerunAllFailed.success', { accepted, rejected }),
-      });
+      const accepted = resp.data.accepted?.length ?? 0;
+      const rejected = resp.data.rejected?.length ?? 0;
+      push(rerunAlertFor(accepted, rejected, t));
+      // The rerun enqueues brand-new QUEUED runs, but this list is exactly the
+      // case where polling is OFF (runsRefetchInterval returns false once every
+      // cached run is terminal, which is what "all failed" implies), so without
+      // an explicit invalidation they never appear until a manual reload.
+      await queryClient.invalidateQueries({ queryKey: runsQueryKey(orgId, RUN_LIMIT) });
     } catch {
       push({
         variant: 'error',
@@ -250,7 +287,44 @@ export function LogsPage() {
     }
   };
 
+  // Param string this page last saw *settled* — either because it wrote it, or
+  // because it just adopted it into state. Anything else can only have come
+  // from outside (a navigation while we stayed mounted). Seeded from the
+  // mount-time params so the `useState` initializers above — including the
+  // `runId` alias — remain the source of truth for a fresh mount.
+  const lastSyncedParams = useRef(searchParams.toString());
+
+  // ONE effect owns both directions of the URL ⇄ state sync. It used to only
+  // ever write state → params while still listing `searchParams` in its deps,
+  // so params arriving on an in-place navigation (a dashboard alert's
+  // `?runId=`, a link's `?status=`) re-ran it and were immediately overwritten
+  // from the state this page still held — the deep link was deleted unless it
+  // happened to arrive on a fresh mount.
   useEffect(() => {
+    const current = searchParams.toString();
+
+    // ── params → state ──────────────────────────────────────────────────
+    // An external change is the newer intent, so it wins over whatever the
+    // user had selected here (same as if they had arrived on a fresh mount).
+    if (current !== lastSyncedParams.current) {
+      lastSyncedParams.current = current;
+      setSearch(searchParams.get('q') ?? searchParams.get('runId') ?? '');
+      setFilterStatuses(parseStatusParam(searchParams.get('status')));
+      setFilterTrigger(parseTriggerParam(searchParams.get('trigger')));
+      setFilterFlowId(searchParams.get('flowId') ?? '');
+      setSort({
+        key: parseSortKeyParam(searchParams.get('sortKey')),
+        dir: parseSortDirParam(searchParams.get('sortDir')),
+      });
+      // Those setState calls re-run this effect with `current` already
+      // recorded, and that pass takes the write-back branch below — which is
+      // what normalizes the URL (consumes the `runId` alias, drops values that
+      // failed validation). No loop: the write-back records what it wrote, so
+      // the pass after it finds the params unchanged and stops.
+      return;
+    }
+
+    // ── state → params ──────────────────────────────────────────────────
     const next = new URLSearchParams(searchParams);
     // One-time seed alias (WEB-BUG-021) — once consumed into `search` above,
     // the canonical `q` param below takes over; drop the alias so it doesn't
@@ -283,7 +357,8 @@ export function LogsPage() {
       next.delete('sortKey');
       next.delete('sortDir');
     }
-    if (next.toString() !== searchParams.toString()) {
+    if (next.toString() !== current) {
+      lastSyncedParams.current = next.toString();
       setSearchParams(next, { replace: true });
     }
   }, [filterStatuses, filterFlowId, filterTrigger, search, sort, searchParams, setSearchParams]);
@@ -306,6 +381,7 @@ export function LogsPage() {
       t('runs:list.column.startedAt'),
       t('runs:csv.finished'),
       t('runs:list.column.duration'),
+      t('runs:list.column.cost'),
     ];
     const rows = rs.map((r) => {
       const flowName = flowsById.get(r.flowId)?.name ?? r.flowId;
@@ -324,9 +400,13 @@ export function LogsPage() {
         absoluteTime(r.startedAt),
         absoluteTime(r.finishedAt),
         dur,
+        formatUsdMicros(r.totalCostMicros),
       ].map((v) => escapeCsvCell(String(v))).join(',');
     });
-    const csv = '﻿' + [header.join(','), ...rows].join('\n');
+    // The header cells are translated copy — a locale whose translation
+    // contains a comma or a quote would split into extra columns and misalign
+    // every row beneath it, so they go through the same escape as the data.
+    const csv = '﻿' + [header.map(escapeCsvCell).join(','), ...rows].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -566,23 +646,32 @@ export function LogsPage() {
                             style={{ background: `hsl(${flowHue(run.flowId)}, 60%, 55%)` }}
                           />
                           {flow ? (
+                            // bug 1a: the row itself already navigates to run-inspect
+                            // (onClick above); the label used to override that with a
+                            // link to the flow EDITOR, silently redirecting anyone who
+                            // clicked the name instead of the row background. Point the
+                            // label at the same run-inspect destination — "open the flow
+                            // in the editor" is now a distinct action button below.
+                            //
+                            // A deleted flow's name renders as that SAME link, only
+                            // muted. It used to be a bare span inside this
+                            // stopPropagation wrapper, which made it a dead zone: the
+                            // wrapper suppressed the row's navigation and nothing took
+                            // its place, while `hover:underline` still advertised a
+                            // click target. Deleting a flow doesn't make its runs
+                            // un-inspectable, so the row's own destination is the
+                            // consistent one; "open flow in editor" stays hidden
+                            // because that target really is gone.
                             <span
-                              className="font-medium text-fg hover:underline"
+                              className="font-medium hover:underline"
                               onClick={(e) => { e.stopPropagation(); }}
                             >
-                              {deletedFlowIds.has(run.flowId) ? (
-                                <span className="text-muted-fg">{flow.name}</span>
-                              ) : (
-                                // bug 1a: the row itself already navigates to run-inspect
-                                // (onClick above); the label used to override that with a
-                                // link to the flow EDITOR, silently redirecting anyone who
-                                // clicked the name instead of the row background. Point the
-                                // label at the same run-inspect destination — "open the flow
-                                // in the editor" is now a distinct action button below.
-                                <Link to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}>
-                                  {flow.name}
-                                </Link>
-                              )}
+                              <Link
+                                to={`/organizations/${orgId}/runs/${run.flowRunId}/inspect`}
+                                className={deletedFlowIds.has(run.flowId) ? 'text-muted-fg' : 'text-fg'}
+                              >
+                                {flow.name}
+                              </Link>
                             </span>
                           ) : (
                             <span className="font-mono text-xs text-muted-fg">{run.flowId.slice(0, 8)}…</span>
@@ -614,9 +703,11 @@ export function LogsPage() {
                       <td className="px-4 py-2.5"><StatusBadge status={run.status} /></td>
                       <td className="px-4 py-2.5"><TriggerBadge trigger={run.triggeredBy} /></td>
                       <td className="px-4 py-2.5 text-muted-fg tabular-nums">
-                        {run.totalCostMicros && BigInt(run.totalCostMicros) > 0n
-                          ? formatUsdCents(String(BigInt(run.totalCostMicros) / 10000n))
-                          : '—'}
+                        {/* formatUsdMicros ceil-rounds to the cent (the universal
+                            cost-rounding rule) and renders "—" for 0/absent. The
+                            old inline `/10000n` truncated instead, so every
+                            sub-cent run claimed to have been free. */}
+                        {formatUsdMicros(run.totalCostMicros)}
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-muted-fg">
                         {run.startedAt

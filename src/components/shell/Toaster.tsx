@@ -16,6 +16,7 @@ export function Toaster() {
             'pointer-events-auto flex max-w-sm items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg',
             a.variant === 'success' && 'border-green-500/20 bg-green-50 text-green-900 dark:bg-green-950/30 dark:text-green-300',
             a.variant === 'error' && 'border-red-500/20 bg-red-50 text-red-900 dark:bg-red-950/30 dark:text-red-300',
+            a.variant === 'warning' && 'border-amber-500/20 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-300',
             a.variant === 'info' && 'border-zinc-950/10 bg-white text-zinc-950 dark:border-white/10 dark:bg-zinc-900 dark:text-white',
           )}
           onClick={() => dismiss(a.id)}

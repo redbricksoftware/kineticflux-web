@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-export type AlertVariant = 'success' | 'error' | 'info';
+// 'warning' exists for outcomes that partly succeeded — a bulk action that
+// enqueued some items and rejected others is neither a success nor an error,
+// and reporting it as either lies about what happened.
+export type AlertVariant = 'success' | 'error' | 'warning' | 'info';
 
 export interface AlertAction {
   label: string;

@@ -1,16 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import i18n from 'i18next';
 import { escapeCsvCell } from '@/lib/csvExport';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation, useNavigationType, useSearchParams } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { FlowRunKindENUM, RunStatusENUM, RunTriggerENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import * as useListRunsModule from '@/api/runs/useListRuns';
+import { runsQueryKey } from '@/api/runs/useListRuns';
 import type { RerunOptionsDTO, RunChainEntryDTO } from '@kineticflux/shared-dto/runs/rerunOptions.dto';
 import { client } from '@/api/client';
+import { useAlertStore } from '@/stores/alertStore';
 import { LogsPage } from '../LogsPage';
 
 type RunsQueryResult = ReturnType<typeof useListRunsModule.useListRuns>;
@@ -89,7 +92,14 @@ const mockFlow = {
   flowFailureContact: null,
 };
 
-vi.mock('@/api/runs/useListRuns');
+// Only `useListRuns` is stubbed — `runsQueryKey` must stay real, because the
+// invalidation assertions below compare against the key the page actually uses.
+// (A bare `vi.mock(path)` automock would turn it into a mock returning
+// `undefined`, which invalidates EVERY query and makes those tests vacuous.)
+vi.mock('@/api/runs/useListRuns', async (importOriginal) => ({
+  ...(await importOriginal<typeof useListRunsModule>()),
+  useListRuns: vi.fn(),
+}));
 
 vi.mock('@/api/flows/useListFlows', () => ({
   useListFlows: () => ({ data: [mockFlow], isLoading: false, error: null }),
@@ -105,18 +115,63 @@ vi.mock('@/modals/CancelRunModal/CancelRunModal', () => ({
   CancelRunModal: () => null,
 }));
 
+// One client per test (recreated in beforeEach) so a test can spy on it —
+// e.g. the rerun-all-failed invalidation assertions.
+let queryClient: QueryClient;
+
 function wrapper({ children }: { children: ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return (
     <MemoryRouter>
-      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     </MemoryRouter>
   );
 }
 
+/**
+ * Renders LogsPage at an arbitrary URL alongside probes for the router state
+ * the page writes into (search params, navigation type, pathname) and buttons
+ * that perform an IN-PLACE param navigation — i.e. the params change while
+ * LogsPage stays mounted, which is exactly what a sidebar/dashboard link click
+ * does and what the URL-sync tests need.
+ */
+function renderPage(initialEntry = '/logs') {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProbe />
+        <LogsPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+function RouterProbe() {
+  const [params, setParams] = useSearchParams();
+  const navigationType = useNavigationType();
+  const location = useLocation();
+  return (
+    <div>
+      <span data-testid="probe-params">{params.toString()}</span>
+      <span data-testid="probe-navtype">{navigationType}</span>
+      <span data-testid="probe-path">{location.pathname}</span>
+      <button type="button" onClick={() => setParams(new URLSearchParams('status=FAILED'))}>
+        probe-goto-failed
+      </button>
+      <button type="button" onClick={() => setParams(new URLSearchParams('runId=run-aaa'))}>
+        probe-goto-runid
+      </button>
+    </div>
+  );
+}
+
+const probeParams = () => screen.getByTestId('probe-params').textContent;
+const currentParams = () => new URLSearchParams(probeParams() ?? '');
+
 beforeEach(() => {
   navigateMock.mockReset();
   grantExecute = true;
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  useAlertStore.setState({ alerts: [] });
   vi.mocked(client.get).mockReset();
   vi.mocked(client.post).mockReset();
   vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
@@ -540,6 +595,506 @@ describe('LogsPage', () => {
 
       const searchInput = screen.getByRole('searchbox');
       expect(searchInput).toHaveValue('run-bbb');
+    });
+  });
+
+  // ── URL ⇄ state sync ─────────────────────────────────────────────────────
+  // The sync used to be one-directional (state → params) while still listing
+  // `searchParams` in its deps, so params arriving while the page was already
+  // mounted were immediately overwritten from stale state.
+  describe('URL ⇄ state sync', () => {
+    it('writes the active filters into the URL', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      // Sort first: the header lives inside the table, which the status filter
+      // below empties out (no mock run is FAILED).
+      await user.click(screen.getByRole('button', { name: /^status$/i }));
+      await waitFor(() => expect(currentParams().get('sortKey')).toBe('status'));
+      expect(currentParams().get('sortDir')).toBe('desc');
+
+      await user.click(screen.getByRole('button', { name: 'Error' }));
+      await waitFor(() => expect(currentParams().get('status')).toBe('FAILED'));
+
+      await user.selectOptions(screen.getByDisplayValue('All triggers'), RunTriggerENUM.WEBHOOK);
+      await waitFor(() => expect(currentParams().get('trigger')).toBe('WEBHOOK'));
+
+      await user.selectOptions(screen.getByDisplayValue('All flows'), 'flow-1');
+      await waitFor(() => expect(currentParams().get('flowId')).toBe('flow-1'));
+
+      await user.type(screen.getByRole('searchbox'), 'cool');
+      await waitFor(() => expect(currentParams().get('q')).toBe('cool'));
+    });
+
+    it('removes every managed param when the filters are cleared', async () => {
+      const user = userEvent.setup();
+      renderPage('/logs?status=FAILED&trigger=WEBHOOK&flowId=flow-1&q=cool');
+
+      await waitFor(() => expect(currentParams().get('status')).toBe('FAILED'));
+      await user.click(screen.getByRole('button', { name: /clear/i }));
+
+      await waitFor(() => expect(probeParams()).toBe(''));
+    });
+
+    it('leaves the URL untouched when nothing is filtered (no redundant write)', () => {
+      renderPage();
+
+      expect(probeParams()).toBe('');
+      // A write would have replaced the entry and flipped this away from the
+      // initial POP — the "only write when the string actually changed" guard.
+      expect(screen.getByTestId('probe-navtype')).toHaveTextContent('POP');
+    });
+
+    it('writes with replace so filter changes do not stack history entries', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'Error' }));
+
+      await waitFor(() => expect(screen.getByTestId('probe-navtype')).toHaveTextContent('REPLACE'));
+    });
+
+    it('consumes the ?runId alias into the canonical ?q on a fresh mount', async () => {
+      renderPage('/logs?runId=run-bbb');
+
+      await waitFor(() => expect(probeParams()).toBe('q=run-bbb'));
+      expect(screen.getByRole('searchbox')).toHaveValue('run-bbb');
+    });
+
+    it('drops URL params that are not valid enum/literal values', async () => {
+      renderPage('/logs?status=NOPE&trigger=NOPE&sortKey=NOPE&sortDir=NOPE');
+
+      await waitFor(() => expect(probeParams()).toBe(''));
+    });
+
+    it('applies ?status=FAILED that arrives while the page is already mounted', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'probe-goto-failed' }));
+
+      // The incoming param must survive (not be deleted by a write-back from
+      // the page's stale state) AND actually drive the filter.
+      await waitFor(() => expect(probeParams()).toBe('status=FAILED'));
+      expect(screen.getByRole('button', { name: 'Error' })).toHaveAttribute('aria-pressed', 'true');
+      // mockRuns holds one SUCCEEDED and one RUNNING run — neither is FAILED.
+      expect(screen.getByText(/no runs match/i)).toBeInTheDocument();
+    });
+
+    it('applies a ?runId alias that arrives while the page is already mounted', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'probe-goto-runid' }));
+
+      await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue('run-aaa'));
+      await waitFor(() => expect(probeParams()).toBe('q=run-aaa'));
+      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+      expect(rows).toHaveLength(1);
+    });
+
+    it('lets an incoming navigation replace filters the user had set (params are the newer intent)', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.type(screen.getByRole('searchbox'), 'cool');
+      await waitFor(() => expect(probeParams()).toBe('q=cool'));
+
+      await user.click(screen.getByRole('button', { name: 'probe-goto-failed' }));
+
+      await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''));
+      expect(probeParams()).toBe('status=FAILED');
+    });
+  });
+
+  // ── rerun all failed ─────────────────────────────────────────────────────
+  describe('rerun all failed', () => {
+    const alerts = () => useAlertStore.getState().alerts;
+
+    async function pickFlowFilter(user: ReturnType<typeof userEvent.setup>) {
+      await user.selectOptions(screen.getByDisplayValue('All flows'), 'flow-1');
+    }
+
+    it('is hidden until a flow filter is active', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      expect(screen.queryByRole('button', { name: /rerun all failed/i })).toBeNull();
+      await pickFlowFilter(user);
+      expect(screen.getByRole('button', { name: /rerun all failed/i })).toBeInTheDocument();
+    });
+
+    it('is hidden without FLOW_EXECUTE even when a flow filter is active', async () => {
+      grantExecute = false;
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      expect(screen.queryByRole('button', { name: /rerun all failed/i })).toBeNull();
+    });
+
+    it('invalidates the runs list on success so the enqueued runs appear', async () => {
+      // Polling is off exactly here (every cached run is terminal → refetchInterval
+      // false), so without an explicit invalidation the new QUEUED runs never show.
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['new-run-1'], rejected: [] } });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() =>
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: runsQueryKey('org-1', 200) }),
+      );
+    });
+
+    it('POSTs to the flow-scoped rerun-failed route', async () => {
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: [], rejected: [] } });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() =>
+        expect(client.post).toHaveBeenCalledWith('/organizations/org-1/runs/flows/flow-1/rerun-failed', {}),
+      );
+    });
+
+    it('reports COUNTS from the {accepted: string[], rejected: object[]} wire shape', async () => {
+      // svc returns arrays (BulkRerunResponseDTO). Interpolating them straight
+      // into the toast rendered "run-1,run-2 accepted, [object Object] rejected".
+      vi.mocked(client.post).mockResolvedValue({
+        data: { accepted: ['run-1', 'run-2'], rejected: [{ flowRunId: 'run-3', reason: 'cannot rerun status=RUNNING' }] },
+      });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      const title = alerts()[0]!.title;
+      expect(title).toContain('2');
+      expect(title).toContain('1');
+      expect(title).not.toContain('run-1');
+      expect(title).not.toContain('[object Object]');
+    });
+
+    it('uses the success variant when nothing was rejected', async () => {
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: ['a', 'b'], rejected: [] } });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      expect(alerts()[0]!.variant).toBe('success');
+    });
+
+    it('uses the warning variant for a partial rerun', async () => {
+      vi.mocked(client.post).mockResolvedValue({
+        data: { accepted: ['a'], rejected: [{ flowRunId: 'b', reason: 'cannot rerun kind=PARTIAL' }] },
+      });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      expect(alerts()[0]!.variant).toBe('warning');
+    });
+
+    it('uses the error variant when every run was rejected', async () => {
+      vi.mocked(client.post).mockResolvedValue({
+        data: { accepted: [], rejected: [{ flowRunId: 'b', reason: 'not found in organization' }] },
+      });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      expect(alerts()[0]!.variant).toBe('error');
+    });
+
+    it('says so plainly when the window held no failed runs at all', async () => {
+      vi.mocked(client.post).mockResolvedValue({ data: { accepted: [], rejected: [] } });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      expect(alerts()[0]!.variant).toBe('info');
+      expect(alerts()[0]!.title).toMatch(/no failed runs/i);
+    });
+
+    it('disables the button while the POST is in flight and re-enables it after', async () => {
+      let resolvePost: (v: { data: { accepted: string[]; rejected: unknown[] } }) => void = () => {};
+      vi.mocked(client.post).mockReturnValue(
+        new Promise((res) => { resolvePost = res as typeof resolvePost; }),
+      );
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      const button = screen.getByRole('button', { name: /rerun all failed/i });
+      await user.click(button);
+
+      await waitFor(() => expect(button).toBeDisabled());
+      resolvePost({ data: { accepted: ['a'], rejected: [] } });
+      await waitFor(() => expect(button).toBeEnabled());
+    });
+
+    it('shows an error toast and does not invalidate when the POST fails', async () => {
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      vi.mocked(client.post).mockRejectedValue(new Error('boom'));
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      expect(alerts()[0]!.variant).toBe('error');
+      expect(alerts()[0]!.title).toMatch(/failed to rerun/i);
+      expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: runsQueryKey('org-1', 200) });
+    });
+  });
+
+  // ── ST-UX-1 cap banner ───────────────────────────────────────────────────
+  describe('run-cap banner (ST-UX-1)', () => {
+    function mockRunCount(n: number) {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: Array.from({ length: n }, (_, i) => ({
+          ...mockRuns[0]!,
+          flowRunId: `run-${i}`,
+        })) as unknown as RunsQueryResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as RunsQueryResult);
+    }
+
+    it('renders when the runs list comes back at the 200-row cap', () => {
+      mockRunCount(200);
+      render(wrapper({ children: <LogsPage /> }));
+
+      expect(screen.getByRole('status')).toHaveTextContent(/showing the 200 most recent runs/i);
+    });
+
+    it('does not render below the cap', () => {
+      mockRunCount(199);
+      render(wrapper({ children: <LogsPage /> }));
+
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('does not render while the query is still loading', () => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: undefined,
+        isLoading: true,
+        isError: false,
+        error: null,
+      } as unknown as RunsQueryResult);
+      render(wrapper({ children: <LogsPage /> }));
+
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+  });
+
+  // ── cost column ──────────────────────────────────────────────────────────
+  describe('cost column', () => {
+    function renderWithCost(totalCostMicros: string | null) {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: [{ ...mockRuns[0]!, totalCostMicros }] as unknown as RunsQueryResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as RunsQueryResult);
+      render(wrapper({ children: <LogsPage /> }));
+      return within(screen.getByRole('table')).getAllByRole('row')[1]!;
+    }
+
+    it('rounds a sub-cent cost UP to $0.01 instead of truncating it to $0.00', () => {
+      // 1 micro = $0.000001. Truncating (/10000n → 0 cents) rendered "$0.00",
+      // claiming a run that cost money was free.
+      const row = renderWithCost('1');
+      expect(within(row).getByText('$0.01')).toBeInTheDocument();
+      expect(within(row).queryByText('$0.00')).toBeNull();
+    });
+
+    it('renders a whole-dollar cost exactly', () => {
+      const row = renderWithCost('1230000');
+      expect(within(row).getByText('$1.23')).toBeInTheDocument();
+    });
+
+    it('renders an em-dash when the run has no recorded cost', () => {
+      const row = renderWithCost(null);
+      expect(within(row).getAllByText('—').length).toBeGreaterThan(0);
+      expect(within(row).queryByText(/^\$/)).toBeNull();
+    });
+
+    it('keeps full precision beyond Number.MAX_SAFE_INTEGER', () => {
+      const row = renderWithCost('12345678901234560001');
+      expect(within(row).getByText('$12345678901234.57')).toBeInTheDocument();
+    });
+  });
+
+  // ── CSV export ───────────────────────────────────────────────────────────
+  describe('CSV export', () => {
+    let capturedBlobs: Blob[];
+    let capturedAnchors: HTMLAnchorElement[];
+    let realCreateObjectURL: typeof URL.createObjectURL;
+    let realRevokeObjectURL: typeof URL.revokeObjectURL;
+
+    beforeEach(() => {
+      capturedBlobs = [];
+      capturedAnchors = [];
+      realCreateObjectURL = URL.createObjectURL;
+      realRevokeObjectURL = URL.revokeObjectURL;
+      URL.createObjectURL = vi.fn((b: Blob) => { capturedBlobs.push(b); return 'blob:mock'; });
+      URL.revokeObjectURL = vi.fn();
+      const realCreateElement = document.createElement.bind(document);
+      vi.spyOn(document, 'createElement').mockImplementation(((tag: string, opts?: ElementCreationOptions) => {
+        const el = realCreateElement(tag, opts);
+        if (tag === 'a') capturedAnchors.push(el as HTMLAnchorElement);
+        return el;
+      }) as typeof document.createElement);
+      // jsdom has no navigation; a real anchor click logs "Not implemented".
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      URL.createObjectURL = realCreateObjectURL;
+      URL.revokeObjectURL = realRevokeObjectURL;
+      vi.restoreAllMocks();
+    });
+
+    async function exportAndRead(): Promise<string> {
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: /export csv/i }));
+      expect(capturedBlobs).toHaveLength(1);
+      // Blob.text() runs "UTF-8 decode", which SWALLOWS a leading BOM — decode
+      // the raw bytes instead so the BOM assertion is not vacuously true.
+      const buf = await capturedBlobs[0]!.arrayBuffer();
+      return new TextDecoder('utf-8', { ignoreBOM: true }).decode(buf);
+    }
+
+    it('emits a UTF-8 BOM followed by the full header row, including Cost', async () => {
+      render(wrapper({ children: <LogsPage /> }));
+      const text = await exportAndRead();
+
+      expect(text.startsWith('﻿')).toBe(true);
+      expect(text.slice(1).split('\n')[0]).toBe(
+        '"Flow","Run ID","Status","Trigger","Enqueued","Started","Finished","Duration","Cost"',
+      );
+      expect(capturedBlobs[0]!.type).toBe('text/csv;charset=utf-8');
+    });
+
+    it('escapes a translated header cell that contains a comma', async () => {
+      // A locale whose "Flow" translation contains a comma would otherwise split
+      // into two header columns and misalign every row beneath it.
+      i18n.addResourceBundle('en', 'runs', { 'list.column.flow': 'Flow, by name' }, true, true);
+      try {
+        render(wrapper({ children: <LogsPage /> }));
+        const text = await exportAndRead();
+
+        const headerLine = text.slice(1).split('\n')[0]!;
+        expect(headerLine.startsWith('"Flow, by name","Run ID"')).toBe(true);
+        // 9 columns, not 10 — the comma stayed inside its quoted cell.
+        expect(headerLine.split('","')).toHaveLength(9);
+      } finally {
+        i18n.addResourceBundle('en', 'runs', { 'list.column.flow': 'Flow' }, true, true);
+      }
+    });
+
+    it('writes one row per run with the flow name, id, labels and cost', async () => {
+      vi.mocked(useListRunsModule.useListRuns).mockReturnValue({
+        data: [{ ...mockRuns[0]!, totalCostMicros: '1' }] as unknown as RunsQueryResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      } as RunsQueryResult);
+      render(wrapper({ children: <LogsPage /> }));
+      const text = await exportAndRead();
+
+      const lines = text.slice(1).split('\n');
+      expect(lines).toHaveLength(2);
+      const cells = lines[1]!.split(',');
+      expect(cells[0]).toBe('"My Cool Flow"');
+      expect(cells[1]).toBe('"run-aaa"');
+      expect(cells[2]).toBe('"Completed"');
+      expect(cells[3]).toBe('"Webhook"');
+      // Same ceil-rounded value the on-screen cost cell shows.
+      expect(lines[1]!.endsWith('"$0.01"')).toBe(true);
+    });
+
+    it('exports only the rows that pass the active filter', async () => {
+      const user = userEvent.setup();
+      render(wrapper({ children: <LogsPage /> }));
+      await user.click(screen.getByRole('button', { name: 'Running' }));
+
+      const text = await exportAndRead();
+      const lines = text.slice(1).split('\n');
+      expect(lines).toHaveLength(2);
+      expect(lines[1]).toContain('"run-bbb"');
+      expect(text).not.toContain('run-aaa');
+    });
+
+    it('names the file runs-export-<today>.csv', async () => {
+      render(wrapper({ children: <LogsPage /> }));
+      await exportAndRead();
+
+      const anchor = capturedAnchors.find((a) => a.download.startsWith('runs-export-'));
+      expect(anchor?.download).toBe(`runs-export-${new Date().toISOString().slice(0, 10)}.csv`);
+      expect(anchor?.href).toBe('blob:mock');
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+    });
+  });
+
+  // ── deleted-flow name (click dead-zone) ──────────────────────────────────
+  describe('deleted flow name', () => {
+    beforeEach(() => {
+      useFlowFilterOptionsMock.mockReturnValue({
+        data: [{ flowId: 'flow-1', name: 'My Cool Flow', deletedAt: '2026-01-01T00:00:00Z' }],
+        isLoading: false,
+      });
+    });
+
+    it('renders the name as a run-inspect link rather than an inert span', () => {
+      render(wrapper({ children: <LogsPage /> }));
+
+      const links = within(screen.getByRole('table')).getAllByRole('link', { name: 'My Cool Flow' });
+      expect(links[0]).toHaveAttribute('href', '/organizations/org-1/runs/run-bbb/inspect');
+    });
+
+    it('actually navigates when the deleted flow name is clicked (was a dead zone)', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      const link = within(screen.getByRole('table')).getAllByRole('link', { name: 'My Cool Flow' })[0]!;
+      await user.click(link);
+
+      await waitFor(() =>
+        expect(screen.getByTestId('probe-path')).toHaveTextContent('/organizations/org-1/runs/run-bbb/inspect'),
+      );
+    });
+
+    it('does not double-navigate via the row handler (stopPropagation retained)', async () => {
+      const user = userEvent.setup();
+      render(wrapper({ children: <LogsPage /> }));
+
+      const link = within(screen.getByRole('table')).getAllByRole('link', { name: 'My Cool Flow' })[0]!;
+      await user.click(link);
+
+      expect(navigateMock).not.toHaveBeenCalled();
     });
   });
 });
