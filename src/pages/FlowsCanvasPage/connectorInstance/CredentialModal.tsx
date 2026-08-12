@@ -71,7 +71,9 @@ const FILE_FIELD_TYPES: ReadonlySet<CredentialFieldDTO['type']> = new Set(['pem'
 // Hard cap on uploaded credential files (PEM keys, service-account JSON, etc.).
 // These are small text artifacts; anything past this is almost certainly a
 // mis-selected file and reading it would block the UI / bloat the payload.
-const MAX_CREDENTIAL_FILE_BYTES = 256 * 1024; // 256 KB
+// Exported so the too-large toast's copy and its test both read the cap from
+// here instead of restating it.
+export const MAX_CREDENTIAL_FILE_BYTES = 256 * 1024;
 
 function isSecretField(field: CredentialFieldDTO): boolean {
   return SECRET_FIELD_TYPES.has(field.type);
@@ -154,7 +156,9 @@ function CredentialFieldInput({
       if (file.size > MAX_CREDENTIAL_FILE_BYTES) {
         pushAlert({
           variant: 'error',
-          title: t('auth.modal.fileTooLarge', { max: '256 KB' }),
+          // The unit lives in the translated string (fr says "Ko"), so only the
+          // number crosses the interpolation boundary.
+          title: t('auth.modal.fileTooLarge', { maxKb: MAX_CREDENTIAL_FILE_BYTES / 1024 }),
         });
         return;
       }
@@ -357,15 +361,35 @@ export function CredentialModal({
   const [sessionTestReason, setSessionTestReason] = useState<string | null>(null);
   const [sessionTestedAt, setSessionTestedAt] = useState<string | null>(null);
 
+  // True once the user has edited any credential field since the last Test (or
+  // since the modal opened, when no Test has run). A test result describes the
+  // exact values that were sent; the moment one changes, BOTH the in-session
+  // result and the persisted one stop describing what is in the form. W4.4 #34
+  // closed this for the persisted status on rotation; the in-session status had
+  // the same hole — Test → paste a new secret → Save stamped VERIFIED onto
+  // credentials that were never tested (roulette 2026-08-12-credentialmo-1-1).
+  const [fieldsEditedSinceTest, setFieldsEditedSinceTest] = useState(false);
+
   // Display-only: falls back to the persisted result so reopening an edit modal
   // for an instance that already has a FAILED/VERIFIED result shows the badge
   // immediately, not only after a fresh in-modal Test click (CONNSAVE-SSRF T6b).
+  // Suppressed entirely once a field is edited — otherwise clearing a fresh
+  // FAILED result would uncover a stale persisted VERIFIED underneath it, which
+  // reads as "this passed".
   // No lastTestReason equivalent exists server-side to seed from — it stays
   // null until a fresh Test runs; the failed-chip copy tolerates an empty reason.
-  const displayTestStatus = sessionTestStatus ?? existingInstance?.lastTestStatus ?? null;
+  const displayTestStatus =
+    sessionTestStatus ?? (fieldsEditedSinceTest ? null : (existingInstance?.lastTestStatus ?? null));
 
-  const setFieldValue = (key: string, v: string) =>
+  const setFieldValue = (key: string, v: string) => {
     setFieldValues((prev) => ({ ...prev, [key]: v }));
+    // Note: `name` / `environment` deliberately do NOT invalidate — neither is
+    // part of the credential that was tested.
+    setSessionTestStatus(null);
+    setSessionTestReason(null);
+    setSessionTestedAt(null);
+    setFieldsEditedSinceTest(true);
+  };
 
   // Edit mode: pre-populate non-secret fields from existingInstance.metadata once the
   // schema has loaded. Secret fields start blank ("leave blank to keep existing").
@@ -448,9 +472,20 @@ export function CredentialModal({
     return true;
   }, [schema, fieldValues, isEdit]);
 
+  // CREATE mode resolves connectorId from the catalog query. Until that query
+  // settles — and if it settles without an entry for this vendor — connectorId
+  // is '', and a POST built from it is guaranteed-invalid (svc 400s on an empty
+  // connectorId). Gate Save on it and say why, rather than letting the user
+  // spend a click on a request that cannot succeed
+  // (roulette 2026-08-12-credentialmo-1-4).
+  // EDIT mode is unaffected: connectorId comes off existingInstance.
+  const catalogPending = !isEdit && catalogQuery.isLoading;
+  const connectorUnavailable = !isEdit && !catalogPending && connectorId === '';
+
   const saveDisabled =
     name.trim().length === 0 ||
     !allRequiredFieldsSatisfied ||
+    (!isEdit && connectorId === '') ||
     createMut.isPending ||
     updateMut.isPending;
 
@@ -478,12 +513,15 @@ export function CredentialModal({
       setSessionTestStatus(res.status);
       setSessionTestReason(res.reason ?? null);
       setSessionTestedAt(new Date().toISOString());
+      // The form now matches what was just tested — re-arm the invalidation.
+      setFieldsEditedSinceTest(false);
     } catch (err) {
       // Surface the server's failure detail via the shared messageFor helper —
       // same helper the Save error pill uses, which handles axios error narrowing.
       setSessionTestStatus(CredentialTestStatusENUM.FAILED);
       setSessionTestReason(messageFor(err, t));
       setSessionTestedAt(new Date().toISOString());
+      setFieldsEditedSinceTest(false);
     }
   };
 
@@ -530,13 +568,39 @@ export function CredentialModal({
         const nonSecretVisibleFields = visibleFields.filter((f) => !isSecretField(f));
         const nonSecretInputs = coerceFieldValuesForApi(nonSecretVisibleFields, fieldValues);
         const initialSnapshot = initialNonSecretCoerced;
-        const dirtyInputs = initialSnapshot === null
+        const dirtyInputs: Record<string, string | number> = initialSnapshot === null
           ? nonSecretInputs // no snapshot means we never prefilled — send everything
           : Object.fromEntries(
               Object.entries(nonSecretInputs).filter(
                 ([k, v]) => v !== initialSnapshot[k],
               ),
             );
+        if (initialSnapshot !== null) {
+          // Deletions. coerceFieldValuesForApi drops empty strings, so a field
+          // the user CLEARED simply disappears from nonSecretInputs — and svc
+          // merges the patch with a spread, which leaves an absent key at its
+          // stored value. The save then "succeeds" while silently discarding
+          // the deletion (roulette 2026-08-12-credentialmo-1-2). Express the
+          // removal explicitly instead.
+          //
+          // Empty string, not null: svc's validateMetadataPatch type-checks
+          // every patch value against the schema field's primitive kind, so
+          // `null` is rejected outright ("must be a string"). '' passes that
+          // check and overwrites the stored value on the merge.
+          //
+          // NUMBER fields are skipped — '' fails their type check and there is
+          // no other removal expression on the wire, so a cleared numeric field
+          // stays unexpressed (documented gap; sending anything would 400 the
+          // whole save). Hidden fields are excluded too: they are not in
+          // visibleFields, and a discriminator flip routes svc down the rotate
+          // path which rebuilds the full credsJson anyway.
+          for (const f of nonSecretVisibleFields) {
+            if (f.type === 'number') continue;
+            if (!(f.key in initialSnapshot)) continue;
+            if (f.key in nonSecretInputs) continue;
+            dirtyInputs[f.key] = '';
+          }
+        }
         if (Object.keys(dirtyInputs).length > 0) {
           patch.credsJsonPatch = dirtyInputs;
         }
@@ -734,8 +798,14 @@ export function CredentialModal({
             {testMut.isPending ? t('auth.modal.testing') : t('auth.modal.test')}
           </SecondaryButton>
         ) : null}
+        {/* The Save-error chip below announces itself; a Test result is just as
+            load-bearing, so both chips carry a live-region role — `status` for
+            the non-urgent pass, `alert` for the failure. */}
         {displayTestStatus === CredentialTestStatusENUM.VERIFIED ? (
-          <span className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">
+          <span
+            className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700"
+            role="status"
+          >
             {t('auth.modal.testStatus.verified')}
           </span>
         ) : null}
@@ -743,12 +813,26 @@ export function CredentialModal({
           <span
             className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
             title={sessionTestReason ?? ''}
+            role="alert"
           >
             {t('auth.modal.testStatus.failed', { reason: sessionTestReason ?? '' })}
           </span>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {catalogPending ? (
+          <span className="text-xs text-muted-fg" role="status">
+            {t('auth.modal.catalogLoading')}
+          </span>
+        ) : null}
+        {connectorUnavailable ? (
+          <span
+            className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"
+            role="alert"
+          >
+            {t('auth.modal.connectorUnavailable', { vendor })}
+          </span>
+        ) : null}
         {(createMut.isError || updateMut.isError) ? (
           <span
             className="max-w-full whitespace-normal break-words rounded bg-red-50 px-2 py-1 text-xs text-red-700"

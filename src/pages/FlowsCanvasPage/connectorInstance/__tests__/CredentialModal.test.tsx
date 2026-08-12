@@ -9,7 +9,8 @@ import {
 } from '@kineticflux/shared-dto/enums/index';
 import type { CredentialFieldDTO } from '@kineticflux/shared-dto/connectors/credential-schema.dto';
 import type { ConnectorInstanceRowDTO } from '@/api/connectors';
-import { CredentialModal } from '../CredentialModal';
+import { useAlertStore } from '@/stores/alertStore';
+import { CredentialModal, MAX_CREDENTIAL_FILE_BYTES } from '../CredentialModal';
 
 // Mock the API client module — the hooks call into these functions directly.
 vi.mock('@/api/connectors', async (orig) => {
@@ -810,6 +811,21 @@ describe('CredentialModal', () => {
 
   it('requiredWhen: Save button disabled until conditional required field is filled', async () => {
     (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSftpSchema());
+    // Catalog must carry the sftp entry, otherwise create-mode Save is held
+    // disabled by the connectorId gate and this test would pass vacuously
+    // regardless of the requiredWhen logic it is here to exercise.
+    (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        connectorId: 'conn-sftp',
+        vendor: 'sftp',
+        displayName: 'SFTP',
+        icon: null,
+        category: 'Storage',
+        authType: 'API_KEY',
+        allowedAuthTypes: ['API_KEY'],
+        status: ConnectorStatusENUM.GA,
+      },
+    ]);
 
     render(
       <CredentialModal
@@ -1650,6 +1666,481 @@ describe('CredentialModal', () => {
       await screen.findByLabelText(/Client ID/);
       expect(screen.queryByText(/✗/)).toBeNull();
       expect(screen.queryByText(/Authenticated/)).toBeNull();
+    });
+  });
+
+  // ── roulette 2026-08-12-credentialmo-1-1 ─────────────────────────────────
+  // A test result only describes the exact field values that were tested.
+  // W4.4 #34 stopped the PERSISTED status from riding along on a rotation; the
+  // same hole remained for a status produced in-session: Test → edit → Save
+  // stamped VERIFIED onto a patch carrying credentials that were never tested.
+  describe('test-then-edit invalidates the session test result', () => {
+    it('EDIT mode: rotating a secret AFTER a green Test does not stamp VERIFIED on the save', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (testCredentialsForInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.VERIFIED,
+        durationMs: 12,
+        reason: null,
+      });
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client Secret/);
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+      fireEvent.change(screen.getByLabelText(/Client Secret/), {
+        target: { value: 'tested-secret' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+      await screen.findByText(/Authenticated/);
+
+      // The user pastes a DIFFERENT secret and saves without re-testing.
+      fireEvent.change(screen.getByLabelText(/Client Secret/), {
+        target: { value: 'rotated-untested' },
+      });
+      // The green badge must not outlive the values it described.
+      await waitFor(() => expect(screen.queryByText(/Authenticated/)).toBeNull());
+
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      // The rotation itself still goes through…
+      expect(patchArg.credsJson).toEqual({ clientId: 'cid', clientSecret: 'rotated-untested' });
+      // …but the status of the PREVIOUS secret must not ride along with it.
+      expect(patchArg).not.toHaveProperty('lastTestStatus');
+      expect(patchArg).not.toHaveProperty('lastTestedAt');
+    });
+
+    it('EDIT mode: an edit after a FAILED Test does not flip the badge back to the persisted VERIFIED', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (testCredentialsForInstance as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.FAILED,
+        durationMs: 8,
+        reason: 'Bad creds',
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({
+            lastTestStatus: CredentialTestStatusENUM.VERIFIED,
+            lastTestedAt: '2026-01-01T00:00:00.000Z',
+          })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+      await screen.findByText(/Bad creds/);
+
+      // Editing clears the fresh FAILED result — it must NOT uncover the stale
+      // persisted VERIFIED underneath it, which would read as "this passed".
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid2' } });
+      await waitFor(() => expect(screen.queryByText(/Bad creds/)).toBeNull());
+      expect(screen.queryByText(/Authenticated/)).toBeNull();
+    });
+  });
+
+  // ── roulette 2026-08-12-credentialmo-1-2 ─────────────────────────────────
+  // The dirty-diff only walked the CURRENT inputs, and coerceFieldValuesForApi
+  // drops empty strings — so a cleared prefilled field vanished from the patch
+  // and svc's spread-merge kept the old value. The deletion was silently lost.
+  describe('clearing a prefilled non-secret field', () => {
+    const schemaWithOptionalMetadata = () =>
+      makeSchema({
+        fields: [
+          { key: 'clientId', displayName: 'Client ID', type: 'text' as const, required: true },
+          { key: 'region', displayName: 'Region', type: 'text' as const, required: false },
+          { key: 'port', displayName: 'Port', type: 'number' as const, required: false },
+          {
+            key: 'clientSecret',
+            displayName: 'Client Secret',
+            type: 'password' as const,
+            required: true,
+          },
+        ],
+      });
+
+    const prefilledInstance = () =>
+      makeInstance({
+        metadata: { clientId: 'cid', region: 'us-east-1', port: 8443 } as Record<string, unknown>,
+      });
+
+    it('sends an explicit empty string so the stored value is actually overwritten', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithOptionalMetadata(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={prefilledInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('us-east-1')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Region/), { target: { value: '' } });
+
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      // No secret was typed, so this stays a partial patch…
+      expect(patchArg).not.toHaveProperty('credsJson');
+      // …and the removal is EXPRESSED. An absent key would be a no-op merge.
+      expect(patchArg.credsJsonPatch).toEqual({ region: '' });
+    });
+
+    it('leaves untouched prefilled fields out of the patch when another one is cleared', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithOptionalMetadata(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={prefilledInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('us-east-1')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Region/), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      // clientId/port were never touched — re-sending them would look like a
+      // discriminator touch to svc and force a full SecretRef rotation (bug #23).
+      expect(Object.keys(patchArg.credsJsonPatch as Record<string, unknown>)).toEqual(['region']);
+    });
+
+    it('omits a cleared NUMBER field — svc has no wire expression for clearing one', async () => {
+      // KNOWN CROSS-REPO GAP (svc credentialValidation.validateMetadataPatch):
+      // the fast path type-checks every patch value against the schema, so a
+      // number field rejects both '' ("must be a number") and null. Sending
+      // either 400s the whole save. Until svc gains a removal expression, a
+      // cleared numeric field stays unexpressed — pinned here so the gap is
+      // visible rather than silently re-introduced as a 400.
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithOptionalMetadata(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={prefilledInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('8443')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Port/), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      expect(patchArg).not.toHaveProperty('credsJsonPatch');
+      expect(patchArg).not.toHaveProperty('credsJson');
+    });
+  });
+
+  // ── roulette 2026-08-12-credentialmo-1-4 ─────────────────────────────────
+  // connectorId comes from the catalog query in create mode. While that query
+  // is unresolved it is '' — an enabled Save fired a guaranteed-invalid POST.
+  describe('create-mode Save gating on the connector catalog', () => {
+    const fillCreateForm = () => {
+      fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'My ADP' } });
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+      fireEvent.change(screen.getByLabelText(/Client Secret/), { target: { value: 'csec' } });
+    };
+
+    it('keeps Save disabled while the catalog query is still in flight', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      // Never resolves — the catalog is still loading when the user finishes typing.
+      (listCatalog as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      fillCreateForm();
+
+      expect(screen.getByRole('button', { name: /^Save$/i })).toBeDisabled();
+      // …and the block is explained rather than silent.
+      expect(screen.getByRole('status')).toHaveTextContent(/connector/i);
+    });
+
+    it('keeps Save disabled and explains when the catalog has no entry for the vendor', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (listCatalog as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      fillCreateForm();
+
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+      expect(screen.getByRole('button', { name: /^Save$/i })).toBeDisabled();
+      expect(createConnectorInstance).not.toHaveBeenCalled();
+    });
+
+    it('EDIT mode: Save is not gated on the catalog — connectorId comes from the instance', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (listCatalog as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      fireEvent.change(screen.getByLabelText(/Client ID/), { target: { value: 'cid' } });
+
+      expect(screen.getByRole('button', { name: /^Save$/i })).toBeEnabled();
+    });
+  });
+
+  // ── roulette 2026-08-12-credentialmo-1-7 ─────────────────────────────────
+  // The Save-error chip announces itself; the Test-result chips did not.
+  describe('test-result chip a11y roles', () => {
+    it('announces a failed Test through role="alert"', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      (testCredentials as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        status: CredentialTestStatusENUM.FAILED,
+        durationMs: 100,
+        reason: 'Bad creds',
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      fireEvent.change(await screen.findByLabelText(/Client ID/), { target: { value: 'cid' } });
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Bad creds');
+    });
+
+    it('announces a verified credential through role="status"', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({
+            lastTestStatus: CredentialTestStatusENUM.VERIFIED,
+            lastTestedAt: '2026-01-01T00:00:00.000Z',
+          })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      await screen.findByLabelText(/Client ID/);
+      expect(screen.getByRole('status')).toHaveTextContent(/Authenticated/);
+    });
+  });
+
+  // ── folded in from the removed sibling suite (roulette 2026-08-12-credentialmo-1-5)
+  // These four cases used to live in a same-named hook-mocked file next to the
+  // component; they are the only coverage for the Test-rejection path, the
+  // autofill hardening, and both file-upload guards.
+  describe('Test failure surfaced from a rejected request', () => {
+    it('surfaces the server 422 detail in the failure chip instead of swallowing it', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+      // svc rejects the test connection with a structured 422. The isAxiosError
+      // flag is required so messageFor() can reach into the body.
+      (testCredentials as ReturnType<typeof vi.fn>).mockRejectedValueOnce({
+        isAxiosError: true,
+        response: { status: 422, data: { message: 'Invalid API key for region us-east-1' } },
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      fireEvent.change(await screen.findByLabelText(/Client ID/), { target: { value: 'bad' } });
+      fireEvent.click(screen.getByRole('button', { name: /Test connection/i }));
+
+      expect(await screen.findByText(/Invalid API key for region us-east-1/)).toBeInTheDocument();
+    });
+  });
+
+  describe('credential field autofill hardening', () => {
+    it('marks secret fields new-password and non-secret fields off', async () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(makeSchema());
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      // A connector secret is not the user's account password — autofilling a
+      // saved login here would leak the user's credential into a vendor field.
+      const secret = await screen.findByLabelText(/Client Secret/);
+      expect(secret).toHaveAttribute('autocomplete', 'new-password');
+      expect(screen.getByLabelText(/Client ID/)).toHaveAttribute('autocomplete', 'off');
+    });
+  });
+
+  describe('credential file upload guards', () => {
+    beforeEach(() => {
+      useAlertStore.setState({ alerts: [] });
+    });
+
+    const renderPemModal = () => {
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeSchema({
+          fields: [
+            { key: 'cert', displayName: 'Certificate', type: 'pem' as const, required: true },
+          ],
+        }),
+      );
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="create"
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+    };
+
+    const fileInput = () => document.getElementById('cred-field-cert') as HTMLInputElement;
+
+    it('rejects an oversized file with a toast naming the configured cap, and never reads it', async () => {
+      renderPemModal();
+      await waitFor(() => expect(fileInput()).toBeTruthy());
+
+      const big = new File(['x'], 'big.pem', { type: 'application/x-pem-file' });
+      // jsdom derives size from content length — stub it past the cap.
+      Object.defineProperty(big, 'size', { value: MAX_CREDENTIAL_FILE_BYTES + 1 });
+      const textSpy = vi.spyOn(big, 'text');
+
+      fireEvent.change(fileInput(), { target: { files: [big] } });
+
+      await waitFor(() => {
+        const errors = useAlertStore.getState().alerts.filter((a) => a.variant === 'error');
+        expect(errors).toHaveLength(1);
+        // The cap in the copy must track the constant, not a hardcoded literal.
+        expect(errors[0]!.title).toContain(`${MAX_CREDENTIAL_FILE_BYTES / 1024} KB`);
+      });
+      expect(textSpy).not.toHaveBeenCalled();
+      expect(screen.queryByText('big.pem')).toBeNull();
+    });
+
+    it('catches a file.text() rejection with a localized toast and does not set the filename', async () => {
+      renderPemModal();
+      await waitFor(() => expect(fileInput()).toBeTruthy());
+
+      const f = new File(['cert-bytes'], 'cert.pem', { type: 'application/x-pem-file' });
+      Object.defineProperty(f, 'size', { value: 10 });
+      vi.spyOn(f, 'text').mockRejectedValue(new Error('read error'));
+
+      fireEvent.change(fileInput(), { target: { files: [f] } });
+
+      await waitFor(() => {
+        const alerts = useAlertStore.getState().alerts;
+        expect(alerts.some((a) => a.variant === 'error' && /could not read/i.test(a.title))).toBe(
+          true,
+        );
+      });
+      expect(screen.queryByText('cert.pem')).toBeNull();
     });
   });
 });
