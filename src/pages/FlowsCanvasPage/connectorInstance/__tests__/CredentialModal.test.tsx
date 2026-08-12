@@ -1786,6 +1786,48 @@ describe('CredentialModal', () => {
         metadata: { clientId: 'cid', region: 'us-east-1', port: 8443 } as Record<string, unknown>,
       });
 
+    // One optional field of every type the modal renders, so the clear path can
+    // be asserted per TYPE rather than per field. Secret types (password/pem)
+    // are here to prove they stay OUT of the removal loop — they are never
+    // prefilled, so they have no stored value the modal could clear.
+    const schemaWithEveryRenderedType = () =>
+      makeSchema({
+        fields: [
+          { key: 'clientId', displayName: 'Client ID', type: 'text' as const, required: true },
+          { key: 'region', displayName: 'Region', type: 'text' as const, required: false },
+          { key: 'baseUrl', displayName: 'Base URL', type: 'url' as const, required: false },
+          { key: 'port', displayName: 'Port', type: 'number' as const, required: false },
+          {
+            key: 'tier',
+            displayName: 'Tier',
+            type: 'select' as const,
+            required: false,
+            options: [
+              { value: 'standard', label: 'Standard' },
+              { value: 'premium', label: 'Premium' },
+            ],
+          },
+          {
+            key: 'clientSecret',
+            displayName: 'Client Secret',
+            type: 'password' as const,
+            required: true,
+          },
+          { key: 'signingKey', displayName: 'Signing Key', type: 'pem' as const, required: false },
+        ],
+      });
+
+    const everyTypePrefilledInstance = () =>
+      makeInstance({
+        metadata: {
+          clientId: 'cid',
+          region: 'us-east-1',
+          baseUrl: 'https://api.example.com',
+          port: 8443,
+          tier: 'premium',
+        } as Record<string, unknown>,
+      });
+
     it('sends an explicit empty string so the stored value is actually overwritten', async () => {
       (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
         schemaWithOptionalMetadata(),
@@ -1852,13 +1894,76 @@ describe('CredentialModal', () => {
       expect(Object.keys(patchArg.credsJsonPatch as Record<string, unknown>)).toEqual(['region']);
     });
 
-    it('omits a cleared NUMBER field — svc has no wire expression for clearing one', async () => {
-      // KNOWN CROSS-REPO GAP (svc credentialValidation.validateMetadataPatch):
-      // the fast path type-checks every patch value against the schema, so a
-      // number field rejects both '' ("must be a number") and null. Sending
-      // either 400s the whole save. Until svc gains a removal expression, a
-      // cleared numeric field stays unexpressed — pinned here so the gap is
-      // visible rather than silently re-introduced as a 400.
+    it('expresses a cleared NUMBER field, and the reopened modal shows it gone', async () => {
+      // svc 080b8522 made '' (and null) the removal sentinel for EVERY schema
+      // field type, and the merge DELETES the key rather than storing an empty
+      // value. Deletion is what makes a numeric clear safe: a stored `port: ''`
+      // would brick the credential at RESOLVE time, not just at save (redis's
+      // materialiser parseInt's the value and throws on NaN for every run of
+      // every flow using the instance). With the key gone the resolver takes
+      // its documented default. Before that contract landed the modal had to
+      // skip numbers entirely (roulette 2026-08-12-numfieldremov-1-1).
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithOptionalMetadata(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance({ metadata: { clientId: 'cid', region: 'us-east-1' } as Record<string, unknown> }),
+      );
+
+      const view = render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={prefilledInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('8443')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Port/), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      // No secret was typed, so this stays a partial patch carrying only the removal.
+      expect(patchArg).not.toHaveProperty('credsJson');
+      expect(patchArg.credsJsonPatch).toEqual({ port: '' });
+
+      // Round-trip: svc dropped the key, so reopening must show the field empty
+      // rather than resurrecting the old value.
+      view.unmount();
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithOptionalMetadata(),
+      );
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({
+            metadata: { clientId: 'cid', region: 'us-east-1' } as Record<string, unknown>,
+          })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+      expect(await screen.findByDisplayValue('us-east-1')).toBeInTheDocument();
+      expect((screen.getByLabelText(/Port/) as HTMLInputElement).value).toBe('');
+    });
+
+    it('follows the VISIBLE field state when a numeric entry is unusable', async () => {
+      // `coerceFieldValuesForApi` drops non-finite numbers, so one could reach
+      // the removal loop as "absent from the coerced inputs" without the user
+      // having cleared anything. It cannot: a number input sanitises an
+      // out-of-range entry to the empty string, so the field the user is
+      // looking at IS empty and a clear is the honest reading of it. Asserted
+      // rather than assumed — the two halves must not drift apart, because a
+      // patch that disagrees with the visible form is how M2 (1-2) happened.
       (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
         schemaWithOptionalMetadata(),
       );
@@ -1879,14 +1984,180 @@ describe('CredentialModal', () => {
       );
 
       expect(await screen.findByDisplayValue('8443')).toBeInTheDocument();
-      fireEvent.change(screen.getByLabelText(/Port/), { target: { value: '' } });
+      const port = screen.getByLabelText(/Port/) as HTMLInputElement;
+      fireEvent.change(port, { target: { value: '1e999' } });
+      expect(port.value).toBe('');
+
       fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
       await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
       const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
         .calls[0]!;
-      expect(patchArg).not.toHaveProperty('credsJsonPatch');
-      expect(patchArg).not.toHaveProperty('credsJson');
+      expect(patchArg.credsJsonPatch).toEqual({ port: '' });
+    });
+
+    it('leaves a REQUIRED number field unclearable — Save stays disabled', async () => {
+      // Negative control for the removal loop. svc now 400s a required-field
+      // clear by name; the modal must never produce one. allRequiredFieldsSatisfied
+      // is what keeps that true, and it must keep covering numbers.
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeSchema({
+          fields: [
+            { key: 'clientId', displayName: 'Client ID', type: 'text' as const, required: true },
+            { key: 'port', displayName: 'Port', type: 'number' as const, required: true },
+            {
+              key: 'clientSecret',
+              displayName: 'Client Secret',
+              type: 'password' as const,
+              required: true,
+            },
+          ],
+        }),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({
+            metadata: { clientId: 'cid', port: 8443 } as Record<string, unknown>,
+          })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('8443')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Save$/i })).toBeEnabled();
+
+      fireEvent.change(screen.getByLabelText(/Port/), { target: { value: '' } });
+
+      expect(screen.getByRole('button', { name: /^Save$/i })).toBeDisabled();
+      expect(updateConnectorInstanceForVendor).not.toHaveBeenCalled();
+    });
+
+    it('expresses cleared URL and SELECT fields the same way', async () => {
+      // The removal loop is type-agnostic by design — one contract for every
+      // field type svc accepts a sentinel for. A `select` needs no new UI to be
+      // clearable: its rendered option list is prefixed with a selectable empty
+      // prompt option, so choosing that IS the clear.
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithEveryRenderedType(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={everyTypePrefilledInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('https://api.example.com')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Base URL/), { target: { value: '' } });
+      fireEvent.change(screen.getByLabelText(/Tier/), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      expect(patchArg.credsJsonPatch).toEqual({ baseUrl: '', tier: '' });
+    });
+
+    it('never emits a removal sentinel for a SECRET field, even one left in metadata', async () => {
+      // Secret fields render EMPTY in edit mode — blank means "keep the stored
+      // value", which at the DOM level is indistinguishable from cleared. Two
+      // independent guards keep them out of the removal loop: the prefill skips
+      // them (so they never enter the diff baseline) and the loop walks only
+      // non-secret fields. This fixture supplies the case where the FIRST one
+      // is load-bearing on its own — a `clientSecret` sitting in metadata,
+      // which is what schema drift leaves behind when a field changes from
+      // text to password after rows were written. Resurrecting it would print
+      // a stored secret into the form; clearing it would wipe the credential.
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithEveryRenderedType(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        makeInstance(),
+      );
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={makeInstance({
+            metadata: {
+              clientId: 'cid',
+              region: 'us-east-1',
+              clientSecret: 'leftover-from-a-schema-change',
+            } as Record<string, unknown>,
+          })}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('us-east-1')).toBeInTheDocument();
+      expect((screen.getByLabelText(/Client Secret/) as HTMLInputElement).value).toBe('');
+      expect(screen.queryByDisplayValue('leftover-from-a-schema-change')).toBeNull();
+
+      fireEvent.change(screen.getByLabelText(/Region/), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const [, , , patchArg] = (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mock
+        .calls[0]!;
+      // Only the field the user actually emptied. A blank secret is not a clear.
+      expect(patchArg.credsJsonPatch).toEqual({ region: '' });
+    });
+
+    it('surfaces svc’s required-field rejection verbatim instead of a generic error', async () => {
+      // The modal gates required-field clears itself, so this 400 should be
+      // unreachable — but it is the server's last word on the contract, and a
+      // schema/UI drift that lets one through must say WHICH field rather than
+      // "Bad request".
+      (fetchCredentialSchema as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+        schemaWithOptionalMetadata(),
+      );
+      (updateConnectorInstanceForVendor as ReturnType<typeof vi.fn>).mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: { message: "'port' is required and cannot be cleared" },
+        },
+      });
+
+      render(
+        <CredentialModal
+          vendor="adp"
+          orgId="org-1"
+          mode="edit"
+          existingInstance={prefilledInstance()}
+          onClose={() => {}}
+          onSaved={() => {}}
+        />,
+        { wrapper },
+      );
+
+      expect(await screen.findByDisplayValue('8443')).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Port/), { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
+
+      await waitFor(() => expect(updateConnectorInstanceForVendor).toHaveBeenCalledTimes(1));
+      const chip = await screen.findByText(/'port' is required and cannot be cleared/);
+      expect(chip).toBeInTheDocument();
+      expect(chip).toHaveAttribute('role', 'alert');
     });
   });
 

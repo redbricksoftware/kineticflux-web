@@ -583,21 +583,29 @@ export function CredentialModal({
           // the deletion (roulette 2026-08-12-credentialmo-1-2). Express the
           // removal explicitly instead.
           //
-          // Empty string, not null: svc's validateMetadataPatch type-checks
-          // every patch value against the schema field's primitive kind, so
-          // `null` is rejected outright ("must be a string"). '' passes that
-          // check and overwrites the stored value on the merge.
+          // Empty string, not null: both are accepted removal sentinels since
+          // svc 080b8522, and '' is what this modal has always sent. The merge
+          // DELETES the key rather than storing the empty value — which is what
+          // makes the rule safe for every field type, numbers included: a
+          // stored `port: ''` would fail at RESOLVE time, on every run of every
+          // flow using the credential, not merely at save.
           //
-          // NUMBER fields are skipped — '' fails their type check and there is
-          // no other removal expression on the wire, so a cleared numeric field
-          // stays unexpressed (documented gap; sending anything would 400 the
-          // whole save). Hidden fields are excluded too: they are not in
-          // visibleFields, and a discriminator flip routes svc down the rotate
-          // path which rebuilds the full credsJson anyway.
+          // Type-agnostic on purpose. The removal loop keys on the field being
+          // EMPTY IN THE FORM rather than on its absence from the coerced
+          // inputs, because coercion also drops values it cannot use (a
+          // non-finite number) — "the user emptied this" is the statement we
+          // mean, and the one the patch must agree with.
+          //
+          // Secret fields (password/pem/file) are excluded by
+          // nonSecretVisibleFields: they render blank in edit mode meaning
+          // "keep the stored value", so blank is not a clear. Clearing one is
+          // an API-level operation. Hidden fields are excluded too — a
+          // discriminator flip routes svc down the rotate path, which rebuilds
+          // the full credsJson anyway.
           for (const f of nonSecretVisibleFields) {
-            if (f.type === 'number') continue;
             if (!(f.key in initialSnapshot)) continue;
-            if (f.key in nonSecretInputs) continue;
+            const raw = fieldValues[f.key];
+            if (raw !== undefined && raw !== '') continue;
             dirtyInputs[f.key] = '';
           }
         }
