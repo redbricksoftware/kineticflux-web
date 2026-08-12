@@ -20,16 +20,32 @@ export function httpStatusOf(err: unknown): number | undefined {
 }
 
 /**
- * Extract a safe, user-presentable message string the server attached to a
- * 4xx body (`{ message: string }`). Returns undefined when absent, empty, or
- * not a plain string — never surfaces a nested object / array to the UI.
+ * Extract a safe, user-presentable message the server attached to a 4xx body.
+ *
+ * Handles BOTH shapes svc answers with: the scalar `{ message: string }` of a
+ * hand-thrown exception, and the `{ message: string[] }` of Nest's
+ * ValidationPipe — one entry per violated class-validator constraint. The
+ * array form was previously discarded, so every DTO-validation 400 in the app
+ * collapsed to the generic `errors:badRequest` copy and the user never learned
+ * WHICH field the server rejected. Entries are joined with '; ' (rather than
+ * ', ') because the constraint strings themselves often contain commas.
+ *
+ * Non-string entries are dropped, so a nested object still never reaches the
+ * UI. Returns undefined when the body carries nothing usable.
  */
 function serverMessageOf(err: unknown): string | undefined {
   if (!isAxiosError(err)) return undefined;
   const data: unknown = err.response?.data;
   if (data === null || typeof data !== 'object') return undefined;
   const message = (data as Record<string, unknown>).message;
-  return typeof message === 'string' && message.length > 0 ? message : undefined;
+  if (typeof message === 'string') return message.length > 0 ? message : undefined;
+  if (Array.isArray(message)) {
+    const joined = (message as unknown[])
+      .filter((m): m is string => typeof m === 'string' && m.length > 0)
+      .join('; ');
+    return joined.length > 0 ? joined : undefined;
+  }
+  return undefined;
 }
 
 /**

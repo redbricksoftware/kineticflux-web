@@ -54,6 +54,12 @@ export function useAdminUpdateCreditPolicy(orgId: string) {
       (await client.patch<CreditPolicyDTO>(`/admin/token-svc/orgs/${orgId}/credit/policy`, body)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: creditPolicyQueryKey(orgId) });
+      // The billing terms also drive the BALANCE verdict — `configured`,
+      // `effectiveLimitCredits` and `canProceed` are all derived from them —
+      // so a terms save that refreshed only the policy row left a
+      // just-bootstrapped org still showing "not on a credit plan" until the
+      // admin hit retry. Symmetric with the grant path below.
+      void qc.invalidateQueries({ queryKey: creditBalanceQueryKey(orgId) });
     },
   });
 }

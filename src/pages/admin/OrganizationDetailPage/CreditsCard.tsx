@@ -34,16 +34,37 @@ export interface CreditsCardProps {
   orgId: string;
 }
 
-/** Whole-credit bigint string -> locale-formatted integer. Mirrors
- * `CreditMeter.tsx`'s file-private `formatCredits` — kept local here rather
- * than extracted to a shared util, since this is the only other call site. */
-function formatCredits(value: string, locale: string): string {
-  return new Intl.NumberFormat(locale).format(BigInt(value));
-}
-
 const SIGNED_INT_RE = /^-?\d+$/;
 const UNSIGNED_INT_RE = /^\d+$/;
 const THRESHOLD_INT_RE = /^\d+$/;
+
+/** Whole-credit bigint string -> locale-formatted integer. Mirrors
+ * `CreditMeter.tsx`'s file-private `formatCredits` — kept local here rather
+ * than extracted to a shared util, since this is the only other call site.
+ *
+ * Seven server-supplied fields flow through here, and `BigInt()` THROWS on
+ * anything that isn't an integer literal. An uncaught throw during render
+ * takes the whole org-detail page down, so a token-svc value that ever drifts
+ * off the integer-string contract ('12.5', '1e3', a coerced null) is shown
+ * verbatim instead: the drift stays visible to the admin rather than being
+ * silently coerced to a plausible-looking number. `String()` is defensive
+ * against a non-string arriving despite the DTO type. */
+function formatCredits(value: string, locale: string): string {
+  const raw = String(value);
+  if (SIGNED_INT_RE.test(raw)) return new Intl.NumberFormat(locale).format(BigInt(raw));
+  return raw.trim() === '' ? '—' : raw;
+}
+
+/**
+ * A nullable bigint-string terms field on the wire: blank (or whitespace-only)
+ * means CLEAR, anything else is sent trimmed. The previous `value || null`
+ * passed a whitespace-only entry straight through, which `@IsNumberString`
+ * then rejected with a 400 the admin could not act on.
+ */
+function trimmedOrNull(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
 
 interface PolicyFormValues {
   billingMode: BillingModeENUM;
@@ -118,6 +139,37 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
 
   if (!canView) return null;
 
+  // Client-side mirrors of the `UpdateCreditPolicyDTO` constraints. Without
+  // them every malformed entry round-tripped to a Nest ValidationPipe 400 that
+  // named the field only inside its array-form `message`, leaving the admin
+  // with a generic toast and no idea which of the ten inputs was wrong.
+  const requiredMessage = t('orgDetail.credits.terms.errorRequired');
+  const notIntegerMessage = t('orgDetail.credits.terms.errorNotInteger');
+  const rolloverRangeMessage = t('orgDetail.credits.terms.errorRolloverRange');
+
+  /** Nullable bigint-string field: blank clears it, anything else is digits-only
+   * (`@IsNumberString({ no_symbols: true })` — no sign, decimal point or exponent). */
+  const optionalCreditsRules = {
+    validate: (value: string) =>
+      value.trim() === '' || UNSIGNED_INT_RE.test(value.trim()) || notIntegerMessage,
+  };
+
+  const allotmentRules = {
+    required: requiredMessage,
+    validate: (value: string) => UNSIGNED_INT_RE.test(value.trim()) || notIntegerMessage,
+  };
+
+  // `@IsInt() @Min(0) @Max(100)`. A number input yields '1.5'/'1e3' quite
+  // happily, so the integer shape is checked before the range.
+  const rolloverRules = {
+    required: requiredMessage,
+    validate: (value: string) => {
+      const trimmed = value.trim();
+      if (!UNSIGNED_INT_RE.test(trimmed)) return rolloverRangeMessage;
+      return Number(trimmed) <= 100 || rolloverRangeMessage;
+    },
+  };
+
   function openTermsDialog() {
     if (policy.data) {
       policyForm.reset({
@@ -147,19 +199,19 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
     const body: UpdateCreditPolicyDTO = {
       billingMode: values.billingMode,
       billingPeriod: values.billingPeriod,
-      allotmentCredits: values.allotmentCredits,
-      overageCapCredits: values.overageCapCredits || null,
+      allotmentCredits: values.allotmentCredits.trim(),
+      overageCapCredits: trimmedOrNull(values.overageCapCredits),
       rolloverPercent: Number(values.rolloverPercent),
-      negotiatedOverageRateMicroCents: values.negotiatedOverageRateMicroCents || null,
+      negotiatedOverageRateMicroCents: trimmedOrNull(values.negotiatedOverageRateMicroCents),
       thresholdPercents: values.thresholdPercents
         .split(',')
         .map((s) => s.trim())
         .filter((s) => s !== '')
         .map(Number),
-      dailyCutoffCredits: values.dailyCutoffCredits || null,
-      weeklyCutoffCredits: values.weeklyCutoffCredits || null,
-      dailyWarningCredits: values.dailyWarningCredits || null,
-      weeklyWarningCredits: values.weeklyWarningCredits || null,
+      dailyCutoffCredits: trimmedOrNull(values.dailyCutoffCredits),
+      weeklyCutoffCredits: trimmedOrNull(values.weeklyCutoffCredits),
+      dailyWarningCredits: trimmedOrNull(values.dailyWarningCredits),
+      weeklyWarningCredits: trimmedOrNull(values.weeklyWarningCredits),
     };
     updatePolicy.mutate(body, {
       onSuccess: () => {
@@ -348,15 +400,23 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
                 id="terms-allotmentCredits"
                 type="text"
                 invalid={!!policyForm.formState.errors.allotmentCredits}
-                {...policyForm.register('allotmentCredits', {
-                  required: true,
-                  pattern: UNSIGNED_INT_RE,
-                })}
+                {...policyForm.register('allotmentCredits', allotmentRules)}
               />
+              {policyForm.formState.errors.allotmentCredits && (
+                <ErrorMessage>{policyForm.formState.errors.allotmentCredits.message}</ErrorMessage>
+              )}
             </Field>
             <Field>
               <Label htmlFor="terms-overageCapCredits">{t('orgDetail.credits.field.overageCapCredits')}</Label>
-              <Input id="terms-overageCapCredits" type="text" {...policyForm.register('overageCapCredits')} />
+              <Input
+                id="terms-overageCapCredits"
+                type="text"
+                invalid={!!policyForm.formState.errors.overageCapCredits}
+                {...policyForm.register('overageCapCredits', optionalCreditsRules)}
+              />
+              {policyForm.formState.errors.overageCapCredits && (
+                <ErrorMessage>{policyForm.formState.errors.overageCapCredits.message}</ErrorMessage>
+              )}
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -367,8 +427,12 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
                 type="number"
                 min={0}
                 max={100}
-                {...policyForm.register('rolloverPercent')}
+                invalid={!!policyForm.formState.errors.rolloverPercent}
+                {...policyForm.register('rolloverPercent', rolloverRules)}
               />
+              {policyForm.formState.errors.rolloverPercent && (
+                <ErrorMessage>{policyForm.formState.errors.rolloverPercent.message}</ErrorMessage>
+              )}
             </Field>
             <Field>
               <Label htmlFor="terms-negotiatedOverageRateMicroCents">
@@ -377,8 +441,14 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
               <Input
                 id="terms-negotiatedOverageRateMicroCents"
                 type="text"
-                {...policyForm.register('negotiatedOverageRateMicroCents')}
+                invalid={!!policyForm.formState.errors.negotiatedOverageRateMicroCents}
+                {...policyForm.register('negotiatedOverageRateMicroCents', optionalCreditsRules)}
               />
+              {policyForm.formState.errors.negotiatedOverageRateMicroCents && (
+                <ErrorMessage>
+                  {policyForm.formState.errors.negotiatedOverageRateMicroCents.message}
+                </ErrorMessage>
+              )}
             </Field>
           </div>
           <Field>
@@ -404,21 +474,53 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
           <div className="grid grid-cols-2 gap-3">
             <Field>
               <Label htmlFor="terms-dailyCutoffCredits">{t('orgDetail.credits.field.dailyCutoffCredits')}</Label>
-              <Input id="terms-dailyCutoffCredits" type="text" {...policyForm.register('dailyCutoffCredits')} />
+              <Input
+                id="terms-dailyCutoffCredits"
+                type="text"
+                invalid={!!policyForm.formState.errors.dailyCutoffCredits}
+                {...policyForm.register('dailyCutoffCredits', optionalCreditsRules)}
+              />
+              {policyForm.formState.errors.dailyCutoffCredits && (
+                <ErrorMessage>{policyForm.formState.errors.dailyCutoffCredits.message}</ErrorMessage>
+              )}
             </Field>
             <Field>
               <Label htmlFor="terms-weeklyCutoffCredits">{t('orgDetail.credits.field.weeklyCutoffCredits')}</Label>
-              <Input id="terms-weeklyCutoffCredits" type="text" {...policyForm.register('weeklyCutoffCredits')} />
+              <Input
+                id="terms-weeklyCutoffCredits"
+                type="text"
+                invalid={!!policyForm.formState.errors.weeklyCutoffCredits}
+                {...policyForm.register('weeklyCutoffCredits', optionalCreditsRules)}
+              />
+              {policyForm.formState.errors.weeklyCutoffCredits && (
+                <ErrorMessage>{policyForm.formState.errors.weeklyCutoffCredits.message}</ErrorMessage>
+              )}
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field>
               <Label htmlFor="terms-dailyWarningCredits">{t('orgDetail.credits.field.dailyWarningCredits')}</Label>
-              <Input id="terms-dailyWarningCredits" type="text" {...policyForm.register('dailyWarningCredits')} />
+              <Input
+                id="terms-dailyWarningCredits"
+                type="text"
+                invalid={!!policyForm.formState.errors.dailyWarningCredits}
+                {...policyForm.register('dailyWarningCredits', optionalCreditsRules)}
+              />
+              {policyForm.formState.errors.dailyWarningCredits && (
+                <ErrorMessage>{policyForm.formState.errors.dailyWarningCredits.message}</ErrorMessage>
+              )}
             </Field>
             <Field>
               <Label htmlFor="terms-weeklyWarningCredits">{t('orgDetail.credits.field.weeklyWarningCredits')}</Label>
-              <Input id="terms-weeklyWarningCredits" type="text" {...policyForm.register('weeklyWarningCredits')} />
+              <Input
+                id="terms-weeklyWarningCredits"
+                type="text"
+                invalid={!!policyForm.formState.errors.weeklyWarningCredits}
+                {...policyForm.register('weeklyWarningCredits', optionalCreditsRules)}
+              />
+              {policyForm.formState.errors.weeklyWarningCredits && (
+                <ErrorMessage>{policyForm.formState.errors.weeklyWarningCredits.message}</ErrorMessage>
+              )}
             </Field>
           </div>
         </div>

@@ -68,6 +68,46 @@ describe('messageFor', () => {
     );
   });
 
+  // Nest's ValidationPipe answers a failed DTO with `message: string[]` — one
+  // entry per violated constraint. Collapsing that to the generic badRequest
+  // copy threw away the only text saying WHICH field the server rejected.
+  it('joins a Nest ValidationPipe array message into one presentable string', () => {
+    expect(
+      messageFor(
+        makeAxiosError(400, {
+          statusCode: 400,
+          error: 'Bad Request',
+          message: [
+            'overageCapCredits must be a number string',
+            'rolloverPercent must not be greater than 100',
+          ],
+        }),
+        t,
+      ),
+    ).toBe('overageCapCredits must be a number string; rolloverPercent must not be greater than 100');
+  });
+
+  it('surfaces a single-entry array message without a separator', () => {
+    expect(messageFor(makeAxiosError(400, { message: ['allotmentCredits must be a number string'] }), t)).toBe(
+      'allotmentCredits must be a number string',
+    );
+  });
+
+  it('drops non-string entries from an array message so no object reaches the UI', () => {
+    expect(
+      messageFor(makeAxiosError(400, { message: ['first is bad', { nested: true }, '', 42] }), t),
+    ).toBe('first is bad');
+  });
+
+  it('falls back to the resolved errors:badRequest copy when an array message has no usable strings', () => {
+    expect(messageFor(makeAxiosError(400, { message: [] }), t)).toBe(
+      "That request couldn't be completed.",
+    );
+    expect(messageFor(makeAxiosError(400, { message: [{ nested: true }] }), t)).toBe(
+      "That request couldn't be completed.",
+    );
+  });
+
   it('ignores a non-string server message and falls back to the resolved errors:badRequest copy', () => {
     expect(messageFor(makeAxiosError(400, { message: { nested: true } }), t)).toBe(
       "That request couldn't be completed.",
