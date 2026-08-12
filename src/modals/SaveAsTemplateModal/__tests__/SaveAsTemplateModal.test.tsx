@@ -8,11 +8,20 @@ import type { PendingConsentNoticeDTO } from '@kineticflux/shared-dto/consent/co
 
 type UserPermissionEntry = { organizationId: string | null; permissions: PermissionENUM[] };
 
+// `user` is REAL here on purpose: the modal's overwrite path gates on
+// `existing.createdBy === currentUserId`, and a mock without a user makes that
+// `undefined === undefined` — every ownership assertion would pass even with
+// the gate deleted or inverted. Fixtures below always set createdBy explicitly.
+const CURRENT_USER_ID = 'user-me';
+const TEAMMATE_USER_ID = 'user-teammate';
+
 const authState: {
   userPermissions: UserPermissionEntry[];
+  user: { userId: string } | null;
   hasPermission: (orgId: string | null, perm: PermissionENUM) => boolean;
 } = {
   userPermissions: [],
+  user: { userId: CURRENT_USER_ID },
   hasPermission(orgId, perm) {
     return authState.userPermissions.some(
       (e) =>
@@ -53,7 +62,20 @@ vi.mock('@/api/templates/useUpdateTemplate', () => ({
   }),
 }));
 
-const mockTemplatesList: { templateId: string; name: string; description: string | null; updatedAt: Date; lockVersion: number }[] = [];
+// `organizationId` and `createdBy` are REQUIRED on this fixture, not optional:
+// the conflict lookup keys on the row's bucket (uq_template_name_per_scope) and
+// the overwrite offer gates on authorship. Leaving either off is what made the
+// ownership assertions vacuous.
+type TemplateListFixture = {
+  templateId: string;
+  name: string;
+  description: string | null;
+  updatedAt: Date;
+  lockVersion: number;
+  organizationId: string | null;
+  createdBy: string | null;
+};
+const mockTemplatesList: TemplateListFixture[] = [];
 
 vi.mock('@/api/templates/useListTemplates', () => ({
   useListTemplates: () => ({
@@ -237,6 +259,7 @@ function renderModal(
 describe('SaveAsTemplateModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authState.user = { userId: CURRENT_USER_ID };
     mockCreateMutate.mockResolvedValue({ templateId: 't1', name: 'My Template' });
     mockUpdateMutate.mockResolvedValue({ templateId: 't1', name: 'My Template' });
     mockTemplatesList.length = 0;
@@ -267,6 +290,18 @@ describe('SaveAsTemplateModal', () => {
   });
 
   // ── Test 2: Save button disabled when name is empty ────────────────────────
+
+  it("prefills Description from the source flow's description", () => {
+    renderModal({
+      flow: {
+        flowId: 'flow-1',
+        organizationId: 'org-1',
+        description: 'Nightly Stripe reconciliation',
+        data: { nodes: [], edges: [] },
+      },
+    });
+    expect(screen.getByLabelText('Description')).toHaveValue('Nightly Stripe reconciliation');
+  });
 
   it('disables Save button when name is empty', () => {
     renderModal();
@@ -398,6 +433,8 @@ describe('SaveAsTemplateModal', () => {
       description: 'Conflict description',
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       lockVersion: 5,
+      organizationId: 'org-1',
+      createdBy: CURRENT_USER_ID,
     };
     mockTemplatesList.push(conflict);
 
@@ -433,6 +470,8 @@ describe('SaveAsTemplateModal', () => {
       description: null,
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       lockVersion: 7,
+      organizationId: 'org-1',
+      createdBy: CURRENT_USER_ID,
     };
     mockTemplatesList.push(conflict);
 
@@ -469,6 +508,293 @@ describe('SaveAsTemplateModal', () => {
     // not the hardcoded 0 that never matches TypeORM's @VersionColumn (>=1) and
     // always produced a 409 TEMPLATE_STALE.
     expect(updateArg.body.lockVersion).toBe(7);
+  });
+
+  // ── 409 conflict resolution: bucket + ownership ───────────────────────────
+  // The conflicting row is resolved client-side because svc's 409 is a bare
+  // unique-violation with no templateId. Two things decide which row (if any)
+  // may be offered for overwrite: the DB bucket the submit targeted, and
+  // authorship. Both are pinned here — the ownership tests in particular are
+  // written so that deleting or inverting `existing.createdBy === currentUserId`
+  // turns them red (a real user id in the auth mock, an explicit createdBy on
+  // every fixture, and a teammate-owned case).
+
+  const conflictError = () => Object.assign(new Error('Conflict'), { response: { status: 409 } });
+
+  describe('409 conflict resolution', () => {
+    it('offers overwrite only for a row the current user authored', async () => {
+      mockTemplatesList.push({
+        templateId: 't-mine',
+        name: 'Existing Template',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion: 3,
+        organizationId: 'org-1',
+        createdBy: CURRENT_USER_ID,
+      });
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Existing Template' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Overwrite' })).toBeInTheDocument();
+      });
+    });
+
+    it('refuses overwrite and shows "name taken" when the conflicting row belongs to a teammate', async () => {
+      mockTemplatesList.push({
+        templateId: 't-theirs',
+        name: 'Existing Template',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion: 3,
+        organizationId: 'org-1',
+        createdBy: TEAMMATE_USER_ID,
+      });
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Existing Template' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(/cannot be overwritten \(you are not the author\)/i);
+      });
+      expect(screen.queryByRole('button', { name: 'Overwrite' })).not.toBeInTheDocument();
+      expect(mockUpdateMutate).not.toHaveBeenCalled();
+    });
+
+    it('falls back to "name exists" when the 409 names no row the client can see', async () => {
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Existing Template' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(/A template with that name already exists\./i);
+      });
+      expect(screen.queryByRole('button', { name: 'Overwrite' })).not.toBeInTheDocument();
+    });
+
+    // ── Bucket semantics ───────────────────────────────────────────────────
+    // uq_template_name_per_scope is UNIQUE (COALESCE("organizationId", NIL), lower(name)):
+    // PLATFORM rows (null org) are their own bucket; ORG and COMMUNITY rows
+    // share their org's. A same-named row from the OTHER bucket is not the
+    // conflicting row and must never reach the scope-agnostic PUT.
+
+    it('does NOT offer a same-named PLATFORM row for an ORG-scoped overwrite', async () => {
+      mockTemplatesList.push({
+        templateId: 't-platform',
+        name: 'Shared Name',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion: 9,
+        organizationId: null, // PLATFORM bucket
+        createdBy: CURRENT_USER_ID,
+      });
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      // ORG-only eligibility → the submit targets the org bucket.
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Shared Name' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(/A template with that name already exists\./i);
+      });
+      expect(screen.queryByRole('button', { name: 'Overwrite' })).not.toBeInTheDocument();
+      expect(mockUpdateMutate).not.toHaveBeenCalled();
+    });
+
+    it('does NOT offer a same-named ORG row for a PLATFORM-scoped overwrite', async () => {
+      mockTemplatesList.push({
+        templateId: 't-org',
+        name: 'Shared Name',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion: 9,
+        organizationId: 'org-1', // ORG bucket
+        createdBy: CURRENT_USER_ID,
+      });
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      // PLATFORM-only eligibility → scope defaults to PLATFORM, orgId undefined.
+      renderModal({
+        permissions: [{ organizationId: null, permissions: [PermissionENUM.TEMPLATE_CREATE_PLATFORM] }],
+      });
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Shared Name' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(/A template with that name already exists\./i);
+      });
+      expect(screen.queryByRole('button', { name: 'Overwrite' })).not.toBeInTheDocument();
+      expect(mockUpdateMutate).not.toHaveBeenCalled();
+    });
+
+    it('offers a same-named PLATFORM row when the submit itself is PLATFORM-scoped', async () => {
+      mockTemplatesList.push({
+        templateId: 't-platform',
+        name: 'Shared Name',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion: 9,
+        organizationId: null,
+        createdBy: CURRENT_USER_ID,
+      });
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      renderModal({
+        permissions: [{ organizationId: null, permissions: [PermissionENUM.TEMPLATE_CREATE_PLATFORM] }],
+      });
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Shared Name' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      // The submit went out with no orgId (PLATFORM scope, POST /templates)…
+      const createArg = mockCreateMutate.mock.calls[0]![0] as { orgId: string | undefined; body: { scope: string } };
+      expect(createArg.orgId).toBeUndefined();
+      expect(createArg.body.scope).toBe(TemplateScopeENUM.PLATFORM);
+
+      // …and the same-bucket row IS the conflict.
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Overwrite' })).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }));
+      });
+      const updateArg = mockUpdateMutate.mock.calls[0]![0] as { templateId: string; body: { lockVersion: number } };
+      expect(updateArg.templateId).toBe('t-platform');
+      expect(updateArg.body.lockVersion).toBe(9);
+    });
+
+    it('does NOT treat an untrimmed stored name as a conflict (lower(name) does not trim)', async () => {
+      mockTemplatesList.push({
+        templateId: 't-padded',
+        name: '  Existing Template  ',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion: 4,
+        organizationId: 'org-1',
+        createdBy: CURRENT_USER_ID,
+      });
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Existing Template' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent(/A template with that name already exists\./i);
+      });
+      expect(mockUpdateMutate).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── TEMPLATE_STALE retry ──────────────────────────────────────────────────
+
+  describe('overwrite against a stale lockVersion', () => {
+    function pushOwnedConflict(lockVersion: number) {
+      mockTemplatesList.push({
+        templateId: 't-conflict',
+        name: 'Existing Template',
+        description: null,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        lockVersion,
+        organizationId: 'org-1',
+        createdBy: CURRENT_USER_ID,
+      });
+    }
+
+    async function openOverwriteDialog() {
+      mockCreateMutate.mockRejectedValueOnce(conflictError());
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Existing Template' } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Overwrite' })).toBeInTheDocument();
+      });
+    }
+
+    it('adopts the version from a TEMPLATE_STALE 409 so the retry succeeds', async () => {
+      pushOwnedConflict(2);
+      await openOverwriteDialog();
+
+      // First attempt loses the optimistic-lock race; svc replies with the
+      // row's CURRENT version.
+      mockUpdateMutate.mockRejectedValueOnce(
+        Object.assign(new Error('Conflict'), {
+          response: {
+            status: 409,
+            data: {
+              code: 'TEMPLATE_STALE',
+              currentLockVersion: 6,
+              yourLockVersion: 2,
+              latestUpdatedAt: '2026-02-02T00:00:00.000Z',
+              lastUpdatedByUserId: TEAMMATE_USER_ID,
+            },
+          },
+        }),
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }));
+      });
+
+      // Dialog stays open and the user is told why, rather than a generic
+      // "failed to overwrite" that leaves the retry looping on version 2.
+      expect(screen.getByRole('button', { name: 'Overwrite' })).toBeInTheDocument();
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({ title: expect.stringMatching(/changed since you opened/i) }),
+      );
+
+      // Retry now carries the refreshed version and lands.
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }));
+      });
+
+      expect(mockUpdateMutate).toHaveBeenCalledTimes(2);
+      const retryArg = mockUpdateMutate.mock.calls[1]![0] as { body: { lockVersion: number } };
+      expect(retryArg.body.lockVersion).toBe(6);
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'success', title: expect.stringMatching(/updated/i) }),
+      );
+    });
+
+    it('still reports a generic failure for a non-stale overwrite error', async () => {
+      pushOwnedConflict(2);
+      await openOverwriteDialog();
+
+      mockUpdateMutate.mockRejectedValueOnce(
+        Object.assign(new Error('Boom'), { response: { status: 500 } }),
+      );
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Overwrite' }));
+      });
+
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'error', title: 'Failed to overwrite template' }),
+      );
+    });
   });
 
   // ── Test 7: Scope radio only when eligible for BOTH ───────────────────────
@@ -686,6 +1012,56 @@ describe('SaveAsTemplateModal', () => {
         name: 'Community Flow',
         attribution: 'ORG_NAME',
       });
+    });
+
+    it('does NOT match an untrimmed stored community name against a trimmed submit', async () => {
+      mockMyCommunityTemplates.push({ templateId: 'ct-padded', name: '  Community Flow  ' });
+      mockPublishCommunityMutate.mockRejectedValueOnce(
+        Object.assign(new Error('Conflict'), { response: { status: 409 } }),
+      );
+
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Community Flow' } });
+      fireEvent.click(screen.getByRole('radio', { name: /Publish to community/i }));
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+
+      expect(screen.queryByRole('button', { name: /publish update/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(/A template with that name already exists\./i);
+    });
+
+    it('surfaces the reason when the community update itself conflicts, not a generic failure', async () => {
+      mockMyCommunityTemplates.push({ templateId: 'ct-conflict', name: 'Community Flow' });
+      mockPublishCommunityMutate.mockRejectedValueOnce(
+        Object.assign(new Error('Conflict'), { response: { status: 409 } }),
+      );
+      // svc rejects an update while a previous one is still in review.
+      mockPublishUpdateMutate.mockRejectedValueOnce(
+        Object.assign(new Error('Conflict'), { response: { status: 409 } }),
+      );
+
+      renderModal();
+      fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Community Flow' } });
+      fireEvent.click(screen.getByRole('radio', { name: /Publish to community/i }));
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /save.*template/i }));
+      });
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /publish update/i })).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /publish update/i }));
+      });
+
+      expect(mockPush).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'error',
+          title: expect.stringMatching(/already in review/i),
+        }),
+      );
     });
 
     it('success closes the modal and shows the scanning-info toast', async () => {

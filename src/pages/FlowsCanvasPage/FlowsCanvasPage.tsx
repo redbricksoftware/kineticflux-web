@@ -1015,6 +1015,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               onClose={() => setSaveTemplateOpen(false)}
               flow={{
                 flowId: (flow as { flowId?: string })?.flowId,
+                // The modal prefills its Description field from this; omitting
+                // it left that prefill permanently dead from the canvas.
+                description: (flow as { description?: string | null })?.description ?? null,
                 organizationId: (flow as { organizationId?: string })?.organizationId ?? organizationId,
                 data: flowGraphForTemplate,
               }}

@@ -145,6 +145,19 @@ vi.mock('./Palette/Palette', () => ({
 }));
 
 // ------------------------------------------------------------------
+// Mock SaveAsTemplateModal; capture the `flow` prop it is handed. The real
+// modal renders nothing while closed, so a null-rendering recorder is
+// behavior-neutral for every other test in this file.
+// ------------------------------------------------------------------
+let lastSaveAsTemplateFlow: { flowId?: string; description?: string | null; organizationId?: string } | null = null;
+vi.mock('@/modals/SaveAsTemplateModal', () => ({
+  SaveAsTemplateModal: (props: { flow: { flowId?: string; description?: string | null; organizationId?: string } }) => {
+    lastSaveAsTemplateFlow = props.flow;
+    return null;
+  },
+}));
+
+// ------------------------------------------------------------------
 // Mock useComponentManifests for manifest lookup
 // ------------------------------------------------------------------
 const advManifest = {
@@ -283,15 +296,23 @@ const authState: {
 
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: <T,>(sel: (s: typeof authState) => T) => sel(authState),
-  __setPermissions: (perms: string[]) => {
+  // `platformPerms` seeds a null-org entry — the only kind that satisfies a
+  // hasPermission(null, …) gate. Org-scoped entries never match one.
+  __setPermissions: (perms: string[], platformPerms: string[] = []) => {
     authState.userPermissions = [
       { organizationId: 'o', permissions: perms as PermissionENUM[] },
+      ...(platformPerms.length
+        ? [{ organizationId: null, permissions: platformPerms as PermissionENUM[] }]
+        : []),
     ];
   },
 }));
 import * as authMock from '@/auth/authStore';
-const setPermissions = (perms: string[]) =>
-  (authMock as unknown as { __setPermissions: (p: string[]) => void }).__setPermissions(perms);
+const setPermissions = (perms: string[], platformPerms?: string[]) =>
+  (authMock as unknown as { __setPermissions: (p: string[], pp?: string[]) => void }).__setPermissions(
+    perms,
+    platformPerms,
+  );
 
 // jsdom's DragEvent defines `dataTransfer` as a getter-only accessor, so
 // fireEvent.drop(target, { dataTransfer: {...} }) silently fails to attach it
@@ -470,6 +491,7 @@ describe('FlowsCanvasPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     lastPaletteProps = null;
+    lastSaveAsTemplateFlow = null;
     updateFlowMutateAsync.mockResolvedValue({});
     // Clear any assistant snapshot left over from a prior test so live-apply
     // assertions start from a clean store.
@@ -500,6 +522,24 @@ describe('FlowsCanvasPage', () => {
     setPermissions(['FLOW_EDIT']);
     render(wrap(<FlowsCanvasPage />));
     await waitFor(() => expect(screen.getByTestId('save-button')).toBeInTheDocument());
+  });
+
+  it("hands SaveAsTemplateModal the flow's description so its prefill can fire", async () => {
+    setPermissions(['FLOW_EDIT'], ['TEMPLATE_CREATE_PLATFORM']);
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...emptyFlow,
+      description: 'Nightly Stripe reconciliation',
+    });
+
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('pill-container');
+
+    await waitFor(() => expect(lastSaveAsTemplateFlow).not.toBeNull());
+    expect(lastSaveAsTemplateFlow).toMatchObject({
+      flowId: 'f',
+      organizationId: 'o',
+      description: 'Nightly Stripe reconciliation',
+    });
   });
 
   it('shows no Save CTA when clean — status chip reads Published', async () => {

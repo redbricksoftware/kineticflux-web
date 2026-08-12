@@ -34,6 +34,51 @@ import IconPickerField from '@/components/common/IconPickerField';
 import GradientPickerField from '@/components/common/GradientPickerField';
 import { ConfirmOverwriteDialog } from './ConfirmOverwriteDialog';
 
+// ── 409 conflict resolution ──────────────────────────────────────────────────
+// svc answers a duplicate name with a bare unique-violation 409 that carries no
+// templateId, so the conflicting row has to be resolved client-side. The index
+// it violated is
+//   uq_template_name_per_scope UNIQUE (COALESCE("organizationId", NIL_UUID), lower(name))
+// — PLATFORM rows (null organizationId) form their own bucket, ORG and COMMUNITY
+// rows share their org's. The lookup must therefore key on the SAME pair the
+// submit targeted: `PUT /templates/:id` overwrites by id and is scope-agnostic,
+// so a same-named row from the other bucket would be overwritten with someone
+// else's lockVersion.
+//
+// Names compare untrimmed on the stored side because `lower(name)` does not trim
+// either — a stored " Foo " never collided with a submitted "Foo", so it is not
+// the conflicting row.
+function sameNameKey(storedName: string, submittedName: string): boolean {
+  return storedName.toLowerCase() === submittedName.toLowerCase();
+}
+
+function findConflictInBucket(
+  rows: TemplateRowDTO[] | undefined,
+  submittedName: string,
+  submittedOrgId: string | undefined,
+): TemplateRowDTO | undefined {
+  const bucket = submittedOrgId ?? null;
+  return rows?.find(
+    (tpl) => (tpl.organizationId ?? null) === bucket && sameNameKey(tpl.name, submittedName),
+  );
+}
+
+/**
+ * svc rejects a lost optimistic-lock race with
+ * `{ code: 'TEMPLATE_STALE', currentLockVersion, latestUpdatedAt, … }`.
+ * Retrying with the version the dialog opened on can never succeed, so the
+ * fresh version has to be adopted before the next attempt.
+ */
+function readStaleConflict(err: unknown): { currentLockVersion: number; latestUpdatedAt?: string } | null {
+  const res = (err as {
+    response?: { status?: number; data?: { code?: string; currentLockVersion?: number; latestUpdatedAt?: string } };
+  })?.response;
+  if (res?.status !== 409) return null;
+  const data = res.data;
+  if (data?.code !== 'TEMPLATE_STALE' || typeof data.currentLockVersion !== 'number') return null;
+  return { currentLockVersion: data.currentLockVersion, latestUpdatedAt: data.latestUpdatedAt };
+}
+
 // ── Form (chrome-less, used by the SaveAsTemplateModal wrapper) ──────────────
 
 export interface SaveAsTemplateFormProps {
@@ -123,8 +168,8 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
 
   // Autofocus name on mount (each fresh form instance — modal re-opens via key remount)
   useEffect(() => {
-    const t = setTimeout(() => nameRef.current?.focus(), 50);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => nameRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   // ── Data hooks ─────────────────────────────────────────────────────────────
@@ -208,9 +253,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
         // also resolved. Only offer the overwrite dialog when the current user
         // owns the conflicting template; otherwise surface a clear "name taken"
         // message that avoids a confusing dead-end.
-        const existing = allTemplatesList?.find(
-          (tpl) => tpl.name.trim().toLowerCase() === dto.name.toLowerCase(),
-        );
+        const existing = findConflictInBucket(allTemplatesList, dto.name, orgId);
         if (existing && existing.createdBy === currentUserId) {
           setConflict(existing);
           setConfirmOpen(true);
@@ -239,10 +282,10 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
         // svc's 409 is a bare DB-unique-violation conflict with no templateId
         // in the payload — resolve the conflicting row by name against the
         // caller's own published templates, falling back to an id on the
-        // error payload if a future svc revision ever adds one.
-        const existing = myCommunityTemplates?.find(
-          (tpl) => tpl.name.trim().toLowerCase() === body.name.toLowerCase(),
-        );
+        // error payload if a future svc revision ever adds one. The bucket is
+        // implicit here: /templates/community/mine is already scoped to
+        // flow.organizationId, the same org this publish targets.
+        const existing = myCommunityTemplates?.find((tpl) => sameNameKey(tpl.name, body.name));
         const fallbackId = (err as { response?: { data?: { templateId?: string } } })?.response?.data?.templateId;
         const conflictId = existing?.templateId ?? fallbackId;
         if (conflictId) {
@@ -270,8 +313,19 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
       setCommunityConfirmOpen(false);
       setCommunityConflict(null);
       onSaved?.();
-    } catch {
-      pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite') });
+    } catch (err: unknown) {
+      // Both failure modes here are states the publisher can act on: svc 409s
+      // when the row is already SCANNING / has an update staged / is archived,
+      // and 404s when it is gone. Flattening them into the generic overwrite
+      // error left the user re-clicking a button that could never succeed.
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 409) {
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.community.errorUpdateInReview') });
+      } else if (status === 404) {
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.community.errorUpdateNotFound') });
+      } else {
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite') });
+      }
     }
   }
 
@@ -295,7 +349,25 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
       pushAlert({ variant: 'success', title: t('saveAsTemplate.successUpdated', { name: dto.name }) });
       setConfirmOpen(false);
       onSaved?.();
-    } catch {
+    } catch (err: unknown) {
+      // A TEMPLATE_STALE 409 means someone else saved between this dialog
+      // opening and Overwrite being pressed. Adopt the version (and timestamp)
+      // svc reports and leave the dialog open — re-submitting the stale version
+      // could only ever produce the same 409 again.
+      const stale = readStaleConflict(err);
+      if (stale) {
+        setConflict((prev) =>
+          prev
+            ? {
+                ...prev,
+                lockVersion: stale.currentLockVersion,
+                updatedAt: stale.latestUpdatedAt ? new Date(stale.latestUpdatedAt) : prev.updatedAt,
+              }
+            : prev,
+        );
+        pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwriteStale') });
+        return;
+      }
       pushAlert({ variant: 'error', title: t('saveAsTemplate.errorOverwrite') });
     }
   }
@@ -568,7 +640,7 @@ export function SaveAsTemplateModal({ open, onClose, flow }: SaveAsTemplateModal
       open={open}
       onClose={onClose}
       title={t('saveAsTemplate.title')}
-      description={t('saveAsTemplate.dialogDescription', "Save the current flow as a reusable template. Recognized credential fields (and values that look like secrets) are blanked by default — review the list below and blank anything else you don't want to share.")}
+      description={t('saveAsTemplate.dialogDescription')}
       footer={null}
       size="xl"
     >
