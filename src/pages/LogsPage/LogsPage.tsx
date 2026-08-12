@@ -269,6 +269,9 @@ export function LogsPage() {
         `/organizations/${orgId}/runs/flows/${filterFlowId}/rerun-failed`,
         {},
       );
+      // Defensive `?.`: the route answered 202, so runs WERE enqueued. A body
+      // that ever drifts from the DTO should cost us the counts, not turn a
+      // rerun that actually happened into a "Failed to rerun" toast.
       const accepted = resp.data.accepted?.length ?? 0;
       const rejected = resp.data.rejected?.length ?? 0;
       push(rerunAlertFor(accepted, rejected, t));

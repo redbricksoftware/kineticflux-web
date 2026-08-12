@@ -835,6 +835,20 @@ describe('LogsPage', () => {
       expect(alerts()[0]!.title).toMatch(/no failed runs/i);
     });
 
+    it('does not report a body that drifted from the DTO as a failed rerun', async () => {
+      // The route answered 202, so runs WERE enqueued — losing the counts must
+      // not turn that into "Failed to rerun. Please try again."
+      vi.mocked(client.post).mockResolvedValue({ data: {} });
+      const user = userEvent.setup();
+      renderPage();
+
+      await pickFlowFilter(user);
+      await user.click(screen.getByRole('button', { name: /rerun all failed/i }));
+
+      await waitFor(() => expect(alerts()).toHaveLength(1));
+      expect(alerts()[0]!.variant).not.toBe('error');
+    });
+
     it('disables the button while the POST is in flight and re-enables it after', async () => {
       let resolvePost: (v: { data: { accepted: string[]; rejected: unknown[] } }) => void = () => {};
       vi.mocked(client.post).mockReturnValue(
