@@ -57,6 +57,31 @@ function renderWithThrow() {
   return render(<RouterProvider router={router} />);
 }
 
+/**
+ * The real routes.tsx shape: the errorElement sits on a PATHLESS wrapper route
+ * between the shell layout and the page, and the page carries none of its own.
+ * Pins the premise that let the duplicate per-route errorElement on /flows/:id
+ * be deleted — a pathless ancestor covers its children with an identical render
+ * position, because it contributes no UI of its own.
+ */
+function renderWithThrowUnderPathlessBoundary() {
+  const router = createMemoryRouter(
+    [
+      {
+        element: <ShellLayout />,
+        children: [
+          {
+            errorElement: <RouteErrorPage />,
+            children: [{ path: '/flows/:id', element: <ThrowingPage /> }],
+          },
+        ],
+      },
+    ],
+    { initialEntries: ['/flows/abc'] },
+  );
+  return render(<RouterProvider router={router} />);
+}
+
 describe('RouteErrorPage', () => {
   it('renders in place of a throwing child while the app shell chrome survives', () => {
     renderWithThrow();
@@ -66,6 +91,15 @@ describe('RouteErrorPage', () => {
     expect(screen.getByText('This page hit an error')).toBeInTheDocument();
     // A reload action is offered.
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument();
+  });
+
+  it('covers a child route with no errorElement of its own via the pathless ancestor', () => {
+    renderWithThrowUnderPathlessBoundary();
+    // Same render position as an errorElement declared on the page route itself:
+    // inside the shell's Outlet, chrome intact.
+    expect(screen.getByTestId('app-shell-chrome')).toBeInTheDocument();
+    expect(screen.getByText('This page hit an error')).toBeInTheDocument();
+    expect(mockReportError).toHaveBeenCalledTimes(1);
   });
 
   it('reports the route error once (no toast)', () => {

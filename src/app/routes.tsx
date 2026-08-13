@@ -24,6 +24,7 @@ import { ConnectorsPage } from '@/pages/ConnectorsPage/ConnectorsPage';
 import { SecretsPage } from '@/pages/SecretsPage/SecretsPage';
 import { AppShell } from '@/components/shell/AppShell';
 import { RouteErrorPage } from '@/app/RouteErrorPage';
+import { RootErrorPage } from '@/app/RootErrorPage';
 import { RequireAuth } from '@/auth/guards/RequireAuth';
 import { RequirePasswordChanged } from '@/auth/guards/RequirePasswordChanged';
 import { RequirePermission } from '@/auth/guards/RequirePermission';
@@ -303,16 +304,20 @@ function RouteFallback() {
 }
 
 // Wrap a lazily-loaded element subtree in the shared Suspense boundary. Kept
-// OUTSIDE each <RequirePermission> so (a) the guard still gates before the lazy
-// chunk mounts/fetches, and (b) the literal `<RequirePermission …>` text stays
-// adjacent to its page element for the structural route-guard tests.
+// OUTSIDE each <RequirePermission> so the guard still gates before the lazy
+// chunk mounts/fetches.
 function suspended(node: ReactNode): ReactNode {
   return <Suspense fallback={<RouteFallback />}>{node}</Suspense>;
 }
 
 export const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route>
+    // Root boundary: catches everything the AppShell-branch boundary below
+    // cannot see — the pre-auth pages, the RequireAuth / RequirePasswordChanged
+    // guards, and AppShell's own chrome. Without it those throws fall through to
+    // React Router's built-in error screen, which is unstyled, unlocalized, and
+    // never reaches reportError.
+    <Route errorElement={<RootErrorPage />}>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
@@ -369,7 +374,6 @@ export const router = createBrowserRouter(
         />
         <Route
           path="/flows/:id"
-          errorElement={<RouteErrorPage />}
           element={
             <RequirePermission permissions={[PermissionENUM.FLOW_READ]}>
               <FlowsCanvasPage />
