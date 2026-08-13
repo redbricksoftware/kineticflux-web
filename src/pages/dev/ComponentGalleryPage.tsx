@@ -68,6 +68,7 @@ import {
   Label,
   Field,
 } from '@/components/ui'
+import type { DataTableColumn } from '@/components/ui'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
 // ---------------------------------------------------------------------------
@@ -87,9 +88,12 @@ interface GalleryFormValues {
 }
 
 const PLANS = ['starter', 'pro', 'enterprise'] as const
+// Combobox takes a mutable T[]. Hoisted rather than spread at the call site so
+// the identity stays stable across renders — it feeds a virtualizer.
+const PLAN_OPTIONS = [...PLANS]
 
 function FormSection() {
-  const { control, handleSubmit } = useForm<GalleryFormValues>({
+  const { control, handleSubmit, reset } = useForm<GalleryFormValues>({
     defaultValues: {
       requiredText: '',
       optionalText: 'Pre-filled value',
@@ -147,7 +151,7 @@ function FormSection() {
         control={control}
         name="search"
         label="Search (combobox)"
-        options={PLANS as unknown as string[]}
+        options={PLAN_OPTIONS}
         displayValue={(v) => v ?? ''}
         placeholder="Type to search…"
       >
@@ -167,7 +171,9 @@ function FormSection() {
       <CheckboxField control={control} name="agreeTerms" label="Agree to terms (checkbox)" />
       <div className="flex gap-2 pt-2">
         <SaveButton type="submit">Validate</SaveButton>
-        <CancelButton type="button">Reset</CancelButton>
+        <CancelButton type="button" onClick={() => reset()}>
+          Reset
+        </CancelButton>
       </div>
     </form>
   )
@@ -243,7 +249,7 @@ const SAMPLE_ROWS: SampleRow[] = [
   { id: '3', name: 'Error Reporter', status: 'FAILED', runs: 3 },
 ]
 
-const TABLE_COLUMNS: import('@/components/ui').DataTableColumn<SampleRow>[] = [
+const TABLE_COLUMNS: DataTableColumn<SampleRow>[] = [
   { key: 'name', label: 'Flow name' },
   { key: 'status', label: 'Status', render: (row) => <RunStatusBadge status={row.status} /> },
   { key: 'runs', label: 'Runs', render: (row) => String(row.runs) },

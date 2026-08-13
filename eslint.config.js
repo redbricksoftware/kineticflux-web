@@ -376,16 +376,14 @@ export default defineConfig([
   {
     // Dev component gallery — a dev-only showcase, never user-facing and not
     // shipped to end users. It legitimately renders demo literals (label/copy
-    // samples for every UI primitive) and uses inline `import()` type
-    // annotations to reference component prop types. Carve out exactly those two
-    // rules here; this block is LAST so it wins per flat-config last-match-wins.
+    // samples for every UI primitive), so carve out exactly that rule here;
+    // this block is LAST so it wins per flat-config last-match-wins.
     // Note: src/pages/dev/** is already excluded from the intent-layer block
-    // above — this block only relaxes i18next + consistent-type-imports.
+    // above — this block only relaxes i18next.
     files: ['src/pages/dev/**/*.{ts,tsx}'],
     plugins: { i18next: i18nextPlugin },
     rules: {
       'i18next/no-literal-string': 'off',
-      '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
 ]);
