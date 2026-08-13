@@ -1,18 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgAssistPage } from './OrgAssistPage';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import { useAlertStore } from '@/stores/alertStore';
-import { AssistMessageRoleENUM, type AssistMessageDTO } from '@/api/assist/types';
+import { makeAxiosError } from '@/test/makeAxiosError';
+import {
+  AssistMessageRoleENUM,
+  AssistToolNameENUM,
+  type AssistMessageDTO,
+  type AssistFormDescriptor,
+  type PanelBlock,
+} from '@/api/assist/types';
 
 // ---------------------------------------------------------------------------
 // Mocks
 // ---------------------------------------------------------------------------
 
-const activeOrgIdMock = vi.fn(() => 'org-1');
+// Returns null while the impersonation-session query that backs the real hook
+// is still in flight — see the deep-link test below.
+const activeOrgIdMock = vi.fn<() => string | null>(() => 'org-1');
 vi.mock('@/auth/useActiveOrgId', () => ({
   useActiveOrgId: () => activeOrgIdMock(),
 }));
@@ -65,9 +74,17 @@ vi.mock('./useOrgAssistStream', () => ({
   }),
 }));
 
-// Stub connector instances (used by OrgFormPromptBlock)
+// Stub connector instances (used by OrgFormPromptBlock). Indirected through a
+// mock fn so a single test can supply rows without a module-level re-mock.
+interface StubConnectorInstance {
+  connectorInstanceId: string;
+  name: string;
+  connectorVendor: string;
+  enabled: boolean;
+}
+const connectorInstancesMock = vi.fn<() => { data: StubConnectorInstance[] }>(() => ({ data: [] }));
 vi.mock('@/api/connectors/useConnectorInstances', () => ({
-  useConnectorInstances: () => ({ data: [] }),
+  useConnectorInstances: () => connectorInstancesMock(),
 }));
 
 // ---------------------------------------------------------------------------
@@ -148,6 +165,8 @@ describe('OrgAssistPage', () => {
     navigateMock.mockReset();
     activeOrgIdMock.mockReset();
     activeOrgIdMock.mockReturnValue('org-1');
+    connectorInstancesMock.mockReset();
+    connectorInstancesMock.mockReturnValue({ data: [] });
 
     // Default: resolve with an empty conversation matching WHATEVER id was
     // requested (tests that need specific content override with
@@ -322,7 +341,7 @@ describe('OrgAssistPage', () => {
   });
 
   it('fetch failure (404) navigates back to /assist and shows an error alert', async () => {
-    fetchOrgConversationByIdMock.mockRejectedValueOnce(new Error('Not Found'));
+    fetchOrgConversationByIdMock.mockRejectedValueOnce(makeAxiosError(404));
     renderPage('/assist/conv-missing');
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/assist', { replace: true }));
     expect(
@@ -341,7 +360,7 @@ describe('OrgAssistPage', () => {
       conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },
     });
-    fetchOrgConversationByIdMock.mockRejectedValue(new Error('Not Found'));
+    fetchOrgConversationByIdMock.mockRejectedValue(makeAxiosError(404));
     renderPage(`/assist/${FIXED_ID}`);
     await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledWith('org-1', FIXED_ID));
     // Give the query time to settle into isError and any (incorrect) bounce
@@ -369,7 +388,7 @@ describe('OrgAssistPage', () => {
     let callCount = 0;
     fetchOrgConversationByIdMock.mockImplementation(() => {
       callCount++;
-      if (callCount === 1) return Promise.reject(new Error('Not Found'));
+      if (callCount === 1) return Promise.reject(makeAxiosError(404));
       return Promise.resolve({
         ...emptyConversation(FIXED_ID),
         messages: [makeMessage({ id: 'm-caught-up', blocks: [{ kind: 'text' as const, text: 'Caught up message' }] })],
@@ -399,7 +418,7 @@ describe('OrgAssistPage', () => {
       conversationId: FIXED_ID,
       streaming: { messageId: 'm-inflight', pendingFormCallId: null },
     });
-    fetchOrgConversationByIdMock.mockRejectedValue(new Error('Not Found'));
+    fetchOrgConversationByIdMock.mockRejectedValue(makeAxiosError(404));
     renderPage(`/assist/${FIXED_ID}`);
     await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledTimes(1));
 
@@ -607,5 +626,407 @@ describe('OrgAssistPage', () => {
     });
     // The intent is retained so it can fire when streaming clears.
     expect(useOrgAssistStore.getState().pendingBuild).not.toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O2/O3 — groupBlocks. Seeds an assistant message's blocks directly
+  // and asserts on what the thread renders, so the module-private grouping is
+  // exercised through its real consumer rather than exported for testing.
+  // -------------------------------------------------------------------------
+  describe('tool-call grouping in the thread', () => {
+    // `blocks` is widened to PanelBlock (the store's live-only variants, e.g.
+    // `warning`, aren't part of the server DTO), so it is applied over the
+    // fixture rather than passed through makeMessage's DTO-typed overrides.
+    function seedBlocks(blocks: PanelBlock[]) {
+      useOrgAssistStore.setState({
+        conversationId: FIXED_ID,
+        messages: [{ ...makeMessage({ id: 'm-tools' }), blocks }],
+      });
+    }
+
+    const flowsResult = { flows: [{ flowId: 'f-1', name: 'Nightly sync' }], nextCursor: null };
+
+    /** A pair still awaiting its result renders the pulsing dot; a paired one
+     *  renders the check icon instead. */
+    function isPending(pair: HTMLElement): boolean {
+      return pair.querySelector('.animate-ping') !== null;
+    }
+
+    // O2: any non-tool block between a call and its result used to close the
+    // group, and the result was then matched only against the (now null) open
+    // group — so it was silently dropped and the call pulsed "pending" forever.
+    it('pairs a tool-result whose group was closed by an intervening warning block', async () => {
+      seedBlocks([
+        { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_CONNECTOR_INSTANCES, args: {} },
+        { kind: 'warning', code: 'budget_low', message: 'Heads up' },
+        { kind: 'tool-result', callId: 'c-1', result: { instances: [] } },
+      ]);
+      renderPage(`/assist/${FIXED_ID}`);
+      const pair = await screen.findByTestId('assist-tool-pair');
+      expect(pair).toHaveTextContent('list_connector_instances');
+      expect(isPending(pair)).toBe(false);
+      // The intervening block still renders in its own right.
+      expect(screen.getByTestId('assist-warning-block')).toHaveTextContent('Heads up');
+    });
+
+    // Negative control for the assertion above: a result whose callId matches
+    // NO call must not resolve some other call's pair.
+    it('leaves a call pending when the only result carries an unknown callId', async () => {
+      seedBlocks([
+        { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_CONNECTOR_INSTANCES, args: {} },
+        { kind: 'warning', code: 'budget_low', message: 'Heads up' },
+        { kind: 'tool-result', callId: 'c-other', result: { instances: [] } },
+      ]);
+      renderPage(`/assist/${FIXED_ID}`);
+      const pair = await screen.findByTestId('assist-tool-pair');
+      expect(isPending(pair)).toBe(true);
+    });
+
+    // O3: a card-backed tool used to render BOTH the card and a collapsed
+    // ToolGroup disclosure for the same call.
+    it('renders the custom card INSTEAD of a tool-group entry for a card-backed tool', async () => {
+      seedBlocks([
+        { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_FLOWS, args: {} },
+        { kind: 'tool-result', callId: 'c-1', result: flowsResult },
+      ]);
+      renderPage(`/assist/${FIXED_ID}`);
+      expect(await screen.findByText('Nightly sync')).toBeInTheDocument();
+      expect(screen.queryByTestId('assist-tool-group')).not.toBeInTheDocument();
+    });
+
+    // O2 × O3 together — the ordering the finding calls out as losing cards:
+    // the call is separated from its result by a group-closing block, so the
+    // result was dropped before renderToolResult ever saw it and the card
+    // never rendered at all.
+    it('still renders the card when the result arrives after a group-closing block', async () => {
+      seedBlocks([
+        { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_FLOWS, args: {} },
+        { kind: 'text', text: 'Let me look those up.' },
+        { kind: 'tool-result', callId: 'c-1', result: flowsResult },
+      ]);
+      renderPage(`/assist/${FIXED_ID}`);
+      expect(await screen.findByText('Nightly sync')).toBeInTheDocument();
+      expect(screen.getByText('Let me look those up.')).toBeInTheDocument();
+      expect(screen.queryByTestId('assist-tool-group')).not.toBeInTheDocument();
+    });
+
+    it('keeps sibling non-card calls in the group while the card-backed one is substituted', async () => {
+      seedBlocks([
+        { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_FLOWS, args: {} },
+        { kind: 'tool-call', callId: 'c-2', toolName: AssistToolNameENUM.LIST_CONNECTOR_INSTANCES, args: {} },
+        { kind: 'tool-result', callId: 'c-1', result: flowsResult },
+        { kind: 'tool-result', callId: 'c-2', result: { instances: [] } },
+      ]);
+      renderPage(`/assist/${FIXED_ID}`);
+      expect(await screen.findByText('Nightly sync')).toBeInTheDocument();
+      const pairs = screen.getAllByTestId('assist-tool-pair');
+      expect(pairs).toHaveLength(1);
+      expect(pairs[0]).toHaveTextContent('list_connector_instances');
+      expect(screen.queryByText('list_flows')).not.toBeInTheDocument();
+    });
+
+    // The card renderer returns null for an unrecognized/failed payload. The
+    // call must then stay visible in the group — dropping it would leave the
+    // user with no trace that the tool ran at all.
+    it('falls back to the tool-group when a card-backed result has an unrecognized shape', async () => {
+      seedBlocks([
+        { kind: 'tool-call', callId: 'c-1', toolName: AssistToolNameENUM.LIST_FLOWS, args: {} },
+        {
+          kind: 'tool-result',
+          callId: 'c-1',
+          isError: true,
+          result: { error: { code: 'forbidden', message: 'Nope' } },
+        },
+      ]);
+      renderPage(`/assist/${FIXED_ID}`);
+      const pair = await screen.findByTestId('assist-tool-pair');
+      expect(pair).toHaveTextContent('list_flows');
+      expect(isPending(pair)).toBe(false);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O1/O5 — OrgFormPromptBlock
+  // -------------------------------------------------------------------------
+  describe('OrgFormPromptBlock', () => {
+    function seedForm(form: AssistFormDescriptor) {
+      useOrgAssistStore.setState({
+        conversationId: FIXED_ID,
+        messages: [
+          makeMessage({ id: 'm-form', blocks: [{ kind: 'form-prompt', callId: 'cf-1', form }] }),
+        ],
+      });
+    }
+
+    it('blocks submit and reports which field is missing when a required field is empty', async () => {
+      seedForm({ fields: [{ name: 'account', label: 'Account id', kind: 'text', required: true }] });
+      renderPage(`/assist/${FIXED_ID}`);
+      await userEvent.click(await screen.findByRole('button', { name: /submit/i }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Account id is required');
+      expect(submitFormMock).not.toHaveBeenCalled();
+    });
+
+    it('submits the entered values under the form callId', async () => {
+      seedForm({
+        fields: [
+          { name: 'account', label: 'Account id', kind: 'text', required: true },
+          { name: 'region', label: 'Region', kind: 'select', options: [{ value: 'eu', label: 'Europe' }] },
+        ],
+      });
+      renderPage(`/assist/${FIXED_ID}`);
+      await userEvent.type(await screen.findByLabelText(/Account id/), 'acct-9');
+      await userEvent.selectOptions(screen.getByLabelText(/Region/), 'eu');
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(submitFormMock).toHaveBeenCalledTimes(1));
+      expect(submitFormMock).toHaveBeenCalledWith('cf-1', { account: 'acct-9', region: 'eu' });
+    });
+
+    it('offers only enabled connectorInstance rows of the field vendor', async () => {
+      connectorInstancesMock.mockReturnValue({
+        data: [
+          { connectorInstanceId: 'ci-1', name: 'Slack prod', connectorVendor: 'slack', enabled: true },
+          { connectorInstanceId: 'ci-2', name: 'Slack disabled', connectorVendor: 'slack', enabled: false },
+          { connectorInstanceId: 'ci-3', name: 'Stripe prod', connectorVendor: 'stripe', enabled: true },
+        ],
+      });
+      seedForm({
+        fields: [{ name: 'conn', label: 'Connection', kind: 'connectorInstance', vendor: 'slack' }],
+      });
+      renderPage(`/assist/${FIXED_ID}`);
+      const select = await screen.findByLabelText(/Connection/);
+      expect(select).toHaveTextContent('Slack prod');
+      expect(select).not.toHaveTextContent('Slack disabled');
+      expect(select).not.toHaveTextContent('Stripe prod');
+    });
+
+    // O1 (HIGH). The flow-panel sibling's documented SECURITY INVARIANT is that
+    // a secret NEVER traverses the LLM: it is POSTed to
+    // /assist/secrets/from-form and only a {variableName} reference is
+    // submitted. That endpoint is flow-scoped and org conversations carry a
+    // null flowId, so this surface cannot mint a reference — it must therefore
+    // refuse to COLLECT the value at all rather than submit it in the clear.
+    it('SECURITY: refuses a secret-kind field — no value input is rendered and no secret can reach the payload', async () => {
+      seedForm({
+        fields: [
+          { name: 'apiKey', label: 'API key', kind: 'secret', required: true },
+          { name: 'account', label: 'Account id', kind: 'text' },
+        ],
+      });
+      const { container } = renderPage(`/assist/${FIXED_ID}`);
+      await screen.findByText(/API key/);
+
+      // The refusal is explained, not silent.
+      expect(
+        screen.getByText(/Secrets can't be entered in the organization assistant/),
+      ).toBeInTheDocument();
+      // No control exists that could capture the value. A password input would
+      // signal safe handling this surface cannot provide.
+      expect(container.querySelector('input[type="password"]')).toBeNull();
+      expect(screen.queryByLabelText(/API key/)).not.toBeInTheDocument();
+
+      await userEvent.type(screen.getByLabelText(/Account id/), 'acct-9');
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+
+      await waitFor(() => expect(submitFormMock).toHaveBeenCalledTimes(1));
+      const payload = submitFormMock.mock.calls[0]?.[1] as Record<string, unknown>;
+      // Negative control: the secret's NAME must not appear either — a payload
+      // carrying `{apiKey: ''}` would still tell the model the field was asked.
+      expect(payload).toEqual({ account: 'acct-9' });
+      expect(Object.keys(payload)).not.toContain('apiKey');
+    });
+
+    // A required secret must not wedge the form: the composer is disabled while
+    // a form is pending, so an unsubmittable form would trap the conversation.
+    it('a REQUIRED secret field does not block submitting the rest of the form', async () => {
+      seedForm({
+        fields: [
+          { name: 'apiKey', label: 'API key', kind: 'secret', required: true },
+          { name: 'account', label: 'Account id', kind: 'text', required: true },
+        ],
+      });
+      renderPage(`/assist/${FIXED_ID}`);
+      await userEvent.type(await screen.findByLabelText(/Account id/), 'acct-9');
+      await userEvent.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(submitFormMock).toHaveBeenCalledWith('cf-1', { account: 'acct-9' }));
+    });
+
+    it('does not show the secret refusal banner on a form with no secret fields', async () => {
+      seedForm({ fields: [{ name: 'account', label: 'Account id', kind: 'text' }] });
+      renderPage(`/assist/${FIXED_ID}`);
+      await screen.findByLabelText(/Account id/);
+      expect(
+        screen.queryByText(/Secrets can't be entered in the organization assistant/),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O5 — OrgConfirmationBlock
+  // -------------------------------------------------------------------------
+  describe('OrgConfirmationBlock', () => {
+    beforeEach(() => {
+      useOrgAssistStore.setState({
+        conversationId: FIXED_ID,
+        messages: [
+          makeMessage({
+            id: 'm-confirm',
+            blocks: [
+              {
+                kind: 'confirmation-required',
+                callId: 'cc-1',
+                toolName: AssistToolNameENUM.PUBLISH_FLOW_BY_ID,
+                summary: { title: 'Publish this flow?', detail: 'Nightly sync will go live.' },
+              },
+            ],
+          }),
+        ],
+      });
+    });
+
+    it('submits the confirmation exactly once even when Confirm is clicked twice', async () => {
+      renderPage(`/assist/${FIXED_ID}`);
+      const confirm = await screen.findByRole('button', { name: 'Confirm' });
+      await userEvent.click(confirm);
+      await userEvent.click(confirm);
+      expect(submitFormMock).toHaveBeenCalledTimes(1);
+      expect(submitFormMock).toHaveBeenCalledWith('cc-1', { __confirmation: true, confirmed: true });
+      expect(confirm).toBeDisabled();
+    });
+
+    it('cancelling submits confirmed:false and locks both buttons', async () => {
+      renderPage(`/assist/${FIXED_ID}`);
+      const cancel = await screen.findByRole('button', { name: 'Cancel' });
+      await userEvent.click(cancel);
+      expect(submitFormMock).toHaveBeenCalledWith('cc-1', { __confirmation: true, confirmed: false });
+      await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      expect(submitFormMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O4 — by-id fetch error taxonomy. Only a genuine 404 means "this
+  // conversation is gone"; a 5xx or a network blip must not destroy the URL.
+  // -------------------------------------------------------------------------
+  describe('by-id fetch error taxonomy', () => {
+    it('a 500 does NOT bounce — it shows a retryable error instead of the not-found alert', async () => {
+      fetchOrgConversationByIdMock.mockRejectedValue(makeAxiosError(500));
+      renderPage('/assist/conv-x');
+      expect(await screen.findByTestId('org-assist-load-error')).toBeInTheDocument();
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-x');
+      expect(navigateMock).not.toHaveBeenCalledWith('/assist', { replace: true });
+      expect(
+        useAlertStore.getState().alerts.some((a) => a.title === 'That conversation is no longer available.'),
+      ).toBe(false);
+    });
+
+    it('a network error (no response) does NOT bounce', async () => {
+      fetchOrgConversationByIdMock.mockRejectedValue(makeAxiosError());
+      renderPage('/assist/conv-x');
+      expect(await screen.findByTestId('org-assist-load-error')).toBeInTheDocument();
+      expect(screen.getByTestId('location-probe')).toHaveAttribute('data-pathname', '/assist/conv-x');
+    });
+
+    it('Retry refetches and hydrates the conversation once the server recovers', async () => {
+      let calls = 0;
+      fetchOrgConversationByIdMock.mockImplementation((_orgId: string, id: string) => {
+        calls++;
+        if (calls === 1) return Promise.reject(makeAxiosError(503));
+        return Promise.resolve({
+          ...emptyConversation(id),
+          messages: [makeMessage({ id: 'm-ok', blocks: [{ kind: 'text' as const, text: 'Recovered' }] })],
+        });
+      });
+      renderPage('/assist/conv-x');
+      await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('Recovered')).toBeInTheDocument();
+      expect(screen.queryByTestId('org-assist-load-error')).not.toBeInTheDocument();
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O7 — the org-switch effect used to treat the FIRST async
+  // resolution of orgId (''→real, e.g. an impersonating platform admin whose
+  // impersonation query is still in flight on mount) as an org switch and
+  // bounced the deep link to blank /assist.
+  // -------------------------------------------------------------------------
+  it('an orgId resolving from unset to a real org preserves the deep link', async () => {
+    activeOrgIdMock.mockReturnValue(null);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // Built fresh on each call: passing the SAME element reference to rerender
+    // lets React bail out of re-rendering the subtree, so the page would never
+    // observe the new mocked orgId at all.
+    const makeUi = () => (
+      <MemoryRouter initialEntries={[`/assist/${FIXED_ID}`]}>
+        <QueryClientProvider client={qc}>
+          <LocationProbe />
+          <Routes>
+            <Route path="/assist" element={<OrgAssistPage />} />
+            <Route path="/assist/:conversationId" element={<OrgAssistPage />} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(makeUi());
+    await screen.findByTestId('org-assist-page');
+    // The by-id query is disabled until an org resolves, so nothing was fetched.
+    expect(fetchOrgConversationByIdMock).not.toHaveBeenCalled();
+
+    // The impersonation query resolves; orgId flips '' → 'org-1'.
+    activeOrgIdMock.mockReturnValue('org-1');
+    rerender(makeUi());
+
+    await waitFor(() => expect(fetchOrgConversationByIdMock).toHaveBeenCalledWith('org-1', FIXED_ID));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(navigateMock).not.toHaveBeenCalledWith('/assist', { replace: true });
+    expect(screen.getByTestId('location-probe')).toHaveAttribute(
+      'data-pathname',
+      `/assist/${FIXED_ID}`,
+    );
+    expect(useOrgAssistStore.getState().conversationId).toBe(FIXED_ID);
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O8 — Enter confirms an IME candidate; it must not send the draft.
+  // -------------------------------------------------------------------------
+  describe('composer IME composition guard', () => {
+    it('Enter while composing does not send, and a real Enter afterwards does', async () => {
+      renderPage();
+      const input = await screen.findByTestId('org-assist-input');
+      await userEvent.type(input, 'にほんご');
+
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+      expect(sendUserTextMock).not.toHaveBeenCalled();
+
+      // Legacy signal some IMEs still emit instead of isComposing.
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+      expect(sendUserTextMock).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(sendUserTextMock).toHaveBeenCalledWith('にほんご');
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // Roulette O10 — the thread showed "no messages yet" while an existing
+  // conversation was still being fetched.
+  // -------------------------------------------------------------------------
+  it('shows a loading indicator rather than the empty-state copy while a conversation loads', async () => {
+    let release: (v: unknown) => void = () => {};
+    fetchOrgConversationByIdMock.mockImplementation(
+      () => new Promise((r) => { release = r; }),
+    );
+    renderPage('/assist/conv-slow');
+
+    expect(await screen.findByTestId('org-assist-thread-loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('org-assist-empty-state')).not.toBeInTheDocument();
+
+    await act(async () => {
+      release(emptyConversation('conv-slow'));
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('org-assist-empty-state')).toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId('org-assist-thread-loading')).not.toBeInTheDocument();
   });
 });

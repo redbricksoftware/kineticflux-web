@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -12,9 +12,10 @@ import { ErrorBlock } from '@/modals/AssistantPanel/blocks/ErrorBlock';
 import { WarningBlock } from '@/modals/AssistantPanel/blocks/WarningBlock';
 import { FormSubmissionBlock } from '@/modals/AssistantPanel/blocks/FormSubmissionBlock';
 import { ToolGroup } from '@/modals/AssistantPanel/conversation-thread';
-import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, Banner, Select } from '@/components/ui';
+import { Input, Textarea, PrimaryButton, DeleteButton, SaveButton, CancelButton, SecondaryButton, Banner, Select } from '@/components/ui';
 import { useAutosizeTextarea } from '@/hooks/useAutosizeTextarea';
 import { useAlertStore } from '@/stores/alertStore';
+import { httpStatusOf } from '@/lib/httpError';
 import type {
   PanelBlock,
   AssistFormSubmissionValues,
@@ -54,19 +55,54 @@ function renderToolResult(toolName: string, result: unknown): React.ReactNode {
 // ---------------------------------------------------------------------------
 
 interface OrgFormPromptBlockProps {
-  messageId: string;
   callId: string;
   form: AssistFormDescriptor;
   orgId: string;
-  submitForm: (callId: string, values: AssistFormSubmissionValues | AssistConfirmationSubmission) => void;
+  submitForm: (
+    callId: string,
+    values: AssistFormSubmissionValues | AssistConfirmationSubmission,
+  ) => Promise<void>;
 }
 
-function OrgFormPromptBlock({ messageId: _messageId, callId, form, orgId, submitForm }: OrgFormPromptBlockProps) {
+/**
+ * Renders a form requested by the assistant via the `request_user_input` tool,
+ * scoped to the ORG surface.
+ *
+ * SECURITY INVARIANT — the same one the flow-panel sibling documents ("secret
+ * fields NEVER traverse the LLM"), enforced here by REFUSAL rather than by
+ * storage. The sibling upholds it by POSTing each secret to
+ * `/assist/secrets/from-form` and submitting only the returned
+ * `{ variableName }` reference. That endpoint is FLOW-scoped
+ * (`/organizations/:orgId/flows/:flowId/assist/secrets/from-form`) at every
+ * layer — a `ParseUUIDPipe`'d `:flowId` route param, a conversation lookup
+ * that filters on that `flowId`, and `SecretRefsService.createFromForm(orgId,
+ * flowId, …)` — while ORG conversations carry a NULL `flowId` by design. So
+ * this surface has no way to mint a reference, and the only way to honor the
+ * invariant is to never capture the value in the first place:
+ *
+ *   - a secret-kind field renders NO value-bearing control, so nothing can be
+ *     typed, held in component state, or read at submit time;
+ *   - a banner says why and points at the surfaces that CAN take a credential;
+ *   - the payload builder skips secret fields unconditionally, before the
+ *     required check, so a required secret cannot wedge the form either (the
+ *     composer is disabled while a form prompt is pending, so an unsubmittable
+ *     form would trap the conversation).
+ *
+ * This is latent today — `request_user_input` is `surfaces: ['flow']`, so no
+ * org turn can emit a form-prompt at all — but the block is reachable the
+ * moment that changes. Wiring the real mechanism needs an svc-side org-scoped
+ * intake endpoint (and a nullable-flowId path through `createFromForm`); when
+ * that lands, restore the sibling's `messageId` prop, which the endpoint needs
+ * to locate the form-prompt block it is minting against.
+ */
+function OrgFormPromptBlock({ callId, form, orgId, submitForm }: OrgFormPromptBlockProps) {
   const { t } = useTranslation(['org-assist', 'assist']);
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { data: connectorInstances } = useConnectorInstances(orgId);
+
+  const hasSecretField = form.fields.some((f) => f.kind === 'secret');
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,10 +111,11 @@ function OrgFormPromptBlock({ messageId: _messageId, callId, form, orgId, submit
     try {
       const payload: AssistFormSubmissionValues = {};
       for (const f of form.fields) {
+        // See the SECURITY INVARIANT above: a secret never reaches the LLM
+        // context or the persisted transcript from this surface. Skipped ahead
+        // of the required check so a required secret doesn't block the rest.
+        if (f.kind === 'secret') continue;
         const raw = values[f.name];
-        // Note: secret fields on the org surface are submitted as plain text
-        // (no /assist/secrets/from-form endpoint exists at org scope yet).
-        // DU11 will wire up org-scoped secret storage if needed.
         if (!raw && f.required) {
           throw new Error(t('assist:panel.form.fieldRequired', { label: f.label }));
         }
@@ -101,59 +138,78 @@ function OrgFormPromptBlock({ messageId: _messageId, callId, form, orgId, submit
       {form.description && (
         <div className="mb-2 text-xs text-muted-fg">{form.description}</div>
       )}
+      {hasSecretField && (
+        <Banner intent="warning" className="mb-2" data-testid="org-assist-form-secret-refused">
+          {t('org-assist:form.secretRefused.banner')}
+        </Banner>
+      )}
       <div className="space-y-2.5">
-        {form.fields.map((f) => (
-          <label key={f.name} className="block text-sm">
-            <span className="font-medium text-fg">
-              {f.label}
-              {f.required ? <span className="ml-0.5 text-destructive">*</span> : ''}
-            </span>
-            {f.description && (
-              <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
-            )}
-            {f.kind === 'select' ? (
-              <Select
-                className="mt-1"
-                value={values[f.name] ?? ''}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              >
-                <option value="" disabled>
-                  {t('assist:panel.form.choose')}
-                </option>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
+        {form.fields.map((f) =>
+          f.kind === 'secret' ? (
+            // Rendered as a plain <div>, not a <label>: there is deliberately
+            // no control to associate with, and a dangling label would suggest
+            // one exists.
+            <div key={f.name} className="text-sm">
+              <span className="font-medium text-fg">{f.label}</span>
+              {f.description && (
+                <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
+              )}
+              <p className="mt-1 rounded border border-dashed border-border px-2 py-1 text-[11px] text-muted-fg">
+                {t('org-assist:form.secretRefused.field')}
+              </p>
+            </div>
+          ) : (
+            <label key={f.name} className="block text-sm">
+              <span className="font-medium text-fg">
+                {f.label}
+                {f.required ? <span className="ml-0.5 text-destructive">*</span> : ''}
+              </span>
+              {f.description && (
+                <span className="mt-0.5 block text-[11px] text-muted-fg">{f.description}</span>
+              )}
+              {f.kind === 'select' ? (
+                <Select
+                  className="mt-1"
+                  value={values[f.name] ?? ''}
+                  onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                >
+                  <option value="" disabled>
+                    {t('assist:panel.form.choose')}
                   </option>
-                ))}
-              </Select>
-            ) : f.kind === 'connectorInstance' ? (
-              <Select
-                className="mt-1"
-                value={values[f.name] ?? ''}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              >
-                <option value="" disabled>
-                  {t('assist:panel.form.choose')}
-                </option>
-                {(connectorInstances ?? [])
-                  .filter((i) => i.connectorVendor === f.vendor && i.enabled)
-                  .map((i) => (
-                    <option key={i.connectorInstanceId} value={i.connectorInstanceId}>
-                      {i.name}
+                  {f.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
-              </Select>
-            ) : (
-              <Input
-                type={f.kind === 'secret' ? 'password' : 'text'}
-                autoComplete={f.kind === 'secret' ? 'off' : 'on'}
-                className="mt-1"
-                value={values[f.name] ?? ''}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-              />
-            )}
-          </label>
-        ))}
+                </Select>
+              ) : f.kind === 'connectorInstance' ? (
+                <Select
+                  className="mt-1"
+                  value={values[f.name] ?? ''}
+                  onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                >
+                  <option value="" disabled>
+                    {t('assist:panel.form.choose')}
+                  </option>
+                  {(connectorInstances ?? [])
+                    .filter((i) => i.connectorVendor === f.vendor && i.enabled)
+                    .map((i) => (
+                      <option key={i.connectorInstanceId} value={i.connectorInstanceId}>
+                        {i.name}
+                      </option>
+                    ))}
+                </Select>
+              ) : (
+                <Input
+                  type="text"
+                  className="mt-1"
+                  value={values[f.name] ?? ''}
+                  onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                />
+              )}
+            </label>
+          ),
+        )}
       </div>
       {error && (
         <Banner intent="danger" role="alert" className="mt-2">
@@ -174,7 +230,7 @@ function OrgFormPromptBlock({ messageId: _messageId, callId, form, orgId, submit
 interface OrgConfirmationBlockProps {
   callId: string;
   summary: { title: string; detail: string };
-  submitForm: (callId: string, values: AssistConfirmationSubmission) => void;
+  submitForm: (callId: string, values: AssistConfirmationSubmission) => Promise<void>;
 }
 
 function OrgConfirmationBlock({ callId, summary, submitForm }: OrgConfirmationBlockProps) {
@@ -184,7 +240,7 @@ function OrgConfirmationBlock({ callId, summary, submitForm }: OrgConfirmationBl
   const handleAction = (confirmed: boolean) => {
     if (submitted) return;
     setSubmitted(true);
-    submitForm(callId, { __confirmation: true, confirmed });
+    void submitForm(callId, { __confirmation: true, confirmed });
   };
 
   return (
@@ -220,9 +276,20 @@ type RenderItem =
   | { kind: 'tool-group'; pairs: ToolPair[] }
   | { kind: 'tool-card'; node: React.ReactNode };
 
+/** A tool-call's pair together with the group array it currently lives in. */
+type ToolSlot = { pair: ToolPair; group: ToolPair[] };
+
 function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
   const out: RenderItem[] = [];
   let current: ToolPair[] | null = null;
+  // A tool-result can arrive AFTER its group was closed: svc emits every
+  // parallel tool-call before any result, and mid-turn warning / form-prompt
+  // blocks are appended in wire order between the two. Matching a result only
+  // against the OPEN group therefore dropped it silently — the call pulsed
+  // "pending" forever and a custom card was lost. Index every slot by callId
+  // so a late result still lands on its call, and the group it belongs to
+  // stays where it is. Ported from the flow panel's conversation-thread.
+  const slotsByCallId = new Map<string, ToolSlot[]>();
 
   for (const b of blocks) {
     if (b.kind === 'tool-call') {
@@ -230,42 +297,51 @@ function groupBlocks(blocks: PanelBlock[]): RenderItem[] {
         current = [];
         out.push({ kind: 'tool-group', pairs: current });
       }
-      current.push({ call: b });
+      const pair: ToolPair = { call: b };
+      current.push(pair);
+      const slots = slotsByCallId.get(b.callId);
+      if (slots) slots.push({ pair, group: current });
+      else slotsByCallId.set(b.callId, [{ pair, group: current }]);
       continue;
     }
     if (b.kind === 'tool-result') {
-      // Check if this tool has a custom card renderer
-      const toolName = current?.find((p) => p.call.callId === b.callId)?.call.toolName ?? '';
-      const customCard = renderToolResult(toolName, b.result);
+      const slot = slotsByCallId.get(b.callId)?.find((s) => !s.pair.result);
+      if (!slot) continue; // no matching call in this message — nothing to attach to
+      // Marking the pair resolved is also what stops a second result for the
+      // same callId from re-claiming this slot, card path included.
+      slot.pair.result = b;
+      const customCard = renderToolResult(slot.pair.call.toolName, b.result);
       if (customCard) {
+        // The card IS this call's rendering. Pull the pair out of its group so
+        // the same result doesn't ALSO show as a collapsed disclosure entry;
+        // a group emptied that way is dropped below.
+        const i = slot.group.indexOf(slot.pair);
+        if (i !== -1) slot.group.splice(i, 1);
         out.push({ kind: 'tool-card', node: customCard });
-        // Remove the empty tool-group placeholder so it doesn't render a collapsed
-        // disclosure for a tool that already has a card.
-        const lastItem = out[out.length - 2];
-        if (lastItem?.kind === 'tool-group' && lastItem.pairs.every((p) => !p.result)) {
-          // Leave the group — it may still hold prior paired tool-calls.
-        }
-        // Always pair the result so the ToolGroup collapse works if rendered.
-        const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
-        if (slot) slot.result = b;
-        continue;
       }
-      const slot = current?.find((p) => p.call.callId === b.callId && !p.result);
-      if (slot) slot.result = b;
       continue;
     }
     current = null;
     out.push({ kind: 'block', block: b });
   }
-  return out;
+  // `renderToolResult` returns null for an unrecognized or failed payload, so a
+  // card-backed call whose result didn't validate keeps its group entry and
+  // stays visible. Only groups emptied by card substitution disappear.
+  return out.filter((it) => it.kind !== 'tool-group' || it.pairs.length > 0);
 }
 
 interface OrgConversationThreadProps {
   orgId: string;
-  submitForm: (callId: string, values: AssistFormSubmissionValues | AssistConfirmationSubmission) => void;
+  /** The by-id fetch is in flight — distinguishes "still loading" from
+   *  "genuinely empty", which otherwise both render as zero messages. */
+  loading: boolean;
+  submitForm: (
+    callId: string,
+    values: AssistFormSubmissionValues | AssistConfirmationSubmission,
+  ) => Promise<void>;
 }
 
-function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps) {
+function OrgConversationThread({ orgId, loading, submitForm }: OrgConversationThreadProps) {
   const { t } = useTranslation('org-assist');
   // assistT is scoped to the 'assist' namespace so it can be passed to ToolGroup,
   // which uses keys like panel.thread.toolGroup from that namespace.
@@ -276,6 +352,14 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
   const [pinnedToBottom, setPinnedToBottom] = useState(true);
 
   const lastBlocksLength = messages.at(-1)?.blocks.length ?? 0;
+
+  // Group once per store update rather than on every render: during streaming
+  // every text delta re-rendered this component, which re-grouped every block
+  // of every message. Mirrors the flow panel's ConversationThread.
+  const renderMessages = useMemo(
+    () => messages.map((m) => ({ message: m, items: groupBlocks(m.blocks) })),
+    [messages],
+  );
 
   useEffect(() => {
     if (pinnedToBottom && containerRef.current) {
@@ -299,7 +383,17 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
       className="flex-1 space-y-3 overflow-y-auto p-4"
       data-testid="org-assist-thread"
     >
-      {messages.length === 0 && !streaming && (
+      {/* "Loading" and "genuinely empty" both read as zero messages; only the
+          second one deserves the empty-state copy. */}
+      {loading && messages.length === 0 && (
+        <p
+          className="mt-8 text-center text-sm text-muted-fg"
+          data-testid="org-assist-thread-loading"
+        >
+          {t('org-assist:thread.loading')}
+        </p>
+      )}
+      {!loading && messages.length === 0 && !streaming && (
         <p
           className="mt-8 text-center text-sm text-muted-fg"
           data-testid="org-assist-empty-state"
@@ -307,9 +401,8 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
           {t('org-assist:page.emptyState')}
         </p>
       )}
-      {messages.map((m) => {
+      {renderMessages.map(({ message: m, items }) => {
         const isUser = m.role === AssistMessageRoleENUM.USER;
-        const items = groupBlocks(m.blocks);
 
         return (
           <div
@@ -339,7 +432,6 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
                     return (
                       <OrgFormPromptBlock
                         key={i}
-                        messageId={m.id}
                         callId={b.callId}
                         form={b.form}
                         orgId={orgId}
@@ -391,7 +483,6 @@ function OrgConversationThread({ orgId, submitForm }: OrgConversationThreadProps
 // ---------------------------------------------------------------------------
 
 interface OrgComposerProps {
-  orgId: string;
   sendUserText: (text: string) => void;
   abort: () => void;
   onRefetch: () => void;
@@ -443,6 +534,11 @@ function OrgComposer({ sendUserText, abort, onRefetch }: OrgComposerProps) {
         value={draft}
         onChange={(e) => setComposerDraft(e.target.value)}
         onKeyDown={(e) => {
+          // An IME confirms its candidate with Enter — that keypress belongs to
+          // the composition, not to sending, or a CJK user ships a half-composed
+          // draft. `isComposing` is the standard signal; keyCode 229 is the
+          // legacy one some IMEs still emit instead of setting it.
+          if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             submit();
@@ -594,7 +690,6 @@ export function OrgAssistPage() {
   // Load the conversation by id and feed it into the store. `refetchOnMount:
   // 'always'` + `staleTime: 0` so that *returning* to an existing conversation
   // reflects the server's current state instead of a stale cached snapshot.
-  // 404 (or any fetch error) bounces back to the blank /assist landing.
   const q = useQuery({
     queryKey: ['org-assist-conversation', orgId, paramConversationId],
     queryFn: () => fetchOrgConversationById(orgId, paramConversationId!),
@@ -603,6 +698,19 @@ export function OrgAssistPage() {
     refetchOnMount: 'always',
     retry: false,
   });
+
+  // ERROR TAXONOMY. Only a genuine 404 means "this conversation is gone" — the
+  // bounce to blank /assist plus the "no longer available" alert destroys the
+  // user's navigation, and a single 5xx or network blip used to trigger it
+  // because the bounce keyed on bare `q.isError`. Everything that is not a 404
+  // (5xx, transport failure, a non-axios throw) is treated as transient and
+  // surfaces a retryable error in place of the thread instead.
+  //
+  // `retry: false` stays deliberately: an automatic backoff would park the
+  // user on a blank screen for seconds and, when it exhausted, land in exactly
+  // this state anyway — an explicit Try again is both faster and honest about
+  // what happened.
+  const isNotFound = q.isError && httpStatusOf(q.error) === 404;
 
   // FIX (final-review R2, IMPORTANT): a 404 from a lagging read replica right
   // after a mid-stream lazy-create navigate used to bounce straight to blank
@@ -634,13 +742,15 @@ export function OrgAssistPage() {
   useEffect(() => {
     const wasStreaming = wasStreamingRef.current;
     wasStreamingRef.current = streaming !== null;
-    if (!q.isError) return;
+    // Only a 404 bounces (see the taxonomy above); transient failures fall
+    // through to the retryable error state and leave the URL intact.
+    if (!isNotFound) return;
     if (streaming) return; // still streaming — suppress entirely (R2)
     if (wasStreaming) {
       // The turn just ended on a query that was erroring during it — give
       // the replica one more chance before treating this as a real 404.
       void refetchQueryRef.current().then((result) => {
-        if (result.isError) {
+        if (result.isError && httpStatusOf(result.error) === 404) {
           useAlertStore.getState().push({ variant: 'error', title: t('error.conversationNotFound') });
           void navigate('/assist', { replace: true });
         }
@@ -649,7 +759,7 @@ export function OrgAssistPage() {
     }
     useAlertStore.getState().push({ variant: 'error', title: t('error.conversationNotFound') });
     void navigate('/assist', { replace: true });
-  }, [q.isError, streaming, navigate, t]);
+  }, [isNotFound, streaming, navigate, t]);
 
   useEffect(() => {
     // Apply only settled server data: skip while a refetch is in flight (so a
@@ -686,17 +796,32 @@ export function OrgAssistPage() {
   // org) — which surfaced a misleading "conversation is no longer available"
   // alert on a routine org switch, not an actual missing-conversation error.
   // Navigate explicitly instead: org switch always resets to /assist.
-  const prevOrgIdRef = useRef(orgId);
+  //
+  // FIX (roulette 2026-08-13-orgassistpag-1-7): `useActiveOrgId` resolves
+  // ASYNCHRONOUSLY — it reads `useImpersonationCurrent`, a react-query with no
+  // initialData — so an impersonating platform admin mounts this page with
+  // orgId '' and only sees the real org once that query settles. Seeding the
+  // ref from the first render's value made ''→real look like a switch, and the
+  // effect destroyed their deep link to /assist/:conversationId. A null
+  // sentinel marks "not observed yet", and a transition OUT of the unresolved
+  // '' state is first resolution, not a user switching orgs. Both are ignored;
+  // every genuine switch between two real orgs still resets.
+  const prevOrgIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (prevOrgIdRef.current !== orgId) {
-      prevOrgIdRef.current = orgId;
-      resetConversation();
-      void navigate('/assist', { replace: true });
-    }
+    const prevOrgId = prevOrgIdRef.current;
+    prevOrgIdRef.current = orgId;
+    if (prevOrgId === null || prevOrgId === '') return;
+    if (prevOrgId === orgId) return;
+    resetConversation();
+    void navigate('/assist', { replace: true });
   }, [orgId, resetConversation, navigate]);
 
   const messages = useOrgAssistStore((s) => s.messages);
   const showBlank = !paramConversationId && messages.length === 0 && !streaming;
+  // Show the retryable failure only when there is genuinely nothing else to
+  // show: a live SSE transcript stays on screen regardless of what the by-id
+  // fetch is doing (same reasoning as the R2 bounce suppression above).
+  const showLoadError = q.isError && !isNotFound && !streaming && messages.length === 0;
 
   return (
     <div className="flex h-full" data-testid="org-assist-page">
@@ -706,10 +831,25 @@ export function OrgAssistPage() {
         </header>
         {showBlank ? (
           <BlankState onChip={sendUserText} />
+        ) : showLoadError ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6">
+            <Banner intent="danger" role="alert" data-testid="org-assist-load-error">
+              {t('error.loadRetryable')}
+            </Banner>
+            {/* `isError` stays true through the refetch, so without this the
+                retry gives no feedback at all until it settles. */}
+            <SecondaryButton
+              type="button"
+              disabled={q.isFetching}
+              onClick={() => void q.refetch()}
+            >
+              {t('error.retry')}
+            </SecondaryButton>
+          </div>
         ) : (
-          <OrgConversationThread orgId={orgId} submitForm={submitForm} />
+          <OrgConversationThread orgId={orgId} loading={q.isFetching} submitForm={submitForm} />
         )}
-        <OrgComposer orgId={orgId} sendUserText={sendUserText} abort={abort} onRefetch={() => void q.refetch()} />
+        <OrgComposer sendUserText={sendUserText} abort={abort} onRefetch={() => void q.refetch()} />
       </div>
       <HistoryPane orgId={orgId} activeConversationId={paramConversationId ?? null} />
     </div>
