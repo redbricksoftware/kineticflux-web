@@ -417,6 +417,39 @@ describe('useOrgAssistStream — failed token refresh', () => {
   });
 });
 
+describe('useOrgAssistStream — usage cache tokens (1-2)', () => {
+  it('persists cacheCreationTokens/cacheReadTokens from a usage frame, not just input/output', async () => {
+    const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const onmessage = captured[0]!.init.onmessage!;
+    act(() => {
+      // A text-delta first so `inflight` is allocated (usage is a no-op otherwise).
+      onmessage({ event: 'text-delta', data: JSON.stringify({ messageId: 'm1', delta: 'hi' }) });
+      onmessage({
+        event: 'usage',
+        data: JSON.stringify({
+          messageId: 'm1',
+          inputTokens: 120,
+          outputTokens: 34,
+          cacheCreationTokens: 12,
+          cacheReadTokens: 800,
+          costUsd: '0.0125',
+          modelId: 'claude-opus-5',
+        }),
+      });
+    });
+
+    const msg = useOrgAssistStore.getState().messages.find((m) => m.id === 'm1');
+    expect(msg?.cacheCreationTokens).toBe(12);
+    expect(msg?.cacheReadTokens).toBe(800);
+    // input/output still land (regression guard).
+    expect(msg?.inputTokens).toBe(120);
+    expect(msg?.outputTokens).toBe(34);
+  });
+});
+
 describe('useOrgAssistStream — warning frames', () => {
   it('renders a `warning` frame as a warning block without ending the turn', async () => {
     const { result } = renderHook(() => useOrgAssistStream('org-1'), { wrapper });

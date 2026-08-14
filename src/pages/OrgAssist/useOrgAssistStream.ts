@@ -247,6 +247,11 @@ export function useOrgAssistStream(orgId: string) {
                 updateMessage(inflight.id, {
                   inputTokens: event.inputTokens,
                   outputTokens: event.outputTokens,
+                  // 1-2: same omission as useAssistStream — the usage frame
+                  // carries cache tokens and PanelMessage has both fields, so
+                  // persist them instead of dropping them on the floor.
+                  cacheCreationTokens: event.cacheCreationTokens,
+                  cacheReadTokens: event.cacheReadTokens,
                   costUsd: event.costUsd,
                   modelId: event.modelId,
                 });

@@ -108,6 +108,7 @@
   "error.rate_limited": "The assistant is being rate-limited. Please wait a moment and try again.",
   "error.flow_graph_invalid": "The flow couldn't be built — the resulting graph was invalid.",
   "error.auth_refresh_failed": "Your session has expired. Sign in again to continue the conversation.",
+  "error.auth_retry_exhausted": "We couldn't keep your session signed in after several tries. Please sign in again.",
   "error.generic": "Assistant error: {{code}}",
   "warning.generic": "Assistant warning: {{code}}",
   "panel.confirmation.confirm": "Confirm",

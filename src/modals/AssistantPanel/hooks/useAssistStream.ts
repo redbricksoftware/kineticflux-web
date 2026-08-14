@@ -48,6 +48,18 @@ function devLog(...args: unknown[]): void {
 }
 
 /**
+ * 1-1 cycle-breaker cap. `@microsoft/fetch-event-source` has NO max-attempt
+ * counter: on a 401 we refresh the token and throw RetriableError so it
+ * reconnects (~1×/s). If the server keeps 401ing while refresh keeps SUCCEEDING
+ * (a token/server inconsistency), that is an unbounded loop hammering
+ * /auth/refresh_token with the composer locked. After this many CONSECUTIVE
+ * refresh-then-still-401 cycles we fail closed (FatalError → the library stops).
+ * The counter resets on any healthy open / stream progress, so a legitimate
+ * single refresh-then-succeed never trips it.
+ */
+const MAX_REFRESH_RETRIES = 3;
+
+/**
  * SSE consumer for /assist/messages. Mirrors the `useRunEvents.ts` pattern:
  * uses `fetchEventSource` (POST + auth-header capable, unlike native EventSource)
  * and reads from `useAssistantStore.getState()` inside `consume` to avoid
@@ -125,6 +137,10 @@ export function useAssistStream(orgId: string, flowId: string) {
       const { appendMessage, updateMessage, setStreaming, addCost, setLatestFlowSnapshot } = useAssistantStore.getState();
       let inflight: PanelMessage | null = null;
       let assistantBlocks: PanelBlock[] = [];
+      // 1-1: consecutive "401 → refresh SUCCEEDED → still-401" cycles. Persisted
+      // across reconnects because this closure is reused by the library; reset
+      // to 0 on any healthy open or stream progress (see onopen / onmessage).
+      let consecutiveRefreshRetries = 0;
       setStreaming({ messageId: '', pendingFormCallId: null });
       devLog('consume start', body);
 
@@ -199,8 +215,19 @@ export function useAssistStream(orgId: string, flowId: string) {
           async onopen(res) {
             const contentType = res.headers.get('content-type') ?? '';
             devLog('onopen', { status: res.status, contentType });
-            if (res.ok && contentType.startsWith('text/event-stream')) return;
+            if (res.ok && contentType.startsWith('text/event-stream')) {
+              // Healthy stream — reset the 1-1 refresh cycle-breaker.
+              consecutiveRefreshRetries = 0;
+              return;
+            }
             if (res.status === 401) {
+              // 1-1: fail closed if refresh keeps succeeding yet the server keeps
+              // 401ing — an otherwise-unbounded reconnect loop. Short-circuit
+              // BEFORE refreshing so we don't spend another /auth/refresh_token.
+              if (consecutiveRefreshRetries >= MAX_REFRESH_RETRIES) {
+                devLog('exceeded consecutive 401-after-refresh cap; failing closed');
+                throw new FatalError('auth retry limit exceeded', 'auth_retry_exhausted');
+              }
               // Refresh, then throw RetriableError so the library reconnects —
               // `authedFetch` reads the freshly-rotated token at request time.
               try {
@@ -217,6 +244,8 @@ export function useAssistStream(orgId: string, flowId: string) {
                   'auth_refresh_failed',
                 );
               }
+              // Count this refresh-then-retry cycle toward the 1-1 cap.
+              consecutiveRefreshRetries += 1;
               throw new RetriableError('auth refreshed, retry');
             }
             // 200 OK with a non-event-stream content type means our request
@@ -244,6 +273,10 @@ export function useAssistStream(orgId: string, flowId: string) {
               return;
             }
             devLog('event', event.type, event);
+            // Any real frame proves the stream is healthy — reset the 1-1
+            // refresh cycle-breaker (a mid-stream drop then 401 is a fresh
+            // situation, not a tight loop).
+            consecutiveRefreshRetries = 0;
             // Per-event mutations route through `updateMessage` so the store
             // produces a new `messages` array reference each time —
             // mutating `inflight.blocks` in place doesn't re-render because
@@ -343,6 +376,11 @@ export function useAssistStream(orgId: string, flowId: string) {
                 updateMessage(inflight.id, {
                   inputTokens: event.inputTokens,
                   outputTokens: event.outputTokens,
+                  // 1-2: the usage frame carries cache tokens too, and
+                  // PanelMessage has both fields — persist them, not just
+                  // input/output (previously dropped on the floor).
+                  cacheCreationTokens: event.cacheCreationTokens,
+                  cacheReadTokens: event.cacheReadTokens,
                   costUsd: event.costUsd,
                   modelId: event.modelId,
                 });
@@ -418,11 +456,18 @@ export function useAssistStream(orgId: string, flowId: string) {
         });
         devLog('consume completed');
       } catch (err) {
-        // FatalError or aborted — drop silently from UI but log in dev so
-        // network/auth/proxy issues don't disappear into a black hole.
-        if (DEV && !controller.signal.aborted) {
-          console.error('[assist] consume threw', err);
-        }
+        // 1-3: a SELF-ABORT (rapid send / form submit / Stop / unmount) RESOLVES
+        // the stream and never reaches here — anything that does is a genuine
+        // fatal/terminal failure (a FatalError rethrown by onerror, incl. the
+        // 1-1 refresh cap). It is already rendered as an error block by onerror;
+        // RETHROW it so callers awaiting submitForm — FormPromptBlock's catch,
+        // which resets its spinner — can react. `submitForm` therefore REJECTS
+        // on fatal; `sendUserText` swallows it (its fire-and-forget callers
+        // don't act on the error). Transient-retry cases never land here: the
+        // library keeps reconnecting and the promise stays pending.
+        if (controller.signal.aborted) return;
+        if (DEV) console.error('[assist] consume threw', err);
+        throw err;
       } finally {
         // Reset streaming state when the stream terminates — without this, a
         // terminal error leaves `streaming` non-null forever and the UI shows
@@ -483,7 +528,16 @@ export function useAssistStream(orgId: string, flowId: string) {
         modelId: null,
         createdAt: new Date().toISOString(),
       });
-      return consume({ text });
+      // 1-3: consume() REJECTS on a fatal stream failure. The fire-and-forget
+      // send paths (Composer auto-send / seed-prompt drains, Enter-to-send)
+      // don't act on that rejection — the failure is already surfaced as an
+      // error block in the thread — so swallow it here to keep sendUserText's
+      // resolve-always contract and avoid an unhandled rejection. `submitForm`
+      // deliberately does NOT swallow: its callers (FormPromptBlock,
+      // ConfirmationBlock) reset local UI in their own catch.
+      return consume({ text }).catch((err) => {
+        devLog('sendUserText: fatal stream error (already shown as an error block)', err);
+      });
     },
     [consume],
   );

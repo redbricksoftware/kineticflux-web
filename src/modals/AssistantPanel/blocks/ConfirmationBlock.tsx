@@ -32,7 +32,10 @@ export function ConfirmationBlock({ callId, toolName: _toolName, summary, orgId,
     if (submitted) return;
     setSubmitted(true);
     const payload: AssistConfirmationSubmission = { __confirmation: true, confirmed };
-    submitForm(callId, payload);
+    // submitForm REJECTS on a fatal stream failure (the error is also rendered
+    // as an error block in the thread). Re-enable the buttons so the user can
+    // retry, and handle the rejection so it is never an unhandled promise.
+    void submitForm(callId, payload).catch(() => setSubmitted(false));
   };
 
   return (

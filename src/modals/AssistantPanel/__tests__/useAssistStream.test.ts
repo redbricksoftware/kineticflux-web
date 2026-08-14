@@ -23,12 +23,17 @@ const captured: CapturedCall[] = [];
 // `finally` block — including the stale-successor race — need to settle an
 // earlier call's promise on demand, after a later call has already started.
 const settle: Array<() => void> = [];
+// Rejecter per captured call. In the REAL library, a fatal `onerror` that
+// rethrows causes the returned promise to REJECT; the mock exposes this so the
+// error-contract tests (1-3) can drive `consume()`'s catch/rethrow path.
+const settleReject: Array<(err: unknown) => void> = [];
 
 vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn((url: string, init: CapturedCall['init']) => {
     captured.push({ url, init });
-    return new Promise<void>((resolve) => {
+    return new Promise<void>((resolve, reject) => {
       settle.push(resolve);
+      settleReject.push(reject);
     });
   }),
 }));
@@ -115,6 +120,7 @@ import { ASSIST_MESSAGE_MAX_TEXT_LENGTH } from '@/lib/assistMessageLimits';
 beforeEach(() => {
   captured.length = 0;
   settle.length = 0;
+  settleReject.length = 0;
   storeState.streaming = null;
   resetAssistStreamRegistry();
   mockAccessToken = 'initial-token';
@@ -126,6 +132,7 @@ beforeEach(() => {
   mockAddCost.mockClear();
   mockReportError.mockClear();
   mockInvalidateQueries.mockClear();
+  storeState.setLatestFlowSnapshot.mockClear();
 });
 
 // ---------------------------------------------------------------------------
@@ -641,6 +648,147 @@ describe('useAssistStream — failed token refresh', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Persistent 401-with-succeeding-refresh loop (1-1)
+//
+// On a 401, onopen refreshes then throws RetriableError so the library
+// reconnects (~1×/s, NO max-attempt counter in the lib). If the server keeps
+// 401ing while refresh keeps SUCCEEDING (token/server inconsistency), the old
+// code hammered /auth/refresh_token forever with the composer locked. A
+// cycle-breaker caps the consecutive refresh-then-still-401 cycles and fails
+// closed after the cap; a legitimate single refresh-then-succeed is untouched
+// (guarded by the F3 negative control above).
+// ---------------------------------------------------------------------------
+describe('useAssistStream — persistent 401/refresh cycle-breaker', () => {
+  it('fails closed after a small cap of consecutive refresh-then-still-401 cycles', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen, onerror } = captured[0]!.init;
+
+    // Drive repeated 401s; refresh SUCCEEDS every time. The first few cycles
+    // stay retriable (single refresh must remain non-fatal), but the loop must
+    // eventually be broken.
+    let fatal: unknown;
+    let retriableCycles = 0;
+    for (let i = 0; i < 10; i++) {
+      let thrown: unknown;
+      await act(async () => {
+        try {
+          await onopen!(fakeResponse(401));
+        } catch (e) {
+          thrown = e;
+        }
+      });
+      if ((thrown as Error).message === 'auth refreshed, retry') {
+        retriableCycles += 1;
+        continue;
+      }
+      fatal = thrown;
+      break;
+    }
+
+    // The loop was broken (did not stay retriable for all 10 iterations)...
+    expect(fatal).toBeDefined();
+    expect(retriableCycles).toBeGreaterThanOrEqual(1); // at least one legit refresh
+    expect(retriableCycles).toBeLessThanOrEqual(3); // small cap
+    // ...as a FATAL error the library will STOP on (onerror rethrows)...
+    expect(() => onerror!(fatal)).toThrow();
+    // ...surfaced to the user with a dedicated auth code...
+    expect(mockUpdateMessage).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        blocks: expect.arrayContaining([
+          expect.objectContaining({ kind: 'error', code: 'auth_retry_exhausted' }),
+        ]),
+      }),
+    );
+    // ...the composer is unlocked...
+    expect(storeState.streaming).toBeNull();
+    // ...and the fatal cycle did NOT spend another refresh call (it short-circuits
+    // BEFORE refreshing): refresh was called exactly `retriableCycles` times.
+    expect(mockRefreshAccessToken).toHaveBeenCalledTimes(retriableCycles);
+  });
+
+  it('resets the cycle-breaker once the stream opens healthily (no false trip)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    await act(async () => {
+      void result.current.sendUserText('hello');
+    });
+    const { onopen } = captured[0]!.init;
+
+    // A couple of 401→refresh cycles, then a HEALTHY open — this resets the
+    // counter, so a later 401 starts a fresh budget rather than tripping the cap.
+    await act(async () => {
+      await onopen!(fakeResponse(401)).catch(() => {});
+      await onopen!(fakeResponse(401)).catch(() => {});
+    });
+    await act(async () => {
+      await expect(onopen!(fakeResponse(200))).resolves.toBeUndefined();
+    });
+    // Post-reset: the next 401 refreshes and stays retriable, not fatal.
+    await expect(onopen!(fakeResponse(401))).rejects.toThrow('auth refreshed, retry');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// consume() error contract (1-3)
+//
+// consume() used to swallow every failure (DEV console.error, no rethrow), so
+// submitForm()/sendUserText() always resolved — FormPromptBlock's `catch` was
+// dead. A fatal/terminal failure must now REJECT consume so the caller's catch
+// runs (and its spinner resets), while a self-abort still resolves silently.
+// ---------------------------------------------------------------------------
+describe('useAssistStream — consume() error contract', () => {
+  it('submitForm REJECTS when the stream fails fatally', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    let p!: Promise<void>;
+    await act(async () => {
+      p = result.current.submitForm('c-1', { apiKey: 'x' });
+    });
+    expect(captured).toHaveLength(1);
+
+    const fatal = new Error('SSE rejected: 500');
+    await act(async () => {
+      const assertion = expect(p).rejects.toBe(fatal);
+      // Mimic the library rejecting after a fatal onerror rethrow.
+      settleReject[0]!(fatal);
+      await assertion;
+    });
+  });
+
+  it('a SELF-ABORTED stream does NOT reject (cancellation, not failure)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    let p!: Promise<void>;
+    await act(async () => {
+      p = result.current.submitForm('c-1', { apiKey: 'x' });
+    });
+    act(() => {
+      result.current.abort();
+    });
+    // The library RESOLVES on external abort — consume must resolve, not reject.
+    await act(async () => {
+      settle[0]!();
+      await expect(p).resolves.toBeUndefined();
+    });
+  });
+
+  it('sendUserText SWALLOWS a fatal rejection (fire-and-forget; error already shown as a block)', async () => {
+    const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
+    let p!: Promise<void>;
+    await act(async () => {
+      p = result.current.sendUserText('hello');
+    });
+    // sendUserText's fire-and-forget callers (Composer auto-send/seed drains)
+    // must not see an unhandled rejection — it resolves even on a fatal stream.
+    await act(async () => {
+      settleReject[0]!(new Error('SSE rejected: 500'));
+      await expect(p).resolves.toBeUndefined();
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Per-event handling (F7 — these branches shipped with no coverage at all)
 // ---------------------------------------------------------------------------
 describe('useAssistStream — event handling', () => {
@@ -710,6 +858,10 @@ describe('useAssistStream — event handling', () => {
     expect(mockUpdateMessage).toHaveBeenCalledWith('m-1', {
       inputTokens: 120,
       outputTokens: 34,
+      // 1-2: cache tokens ride along on the same usage frame and must be
+      // persisted — PanelMessage carries both fields (init null).
+      cacheCreationTokens: 0,
+      cacheReadTokens: 800,
       costUsd: '0.0125',
       modelId: 'claude-opus-5',
     });
@@ -798,6 +950,23 @@ describe('useAssistStream — event handling', () => {
         },
       ],
     });
+  });
+
+  // 1-4: the `flow-snapshot` branch (setLatestFlowSnapshot) shipped with no
+  // coverage. The server pushes the working graph after a mutation tool so the
+  // canvas can apply per-tool updates before the end-of-turn refetch.
+  it('a `flow-snapshot` event stashes the graph via setLatestFlowSnapshot', async () => {
+    const { onmessage } = await startStream();
+    const graph = { nodes: [{ id: 'v-1' }], edges: [] };
+    act(() => {
+      onmessage({
+        event: 'flow-snapshot',
+        data: JSON.stringify({ messageId: 'm-1', graph }),
+      });
+    });
+    expect(storeState.setLatestFlowSnapshot).toHaveBeenCalledWith(graph);
+    // A pure canvas-side stash: it does NOT allocate a message or mutate blocks.
+    expect(mockUpdateMessage).not.toHaveBeenCalled();
   });
 
   // The shared-dto stream union carries `warning`; the handler was missing, so
