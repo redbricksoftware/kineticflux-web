@@ -36,7 +36,10 @@
       "publishing": "Publishing…",
       "published": "Rate published",
       "noPriceOnFile": "No price on file for this model — add it to the catalog first.",
-      "couldNotLoadCatalog": "Could not load the model catalog."
+      "couldNotLoadCatalog": "Could not load the model catalog.",
+      "couldNotLoadProviders": "Could not load the provider list.",
+      "ratesMustBeWhole": "Token rates must be positive whole numbers.",
+      "publisherMissing": "Cannot publish without a signed-in publisher."
     },
     "margin": {
       "input": "Input",

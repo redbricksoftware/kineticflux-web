@@ -36,7 +36,10 @@
       "publishing": "Publicando…",
       "published": "Tarifa publicada",
       "noPriceOnFile": "No hay precio registrado para este modelo; agréguelo al catálogo primero.",
-      "couldNotLoadCatalog": "No se pudo cargar el catálogo de modelos."
+      "couldNotLoadCatalog": "No se pudo cargar el catálogo de modelos.",
+      "couldNotLoadProviders": "No se pudo cargar la lista de proveedores.",
+      "ratesMustBeWhole": "Las tasas de tokens deben ser números enteros positivos.",
+      "publisherMissing": "No se puede publicar sin un editor con sesión iniciada."
     },
     "margin": {
       "input": "Entrada",

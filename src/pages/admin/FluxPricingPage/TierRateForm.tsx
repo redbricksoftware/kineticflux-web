@@ -64,7 +64,13 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   const [rateChangeNote, setRateChangeNote] = useState('');
   const [notifyTenants, setNotifyTenants] = useState(false);
 
-  const [draftId, setDraftId] = useState<string | null>(null);
+  // A saved draft, tagged with the EXACT authoring body it was created from.
+  // Publishing POSTs only the draft id (the body was persisted server-side at
+  // save time), so if ANY authoring input diverges from `signature` the saved
+  // draft no longer describes what's on screen — Publish must re-gate to stop
+  // it shipping a stale rate card (FIX 1-1). Mirrors the `publishedReadout`
+  // signature pattern below.
+  const [draft, setDraft] = useState<{ id: string; signature: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   // The server-confirmed readout is snapshotted at publish, together with the
   // exact set of authoring inputs it describes. We derive its visibility from
@@ -114,13 +120,18 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   // The server (`marginReadout` on publish) stays the authority; this only
   // drives the preview so the admin sees cost/margin/band before saving.
   const rate: RateCard = { inPerCredit, outPerCredit, cacheReadPerCredit, cacheWritePerCredit };
-  // `blendedMarginBps` calls fluxMargin's `creditsChargedMicro`, which THROWS
-  // for a non-positive perCredit rate (a real column divisor, not yet a valid
-  // one) — the four fields default to 0 before the admin fills them in, so
-  // the live preview must not attempt the calculation until every rate is a
-  // positive integer (mirrors the entity's own `perCredit` column semantics).
-  const ratesValid =
-    inPerCredit > 0 && outPerCredit > 0 && cacheReadPerCredit > 0 && cacheWritePerCredit > 0;
+  // Each *PerCredit rate is a bigint DIVISOR in fluxMargin's
+  // `creditsChargedMicro`: `BigInt(rate.inPerCredit)` THROWS a RangeError for a
+  // non-integer, and the function also throws for a non-positive divisor. The
+  // four fields default to 0 (not yet filled), and the `type=number` inputs
+  // accept decimals — so a `1.5` would crash the whole form mid-render and lose
+  // all state (FIX 1-2). Gate the live preview on every rate being a POSITIVE
+  // INTEGER, mirroring the entity's integer `perCredit` column semantics.
+  const rateValues = [inPerCredit, outPerCredit, cacheReadPerCredit, cacheWritePerCredit];
+  const ratesValid = rateValues.every((n) => Number.isInteger(n) && n > 0);
+  // A non-integer the admin actually typed (0 is the not-yet-filled default,
+  // not an error) → surface a validation message rather than silently disabling.
+  const hasNonIntegerRate = rateValues.some((n) => n > 0 && !Number.isInteger(n));
   const canPreview =
     hasPrice && ratesValid && creditValueMicroCents !== null && modelPrice !== null;
   const liveCost = canPreview ? costPerCreditMicroCents(rate, modelPrice) : null;
@@ -152,8 +163,6 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
         }
       : null;
 
-  const publishDisabled = !hasPrice || !draftId || publishTierRate.isPending;
-
   function buildBody(): CreateTierRateBody {
     return {
       tierKey,
@@ -171,12 +180,29 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
     };
   }
 
+  // Stable signature of the FULL authoring body (rates, tier, provider, model,
+  // margins, note, notify) — the complete identity of the draft that would be
+  // saved. Compared against the saved draft's captured signature so ANY
+  // divergence re-gates Publish (FIX 1-1). Wider than `inputSignature`, which
+  // covers only the fields the server readout describes.
+  const draftBodySignature = JSON.stringify(buildBody());
+  const draftMatchesInputs = draft !== null && draft.signature === draftBodySignature;
+
+  // `!publishedBy` is part of the disabled condition so the button's affordance
+  // AGREES with `handlePublish`'s guard — previously the guard early-returned on
+  // a missing publisher while the button stayed enabled, so a click no-op'd with
+  // no feedback (FIX 1-4).
+  const publishDisabled =
+    !hasPrice || !draftMatchesInputs || publishTierRate.isPending || !publishedBy;
+
   function handleSaveDraft() {
     setFormError(null);
     setPublishedReadout(null);
     createTierRate.mutate(buildBody(), {
-      onSuccess: (draft) => {
-        setDraftId(draft.id);
+      onSuccess: (saved) => {
+        // Tag the draft with the body it was created from so a later edit
+        // re-gates Publish (FIX 1-1).
+        setDraft({ id: saved.id, signature: draftBodySignature });
         pushAlert({ variant: 'success', title: t('pricing.form.draftSaved') });
       },
       onError: (err) => setFormError(messageFor(err, t)),
@@ -184,22 +210,31 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
   }
 
   function handlePublish() {
-    if (!draftId || !publishedBy) return;
+    // The button is disabled unless a draft matching the on-screen inputs exists
+    // AND a publisher is signed in; these guards keep handlePublish honest if it
+    // is ever reached anyway — surfacing an error rather than a silent no-op
+    // (FIX 1-4). Guarding on `draftMatchesInputs` (not a bare draftId) also
+    // means a stale draft can never be published (FIX 1-1).
+    if (!draftMatchesInputs || draft === null) return;
+    if (!publishedBy) {
+      setFormError(t('pricing.form.publisherMissing'));
+      return;
+    }
     setFormError(null);
     publishTierRate.mutate(
-      { id: draftId, publishedBy },
+      { id: draft.id, publishedBy },
       {
         onSuccess: (res) => {
           // Snapshot the readout AGAINST the inputs it describes (FIX 2), so an
           // edit afterward derives it away instead of leaving a stale block.
           setPublishedReadout({ readout: res.marginReadout, signature: inputSignature });
-          // FIX 1: a PUBLISHED rate is immutable, so this draftId can never be
-          // published again. Clearing it flips `publishDisabled` back on (it
-          // requires a truthy draftId), so a stray re-click can't re-POST
-          // publish for an already-published id — the admin must Save a fresh
-          // draft to publish again. The confirmed readout keeps displaying for
-          // the rate that was just published (signature still matches).
-          setDraftId(null);
+          // A PUBLISHED rate is immutable, so this draft can never be published
+          // again. Clearing it flips `publishDisabled` back on (it requires a
+          // matching draft), so a stray re-click can't re-POST publish for an
+          // already-published id — the admin must Save a fresh draft to publish
+          // again. The confirmed readout keeps displaying for the rate that was
+          // just published (signature still matches).
+          setDraft(null);
           pushAlert({ variant: 'success', title: t('pricing.form.published') });
         },
         onError: (err) => setFormError(messageFor(err, t)),
@@ -312,6 +347,10 @@ export function TierRateForm({ creditValueMicroCents }: TierRateFormProps) {
       {modelSlug && !hasPrice && (
         <Banner intent="warning">{t('pricing.form.noPriceOnFile')}</Banner>
       )}
+      {hasNonIntegerRate && (
+        <Banner intent="warning">{t('pricing.form.ratesMustBeWhole')}</Banner>
+      )}
+      {llms.isError && <Banner intent="danger">{t('pricing.form.couldNotLoadProviders')}</Banner>}
       {models.isError && <Banner intent="danger">{t('pricing.form.couldNotLoadCatalog')}</Banner>}
 
       {liveCost && liveMargin && liveBands && (

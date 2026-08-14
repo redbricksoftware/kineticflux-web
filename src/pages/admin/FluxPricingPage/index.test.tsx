@@ -8,6 +8,16 @@ const mockCreateTierRateMutate = vi.fn();
 const mockPublishTierRateMutate = vi.fn();
 const mockSetPegMutate = vi.fn();
 
+// Mutable catalog + auth holders so individual tests can flip isError / the
+// signed-in user without re-mocking the module. The vi.mock factories below
+// read these lazily (only when a hook actually runs, i.e. during render), so
+// beforeEach can seed them from the module-level fixtures declared further down.
+const state = vi.hoisted(() => ({
+  llms: undefined as unknown,
+  models: undefined as unknown,
+  authUserId: 'user-1' as string | null,
+}));
+
 vi.mock('@/api/flux/useFluxPricing', () => ({
   usePeg: () => ({ data: { creditValueMicroCents: '990000' }, isLoading: false, isError: false }),
   useSetPeg: () => ({ mutate: mockSetPegMutate, isPending: false }),
@@ -48,13 +58,29 @@ const NO_PRICE_MODEL = {
   currentPrice: null,
 };
 
+// A priced model whose every per-token price is zero — the blended-margin math
+// divides the peg revenue by a zero provider cost and returns
+// Number.MAX_SAFE_INTEGER, which the form renders as the "∞" (unbounded margin)
+// branch.
+const ZERO_PRICE_MODEL = {
+  ...OPUS_MODEL,
+  id: 'model-3',
+  slug: 'free-model',
+  displayName: 'Free Model',
+  currentPrice: {
+    ...OPUS_MODEL.currentPrice,
+    id: 'price-3',
+    modelId: 'model-3',
+    inputMicroCentsPerToken: '0',
+    outputMicroCentsPerToken: '0',
+    cacheWriteMicroCentsPerToken: '0',
+    cacheReadMicroCentsPerToken: '0',
+  },
+};
+
 vi.mock('@kineticflux/token-svc-ui', () => ({
-  useCatalogLlms: () => ({ data: { items: [ANTHROPIC_LLM] }, isLoading: false, isError: false }),
-  useCatalogModels: () => ({
-    data: { items: [OPUS_MODEL, NO_PRICE_MODEL] },
-    isLoading: false,
-    isError: false,
-  }),
+  useCatalogLlms: () => state.llms,
+  useCatalogModels: () => state.models,
 }));
 
 // RequireAuthReady (FU-2 defense-in-depth gate) reads accessToken/isRefreshing
@@ -62,8 +88,17 @@ vi.mock('@kineticflux/token-svc-ui', () => ({
 // FluxPricingPage renders its loading state instead of FluxPricingContent.
 vi.mock('@/auth/authStore', () => ({
   useAuthStore: (
-    selector: (s: { user: { userId: string }; accessToken: string | null; isRefreshing: boolean }) => unknown,
-  ) => selector({ user: { userId: 'user-1' }, accessToken: 'test-token', isRefreshing: false }),
+    selector: (s: {
+      user: { userId: string } | undefined;
+      accessToken: string | null;
+      isRefreshing: boolean;
+    }) => unknown,
+  ) =>
+    selector({
+      user: state.authUserId !== null ? { userId: state.authUserId } : undefined,
+      accessToken: 'test-token',
+      isRefreshing: false,
+    }),
 }));
 
 function withProviders(ui: React.ReactNode) {
@@ -95,6 +130,13 @@ describe('FluxPricingPage', () => {
   beforeEach(() => {
     mockCreateTierRateMutate.mockReset();
     mockPublishTierRateMutate.mockReset();
+    state.llms = { data: { items: [ANTHROPIC_LLM] }, isLoading: false, isError: false };
+    state.models = {
+      data: { items: [OPUS_MODEL, NO_PRICE_MODEL, ZERO_PRICE_MODEL] },
+      isLoading: false,
+      isError: false,
+    };
+    state.authUserId = 'user-1';
   });
 
   it('renders the per-column $ cost and bands every column green at the DEEP/Opus worked-example rates', () => {
@@ -249,5 +291,126 @@ describe('FluxPricingPage', () => {
     fireEvent.change(screen.getByLabelText(/input tokens/i), { target: { value: '500' } });
 
     expect(screen.queryByTestId('server-margin-readout')).not.toBeInTheDocument();
+  });
+
+  // ── Finding 1-1: Publish must never POST a draft whose inputs differ from
+  // what's on screen. Saving a draft then editing an authoring input has to
+  // re-gate Publish, otherwise a stale rate card ships while the preview shows
+  // the edited one.
+  it('re-disables Publish when an authoring input changes after a draft is saved (no stale draft ships)', () => {
+    mockCreateTierRateMutate.mockImplementation(
+      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void }) => {
+        opts.onSuccess({ id: 'draft-1' });
+      },
+    );
+    render(withProviders(<FluxPricingPage />));
+    selectModel(OPUS_MODEL.slug);
+    fillRates({ in: 440, out: 88, cacheRead: 4400, cacheWrite: 352 });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+
+    // Right after saving, the on-screen inputs still match the draft → enabled.
+    expect(screen.getByRole('button', { name: /^publish$/i })).not.toBeDisabled();
+
+    // Edit a rate: the saved draft now describes a DIFFERENT rate card than
+    // what's on screen — Publish must re-gate so it can't ship the stale draft.
+    fireEvent.change(screen.getByLabelText(/input tokens/i), { target: { value: '500' } });
+    expect(screen.getByRole('button', { name: /^publish$/i })).toBeDisabled();
+  });
+
+  // ── Finding 1-2: a decimal typed into a rate field reaches fluxMargin's
+  // BigInt() and throws a RangeError during render, white-screening the form.
+  it('does not crash and gates the preview when a decimal is typed into a rate field', () => {
+    render(withProviders(<FluxPricingPage />));
+    selectModel(OPUS_MODEL.slug);
+    fillRates({ in: 1.5, out: 88, cacheRead: 4400, cacheWrite: 352 });
+
+    // The form is still on screen (no white-screen crash).
+    expect(screen.getByText(/author a tier rate/i)).toBeInTheDocument();
+    // The margin preview is gated — a non-integer rate is not previewable.
+    expect(screen.queryByTestId('margin-column-input')).not.toBeInTheDocument();
+    // …and the admin is told why, rather than the control silently disabling.
+    expect(screen.getByText(/positive whole numbers/i)).toBeInTheDocument();
+  });
+
+  // ── Finding 1-4: the disabled condition and the click guard must AGREE — a
+  // missing publisher previously left the button enabled but the click no-op'd.
+  it('keeps Publish disabled when no publisher is signed in, even after a draft is saved', () => {
+    state.authUserId = null;
+    mockCreateTierRateMutate.mockImplementation(
+      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void }) => {
+        opts.onSuccess({ id: 'draft-1' });
+      },
+    );
+    render(withProviders(<FluxPricingPage />));
+    selectModel(OPUS_MODEL.slug);
+    fillRates({ in: 440, out: 88, cacheRead: 4400, cacheWrite: 352 });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+
+    expect(screen.getByRole('button', { name: /^publish$/i })).toBeDisabled();
+  });
+
+  // ── Finding 1-5: the mutation onError handlers, the danger alert Banner, the
+  // models.isError banner, and the ∞ blended-margin branch were never exercised.
+  it('surfaces an alert Banner when saving a draft fails (onError path)', () => {
+    mockCreateTierRateMutate.mockImplementation(
+      (_body: unknown, opts: { onError: (e: unknown) => void }) => {
+        opts.onError(new Error('boom'));
+      },
+    );
+    render(withProviders(<FluxPricingPage />));
+    selectModel(OPUS_MODEL.slug);
+    fillRates({ in: 440, out: 88, cacheRead: 4400, cacheWrite: 352 });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toBeInTheDocument();
+    expect(alert).toHaveTextContent(/can't reach the server/i);
+  });
+
+  it('surfaces an alert Banner when publishing fails (onError path)', () => {
+    mockCreateTierRateMutate.mockImplementation(
+      (_body: unknown, opts: { onSuccess: (r: { id: string }) => void }) => {
+        opts.onSuccess({ id: 'draft-1' });
+      },
+    );
+    mockPublishTierRateMutate.mockImplementation(
+      (_args: unknown, opts: { onError: (e: unknown) => void }) => {
+        opts.onError(new Error('boom'));
+      },
+    );
+    render(withProviders(<FluxPricingPage />));
+    selectModel(OPUS_MODEL.slug);
+    fillRates({ in: 440, out: 88, cacheRead: 4400, cacheWrite: 352 });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publish$/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/can't reach the server/i);
+  });
+
+  it('shows the catalog-load-error banner when the model catalog fails to load', () => {
+    state.models = { data: undefined, isLoading: false, isError: true };
+    render(withProviders(<FluxPricingPage />));
+
+    expect(screen.getByText(/could not load the model catalog/i)).toBeInTheDocument();
+  });
+
+  it('renders the blended margin as ∞ for a zero-priced model (unbounded margin branch)', () => {
+    render(withProviders(<FluxPricingPage />));
+    selectModel(ZERO_PRICE_MODEL.slug);
+    fillRates({ in: 440, out: 88, cacheRead: 4400, cacheWrite: 352 });
+
+    // Target the blended-margin line specifically (the per-column cells also
+    // render ∞ at a zero price); its textContent is "Blended margin: ∞".
+    const blended = screen.getByText(/^blended margin/i);
+    expect(blended).toHaveTextContent('∞');
+  });
+
+  // ── Finding 1-6 (web half): a failed provider-list load left the dropdown
+  // empty with no explanation; mirror the models.isError banner for llms.
+  it('shows a provider-load-error banner when the provider list fails to load', () => {
+    state.llms = { data: undefined, isLoading: false, isError: true };
+    render(withProviders(<FluxPricingPage />));
+
+    expect(screen.getByText(/could not load the provider list/i)).toBeInTheDocument();
   });
 });

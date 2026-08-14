@@ -36,7 +36,10 @@
       "publishing": "Publication…",
       "published": "Tarif publié",
       "noPriceOnFile": "Aucun prix enregistré pour ce modèle — ajoutez-le d'abord au catalogue.",
-      "couldNotLoadCatalog": "Impossible de charger le catalogue de modèles."
+      "couldNotLoadCatalog": "Impossible de charger le catalogue de modèles.",
+      "couldNotLoadProviders": "Impossible de charger la liste des fournisseurs.",
+      "ratesMustBeWhole": "Les taux de jetons doivent être des nombres entiers positifs.",
+      "publisherMissing": "Impossible de publier sans éditeur connecté."
     },
     "margin": {
       "input": "Entrée",
