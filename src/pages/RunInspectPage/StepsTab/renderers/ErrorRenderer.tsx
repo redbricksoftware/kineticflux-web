@@ -11,8 +11,8 @@ export const ErrorRenderer: React.FC<ContentBlockRendererProps> = ({ block }) =>
     <div className="border-l-2 border-red-500 pl-3 py-2">
       <div className="text-xs text-red-500">{t(reasonI18nKey)}</div>
       {/* WEB-SEC-019 DiD — a failing connector's error text is a prime place for
-          a key-bearing URL or an echoed Authorization value to land, and unlike
-          error.redactedStack it is NOT redacted server-side (W4.4 review #35). */}
+          a key-bearing URL or an echoed Authorization value to land, and it is
+          NOT redacted server-side (W4.4 review #35), so redact it client-side. */}
       <div className="text-sm text-fg mt-0.5">{redactRunText(block.message)}</div>
     </div>
   );

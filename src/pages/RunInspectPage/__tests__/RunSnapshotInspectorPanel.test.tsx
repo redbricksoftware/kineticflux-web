@@ -275,7 +275,7 @@ describe('RunSnapshotInspectorPanel', () => {
   // W4.4 review #35 — the client-side redaction pass wired every JSON.stringify
   // site but left error.message raw. A failing HTTP connector's message is
   // exactly where a URL with an embedded key, or an upstream provider's echoed
-  // Authorization value, lands; error.redactedStack is svc-redacted, message is not.
+  // Authorization value, lands; the error message is NOT redacted server-side.
   it('redacts a secret embedded in the FAILED vertex error message', () => {
     renderWithClient(
       <RunSnapshotInspectorPanel
@@ -953,6 +953,30 @@ describe('RunSnapshotInspectorPanel — iteration addressing + payload failures 
     expect(screen.getAllByText(/"iter": 1/).length).toBe(2);
   });
 
+  // runsnapshoti-1-3: react-query sets isFetching=true on a BACKGROUND refetch
+  // (refocus/reconnect after staleTime), so gating the spinner on isFetching
+  // alone flips already-rendered payload back to the "Loading…" placeholder on
+  // every quiet revalidation. The spinner must only show on the INITIAL load.
+  it('keeps the rendered payload during a background refetch instead of showing the spinner (runsnapshoti-1-3)', () => {
+    vertexPayloadOverride = {
+      data: { inputPayload: { hello: 'in' }, outputPayload: { hello: 'out' }, payloadPurgedAt: null },
+      // Data already present AND fetching === background revalidation.
+      isFetching: true,
+    };
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={makeResult()}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText(/"hello": "in"/)).toBeInTheDocument();
+    expect(screen.getByText(/"hello": "out"/)).toBeInTheDocument();
+    expect(screen.queryByText(/loading/i)).not.toBeInTheDocument();
+  });
+
   // ── F6: honest status → cache-key mapping ────────────────────────────────
 
   it('maps FAILED_HANDLED to the browser-side "failed-handled" status key (web-33-F6)', () => {
@@ -1031,6 +1055,7 @@ describe('RunSnapshotInspectorPanel — iteration addressing + payload failures 
       />,
     );
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '4200' } });
+    fireEvent.blur(screen.getByRole('spinbutton'));
     // 1-based in the UI, 0-based on the wire.
     expect(lastPayloadParams()).toMatchObject({ iterationIndex: 4199, loopIterationPath: '4199' });
   });
@@ -1046,7 +1071,52 @@ describe('RunSnapshotInspectorPanel — iteration addressing + payload failures 
       />,
     );
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '99999' } });
+    fireEvent.blur(screen.getByRole('spinbutton'));
     expect(lastPayloadParams()).toMatchObject({ iterationIndex: 9999 });
+  });
+
+  // runsnapshoti-1-2: the jump box holds its own draft string and commits only
+  // on blur/Enter — typing an out-of-range value must NOT snap the box or fire a
+  // payload fetch on every keystroke.
+  it('holds the free-typed draft while editing and commits the clamped value once on blur (runsnapshoti-1-2)', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={loopRow({ iterationTotal: 100, iterationIndex: 0, loopIterationPath: '0' })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    const box = screen.getByRole('spinbutton');
+    // Typing an out-of-range value does NOT snap the box mid-edit …
+    fireEvent.change(box, { target: { value: '999' } });
+    expect(box).toHaveValue(999);
+    // … and does NOT re-address the payload query (still iteration 0).
+    expect(lastPayloadParams()).toMatchObject({ iterationIndex: 0 });
+    // Commit on blur: clamps once to the last iteration, box shows the clamp.
+    fireEvent.blur(box);
+    expect(box).toHaveValue(100);
+    expect(lastPayloadParams()).toMatchObject({ iterationIndex: 99 });
+  });
+
+  it('commits the jump box on Enter as well as blur (runsnapshoti-1-2)', () => {
+    renderWithClient(
+      <RunSnapshotInspectorPanel
+        orgId="o"
+        flowRunId="r"
+        vertexResult={loopRow({ iterationTotal: 100, iterationIndex: 0, loopIterationPath: '0' })}
+        displayName="Logger"
+        onClose={() => {}}
+      />,
+    );
+    const box = screen.getByRole('spinbutton');
+    fireEvent.change(box, { target: { value: '5' } });
+    // Not committed yet — still on iteration 0.
+    expect(lastPayloadParams()).toMatchObject({ iterationIndex: 0 });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(lastPayloadParams()).toMatchObject({ iterationIndex: 4 });
+    expect(box).toHaveValue(5);
   });
 
   it('steps to the next iteration with the next button', () => {

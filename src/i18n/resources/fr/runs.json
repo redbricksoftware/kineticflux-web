@@ -97,7 +97,6 @@
   "snapshotInspector.didNotRun": "Ce nœud n'a pas été exécuté.",
   "snapshotInspector.noOutputCaptured": "Aucune sortie n'a été capturée pour cette étape.",
   "snapshotInspector.pendingEventSync": "En attente des événements d'exécution — les données de cette étape ne sont pas encore synchronisées.",
-  "snapshotInspector.viewStack": "Voir la trace de pile",
   "snapshotInspector.section.input": "Entrée",
   "snapshotInspector.section.output": "Sortie",
   "snapshotInspector.section.error": "Erreur",

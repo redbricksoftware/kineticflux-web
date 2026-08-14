@@ -97,7 +97,6 @@
   "snapshotInspector.didNotRun": "This vertex did not run.",
   "snapshotInspector.noOutputCaptured": "No output was captured for this step.",
   "snapshotInspector.pendingEventSync": "Waiting for run events — this step's data hasn't synced yet.",
-  "snapshotInspector.viewStack": "View stack trace",
   "snapshotInspector.section.input": "Input",
   "snapshotInspector.section.output": "Output",
   "snapshotInspector.section.error": "Error",

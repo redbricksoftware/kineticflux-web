@@ -245,10 +245,25 @@ function IterationJump({
     setDraft(String(selected + 1));
   }
 
-  const commit = (raw: string) => {
-    const parsed = Number.parseInt(raw, 10);
-    if (Number.isNaN(parsed)) return;
-    onSelect(Math.min(Math.max(parsed - 1, 0), total - 1));
+  // Commit the free-typed draft to a real selection — called on blur/Enter
+  // ONLY, never per keystroke. Committing on every keystroke made typing an
+  // out-of-range value (`999` into a 100-item loop) snap the box to the clamp
+  // mid-edit AND fire a payload fetch on each digit. Parse, clamp to
+  // [0, total-1], fetch that iteration, then re-sync the box to the committed
+  // (clamped) value; an unparseable/blank draft is discarded back to the
+  // current selection.
+  const commit = () => {
+    const parsed = Number.parseInt(draft, 10);
+    if (Number.isNaN(parsed)) {
+      setDraft(String(selected + 1));
+      return;
+    }
+    const clamped = Math.min(Math.max(parsed - 1, 0), total - 1);
+    onSelect(clamped);
+    // The render-time sync above only re-syncs the box when `selected` actually
+    // changes, so a no-op clamp (draft already resolves to the current
+    // iteration) must be reflected here too.
+    setDraft(String(clamped + 1));
   };
 
   return (
@@ -266,12 +281,16 @@ function IterationJump({
         max={total}
         value={draft}
         aria-label={t('snapshotInspector.iteration.jump')}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          commit(e.target.value);
+        // Hold the free-typed draft while editing; commit only on blur or Enter
+        // so an out-of-range value doesn't snap the box or fetch mid-typing.
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          }
         }}
-        // Discard an unparseable/blank draft on the way out.
-        onBlur={() => setDraft(String(selected + 1))}
+        onBlur={commit}
         className="w-24"
       />
       <IconButton
@@ -434,8 +453,15 @@ export function RunSnapshotInspectorPanel({
       : canFallBackToLegacy
         ? (outputQ.data?.output ?? null)
         : null;
-  const inputLoading = payloadQ.isFetching || (canFallBackToLegacy && inputQ.isLoading);
-  const outputLoading = payloadQ.isFetching || (canFallBackToLegacy && outputQ.isLoading);
+  // Gate the spinner on the INITIAL load only (fetching with no data yet).
+  // `isFetching` alone is also true during background revalidation (refocus/
+  // reconnect after the 5-min staleTime), and using it would replace the
+  // already-rendered payload with the "Loading…" placeholder on every quiet
+  // refetch — runsnapshoti-1-3. The legacy hooks already expose `isLoading`,
+  // which does not have that problem.
+  const payloadInitialLoading = payloadQ.isFetching && payloadQ.data === undefined;
+  const inputLoading = payloadInitialLoading || (canFallBackToLegacy && inputQ.isLoading);
+  const outputLoading = payloadInitialLoading || (canFallBackToLegacy && outputQ.isLoading);
   const inputError = payloadFailed || (canFallBackToLegacy && !payloadQ.data && inputQ.isError);
   const outputError = payloadFailed || (canFallBackToLegacy && !payloadQ.data && outputQ.isError);
   const payloadPurgedAt = payloadQ.data?.payloadPurgedAt ?? null;
@@ -708,9 +734,9 @@ export function RunSnapshotInspectorPanel({
               </div>
               <div>
                 <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.message')}:</dt>{' '}
-                {/* WEB-SEC-005 DiD — `redactedStack` below arrives svc-redacted,
-                    but `message` does not, and a failing HTTP connector's message
-                    is exactly where a key-bearing URL lands (W4.4 review #35). */}
+                {/* WEB-SEC-005 DiD — `message` is NOT redacted svc-side, and a
+                    failing HTTP connector's message is exactly where a key-bearing
+                    URL lands (W4.4 review #35), so redact it client-side. */}
                 <dd className={cn('inline', 'text-red-600')}>
                   {redactRunText(vertexResult.error.message)}
                 </dd>
@@ -719,16 +745,6 @@ export function RunSnapshotInspectorPanel({
                 <dt className="inline text-muted-fg">{t('snapshotInspector.errorDetail.retryable')}:</dt>{' '}
                 <dd className="inline">{String(vertexResult.error.retryable)}</dd>
               </div>
-              {vertexResult.error.redactedStack && (
-                <details className="mt-1">
-                  <summary className="cursor-pointer text-muted-fg">
-                    {t('snapshotInspector.viewStack')}
-                  </summary>
-                  <pre className="mt-1 max-h-48 overflow-auto rounded bg-muted/40 p-2 font-mono text-[10px]">
-                    {vertexResult.error.redactedStack}
-                  </pre>
-                </details>
-              )}
             </dl>
           </Section>
         )}

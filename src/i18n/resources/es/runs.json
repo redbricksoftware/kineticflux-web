@@ -97,7 +97,6 @@
   "snapshotInspector.didNotRun": "Este nodo no se ejecutó.",
   "snapshotInspector.noOutputCaptured": "No se capturó ninguna salida para este paso.",
   "snapshotInspector.pendingEventSync": "Esperando eventos de ejecución — los datos de este paso aún no se han sincronizado.",
-  "snapshotInspector.viewStack": "Ver traza de pila",
   "snapshotInspector.section.input": "Entrada",
   "snapshotInspector.section.output": "Salida",
   "snapshotInspector.section.error": "Error",

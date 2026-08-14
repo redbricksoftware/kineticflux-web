@@ -3,9 +3,9 @@
  * input/output and step-trace tool-use/tool-result blocks (WEB-SEC-005 +
  * WEB-SEC-019).
  *
- * svc is the AUTHORITATIVE redactor for this data — it already redacts error
- * stacks (`error.redactedStack`); mirroring that same redaction onto vertex
- * I/O + step-trace payloads is a server-side fix tracked separately (the
+ * svc is the AUTHORITATIVE redactor for this data; mirroring that same
+ * redaction onto vertex I/O + step-trace payloads is a server-side fix
+ * tracked separately (the
  * WEB-SEC-005/019 svc cross-package flag, W4.R). This module is a
  * best-effort belt-and-suspenders net for the case svc's redaction ever
  * regresses, or a connector/tool leaks a secret into its output: FLOW_READ
