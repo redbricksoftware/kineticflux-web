@@ -378,8 +378,22 @@ function renderItem({
     case 'trigger-secret-delivered':
       // Persisted marker (no plaintext): renders the muted "shown once" note.
       return <TriggerSecretRevealBlock key={idx} componentId={b.componentId} />;
+    case 'tool-call':
+    case 'tool-result':
+      // Grouped into tool-group RenderItems by groupBlocks and never reach here
+      // as bare `{ kind: 'block' }` items — named explicitly so the exhaustiveness
+      // check below covers the full PanelBlock union rather than hiding them.
+      return null;
+    default: {
+      // Exhaustiveness guard: a NEW PanelBlock.kind makes this assignment a
+      // compile error (TS2322), forcing a render arm to be added. It stays
+      // non-throwing at runtime because this is an SSE-fed render path — a
+      // malformed/unknown block must render nothing, not crash the whole panel.
+      const _exhaustive: never = b;
+      void _exhaustive;
+      return null;
+    }
   }
-  return null;
 }
 
 /** Longest config value rendered inline in a diff row before it is elided. */
