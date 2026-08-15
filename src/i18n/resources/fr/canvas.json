@@ -66,6 +66,7 @@
   "node.assist.ariaLabel": "Demander à Assist à propos de ce nœud",
   "node.assist.title": "Demander à Assist à propos de ce nœud",
   "input.connectedFrom": "de {{label}}.{{handle}}",
+  "input.anotherNode": "(un autre nœud)",
   "input.wiredFrom": "Câblé depuis {{label}}.{{handle}}",
   "input.copyToClipboard": "Copier dans le presse-papiers",
   "input.copied": "Copié",

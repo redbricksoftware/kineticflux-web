@@ -1,8 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
+import { ReactFlowProvider, type Edge, type Node } from '@xyflow/react';
+import { createInstance } from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import { ComponentCategoryENUM, ComponentKindENUM, FlowIoTypeENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
+import frCanvas from '@/i18n/resources/fr/canvas.json';
 import { RunNodeStatusContext } from './runs/RunEventsContext';
 import type { RunEventsState } from '@/api/runs/useRunEvents';
 import { NodeEditorPanel } from './NodeEditorPanel';
@@ -14,6 +18,21 @@ vi.mock('@/components/SecretPicker/SecretPicker', () => ({
 vi.mock('@/api/secret-refs/useSecretRefs', () => ({
   useCreateSecretRef: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
   useSecretRefs: () => ({ data: [], isLoading: false }),
+}));
+// Deterministic connector instances so the connector_toolset bespoke panel
+// renders its vendor/connection/action controls without a network round-trip.
+vi.mock('../../api/connectors/useConnectorInstances', () => ({
+  useConnectorInstances: () => ({
+    data: [
+      {
+        connectorInstanceId: 'ci-1',
+        name: 'Acme Slack',
+        connectorVendor: 'slack',
+        connectorId: 'conn-1',
+        organizationId: 'org-1',
+      },
+    ],
+  }),
 }));
 
 const manifest: ComponentManifestDTO = {
@@ -52,21 +71,24 @@ function renderPanel(
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <RunNodeStatusContext.Provider value={ctx}>
-        <NodeEditorPanel
-          orgId="org-1"
-          flowRunId={null}
-          nodeId="n1"
-          nodeData={{}}
-          manifest={manifest}
-          edges={[]}
-          sseError={undefined}
-          outputSummary={undefined}
-          onClose={vi.fn()}
-          onChange={vi.fn()}
-          {...overrides}
-        />
-      </RunNodeStatusContext.Provider>
+      {/* ReactFlowProvider: the flow_return bespoke panel calls useNodes(). */}
+      <ReactFlowProvider>
+        <RunNodeStatusContext.Provider value={ctx}>
+          <NodeEditorPanel
+            orgId="org-1"
+            flowRunId={null}
+            nodeId="n1"
+            nodeData={{}}
+            manifest={manifest}
+            edges={[]}
+            sseError={undefined}
+            outputSummary={undefined}
+            onClose={vi.fn()}
+            onChange={vi.fn()}
+            {...overrides}
+          />
+        </RunNodeStatusContext.Provider>
+      </ReactFlowProvider>
     </QueryClientProvider>,
   );
 }
@@ -179,5 +201,251 @@ describe('NodeEditorPanel', () => {
     expect(
       screen.queryByDisplayValue('http://api/webhooks/F-real/n1'),
     ).toBeNull();
+  });
+});
+
+// ── Bespoke config-panel fixtures (nodeeditorpa-1-1 / 1-4) ─────────────────
+
+function makeManifest(partial: Partial<ComponentManifestDTO>): ComponentManifestDTO {
+  return {
+    componentId: `${partial.vendor ?? 'generic'}.${partial.name ?? 'x'}`,
+    vendor: 'generic',
+    name: 'x',
+    displayName: 'X',
+    description: '',
+    icon: 'plug',
+    category: ComponentCategoryENUM.CONNECTOR,
+    kind: ComponentKindENUM.ACTION,
+    version: 1,
+    changelog: [],
+    inputs: [],
+    outputs: [],
+    ...partial,
+  } as ComponentManifestDTO;
+}
+
+const connectorToolsetManifest = makeManifest({
+  vendor: 'generic',
+  name: 'connector_toolset',
+  displayName: 'Agent Toolset',
+});
+// vendor 'slack' + a selected action so the vendor/connection selects, the
+// action checkbox, and the per-action nameOverride input all render.
+const connectorToolsetData = {
+  vendor: 'slack',
+  connectorInstanceId: 'ci-1',
+  actions: [{ componentName: 'post_message' }],
+};
+const connectorToolsetManifestsById = new Map<string, ComponentManifestDTO>([
+  [
+    'slack.post_message',
+    makeManifest({
+      vendor: 'slack',
+      name: 'post_message',
+      displayName: 'Post Message',
+      toolEligible: true,
+      mutating: true,
+    }),
+  ],
+]);
+
+const flowInputTriggerManifest = makeManifest({ vendor: 'generic', name: 'flow_input_trigger', displayName: 'Flow Input' });
+const flowReturnManifest = makeManifest({ vendor: 'generic', name: 'flow_return', displayName: 'Flow Return' });
+const llmManifest = makeManifest({ vendor: 'generic', name: 'llm', displayName: 'LLM' });
+
+const flowIoData = {
+  __inputs: [{ name: 'foo', type: FlowIoTypeENUM.STRING, required: false }],
+  __outputs: [] as unknown[],
+};
+
+// ── nodeeditorpa-1-4: each node type routes to its bespoke ConfigTab branch ─
+
+describe('NodeEditorPanel — bespoke config-panel routing (nodeeditorpa-1-4)', () => {
+  it('routes connector_toolset nodes to ConnectorToolsetConfigPanel', () => {
+    renderPanel({
+      manifest: connectorToolsetManifest,
+      nodeData: connectorToolsetData,
+      manifestsById: connectorToolsetManifestsById,
+    });
+    // "Connector" / "Actions to expose" are labels unique to the toolset panel.
+    expect(screen.getByText('Connector')).toBeInTheDocument();
+    expect(screen.getByText('Actions to expose')).toBeInTheDocument();
+  });
+
+  it('routes flow_input_trigger nodes to FlowInputTriggerConfigPanel', () => {
+    renderPanel({ manifest: flowInputTriggerManifest, nodeData: { __inputs: [], __outputs: [] } });
+    expect(screen.getByText('Inputs')).toBeInTheDocument();
+    expect(screen.getByText('Outputs')).toBeInTheDocument();
+  });
+
+  it('routes flow_return nodes to FlowReturnConfigPanel', () => {
+    renderPanel({ manifest: flowReturnManifest, nodeData: {} });
+    expect(screen.getByText(/Wire each declared output/)).toBeInTheDocument();
+  });
+
+  it('routes llm nodes to LlmModelSourceConfigPanel', () => {
+    renderPanel({ manifest: llmManifest, nodeData: {} });
+    expect(screen.getByTestId('llm-tier-version-pin')).toBeInTheDocument();
+  });
+});
+
+// ── nodeeditorpa-1-1: readOnly must disable the bespoke panels' controls ────
+
+describe('NodeEditorPanel — readOnly disables bespoke config controls (nodeeditorpa-1-1)', () => {
+  it('disables every ConnectorToolsetConfigPanel control when readOnly', () => {
+    renderPanel({
+      manifest: connectorToolsetManifest,
+      nodeData: connectorToolsetData,
+      manifestsById: connectorToolsetManifestsById,
+      readOnly: true,
+    });
+    for (const select of screen.getAllByRole('combobox')) expect(select).toBeDisabled();
+    for (const cb of screen.getAllByRole('checkbox')) expect(cb).toBeDisabled();
+    expect(screen.getByPlaceholderText(/Tool name/i)).toBeDisabled();
+  });
+
+  it('leaves ConnectorToolsetConfigPanel controls editable when not readOnly (mutation control)', () => {
+    renderPanel({
+      manifest: connectorToolsetManifest,
+      nodeData: connectorToolsetData,
+      manifestsById: connectorToolsetManifestsById,
+    });
+    expect(screen.getAllByRole('combobox')[0]).toBeEnabled();
+    expect(screen.getAllByRole('checkbox')[0]).toBeEnabled();
+    expect(screen.getByPlaceholderText(/Tool name/i)).toBeEnabled();
+  });
+
+  it('disables FlowInputTriggerConfigPanel field-editor controls when readOnly', () => {
+    renderPanel({ manifest: flowInputTriggerManifest, nodeData: flowIoData, readOnly: true });
+    expect(screen.getByTestId('flow-io-name-0')).toBeDisabled();
+    for (const add of screen.getAllByTestId('flow-io-add-field')) expect(add).toBeDisabled();
+  });
+
+  it('leaves FlowInputTriggerConfigPanel controls editable when not readOnly (mutation control)', () => {
+    renderPanel({ manifest: flowInputTriggerManifest, nodeData: flowIoData });
+    expect(screen.getByTestId('flow-io-name-0')).toBeEnabled();
+    expect(screen.getAllByTestId('flow-io-add-field')[0]).toBeEnabled();
+  });
+});
+
+// ── nodeeditorpa-1-2: initialTab re-selects on an explicit change only ──────
+
+describe('NodeEditorPanel — initialTab sync (nodeeditorpa-1-2)', () => {
+  const runCtx: RunEventsState = { ...idleCtx, vertexStatus: new Map([['n1', 'built']]) };
+
+  function panelWithInitialTab(qc: QueryClient, initialTab?: 'config' | 'advanced' | 'output') {
+    return (
+      <QueryClientProvider client={qc}>
+        <ReactFlowProvider>
+          <RunNodeStatusContext.Provider value={runCtx}>
+            <NodeEditorPanel
+              orgId="org-1"
+              flowRunId="fr-1"
+              nodeId="n1"
+              nodeData={{}}
+              manifest={manifest}
+              edges={[]}
+              sseError={undefined}
+              outputSummary={{ keys: ['x'], size: 100 }}
+              initialTab={initialTab}
+              onClose={vi.fn()}
+              onChange={vi.fn()}
+            />
+          </RunNodeStatusContext.Provider>
+        </ReactFlowProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  it('re-selects Output when initialTab changes on an already-open (non-remounted) node', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = render(panelWithInitialTab(qc, undefined));
+    // Config tab is active by default → the config form's "URL" field is shown.
+    expect(screen.getByText('URL')).toBeInTheDocument();
+    // Parent jumps to Output on the SAME node (key unchanged → no remount).
+    rerender(panelWithInitialTab(qc, 'output'));
+    // Output tab is now active → config-only content is gone.
+    expect(screen.queryByText('URL')).not.toBeInTheDocument();
+  });
+
+  it('does not reset a manual tab pick on an unrelated re-render', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = render(panelWithInitialTab(qc, 'output'));
+    // Opens on Output (config "URL" not shown).
+    expect(screen.queryByText('URL')).not.toBeInTheDocument();
+    // User manually switches to Config.
+    fireEvent.click(screen.getByRole('button', { name: /config/i }));
+    expect(screen.getByText('URL')).toBeInTheDocument();
+    // Unrelated re-render with the SAME initialTab must NOT snap back to Output.
+    rerender(panelWithInitialTab(qc, 'output'));
+    expect(screen.getByText('URL')).toBeInTheDocument();
+  });
+});
+
+// ── nodeeditorpa-1-3: the wired-from fallback label is translated ───────────
+
+describe('NodeEditorPanel — wired-from input label (nodeeditorpa-1-3)', () => {
+  const wiredEdges: Edge[] = [
+    { id: 'e1', source: 'up1', target: 'n1', sourceHandle: 'out', targetHandle: 'url' },
+  ];
+
+  it('shows the "(another node)" fallback when upstream nodes are not supplied', () => {
+    renderPanel({ edges: wiredEdges });
+    expect(screen.getByText('from (another node).out')).toBeInTheDocument();
+  });
+
+  it('shows the resolved upstream displayName when nodes + manifests are supplied', () => {
+    const nodes: Node[] = [
+      { id: 'up1', type: 'component', position: { x: 0, y: 0 }, data: { componentId: 'x.up' } },
+    ];
+    renderPanel({
+      edges: wiredEdges,
+      nodes,
+      manifestsById: new Map([['x.up', makeManifest({ vendor: 'x', name: 'up', displayName: 'Upstream Co' })]]),
+    });
+    expect(screen.getByText('from Upstream Co.out')).toBeInTheDocument();
+  });
+
+  it('routes the fallback through t() — fr locale renders the French copy, not the English literal', () => {
+    // Fresh fr instance so the assertion distinguishes t('input.anotherNode')
+    // (→ "(un autre nœud)") from a hardcoded English literal (which would stay
+    // "(another node)" under any locale). Isolated via I18nextProvider — no
+    // mutation of the global test singleton.
+    const frI18n = createInstance();
+    void frI18n.init({
+      lng: 'fr',
+      fallbackLng: 'fr',
+      ns: ['canvas', 'template-picker'],
+      defaultNS: 'canvas',
+      resources: { fr: { canvas: frCanvas, 'template-picker': {} } },
+      interpolation: { escapeValue: false },
+      initAsync: false,
+      react: { useSuspense: false },
+    });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <ReactFlowProvider>
+          <I18nextProvider i18n={frI18n}>
+            <RunNodeStatusContext.Provider value={idleCtx}>
+              <NodeEditorPanel
+                orgId="org-1"
+                flowRunId={null}
+                nodeId="n1"
+                nodeData={{}}
+                manifest={manifest}
+                edges={wiredEdges}
+                sseError={undefined}
+                outputSummary={undefined}
+                onClose={vi.fn()}
+                onChange={vi.fn()}
+              />
+            </RunNodeStatusContext.Provider>
+          </I18nextProvider>
+        </ReactFlowProvider>
+      </QueryClientProvider>,
+    );
+    // fr: input.connectedFrom = "de {{label}}.{{handle}}", input.anotherNode = "(un autre nœud)".
+    expect(screen.getByText('de (un autre nœud).out')).toBeInTheDocument();
   });
 });

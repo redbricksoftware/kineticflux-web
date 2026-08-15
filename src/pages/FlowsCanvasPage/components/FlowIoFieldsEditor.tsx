@@ -16,9 +16,16 @@ function isPersistable(list: FlowIoFieldDTO[]): boolean {
 interface Props {
   fields: FlowIoFieldDTO[];
   onChange: (f: FlowIoFieldDTO[]) => void;
+  /**
+   * When true, every editable control (name/type/required/description/default
+   * inputs, add + remove buttons) is disabled so the field set can't be
+   * mutated. Threaded down from FlowInputTriggerConfigPanel under
+   * no-FLOW_EDIT / flow-locked / support-view conditions. (nodeeditorpa-1-1)
+   */
+  readOnly?: boolean;
 }
 
-export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
+export function FlowIoFieldsEditor({ fields: fieldsProp, onChange, readOnly = false }: Props) {
   const { t } = useTranslation('flow-io');
 
   // Internal draft state so edits are immediately visible without requiring
@@ -129,6 +136,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                         placeholder={t('field.namePlaceholder', 'field_name')}
                         value={field.name}
                         invalid={hasNameError}
+                        disabled={readOnly}
                         onChange={(e) => patchField(i, { name: e.target.value })}
                       />
                       {hasNameError && (
@@ -150,6 +158,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                       data-testid={`flow-io-type-${i}`}
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
                       value={field.type}
+                      disabled={readOnly}
                       onChange={(e) =>
                         patchField(i, { type: e.target.value as FlowIoTypeENUM })
                       }
@@ -166,6 +175,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                         className="mt-1 rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-full"
                         placeholder={t('field.enumValuesPlaceholder', 'val1, val2, …')}
                         value={(field.enumValues ?? []).join(', ')}
+                        disabled={readOnly}
                         onChange={(e) => handleEnumValuesChange(i, e.target.value)}
                       />
                     )}
@@ -175,8 +185,9 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                     <input
                       data-testid={`flow-io-required-${i}`}
                       type="checkbox"
-                      className="pointer-events-auto"
+                      className="pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed"
                       checked={field.required}
+                      disabled={readOnly}
                       onChange={(e) => patchField(i, { required: e.target.checked })}
                     />
                   </td>
@@ -186,6 +197,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-32"
                       placeholder={t('field.descriptionPlaceholder', 'Optional description')}
                       value={field.description ?? ''}
+                      disabled={readOnly}
                       onChange={(e) =>
                         patchField(i, { description: e.target.value || undefined })
                       }
@@ -197,6 +209,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                       className="rounded bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto w-24"
                       placeholder={t('field.defaultPlaceholder', 'Default')}
                       value={field.default !== undefined ? String(field.default) : ''}
+                      disabled={readOnly}
                       onChange={(e) =>
                         patchField(i, { default: coerceDefault(e.target.value, field.type) })
                       }
@@ -207,6 +220,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
                       data-testid={`flow-io-remove-${i}`}
                       type="button"
                       className="rounded px-1.5 py-0.5 text-xs text-muted-fg hover:text-red-600 pointer-events-auto"
+                      disabled={readOnly}
                       onClick={() => removeField(i)}
                       aria-label={t('field.remove', 'Remove field')}
                     >
@@ -224,6 +238,7 @@ export function FlowIoFieldsEditor({ fields: fieldsProp, onChange }: Props) {
         data-testid="flow-io-add-field"
         type="button"
         className="self-start pointer-events-auto"
+        disabled={readOnly}
         onClick={addField}
       >
         {t('field.addField', '+ Add field')}

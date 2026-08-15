@@ -22,9 +22,16 @@ interface Props {
   organizationId: string;
   onChange: (inputName: string, value: unknown) => void;
   manifestsById?: ReadonlyMap<string, ComponentManifestDTO>;
+  /**
+   * When true (no FLOW_EDIT / flow locked by another editor / platform-admin
+   * support view) every editable control is disabled so the config can't be
+   * mutated (which would also dirty the canvas). Mirrors NodeInputForm /
+   * LlmModelSourceConfigPanel. (nodeeditorpa-1-1)
+   */
+  readOnly?: boolean;
 }
 
-export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, manifestsById }: Props) {
+export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, manifestsById, readOnly = false }: Props) {
   const { t } = useTranslation('canvas');
   const { data: instances } = useConnectorInstances(organizationId);
 
@@ -97,9 +104,10 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
           {t('connectorToolset.vendor.label')}
         </span>
         <select
-          className="rounded border border-border bg-card-bg px-2 py-1 text-sm text-fg pointer-events-auto"
+          className="rounded border border-border bg-card-bg px-2 py-1 text-sm text-fg pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed"
           value={vendor}
           onChange={(e) => setVendor(e.target.value)}
+          disabled={readOnly}
         >
           <option value="">{t('connectorToolset.vendor.placeholder')}</option>
           {vendorOptions.map((v) => (
@@ -117,9 +125,10 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
             {t('connectorToolset.instance.label')}
           </span>
           <select
-            className="rounded border border-border bg-card-bg px-2 py-1 text-sm text-fg pointer-events-auto"
+            className="rounded border border-border bg-card-bg px-2 py-1 text-sm text-fg pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed"
             value={connectorInstanceId}
             onChange={(e) => onChange('connectorInstanceId', e.target.value)}
+            disabled={readOnly}
           >
             <option value="">{t('connectorToolset.instance.placeholder')}</option>
             {vendorInstances.map((i) => (
@@ -151,7 +160,8 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
                     type="checkbox"
                     checked={Boolean(selected)}
                     onChange={(e) => toggleAction(m.name, e.target.checked)}
-                    className="pointer-events-auto"
+                    disabled={readOnly}
+                    className="pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                   <span className="text-sm text-fg">{m.displayName}</span>
                   <span
@@ -176,7 +186,7 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
                         <>
                           <input
                             className={[
-                              'rounded border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto',
+                              'rounded border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed',
                               nameInvalid ? 'border-red-500' : 'border-border',
                             ].join(' ')}
                             placeholder={t('connectorToolset.override.namePlaceholder', {
@@ -186,6 +196,7 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
                             onChange={(e) =>
                               patchAction(m.name, { nameOverride: e.target.value || undefined })
                             }
+                            disabled={readOnly}
                           />
                           {nameInvalid && (
                             <p className="text-[10px] text-red-600">
@@ -196,7 +207,7 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
                       );
                     })()}
                     <textarea
-                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto"
+                      className="rounded border border-border bg-card-bg px-2 py-1 text-xs text-fg pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed"
                       placeholder={t('connectorToolset.override.descPlaceholder')}
                       value={selected.descriptionOverride ?? ''}
                       onChange={(e) =>
@@ -204,6 +215,7 @@ export function ConnectorToolsetConfigPanel({ data, organizationId, onChange, ma
                           descriptionOverride: e.target.value || undefined,
                         })
                       }
+                      disabled={readOnly}
                     />
                   </div>
                 )}

@@ -66,6 +66,7 @@
   "node.assist.ariaLabel": "Preguntar a Assist sobre este nodo",
   "node.assist.title": "Preguntar a Assist sobre este nodo",
   "input.connectedFrom": "de {{label}}.{{handle}}",
+  "input.anotherNode": "(otro nodo)",
   "input.wiredFrom": "Conectado desde {{label}}.{{handle}}",
   "input.copyToClipboard": "Copiar al portapapeles",
   "input.copied": "Copiado",

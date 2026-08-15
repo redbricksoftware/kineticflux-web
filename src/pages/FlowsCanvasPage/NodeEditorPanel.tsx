@@ -77,6 +77,20 @@ export function NodeEditorPanel({
   const placeholders = useNodePlaceholders(orgId, flowId, nodeId);
   const { t } = useTranslation('canvas');
   const [tab, setTab] = useState<Tab>(initialTab ?? 'config');
+  // nodeeditorpa-1-2: re-select the tab when the parent hands us a NEW explicit
+  // `initialTab` (e.g. jumpToVertex → Output on an already-open node — the panel
+  // is keyed by nodeId, so a same-node jump does NOT remount and the initial
+  // useState above no longer runs). Track the previous initialTab so an
+  // UNRELATED re-render (initialTab unchanged/absent) never clobbers the user's
+  // manual tab pick. Adjust-during-render (see
+  // adjust-state-during-render-sentinel-init), but the sentinel starts AT
+  // initialTab — not undefined — because useState already seeds `tab` from
+  // initialTab on mount, so no redundant first-render re-sync is needed.
+  const [prevInitialTab, setPrevInitialTab] = useState<Tab | undefined>(initialTab);
+  if (initialTab !== undefined && initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab);
+    setTab(initialTab);
+  }
   const { vertexStatus } = useRunNodeStatusContext();
   const status = vertexStatus.get(nodeId);
 
@@ -88,7 +102,10 @@ export function NodeEditorPanel({
     for (const e of edges) {
       if (e.target !== nodeId) continue;
       const upstreamNodeId = e.source;
-      let label = '(another node)';
+      // nodeeditorpa-1-3: user-facing fallback label (rendered via
+      // ConnectedInputBadge → t('input.connectedFrom', { label })), so it must
+      // be translated, not a bare English literal.
+      let label = t('input.anotherNode');
       if (nodes) {
         const upstream = nodes.find((n) => n.id === upstreamNodeId);
         if (upstream) {
@@ -106,7 +123,7 @@ export function NodeEditorPanel({
       }
     }
     return map;
-  }, [edges, nodes, manifestsById, nodeId]);
+  }, [edges, nodes, manifestsById, nodeId, t]);
 
   const advancedCount = useMemo(
     () =>
@@ -293,14 +310,18 @@ function ConfigTab({ manifest, data, organizationId, flowId, nodeId, onChange, o
         organizationId={organizationId}
         onChange={onChange}
         manifestsById={manifestsById}
+        readOnly={readOnly}
       />
     );
   }
 
   if (manifest.name === 'flow_input_trigger') {
-    return <FlowInputTriggerConfigPanel data={data} onChange={onChange} />;
+    return <FlowInputTriggerConfigPanel data={data} onChange={onChange} readOnly={readOnly} />;
   }
 
+  // FlowReturnConfigPanel is a read-only DISPLAY of the trigger's declared
+  // outputs (a <ul> mirror kept in sync by an effect) — it has NO user-editable
+  // controls, so there is nothing to gate on `readOnly` (nodeeditorpa-1-1).
   if (manifest.name === 'flow_return') {
     return <FlowReturnConfigPanel data={data} onChange={onChange} />;
   }
