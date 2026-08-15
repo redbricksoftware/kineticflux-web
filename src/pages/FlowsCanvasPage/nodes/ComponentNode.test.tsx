@@ -748,6 +748,39 @@ describe('ComponentNode — Assist button read-only gating (roulette F2)', () =>
   });
 });
 
+// ── Finding 1-1 (2026-08-15-componentnod-1-1) — Run button read-only gating ──────
+// The Run button (VertexRunButton) triggers a partial run (useRunPartial →
+// creates FlowRun rows + consumes org budget). It must respect the same
+// read-only contract that hides the adjacent AssistVertexButton, so a
+// FLOW_EXECUTE holder cannot fire a run on a canvas presented as read-only
+// (platform-admin support-viewing OR a flow locked by another user). The
+// existing canExecute (FLOW_EXECUTE) permission gate still applies in edit mode.
+describe('ComponentNode — Run button read-only gating (roulette 1-1)', () => {
+  it('renders the Run button in edit mode when the user canExecute', () => {
+    // RunContextHarness supplies canExecute: true + flowId, so the button's
+    // internal permission gate is satisfied — the only variable is read-only.
+    render(
+      <RunContextHarness activeFlowRunId={null} status="pending">
+        <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+      </RunContextHarness>,
+      { wrapper },
+    );
+    expect(screen.getByTestId('vertex-run-button')).toBeInTheDocument();
+  });
+
+  it('does NOT render the Run button when the canvas is read-only', () => {
+    render(
+      <CanvasModeProvider value="readOnly">
+        <RunContextHarness activeFlowRunId={null} status="pending">
+          <ComponentNode {...baseProps} data={{ componentId: 'adp.adp_api_request' }} />
+        </RunContextHarness>
+      </CanvasModeProvider>,
+      { wrapper },
+    );
+    expect(screen.queryByTestId('vertex-run-button')).not.toBeInTheDocument();
+  });
+});
+
 // ── Finding F5 (2026-08-07-componentnod-1-5) — preview modal must not auto-reopen ─
 // ── + F6 (2026-08-07-componentnod-1-6) — preview-eye + loop-pill coverage ────────
 describe('ComponentNode — output preview eye + auto-reopen guard (roulette F5/F6)', () => {

@@ -59,9 +59,10 @@ function ComponentIcon({ name }: { name: string }) {
 
 // ── ComponentNode ─────────────────────────────────────────────────────────────
 
-function useIsOutdated(vertexId: string): boolean {
-  const { id: flowId = '' } = useParams<{ id: string }>();
-  const orgId = useActiveOrgId() ?? '';
+// orgId/flowId are resolved once by the ComponentNode caller (which already
+// calls useActiveOrgId + useParams) and passed in — avoids re-invoking those
+// same two hooks a second time per render inside this helper.
+function useIsOutdated(vertexId: string, orgId: string, flowId: string): boolean {
   const { data } = useFlowComponentDrift(orgId, flowId, Boolean(orgId && flowId));
   return data?.draft.drift.some((d) => d.vertexId === vertexId) ?? false;
 }
@@ -203,7 +204,7 @@ export const ComponentNode = React.memo(function ComponentNode({
     [id, onNodeInputChange, clearFailed],
   );
 
-  const isOutdated = useIsOutdated(id);
+  const isOutdated = useIsOutdated(id, organizationId, routeFlowId ?? '');
 
   const missingInputs = useMemo(
     () => (manifest ? computeMissingRequiredInputs(manifest, data as Record<string, unknown>) : []),
@@ -280,7 +281,14 @@ export const ComponentNode = React.memo(function ComponentNode({
               drives the apply path (applyConfigPatchToVertex → setDirty), so it
               must respect the same read-only contract that hides inline edits. */}
           {!isReadOnly && <AssistVertexButton vertexId={id} assistEnabled={manifest.assistEnabled} />}
-          <VertexRunButton vertexId={id} />
+          {/* Hide the Run affordance in read-only mode too, matching the sibling
+              AssistVertexButton above. VertexRunButton fires a partial run
+              (useRunPartial → creates FlowRun rows + consumes org budget); a
+              read-only canvas (platform-admin support-view OR a flow locked by
+              another user) must not let even a FLOW_EXECUTE holder trigger one.
+              The button's internal canExecute (FLOW_EXECUTE) gate still applies
+              in edit mode. */}
+          {!isReadOnly && <VertexRunButton vertexId={id} />}
           {missingCount > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
