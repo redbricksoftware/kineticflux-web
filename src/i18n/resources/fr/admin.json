@@ -339,6 +339,7 @@
   "templateEditor.conflict.messageByUser": "Le modèle a été modifié dans une autre session par {{user}}. Le serveur a la version {{current}} ; vos modifications sont basées sur la version {{yours}}.",
   "templateEditor.conflict.lostWarning": "Rechargez pour voir la dernière version. Vos modifications en mémoire seront perdues.",
   "templateEditor.conflict.reload": "Recharger",
+  "templateEditor.conflict.reloadConfirm": "Recharger et abandonner vos modifications non enregistrées ? Vos modifications en mémoire seront perdues.",
   "templateEditor.zodError.message": "Validation échouée sur le nœud {{nodeId}}{{field}} :",
   "templateEditor.zodError.jumpToNode": "Aller au nœud",
   "templates.loadingTemplates": "Chargement des modèles…",

@@ -11,7 +11,8 @@ interface Props {
   nodeId: string;
   fieldName: string | null;
   zodIssues: ZodIssue[];
-  onJumpToNode: (nodeId: string) => void;
+  /** Optional — the "Jump to node" button is hidden when no handler is wired. */
+  onJumpToNode?: (nodeId: string) => void;
 }
 
 export function ZodValidationBanner({ nodeId, fieldName, zodIssues, onJumpToNode }: Props) {
@@ -31,13 +32,18 @@ export function ZodValidationBanner({ nodeId, fieldName, zodIssues, onJumpToNode
           </li>
         ))}
       </ul>
-      <CancelButton
-        type="button"
-        className="mt-2 text-xs underline"
-        onClick={() => onJumpToNode(nodeId)}
-      >
-        {t('templateEditor.zodError.jumpToNode')}
-      </CancelButton>
+      {/* index-1-5: only render the jump affordance when a handler is wired — the
+          TemplateEditor parent provides none, so the button would be a dead
+          no-op there. */}
+      {onJumpToNode && (
+        <CancelButton
+          type="button"
+          className="mt-2 text-xs underline"
+          onClick={() => onJumpToNode(nodeId)}
+        >
+          {t('templateEditor.zodError.jumpToNode')}
+        </CancelButton>
+      )}
     </div>
   );
 }

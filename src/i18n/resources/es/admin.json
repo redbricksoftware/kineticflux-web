@@ -338,6 +338,7 @@
   "templateEditor.conflict.messageByUser": "La plantilla fue editada en otra sesión por {{user}}. El servidor tiene la versión {{current}}; tus ediciones se basan en la versión {{yours}}.",
   "templateEditor.conflict.lostWarning": "Recarga para ver la última versión. Tus ediciones en memoria se perderán.",
   "templateEditor.conflict.reload": "Recargar",
+  "templateEditor.conflict.reloadConfirm": "¿Recargar y descartar tus cambios sin guardar? Tus ediciones en memoria se perderán.",
   "templateEditor.zodError.message": "Validación fallida en el nodo {{nodeId}}{{field}}:",
   "templateEditor.zodError.jumpToNode": "Ir al nodo",
   "templates.loadingTemplates": "Cargando plantillas…",

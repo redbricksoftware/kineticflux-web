@@ -339,6 +339,7 @@
   "templateEditor.conflict.messageByUser": "Template was edited in another session by {{user}}. Server has version {{current}}; your edits are based on version {{yours}}.",
   "templateEditor.conflict.lostWarning": "Reload to see the latest version. Your in-memory edits will be lost.",
   "templateEditor.conflict.reload": "Reload",
+  "templateEditor.conflict.reloadConfirm": "Reload and discard your unsaved changes? Your in-memory edits will be lost.",
   "templateEditor.zodError.message": "Validation failed on node {{nodeId}}{{field}}:",
   "templateEditor.zodError.jumpToNode": "Jump to node",
   "templates.loadingTemplates": "Loading templates…",

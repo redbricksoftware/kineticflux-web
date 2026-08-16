@@ -131,6 +131,18 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
       ? (template.organizationId ?? '—')
       : null;
 
+  // index-1-1: the SaveTemplateModal secret-field scan is manifest-driven, and
+  // useActiveOrgId() resolves to null on /admin/templates (cross-org admin route)
+  // — an empty manifest map would disable the SECRET_LOCKED gate. Key manifests
+  // off the TEMPLATE's own org (mirrors SaveAsTemplateModal keying off the flow's
+  // org). PLATFORM-scoped templates carry a null org, so fall back to any concrete
+  // org the admin belongs to; the component catalog is global/org-agnostic, so
+  // any org the caller can read returns the identical manifest set.
+  const manifestOrgId =
+    template.organizationId ??
+    userPermissions.find((e) => e.organizationId !== null)?.organizationId ??
+    undefined;
+
   return (
     <div className="flex h-screen flex-col">
       <TemplateEditorToolbar
@@ -177,6 +189,7 @@ function TemplateEditorInner({ templateId }: { templateId: string }) {
         templateId={template.templateId}
         currentMetadata={meta}
         currentGraph={{ nodes: nodes as Parameters<typeof SaveTemplateModal>[0]['currentGraph']['nodes'], edges }}
+        manifestOrgId={manifestOrgId}
         lockVersion={lockVersion}
         onSaved={(newLockVersion) => {
           setLockVersion(newLockVersion);

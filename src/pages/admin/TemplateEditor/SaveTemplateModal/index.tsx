@@ -42,6 +42,13 @@ export interface SaveTemplateModalProps {
   onSaved: (newLockVersion: number) => void;
   /** Optional: called when the user clicks "Jump to node" in the 422 banner. */
   onJumpToNode?: (nodeId: string) => void;
+  /**
+   * Org id used to fetch the component-manifest catalog that drives the
+   * secret-field scan (scanFields). On /admin/templates the route heuristic
+   * (useActiveOrgId) resolves to null, so the parent threads in the TEMPLATE's
+   * own org (index-1-1); undefined → useManifests falls back to the active org.
+   */
+  manifestOrgId?: string;
 }
 
 interface ConflictState {
@@ -85,13 +92,34 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
     setMeta(props.currentMetadata);
   }
 
+  // index-1-3: the modal stays mounted across close/reopen (it only returns null
+  // when !open), so error banners and secret-blanking selections from a prior
+  // failed attempt would otherwise persist into the next open. Reset them on the
+  // closed→open transition. Render-phase sentinel (consistent with
+  // PATTERN-RENDERSYNC above) rather than an effect, which would trip
+  // react-hooks/set-state-in-effect and lag a frame behind the open.
+  const [openSentinel, setOpenSentinel] = useState(props.open);
+  if (props.open !== openSentinel) {
+    setOpenSentinel(props.open);
+    if (props.open) {
+      setConflict(null);
+      setZodErr(null);
+      setGenericError(null);
+      setBlankedSet(new Set());
+    }
+  }
+
   const mutation = useUpdateTemplateMutation(props.templateId);
 
-  // Manifests drive the secret-field scan (scanFields). The active-org route
-  // heuristic resolves the platform admin's org for the global component
-  // catalog; svc re-blanks server-authoritatively regardless, so this is a
-  // best-effort UI aid, not the security boundary.
-  const manifestById = useManifests();
+  // Manifests drive the secret-field scan (scanFields). On /admin/templates the
+  // active-org heuristic (useActiveOrgId) resolves to null, which would leave the
+  // manifest map EMPTY and disable the SECRET_LOCKED gate — bound secret /
+  // connector-instance fields (bare secretRefId UUIDs) would then render UNMASKED
+  // and the onSubmit SECRET_LOCKED force-add never runs (index-1-1). The parent
+  // threads in the template's own org (mirrors SaveAsTemplateModal keying off
+  // flow.organizationId). svc re-blanks server-authoritatively regardless, so
+  // this remains a best-effort UI aid, not the security boundary.
+  const manifestById = useManifests(props.manifestOrgId);
   const rows = scanFields(props.currentGraph, manifestById);
 
   const onSubmit = () => {
@@ -152,12 +180,16 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
             const resp = err !== null && typeof err === 'object' && 'response' in err
               ? (err as { response?: { data?: unknown } }).response
               : undefined;
+            // index-1-2: a malformed 409/422 body that fails the shape guard must
+            // still surface a banner rather than silently no-op.
             if (isConflictShape(resp?.data)) setConflict(resp.data);
+            else setGenericError(messageFor(err, t));
           } else if (status === 422) {
             const resp = err !== null && typeof err === 'object' && 'response' in err
               ? (err as { response?: { data?: unknown } }).response
               : undefined;
             if (isZodErrShape(resp?.data)) setZodErr(resp.data);
+            else setGenericError(messageFor(err, t));
           } else {
             setGenericError(messageFor(err, t));
           }
@@ -195,7 +227,13 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
           currentLockVersion={conflict.currentLockVersion}
           yourLockVersion={conflict.yourLockVersion}
           lastUpdatedByUserId={conflict.lastUpdatedByUserId}
-          onReload={() => window.location.reload()}
+          onReload={() => {
+            // index-1-6: a hard reload discards unsaved canvas edits, so require
+            // an explicit confirm before throwing away the user's work.
+            if (window.confirm(t('templateEditor.conflict.reloadConfirm'))) {
+              window.location.reload();
+            }
+          }}
         />
       )}
 
@@ -205,7 +243,9 @@ export function SaveTemplateModal(props: SaveTemplateModalProps) {
           nodeId={zodErr.nodeId}
           fieldName={zodErr.fieldName}
           zodIssues={zodErr.zodIssues}
-          onJumpToNode={(id) => props.onJumpToNode?.(id)}
+          // index-1-5: pass the handler through as-is (may be undefined); the
+          // banner hides the "Jump to node" affordance when none is wired.
+          onJumpToNode={props.onJumpToNode}
         />
       )}
 
