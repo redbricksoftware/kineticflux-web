@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
-import { messageFor } from '@/lib/httpError';
 import type { KeyboardEvent } from 'react';
 import {
   Input,
@@ -11,6 +10,7 @@ import {
   Field,
   Fieldset,
   FieldGroup,
+  ErrorMessage,
   SaveButton,
   SecondaryButton,
   DeleteButton,
@@ -39,7 +39,12 @@ export interface SettingsTabProps {
 export function SettingsTab({ orgId }: SettingsTabProps) {
   const { t } = useTranslation('admin');
   const { data: org } = useGetOrg(orgId);
-  const updateOrg = useUpdateOrg(orgId);
+  // Two independent update mutations so each form's "saving" state reflects
+  // ONLY its own in-flight request. Sharing one useUpdateOrg coupled the two
+  // buttons — saving contacts disabled/relabelled the General button and vice
+  // versa (finding settingstab-1-4).
+  const updateOrgGeneral = useUpdateOrg(orgId);
+  const updateOrgContacts = useUpdateOrg(orgId);
   const deleteOrg = useDeleteOrg(orgId);
   const pushAlert = useAlertStore((s) => s.push);
   const navigate = useNavigate();
@@ -53,14 +58,25 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   // ── Failure notifications state ──
   const [contactInput, setContactInput] = useState('');
   const [contacts, setContacts] = useState<string[]>([]);
+  // Tracks whether the user has made local chip edits that aren't saved yet.
+  // Set on add/remove, cleared after a successful save. Used to dirty-guard the
+  // render-time server sync below (finding settingstab-1-6).
+  const [contactsDirty, setContactsDirty] = useState(false);
   // PATTERN-RENDERSYNC: sync contacts from the loaded org at render time.
   // Sentinel starts undefined so the first mount-with-data sync is never
-  // skipped on react-query cache-hits.
+  // skipped on react-query cache-hits. We store the RAW org.flowFailureContacts
+  // reference (not the `?? []` fallback) so the sentinel is reference-stable
+  // even when the field is undefined — otherwise a fresh `[]` each render would
+  // never equal the stored sentinel and loop forever.
   const [syncedOrgContacts, setSyncedOrgContacts] = useState<string[] | undefined>(undefined);
   if (org && org.flowFailureContacts !== syncedOrgContacts) {
-    const incoming = org.flowFailureContacts ?? [];
-    setSyncedOrgContacts(incoming);
-    setContacts(incoming);
+    // A new array reference means react-query handed us fresh data (initial
+    // load, a background refetch, or a post-save invalidation). Advance the
+    // sentinel every time so this block can never loop. Only RE-SEED the local
+    // chips when the user has no unsaved edits — otherwise a background refetch
+    // would clobber chips the user just added but hasn't saved yet.
+    setSyncedOrgContacts(org.flowFailureContacts);
+    if (!contactsDirty) setContacts(org.flowFailureContacts ?? []);
   }
 
   const { register, handleSubmit, reset, control, formState } = useForm<SettingsForm>({
@@ -75,18 +91,27 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
   function addContact() {
     const v = contactInput.trim().toLowerCase();
     if (!v) return;
-    // Basic shape-check; real validation happens server-side.
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return;
+    // Basic shape-check; real validation happens server-side. Give explicit
+    // feedback on rejection so the typed value doesn't silently vanish
+    // (finding settingstab-1-7). Keep the input on an invalid address so the
+    // user can correct it; clear it on a duplicate (the email is already a chip).
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+      pushAlert({ variant: 'error', title: t('orgSettings.failureNotif.invalidEmail') });
+      return;
+    }
     if (contacts.includes(v)) {
+      pushAlert({ variant: 'warning', title: t('orgSettings.failureNotif.duplicate', { email: v }) });
       setContactInput('');
       return;
     }
     setContacts([...contacts, v]);
+    setContactsDirty(true);
     setContactInput('');
   }
 
   function removeContact(email: string) {
     setContacts(contacts.filter((c) => c !== email));
+    setContactsDirty(true);
   }
 
   function onContactKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -98,10 +123,16 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
 
   async function saveContacts() {
     try {
-      await updateOrg.mutateAsync({ flowFailureContacts: contacts });
+      await updateOrgContacts.mutateAsync({ flowFailureContacts: contacts });
+      // Saved — the server value is now authoritative, so let the render-time
+      // sync re-seed on the invalidation refetch (accepts server canonicalization).
+      setContactsDirty(false);
       pushAlert({ variant: 'success', title: t('orgSettings.failureNotif.updated') });
-    } catch (e: unknown) {
-      pushAlert({ variant: 'error', title: messageFor(e, t) });
+    } catch {
+      // The error toast is emitted exactly once by the global MutationCache.onError
+      // sink (queryClient.ts) — pushing one here too would double-toast
+      // (finding settingstab-1-1). Swallow so the rejected mutateAsync doesn't
+      // surface as an unhandled rejection.
     }
   }
 
@@ -116,10 +147,11 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
     if (incomingExternal !== currentExternal) patch.externalOrgId = incomingExternal;
     if (Object.keys(patch).length === 0) return;
     try {
-      await updateOrg.mutateAsync(patch);
+      await updateOrgGeneral.mutateAsync(patch);
       pushAlert({ variant: 'success', title: t('orgSettings.updated') });
-    } catch (e: unknown) {
-      pushAlert({ variant: 'error', title: messageFor(e, t) });
+    } catch {
+      // Error toast owned by the global MutationCache.onError sink — see
+      // saveContacts (finding settingstab-1-1). Swallow the rejection here.
     }
   });
 
@@ -129,14 +161,15 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
       pushAlert({ variant: 'success', title: t('orgSettings.deleted') });
       setConfirmOpen(false);
       navigate('/admin/organizations');
-    } catch (e: unknown) {
-      pushAlert({ variant: 'error', title: messageFor(e, t) });
+    } catch {
+      // Error toast owned by the global MutationCache.onError sink (finding
+      // settingstab-1-1). We still close the dialog as non-toast cleanup.
       setConfirmOpen(false);
     }
   }
 
   if (!org) {
-    return <div className="p-2 text-sm text-muted-fg">{t('orgSettings.saving')}</div>;
+    return <div className="p-2 text-sm text-muted-fg">{t('orgSettings.loading')}</div>;
   }
 
   return (
@@ -153,22 +186,39 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               <FieldGroup>
                 <Field>
                   <Label htmlFor="org-name">{t('orgSettings.nameLabel')}</Label>
-                  <Input id="org-name" {...register('name', { required: t('common:form.requiredField') })} />
+                  <Input
+                    id="org-name"
+                    invalid={!!formState.errors.name}
+                    {...register('name', { required: t('common:form.requiredField') })}
+                  />
+                  {formState.errors.name && (
+                    <ErrorMessage>{formState.errors.name.message}</ErrorMessage>
+                  )}
                 </Field>
                 <Field>
                   <Label htmlFor="org-slug">{t('orgSettings.slugLabel')}</Label>
                   <Input
                     id="org-slug"
                     className="font-mono"
+                    invalid={!!formState.errors.slug}
                     {...register('slug', { required: t('common:form.requiredField') })}
                   />
+                  {formState.errors.slug && (
+                    <ErrorMessage>{formState.errors.slug.message}</ErrorMessage>
+                  )}
                 </Field>
                 <Field>
                   <Label htmlFor="org-external-id">{t('orgSettings.externalOrgId.label')}</Label>
                   <Input
                     id="org-external-id"
-                    {...register('externalOrgId', { maxLength: 128 })}
+                    invalid={!!formState.errors.externalOrgId}
+                    {...register('externalOrgId', {
+                      maxLength: { value: 128, message: t('orgSettings.externalOrgId.tooLong') },
+                    })}
                   />
+                  {formState.errors.externalOrgId && (
+                    <ErrorMessage>{formState.errors.externalOrgId.message}</ErrorMessage>
+                  )}
                   <p className="text-xs text-muted-fg">{t('orgSettings.externalOrgId.help')}</p>
                 </Field>
               </FieldGroup>
@@ -192,9 +242,9 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
             </div>
             <SaveButton
               type="submit"
-              disabled={updateOrg.isPending || !formState.isDirty}
+              disabled={updateOrgGeneral.isPending || !formState.isDirty}
             >
-              {updateOrg.isPending ? t('orgSettings.saving') : t('orgSettings.saveChanges')}
+              {updateOrgGeneral.isPending ? t('orgSettings.saving') : t('orgSettings.saveChanges')}
             </SaveButton>
           </form>
         </div>
@@ -241,7 +291,7 @@ export function SettingsTab({ orgId }: SettingsTabProps) {
               {t('orgSettings.failureNotif.addButton')}
             </SecondaryButton>
           </div>
-          <PrimaryButton type="button" onClick={() => void saveContacts()} disabled={updateOrg.isPending}>
+          <PrimaryButton type="button" onClick={() => void saveContacts()} disabled={updateOrgContacts.isPending}>
             {t('orgSettings.failureNotif.saveButton')}
           </PrimaryButton>
         </div>
