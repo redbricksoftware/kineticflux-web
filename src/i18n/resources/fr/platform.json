@@ -32,10 +32,11 @@
       "runs": "Exécutions",
       "failed": "Échouées",
       "activeOrgs": "Orgs actives",
-      "p95Latency": "Latence p95"
+      "p95Latency": "Latence p95",
+      "regionLabel": "Indicateurs clés"
     },
     "topOrgs": "Organisations par volume d'exécutions",
-    "viewAll": "Tout voir",
+    "topOrgsEmpty": "Aucune organisation avec des exécutions sur cette période.",
     "runsOverTime": "Exécutions dans le temps",
     "runsOverTimeChartAriaLabel": "Graphique des exécutions dans le temps",
     "topOrgsColumn": {

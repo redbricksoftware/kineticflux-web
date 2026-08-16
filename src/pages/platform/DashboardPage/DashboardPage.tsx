@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useCrossOrgDashboard, type DashboardWindow } from '@/api/platform/useCrossOrgDashboard';
 import { formatNumber } from '@/i18n/formatters';
@@ -8,7 +7,7 @@ import {
   PageHeader,
   LoadingState,
   ErrorState,
-  SecondaryButton,
+  EmptyState,
   Table,
   TableHead,
   TableBody,
@@ -36,10 +35,12 @@ function KpiTile({ label, value }: KpiTileProps) {
 
 export function DashboardPage() {
   const { t } = useTranslation('platform');
-  const navigate = useNavigate();
   const [selectedWindow, setSelectedWindow] = useState<DashboardWindow>('24h');
-  const { data, isLoading, isError } = useCrossOrgDashboard(selectedWindow);
+  const { data, isLoading, isError, isFetching } = useCrossOrgDashboard(selectedWindow);
 
+  // `isLoading` is true only on the initial mount (the hook keeps the previous
+  // window's data via keepPreviousData), so switching windows no longer blanks
+  // the page. `isFetching` reflects the in-flight window switch → aria-busy.
   if (isLoading) return <LoadingState label={t('common.loading')} />;
   if (isError || !data) return <ErrorState title={t('common.error')} />;
 
@@ -51,7 +52,7 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={isFetching}>
       <PageHeader
         title={t('dashboard.title')}
         actions={
@@ -72,7 +73,7 @@ export function DashboardPage() {
 
       <section
         className="grid grid-cols-2 gap-4 md:grid-cols-4"
-        aria-label={t('dashboard.kpi.runs')}
+        aria-label={t('dashboard.kpi.regionLabel')}
       >
         <KpiTile label={t('dashboard.kpi.runs')} value={formatNumber(kpis.runsTotal)} />
         <KpiTile label={t('dashboard.kpi.failed')} value={formatNumber(kpis.runsFailed)} />
@@ -124,44 +125,43 @@ export function DashboardPage() {
       )}
 
       <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-lg font-medium">{t('dashboard.topOrgs')}</h2>
-          <SecondaryButton type="button" onClick={() => void navigate('/platform/flows')}>
-            {t('dashboard.viewAll')}
-          </SecondaryButton>
-        </div>
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader>{t('dashboard.topOrgsColumn.name')}</TableHeader>
-                <TableHeader>{t('dashboard.topOrgsColumn.externalId')}</TableHeader>
-                <TableHeader className="text-right">{t('dashboard.kpi.runs')}</TableHeader>
-                <TableHeader className="text-right">{t('dashboard.kpi.failed')}</TableHeader>
-                <TableHeader className="text-right">{t('dashboard.kpi.p95Latency')}</TableHeader>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {topOrgs.map((org) => (
-                <TableRow key={org.organizationId}>
-                  <TableCell className="font-medium">{org.name}</TableCell>
-                  <TableCell className="text-zinc-500 dark:text-zinc-400">
-                    {org.externalOrgId ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatNumber(org.runsTotal)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatNumber(org.runsFailed)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatDuration(org.runP95Ms)}
-                  </TableCell>
+        <h2 className="mb-2 text-lg font-medium">{t('dashboard.topOrgs')}</h2>
+        {topOrgs.length === 0 ? (
+          <EmptyState title={t('dashboard.topOrgsEmpty')} />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-white/10">
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>{t('dashboard.topOrgsColumn.name')}</TableHeader>
+                  <TableHeader>{t('dashboard.topOrgsColumn.externalId')}</TableHeader>
+                  <TableHeader className="text-right">{t('dashboard.kpi.runs')}</TableHeader>
+                  <TableHeader className="text-right">{t('dashboard.kpi.failed')}</TableHeader>
+                  <TableHeader className="text-right">{t('dashboard.kpi.p95Latency')}</TableHeader>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHead>
+              <TableBody>
+                {topOrgs.map((org) => (
+                  <TableRow key={org.organizationId}>
+                    <TableCell className="font-medium">{org.name}</TableCell>
+                    <TableCell className="text-zinc-500 dark:text-zinc-400">
+                      {org.externalOrgId ?? '—'}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatNumber(org.runsTotal)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatNumber(org.runsFailed)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatDuration(org.runP95Ms)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
       </section>
     </div>
   );

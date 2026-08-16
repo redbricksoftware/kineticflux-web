@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { client } from '@/api/client';
 
 export type DashboardWindow = '24h' | '7d' | '30d';
@@ -29,5 +29,10 @@ export function useCrossOrgDashboard(window: DashboardWindow = '24h') {
       const r = await client.get<CrossOrgDashboard>('/platform/dashboard', { params: { window } });
       return r.data;
     },
+    // Keep the prior window's data on screen while a new window loads (mirrors
+    // useListRuns). `isLoading` then fires only on the initial mount, so
+    // switching the window no longer unmounts the page to a spinner and drops
+    // focus; `isFetching` drives the subtle in-place busy affordance instead.
+    placeholderData: keepPreviousData,
   });
 }

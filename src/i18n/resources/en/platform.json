@@ -32,10 +32,11 @@
       "runs": "Runs",
       "failed": "Failed",
       "activeOrgs": "Active orgs",
-      "p95Latency": "p95 latency"
+      "p95Latency": "p95 latency",
+      "regionLabel": "Key metrics"
     },
     "topOrgs": "Top orgs by run volume",
-    "viewAll": "View all",
+    "topOrgsEmpty": "No organizations with runs in this window.",
     "runsOverTime": "Runs over time",
     "runsOverTimeChartAriaLabel": "Runs over time chart",
     "topOrgsColumn": {
