@@ -141,6 +141,19 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
     setScope(next);
   }
 
+  // useConsentGate reports `blocked: true` with a NULL notice in two states the
+  // ConsentModal below can never surface (it renders only when gate.notice is
+  // truthy): while the pending-consents fetch is in flight (gate.loading), and
+  // on a fetch error (isError → fail-closed, WEB-BUG-022 — blocked, no notice,
+  // not loading). Without feedback, clicking "Publish to community" in either
+  // state is a silent no-op — pendingScope is set but nothing shows and scope
+  // never changes. Distinguish the two so Community stays unselectable (matching
+  // the gate) but the user sees WHY: a pending indicator while loading, an error
+  // once the requirements can't be determined.
+  const communityConsentPending = gate.loading;
+  const communityConsentUnavailable = gate.blocked && !gate.notice && !gate.loading;
+  const communityUnselectable = communityConsentPending || communityConsentUnavailable;
+
   // ── Scan all fields ────────────────────────────────────────────────────────
   // Key manifests off the flow's own org (the community/org publish path is the
   // cross-org leak vector — the manifest-typed secret gate MUST populate here).
@@ -453,6 +466,7 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
                     name="template-scope"
                     value={TemplateScopeENUM.COMMUNITY}
                     checked={scope === TemplateScopeENUM.COMMUNITY}
+                    disabled={communityUnselectable}
                     onChange={() => handleScopeChange(TemplateScopeENUM.COMMUNITY)}
                   />
                   {t('saveAsTemplate.scope.community')}
@@ -461,6 +475,18 @@ export function SaveAsTemplateForm({ flow, onCancel, onSaved }: SaveAsTemplateFo
             </div>
             {canOrg && (
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t('saveAsTemplate.scope.communityHint')}</p>
+            )}
+            {/* Consent-gate feedback so Community is never a silent dead-end
+                while its notice can't be shown (loading / fetch error). */}
+            {canOrg && communityConsentPending && (
+              <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400">
+                {t('saveAsTemplate.scope.communityConsentPending')}
+              </p>
+            )}
+            {canOrg && communityConsentUnavailable && (
+              <Banner intent="warning" role="alert">
+                {t('saveAsTemplate.scope.communityConsentUnavailable')}
+              </Banner>
             )}
           </fieldset>
         )}

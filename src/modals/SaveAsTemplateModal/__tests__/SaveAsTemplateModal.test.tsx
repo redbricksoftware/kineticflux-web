@@ -1086,5 +1086,57 @@ describe('SaveAsTemplateModal', () => {
       const alertArg = mockPush.mock.calls[mockPush.mock.calls.length - 1]![0] as { ttl?: number | null };
       expect(alertArg.ttl).not.toBeNull();
     });
+
+    // ── index-1-1: consent gate loading / error must not be a silent dead-end ──
+    // useConsentGate reports `blocked: true, notice: null` in BOTH its loading
+    // branch and its isError fail-closed branch (WEB-BUG-022). The ConsentModal
+    // only renders once a notice is present, so without dedicated feedback,
+    // clicking "Publish to community" in either state selects nothing and shows
+    // nothing. Community must stay unselectable but the user MUST see why.
+    describe('consent gate loading / error feedback (index-1-1)', () => {
+      function loadingGate() {
+        return { loading: true, blocked: true, notice: null, orgId: 'org-1', markAcknowledged: vi.fn() };
+      }
+      function erroredGate() {
+        // isError fail-closed branch: blocked, no notice, and NOT loading.
+        return { loading: false, blocked: true, notice: null, orgId: 'org-1', markAcknowledged: vi.fn() };
+      }
+
+      it('disables Community and shows a pending indicator while consent is still loading', () => {
+        mockGate.mockReturnValue(loadingGate());
+        renderModal();
+
+        const communityRadio = screen.getByRole('radio', { name: /Publish to community/i });
+        expect(communityRadio).toBeDisabled();
+        expect(
+          screen.getByText(/Checking community publishing requirements/i),
+        ).toBeInTheDocument();
+        // The choice never silently flips — Organization stays selected and the
+        // attribution fieldset (COMMUNITY-only) stays hidden.
+        expect(screen.getByRole('radio', { name: /Organization/i })).toBeChecked();
+        expect(screen.queryByText('Attribution')).not.toBeInTheDocument();
+      });
+
+      it('disables Community and shows an error when the consent fetch failed (fail-closed)', () => {
+        mockGate.mockReturnValue(erroredGate());
+        renderModal();
+
+        const communityRadio = screen.getByRole('radio', { name: /Publish to community/i });
+        expect(communityRadio).toBeDisabled();
+        expect(
+          screen.getByText(/Couldn't check community publishing requirements/i),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: /Organization/i })).toBeChecked();
+      });
+
+      it('negative control: an unblocked gate leaves Community enabled with no pending/error feedback', () => {
+        // (mockGate already returns unblockedGate() from beforeEach.)
+        renderModal();
+
+        expect(screen.getByRole('radio', { name: /Publish to community/i })).not.toBeDisabled();
+        expect(screen.queryByText(/Checking community publishing requirements/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Couldn't check community publishing requirements/i)).not.toBeInTheDocument();
+      });
+    });
   });
 });

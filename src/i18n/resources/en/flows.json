@@ -108,6 +108,8 @@
   "saveAsTemplate.scopeOrg": "Organization",
   "saveAsTemplate.scope.community": "Publish to community",
   "saveAsTemplate.scope.communityHint": "Visible to all Kinetic Flux organizations after an automated safety scan. Secrets and connections are removed.",
+  "saveAsTemplate.scope.communityConsentPending": "Checking community publishing requirements…",
+  "saveAsTemplate.scope.communityConsentUnavailable": "Couldn't check community publishing requirements. Refresh the page and try again.",
   "saveAsTemplate.attribution.legend": "Attribution",
   "saveAsTemplate.attribution.orgName": "Show my organization's name",
   "saveAsTemplate.attribution.anonymous": "Publish anonymously",

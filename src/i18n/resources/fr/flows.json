@@ -102,6 +102,8 @@
   "saveAsTemplate.scopeOrg": "Organisation",
   "saveAsTemplate.scope.community": "Publier dans la communauté",
   "saveAsTemplate.scope.communityHint": "Visible par toutes les organisations Kinetic Flux après une analyse de sécurité automatique. Les secrets et connexions sont supprimés.",
+  "saveAsTemplate.scope.communityConsentPending": "Vérification des conditions de publication dans la communauté…",
+  "saveAsTemplate.scope.communityConsentUnavailable": "Impossible de vérifier les conditions de publication dans la communauté. Actualisez la page et réessayez.",
   "saveAsTemplate.attribution.legend": "Attribution",
   "saveAsTemplate.attribution.orgName": "Afficher le nom de mon organisation",
   "saveAsTemplate.attribution.anonymous": "Publier anonymement",
