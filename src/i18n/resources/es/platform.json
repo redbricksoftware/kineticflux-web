@@ -249,7 +249,8 @@
       "advancedToggleOpen": "Avanzado — pegar UUIDs sin formato",
       "advancedToggleClose": "Volver al selector",
       "targetUserIdLabel": "UUID del usuario objetivo",
-      "targetOrgIdLabel": "UUID de la organización objetivo"
+      "targetOrgIdLabel": "UUID de la organización objetivo",
+      "advancedValuesHint": "Los valores introducidos en el modo avanzado se conservan, pero no se muestran aquí. Vuelve a Avanzado para seguir usándolos."
     },
     "history": {
       "title": "Historial de suplantaciones",

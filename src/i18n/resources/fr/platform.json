@@ -249,7 +249,8 @@
       "advancedToggleOpen": "Avancé — coller les UUIDs bruts",
       "advancedToggleClose": "Retour au sélecteur",
       "targetUserIdLabel": "UUID de l'utilisateur cible",
-      "targetOrgIdLabel": "UUID de l'organisation cible"
+      "targetOrgIdLabel": "UUID de l'organisation cible",
+      "advancedValuesHint": "Les valeurs saisies en mode avancé sont conservées mais ne s'affichent pas ici. Revenez au mode avancé pour continuer à les utiliser."
     },
     "history": {
       "title": "Historique d'usurpation",

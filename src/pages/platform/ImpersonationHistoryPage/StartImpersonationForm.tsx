@@ -59,6 +59,22 @@ interface OrgComboItem {
   raw: ImpersonationTargetOrg;
 }
 
+/** "Name (email/username)" when a distinct display name exists, else just the email/username. */
+function formatUserPrimaryLabel(name: string, emailOrUserName: string): string {
+  return name && name !== emailOrUserName ? `${name} (${emailOrUserName})` : emailOrUserName;
+}
+
+/** Builds an OrgComboItem from a user's primary-org fields, or null when they have none. */
+function primaryOrgComboItem(primaryOrgId: string | null, primaryOrgName: string | null): OrgComboItem | null {
+  if (!primaryOrgId || !primaryOrgName) return null;
+  return {
+    id: primaryOrgId,
+    primary: primaryOrgName,
+    secondary: null,
+    raw: { organizationId: primaryOrgId, name: primaryOrgName, externalOrgId: null },
+  };
+}
+
 function useUserComboQuery(q: string) {
   const result = useLookupUsers(q);
   return useMemo(
@@ -67,7 +83,7 @@ function useUserComboQuery(q: string) {
         ? {
             items: result.data.items.map((u): UserComboItem => ({
               id: u.userId,
-              primary: u.name && u.name !== u.emailOrUserName ? `${u.name} (${u.emailOrUserName})` : u.emailOrUserName,
+              primary: formatUserPrimaryLabel(u.name, u.emailOrUserName),
               secondary: u.primaryOrgName ? u.primaryOrgName : null,
               raw: u,
             })),
@@ -129,14 +145,15 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
         props.prefilledUser
           ? {
               id: props.prefilledUser.userId,
-              primary: props.prefilledUser.name && props.prefilledUser.name !== props.prefilledUser.emailOrUserName
-                ? `${props.prefilledUser.name} (${props.prefilledUser.emailOrUserName})`
-                : props.prefilledUser.emailOrUserName,
+              primary: formatUserPrimaryLabel(props.prefilledUser.name, props.prefilledUser.emailOrUserName),
               secondary: props.prefilledUser.primaryOrgName ?? null,
               raw: props.prefilledUser,
             }
           : null,
       );
+      // A prefilled org wins; otherwise fall back to the prefilled user's primary
+      // org (same rule the user-picker's onSelect applies), so a prefilled user
+      // still gets their org set even when no explicit prefilledOrg was passed.
       setSelectedOrg(
         props.prefilledOrg
           ? {
@@ -145,7 +162,10 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
               secondary: props.prefilledOrg.externalOrgId,
               raw: props.prefilledOrg,
             }
-          : null,
+          : primaryOrgComboItem(
+              props.prefilledUser?.primaryOrgId ?? null,
+              props.prefilledUser?.primaryOrgName ?? null,
+            ),
       );
       setReason('');
       setRawUserId('');
@@ -155,21 +175,6 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
     }
   }
 
-  // When a user is picked and no org is chosen yet, auto-fill from their primary
-  // org (derive during render). Converges once selectedOrg is set.
-  if (selectedUser && !selectedOrg && selectedUser.raw.primaryOrgId && selectedUser.raw.primaryOrgName) {
-    setSelectedOrg({
-      id: selectedUser.raw.primaryOrgId,
-      primary: selectedUser.raw.primaryOrgName,
-      secondary: null,
-      raw: {
-        organizationId: selectedUser.raw.primaryOrgId,
-        name: selectedUser.raw.primaryOrgName,
-        externalOrgId: null,
-      },
-    });
-  }
-
   // When a user with multiple memberships is selected, surface their membership list so the operator can confirm/switch.
   const memberships = useLookupUserMemberships(
     selectedUser && selectedUser.raw.orgMembershipCount > 1 ? selectedUser.raw.userId : null,
@@ -177,15 +182,36 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
 
   const targetUserId = (advancedOpen ? rawUserId.trim() : selectedUser?.raw.userId ?? '').trim();
   const targetOrgId = (advancedOpen ? rawOrgId.trim() : selectedOrg?.raw.organizationId ?? '').trim();
+
+  // Switching TO advanced mode: carry the picker's selections into the raw UUID
+  // fields (only filling blanks, so it never clobbers a manual edit already sitting
+  // there) so the operator doesn't land on an empty, submit-disabled form.
+  function openAdvanced() {
+    if (selectedUser) setRawUserId((prev) => prev || selectedUser.raw.userId);
+    if (selectedOrg) setRawOrgId((prev) => prev || selectedOrg.raw.organizationId);
+    setAdvancedOpen(true);
+  }
+
+  // Switching back to picker mode can't be carried the other way (a raw UUID has
+  // no name/email to render in the combobox without another lookup). Surface a
+  // hint instead of leaving the operator staring at an empty, submit-disabled
+  // form with no explanation for where their input went — it's still there,
+  // just inactive until they flip back to Advanced.
+  const advancedValuesOrphaned =
+    !advancedOpen && (!!rawUserId.trim() || !!rawOrgId.trim()) && (!selectedUser || !selectedOrg);
+
   const userValid = UUID_RE.test(targetUserId);
   const orgValid = UUID_RE.test(targetOrgId);
-  const reasonValid = reason.length >= 10 && reason.length <= 500;
+  // Gate on the trimmed length so a whitespace-only reason can't pass the 10-char
+  // floor; the trimmed value is also what gets submitted, below.
+  const trimmedReason = reason.trim();
+  const reasonValid = trimmedReason.length >= 10 && trimmedReason.length <= 500;
   const canSubmit = userValid && orgValid && reasonValid && !start.isPending;
 
   async function onSubmit() {
     setError(null);
     try {
-      await start.mutateAsync({ targetUserId, targetOrgId, reason });
+      await start.mutateAsync({ targetUserId, targetOrgId, reason: trimmedReason });
       setSelectedUser(null);
       setSelectedOrg(null);
       setReason('');
@@ -232,8 +258,12 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
               value={selectedUser}
               onSelect={(u) => {
                 setSelectedUser(u);
-                // Clearing the user also clears any auto-derived org so the form resets cleanly.
-                if (!u) setSelectedOrg(null);
+                // Auto-fill the org from the newly-picked user's primary org (null when
+                // they have none, e.g. the user was cleared). This runs ONLY on user
+                // selection — not derived during render — so clearing the org via its
+                // own combobox afterward sticks instead of being snapped back on the
+                // next render.
+                setSelectedOrg(primaryOrgComboItem(u?.raw.primaryOrgId ?? null, u?.raw.primaryOrgName ?? null));
               }}
               useQuery={useUserComboQuery}
               disabled={start.isPending}
@@ -282,12 +312,18 @@ export function StartImpersonationForm(props: StartImpersonationFormProps) {
             </div>
           )}
 
+          {advancedValuesOrphaned && (
+            <div className="mb-3 text-xs text-amber-700 dark:text-amber-500">
+              {t('impersonation.startForm.advancedValuesHint')}
+            </div>
+          )}
+
           {/* Raw <button> kept: inline text-link toggle with no destructive/primary intent — CancelButton would wrongly imply dismiss. */}
           {/* eslint-disable-next-line no-restricted-syntax */}
           <button
             type="button"
             className="text-xs text-blue-600 hover:underline mb-3 dark:text-blue-400"
-            onClick={() => setAdvancedOpen(true)}
+            onClick={openAdvanced}
           >
             {t('impersonation.startForm.advancedToggleOpen')}
           </button>

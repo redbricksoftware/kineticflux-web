@@ -249,7 +249,8 @@
       "advancedToggleOpen": "Advanced — paste raw UUIDs",
       "advancedToggleClose": "Back to picker",
       "targetUserIdLabel": "Target user UUID",
-      "targetOrgIdLabel": "Target organization UUID"
+      "targetOrgIdLabel": "Target organization UUID",
+      "advancedValuesHint": "Values entered in Advanced mode are preserved but not shown here. Switch back to Advanced to continue using them."
     },
     "history": {
       "title": "Impersonation history",
