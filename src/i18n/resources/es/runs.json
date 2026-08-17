@@ -201,6 +201,7 @@
   "steps.empty.notRetained": "Rastro de pasos no disponible para esta ejecución.",
   "steps.filter.pill": "Filtrado a: {{vertex}} · {{count}} bloques",
   "steps.filter.clear": "Mostrar todos los vértices",
+  "steps.filter.showFiltered": "Mostrar solo {{vertex}}",
   "steps.filter.allSummary": "Todos los vértices · {{count}} bloques",
   "steps.block.textDelta.streaming": "text-delta",
   "steps.block.toolUse.calling": "tool-use · {{name}}",

@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
-import { StepsTab } from '../../StepsTab';
+import { StepsTab } from '../index';
 import type { StepsTraceResult } from '@/api/runs/useRunStepsTrace';
+import type { ContentBlockRenderer } from '../renderers/types';
 
 // ---------------------------------------------------------------------------
 // Mock useRunStepsTrace
@@ -19,7 +21,20 @@ vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn(() => new Promise(() => {})),
 }));
 
+// F3: wraps the REAL resolveRenderer in a vi.fn so every other test keeps
+// dispatching to the real renderers, while a single dedicated test can swap
+// in a mount-counting test double (and restore it) to prove BlockList rows
+// aren't remounted across a truncation-window slide.
+vi.mock('../renderers/registry', async () => {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- vitest importActual generic requires inline import() type
+  const actual = await vi.importActual<typeof import('../renderers/registry')>(
+    '../renderers/registry',
+  );
+  return { ...actual, resolveRenderer: vi.fn(actual.resolveRenderer) };
+});
+
 import { useRunStepsTrace } from '@/api/runs/useRunStepsTrace';
+import { resolveRenderer } from '../renderers/registry';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -54,6 +69,22 @@ function makeTextBlock(text = 'hello', vertexId = 'agent-1'): VertexContentBlock
   };
 }
 
+// F3 helper: a renderer double that reports its OWN block text to `mountSpy`
+// exactly once, on mount (empty-deps useEffect). If React remounts a row
+// (key changed between renders) the effect re-fires and the same text is
+// reported a second time; if the row is reconciled in place (stable key) it
+// is not.
+function makeMountTrackingRenderer(mountSpy: (text: string) => void): ContentBlockRenderer {
+  const TestRenderer: ContentBlockRenderer = ({ block }) => {
+    useEffect(() => {
+      if (block.type === 'text-delta') mountSpy(block.text);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only by design
+    }, []);
+    return null;
+  };
+  return TestRenderer;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -72,6 +103,39 @@ describe('StepsTab', () => {
 
     expect(screen.getByText(/no steps yet/i)).toBeInTheDocument();
     expect(screen.getByText(/no content blocks emitted by this run yet/i)).toBeInTheDocument();
+  });
+
+  // F4(a): a regression that drops `liveExpected` from the forwarded call
+  // silently re-enables the second, wasteful SSE subscription (see the
+  // liveExpected doc comment in useRunStepsTrace.ts) — assert the FULL arg
+  // list, not just that the hook was called.
+  it('forwards orgId, flowRunId, selectedVertexId, and liveExpected to useRunStepsTrace', () => {
+    vi.mocked(useRunStepsTrace).mockReturnValue(mockTrace({ blocks: [], status: 'live' }));
+
+    render(
+      <StepsTab orgId="org-1" flowRunId="run-1" selectedVertexId="agent-1" liveExpected={false} />,
+      { wrapper: Wrapper },
+    );
+
+    expect(useRunStepsTrace).toHaveBeenCalledWith('org-1', 'run-1', 'agent-1', false);
+  });
+
+  // F1: when the trace artifact exists but EVERY JSONL line failed to parse,
+  // useRunStepsTrace returns blocks=[] with malformedLineCount>0. The user
+  // must see that the artifact was corrupt, not the generic "no steps yet"
+  // empty state (which reads as "this run never emitted anything").
+  it('renders the malformed-line warning (not the generic empty state) when blocks=[] and malformedLineCount>0', () => {
+    vi.mocked(useRunStepsTrace).mockReturnValue(
+      mockTrace({ blocks: [], status: 'replay', malformedLineCount: 5 }),
+    );
+
+    render(<StepsTab orgId="org" flowRunId="r" />, { wrapper: Wrapper });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/5 blocks could not be parsed/i);
+    // The generic "no content blocks emitted" body must NOT also render.
+    expect(
+      screen.queryByText(/no content blocks emitted by this run yet/i),
+    ).not.toBeInTheDocument();
   });
 
   it('renders the unavailable state for finished runs without a step-trace artifact', () => {
@@ -186,6 +250,30 @@ describe('StepsTab', () => {
     expect(screen.getByText(/all vertices.*2 blocks/i)).toBeInTheDocument();
   });
 
+  // F2: when showAllVertices is true, the toggle button re-filters back to
+  // selectedVertexId on click. It must use a dedicated action label — not
+  // steps.filter.pill (the status-summary string) fed a fabricated `count: 0`.
+  it('toggle button shows a "show only <vertex>" action label (not a fake-count pill) when showAllVertices is true', () => {
+    vi.mocked(useRunStepsTrace).mockReturnValue(
+      mockTrace({
+        blocks: [makeTextBlock('t', 'agent-1'), makeTextBlock('t2', 'agent-2')],
+        status: 'replay',
+        showAllVertices: true,
+        toggleShowAll: vi.fn(),
+      }),
+    );
+
+    render(
+      <StepsTab orgId="org" flowRunId="r" selectedVertexId="agent-1" />,
+      { wrapper: Wrapper },
+    );
+
+    const toggleButton = screen.getByRole('button', { name: /show only agent-1/i });
+    expect(toggleButton).toBeInTheDocument();
+    // Must not fabricate a "0 blocks" pill string.
+    expect(screen.queryByText(/0 blocks/i)).not.toBeInTheDocument();
+  });
+
   it('hard-caps the rendered blocks to the LAST N and shows a truncation notice (W27c, WEB-BUG-013)', () => {
     // 250 blocks > MAX_RENDERED_BLOCKS (200): only the LAST 200 render (the
     // tail — final answer / terminal error — is the most important part of a
@@ -209,6 +297,51 @@ describe('StepsTab', () => {
     expect(screen.getByText('line 50')).toBeInTheDocument();
     expect(screen.queryByText('line 49')).not.toBeInTheDocument();
     expect(screen.queryByText('line 0')).not.toBeInTheDocument();
+  });
+
+  // F3: as a LIVE run's block count grows past MAX_RENDERED_BLOCKS (200), the
+  // rendered window is `blocks.slice(-200)`, which slides forward with every
+  // new block. A row's key must stay tied to its ABSOLUTE position in
+  // `blocks`, not its position within the sliding slice — otherwise every
+  // retained row remounts (dropping renderer-local state) on each new block.
+  it('does not remount retained rows as the live truncation window slides', () => {
+    const mountSpy = vi.fn<(text: string) => void>();
+    const originalImpl = vi.mocked(resolveRenderer).getMockImplementation();
+    // IMPORTANT: create the test-double component ONCE and always return the
+    // SAME reference. React's reconciliation keys on (key, element TYPE)
+    // together — a fresh component function per resolveRenderer() call would
+    // force a remount on every render regardless of key stability, masking
+    // the very thing this test is verifying.
+    const TestRenderer = makeMountTrackingRenderer(mountSpy);
+    vi.mocked(resolveRenderer).mockImplementation(() => TestRenderer);
+
+    try {
+      const blocksOfLength = (n: number) =>
+        Array.from({ length: n }, (_, i) => makeTextBlock(`line ${i}`, 'agent-1'));
+
+      // 201 blocks: rendered window = blocks[1..200] (slice(-200)); 'line 150'
+      // is inside it.
+      vi.mocked(useRunStepsTrace).mockReturnValue(
+        mockTrace({ blocks: blocksOfLength(201), status: 'live' }),
+      );
+      const { rerender } = render(<StepsTab orgId="org" flowRunId="r" />, { wrapper: Wrapper });
+      expect(mountSpy).toHaveBeenCalledWith('line 150');
+      mountSpy.mockClear();
+
+      // One more block arrives: window slides to blocks[2..201]. 'line 150'
+      // remains inside it, but its window-relative index shifted (150-1=149
+      // -> 150-2=148) — only the ABSOLUTE-offset key keeps it from remounting.
+      vi.mocked(useRunStepsTrace).mockReturnValue(
+        mockTrace({ blocks: blocksOfLength(202), status: 'live' }),
+      );
+      rerender(<StepsTab orgId="org" flowRunId="r" />);
+
+      expect(mountSpy).not.toHaveBeenCalledWith('line 150');
+      // Sanity check: the newly-added tail block DID mount.
+      expect(mountSpy).toHaveBeenCalledWith('line 201');
+    } finally {
+      vi.mocked(resolveRenderer).mockImplementation(originalImpl!);
+    }
   });
 
   it('renders all blocks and no truncation notice when at or below the cap', () => {

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useRunStepsTrace } from '@/api/runs/useRunStepsTrace';
-import { resolveRenderer } from './StepsTab/renderers/registry';
+import { resolveRenderer } from './renderers/registry';
 // Ensure side-effect renderer registrations are applied.
-import './StepsTab/renderers/index';
+import './renderers/index';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -77,6 +77,21 @@ export const StepsTab: React.FC<Props> = ({
   }
 
   if (blocks.length === 0) {
+    // F1: when EVERY JSONL line in the trace artifact fails to parse, the
+    // replay path returns blocks=[] with malformedLineCount>0 — the artifact
+    // existed but was corrupt/dropped, which is a materially different story
+    // than "this run genuinely emitted nothing yet". Surface that instead of
+    // (silently) falling through to the generic empty state below.
+    if (malformedLineCount > 0) {
+      return (
+        <div className="px-3 py-6 text-center">
+          <p className="text-sm font-medium text-fg">{t('steps.empty.heading')}</p>
+          <p role="alert" className="mt-1 text-xs text-amber-600">
+            {t('steps.error.malformedLines', { count: malformedLineCount })}
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="px-3 py-6 text-center">
         <p className="text-sm font-medium text-fg">{t('steps.empty.heading')}</p>
@@ -98,6 +113,15 @@ export const StepsTab: React.FC<Props> = ({
   // surface a localized "showing last N of M" notice.
   const isTruncated = blocks.length > MAX_RENDERED_BLOCKS;
   const renderedBlocks = isTruncated ? blocks.slice(-MAX_RENDERED_BLOCKS) : blocks;
+  // F3: VertexContentBlockEvent carries no stable per-block sequence id, so
+  // BlockList keys off this ABSOLUTE offset of the rendered window's start
+  // within the full `blocks` array (0 when untruncated). `blocks` only ever
+  // grows by appending, so a given block's absolute index — and therefore
+  // its key — never changes as later blocks arrive, even as the tail-`slice`
+  // window keeps sliding forward. Without this, keying on the window-relative
+  // index alone shifts every retained row's key on each new block, forcing
+  // React to remount all ~200 renderers and drop their local state.
+  const renderedOffset = blocks.length - renderedBlocks.length;
 
   return (
     <div className="flex flex-col gap-2 px-3 py-2">
@@ -117,8 +141,12 @@ export const StepsTab: React.FC<Props> = ({
               onClick={toggleShowAll}
               className="text-xs text-primary underline hover:no-underline"
             >
+              {/* F2: this is an ACTION button, not a status pill — steps.filter.pill
+                  is the status-summary string (vertex + real block count) used in
+                  the header above; reusing it here previously fabricated `count: 0`.
+                  steps.filter.showFiltered is a dedicated action label. */}
               {showAllVertices
-                ? t('steps.filter.pill', { vertex: selectedVertexId, count: 0 })
+                ? t('steps.filter.showFiltered', { vertex: selectedVertexId })
                 : t('steps.filter.clear')}
             </button>
           )}
@@ -150,7 +178,7 @@ export const StepsTab: React.FC<Props> = ({
       )}
 
       {/* Block list — plain render, capped; virtualize when Phase 3 ships */}
-      <BlockList blocks={renderedBlocks} />
+      <BlockList blocks={renderedBlocks} offset={renderedOffset} />
     </div>
   );
 };
@@ -161,15 +189,17 @@ export const StepsTab: React.FC<Props> = ({
 
 interface BlockListProps {
   blocks: VertexContentBlockEvent[];
+  /** Absolute index (into the full, untruncated blocks array) of blocks[0] — see F3 comment above. */
+  offset: number;
 }
 
-const BlockList: React.FC<BlockListProps> = ({ blocks }) => (
+const BlockList: React.FC<BlockListProps> = ({ blocks, offset }) => (
   <div className="space-y-1.5">
     {blocks.map((b, i) => {
       const Renderer = resolveRenderer(b.block);
       return (
         <Renderer
-          key={`${b.vertexId}-${b.ts}-${i}`}
+          key={`${b.vertexId}-${b.ts}-${offset + i}`}
           block={b.block}
           vertexId={b.vertexId}
           ts={b.ts}

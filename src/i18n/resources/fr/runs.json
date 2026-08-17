@@ -201,6 +201,7 @@
   "steps.empty.notRetained": "Suivi des étapes non disponible pour cette exécution.",
   "steps.filter.pill": "Filtré sur : {{vertex}} · {{count}} blocs",
   "steps.filter.clear": "Afficher tous les vertex",
+  "steps.filter.showFiltered": "Afficher uniquement {{vertex}}",
   "steps.filter.allSummary": "Tous les vertex · {{count}} blocs",
   "steps.block.textDelta.streaming": "text-delta",
   "steps.block.toolUse.calling": "tool-use · {{name}}",

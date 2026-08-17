@@ -201,6 +201,7 @@
   "steps.empty.notRetained": "Step trace unavailable for this run.",
   "steps.filter.pill": "Filtered to: {{vertex}} · {{count}} blocks",
   "steps.filter.clear": "Show all vertices",
+  "steps.filter.showFiltered": "Show only {{vertex}}",
   "steps.filter.allSummary": "All vertices · {{count}} blocks",
   "steps.block.textDelta.streaming": "text-delta",
   "steps.block.toolUse.calling": "tool-use · {{name}}",
