@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
 
@@ -11,9 +11,16 @@ export interface RecoveryConfigValue {
 interface Props {
   value: RecoveryConfigValue;
   onChange: (next: RecoveryConfigValue) => void;
+  /**
+   * Optional: informed whenever the form's internal validity changes (e.g.
+   * threshold > totalShares). Callers that gate a Continue/Confirm button on
+   * an irreversible submit (AddRecoverySharesWizard, InitVaultWizard) wire
+   * this; existing callers that omit it are unaffected.
+   */
+  onValidityChange?: (valid: boolean) => void;
 }
 
-export function RecoveryShareConfigForm({ value, onChange }: Props) {
+export function RecoveryShareConfigForm({ value, onChange, onValidityChange }: Props) {
   const { t } = useTranslation('vault');
 
   // Raw string state so userEvent.clear leaves an empty string rather than
@@ -41,6 +48,20 @@ export function RecoveryShareConfigForm({ value, onChange }: Props) {
     validThreshold && validTotal && thresholdNum > totalSharesNum
       ? t('wizard.init.step3.thresholdGtTotal')
       : null;
+  // A config is submittable when both fields parse to positive integers and
+  // threshold does not exceed totalShares (the same rule `error` guards).
+  const isValid = validThreshold && validTotal && thresholdNum >= 1 && totalSharesNum >= 1 && thresholdNum <= totalSharesNum;
+
+  // Notify the parent whenever validity flips. useEffectEvent keeps this
+  // keyed on the primitive `isValid` (never re-firing on parent re-renders
+  // that pass a fresh inline `onValidityChange` reference) while always
+  // reading the latest callback — same pattern as TokenInputWithStrengthMeter.
+  const notifyValidity = useEffectEvent((valid: boolean) => {
+    onValidityChange?.(valid);
+  });
+  useEffect(() => {
+    notifyValidity(isValid);
+  }, [isValid]);
 
   function handleThresholdChange(raw: string) {
     setThresholdRaw(raw);

@@ -40,4 +40,29 @@ describe('InitVaultWizard', () => {
     await userEvent.type(tokenInput, 'short');
     expect(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!).toBeDisabled();
   });
+
+  // Same latent bug as AddRecoverySharesWizard (web-XX-F1): RecoveryShareConfigForm
+  // never lifted validity to the parent, so step 3's Continue was ungated on an
+  // invalid (threshold > totalShares) recovery config.
+  it('disables Continue on step 3 when recovery is enabled with an invalid config', async () => {
+    renderWiz();
+    // Step 1 → 2
+    await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
+    // Step 2: keep default (platform-generated) → continue
+    await userEvent.click(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!);
+    // Step 3: enable recovery, then break the config. (Catalyst's Checkbox is
+    // a headlessui span[role=checkbox] with no accessible-name association to
+    // its wrapping <label> text, so match by role alone — it's the only
+    // checkbox on this step.)
+    await userEvent.click(screen.getByRole('checkbox'));
+    const thresholdInput = screen.getByLabelText(/threshold/i);
+    await userEvent.clear(thresholdInput);
+    await userEvent.type(thresholdInput, '9'); // > default totalShares (5)
+
+    expect(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!).toBeDisabled();
+
+    await userEvent.clear(thresholdInput);
+    await userEvent.type(thresholdInput, '2');
+    expect(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!).toBeEnabled();
+  });
 });

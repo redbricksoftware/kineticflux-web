@@ -12,10 +12,7 @@ import {
 } from '@/components/ui';
 import { useAddRecoveryShares } from '@/api/orgVault';
 import { useAlertStore } from '@/stores/alertStore';
-// Minimum acceptable org token length for the AddRecoveryShares wizard.
-// The server performs a proper canary-verify; this client gate is UX-only.
-// Must align with the minimum enforced in TokenInputWithStrengthMeter (32).
-export const MIN_ORG_TOKEN_LENGTH = 32;
+import { MIN_ORG_TOKEN_LENGTH } from '../vaultConstants';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
@@ -47,6 +44,8 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
     totalShares: 5,
     holderHints: ['', '', '', '', ''],
   });
+  // Default (3-of-5) is valid; RecoveryShareConfigForm's onValidityChange keeps this current.
+  const [configValid, setConfigValid] = useState(true);
   const [result, setResult] = useState<{ shares: string[]; threshold: number; totalShares: number } | null>(null);
 
   async function runMutation() {
@@ -59,6 +58,15 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
         totalShares: shareConfig.totalShares,
         holderHints: shareConfig.holderHints,
       });
+      if (!res.shares || res.shares.length === 0) {
+        // Defensive: the endpoint should always return shares. Advancing to
+        // step 5 with none would strand the user — OneTimeSecretsDisplay
+        // renders null (no Done button) and close() is blocked on step 5.
+        // Treat it as a failure and keep the user on a step they can leave.
+        setConfirmError(t('wizard.common.unexpectedError'));
+        setStep(3);
+        return;
+      }
       setResult(res);
       setStep(5);
     } catch (err: unknown) {
@@ -102,7 +110,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
       {step === 2 && (
         <>
           <SecondaryButton onClick={() => setStep(1)}>{t('wizard.common.back')}</SecondaryButton>
-          <PrimaryButton onClick={() => setStep(3)}>{t('wizard.common.continue')}</PrimaryButton>
+          <PrimaryButton disabled={!configValid} onClick={() => setStep(3)}>{t('wizard.common.continue')}</PrimaryButton>
         </>
       )}
       {step === 3 && (
@@ -155,7 +163,7 @@ export function AddRecoverySharesWizard({ open, orgId, onClose }: Props) {
         {step === 2 && (
           <>
             <p className="text-sm font-semibold">{t('wizard.recoveryShares.step2.title')}</p>
-            <RecoveryShareConfigForm value={shareConfig} onChange={setShareConfig} />
+            <RecoveryShareConfigForm value={shareConfig} onChange={setShareConfig} onValidityChange={setConfigValid} />
           </>
         )}
 

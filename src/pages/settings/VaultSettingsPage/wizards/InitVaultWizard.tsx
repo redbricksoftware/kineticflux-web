@@ -36,6 +36,8 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
     totalShares: 5,
     holderHints: ['', '', '', '', ''],
   });
+  // Default (3-of-5) is valid; RecoveryShareConfigForm's onValidityChange keeps this current.
+  const [recoveryConfigValid, setRecoveryConfigValid] = useState(true);
   const [response, setResponse] = useState<InitVaultResponse | null>(null);
   const [topError, setTopError] = useState<string | null>(null);
 
@@ -104,7 +106,12 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
       {step === 3 && (
         <>
           <SecondaryButton onClick={() => setStep(2)}>{backLabel}</SecondaryButton>
-          <PrimaryButton onClick={() => setStep(4)}>{continueLabel}</PrimaryButton>
+          <PrimaryButton
+            disabled={recoveryEnabled && !recoveryConfigValid}
+            onClick={() => setStep(4)}
+          >
+            {continueLabel}
+          </PrimaryButton>
         </>
       )}
       {step === 4 && (
@@ -192,7 +199,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
               {t('wizard.init.step3.toggle')}
             </label>
             {recoveryEnabled ? (
-              <RecoveryShareConfigForm value={recovery} onChange={setRecovery} />
+              <RecoveryShareConfigForm value={recovery} onChange={setRecovery} onValidityChange={setRecoveryConfigValid} />
             ) : (
               <Banner intent="warning">
                 {t('wizard.init.step3.warning')}

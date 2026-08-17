@@ -5,6 +5,7 @@ import * as zxcvbnCommon from '@zxcvbn-ts/language-common';
 import * as zxcvbnEn from '@zxcvbn-ts/language-en';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui';
+import { MIN_ORG_TOKEN_LENGTH } from '../vaultConstants';
 
 // @zxcvbn-ts v4: class-based factory replaces the v3 zxcvbnOptions.setOptions()
 // + zxcvbnAsync() singleton; async scoring is instance.checkAsync().
@@ -52,7 +53,7 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
   }, [internalValue]);
 
   const validity: TokenValidity = useMemo(() => ({
-    valid: internalValue.length >= 32 && score >= 4,
+    valid: internalValue.length >= MIN_ORG_TOKEN_LENGTH && score >= 4,
     length: internalValue.length,
     score,
   }), [internalValue.length, score]);
@@ -86,7 +87,7 @@ export function TokenInputWithStrengthMeter({ value: externalValue, onChange, in
           const next = e.target.value;
           setInternalValue(next);
           // synchronous validity uses the prior score; the effect above re-fires once zxcvbn re-scores
-          onChange(next, { valid: next.length >= 32 && score >= 4, length: next.length, score });
+          onChange(next, { valid: next.length >= MIN_ORG_TOKEN_LENGTH && score >= 4, length: next.length, score });
         }}
         className="w-full font-mono"
       />
