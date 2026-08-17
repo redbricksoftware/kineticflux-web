@@ -94,6 +94,17 @@ client.interceptors.request.use(async (cfg) => {
   if (cfg.url?.startsWith('/platform/impersonate')) return cfg;
   if (cfg.url?.startsWith('/auth/')) return cfg;
 
+  // F3 (roulette): a 401→refresh→retry re-runs `client.request(original)`,
+  // which re-enters THIS SAME interceptor on the SAME config object — one
+  // that, on a retry, already carries the elevation headers attached on the
+  // first pass. That's a transparent retry of one already-justified user
+  // action, not a new write; re-prompting would ask the admin to justify it
+  // twice, and a cancel on the second prompt would discard an otherwise-
+  // successful retry. If the headers are already attached, keep them and
+  // skip the prompt.
+  const existingHeaders = cfg.headers as Record<string, string> | undefined;
+  if (existingHeaders?.['X-Impersonation-Elevate']) return cfg;
+
   // WEB-SEC-004: elevation is scoped to a single action — every mutating
   // request prompts fresh; a reason typed for one write is NEVER reused to
   // silently authorize a later, unrelated one. Requests that arrive while a
@@ -151,7 +162,12 @@ client.interceptors.response.use(undefined, async (err: AxiosError) => {
       // self-contained (includes its own call-to-action), so the generic
       // `cta` key is not appended here.
       description = t('errors:budgetExceeded.bodyBilling');
-    } else if (blockedBy in PERIOD_KEY) {
+      // F2 (roulette): plain `in` walks the prototype chain — an off-contract
+      // `blockedBy` equal to an inherited key ('toString', 'constructor', …)
+      // would wrongly match `blockedBy in PERIOD_KEY` and render a garbled
+      // i18n key. hasOwnProperty restricts the check to PERIOD_KEY's own
+      // DAY/WEEK/MONTH/YEAR entries.
+    } else if (Object.prototype.hasOwnProperty.call(PERIOD_KEY, blockedBy)) {
       const periodKey = PERIOD_KEY[blockedBy];
       const suffix = PERIOD_BODY_SUFFIX[blockedBy];
       const capCents = errData.cap?.[periodKey] ?? null;

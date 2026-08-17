@@ -49,6 +49,12 @@ function globalMutationOnError(error: unknown, _variables: unknown, _context: un
   // responsibility for the user-facing message.
   if (mutation.options.onError != null) return;
 
+  // F4 (roulette): client.ts's elevation-cancel path throws an Error coded
+  // ELEVATION_CANCELED when an admin dismisses the impersonation reason
+  // prompt — a deliberate user cancel, not a failure. Swallow it silently
+  // rather than surfacing the generic "Something went wrong" toast.
+  if ((error as { code?: string } | null | undefined)?.code === 'ELEVATION_CANCELED') return;
+
   const t = i18n.t.bind(i18n);
   useAlertStore.getState().push({
     variant: 'error',

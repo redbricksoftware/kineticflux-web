@@ -3,6 +3,7 @@ import type { AxiosError } from 'axios';
 import { client, setImpersonationActiveMirror } from './client';
 import { setCachedElevationReason, clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { decodeImpersonationReasonForTests } from '@/auth/impersonation/reasonTransport';
+import { queryClient } from './queryClient';
 
 const { promptElevationReason } = vi.hoisted(() => ({
   promptElevationReason: vi.fn().mockResolvedValue('valid reason for the test'),
@@ -104,6 +105,80 @@ describe('client elevation interceptor', () => {
     const cfg = await runRequestInterceptor({ method: 'post', url: '/anywhere' });
     expect(cfg.headers?.['X-Impersonation-Elevate']).toBeUndefined();
   });
+
+  // F3 (roulette): rejects with ELEVATION_CANCELED — and, critically, attaches
+  // NO elevation headers — when the reason prompt resolves null. This is the
+  // security guarantee that canceling the reason prompt aborts the write
+  // rather than sending it unattributed; every prior elevation test mocks a
+  // non-null reason, so this branch was previously unverified.
+  it('rejects with ELEVATION_CANCELED and attaches NO elevation headers when the reason prompt resolves null', async () => {
+    setImpersonationActiveMirror(true);
+    promptElevationReason.mockResolvedValueOnce(null);
+    const headers: Record<string, unknown> = {};
+
+    await expect(
+      runRequestInterceptor({ method: 'post', url: '/x', headers }),
+    ).rejects.toMatchObject({ code: 'ELEVATION_CANCELED' });
+
+    expect(headers['X-Impersonation-Elevate']).toBeUndefined();
+    expect(headers['X-Impersonation-Reason']).toBeUndefined();
+  });
+});
+
+// F3 (roulette): a 401→refresh→retry re-runs `client.request(original)`, which
+// re-enters the SAME request-interceptor chain on the SAME `original` config —
+// already carrying the elevation headers attached on the first pass. Without a
+// guard, `promptElevationReason` fires a SECOND time for what is a transparent
+// retry of ONE user action; a cancel on that second prompt would then discard an
+// otherwise-successful retry the admin already justified once.
+describe('client interceptors — 401 refresh-retry does not double-prompt for elevation (F3)', () => {
+  beforeEach(() => {
+    authStoreState.refreshAccessToken = vi.fn();
+    // promptElevationReason's call-count reset lives in the "client elevation
+    // interceptor" describe's beforeEach, which is scoped to that describe
+    // only — reset here too so this block's call-count assertions aren't
+    // polluted by whichever test ran last in a sibling describe.
+    promptElevationReason.mockReset();
+    promptElevationReason.mockResolvedValue('valid reason for the test');
+    setImpersonationActiveMirror(false);
+  });
+
+  async function runResponseHandlerF3(err: Partial<AxiosError>): Promise<unknown> {
+    const handlers = (client.interceptors.response as unknown as {
+      handlers: Array<{ rejected: (e: unknown) => unknown } | null>;
+    }).handlers;
+    const handler = handlers.find((h) => h && typeof h.rejected === 'function');
+    if (!handler) throw new Error('no response interceptor registered');
+    return handler.rejected(err);
+  }
+
+  it('prompts for elevation reason exactly once across a 401→refresh→retry of the same impersonated mutating request', async () => {
+    setImpersonationActiveMirror(true);
+    promptElevationReason.mockResolvedValueOnce('reason for this write');
+    authStoreState.refreshAccessToken = vi.fn().mockResolvedValue(undefined);
+
+    // Initial dispatch: the request interceptor runs once, prompts, and
+    // attaches the elevation headers.
+    const original = await runRequestInterceptor({ method: 'post', url: '/runs' });
+    expect(promptElevationReason).toHaveBeenCalledTimes(1);
+
+    // The retry re-enters the SAME request-interceptor chain on the SAME
+    // config object — run it for real (via a spy standing in for the network
+    // dispatch) so we can observe whether it prompts again.
+    const requestSpy = vi
+      .spyOn(client, 'request')
+      .mockImplementation((cfg) => runRequestInterceptor(cfg as unknown as Partial<ReqConfig>) as unknown as Promise<never>);
+
+    await runResponseHandlerF3({
+      config: original as unknown as AxiosError['config'],
+      response: { status: 401 } as unknown as AxiosError['response'],
+    });
+
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    expect(promptElevationReason).toHaveBeenCalledTimes(1);
+
+    requestSpy.mockRestore();
+  });
 });
 
 describe('client response interceptor — refresh failure handling', () => {
@@ -130,6 +205,28 @@ describe('client response interceptor — refresh failure handling', () => {
     if (!handler) throw new Error('no response interceptor registered');
     return handler.rejected(err);
   }
+
+  // F1 (roulette): every existing refresh test in this describe mocks
+  // refreshAccessToken to REJECT — the happy-path `return client.request(original)`
+  // (line ~242) is never exercised. Prove a successful refresh retries the
+  // original request via client.request and the caller sees that retry's result.
+  it('retries the original request via client.request and resolves with its result when refresh SUCCEEDS', async () => {
+    authStoreState.refreshAccessToken = vi.fn().mockResolvedValue(undefined);
+    const retriedResponse = { status: 200, data: { ok: true } };
+    const requestSpy = vi.spyOn(client, 'request').mockResolvedValueOnce(retriedResponse as never);
+
+    const original = { url: '/runs', _retry: false } as unknown as AxiosError['config'];
+    const result = await runResponseHandler({
+      config: original,
+      response: { status: 401 } as unknown as AxiosError['response'],
+    });
+
+    expect(authStoreState.refreshAccessToken).toHaveBeenCalled();
+    expect(requestSpy).toHaveBeenCalledWith(original);
+    expect(result).toBe(retriedResponse);
+
+    requestSpy.mockRestore();
+  });
 
   it('treats refresh failing with 503 as DB-unavailable: no logout, no redirect, sets flag', async () => {
     const refreshErr = Object.assign(new Error('boom'), { response: { status: 503 } });
@@ -296,7 +393,14 @@ describe('client response interceptor — 403 PASSWORD_CHANGE_REQUIRED', () => {
     expect(assignMock).not.toHaveBeenCalled();
   });
 
-  it('does NOT redirect on a 403 with a different code', async () => {
+  // F1 (roulette): a 403 CONSENT_REQUIRED both (a) skips the
+  // PASSWORD_CHANGE_REQUIRED redirect and (b) invalidates the pending-consents
+  // query so the blocking modal mounts (client.ts's dedicated CONSENT_REQUIRED
+  // branch, which runs BEFORE the PASSWORD_CHANGE_REQUIRED check and rethrows).
+  // Previously only (a) was asserted here.
+  it('does NOT redirect on a 403 with a different code, and invalidates the pending-consents query for CONSENT_REQUIRED', async () => {
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+
     await expect(
       runResponseHandlerPwd({
         config: { url: '/runs', _retry: false } as unknown as AxiosError['config'],
@@ -308,6 +412,9 @@ describe('client response interceptor — 403 PASSWORD_CHANGE_REQUIRED', () => {
     ).rejects.toBeDefined();
 
     expect(assignMock).not.toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['consent', 'pending'] });
+
+    invalidateSpy.mockRestore();
   });
 });
 
@@ -534,6 +641,37 @@ describe('client response interceptor — 422 BUDGET_EXCEEDED', () => {
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.description).toBe(i18n.t('errors:budgetExceeded.bodyBilling'));
     expect(alerts[0]!.description).not.toContain('undefined');
+    expect(alerts[0]!.description).not.toMatch(/errors:budgetExceeded/);
+  });
+
+  // F2 (roulette): `blockedBy in PERIOD_KEY` walks the prototype chain, so an
+  // off-contract `blockedBy` equal to an INHERITED key ('toString',
+  // 'constructor', ...) wrongly satisfies the `in` check even though
+  // PERIOD_KEY has no OWN 'toString' entry — PERIOD_KEY['toString'] resolves
+  // to Object.prototype.toString, which then gets stringified into the i18n
+  // key, producing exactly the garbled-key rendering the else-fallback below
+  // was written to prevent. Must fall to the else-fallback instead.
+  it('treats an inherited-property blockedBy value as unrecognized, not a period (prototype-pollution guard)', async () => {
+    await expect(
+      runResponseHandler422({
+        config: { url: '/organizations/org-1/flows/flow-1/runs', _retry: false } as unknown as AxiosError['config'],
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            code: 'BUDGET_EXCEEDED',
+            blockedBy: 'toString' as unknown as TokenBudgetBlockerENUM,
+            remaining: { day: null, week: null, month: null, year: null },
+            cap: { day: null, week: null, month: null, year: null },
+            currency: 'USD',
+            message: 'Off-contract blocker value',
+          },
+        } as unknown as AxiosError['response'],
+      }),
+    ).rejects.toBeDefined();
+    const alerts = useAlertStore.getState().alerts;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.description).toBe('Off-contract blocker value');
     expect(alerts[0]!.description).not.toMatch(/errors:budgetExceeded/);
   });
 

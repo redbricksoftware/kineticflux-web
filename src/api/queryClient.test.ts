@@ -141,4 +141,56 @@ describe('globalMutationOnError (MutationCache safety net)', () => {
   beforeEach(() => {
     useAlertStore.setState({ alerts: [] });
   });
+
+  // F4 (roulette): the elevation-cancel path (client.ts) throws an Error with
+  // `code: 'ELEVATION_CANCELED'` — a deliberate user cancel of the impersonation
+  // reason prompt, not a failure. Any mutation without its own onError must NOT
+  // surface it as the generic "Something went wrong" toast. Paired with a
+  // negative control (a normal error through the same path) so the fix can't be
+  // satisfied by silencing errors globally.
+  it('swallows an ELEVATION_CANCELED-coded error silently, but still toasts a normal error (negative control) (F4)', async () => {
+    useAlertStore.setState({ alerts: [] });
+    const { useMutation } = await import('@tanstack/react-query');
+
+    function wrapper({ children }: { children: ReactNode }) {
+      return createElement(QueryClientProvider, { client: queryClient }, children);
+    }
+
+    const { result: canceledResult } = renderHook(
+      () =>
+        useMutation<void, Error, void>({
+          mutationFn: async () => {
+            const err = new Error('Elevation canceled by user') as Error & { code?: string };
+            err.code = 'ELEVATION_CANCELED';
+            throw err;
+          },
+          // No onError — exercises the global MutationCache.onError safety net.
+        }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      canceledResult.current.mutate();
+    });
+    await waitFor(() => expect(canceledResult.current.isError).toBe(true));
+    expect(useAlertStore.getState().alerts).toHaveLength(0);
+
+    // Negative control: a normal (non-elevation) error must still toast
+    // through the exact same global-handler path.
+    const { result: normalResult } = renderHook(
+      () =>
+        useMutation<void, Error, void>({
+          mutationFn: async () => {
+            throw makeAxiosError(500);
+          },
+        }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      normalResult.current.mutate();
+    });
+    await waitFor(() => expect(normalResult.current.isError).toBe(true));
+    expect(useAlertStore.getState().alerts).toHaveLength(1);
+  });
 });
