@@ -16,9 +16,13 @@ vi.mock('@xyflow/react', () => ({
 }));
 
 // ------------------------------------------------------------------
-// Mock ../../runs/RunEventsContext — control runStatus for running-state tests
+// Mock ../../runs/RunEventsContext — control runStatus/connectionStatus for
+// running-state and RES-WEB-3a stream-indicator tests.
 // ------------------------------------------------------------------
 let mockRunStatus = 'idle';
+// Defaults to 'connected' so every pre-existing test below (none of which
+// care about stream health) keeps seeing exactly ONE pill-status-chip.
+let mockConnectionStatus: 'connecting' | 'connected' | 'reconnecting' | 'error' = 'connected';
 vi.mock('../../runs/RunEventsContext', () => ({
   useRunNodeStatusContext: () => ({
     runStatus: mockRunStatus,
@@ -29,6 +33,7 @@ vi.mock('../../runs/RunEventsContext', () => ({
     contentBlocks: [],
     loopProgress: new Map(),
     logs: [],
+    connectionStatus: mockConnectionStatus,
   }),
 }));
 
@@ -153,6 +158,7 @@ describe('CanvasToolbarPill', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRunStatus = 'idle';
+    mockConnectionStatus = 'connected';
     useAssistantStore.setState({ layoutMode: 'closed' });
     useAlertStore.setState({ alerts: [] });
   });
@@ -204,6 +210,52 @@ describe('CanvasToolbarPill', () => {
     expect(screen.queryByTestId('stop-button')).not.toBeInTheDocument();
     // Running chip still communicates state — only the destructive action is gated.
     expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Running…');
+  });
+
+  // RES-WEB-3a: canvas run-status visibility on SSE outage.
+  it('running + connected: no separate stream chip (the common healthy case stays quiet)', () => {
+    mockRunStatus = 'running';
+    mockConnectionStatus = 'connected';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1' }));
+
+    expect(screen.queryByTestId('pill-stream-status-chip')).not.toBeInTheDocument();
+  });
+
+  it('running + reconnecting: shows a pulsing "Reconnecting…" stream chip alongside the Running chip', () => {
+    mockRunStatus = 'running';
+    mockConnectionStatus = 'reconnecting';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1' }));
+
+    expect(screen.getByTestId('pill-status-chip')).toHaveTextContent('Running…');
+    const streamChip = screen.getByTestId('pill-stream-status-chip');
+    expect(streamChip).toHaveTextContent('Reconnecting…');
+    expect(streamChip.querySelector('[data-testid="pill-chip-dot"]')?.className).toContain('motion-safe:animate-pulse');
+  });
+
+  it('running + connecting: shows a "Connecting…" stream chip', () => {
+    mockRunStatus = 'running';
+    mockConnectionStatus = 'connecting';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1' }));
+
+    expect(screen.getByTestId('pill-stream-status-chip')).toHaveTextContent('Connecting…');
+  });
+
+  it('running + error: shows a non-pulsing "Live updates lost" stream chip (stream gave up; REST resync takes over)', () => {
+    mockRunStatus = 'running';
+    mockConnectionStatus = 'error';
+    render(pill({ ...baseProps, activeFlowRunId: 'r1' }));
+
+    const streamChip = screen.getByTestId('pill-stream-status-chip');
+    expect(streamChip).toHaveTextContent('Live updates lost');
+    expect(streamChip.querySelector('[data-testid="pill-chip-dot"]')?.className).not.toContain('animate-pulse');
+  });
+
+  it('not running: no stream chip even when connectionStatus is unhealthy (gated on an active run)', () => {
+    mockRunStatus = 'idle';
+    mockConnectionStatus = 'reconnecting';
+    render(pill(baseProps));
+
+    expect(screen.queryByTestId('pill-stream-status-chip')).not.toBeInTheDocument();
   });
 
   it('readOnly: viewOnly chip + quiet Run; assist/auth/pro-services hidden', () => {

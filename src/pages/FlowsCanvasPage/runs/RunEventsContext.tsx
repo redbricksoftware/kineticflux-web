@@ -2,6 +2,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useRunEvents, type LogEntry, type LoopIterationProgress } from '@/api/runs/useRunEvents';
+import type { SSEStatus } from '@/api/sse/useAuthenticatedSSE';
 import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 /**
@@ -21,6 +22,10 @@ export interface RunNodeStatusState {
   vertexErrors: ReadonlyMap<string, RunErrorSummary>;
   vertexOutputSummaries: ReadonlyMap<string, VertexOutputSummary>;
   loopProgress: ReadonlyMap<string, LoopIterationProgress>;
+  /** RES-WEB-3a: the canvas's own SSE stream health — see useRunEvents's
+   *  RunEventsState.connectionStatus doc comment. Bundled into this context
+   *  (not split into a third one) because it changes rarely, unlike `logs`. */
+  connectionStatus: SSEStatus;
 }
 
 export interface RunLogsState {
@@ -33,6 +38,7 @@ const EMPTY_NODE_STATUS: RunNodeStatusState = {
   vertexErrors: new Map(),
   vertexOutputSummaries: new Map(),
   loopProgress: new Map(),
+  connectionStatus: 'connecting',
 };
 
 const EMPTY_LOGS: RunLogsState = { logs: [] };
@@ -78,7 +84,8 @@ export function RunEventsProvider({ orgId, flowRunId, seedBuildingVertexId, chil
     vertexErrors: state.vertexErrors,
     vertexOutputSummaries: state.vertexOutputSummaries,
     loopProgress: state.loopProgress,
-  }), [state.runStatus, state.vertexStatus, state.vertexErrors, state.vertexOutputSummaries, state.loopProgress]);
+    connectionStatus: state.connectionStatus,
+  }), [state.runStatus, state.vertexStatus, state.vertexErrors, state.vertexOutputSummaries, state.loopProgress, state.connectionStatus]);
 
   const logsState = useMemo<RunLogsState>(() => ({ logs: state.logs }), [state.logs]);
 

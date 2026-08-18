@@ -49,7 +49,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -74,7 +74,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -100,7 +100,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -128,7 +128,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -185,7 +185,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
 
     renderWithCtx(ctx, (
@@ -233,7 +233,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel
@@ -266,7 +266,7 @@ describe('RunInspectorPanel', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       lastEventId: null,
-      contentBlocks: [], loopProgress: new Map(), logs: [],
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
     };
     renderWithCtx(ctx, (
       <RunInspectorPanel

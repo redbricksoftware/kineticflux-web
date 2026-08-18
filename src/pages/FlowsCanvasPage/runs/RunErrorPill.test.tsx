@@ -23,7 +23,7 @@ describe('RunErrorPill', () => {
 
   it('renders nothing when run status is idle / running / succeeded / cancelled', () => {
     for (const runStatus of ['idle', 'running', 'succeeded', 'cancelled'] as const) {
-      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [] };
+      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected' };
       const { container, unmount } = renderWithCtx(ctx, (
         <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={() => {}} />
       ));
@@ -34,7 +34,7 @@ describe('RunErrorPill', () => {
 
   it('activates on failed and timed_out', () => {
     for (const runStatus of ['failed', 'timed_out'] as const) {
-      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [] };
+      const ctx: RunEventsState = { runStatus, vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected' };
       const { unmount } = renderWithCtx(ctx, (
         <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={() => {}} />
       ));
@@ -53,7 +53,7 @@ describe('RunErrorPill', () => {
       },
     }));
     const onJump = vi.fn();
-    const ctx: RunEventsState = { runStatus: 'failed', vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [] };
+    const ctx: RunEventsState = { runStatus: 'failed', vertexStatus: new Map(), vertexErrors: new Map(), vertexOutputSummaries: new Map(), lastEventId: null, contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected' };
     renderWithCtx(ctx, <RunErrorPill orgId="org-1" flowRunId="fr-1" onJumpToVertex={onJump} />);
 
     fireEvent.click(screen.getByTestId('run-error-pill'));

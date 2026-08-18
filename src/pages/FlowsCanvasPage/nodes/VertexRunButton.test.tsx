@@ -30,6 +30,7 @@ const idleRunEvents: RunEventsState = {
   contentBlocks: [],
   loopProgress: new Map(),
   logs: [],
+  connectionStatus: 'connected',
 };
 
 function wrap(

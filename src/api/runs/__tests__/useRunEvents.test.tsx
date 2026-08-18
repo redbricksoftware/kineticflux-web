@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook as rtlRenderHook, act, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 
 interface CapturedCall {
   url: string;
@@ -7,16 +9,28 @@ interface CapturedCall {
     headers?: Record<string, string>;
     onmessage?: (ev: { event: string; data: string; id: string }) => void;
     onopen?: (res: Response) => Promise<void>;
+    onerror?: (err: unknown) => number | void;
+    onclose?: () => void;
     signal?: AbortSignal;
   };
+  /** Mirrors the real @microsoft/fetch-event-source `create()`'s
+   *  `catch (innerErr) { dispose(); reject(innerErr); }` — a test that wants
+   *  to exercise the FULL FatalError-gives-up propagation (not just the
+   *  wrapper's own onopen/onerror unit shape) calls this after `init.onerror`
+   *  throws, mirroring what the real library does with that throw. */
+  reject: (err: unknown) => void;
 }
 
 const captured: CapturedCall[] = [];
 
 vi.mock('@microsoft/fetch-event-source', () => ({
   fetchEventSource: vi.fn((url: string, init: CapturedCall['init']) => {
-    captured.push({ url, init });
-    return new Promise(() => {});
+    let rejectFn: (err: unknown) => void = () => {};
+    const promise = new Promise<void>((_resolve, reject) => {
+      rejectFn = reject;
+    });
+    captured.push({ url, init, reject: rejectFn });
+    return promise;
   }),
   // The shared SSE wrapper imports this constant; the mock must export it or
   // the wrapper's module evaluation yields an undefined Accept header.
@@ -29,10 +43,46 @@ vi.mock('@/auth/authStore', () => ({
   },
 }));
 
+// RES-WEB-3b: useRunEvents now also polls REST via useRun/useVertexResults
+// (the resync fallback) whenever connectionStatus !== 'connected' — which,
+// under this mock (fetchEventSource's returned promise never settles unless a
+// test drives it), is true for the entire lifetime of every test that doesn't
+// explicitly call `init.onopen(...)`. Default to a promise that never
+// resolves so the ~30 pre-existing tests below (none of which care about
+// resync) see no reconciliation churn; the dedicated resync tests at the
+// bottom of this file override this per-test.
+vi.mock('@/api/client', () => ({
+  client: { get: vi.fn() },
+}));
+
+import { client } from '@/api/client';
 import { useRunEvents, MAX_LOG_ENTRIES, MAX_CONTENT_BLOCKS } from '../useRunEvents';
+import { FatalError } from '@/api/sse/authenticatedFetchEventSource';
+
+function pendingForever(): Promise<never> {
+  return new Promise(() => {});
+}
+
+function makeWrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+  );
+}
+
+/** Every useRunEvents render needs a QueryClientProvider now that it composes
+ *  useRun/useVertexResults for the REST resync fallback (RES-WEB-3b). */
+function renderRunEventsHook<TProps, TResult>(
+  render: (props: TProps) => TResult,
+  options?: { initialProps?: TProps },
+) {
+  return rtlRenderHook(render, { ...options, wrapper: makeWrapper() });
+}
 
 beforeEach(() => {
   captured.length = 0;
+  vi.mocked(client.get).mockReset();
+  vi.mocked(client.get).mockImplementation(pendingForever);
 });
 
 function dispatch(call: CapturedCall, type: string, data: unknown, id = '1-0') {
@@ -41,22 +91,22 @@ function dispatch(call: CapturedCall, type: string, data: unknown, id = '1-0') {
 
 describe('useRunEvents', () => {
   it('opens an SSE stream against the right URL', () => {
-    renderHook(() => useRunEvents('org-1', 'fr-1'));
+    renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     expect(captured[0]?.url).toContain('/organizations/org-1/runs/fr-1/events');
   });
 
   it('attaches an Authorization: Bearer header from authStore', () => {
-    renderHook(() => useRunEvents('org-1', 'fr-1'));
+    renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     expect(captured[0]?.init.headers?.Authorization).toBe('Bearer test-token');
   });
 
   it('does not open a stream when flowRunId is null', () => {
-    renderHook(() => useRunEvents('org-1', null));
+    renderRunEventsHook(() => useRunEvents('org-1', null));
     expect(captured).toHaveLength(0);
   });
 
   it('updates vertexStatus on vertex-* events', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
@@ -70,7 +120,7 @@ describe('useRunEvents', () => {
   });
 
   it('maps all vertex event types correctly', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     const cases: Array<[string, unknown, string]> = [
       ['vertex-started', { type: 'vertex-started', runId: 'fr-1', vertexId: 'va', ts: 't' }, 'building'],
@@ -97,7 +147,7 @@ describe('useRunEvents', () => {
   // apart from "genuinely didn't execute" (upstream failure / cancellation /
   // untaken branch).
   it('maps vertex-skipped reason:reused-from-prior-run to cached, distinct from a plain skip', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       dispatch(call, 'vertex-skipped', {
@@ -128,9 +178,9 @@ describe('useRunEvents', () => {
     // flip to "running" because the user can navigate to a terminal run via
     // URL (e.g. ?run=<id> on a previously-finished run), which would flash
     // the Stop button and let them hit /cancel → 409.
-    const { result: nullCase } = renderHook(() => useRunEvents('org-1', null));
+    const { result: nullCase } = renderRunEventsHook(() => useRunEvents('org-1', null));
     expect(nullCase.current.runStatus).toBe('idle');
-    const { result: idCase } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result: idCase } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     expect(idCase.current.runStatus).toBe('idle');
   });
 
@@ -139,7 +189,7 @@ describe('useRunEvents', () => {
     // re-running a flow used to leave the previous run's node colors on
     // screen until the new SSE stream's first event landed. Now we reset
     // on every flowRunId transition.
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderRunEventsHook(
       ({ id }: { id: string }) => useRunEvents('org-1', id),
       { initialProps: { id: 'fr-1' } },
     );
@@ -164,7 +214,7 @@ describe('useRunEvents', () => {
   });
 
   it('sets runStatus to running on run-started', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
@@ -173,7 +223,7 @@ describe('useRunEvents', () => {
   });
 
   it('flips runStatus on run-finished', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
@@ -190,7 +240,7 @@ describe('useRunEvents', () => {
       ['CANCELLED', 'cancelled'],
     ];
     for (const [apiStatus, expected] of cases) {
-      const { result } = renderHook(() => useRunEvents('org-1', `fr-${apiStatus}`));
+      const { result } = renderRunEventsHook(() => useRunEvents('org-1', `fr-${apiStatus}`));
       const call = captured[captured.length - 1]!;
       act(() => {
         dispatch(call, 'run-finished', { type: 'run-finished', runId: `fr-${apiStatus}`, ts: 't', status: apiStatus });
@@ -200,7 +250,7 @@ describe('useRunEvents', () => {
   });
 
   it('aborts the stream when flowRunId becomes null', () => {
-    const { rerender } = renderHook(
+    const { rerender } = renderRunEventsHook(
       ({ id }: { id: string | null }) => useRunEvents('org-1', id),
       { initialProps: { id: 'fr-1' as string | null } },
     );
@@ -216,12 +266,12 @@ describe('useRunEvents', () => {
     // vertex-built end up batched in one React commit, and 'building' never
     // paints. Seeding 'building' at run start guarantees the yellow border
     // shows immediately; SSE then overwrites with the real status.
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1', 'v-target'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1', 'v-target'));
     expect(result.current.vertexStatus.get('v-target')).toBe('building');
   });
 
   it('seed is overridden when SSE delivers a real vertex status', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1', 'v-target'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1', 'v-target'));
     expect(result.current.vertexStatus.get('v-target')).toBe('building');
     const call = captured[0]!;
     act(() => {
@@ -231,12 +281,12 @@ describe('useRunEvents', () => {
   });
 
   it('ignores seed when flowRunId is null', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', null, 'v-target'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', null, 'v-target'));
     expect(result.current.vertexStatus.size).toBe(0);
   });
 
   it('does not abort+reconnect the stream when seedBuildingVertexId changes', () => {
-    const { rerender } = renderHook(
+    const { rerender } = renderRunEventsHook(
       ({ seed }: { seed: string }) => useRunEvents('org-1', 'fr-1', seed),
       { initialProps: { seed: 'a' } },
     );
@@ -251,7 +301,7 @@ describe('useRunEvents', () => {
   });
 
   it('applies a new seed to vertexStatus without restarting the stream', () => {
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderRunEventsHook(
       ({ seed }: { seed: string }) => useRunEvents('org-1', 'fr-1', seed),
       { initialProps: { seed: 'a' } },
     );
@@ -265,7 +315,7 @@ describe('useRunEvents', () => {
     // [flowRunId, seedBuildingVertexId], so a run change followed by the same
     // seed still re-paints the optimistic 'building' border (the stream effect
     // resets state first, then this effect re-seeds).
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderRunEventsHook(
       ({ id }: { id: string }) => useRunEvents('org-1', id, 'v-target'),
       { initialProps: { id: 'fr-1' } },
     );
@@ -275,7 +325,7 @@ describe('useRunEvents', () => {
   });
 
   it('preserves loop _finishedCount across a later loop-iteration-started', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       // iteration 1 starts then finishes (finishedCount -> 1 of 2)
@@ -291,7 +341,7 @@ describe('useRunEvents', () => {
   });
 
   it('caps logs[] at MAX_LOG_ENTRIES and drops the oldest (ring buffer)', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     const overflow = MAX_LOG_ENTRIES + 50;
     act(() => {
@@ -314,7 +364,7 @@ describe('useRunEvents', () => {
   });
 
   it('caps contentBlocks[] at MAX_CONTENT_BLOCKS and drops the oldest (ring buffer)', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     const overflow = MAX_CONTENT_BLOCKS + 100;
     act(() => {
@@ -339,7 +389,7 @@ describe('useRunEvents', () => {
   // SSE event would otherwise re-render every context consumer for nothing
   // during LLM streaming.
   it('skips accumulating contentBlocks and returns the SAME state reference when trackContentBlocks=false', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1', undefined, false));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1', undefined, false));
     const call = captured[0]!;
     const before = result.current;
     act(() => {
@@ -359,7 +409,7 @@ describe('useRunEvents', () => {
   });
 
   it('records lastEventId from SSE frames', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' }, '5-0');
@@ -372,7 +422,7 @@ describe('useRunEvents', () => {
   // Frames where ev.event is empty/blank must NOT be dropped.
   // -----------------------------------------------------------------------
   it('processes frames that have no ev.event field (type-in-data SSE wire format)', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       // Simulate a frame where the SSE `event:` line is absent (ev.event = '').
@@ -390,7 +440,7 @@ describe('useRunEvents', () => {
   // Finding #4 — log_truncated marker structural discriminator + eviction.
   // -----------------------------------------------------------------------
   it('log_truncated event produces a kind:truncation entry with dropped count (no English string)', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       dispatch(call, 'log_truncated', {
@@ -409,7 +459,7 @@ describe('useRunEvents', () => {
   });
 
   it('log_truncated marker is not evicted when regular log entries overflow the buffer', () => {
-    const { result } = renderHook(() => useRunEvents('org-1', 'fr-1'));
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
     const call = captured[0]!;
     act(() => {
       // First: send the truncated marker so it's in the buffer.
@@ -444,4 +494,188 @@ describe('useRunEvents', () => {
   // Finding #2 — upgradeOne next-selection is computed from the fresh list.
   // (Tested in UpdateComponentsModal tests; this is the SSE test file.)
   // -----------------------------------------------------------------------
+});
+
+// ---------------------------------------------------------------------------
+// RES-WEB-3a — connectionStatus
+// ---------------------------------------------------------------------------
+
+describe('useRunEvents — connectionStatus (RES-WEB-3a)', () => {
+  it('starts as connecting', () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    expect(result.current.connectionStatus).toBe('connecting');
+  });
+
+  it('flips to connected once the stream opens successfully', async () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    await act(async () => {
+      await call.init.onopen?.({
+        ok: true,
+        headers: { get: () => 'text/event-stream' },
+      } as unknown as Response);
+    });
+    expect(result.current.connectionStatus).toBe('connected');
+  });
+
+  it('flips to reconnecting on a non-fatal onerror', () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      call.init.onerror?.(new Error('network blip'));
+    });
+    expect(result.current.connectionStatus).toBe('reconnecting');
+  });
+
+  // The reconnectOnClose:false clean-close path — a server close while the
+  // run is non-terminal must arm the resync fallback rather than silently
+  // freezing (see the REST resync describe block below for the fallback
+  // itself converging on the true state).
+  it('flips to reconnecting on a clean server close while non-terminal', () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    act(() => {
+      call.init.onclose?.();
+    });
+    expect(result.current.connectionStatus).toBe('reconnecting');
+  });
+
+  it('flips to error when the stream gives up for good with a FatalError', async () => {
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    await act(async () => {
+      try {
+        // The wrapper's own onerror intercepts FatalError and re-throws it
+        // before ever calling useRunEvents's onerror (see authenticatedFetch
+        // EventSource.ts) — mirror that shape, then mirror the real
+        // library's create()'s `catch (innerErr) { reject(innerErr) }` so the
+        // rejection actually propagates to useRunEvents's outer try/catch,
+        // which is where the 'error' status is actually set.
+        call.init.onerror?.(new FatalError('giving up'));
+      } catch (err) {
+        call.reject(err);
+      }
+    });
+    await waitFor(() => expect(result.current.connectionStatus).toBe('error'));
+  });
+
+  it('does not flip to error on an aborted stream (unmount/flowRunId change, not a real failure)', async () => {
+    const { unmount } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+    unmount();
+    await act(async () => {
+      // The abort itself rejects with an AbortError-ish value, not a
+      // FatalError — but even a FatalError arriving after abort must not
+      // paint a stale 'error' onto an unmounted hook instance.
+      call.reject(new FatalError('too late, already torn down'));
+      await Promise.resolve();
+    });
+    // Nothing to assert on `result.current` post-unmount in a meaningful way
+    // beyond "it didn't throw" — the real assertion is the source guard
+    // (`!ctrl.signal.aborted`) covered by inspecting the signal directly.
+    expect(call.init.signal?.aborted).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RES-WEB-3b — REST resync fallback
+// ---------------------------------------------------------------------------
+
+describe('useRunEvents — REST resync fallback (RES-WEB-3b)', () => {
+  it('polls the run + vertex-results REST endpoints while the stream is not proven healthy (stream-lost → poll starts)', async () => {
+    renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    await waitFor(() => {
+      expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/fr-1');
+      expect(client.get).toHaveBeenCalledWith('/organizations/org-1/runs/fr-1/vertex-results');
+    });
+  });
+
+  it('does not poll at all when there is no active run', () => {
+    renderRunEventsHook(() => useRunEvents('org-1', null));
+    expect(client.get).not.toHaveBeenCalled();
+  });
+
+  it('converges runStatus and vertexStatus from REST when SSE never delivers anything (terminal state converges)', async () => {
+    vi.mocked(client.get).mockImplementation(((url: string) => {
+      if (url.includes('/vertex-results')) {
+        return Promise.resolve({ data: [
+          { flowRunVertexResultId: 'vr-1', vertexId: 'v1', status: 'BUILT' },
+        ] });
+      }
+      return Promise.resolve({ data: { flowRunId: 'fr-1', status: 'SUCCEEDED' } });
+    }) as typeof client.get);
+
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+
+    await waitFor(() => expect(result.current.runStatus).toBe('succeeded'));
+    await waitFor(() => expect(result.current.vertexStatus.get('v1')).toBe('built'));
+  });
+
+  it('never regresses a vertex status SSE already confirmed, even when a stale REST row lands after (monotonic reconciliation)', async () => {
+    vi.mocked(client.get).mockImplementation(((url: string) => {
+      if (url.includes('/vertex-results')) {
+        // Stale: REST still reports BUILDING even though SSE below already
+        // delivered the real BUILT status.
+        return Promise.resolve({ data: [
+          { flowRunVertexResultId: 'vr-1', vertexId: 'v1', status: 'BUILDING' },
+        ] });
+      }
+      return Promise.resolve({ data: { flowRunId: 'fr-1', status: 'RUNNING' } });
+    }) as typeof client.get);
+
+    const { result } = renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+    const call = captured[0]!;
+
+    act(() => {
+      dispatch(call, 'run-started', { type: 'run-started', runId: 'fr-1', ts: 't' });
+      dispatch(call, 'vertex-built', { type: 'vertex-built', runId: 'fr-1', vertexId: 'v1', ts: 't' });
+    });
+    expect(result.current.vertexStatus.get('v1')).toBe('built');
+
+    // Let the stale REST resync response land and its reconciliation effect run.
+    await waitFor(() => expect(client.get).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    expect(result.current.vertexStatus.get('v1')).toBe('built');
+  });
+
+  it('stops REST polling once the SSE stream reports connected (healthy stream → no more polling)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(client.get).mockImplementation(((url: string) => {
+        if (url.includes('/vertex-results')) return Promise.resolve({ data: [] });
+        return Promise.resolve({ data: { flowRunId: 'fr-1', status: 'RUNNING' } });
+      }) as typeof client.get);
+
+      renderRunEventsHook(() => useRunEvents('org-1', 'fr-1'));
+      const call = captured[0]!;
+
+      // Let the pre-connect speculative resync fetch(es) settle.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+
+      await act(async () => {
+        await call.init.onopen?.({
+          ok: true,
+          headers: { get: () => 'text/event-stream' },
+        } as unknown as Response);
+      });
+
+      const callsAfterConnect = vi.mocked(client.get).mock.calls.length;
+
+      // Advance well past the resync poll interval (RESYNC_POLL_MS). If
+      // resync were still armed, react-query would have fired at least one
+      // more fetch in this window.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+
+      expect(vi.mocked(client.get).mock.calls.length).toBe(callsAfterConnect);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

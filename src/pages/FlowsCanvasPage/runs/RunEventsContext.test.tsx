@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import {
   RunEventsProvider,
   useRunNodeStatusContext,
@@ -29,6 +31,22 @@ vi.mock('@/auth/authStore', () => ({
     getState: () => ({ accessToken: 'test-token', refreshAccessToken: vi.fn() }),
   },
 }));
+
+// RES-WEB-3b: RunEventsProvider now composes useRun/useVertexResults (the
+// REST resync fallback) via useRunEvents, so any test mounting the REAL
+// provider needs a QueryClientProvider in the tree — useQuery throws
+// immediately without one, regardless of whether the query ends up enabled.
+// A perpetually-pending default keeps these context-plumbing tests inert to
+// resync (they don't assert on it); see useRunEvents.test.tsx for resync's
+// own dedicated coverage.
+vi.mock('@/api/client', () => ({
+  client: { get: vi.fn(() => new Promise(() => {})) },
+}));
+
+function withQueryClient(ui: ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
+}
 
 function dispatch(call: CapturedCall, type: string, data: unknown, id = '1-0') {
   call.init.onmessage?.({ event: type, data: JSON.stringify(data), id });
@@ -63,22 +81,22 @@ describe('RunNodeStatusContext / RunLogsContext', () => {
 
   it('provides state from RunEventsProvider', () => {
     captured.length = 0;
-    render(
+    render(withQueryClient(
       <RunEventsProvider orgId="org-1" flowRunId="fr-1">
         <DisplayStatus />
       </RunEventsProvider>,
-    );
+    ));
     // With a stub EventSource, no events dispatched — stays idle.
     expect(screen.getByTestId('run-status')).toHaveTextContent('idle');
     expect(screen.getByTestId('vertex-count')).toHaveTextContent('0');
   });
 
   it('passes children through', () => {
-    render(
+    render(withQueryClient(
       <RunEventsProvider orgId="org-1" flowRunId={null}>
         <span data-testid="child">hello</span>
       </RunEventsProvider>,
-    );
+    ));
     expect(screen.getByTestId('child')).toHaveTextContent('hello');
   });
 
@@ -89,6 +107,7 @@ describe('RunNodeStatusContext / RunLogsContext', () => {
       vertexErrors: new Map(),
       vertexOutputSummaries: new Map(),
       loopProgress: new Map(),
+      connectionStatus: 'connected',
     };
     render(
       <RunNodeStatusContext.Provider value={mockState}>
@@ -140,12 +159,12 @@ describe('RunNodeStatusContext / RunLogsContext', () => {
       return <span data-testid="log-count">{logs.length}</span>;
     }
 
-    render(
+    render(withQueryClient(
       <RunEventsProvider orgId="org-1" flowRunId="fr-1">
         <StatusProbe />
         <LogsProbe />
       </RunEventsProvider>,
-    );
+    ));
     const call = captured[0]!;
     const statusRendersAfterMount = counts.status;
     const logsRendersAfterMount = counts.logs;

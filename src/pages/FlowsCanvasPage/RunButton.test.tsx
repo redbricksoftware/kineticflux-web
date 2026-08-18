@@ -50,6 +50,7 @@ function makeRunStatus(runStatus: RunStatus) {
     contentBlocks: [],
     loopProgress: new Map(),
     logs: [],
+    connectionStatus: 'connected' as const,
   };
 }
 

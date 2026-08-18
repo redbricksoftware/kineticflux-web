@@ -83,6 +83,22 @@ describe('useVertexResults', () => {
     expect(result.current.error).toBe(err);
   });
 
+  // RES-WEB-3b: the canvas's resync fallback needs its OWN polling cadence
+  // (poll every few seconds while SSE is down) rather than the default
+  // pendingEventSync-only policy — an explicit refetchInterval must override it.
+  it('honors an explicit refetchInterval override instead of the default pendingEventSync policy', async () => {
+    vi.mocked(client.get).mockResolvedValue({ data: [] });
+    const refetchInterval = vi.fn(() => false as const);
+
+    renderHook(
+      () => useVertexResults('org-1', 'run-1', { refetchInterval }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(client.get).toHaveBeenCalled());
+    expect(refetchInterval).toHaveBeenCalled();
+  });
+
   // BUG-QA-5 follow-up: svc's additive pendingEventSync flag must survive the
   // round trip untouched — this is the wire contract useRunSnapshot builds on.
   it('passes the pendingEventSync flag through on the fetched rows', async () => {

@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult, type UseQueryOptions } from '@tanstack/react-query';
 import type { FlowRunVertexResultDTO } from '@kineticflux/shared-dto/runs/flowRunVertexResult.dto';
 import { client } from '@/api/client';
 
@@ -8,6 +8,11 @@ export const vertexResultsQueryKey = (orgId: string, flowRunId: string) =>
 export interface UseVertexResultsOptions {
   /** When false, the query is skipped entirely. Defaults to true. */
   enabled?: boolean;
+  /** Overrides the default pendingEventSync-based polling policy (see
+   *  `vertexResultsRefetchInterval`). RES-WEB-3b: the canvas's REST resync
+   *  fallback needs its own poll cadence (every few seconds while its SSE
+   *  stream is down/unhealthy), independent of write-convergence lag. */
+  refetchInterval?: UseQueryOptions<FlowRunVertexResultRow[], Error>['refetchInterval'];
 }
 
 /**
@@ -79,6 +84,6 @@ export function useVertexResults(
     },
     enabled: Boolean(orgId && flowRunId) && enabled,
     staleTime: Infinity,
-    refetchInterval: (query) => vertexResultsRefetchInterval(query.state.data),
+    refetchInterval: options?.refetchInterval ?? ((query) => vertexResultsRefetchInterval(query.state.data)),
   });
 }

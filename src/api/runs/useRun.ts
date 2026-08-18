@@ -8,6 +8,11 @@ export const runQueryKey = (orgId: string, flowRunId: string) =>
 
 export interface UseRunOptions {
   refetchInterval?: UseQueryOptions<FlowRun, AxiosError<unknown>>['refetchInterval'];
+  /** When false, the query is skipped entirely regardless of orgId/flowRunId.
+   *  Defaults to true. RES-WEB-3b: lets a caller (e.g. the canvas's REST
+   *  resync fallback) gate the query on more than "ids present" — it must
+   *  also stay off while its own SSE stream is healthy. */
+  enabled?: boolean;
 }
 
 /**
@@ -27,7 +32,7 @@ export function useRun(
       );
       return res.data;
     },
-    enabled: Boolean(orgId && flowRunId),
+    enabled: Boolean(orgId && flowRunId) && (options?.enabled ?? true),
     staleTime: 30_000,
     refetchInterval: options?.refetchInterval,
   });

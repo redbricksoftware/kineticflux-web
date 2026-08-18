@@ -115,7 +115,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
   } = props;
 
   const { t } = useTranslation('canvas');
-  const { runStatus } = useRunNodeStatusContext();
+  const { runStatus, connectionStatus } = useRunNodeStatusContext();
   const running = activeFlowRunId != null && runStatus === 'running';
   const isActive = flow?.isActive ?? true;
 
@@ -202,6 +202,33 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
         );
       })()
     : null;
+
+  // RES-WEB-3a: on an SSE/gateway outage mid-run, vertex border colors freeze
+  // with zero user-facing signal (resilience audit §3) — this is the fix,
+  // mirroring the admin Template-Editor's RunStatusStrip pattern for the
+  // canvas. Shown ONLY while running AND the stream isn't proven healthy —
+  // the common healthy case renders nothing extra next to the existing
+  // "Running…" chip. 'error' means the stream gave up for good (WEB-SEC-002's
+  // 401-retry cap, etc.) — the REST resync fallback (useRunEvents.ts) is what
+  // actually keeps the canvas converging on the true state at that point, so
+  // the dot stops pulsing (nothing left to actively retry) while the chip
+  // itself stays up as a persistent "you're not live" signal.
+  const streamChipNode: ReactNode =
+    running && connectionStatus !== 'connected'
+      ? (() => {
+          const labelKey =
+            connectionStatus === 'error'
+              ? 'pill.chip.streamLost'
+              : connectionStatus === 'reconnecting'
+                ? 'pill.chip.streamReconnecting'
+                : 'pill.chip.streamConnecting';
+          return (
+            <PillStatusChip tone="amber" pulse={connectionStatus !== 'error'} data-testid="pill-stream-status-chip">
+              {t(labelKey)}
+            </PillStatusChip>
+          );
+        })()
+      : null;
 
   const ctaNode: ReactNode = (() => {
     switch (model.cta) {
@@ -334,6 +361,7 @@ export function CanvasToolbarPill(props: CanvasToolbarPillProps) {
       {/* Section C — dynamic status + one action */}
       {model.updatesAllowed && <UpdateComponentsButton onUpgraded={onUpgraded} dirty={dirty} />}
       {chipNode}
+      {streamChipNode}
       {ctaNode}
       {model.showQuietRun && (
         <RunButton

@@ -95,14 +95,19 @@ export function PillStatusChip({
   tone,
   pulse,
   children,
+  'data-testid': dataTestId = 'pill-status-chip',
 }: {
   tone: 'amber' | 'blue' | 'green' | 'muted';
   pulse?: boolean;
   children: ReactNode;
+  /** Override when a caller may render more than one chip at once (e.g. the
+   *  lifecycle chip + a separate stream-status chip) and needs to address
+   *  them independently in tests. */
+  'data-testid'?: string;
 }) {
   return (
     <span
-      data-testid="pill-status-chip"
+      data-testid={dataTestId}
       className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground dark:bg-white/10"
     >
       <span

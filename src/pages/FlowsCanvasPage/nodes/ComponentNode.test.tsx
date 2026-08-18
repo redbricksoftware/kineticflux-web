@@ -238,6 +238,7 @@ describe('ComponentNode', () => {
       contentBlocks: [],
       loopProgress: new Map(),
       logs: [],
+      connectionStatus: 'connected',
     };
     const { container } = render(
       <RunNodeStatusContext.Provider value={state}>
@@ -259,6 +260,7 @@ describe('ComponentNode', () => {
       contentBlocks: [],
       loopProgress: new Map(),
       logs: [],
+      connectionStatus: 'connected',
     };
     const { container } = render(
       <RunNodeStatusContext.Provider value={state}>
@@ -280,6 +282,7 @@ describe('ComponentNode', () => {
       contentBlocks: [],
       loopProgress: new Map(),
       logs: [],
+      connectionStatus: 'connected',
     };
     const { container } = render(
       <RunNodeStatusContext.Provider value={state}>
@@ -464,6 +467,7 @@ describe('ComponentNode — inline edit dirty-tracking (finding #1)', () => {
     contentBlocks: [],
     loopProgress: new Map(),
     logs: [],
+    connectionStatus: 'connected',
   };
 
   it('calls onNodeInputChange when a string input value changes', async () => {
@@ -662,6 +666,7 @@ function runState(overrides: Partial<RunEventsState>): RunEventsState {
     contentBlocks: [],
     loopProgress: new Map(),
     logs: [],
+    connectionStatus: 'connected',
     ...overrides,
   };
 }

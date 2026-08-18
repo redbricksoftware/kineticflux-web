@@ -24,6 +24,7 @@ const idleCtx: RunEventsState = {
   lastEventId: null,
   contentBlocks: [],
   logs: [],
+  connectionStatus: 'connected',
 };
 
 function renderModal(ctx: RunEventsState = idleCtx) {

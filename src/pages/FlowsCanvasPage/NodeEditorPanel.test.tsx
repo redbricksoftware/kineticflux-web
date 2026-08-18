@@ -62,6 +62,7 @@ const idleCtx: RunEventsState = {
   lastEventId: null,
   contentBlocks: [], loopProgress: new Map(),
   logs: [],
+  connectionStatus: 'connected',
 };
 
 function renderPanel(

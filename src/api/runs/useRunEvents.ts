@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RunEvent, RunErrorSummary, VertexOutputSummary, VertexContentBlockEvent } from '@kineticflux/shared-dto/runs/runEvent.dto';
+import { RunStatusENUM } from '@kineticflux/shared-dto/enums/flowRun.enum';
+import { VertexResultStatusENUM } from '@kineticflux/shared-dto/enums/flowRunVertexResult.enum';
 import { authenticatedFetchEventSource, FatalError } from '@/api/sse/authenticatedFetchEventSource';
-import { VERTEX_STATUS_BY_EVENT } from '@/lib/runStatus';
+import type { SSEStatus } from '@/api/sse/useAuthenticatedSSE';
+import { useRun } from '@/api/runs/useRun';
+import { useVertexResults } from '@/api/runs/useVertexResults';
+import { VERTEX_STATUS_BY_EVENT, CANVAS_TERMINAL_RUN_STATUSES } from '@/lib/runStatus';
 import type { RunStatus, VertexStatus } from '@/lib/runStatus';
 
 export interface LoopIterationProgress {
@@ -41,6 +46,15 @@ export interface RunEventsState {
   lastEventId: string | null;
   contentBlocks: VertexContentBlockEvent[];
   logs: LogEntry[];
+  /**
+   * RES-WEB-3a: the live SSE stream's own health, sourced from
+   * authenticatedFetchEventSource's onConnected/onerror/onclose callbacks —
+   * the same vocabulary useAuthenticatedSSE already exposes for the admin
+   * Template-Editor's RunStatusStrip. Consumers (CanvasToolbarPill) use this
+   * to render a "reconnecting…" affordance instead of silently freezing
+   * vertex border colors on a gateway outage.
+   */
+  connectionStatus: SSEStatus;
 }
 
 /**
@@ -99,6 +113,55 @@ const RUN_STATUS_BY_FINISH: Record<'SUCCEEDED' | 'FAILED' | 'TIMED_OUT' | 'CANCE
   CANCELLED: 'cancelled',
 };
 
+// RES-WEB-3b: REST resync fallback — how often to poll while the SSE stream
+// is unhealthy/disconnected and the run is still non-terminal.
+const RESYNC_POLL_MS = 4000;
+
+// Full-coverage server RunStatusENUM -> client RunStatus, exhaustive by
+// construction (a new enum member fails to typecheck here). Distinct from
+// RUN_STATUS_BY_FINISH above, which only covers the run-finished SSE event's
+// terminal subset — the REST resync path can also observe QUEUED/RUNNING
+// (e.g. it discovers the run before any SSE run-started event ever arrives).
+const RUN_STATUS_FROM_SERVER: Record<RunStatusENUM, RunStatus> = {
+  [RunStatusENUM.QUEUED]: 'running',
+  [RunStatusENUM.RUNNING]: 'running',
+  [RunStatusENUM.SUCCEEDED]: 'succeeded',
+  [RunStatusENUM.FAILED]: 'failed',
+  [RunStatusENUM.TIMED_OUT]: 'timed_out',
+  [RunStatusENUM.CANCELLED]: 'cancelled',
+};
+
+/**
+ * Row status (`VertexResultStatusENUM`, the server vocabulary) → the
+ * browser-side `VertexStatus` vocabulary used by vertexStatus. Mirrors
+ * RunSnapshotInspectorPanel.tsx's VERTEX_STATUS_KEY (not shared — that file's
+ * own comment notes it isn't exported, so this duplicates the same small
+ * table rather than introducing a new shared module for it). TIMED_OUT has no
+ * member in the browser-side vocabulary (VERTEX_STATUSES in runStatus.ts) —
+ * same gap as that file, not a new one introduced here.
+ */
+const VERTEX_STATUS_FROM_SERVER: Record<VertexResultStatusENUM, VertexStatus | undefined> = {
+  [VertexResultStatusENUM.PENDING]: 'pending',
+  [VertexResultStatusENUM.BUILDING]: 'building',
+  [VertexResultStatusENUM.BUILT]: 'built',
+  [VertexResultStatusENUM.FAILED]: 'failed',
+  [VertexResultStatusENUM.FAILED_HANDLED]: 'failed-handled',
+  [VertexResultStatusENUM.CANCELLED]: 'cancelled',
+  [VertexResultStatusENUM.SKIPPED]: 'skipped',
+  [VertexResultStatusENUM.CACHED]: 'cached',
+  [VertexResultStatusENUM.TIMED_OUT]: undefined,
+};
+
+/**
+ * Client-side vertex statuses that represent a FINAL, SSE-confirmed outcome.
+ * REST resync must never regress one of these back to 'pending'/'building' —
+ * SSE is authoritative once it has delivered a status for a vertex; REST only
+ * fills the gap for vertices SSE hasn't reported (or the stream missed).
+ */
+const CLIENT_VERTEX_TERMINAL_STATUSES: ReadonlySet<VertexStatus> = new Set([
+  'built', 'failed', 'failed-handled', 'cancelled', 'skipped', 'cached',
+]);
+
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
 const sseBase = (import.meta.env.VITE_SSE_GATEWAY_URL as string | undefined) || apiBase;
 
@@ -124,6 +187,7 @@ export function useRunEvents(
     lastEventId: null,
     contentBlocks: [],
     logs: [],
+    connectionStatus: 'connecting',
   });
   const abortRef = useRef<AbortController | null>(null);
   const lastEventIdRef = useRef<string | null>(null);
@@ -176,6 +240,7 @@ export function useRunEvents(
       lastEventId: null,
       contentBlocks: [],
       logs: [],
+      connectionStatus: 'connecting',
     });
 
     if (!flowRunId) return;
@@ -308,6 +373,7 @@ export function useRunEvents(
           lastEventId: evId ?? prev.lastEventId,
           contentBlocks: prev.contentBlocks,
           logs: prev.logs,
+          connectionStatus: prev.connectionStatus,
         };
       });
     };
@@ -325,6 +391,10 @@ export function useRunEvents(
           // Do NOT reconnect after the server closes the stream (e.g. on run
           // completion). The default is already false; this is explicit to guard
           // against a future default change silently restarting terminal streams.
+          // RES-WEB-3b: since this means a clean close is never followed by an
+          // SSE reconnect attempt, `onclose` below arms the REST resync fallback
+          // instead — that's what actually learns the true state if the close
+          // happened mid-run.
           reconnectOnClose: false,
           onmessage(ev) {
             // Per the kineticflux SSE wire-format rule: the event type lives
@@ -338,17 +408,61 @@ export function useRunEvents(
               // ignore malformed frames
             }
           },
+          // RES-WEB-3a: mirrors useAuthenticatedSSE's status transitions so
+          // the canvas can render the same 'connecting'|'connected'|
+          // 'reconnecting'|'error' vocabulary the admin RunStatusStrip already
+          // does for its own stream.
+          onConnected() {
+            setState((prev) => (
+              prev.connectionStatus === 'connected' ? prev : { ...prev, connectionStatus: 'connected' }
+            ));
+          },
           onerror(err) {
+            // Mirrors useAuthenticatedSSE's onerror shape for consistency, but
+            // this branch is NOT how 'error' actually gets observed: the
+            // wrapper's OWN onerror (authenticatedFetchEventSource.ts)
+            // intercepts a FatalError and re-throws it before ever calling
+            // this callback (see its `if (err instanceof FatalError) throw
+            // err;` ahead of the `opts.onerror?.(err)` call) — so this
+            // callback only ever sees non-fatal errors in practice. The real
+            // 'error' transition happens in the outer catch below, where the
+            // FatalError actually surfaces once the underlying library
+            // rejects.
             if (err instanceof FatalError) throw err;
+            setState((prev) => (
+              prev.connectionStatus === 'reconnecting' ? prev : { ...prev, connectionStatus: 'reconnecting' }
+            ));
             // anything else: let authenticatedFetchEventSource reconnect after
             // its own real capped exponential backoff (WEB-QUAL-006) — a
             // persistent 401 also gives up as FatalError after
             // MAX_CONSECUTIVE_AUTH_RETRIES cycles instead of looping forever
             // (WEB-SEC-002), caught by the outer try/catch below.
           },
+          onclose() {
+            // reconnectOnClose is false, so this fires on ANY server close —
+            // both the expected end-of-stream (run already terminal, about to
+            // be superseded by the run-finished event's own state) and an
+            // unexpected mid-run drop. Flip to 'reconnecting' either way; the
+            // resync queries below key off this same field and are gated on
+            // the run being non-terminal, so the terminal case is a harmless
+            // no-op (resyncEnabled stays false once runStatus is terminal).
+            setState((prev) => (
+              prev.connectionStatus === 'reconnecting' ? prev : { ...prev, connectionStatus: 'reconnecting' }
+            ));
+          },
         });
-      } catch {
-        // FatalError or aborted — drop silently; UI keeps last known state.
+      } catch (err) {
+        // FatalError (the stream is giving up for good — e.g. WEB-SEC-002's
+        // 401-retry cap, or a permanent 4xx) vs an aborted stream (intentional
+        // teardown on unmount/flowRunId change, via ctrl.abort()). Only the
+        // former is a genuine "stream lost" state the UI should surface; an
+        // abort must not paint a stale 'error' onto a hook instance that's
+        // already moving on to a new run (or unmounting).
+        if (err instanceof FatalError && !ctrl.signal.aborted) {
+          setState((prev) => (
+            prev.connectionStatus === 'error' ? prev : { ...prev, connectionStatus: 'error' }
+          ));
+        }
       }
     };
     void start();
@@ -377,6 +491,84 @@ export function useRunEvents(
     // resets state, and the `prev.vertexStatus.has(...)` guard above no-ops a
     // duplicate seed — so this stays correct without restarting the stream.
   }, [flowRunId, seedBuildingVertexId]);
+
+  // RES-WEB-3b: REST resync fallback. Polls while the run is non-terminal AND
+  // the SSE stream isn't proven healthy ('connecting' counts — SSE hasn't
+  // succeeded yet either) — see the connectionStatus field's doc comment and
+  // the onclose handler above for the "reconnectOnClose:false clean-close"
+  // case this also covers. Stops the instant SSE reports 'connected' or the
+  // run reaches a terminal status, so a healthy stream never pays for it.
+  const resyncEnabled =
+    Boolean(flowRunId) &&
+    !CANVAS_TERMINAL_RUN_STATUSES.has(state.runStatus) &&
+    state.connectionStatus !== 'connected';
+
+  const runResync = useRun(orgId, flowRunId ?? '', {
+    enabled: resyncEnabled,
+    refetchInterval: resyncEnabled ? RESYNC_POLL_MS : false,
+  });
+  const vertexResync = useVertexResults(orgId, flowRunId ?? '', {
+    enabled: resyncEnabled,
+    refetchInterval: resyncEnabled ? RESYNC_POLL_MS : false,
+  });
+
+  useEffect(() => {
+    const runData = runResync.data;
+    if (!runData) return;
+    const resolved = RUN_STATUS_FROM_SERVER[runData.status];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState((prev) => {
+      // SSE's own terminal event is always authoritative once delivered — a
+      // stale in-flight REST response that resolves just after must never
+      // regress an already-terminal status back to e.g. 'running'.
+      if (CANVAS_TERMINAL_RUN_STATUSES.has(prev.runStatus)) return prev;
+      if (prev.runStatus === resolved) return prev;
+      return { ...prev, runStatus: resolved };
+    });
+  }, [runResync.data]);
+
+  useEffect(() => {
+    const rows = vertexResync.data;
+    // Array.isArray, not just truthiness: `data` is server-shaped, not
+    // TS-enforced at runtime — a malformed/unexpected wire response must
+    // degrade to "nothing to reconcile yet", never throw out of a state effect.
+    if (!Array.isArray(rows) || rows.length === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState((prev) => {
+      let changed = false;
+      const nextVertexStatus = new Map(prev.vertexStatus);
+      const nextVertexErrors = new Map(prev.vertexErrors);
+      const nextVertexOutputSummaries = new Map(prev.vertexOutputSummaries);
+      for (const row of rows) {
+        const current = nextVertexStatus.get(row.vertexId);
+        if (current !== undefined && CLIENT_VERTEX_TERMINAL_STATUSES.has(current)) {
+          // SSE already resolved this vertex — REST resync only fills gaps,
+          // it never regresses a status SSE has already confirmed.
+          continue;
+        }
+        const mapped = VERTEX_STATUS_FROM_SERVER[row.status];
+        if (mapped && current !== mapped) {
+          nextVertexStatus.set(row.vertexId, mapped);
+          changed = true;
+        }
+        if (row.error && nextVertexErrors.get(row.vertexId) !== row.error) {
+          nextVertexErrors.set(row.vertexId, row.error);
+          changed = true;
+        }
+        if (row.outputSummary && nextVertexOutputSummaries.get(row.vertexId) !== row.outputSummary) {
+          nextVertexOutputSummaries.set(row.vertexId, row.outputSummary);
+          changed = true;
+        }
+      }
+      if (!changed) return prev;
+      return {
+        ...prev,
+        vertexStatus: nextVertexStatus,
+        vertexErrors: nextVertexErrors,
+        vertexOutputSummaries: nextVertexOutputSummaries,
+      };
+    });
+  }, [vertexResync.data]);
 
   return state;
 }

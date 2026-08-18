@@ -48,6 +48,36 @@ function makeTextBlock(text = 'hello'): VertexContentBlockEvent {
   };
 }
 
+/**
+ * RES-WEB-3b: useRunEvents now ALSO calls client.get on its own (the REST
+ * resync fallback, gated on connectionStatus !== 'connected' — which the
+ * mocked, never-opening SSE stream in this file always satisfies). Those
+ * calls interleave with the "real" artifact-fetch calls this file exercises,
+ * so a plain FIFO mockResolvedValueOnce() chain is no longer safe — a resync
+ * call can steal a slot meant for the artifact list/single-GET. Route by URL
+ * instead: resync's two endpoints get a safe, static default; the
+ * artifact-flow endpoints get the per-test payload.
+ */
+function mockClientGet(opts: { artifactList?: unknown[]; artifactSingle?: unknown } = {}) {
+  vi.mocked(client.get).mockImplementation((async (url: string) => {
+    if (url.includes('/vertex-results')) {
+      return { data: [] };
+    }
+    if (url.endsWith('/artifacts')) {
+      return { data: opts.artifactList ?? [] };
+    }
+    if (url.includes('/artifacts/')) {
+      return { data: opts.artifactSingle };
+    }
+    // GET /organizations/:orgId/runs/:flowRunId (resync's own run fetch).
+    // SUCCEEDED (terminal), not RUNNING: every test in this file is
+    // exercising the REPLAY path (a finished run being viewed after the
+    // fact) — a RUNNING resync response would flip useRunStepsTrace's own
+    // `isActive` gate and wrongly route it down the live-SSE path instead.
+    return { data: { flowRunId: 'run-1', status: 'SUCCEEDED' } };
+  }) as typeof client.get);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -60,13 +90,15 @@ describe('useRunStepsTrace', () => {
   it('returns status=loading then status=unavailable when no step-trace artifact exists', async () => {
     // The run is NOT active (useRunEvents stays idle with no real SSE).
     // List endpoint returns rows with no step-trace.
-    vi.mocked(client.get).mockResolvedValueOnce({ data: [
-      {
-        runArtifactId: 'art-1', filename: 'output.csv', metadataJson: null,
-        vertexId: 'v1', destinationKind: 'S3', signedUrl: null,
-        sizeBytes: 100, mimeType: 'text/csv',
-      },
-    ] });
+    mockClientGet({
+      artifactList: [
+        {
+          runArtifactId: 'art-1', filename: 'output.csv', metadataJson: null,
+          vertexId: 'v1', destinationKind: 'S3', signedUrl: null,
+          sizeBytes: 100, mimeType: 'text/csv',
+        },
+      ],
+    });
 
     const { result } = renderHook(() => useRunStepsTrace('org-1', 'run-1'), {
       wrapper: makeWrapper(),
@@ -81,8 +113,8 @@ describe('useRunStepsTrace', () => {
     const block1 = makeTextBlock('hello');
     const block2 = makeTextBlock('world');
 
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: [
+    mockClientGet({
+      artifactList: [
         {
           runArtifactId: 'trace-1',
           filename: 'steps.jsonl',
@@ -93,12 +125,13 @@ describe('useRunStepsTrace', () => {
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
-      ] }) // list artifacts
-      .mockResolvedValueOnce({ data: {
+      ],
+      artifactSingle: {
         runArtifactId: 'trace-1',
         signedUrl: 'https://bucket.s3.amazonaws.com/signed-fresh',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      } }); // single GET for signed URL
+      },
+    });
 
     // Mock fetch for JSONL
     global.fetch = vi.fn().mockResolvedValueOnce({
@@ -118,8 +151,8 @@ describe('useRunStepsTrace', () => {
   });
 
   it('passes react-query AbortSignal to the replay fetch (W19)', async () => {
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: [
+    mockClientGet({
+      artifactList: [
         {
           runArtifactId: 'trace-sig',
           filename: 'steps.jsonl',
@@ -130,12 +163,13 @@ describe('useRunStepsTrace', () => {
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
-      ] })
-      .mockResolvedValueOnce({ data: {
+      ],
+      artifactSingle: {
         runArtifactId: 'trace-sig',
         signedUrl: 'https://bucket.s3.amazonaws.com/signed-fresh',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      } });
+      },
+    });
 
     const fetchSpy = vi.fn().mockResolvedValueOnce({
       text: () => Promise.resolve(JSON.stringify(makeTextBlock('x')) + '\n'),
@@ -156,8 +190,8 @@ describe('useRunStepsTrace', () => {
   // WEB-SEC-024: isSafeSignedUrl's host allowlist must actually be wired in
   // here — a valid https URL on a non-S3 host must still be refused.
   it('refuses a signed URL on a non-allowlisted host even though it is https (WEB-SEC-024)', async () => {
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: [
+    mockClientGet({
+      artifactList: [
         {
           runArtifactId: 'trace-evil',
           filename: 'steps.jsonl',
@@ -168,14 +202,15 @@ describe('useRunStepsTrace', () => {
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
-      ] }) // list artifacts
-      .mockResolvedValueOnce({ data: {
+      ],
+      artifactSingle: {
         runArtifactId: 'trace-evil',
         // Valid https, but not the S3 domain family — a compromised or
         // misconfigured svc response.
         signedUrl: 'https://evil.com/signed',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      } }); // single GET for signed URL
+      },
+    });
 
     const fetchSpy = vi.fn();
     global.fetch = fetchSpy as unknown as typeof fetch;
@@ -189,8 +224,8 @@ describe('useRunStepsTrace', () => {
   });
 
   it('refuses a non-https signed URL and never fetches it (W18 guard)', async () => {
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: [
+    mockClientGet({
+      artifactList: [
         {
           runArtifactId: 'trace-x',
           filename: 'steps.jsonl',
@@ -201,13 +236,14 @@ describe('useRunStepsTrace', () => {
           sizeBytes: 200,
           mimeType: 'application/x-ndjson',
         },
-      ] }) // list artifacts
-      .mockResolvedValueOnce({ data: {
+      ],
+      artifactSingle: {
         runArtifactId: 'trace-x',
         // A tampered / downgraded URL — must be rejected before any network read.
         signedUrl: 'http://evil.example.com/signed',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      } }); // single GET for signed URL
+      },
+    });
 
     const fetchSpy = vi.fn();
     global.fetch = fetchSpy as unknown as typeof fetch;
@@ -223,8 +259,8 @@ describe('useRunStepsTrace', () => {
   it('increments malformedLineCount when JSONL has malformed lines', async () => {
     const block1 = makeTextBlock('good');
 
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: [
+    mockClientGet({
+      artifactList: [
         {
           runArtifactId: 'trace-2',
           filename: 'steps.jsonl',
@@ -235,12 +271,13 @@ describe('useRunStepsTrace', () => {
           sizeBytes: 50,
           mimeType: 'application/x-ndjson',
         },
-      ] })
-      .mockResolvedValueOnce({ data: {
+      ],
+      artifactSingle: {
         runArtifactId: 'trace-2',
         signedUrl: 'https://bucket.s3.amazonaws.com/signed2',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      } });
+      },
+    });
 
     global.fetch = vi.fn().mockResolvedValueOnce({
       text: () => Promise.resolve(
@@ -261,7 +298,7 @@ describe('useRunStepsTrace', () => {
     // RunInspectPage only mounts this hook after its terminal-status guard, so
     // the run is always finished — no live SSE should be opened. The replay
     // path still resolves (here: no trace artifact → unavailable).
-    vi.mocked(client.get).mockResolvedValueOnce({ data: [] });
+    mockClientGet({ artifactList: [] });
 
     const { result } = renderHook(
       () => useRunStepsTrace('org-1', 'run-1', undefined, false),
@@ -279,8 +316,8 @@ describe('useRunStepsTrace', () => {
       vertexId: 'agent-2',
     };
 
-    vi.mocked(client.get)
-      .mockResolvedValueOnce({ data: [
+    mockClientGet({
+      artifactList: [
         {
           runArtifactId: 'trace-3',
           filename: 'steps.jsonl',
@@ -291,12 +328,13 @@ describe('useRunStepsTrace', () => {
           sizeBytes: 300,
           mimeType: 'application/x-ndjson',
         },
-      ] })
-      .mockResolvedValueOnce({ data: {
+      ],
+      artifactSingle: {
         runArtifactId: 'trace-3',
         signedUrl: 'https://bucket.s3.amazonaws.com/signed3',
         metadataJson: { kind: 'step-trace', schemaVersion: 1 },
-      } });
+      },
+    });
 
     global.fetch = vi.fn().mockResolvedValueOnce({
       text: () => Promise.resolve(
