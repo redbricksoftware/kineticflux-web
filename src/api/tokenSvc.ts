@@ -1,5 +1,5 @@
 import type { TokenSvcConfig } from '@kineticflux/token-svc-ui';
-import { useAuthStore } from '@/auth/authStore';
+import { getFreshAccessToken } from '@/auth/getFreshAccessToken';
 
 // baseUrl is the prefix the lib prepends to every request — '/admin/token-svc'
 // matches the svc proxy controllers (see svc/src/token-svc/) which then forward
@@ -8,8 +8,11 @@ import { useAuthStore } from '@/auth/authStore';
 //
 // Auth mode is 'header' (not 'cookie'): the kf_refresh cookie is scoped to
 // `/auth` so it is never sent on `/admin/token-svc/*` requests, and the
-// access token lives in the JS heap (Zustand) rather than a cookie. We pull
-// it on every request through getHeaders() so token rotation Just Works.
+// access token lives in the JS heap (Zustand) rather than a cookie. getHeaders
+// routes through getFreshAccessToken() (RES-WEB-4b) rather than reading the
+// store as a plain closure — token-svc-ui's http.ts awaits this getter, so an
+// expired in-memory token triggers authStore's coalesced refresh before the
+// request goes out instead of 401ing with no self-heal.
 export function buildTokenSvcConfig(opts: {
   onError: (err: unknown) => void;
 }): TokenSvcConfig {
@@ -19,7 +22,7 @@ export function buildTokenSvcConfig(opts: {
     auth: {
       mode: 'header',
       getHeaders: async () => {
-        const token = useAuthStore.getState().accessToken;
+        const token = await getFreshAccessToken();
         return token ? { Authorization: `Bearer ${token}` } : ({} as Record<string, string>);
       },
     },

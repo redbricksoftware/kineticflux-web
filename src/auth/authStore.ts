@@ -74,10 +74,16 @@ export interface AuthStore {
 }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+// RES-WEB-4a: mirrors client.ts's timeout rationale — a hung /auth/* request
+// (login, refresh, logout) previously had no ceiling either.
+const apiTimeoutMs = Number(import.meta.env.VITE_API_TIMEOUT_MS) || 20_000;
 
 // All auth-cookie-touching requests must ride with credentials so the browser
 // includes/accepts the kf_refresh HttpOnly cookie set by svc.
-const authClient = axios.create({ withCredentials: true });
+// Exported for tests only (authClient.test.ts) — nothing else should reach
+// into this instance directly; go through the store's login/logout/refresh
+// methods instead.
+export const authClient = axios.create({ withCredentials: true, timeout: apiTimeoutMs });
 
 // Single in-flight refresh promise. svc rotates the kf_refresh cookie on every
 // /auth/refresh_token call, so N concurrent refreshes would invalidate each

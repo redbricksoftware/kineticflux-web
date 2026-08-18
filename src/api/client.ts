@@ -61,8 +61,14 @@ function buildCreditsDescription(
 }
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+// RES-WEB-4a: axios has no request timeout by default — a hung TCP connection
+// left the UI spinning indefinitely, indistinguishable from "still working"
+// (resilience audit §1/§5). A timed-out request carries no `response`, so
+// httpStatusOf/messageFor already map it to the same 'network' copy as any
+// other unreachable-server case — no change needed there.
+const apiTimeoutMs = Number(import.meta.env.VITE_API_TIMEOUT_MS) || 20_000;
 
-export const client = axios.create({ baseURL: apiBase, withCredentials: true });
+export const client = axios.create({ baseURL: apiBase, withCredentials: true, timeout: apiTimeoutMs });
 
 // Module-level mirror of "is the admin currently impersonating?". Updated by
 // AppShell via an effect on useImpersonationCurrent. The axios interceptor
