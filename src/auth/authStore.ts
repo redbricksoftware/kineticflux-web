@@ -4,6 +4,7 @@ import { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { decodeAccessToken } from './jwt';
 import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
+import { httpStatusOf } from '@/lib/httpError';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
 // rather than localStorage to avoid persistent XSS exfiltration. It IS still
@@ -220,11 +221,27 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     async rehydrate() {
       // The kf_refresh cookie is HttpOnly — the only way to know whether we have
       // a live session is to ask the server. On 200 we receive a fresh access
-      // token; on 401 we stay logged out and let RequireAuth route as needed.
+      // token. On failure, classify the SAME way client.ts's
+      // isAuthInvalidRefreshFailure / useTokenRefresh.ts's doRefresh already do:
+      // 401/403 means the refresh cookie is genuinely invalid, so we clear auth
+      // and let RequireAuth route to /login. Anything else (5xx / network error
+      // / REFRESH_DECODE_FAILED, which carries no `response` on purpose — see
+      // refreshAccessToken above) means the backing store is unreachable, NOT
+      // that the session is invalid — clearing here would bounce a validly-
+      // authenticated user reloading during an outage to /login
+      // indistinguishably from "you were logged out". Keep whatever auth state
+      // is already in memory and flip dbUnavailable so RequireAuth/routes can
+      // render an outage affordance instead. This never throws either way —
+      // main.tsx awaits it before first paint.
       try {
         await get().refreshAccessToken();
-      } catch {
-        clearAuthState();
+      } catch (e) {
+        const status = httpStatusOf(e);
+        if (status === 401 || status === 403) {
+          clearAuthState();
+        } else {
+          set({ dbUnavailable: true });
+        }
       }
     },
 

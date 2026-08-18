@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { setupI18nForTests } from '@/i18n/testUtils';
 import { useAuthStore, type AuthStore } from '@/auth/authStore';
 import { RequireAuth } from './RequireAuth';
+
+beforeAll(() => {
+  setupI18nForTests();
+});
 
 // Typed partial seed of the real store (zustand setState accepts Partial<State>).
 function seedAuth(partial: Partial<AuthStore>): void {
@@ -69,5 +74,44 @@ describe('RequireAuth', () => {
 
     expect(screen.getByTestId('protected')).toBeInTheDocument();
     expect(screen.queryByTestId('login-page')).toBeNull();
+  });
+
+  // RES-WEB-1: an unauthenticated + dbUnavailable session (rehydrate() hit a
+  // backing-store outage, not an invalid cookie) must NOT look identical to a
+  // genuine logged-out bounce to /login — that reads as a false "you were
+  // logged out" during an svc outage.
+  describe('dbUnavailable (RES-WEB-1 outage affordance)', () => {
+    it('does not redirect to /login when unauthenticated but dbUnavailable', () => {
+      seedAuth({ isAuthenticated: false, accessToken: null, dbUnavailable: true });
+      renderGuard('/flows/abc?tab=editor');
+
+      expect(screen.queryByTestId('login-page')).toBeNull();
+      expect(screen.queryByTestId('protected')).toBeNull();
+    });
+
+    it('renders a localized outage message with a reload action', () => {
+      seedAuth({ isAuthenticated: false, accessToken: null, dbUnavailable: true });
+      renderGuard('/flows/abc');
+
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
+    });
+
+    it('renders children when authenticated even if dbUnavailable is stale-true', () => {
+      // A mid-session proactive-refresh outage (useTokenRefresh) sets
+      // dbUnavailable while the user is still authenticated on their
+      // not-yet-expired token — must not interrupt them.
+      seedAuth({ isAuthenticated: true, accessToken: 'token-abc', dbUnavailable: true });
+      renderGuard('/flows/abc');
+
+      expect(screen.getByTestId('protected')).toBeInTheDocument();
+    });
+
+    it('redirects to /login as before when unauthenticated and dbUnavailable is false', () => {
+      seedAuth({ isAuthenticated: false, accessToken: null, dbUnavailable: false });
+      renderGuard('/flows/abc');
+
+      expect(screen.getByTestId('login-page')).toBeInTheDocument();
+    });
   });
 });

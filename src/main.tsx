@@ -20,9 +20,12 @@ function mountRoot(): void {
 
 // Render a minimal, dependency-free fallback when bootstrap fails before React
 // mounts. We can't rely on App/Toaster here (they may be exactly what failed),
-// so this is plain DOM. `rehydrate()` itself swallows refresh errors, so a
-// rejection here means something more fundamental (mock worker, dynamic import)
-// broke — surfacing it beats a silent blank screen.
+// so this is plain DOM. `rehydrate()` never throws — it classifies the refresh
+// failure (RES-WEB-1: 401/403 → clear auth; 5xx/network/decode → keep auth
+// state and flip `dbUnavailable`, surfaced later by RequireAuth) and always
+// resolves either way. So a rejection here means something more fundamental
+// (mock worker, dynamic import) broke — surfacing it beats a silent blank
+// screen.
 function renderFatalFallback(): void {
   const container = document.getElementById('root');
   if (!container) return;
