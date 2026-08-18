@@ -5,6 +5,7 @@ import { Topbar } from './Topbar';
 import { Sidebar } from './Sidebar';
 import { Toaster } from './Toaster';
 import { VaultLockBanner } from './VaultLockBanner';
+import { OfflineBanner } from './OfflineBanner';
 import { ErrorDetailsModal } from './ErrorDetailsModal';
 import { ErrorConsoleDock } from './ErrorConsoleDock';
 import { ImpersonationBanner } from './ImpersonationBanner';
@@ -34,6 +35,7 @@ export function AppShell() {
     <Suspense fallback={<LoadingState label={t('status.loading')} />}>
       <div className="flex h-screen flex-col">
         <Topbar />
+        <OfflineBanner />
         <ImpersonationBanner />
         <VaultLockBanner />
         <div className="flex min-h-0 flex-1">

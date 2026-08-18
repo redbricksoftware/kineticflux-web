@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
 import { isSafePathRedirect } from '@/lib/isSafeSignedUrl';
+import { httpStatusOf } from '@/lib/httpError';
 import {
   TextField,
   SaveButton,
@@ -45,8 +46,14 @@ export function LoginPage() {
       const redirect = isSafePathRedirect(raw) ? raw : '/';
       navigate(redirect, { replace: true });
     } catch (e: unknown) {
-      const status = (e as { response?: { status?: number } })?.response?.status;
+      // RW-POLISH-web-4: classify with the same outage-vs-invalid split used
+      // elsewhere (httpStatusOf/messageFor pattern, src/lib/httpError.ts) —
+      // 401 is a real wrong-credentials denial; an undefined status (network
+      // error) or 5xx means svc itself is unreachable, which previously
+      // showed the SAME generic "sign-in failed" copy as a typo'd password.
+      const status = httpStatusOf(e);
       if (status === 401) setServerError(t('auth:login.errorInvalid'));
+      else if (status === undefined || status >= 500) setServerError(t('auth:login.errorUnreachable'));
       else setServerError(t('auth:login.errorGeneric'));
     }
   });

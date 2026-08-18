@@ -19,6 +19,7 @@
   "actions.goBack": "Volver",
   "status.loading": "Cargando…",
   "status.disabled": "Desactivado",
+  "offline.message": "Estás sin conexión: los cambios no se pueden guardar",
   "label.name": "Nombre",
   "label.created": "Creado",
   "label.actions": "Acciones",

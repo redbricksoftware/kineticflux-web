@@ -19,6 +19,7 @@
   "actions.goBack": "Go back",
   "status.loading": "Loading…",
   "status.disabled": "Disabled",
+  "offline.message": "You're offline — changes can't be saved",
   "label.name": "Name",
   "label.created": "Created",
   "label.actions": "Actions",

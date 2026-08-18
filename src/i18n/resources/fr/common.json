@@ -19,6 +19,7 @@
   "actions.goBack": "Revenir en arrière",
   "status.loading": "Chargement…",
   "status.disabled": "Désactivé",
+  "offline.message": "Vous êtes hors ligne — les modifications ne peuvent pas être enregistrées",
   "label.name": "Nom",
   "label.created": "Créé",
   "label.actions": "Actions",
