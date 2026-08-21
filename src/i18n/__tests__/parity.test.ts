@@ -252,6 +252,10 @@ const PROPER_NOUN_ALLOWLIST = new Set([
   'Notifications',
   // Placeholders that are technical strings, not natural language
   'sk-ant-…', 'acmedev', 'email@example.com',
+  // Connector-app vendor SLUG placeholder (admin.connectorApps.addVendorPlaceholder):
+  // the lowercase wire identifier svc stores, not the display name "Zendesk"
+  // already allowlisted above. Identical in every locale by definition.
+  'zendesk',
   // Technical terms / API values — same across all locales
   'Worker', 'Actor', 'HTTP {{code}}',
   // Technical enum/status values — these are API-level identifiers, not UI copy

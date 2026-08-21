@@ -94,6 +94,11 @@ export function Sidebar() {
   const primaryOrgId = useActiveOrgId() ?? '';
   const isImpersonating = Boolean(useImpersonationCurrent().data?.session);
   const isAdmin = has(null, PermissionENUM.PLATFORM_ADMIN);
+  // Checked on its own rather than folded into isAdmin: /admin/connector-apps
+  // gates on CONNECTOR_APP_CONFIGURE, and hasPermission is a literal lookup —
+  // PLATFORM_ADMIN is not a wildcard — so an access token issued before the
+  // RBAC seed granted it would otherwise show a nav item that 403s.
+  const canConfigureConnectorApps = has(null, PermissionENUM.CONNECTOR_APP_CONFIGURE);
   const canEdit = has(primaryOrgId, PermissionENUM.FLOW_EDIT);
 
   const { data: flows } = useListFlows(primaryOrgId);
@@ -227,6 +232,9 @@ export function Sidebar() {
               <NavItem to="/admin/templates" icon={LayoutTemplate} label={t('admin:nav.templates')} />
               <NavItem to="/admin/community-review" icon={ShieldCheck} label={t('admin:nav.communityReview')} />
               <NavItem to="/admin/assist-config" icon={Sparkles} label={t('settings:nav.assist')} />
+              {canConfigureConnectorApps && (
+                <NavItem to="/admin/connector-apps" icon={PlugZap} label={t('admin:nav.connectorApps')} />
+              )}
               <NavItem to="/admin/token-svc" icon={Coins} label={t('admin:nav.tokenSvc')} />
               <NavItem to="/admin/eval" icon={FlaskConical} label={t('admin:nav.evalSvc')} />
               <NavItem to="/admin/quotes" icon={Receipt} label={t('admin:nav.quotes')} />

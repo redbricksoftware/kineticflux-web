@@ -113,6 +113,10 @@ const EXPECTED_PERMISSIONS: Record<string, PermissionENUM[]> = {
   '/admin/flux-pricing': [PermissionENUM.FLUX_PRICING_CONFIGURE],
   '/admin/flux-reconciliation': [PermissionENUM.FLUX_PRICING_VIEW],
 
+  // Connector OAuth app credential store: same "delegable capability, not the
+  // blanket /admin/* gate" rationale as the Flux pricing routes above.
+  '/admin/connector-apps': [PermissionENUM.CONNECTOR_APP_CONFIGURE],
+
   // Cross-org admin tree — every route inherits the shared PLATFORM_ADMIN gate.
   '/admin/users': [PermissionENUM.PLATFORM_ADMIN],
   '/admin/users/:userId': [PermissionENUM.PLATFORM_ADMIN],
@@ -331,11 +335,19 @@ describe('routes.tsx guards demand the RIGHT permission', () => {
   it('pins the two cross-org trees on PLATFORM_ADMIN specifically', () => {
     // The blast radius the audits care about most: /admin and /platform read and
     // mutate ACROSS organizations, so nothing weaker may gate them.
+    // Documented exceptions — routes deliberately gated on a NARROWER,
+    // delegable capability instead of the blanket PLATFORM_ADMIN. Note
+    // RequirePermission is OR over the list, so these must NOT also list
+    // PLATFORM_ADMIN: that would re-widen the gate to every platform admin,
+    // which is the opposite of what a dedicated permission is for.
+    const NARROWER_GATE_EXCEPTIONS = [
+      '/admin/flux-', // Flux Credit pricing + reconciliation (credit-core spec §8).
+      '/admin/connector-apps', // Connector OAuth app credential store (CONNECTOR_APP_CONFIGURE).
+    ];
     const crossOrg = dataRoutes.filter(
       (r) =>
         (r.path.startsWith('/admin/') || r.path.startsWith('/platform')) &&
-        // The two Flux Credit routes are the documented exception (spec §8).
-        !r.path.startsWith('/admin/flux-'),
+        !NARROWER_GATE_EXCEPTIONS.some((prefix) => r.path.startsWith(prefix)),
     );
     expect(crossOrg.length).toBeGreaterThanOrEqual(30);
     const notPlatformAdmin = crossOrg

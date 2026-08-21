@@ -131,6 +131,9 @@ const TemplateEditorPage = lazy(() => import('@/pages/admin/TemplateEditor'));
 const AssistConfigPage = lazy(() =>
   import('@/pages/admin/AssistConfigPage').then((m) => ({ default: m.AssistConfigPage })),
 );
+const ConnectorAppsPage = lazy(() =>
+  import('@/pages/admin/ConnectorAppsPage').then((m) => ({ default: m.ConnectorAppsPage })),
+);
 const TokenSvcAdminPage = lazy(() =>
   import('@/pages/admin/TokenSvcAdminPage').then((m) => ({ default: m.TokenSvcAdminPage })),
 );
@@ -452,6 +455,19 @@ export const router = createBrowserRouter(
           element={suspended(
             <RequirePermission permissions={[PermissionENUM.FLUX_PRICING_VIEW]}>
               <FluxReconDashboard />
+            </RequirePermission>,
+          )}
+        />
+        {/* Connector OAuth app credential store: gated on the dedicated
+            CONNECTOR_APP_CONFIGURE permission (PLATFORM_ADMIN holds it via the
+            RBAC seed) rather than the blanket PLATFORM_ADMIN the rest of
+            /admin/* uses, so the capability can be delegated on its own —
+            same shape as the Flux pricing routes above. */}
+        <Route
+          path="/admin/connector-apps"
+          element={suspended(
+            <RequirePermission permissions={[PermissionENUM.CONNECTOR_APP_CONFIGURE]}>
+              <ConnectorAppsPage />
             </RequirePermission>,
           )}
         />
