@@ -304,6 +304,7 @@
   "connectorApps.addVendorLabel": "Add a vendor",
   "connectorApps.addVendorPlaceholder": "zendesk",
   "connectorApps.addVendorButton": "Add vendor",
+  "connectorApps.runtimeWiredNote": "Only zendesk and monday are wired into runtime OAuth resolution today. Other vendor slugs can be stored here, but connector authorizations won't use them yet.",
   "connectorApps.invalidVendor": "Use 1 to 64 lowercase letters, digits, hyphens or underscores, starting with a letter or digit.",
   "connectorApps.duplicateVendor": "That vendor already has a row.",
   "connectorApps.clientIdLabel": "Client ID",

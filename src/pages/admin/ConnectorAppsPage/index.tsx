@@ -153,6 +153,9 @@ export function ConnectorAppsPage() {
           {t('connectorApps.addVendorButton')}
         </PrimaryButton>
       </div>
+      <p data-testid="runtime-wired-note" className="max-w-2xl text-sm text-muted-fg">
+        {t('connectorApps.runtimeWiredNote')}
+      </p>
 
       {apps.isLoading ? (
         <LoadingState label={t('connectorApps.loading')} />

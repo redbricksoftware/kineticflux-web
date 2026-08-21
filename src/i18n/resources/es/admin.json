@@ -303,6 +303,7 @@
   "connectorApps.addVendorLabel": "Nuevo proveedor",
   "connectorApps.addVendorPlaceholder": "zendesk",
   "connectorApps.addVendorButton": "Añadir proveedor",
+  "connectorApps.runtimeWiredNote": "Solo zendesk y monday están conectados a la resolución OAuth en tiempo de ejecución. Otros proveedores se pueden guardar aquí, pero las autorizaciones de conector todavía no los usarán.",
   "connectorApps.invalidVendor": "Usa entre 1 y 64 letras minúsculas, dígitos, guiones o guiones bajos, empezando por una letra o un dígito.",
   "connectorApps.duplicateVendor": "Ese proveedor ya tiene una fila.",
   "connectorApps.clientIdLabel": "ID de cliente",
