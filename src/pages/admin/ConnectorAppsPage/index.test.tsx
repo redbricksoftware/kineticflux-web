@@ -139,17 +139,74 @@ describe('ConnectorAppsPage', () => {
     expect(body.clientId).toBe('zd-client-12');
   });
 
-  it('includes a secret in the PUT payload once it is typed', async () => {
-    render(wrap(<ConnectorAppsPage />));
-    const card = screen.getByTestId('connector-app-zendesk');
-    await userEvent.type(within(card).getByTestId('client-secret-zendesk'), 'rotated-secret');
-    await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
+  // svc builds the platform-audit `changedFields` from the keys PRESENT in the
+  // body, not from a diff against the stored row, so anything echoed back
+  // unchanged files a compliance record claiming it was rotated. These assert
+  // the EXACT key set — a payload that re-sends untouched fields fails here.
+  describe('sends only the fields that changed', () => {
+    it('rotating a client secret sends nothing but that secret', async () => {
+      render(wrap(<ConnectorAppsPage />));
+      const card = screen.getByTestId('connector-app-zendesk');
+      await userEvent.type(within(card).getByTestId('client-secret-zendesk'), 'rotated-secret');
+      await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
-    const body = bodyOf(upsertMutate);
-    expect(body.clientSecret).toBe('rotated-secret');
-    // The signing secret stayed blank, so it is still omitted.
-    expect(Object.keys(body)).not.toContain('signingSecret');
+      await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
+      expect(upsertMutate).toHaveBeenCalledWith({
+        vendor: 'zendesk',
+        body: { clientSecret: 'rotated-secret' },
+      });
+      expect(Object.keys(bodyOf(upsertMutate)).sort()).toEqual(['clientSecret']);
+    });
+
+    it('rotating the signing secret sends nothing but that secret', async () => {
+      render(wrap(<ConnectorAppsPage />));
+      const card = screen.getByTestId('connector-app-zendesk');
+      await userEvent.type(within(card).getByTestId('signing-secret-zendesk'), 'new-signing');
+      await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
+      expect(Object.keys(bodyOf(upsertMutate)).sort()).toEqual(['signingSecret']);
+    });
+
+    it('editing only the clientId sends nothing but the clientId', async () => {
+      render(wrap(<ConnectorAppsPage />));
+      const card = screen.getByTestId('connector-app-zendesk');
+      await userEvent.type(within(card).getByTestId('client-id-zendesk'), '2');
+      await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
+      expect(Object.keys(bodyOf(upsertMutate)).sort()).toEqual(['clientId']);
+    });
+
+    it('editing only the redirect URI sends nothing but the redirect URI', async () => {
+      render(wrap(<ConnectorAppsPage />));
+      const card = screen.getByTestId('connector-app-zendesk');
+      const input = within(card).getByTestId('redirect-uri-zendesk');
+      await userEvent.clear(input);
+      await userEvent.type(input, 'https://app.example.com/cb');
+      await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
+      expect(Object.keys(bodyOf(upsertMutate)).sort()).toEqual(['redirectUri']);
+    });
+
+    it('rotating both secrets at once sends both and nothing else', async () => {
+      render(wrap(<ConnectorAppsPage />));
+      const card = screen.getByTestId('connector-app-zendesk');
+      await userEvent.type(within(card).getByTestId('client-secret-zendesk'), 'a-secret');
+      await userEvent.type(within(card).getByTestId('signing-secret-zendesk'), 'b-secret');
+      await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
+      expect(Object.keys(bodyOf(upsertMutate)).sort()).toEqual(['clientSecret', 'signingSecret']);
+    });
+
+    it('treats a whitespace-only edit as no change at all', async () => {
+      render(wrap(<ConnectorAppsPage />));
+      const card = screen.getByTestId('connector-app-zendesk');
+      await userEvent.type(within(card).getByTestId('client-id-zendesk'), '   ');
+      expect(within(card).getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
   });
 
   // The PUT response — not a refetch — is what the row must render afterwards.
@@ -262,6 +319,8 @@ describe('ConnectorAppsPage', () => {
 
     await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1));
     expect(bodyOf(upsertMutate).enabled).toBe(false);
+    // Toggling enabled must not drag the untouched clientId/redirectUri along.
+    expect(Object.keys(bodyOf(upsertMutate)).sort()).toEqual(['enabled']);
   });
 
   it('omits an empty clientId rather than sending a blank string the API rejects', async () => {

@@ -59,10 +59,20 @@ export function ConnectorAppCard({
     setSigningSecret('');
   }
 
+  // Compared against the TRIMMED value so that typing (and removing) stray
+  // whitespace neither arms Save nor reaches the payload as a no-op write.
+  // These same three flags decide what goes over the wire in handleSave, so the
+  // "is it dirty" and "what changed" answers cannot drift apart.
+  const trimmedClientId = clientId.trim();
+  const trimmedRedirectUri = redirectUri.trim();
+  const clientIdChanged = trimmedClientId !== (app.clientId ?? '');
+  const redirectUriChanged = trimmedRedirectUri !== (app.redirectUri ?? '');
+  const enabledChanged = enabled !== app.enabled;
+
   const dirty =
-    clientId !== (app.clientId ?? '') ||
-    redirectUri !== (app.redirectUri ?? '') ||
-    enabled !== app.enabled ||
+    clientIdChanged ||
+    redirectUriChanged ||
+    enabledChanged ||
     clientSecret.length > 0 ||
     signingSecret.length > 0;
 
@@ -72,17 +82,25 @@ export function ConnectorAppCard({
       : t('connectorApps.secretEmptyPlaceholder');
 
   async function handleSave() {
-    const body: UpsertConnectorOauthAppDTO = { enabled };
-    const trimmedClientId = clientId.trim();
-    const trimmedRedirectUri = redirectUri.trim();
+    // Send ONLY what actually changed. svc derives the platform-audit record's
+    // `changedFields` from which keys are PRESENT in the body rather than from
+    // a diff against the stored row (connectorOauthApp.service.ts: the body is
+    // filtered on `!== undefined`), so echoing back an unchanged clientId files
+    // a compliance record claiming it was rotated. For a credential store that
+    // audit trail is the artifact, so the narrowing has to happen here.
+    const body: UpsertConnectorOauthAppDTO = {};
+    // A create has no prior row to differ from, so every field present in it
+    // genuinely IS a change — and `enabled` is sent explicitly rather than
+    // relying on svc's create-time default matching the draft default here.
+    if (isDraft || enabledChanged) body.enabled = enabled;
     // Empty values are OMITTED rather than sent as '': the write DTO validates
     // clientId with Length(1, 512) and redirectUri with IsUrl, so a blank
     // string is a 400. The API has no "clear this field" verb — blanking an
     // input leaves the stored value alone, and the response re-populates it.
-    if (trimmedClientId) body.clientId = trimmedClientId;
-    if (trimmedRedirectUri) body.redirectUri = trimmedRedirectUri;
-    // Secrets go over the wire ONLY when the admin typed one, so a save that
-    // touches other fields can never blank a stored secret.
+    if (trimmedClientId && clientIdChanged) body.clientId = trimmedClientId;
+    if (trimmedRedirectUri && redirectUriChanged) body.redirectUri = trimmedRedirectUri;
+    // A secret is write-only, so there is nothing to diff against: typing one
+    // IS the change, and leaving it blank means "keep the stored secret".
     if (clientSecret) body.clientSecret = clientSecret;
     if (signingSecret) body.signingSecret = signingSecret;
 
