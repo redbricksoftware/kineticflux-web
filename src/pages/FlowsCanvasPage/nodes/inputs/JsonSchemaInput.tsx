@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
 import { useTranslation } from 'react-i18next';
+import { useIsCanvasReadOnly } from '@/canvas/CanvasModeContext';
 
 interface JsonSchemaInputProps {
   input: JsonSchemaInputDTO;
@@ -23,6 +24,8 @@ interface FieldRow {
 
 export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps) {
   const { t } = useTranslation('canvas');
+  // Its text is kept here, so nothing would take back what is typed where no change is taken.
+  const readOnly = useIsCanvasReadOnly();
   const [mode, setMode] = useState<Mode>(() =>
     representableAsVisual(value) ? 'visual' : 'raw',
   );
@@ -62,7 +65,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
   const [visual, setVisual] = useState(() => ({ key: valueKey, sent: [] as string[], rows: schemaToRows(value) }));
   if (visual.key !== valueKey) {
     const own = visual.sent.indexOf(valueKey);
-    setVisual({ key: valueKey, sent: visual.sent.slice(own + 1), rows: own >= 0 ? visual.rows : schemaToRows(value) });
+    setVisual({ key: valueKey, ...(own >= 0 ? { sent: visual.sent.slice(own + 1), rows: visual.rows } : { sent: [], rows: schemaToRows(value) }) });
   }
 
   return (
@@ -110,6 +113,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
       {mode === 'visual' ? (
         <VisualBuilder
           rows={visual.rows}
+          readOnly={readOnly}
           onChange={(rows) => {
             const schema = rowsToSchema(rows);
             const key = JSON.stringify(schema);
@@ -123,6 +127,7 @@ export function JsonSchemaInput({ input, value, onChange }: JsonSchemaInputProps
         <textarea
           className="w-full rounded border border-input bg-card-bg text-fg placeholder:text-muted-fg px-2 py-1 text-[11px] font-mono"
           value={rawText}
+          readOnly={readOnly}
           onChange={(e) => {
             // Update local display state immediately so the user sees their typing.
             setRawText(e.target.value);
@@ -248,9 +253,11 @@ function rowsToSchema(rows: FieldRow[]): object {
 
 function VisualBuilder({
   rows,
+  readOnly,
   onChange,
 }: {
   rows: FieldRow[];
+  readOnly: boolean;
   onChange: (next: FieldRow[]) => void;
 }) {
   const { t } = useTranslation('canvas');
@@ -264,7 +271,7 @@ function VisualBuilder({
     onChange([...rows, { _id: nextRowId(), name: '', type: 'string', required: false, description: '' }]);
 
   return (
-    <div className="space-y-2">
+    <fieldset disabled={readOnly} className="min-w-0 space-y-2">
       {rows.map((row, idx) => (
         <div key={row._id} className="flex flex-wrap items-center gap-1">
           <input
@@ -333,6 +340,6 @@ function VisualBuilder({
       >
         {t('llmExtract.schema.addField')}
       </button>
-    </div>
+    </fieldset>
   );
 }

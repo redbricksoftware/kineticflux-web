@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { DataInput } from './DataInput';
 
 describe('DataInput', () => {
@@ -35,4 +36,9 @@ describe('DataInput', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
   });
+});
+
+it('takes no text on a read-only canvas, which would keep it on screen (web-908-04)', () => {
+  render(<CanvasModeProvider value="readOnly"><DataInput value={{ a: 1 }} onChange={() => {}} /></CanvasModeProvider>);
+  expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
 });

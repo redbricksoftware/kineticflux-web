@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { JsonSchemaInputDTO } from '@kineticflux/shared-dto/components/llm-extract/json-schema-input.dto';
+import { CanvasModeProvider } from '@/canvas/CanvasModeContext';
 import { JsonSchemaInput } from './JsonSchemaInput';
 
 const def: JsonSchemaInputDTO = {
@@ -207,5 +208,48 @@ describe.each([['at once', Harness], ['later', LateHarness]])('JsonSchemaInput â
     rerender(at(ab));
     rerender(at(a));
     expect(names().map((n) => n.value)).toEqual(['a']);
+  });
+});
+
+describe('JsonSchemaInput â€” Visual tab, whose own values are not taken for others', () => {
+  const schema = (name: string) => ({ type: 'object', properties: { [name]: { type: 'string' } } });
+  const at = (name: string) => <JsonSchemaInput input={def} value={schema(name)} onChange={vi.fn()} />;
+  const names = () => (screen.getAllByPlaceholderText(/name/i) as HTMLInputElement[]).map((n) => n.value);
+  const type = (value: string) => fireEvent.change(screen.getByPlaceholderText(/name/i), { target: { value } });
+
+  it('shows a value typed earlier when it comes again from elsewhere (web-908-06)', () => {
+    const { rerender } = render(at('a'));
+    type('ab');
+    type('abc');
+    rerender(at('ab'));
+    rerender(at('abc'));
+    expect(names()).toEqual(['abc']);
+    rerender(at('ab'));
+    expect(names()).toEqual(['ab']);
+  });
+
+  it('does so too after another value has overtaken the typed one (web-908-04)', () => {
+    const { rerender } = render(at('a'));
+    type('ab');
+    rerender(at('x'));
+    expect(names()).toEqual(['x']);
+    rerender(at('ab'));
+    expect(names()).toEqual(['ab']);
+  });
+});
+
+describe('JsonSchemaInput on a read-only canvas (web-908-04)', () => {
+  it('can be read in both tabs, and takes no text', () => {
+    render(
+      <CanvasModeProvider value="readOnly">
+        <JsonSchemaInput input={def} value={{ type: 'object', properties: { a: { type: 'string' } } }} onChange={vi.fn()} />
+      </CanvasModeProvider>,
+    );
+    for (const control of [...screen.getAllByRole('textbox'), screen.getByRole('checkbox'), screen.getByRole('combobox'), screen.getByRole('button', { name: /add field/i }), screen.getByRole('button', { name: /remove/i })]) {
+      expect(control).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole('tab', { name: /raw/i }));
+    expect(rawTextbox()).toHaveAttribute('readonly');
+    expect(rawTextbox().value).toContain('"a"');
   });
 });
