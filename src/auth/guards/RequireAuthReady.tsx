@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/auth/authStore';
 
@@ -18,14 +18,20 @@ import { useAuthStore } from '@/auth/authStore';
  * near-token-expiry-refresh window this gate additionally closes by keying
  * on `isRefreshing` unconditionally. Nest INSIDE the route's
  * RequirePermission (which still owns the authorization decision); this
- * only delays mounting `children`.
+ * only delays mounting `children`. Once they are mounted they stay through every
+ * later refresh, with what is typed in them (web-008-01): the vendor clients ask
+ * getFreshAccessToken() for each request, which waits for the refresh if need be.
  */
 export function RequireAuthReady({ children }: { children: ReactNode }) {
   const { t } = useTranslation('common');
   const accessToken = useAuthStore((s) => s.accessToken);
   const isRefreshing = useAuthStore((s) => s.isRefreshing);
 
-  if (!accessToken || isRefreshing) {
+  const [mounted, setMounted] = useState(false);
+  const ready = accessToken !== null && (mounted || !isRefreshing);
+  if (ready !== mounted) setMounted(ready);
+
+  if (!ready) {
     return (
       <div className="p-8 text-sm text-muted-fg" role="status">
         {t('status.loading')}
