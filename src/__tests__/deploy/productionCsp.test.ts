@@ -20,6 +20,7 @@ interface ResponseHeadersPolicyFile {
       ContentSecurityPolicy: { Override: boolean; ContentSecurityPolicy: string };
       FrameOptions?: { Override: boolean; FrameOption: string };
       ContentTypeOptions?: { Override: boolean };
+      ReferrerPolicy?: { Override: boolean; ReferrerPolicy: string };
       StrictTransportSecurity?: { Override: boolean; AccessControlMaxAgeSec: number };
     };
   };
@@ -98,5 +99,17 @@ describe('production CSP deploy artifact (WEB-SEC-008)', () => {
 
     const authStore = readFileSync(authStorePath, 'utf8');
     expect(authStore).toContain('deploy/production-csp.md');
+  });
+
+  // The link of a password mail has its code in the address (/reset?token=…).
+  // With the page's own files the browser would send that address to the web
+  // host, whose logs keep it, before a script can take the code away. One
+  // index.html serves all pages, so the policy cannot be for that page alone.
+  it('never sends the path or the query of a page as the referrer', () => {
+    expect(security.ReferrerPolicy).toEqual({ Override: true, ReferrerPolicy: 'strict-origin' });
+    const html = readFileSync(path.join(repoRoot, 'index.html'), 'utf8');
+    const meta = html.indexOf('<meta name="referrer" content="strict-origin" />');
+    expect(meta).toBeGreaterThan(0);
+    expect(meta).toBeLessThan(html.search(/<(link|script|style)\b/)); // it counts only for what comes after it
   });
 });

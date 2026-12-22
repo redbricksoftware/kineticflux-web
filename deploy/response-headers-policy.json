@@ -16,7 +16,7 @@
       },
       "ReferrerPolicy": {
         "Override": true,
-        "ReferrerPolicy": "strict-origin-when-cross-origin"
+        "ReferrerPolicy": "strict-origin"
       },
       "StrictTransportSecurity": {
         "Override": true,

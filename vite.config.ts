@@ -167,7 +167,7 @@ export default defineConfig(({ mode }) => {
       ].join('; '),
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Referrer-Policy': 'strict-origin',
     },
     // Proxy API routes to svc in dev when VITE_USE_MOCKS is not 'true' so the
     // FE can hit real APIs at relative paths (avoids CORS and matches the mock-

@@ -69,8 +69,9 @@ truth, and the guard test keeps it from regressing.
 | `upgrade-insecure-requests` | — | Belt-and-braces; CloudFront is HTTPS-only anyway. |
 
 Also in the policy (non-CSP): `X-Frame-Options: DENY`,
-`X-Content-Type-Options: nosniff`, `Referrer-Policy:
-strict-origin-when-cross-origin`, HSTS 2y + includeSubdomains (preload off
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin` (also
+a meta tag in `index.html`: the address of the password page holds the code of
+the mail, which must not reach the web host's logs as a referrer), HSTS 2y + includeSubdomains (preload off
 until the apex commits to it).
 
 ## Dev vs prod
