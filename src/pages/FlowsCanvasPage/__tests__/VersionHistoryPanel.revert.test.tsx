@@ -39,6 +39,17 @@ it('names the steps whose connection is gone when svc refuses the revert (svc-91
   expect(alert!.description).toMatch(/connection of these steps no longer exists: Send to Slack, n2\./);
 });
 
+it('names the steps whose schedule cannot run (svc-924-05)', async () => {
+  const alert = await revertAnswers(422, { errors: [{ code: 'INVALID_SCHEDULE', nodeId: 'n1', message: 'raw' }] });
+  expect(alert).toMatchObject({ variant: 'error', title: 'v1 cannot be published again' });
+  expect(alert!.description).toMatch(/schedule of these steps cannot run: Send to Slack\./);
+});
+
+it('names both when both are wrong', async () => {
+  const alert = await revertAnswers(422, { errors: [missing('n2'), { code: 'INVALID_SCHEDULE', nodeId: 'n1', message: 'raw' }] });
+  expect(alert!.description).toMatch(/connection .*: n2\..*schedule .*: Send to Slack\./);
+});
+
 it('asks to try again when the revert fails for another reason', async () => {
   expect(await revertAnswers(503, {})).toMatchObject({ variant: 'error', title: 'Revert failed. Please try again.' });
 });

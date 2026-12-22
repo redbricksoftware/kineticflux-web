@@ -8,6 +8,8 @@ interface Props {
   required?: boolean;
   info?: string;
   error?: string;
+  /** Does not stop the flow from being saved. */
+  warning?: string;
   /** When supplied, the badge replaces the editor child (the input is wired). */
   connected?: { upstreamLabel: string; sourceHandle: string; onClick?: () => void };
   /** Rendered to the right of the label — used for the template picker `{ }` button. */
@@ -26,7 +28,7 @@ interface Props {
  * option — nesting a `<label>` around them would be invalid HTML and cause
  * wrong-control activation on click).
  */
-export function InputRow({ label, required, info, error, connected, templatePickerButton, decodedPreview, children }: Props) {
+export function InputRow({ label, required, info, error, warning, connected, templatePickerButton, decodedPreview, children }: Props) {
   const labelId = useId();
   const { t } = useTranslation('canvas');
   return (
@@ -47,6 +49,7 @@ export function InputRow({ label, required, info, error, connected, templatePick
       )}
       {decodedPreview}
       {info && <span className="text-[10px] text-muted-fg">{info}</span>}
+      {warning && <span role="status" className="text-[10px] text-amber-700 dark:text-amber-400">{warning}</span>}
       {error && <span role="alert" className="text-[10px] text-red-600 dark:text-red-400">{error}</span>}
     </div>
   );

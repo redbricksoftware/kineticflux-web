@@ -111,6 +111,29 @@ describe('PublishButton', () => {
     ]);
   });
 
+  it('says which triggers stay switched off, beside the steps that never run', async () => {
+    mockMutateAsync.mockResolvedValue({
+      warnings: [
+        { code: 'STEP_NEVER_RUNS', nodeId: 'aaaaaaaa-1', inputNames: [] },
+        { code: 'TRIGGER_SWITCHED_OFF', nodeId: 'bbbbbbbb-2' },
+      ],
+    });
+    const onPublished = vi.fn();
+    renderBtn({ draftVersionId: 'draft-1', publishedVersionId: 'pub-1', onPublished });
+    fireEvent.click(screen.getByTestId('publish-button'));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^publish$/i }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalledWith(['aaaaaaaa-1']));
+    expect(mockPush.mock.calls.map(([a]) => a as object)).toEqual([
+      expect.objectContaining({ variant: 'warning', title: 'Flow published, but 1 step can never run' }),
+      {
+        variant: 'warning',
+        title: 'Flow published, but 1 trigger is switched off',
+        description: 'Node bbbbbbbb: it starts no runs until it is switched on again.',
+        ttl: null,
+      },
+    ]);
+  });
+
   it('calls onPublishFailed with deduped nodeIds when publish returns 422 with validation errors', async () => {
     const error422 = {
       response: {

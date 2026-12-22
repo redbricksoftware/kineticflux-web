@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import type { FlowGraphWarning } from '@/api/flows/usePublishFlow';
 
-function shortId(id: string): string {
+export function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id;
 }
 
@@ -23,6 +23,11 @@ export function formatValidationError(e: ValidationError, t: TFunction): string 
   // `===` against a widened `string` has no such restriction. Fold into the switch once
   // shared-dto adds the variant.
   const code = (e as { code: string }).code;
+  // Of svc's publish and revert only, so it is not in the union either.
+  if (code === 'INVALID_SCHEDULE') {
+    const { nodeId, message } = e as unknown as { nodeId: string; message: string };
+    return t('saveErrors.invalidSchedule', { nodeId: shortId(nodeId), message });
+  }
   if (code === 'FLOW_INTERFACE_INVALID_FIELD_TYPE') {
     // Current svc payload only sends {code, nodeId, fieldName}; value/allowed are an
     // anticipated future addition, so degrade gracefully when they're absent.

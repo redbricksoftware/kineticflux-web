@@ -21,13 +21,19 @@ export interface FlowGraphWarning {
   inputNames: string[];
 }
 
+/** A trigger that stays off after publishing, because somebody switched it off. */
+export interface TriggerSwitchedOffWarning {
+  code: 'TRIGGER_SWITCHED_OFF';
+  nodeId: string;
+}
+
 export interface PublishFlowResult {
   flowId: string;
   publishedVersionId: string;
   publishedVersionNumber: number;
   publishedAt: string;
   /** Absent from an svc that does not check for them yet. */
-  warnings?: FlowGraphWarning[];
+  warnings?: (FlowGraphWarning | TriggerSwitchedOffWarning)[];
   triggerSecrets?: FlowWithTriggerSecrets['triggerSecrets'];
 }
 

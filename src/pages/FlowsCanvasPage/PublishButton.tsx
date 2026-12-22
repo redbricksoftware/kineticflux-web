@@ -5,7 +5,7 @@ import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { ConfirmDialog } from '@/components/ui';
 import { usePublishFlow } from '@/api/flows/usePublishFlow';
 import { useAlertStore } from '@/stores/alertStore';
-import { formatNeverRuns, formatValidationError } from '@/lib/saveErrors';
+import { formatNeverRuns, formatValidationError, shortId } from '@/lib/saveErrors';
 import { reportError } from '@/lib/reportError';
 import { PillCtaButton } from './toolbar/pill/pillAtoms';
 
@@ -90,16 +90,26 @@ export function PublishButton({
       const { warnings = [] } = await publish.mutateAsync();
       // Filtered, because svc may learn other warnings before this file does.
       const neverRuns = warnings.filter((w) => w.code === 'STEP_NEVER_RUNS');
-      push(
-        neverRuns.length === 0
-          ? { variant: 'success', title: t('publish.success') }
-          : {
-              variant: 'warning',
-              title: t('publish.neverRuns', { count: neverRuns.length }),
-              description: neverRuns.map((w) => formatNeverRuns(w, t)).join(' '),
-              ttl: null,
-            },
-      );
+      const triggersOff = warnings.filter((w) => w.code === 'TRIGGER_SWITCHED_OFF');
+      if (neverRuns.length === 0 && triggersOff.length === 0) {
+        push({ variant: 'success', title: t('publish.success') });
+      }
+      if (neverRuns.length > 0) {
+        push({
+          variant: 'warning',
+          title: t('publish.neverRuns', { count: neverRuns.length }),
+          description: neverRuns.map((w) => formatNeverRuns(w, t)).join(' '),
+          ttl: null,
+        });
+      }
+      if (triggersOff.length > 0) {
+        push({
+          variant: 'warning',
+          title: t('publish.triggersOff', { count: triggersOff.length }),
+          description: triggersOff.map((w) => t('publish.triggerOff', { nodeId: shortId(w.nodeId) })).join(' '),
+          ttl: null,
+        });
+      }
       onPublished?.(neverRuns.map((w) => w.nodeId));
     } catch (err) {
       // BUG-QA-3: the payload used to be typed as `Array<{ nodeId?: string }>`,

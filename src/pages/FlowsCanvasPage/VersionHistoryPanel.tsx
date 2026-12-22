@@ -13,7 +13,6 @@ import {
   type Edge,
 } from '@xyflow/react';
 import type { FlowVersionRowDTO } from '@kineticflux/shared-dto/runs/flowVersion.entity';
-import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { isAxiosError } from 'axios';
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { flowVersionQuery, useFlowVersions, useFlowVersion, useRevertFlow } from '@/api/flows/useFlowVersions';
@@ -199,17 +198,27 @@ export function VersionHistoryView({
 
   const allVersions = data?.pages.flatMap((p) => p.items) ?? [];
 
-  /** svc refuses with 422 to make a version live whose connections were deleted. The names of those steps. */
-  async function stepsWithoutConnection(err: unknown, versionId: string): Promise<string[]> {
-    if (!isAxiosError<{ errors?: ValidationError[] }>(err) || err.response?.status !== 422) return [];
-    const missing = (err.response.data?.errors ?? []).filter((e) => e.code === 'MISSING_REQUIRED_INPUT');
-    if (missing.length === 0) return [];
+  /**
+   * svc refuses with 422 to make a version live whose connections were deleted or whose
+   * schedule cannot run. Says which steps that is about; empty for any other error.
+   */
+  async function reasonsOfRefusal(err: unknown, versionId: string): Promise<string[]> {
+    if (!isAxiosError<{ errors?: { code: string; nodeId: string }[] }>(err) || err.response?.status !== 422) return [];
+    const errors = err.response.data?.errors ?? [];
+    const refused = [
+      { code: 'MISSING_REQUIRED_INPUT', text: 'versions.revertNoConnection' },
+      { code: 'INVALID_SCHEDULE', text: 'versions.revertBadSchedule' },
+    ].flatMap(({ code, text }) => {
+      const nodeIds = errors.filter((e) => e.code === code).map((e) => e.nodeId);
+      return nodeIds.length > 0 ? [{ text, nodeIds }] : [];
+    });
+    if (refused.length === 0) return [];
     const version = await qc.fetchQuery(flowVersionQuery(orgId, flowId, versionId)).catch(() => null);
     const nameOf = (nodeId: string) => {
       const label = (version?.data.nodes.find((n) => n.id === nodeId)?.data as { label?: unknown } | undefined)?.label;
       return (typeof label === 'string' && label.trim()) || nodeId;
     };
-    return [...new Set(missing.map((e) => nameOf(e.nodeId)))];
+    return refused.map(({ text, nodeIds }) => t(text, { steps: [...new Set(nodeIds.map(nameOf))].join(', ') }));
   }
 
   async function handleRevert(version: FlowVersionRowDTO): Promise<void> {
@@ -220,13 +229,13 @@ export function VersionHistoryView({
       await qc.invalidateQueries({ queryKey: flowQueryKey(orgId, flowId) });
       setRevertTarget(null);
     } catch (err) {
-      const steps = await stepsWithoutConnection(err, version.flowVersionId);
+      const reasons = await reasonsOfRefusal(err, version.flowVersionId);
       push(
-        steps.length > 0
+        reasons.length > 0
           ? {
               variant: 'error',
               title: t('versions.revertRefused', { version: version.versionNumber }),
-              description: t('versions.revertNoConnection', { steps: steps.join(', ') }),
+              description: [...reasons, t('versions.revertUnchanged')].join(' '),
               ttl: null,
             }
           : { variant: 'error', title: t('versions.revertFailed') },

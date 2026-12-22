@@ -61,6 +61,39 @@ describe('NodeInputForm', () => {
     expect(screen.getByText(/from Node A\.out/i)).toBeInTheDocument();
   });
 
+  describe('a DATA input with JSON around variables', () => {
+    const show = (type: InputTypeENUM, value: string, more = {}) =>
+      render(
+        <NodeInputForm
+          manifest={{ ...manifest, inputs: [{ type, name: 'body', displayName: 'Body' } as InputDefinitionDTO] }}
+          data={{ body: value }}
+          organizationId="o"
+          onChange={vi.fn()}
+          {...more}
+        />,
+      );
+
+    it('is warned about when it is wrong whatever the variables hold, because publishing refuses it', () => {
+      show(InputTypeENUM.DATA, '{"a": {{up.result}} "b": 1}');
+      expect(screen.getByRole('status')).toHaveTextContent(/cannot be published.*not valid JSON/i);
+    });
+
+    it.each(['{"a": {{up.result}}}', '[INFO] {{up.result}}', '{"a" 1}', '{{'])('is not warned about for %s', (value) => {
+      show(InputTypeENUM.DATA, value);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('is not warned about in a text input', () => {
+      show(InputTypeENUM.STRING, '{"a": {{up.result}} "b": 1}');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('is warned about under an edge too, because publishing reads the text all the same', () => {
+      show(InputTypeENUM.DATA, '{"a": {{up.result}} "b": 1}', { incomingByInput: new Map([['body', { upstreamLabel: 'A', sourceHandle: 'out', upstreamNodeId: 'a' }]]) });
+      expect(screen.getByRole('status')).toBeInTheDocument();
+    });
+  });
+
   it('hides connector auth-tagged inputs from the node form', () => {
     render(
       <NodeInputForm
