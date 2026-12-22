@@ -46,6 +46,7 @@ import { reportError } from '@/lib/reportError';
 import { httpStatusOf, refusalReasonOf } from '@/lib/httpError';
 import { normalizeFlowForSave } from './normalizeFlowForSave';
 import { formatValidationError } from '@/lib/saveErrors';
+import { stepNames } from '@/lib/stepNames';
 import type { ValidationError } from '@kineticflux/shared-dto/validators/types';
 import { RunEventsProvider, useRunNodeStatusContext, useRunLogsContext } from './runs/RunEventsContext';
 import { applyRunStyledEdges } from './runs/runStyledEdges';
@@ -462,8 +463,9 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
         // dismissing it would take the only recovery affordance with it.
         setSaveConflict((axErr.response?.data ?? null) as FlowVersionConflict | null);
       } else if (Array.isArray(validationErrors) && validationErrors.length > 0) {
+        const nameOf = stepNames(rfInstance.toObject().nodes, manifests);
         for (const e of validationErrors) {
-          push({ variant: 'error', title: formatValidationError(e, t) });
+          push({ variant: 'error', title: formatValidationError(e, t, nameOf) });
         }
       } else {
         reportError({ id: 'canvas.save', boundary: 'save', error: err, toast: false });
@@ -471,7 +473,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       }
       return false;
     }
-  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef]);
+  }, [rfInstance, isLockedByOther, lockedByUserId, patch, push, t, markSaved, savedVersionIdRef, manifests]);
 
   // Discard: revert canvas to the last saved server state
   const handleDiscard = useCallback(() => {

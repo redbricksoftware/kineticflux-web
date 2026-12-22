@@ -1,3 +1,5 @@
+import { stepNames } from '@/lib/stepNames';
+import { useComponentManifests } from '@/hooks/useComponentManifests';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -190,6 +192,7 @@ export function VersionHistoryView({
   const { push } = useAlertStore();
   const qc = useQueryClient();
   const { revert } = useRevertFlow(orgId, flowId);
+  const { data: manifests } = useComponentManifests(orgId);
 
   const { t } = useTranslation('canvas');
   const [previewVersionId, setPreviewVersionId] = useState<string | null>(null);
@@ -214,10 +217,7 @@ export function VersionHistoryView({
     });
     if (refused.length === 0) return [];
     const version = await qc.fetchQuery(flowVersionQuery(orgId, flowId, versionId)).catch(() => null);
-    const nameOf = (nodeId: string) => {
-      const label = (version?.data.nodes.find((n) => n.id === nodeId)?.data as { label?: unknown } | undefined)?.label;
-      return (typeof label === 'string' && label.trim()) || nodeId;
-    };
+    const nameOf = stepNames(version?.data.nodes ?? [], manifests);
     return refused.map(({ text, nodeIds }) => t(text, { steps: [...new Set(nodeIds.map(nameOf))].join(', ') }));
   }
 

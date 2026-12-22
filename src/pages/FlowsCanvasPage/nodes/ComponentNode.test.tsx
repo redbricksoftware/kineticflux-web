@@ -606,6 +606,9 @@ describe('ComponentNode — publish-failed red ring persistence (QA finding #10)
     );
     const card = container.querySelector('[data-status]');
     expect(card?.className).toContain('ring-red-500');
+    // `animate-pulse` fades what it is on to half: only the frame, never the texts in it (web-910-08).
+    expect(card?.className).not.toContain('animate-pulse');
+    expect(screen.getByTestId('node-publish-failed-pulse')).toBeEmptyDOMElement();
     expect(screen.getByTestId('node-publish-failed-badge')).toBeInTheDocument();
   });
 

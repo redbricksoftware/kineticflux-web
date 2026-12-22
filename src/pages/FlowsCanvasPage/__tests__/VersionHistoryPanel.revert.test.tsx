@@ -14,8 +14,9 @@ async function ask(hasUnsavedChanges = false) {
     http.get('*/organizations/o/flows/f/versions', () =>
       HttpResponse.json({ items: [{ flowVersionId: 'v1', flowId: 'f', versionNumber: 1, createdAt: new Date().toISOString(), createdByUserId: 'u' }], hasMore: false }),
     ),
+    http.get('*/organizations/o/components', () => HttpResponse.json([{ componentId: 'slack.post', displayName: 'Post Message' }])),
     http.get('*/organizations/o/flows/f/versions/v1', () =>
-      HttpResponse.json({ data: { nodes: [{ id: 'n1', data: { label: 'Send to Slack' } }, { id: 'n2', data: {} }], edges: [] } }),
+      HttpResponse.json({ data: { nodes: [{ id: 'n1', data: { label: 'Send to Slack' } }, { id: 'n2', data: { componentId: 'slack.post' } }], edges: [] } }),
     ),
   );
   renderWithProviders(<VersionHistoryView orgId="o" flowId="f" publishedVersionId={null} draftVersionId={null} canPublish hasUnsavedChanges={hasUnsavedChanges} />);
@@ -36,7 +37,7 @@ beforeEach(() => useAlertStore.setState({ alerts: [] } as never));
 it('names the steps whose connection is gone when svc refuses the revert (svc-915-03)', async () => {
   const alert = await revertAnswers(422, { message: 'raw', errors: [missing('n1'), missing('n2')] });
   expect(alert).toMatchObject({ variant: 'error', title: 'v1 cannot be published again' });
-  expect(alert!.description).toMatch(/connection of these steps no longer exists: Send to Slack, n2\./);
+  expect(alert!.description).toMatch(/connection of these steps no longer exists: Send to Slack, Post Message\./);
 });
 
 it('names the steps whose schedule cannot run (svc-924-05)', async () => {
@@ -47,7 +48,7 @@ it('names the steps whose schedule cannot run (svc-924-05)', async () => {
 
 it('names both when both are wrong', async () => {
   const alert = await revertAnswers(422, { errors: [missing('n2'), { code: 'INVALID_SCHEDULE', nodeId: 'n1', message: 'raw' }] });
-  expect(alert!.description).toMatch(/connection .*: n2\..*schedule .*: Send to Slack\./);
+  expect(alert!.description).toMatch(/connection .*: Post Message\..*schedule .*: Send to Slack\./);
 });
 
 it('asks to try again when the revert fails for another reason', async () => {
