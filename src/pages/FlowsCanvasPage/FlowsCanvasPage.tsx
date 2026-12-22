@@ -659,7 +659,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
   const isSecretInput = (vertexId: string, name: string): boolean | undefined => {
     const componentId = (nodes.find((n) => n.id === vertexId)?.data as { componentId?: string } | undefined)?.componentId;
     const input = componentId === undefined ? undefined : manifestsById.get(componentId)?.inputs.find((i) => i.name === name);
-    return input && input.type === InputTypeENUM.SECRET;
+    return input && (input.type === InputTypeENUM.SECRET || input.type === InputTypeENUM.SECRET_FILE);
   };
 
   const applyConfigPatchToVertex = useCallback(

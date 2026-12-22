@@ -41,4 +41,11 @@ describe('AiModeCenterPane', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     expect(onChange.mock.lastCall![0]).toMatchObject({ bindings: ['$.a'] });
   });
+
+  it('and those that it names after an edit (web-908-06)', () => {
+    const onChange = vi.fn();
+    render(<AiModeCenterPane ai={{ ...ai, prompt: 'Sum {{$.a}}', bindings: ['$.a'] }} onChange={onChange} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sum {{$.b}}' } });
+    expect(onChange.mock.lastCall![0]).toMatchObject({ prompt: 'Sum {{$.b}}', bindings: ['$.b'] });
+  });
 });

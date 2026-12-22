@@ -12,7 +12,7 @@ vi.mock('../hooks/useUnloadGuard', () => ({ useUnloadGuard: () => undefined }));
 
 const manifest = {
   componentId: 'test.mail', vendor: 'test', name: 'mail', displayName: 'Send a mail', description: '', icon: 'Mail', category: ComponentCategoryENUM.LOGIC,
-  kind: ComponentKindENUM.ACTION, version: 1, changelog: [], outputs: [],
+  kind: ComponentKindENUM.ACTION, version: 1, changelog: [], outputs: [{ type: InputTypeENUM.HANDLE, name: 'sent', displayName: 'Sent', handleType: 'json' }],
   inputs: [{ type: InputTypeENUM.STRING, name: 'subject', displayName: 'Subject', required: true }],
 };
 const template = {
@@ -51,4 +51,19 @@ it('shows the steps with their inputs, and saves an edit together with the texts
     lockVersion: 4, aiSummary: 'Sends a greeting', aiUsageNotes: 'Ask for the name first',
     graph: { nodes: [{ id: 'n1', data: { subject: 'Welcome!' } }] },
   });
+});
+
+it('shows which step an input is fed from (web-908-06)', async () => {
+  const [step] = template.nodes;
+  server.use(http.get('*/templates/t1', () => HttpResponse.json({
+    ...template,
+    nodes: [step, { ...step, id: 'n2' }],
+    edges: [{ id: 'e', source: 'n1', sourceHandle: 'sent', target: 'n2', targetHandle: 'subject' }],
+  })));
+  renderWithProviders(
+    <Routes><Route path="/admin/templates/:templateId/edit" element={<TemplateEditorPage />} /></Routes>,
+    { initialEntries: ['/admin/templates/t1/edit'] },
+  );
+  expect(await screen.findByText(/from Send a mail\.sent/i)).toBeInTheDocument();
+  expect(screen.getAllByDisplayValue('Hi')).toHaveLength(1);
 });

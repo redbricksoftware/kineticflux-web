@@ -9,6 +9,7 @@ import { useWebhookSecretCache } from '@/canvas/WebhookSecretCacheContext';
 import { FlowsCanvasPage } from './FlowsCanvasPage';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { useAlertStore } from '@/stores/alertStore';
+import { useComponentAssistStore } from '@/stores/componentAssistStore';
 import type { PermissionENUM } from '@kineticflux/shared-dto/enums/index';
 import { ComponentCategoryENUM, ComponentKindENUM, InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import type { InputDefinitionDTO } from '@kineticflux/shared-dto/components/component.dto';
@@ -176,6 +177,9 @@ const advManifest = {
   inputs: [
     { type: InputTypeENUM.STRING, name: 'url', displayName: 'URL' },
     { type: InputTypeENUM.STRING, name: 'adv_url', displayName: 'Adv URL', advanced: true },
+    { type: InputTypeENUM.STRING, name: 'object_key', displayName: 'Object key', advanced: true },
+    { type: InputTypeENUM.SECRET, name: 'signing', displayName: 'Signing', advanced: true },
+    { type: InputTypeENUM.SECRET_FILE, name: 'certificate', displayName: 'Certificate', advanced: true },
   ],
   outputs: [],
 };
@@ -524,6 +528,18 @@ describe('FlowsCanvasPage', () => {
     expect(paletteSecrets('other')).toBeUndefined();
     expect(waitingFor('f')).toEqual([]);
     forget('g');
+  });
+
+  it('hides the secrets in a proposal by what the component declares, a key file included (web-908-05, web-908-06)', async () => {
+    (getFlow as ReturnType<typeof vi.fn>).mockResolvedValue(flowWithNode);
+    setPermissions(['FLOW_EDIT']);
+    render(wrap(<FlowsCanvasPage />));
+    await screen.findByTestId('mock-node-n1');
+    const patch = { object_key: 'exports/report.csv', signing: 'x1', certificate: 'x2' };
+    act(() => useComponentAssistStore.setState({ openVertexId: 'n1', proposal: { callId: 'c', patch, rationale: 'r' } }));
+    const dialog = await screen.findByRole('dialog', { name: /assist/i });
+    expect(dialog.querySelector('pre')).toHaveTextContent('{ "object_key": "exports/report.csv", "signing": "[redacted]", "certificate": "[redacted]" }');
+    act(() => useComponentAssistStore.getState().close());
   });
 
   it('shows Save button only when caller has FLOW_EDIT', async () => {

@@ -303,6 +303,18 @@ describe('buildIsValidConnection — loop routing rules', () => {
     })).toBe(true);
   });
 
+  it('Rule 2 — rejects: Loop done connecting to a step in the body of an earlier loop, which never sees it (web-908-06)', () => {
+    const connections = [
+      ...loopEdges,
+      { id: 'then', source: LOOP_A_ID, sourceHandle: 'done', target: LOOP_B_ID, targetHandle: 'items' },
+      { id: 'side1', source: BODY_1_ID, sourceHandle: 'out', target: OUTSIDE_ID, targetHandle: 'other' },
+      { id: 'side2', source: BODY_2_ID, sourceHandle: 'out', target: OUTSIDE_ID, targetHandle: 'inp' },
+    ];
+    const done = { source: LOOP_B_ID, sourceHandle: 'done', target: OUTSIDE_ID, targetHandle: 'inp' };
+    expect(isValid(done)).toBe(true);
+    expect(buildIsValidConnection(loopNodes, loopManifestsById, connections)(done)).toBe(false);
+  });
+
   // Rule 3: Loop item → anything that may be part of the body
   const item = { source: LOOP_A_ID, sourceHandle: 'item', targetHandle: 'inp' };
   const edge = (source: string, sourceHandle: string, target: string): Edge => ({ id: `${source}-${sourceHandle}-${target}`, source, sourceHandle, target });

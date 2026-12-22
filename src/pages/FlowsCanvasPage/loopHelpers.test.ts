@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
+import { FlowEdgeKindENUM } from '@kineticflux/shared-dto/enums/index';
 import {
   findPairedLoopVertex,
   isLoopPairVertex,
   countLoopBodyVertices,
   loopBodyIds,
+  loopDepth,
 } from './loopHelpers';
 import type { LoopHelperNode } from './loopHelpers';
 
@@ -158,5 +160,18 @@ describe('loopBodyIds', () => {
     const innerIds = loopBodyIds(nodes, edges).get(LOOP_B)!;
     expect(innerIds.has(BODY_3)).toBe(true);
     expect(innerIds.has(BODY_1)).toBe(false);
+  });
+});
+
+describe('loopDepth', () => {
+  it('counts no loop around a handler that a step outside starts too: one error is enough (web-908-06)', () => {
+    const nodes = [...BASE_NODES, bodyNode('before'), bodyNode('handler')];
+    const into = (kind?: FlowEdgeKindENUM) => [
+      ...BASE_EDGES,
+      { source: 'before', target: 'handler', targetHandle: 'first', data: { kind } },
+      { source: BODY_1, target: 'handler', targetHandle: 'second', data: { kind } },
+    ];
+    expect(loopDepth('handler', nodes, into(FlowEdgeKindENUM.ERROR))).toBe(0);
+    expect(loopDepth('handler', nodes, into())).toBe(1); // it needs both values
   });
 });
