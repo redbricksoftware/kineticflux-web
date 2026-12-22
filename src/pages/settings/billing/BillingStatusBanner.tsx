@@ -31,7 +31,8 @@ export function BillingStatusBanner({ subscription }: BillingStatusBannerProps) 
       <Banner intent="info">
         {trialEndsAt
           ? t('billing.banner.trialing', { count: daysUntil(trialEndsAt) })
-          : t('billing.banner.trialingUnknown')}
+          : t('billing.banner.trialingUnknown')}{' '}
+        {t('billing.banner.trialCreditsOnce')}
       </Banner>
     );
   }
@@ -63,7 +64,8 @@ export function BillingStatusBanner({ subscription }: BillingStatusBannerProps) 
   if (status === SubscriptionStatusENUM.CANCELED) {
     return (
       <Banner intent="info">
-        {canceledAt ? t('billing.banner.canceled', { date: formatShortDate(new Date(canceledAt)) }) : t('billing.banner.canceledUnknown')}
+        {canceledAt ? t('billing.banner.canceled', { date: formatShortDate(new Date(canceledAt)) }) : t('billing.banner.canceledUnknown')}{' '}
+        {t('billing.banner.trialCreditsOnce')}
       </Banner>
     );
   }

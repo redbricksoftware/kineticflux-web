@@ -337,6 +337,7 @@
       "trialing_one": "Su período de prueba termina en {{count}} día.",
       "trialing_other": "Su período de prueba termina en {{count}} días.",
       "trialingUnknown": "Actualmente está en un período de prueba.",
+      "trialCreditsOnce": "Cada organización recibe créditos de prueba una sola vez. Un segundo período de prueba no aporta créditos nuevos.",
       "pastDue": "Su último pago falló. Estamos reintentando automáticamente — actualice su método de pago para evitar una interrupción.",
       "grace_one": "Su suscripción se suspenderá en {{count}} día a menos que se resuelva el pago.",
       "grace_other": "Su suscripción se suspenderá en {{count}} días a menos que se resuelva el pago.",

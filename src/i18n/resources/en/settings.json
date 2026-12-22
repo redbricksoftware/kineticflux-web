@@ -337,6 +337,7 @@
       "trialing_one": "Your trial ends in {{count}} day.",
       "trialing_other": "Your trial ends in {{count}} days.",
       "trialingUnknown": "You're on a trial subscription.",
+      "trialCreditsOnce": "Each organization gets trial credits once. A second trial brings no new credits.",
       "pastDue": "Your last payment failed. We're retrying automatically — update your payment method to avoid an interruption.",
       "grace_one": "Your subscription will be suspended in {{count}} day unless payment is resolved.",
       "grace_other": "Your subscription will be suspended in {{count}} days unless payment is resolved.",

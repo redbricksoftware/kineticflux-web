@@ -43,6 +43,14 @@ describe('BillingStatusBanner', () => {
     expect(screen.getByText(/trial subscription/i)).toBeInTheDocument();
   });
 
+  it.each([SubscriptionStatusENUM.TRIALING, SubscriptionStatusENUM.CANCELED])(
+    'says that a second trial brings no new credits when %s (D38)',
+    (status) => {
+      render(<BillingStatusBanner subscription={{ ...base, status }} />);
+      expect(screen.getByText(/a second trial brings no new credits/i)).toBeInTheDocument();
+    },
+  );
+
   it('renders an alert banner for PAST_DUE', () => {
     render(<BillingStatusBanner subscription={{ ...base, status: SubscriptionStatusENUM.PAST_DUE }} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/last payment failed/i);

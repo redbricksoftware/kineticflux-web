@@ -337,6 +337,7 @@
       "trialing_one": "Votre période d'essai se termine dans {{count}} jour.",
       "trialing_other": "Votre période d'essai se termine dans {{count}} jours.",
       "trialingUnknown": "Vous êtes actuellement en période d'essai.",
+      "trialCreditsOnce": "Chaque organisation reçoit des crédits d'essai une seule fois. Un deuxième essai n'apporte pas de nouveaux crédits.",
       "pastDue": "Votre dernier paiement a échoué. Nous réessayons automatiquement — mettez à jour votre moyen de paiement pour éviter une interruption.",
       "grace_one": "Votre abonnement sera suspendu dans {{count}} jour si le paiement n'est pas régularisé.",
       "grace_other": "Votre abonnement sera suspendu dans {{count}} jours si le paiement n'est pas régularisé.",
