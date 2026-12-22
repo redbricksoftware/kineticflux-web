@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ComponentCategoryENUM, ComponentKindENUM } from '@kineticflux/shared-dto/enums/index';
 import type { ComponentManifestDTO } from '@kineticflux/shared-dto/components/component.dto';
-import type { FlowComponentDriftDTO } from '@kineticflux/shared-dto/components/component-drift.dto';
+import type { FlowComponentDriftDTO, FlowComponentDriftRow } from '@kineticflux/shared-dto/components/component-drift.dto';
 import { UpdateComponentsModal } from './UpdateComponentsModal';
 
 const manifestX: ComponentManifestDTO = {
@@ -309,6 +309,27 @@ describe('UpdateComponentsModal', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  // web-048-02: a step whose manifest the browser does not have cannot be
+  // upgraded, and must not be reported as up to date.
+  it.each([
+    ['one step', /upgrade this vertex/i],
+    ['all steps', /upgrade all/i],
+  ])('says which step was skipped when its component is missing in the browser (%s)', (_what, button) => {
+    const onUpgraded = vi.fn();
+    const [stepX, stepY] = driftTwo.drift as [FlowComponentDriftRow, FlowComponentDriftRow];
+    const report: FlowComponentDriftDTO = { ...driftTwo, drift: [{ ...stepY, componentId: 'test.gone' }] };
+    const both = /all/.test(String(button));
+    if (both) report.drift.push(stepX);
+    render(<UpdateComponentsModal report={{ draft: report, published: emptyPublished }} onClose={() => {}} onUpgraded={onUpgraded} />, {
+      wrapper: wrap(),
+    });
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    expect(screen.queryByText(/all components up to date/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not be upgraded.*test\.gone/i);
+    expect(screen.getAllByRole('button', { name: /v1 → v2/ })).toHaveLength(1);
+    expect(onUpgraded).toHaveBeenCalledTimes(both ? 1 : 0);
   });
 
   // web-27-F4: test name claimed "shows upgrade notice when input is dropped" but the

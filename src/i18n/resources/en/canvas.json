@@ -571,6 +571,7 @@
   "updateComponents.upgradeNotice.title": "Review required after upgrade",
   "updateComponents.upgradeNotice.droppedLabel": "Inputs removed (no longer exist in new version):",
   "updateComponents.upgradeNotice.reviewLabel": "Inputs needing review (type changed or now required):",
+  "updateComponents.skippedNotice": "These steps could not be upgraded, because this page does not have the new version of their component. Reload the page and try again:",
   "canvas.lockedByUnknown": "another user",
   "canvas.loopType.loop": "Loop",
   "canvas.loopType.loopEnd": "Loop End",

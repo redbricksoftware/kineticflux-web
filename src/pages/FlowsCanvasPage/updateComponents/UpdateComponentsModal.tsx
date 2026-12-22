@@ -18,7 +18,7 @@ import { useAuthStore } from '@/auth/authStore';
 
 /**
  * Lightweight summary used for the UpgradeNotice banner. We keep only
- * the fields the notice needs — avoiding the `node` field so upgradeAll
+ * the fields the notice needs — avoiding the `node` field so upgrade
  * does not fabricate a misleading node reference (web-27-F3).
  */
 interface UpgradeNoticeSummary {
@@ -45,6 +45,8 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
   const [remaining, setRemaining] = useState<FlowComponentDriftRow[]>(report.draft.drift);
   /** Last upgrade notice — surfaces requiresReview / droppedInputs to the user. */
   const [lastUpgradeResult, setLastUpgradeResult] = useState<UpgradeNoticeSummary | null>(null);
+  /** Steps the last upgrade had to leave as they were. */
+  const [skipped, setSkipped] = useState<FlowComponentDriftRow[]>([]);
   const rf = useReactFlow<Node<ComponentNodeData>>();
   // useTranslatedManifests returns a Map<string, ComponentManifestDTO> directly
   const manifestsById = useTranslatedManifests();
@@ -58,54 +60,31 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
 
   const selected = remaining.find((r) => r.vertexId === selectedId);
 
-  function upgradeOne(row: FlowComponentDriftRow) {
-    const live = manifestsById.get(row.componentId);
-    if (!live) return;
-    const node = rf.getNodes().find((n) => n.id === row.vertexId);
-    if (!node) return;
-    const result = applyUpgrade(node as Node<ComponentNodeData>, live);
-    rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
-    setLastUpgradeResult(
-      result.requiresReview.length > 0 || result.droppedInputs.length > 0
-        ? { requiresReview: result.requiresReview, droppedInputs: result.droppedInputs }
-        : null,
-    );
-    // Compute next selection from the freshly-filtered list, not the stale closure.
-    setRemaining((rs) => {
-      const next = rs.filter((r) => r.vertexId !== row.vertexId);
-      setSelectedId((prev) => {
-        if (prev !== row.vertexId) return prev;
-        return next[0]?.vertexId;
-      });
-      return next;
-    });
-    onUpgraded?.();
-  }
-
-  function upgradeAll() {
-    const allReview: string[] = [];
-    const allDropped: string[] = [];
-    for (const row of remaining) {
+  function upgrade(rows: FlowComponentDriftRow[]) {
+    const requiresReview: string[] = [];
+    const droppedInputs: string[] = [];
+    // The browser may not have the manifest of a component the server reports.
+    // Such a step stays in the list and is named, instead of counting as done.
+    const notUpgraded = rows.filter((row) => !manifestsById.has(row.componentId));
+    let upgraded = false;
+    for (const row of rows) {
       const live = manifestsById.get(row.componentId);
-      if (!live) continue;
       const node = rf.getNodes().find((n) => n.id === row.vertexId);
-      if (!node) continue;
-      const result = applyUpgrade(node as Node<ComponentNodeData>, live);
+      if (!live || !node) continue;
+      const result = applyUpgrade(node, live);
       rf.setNodes((nodes) => nodes.map((n) => (n.id === result.node.id ? result.node : n)));
-      if (result.requiresReview.length > 0) allReview.push(...result.requiresReview);
-      if (result.droppedInputs.length > 0) allDropped.push(...result.droppedInputs);
+      requiresReview.push(...result.requiresReview);
+      droppedInputs.push(...result.droppedInputs);
+      upgraded = true;
     }
-    if (allReview.length > 0 || allDropped.length > 0) {
-      // Synthesize a combined notice — only requiresReview/droppedInputs are
-      // needed by UpgradeNotice; we do NOT store an arbitrary node reference
-      // (web-27-F3: fabricating getNodes()[0] was misleading and unsafe on
-      // an empty canvas).
-      setLastUpgradeResult({ requiresReview: allReview, droppedInputs: allDropped });
-    } else {
-      setLastUpgradeResult(null);
-    }
-    setRemaining([]);
-    onUpgraded?.();
+    setSkipped(notUpgraded);
+    setLastUpgradeResult(
+      requiresReview.length > 0 || droppedInputs.length > 0 ? { requiresReview, droppedInputs } : null,
+    );
+    const next = remaining.filter((r) => !rows.includes(r) || notUpgraded.includes(r));
+    setRemaining(next);
+    if (!next.some((r) => r.vertexId === selectedId)) setSelectedId(next[0]?.vertexId);
+    if (upgraded) onUpgraded?.();
   }
 
   // Catalyst's Dialog (headlessui under the hood) portals to document.body,
@@ -182,6 +161,19 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                 {lastUpgradeResult && (
                   <UpgradeNotice result={lastUpgradeResult} t={t} />
                 )}
+                {skipped.length > 0 && (
+                  <div
+                    role="alert"
+                    className="mb-3 rounded border border-orange-300 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-200"
+                  >
+                    {t('updateComponents.skippedNotice')}
+                    <ul className="mt-1 list-disc pl-5 text-xs">
+                      {skipped.map((row) => (
+                        <li key={row.vertexId}>{row.componentId}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {selected && (
                   <>
                     <h3 className="text-base font-semibold mb-3">
@@ -193,7 +185,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
                     ))}
                     <PrimaryButton
                       type="button"
-                      onClick={() => upgradeOne(selected)}
+                      onClick={() => upgrade([selected])}
                       className="mt-3"
                     >
                       {t('updateComponents.upgradeThis')}
@@ -254,7 +246,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
               <CancelButton type="button" onClick={onClose}>
                 {t('updateComponents.cancel')}
               </CancelButton>
-              <PrimaryButton type="button" onClick={upgradeAll}>
+              <PrimaryButton type="button" onClick={() => upgrade(remaining)}>
                 {t('updateComponents.upgradeAll')}
               </PrimaryButton>
             </>
@@ -266,7 +258,7 @@ export function UpdateComponentsModal({ report, initialVertexId, onClose, onUpgr
 }
 
 /**
- * Shown after upgradeOne/upgradeAll when the upgrade dropped inputs or nulled
+ * Shown after an upgrade when the upgrade dropped inputs or nulled
  * type-incompatible values. Surfaces the breaking-change impact so the user
  * knows which inputs need attention.
  */

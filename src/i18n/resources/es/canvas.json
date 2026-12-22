@@ -571,6 +571,7 @@
   "updateComponents.upgradeNotice.title": "Revisión requerida después de la actualización",
   "updateComponents.upgradeNotice.droppedLabel": "Entradas eliminadas (ya no existen en la nueva versión):",
   "updateComponents.upgradeNotice.reviewLabel": "Entradas que necesitan revisión (tipo cambiado o ahora obligatorias):",
+  "updateComponents.skippedNotice": "Estos pasos no se pudieron actualizar porque esta página no tiene la nueva versión de su componente. Recarga la página e inténtalo de nuevo:",
   "canvas.lockedByUnknown": "otro usuario",
   "canvas.loopType.loop": "Bucle",
   "canvas.loopType.loopEnd": "Fin de bucle",
