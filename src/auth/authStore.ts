@@ -6,6 +6,7 @@ import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { clearCachedElevationReason } from '@/auth/impersonation/elevationCache';
 import { httpStatusOf } from '@/lib/httpError';
 import { loadPage } from './loadPage';
+import { refreshOnceAcrossTabs } from './refreshLock';
 import { tellOtherTabs } from './sessionChannel';
 
 // SECURITY (audit web-H2): the access token lives in JS heap (Zustand state)
@@ -103,6 +104,7 @@ export const authClient = axios.create({ withCredentials: true, timeout: apiTime
 // other's session. Coalescing collapses them into one network request whose
 // resolved access token is shared by all callers (axios interceptor + every SSE
 // hook). Cleared on success OR failure so the next call retries.
+// refreshOnceAcrossTabs does the same between the tabs, which share the cookie.
 let refreshPromise: Promise<string> | null = null;
 
 const SIGNED_OUT = {
@@ -191,13 +193,18 @@ export const useAuthStore = create<AuthStore>((set, get) => {
     },
 
     async refreshAccessToken() {
-      // Would rotate the cookie under the page that is being loaded.
-      if (get().isLeaving) return never();
       // Coalesce concurrent callers onto a single in-flight request.
       if (refreshPromise) return refreshPromise;
       set({ isRefreshing: true });
       refreshPromise = (async () => {
-        const res = await authClient.post(`${apiBase}/auth/refresh_token`);
+        const data = await refreshOnceAcrossTabs(async () =>
+          // Would rotate the cookie under the page that is being loaded. Asked here,
+          // for the page may be left while it waits for its turn.
+          get().isLeaving
+            ? undefined
+            : (await authClient.post<{ accessToken: string; user?: AuthUser }>(`${apiBase}/auth/refresh_token`)).data,
+        );
+        if (data === undefined) return never();
         // svc returns { accessToken, user } from refresh_token (same shape as login).
         // On page reload get().user is null, so we must take the user from the
         // response — otherwise the UserMenu falls back to its '?' placeholder.
@@ -213,7 +220,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         // session, exactly like a 5xx.
         let decoded: ReturnType<typeof decodeAccessToken>;
         try {
-          decoded = decodeAccessToken(res.data.accessToken);
+          decoded = decodeAccessToken(data.accessToken);
         } catch (cause) {
           const err = new Error('Refresh succeeded but the access token failed to decode', {
             cause,
@@ -221,7 +228,7 @@ export const useAuthStore = create<AuthStore>((set, get) => {
           (err as Error & { code?: string }).code = 'REFRESH_DECODE_FAILED';
           throw err;
         }
-        const userFromResponse: AuthUser = res.data.user ?? get().user ?? {
+        const userFromResponse: AuthUser = data.user ?? get().user ?? {
           userId: decoded.sub,
           emailOrUserName: decoded.username,
           name: '',
@@ -231,8 +238,8 @@ export const useAuthStore = create<AuthStore>((set, get) => {
         };
         // The cookie is now of another session, or this one has ended. A caller that
         // went on would repeat a request of the one person as the other.
-        if (!applyAccessToken(res.data.accessToken, userFromResponse)) return never();
-        return res.data.accessToken as string;
+        if (!applyAccessToken(data.accessToken, userFromResponse)) return never();
+        return data.accessToken;
       })().finally(() => {
         refreshPromise = null;
         set({ isRefreshing: false });

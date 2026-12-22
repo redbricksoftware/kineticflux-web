@@ -15,6 +15,7 @@ import { Providers } from '@/app/providers';
 import { UserMenu } from '@/components/shell/UserMenu';
 import { server } from '@/mocks/server';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
+import { fakeLocks } from '@/test/fakeLocks';
 import { MUTE_KEY } from '@/stores/errorConsoleStore';
 import { useAuthStore, type AuthUser } from './authStore';
 import { RequireAuth } from './guards/RequireAuth';
@@ -241,6 +242,64 @@ describe('a session that ends takes everything on the page with it', () => {
     void useAuthStore.getState().refreshAccessToken();
     await settle();
     expect(again).not.toHaveBeenCalled();
+  });
+
+  it('for good: nothing on the left page starts another refresh, which would use up the cookie of the next one', async () => {
+    const refresh = vi.fn(() => session('anna'));
+    server.use(http.post('/auth/refresh_token', refresh));
+    inApp();
+    await act(() => useAuthStore.getState().logout());
+    void useAuthStore.getState().refreshAccessToken();
+    await settle();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  describe('while another tab refreshes', () => {
+    const refresh = vi.fn(() => session('anna'));
+    let release: () => void;
+    let otherRefresh: BroadcastChannel;
+    beforeEach(() => {
+      refresh.mockClear();
+      server.use(http.post('/auth/refresh_token', refresh));
+      vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: fakeLocks() } }));
+      void navigator.locks.request('kf-refresh', () => new Promise<void>((r) => (release = r)));
+      otherRefresh = new BroadcastChannel('kf-refresh');
+    });
+    afterEach(() => {
+      otherRefresh.close();
+      vi.unstubAllGlobals();
+    });
+
+    it('a tab that starts takes the session from it', async () => {
+      useAuthStore.getState().reset();
+      const started = useAuthStore.getState().rehydrate();
+      await settle();
+      otherRefresh.postMessage({ answer: { accessToken: token('ben'), user: user('ben') } });
+      release();
+      await started;
+      expect(useAuthStore.getState()).toMatchObject({ user: user('ben'), accessToken: token('ben'), isAuthenticated: true });
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('a tab of somebody else than the one it got ends its session', async () => {
+      inApp();
+      void useAuthStore.getState().refreshAccessToken();
+      await settle();
+      otherRefresh.postMessage({ answer: { accessToken: token('ben'), user: user('ben') } });
+      release();
+      await waitFor(() => expect(loadPage).toHaveBeenCalled());
+      expectSessionOver('/home');
+    });
+
+    it('a tab that is left while it waits does not refresh any more', async () => {
+      inApp();
+      void useAuthStore.getState().refreshAccessToken();
+      await settle();
+      await act(() => useAuthStore.getState().logout());
+      release();
+      await act(() => new Promise<void>((r) => setTimeout(r, 400))); // longer than it waits for the message
+      expect(refresh).not.toHaveBeenCalled();
+    });
   });
 
   it('but not when the same person goes on', async () => {
