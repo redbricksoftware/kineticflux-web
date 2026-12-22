@@ -11,6 +11,7 @@ import type {
   AssistUserConfigViewDTO,
   UpdateAssistUserConfigDTO,
 } from '@kineticflux/shared-dto/assist/assistUserConfig.dto';
+import type { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
 import { client } from '@/api/client';
 
 const PLATFORM_KEY = ['assistConfig', 'platform'] as const;
@@ -23,6 +24,7 @@ const ORG_OLLAMA_MODELS_KEY = (orgId: string, baseUrl: string) => ['assistConfig
 export interface AssistModelEntry {
   id: string;
   label: string;
+  provider: `${AssistProviderENUM}`;
   inputPricePerMTok: string;
   outputPricePerMTok: string;
 }
@@ -126,6 +128,20 @@ export function useUpdateOrgAssistConfig(orgId: string) {
 }
 
 const MY_KEY = (orgId: string) => ['assistConfig', 'me', orgId] as const;
+const MY_MODELS_KEY = (orgId: string) => ['assistConfig', 'myModels', orgId] as const;
+
+// Same catalog again, on the route a member without ASSIST_ORG_CONFIGURE can read.
+export function useMyAssistModels(orgId: string) {
+  return useQuery({
+    queryKey: MY_MODELS_KEY(orgId),
+    queryFn: async (): Promise<AssistModelEntry[]> => {
+      const res = await client.get<AssistModelEntry[]>(`/organizations/${orgId}/assist-config/me/models`);
+      return res.data;
+    },
+    enabled: Boolean(orgId),
+    staleTime: 5 * 60_000,
+  });
+}
 
 export function useMyAssistConfig(orgId: string | undefined) {
   return useQuery({

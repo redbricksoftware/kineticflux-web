@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AssistProviderENUM } from '@kineticflux/shared-dto/enums/assistProvider.enum';
+import type { AssistModelEntry } from '@/api/assistConfig';
+import { formatPricePerMTok } from '@/i18n/formatters';
+import { API_KEY_PLACEHOLDER, savedKeyFits } from '@/lib/assistProviderKey';
 import type { AssistUserConfigViewDTO } from '@kineticflux/shared-dto/assist/assistUserConfig.dto';
 import {
   SaveButton,
@@ -14,6 +17,7 @@ import {
 
 interface Props {
   initial: AssistUserConfigViewDTO;
+  models: AssistModelEntry[];
   isPending?: boolean;
   isRemoving?: boolean;
   onSubmit: (values: {
@@ -27,6 +31,7 @@ interface Props {
 
 export function MyAssistKeyForm({
   initial,
+  models,
   isPending = false,
   isRemoving = false,
   onSubmit,
@@ -62,6 +67,11 @@ export function MyAssistKeyForm({
     modelId !== (initial.modelId ?? '') ||
     apiKey.length > 0 ||
     (isOllama && baseUrl !== (initial.baseUrl ?? 'http://localhost:11434'));
+
+  const keyFits = savedKeyFits(initial, provider);
+  // Another vendor needs its own model and, when a key is already saved, its own key.
+  const incompleteSwitch =
+    !isOllama && provider !== ((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC) && (!modelId || (initial.hasApiKey && !apiKey));
 
   const hasConfig = initial.hasApiKey || initial.provider != null;
 
@@ -104,10 +114,15 @@ export function MyAssistKeyForm({
             onChange={(e) => {
               setProvider(e.target.value as AssistProviderENUM);
               setModelId('');
+              setApiKey('');
+              setRotating(false);
             }}
           >
             <option value={AssistProviderENUM.ANTHROPIC}>
               {t('form.provider.anthropic')}
+            </option>
+            <option value={AssistProviderENUM.OPENAI}>
+              {t('form.provider.openai')}
             </option>
             <option value={AssistProviderENUM.OLLAMA}>
               {t('form.provider.ollama')}
@@ -130,19 +145,40 @@ export function MyAssistKeyForm({
 
         <Field>
           <Label>{t('form.model')}</Label>
-          <Input
-            type="text"
-            data-testid="modelid-input"
-            value={modelId}
-            onChange={(e) => setModelId(e.target.value)}
-            placeholder={t('form.model.placeholder')}
-          />
+          {isOllama ? (
+            <Input
+              type="text"
+              data-testid="modelid-input"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+              placeholder={t('form.model.placeholder')}
+            />
+          ) : (
+            <Select
+              data-testid="model-select"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+            >
+              <option value="">{t('form.model.pickModel')}</option>
+              {models
+                .filter((m) => m.provider === provider)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {t('form.modelOption', {
+                      label: m.label,
+                      inPrice: formatPricePerMTok(m.inputPricePerMTok),
+                      outPrice: formatPricePerMTok(m.outputPricePerMTok),
+                    })}
+                  </option>
+                ))}
+            </Select>
+          )}
         </Field>
 
         {!isOllama && (
           <Field>
             <Label>{t('form.apiKey')}</Label>
-            {initial.hasApiKey && !rotating ? (
+            {keyFits && !rotating ? (
               <div className="mt-1 flex items-center gap-2">
                 <Input
                   value="••••••••••"
@@ -164,13 +200,16 @@ export function MyAssistKeyForm({
                 data-testid="apikey-input"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={t('form.apiKey.placeholder')}
+                placeholder={API_KEY_PLACEHOLDER[provider]}
               />
+            )}
+            {initial.hasApiKey && !keyFits && (
+              <p className="mt-1 text-xs text-muted-fg">{t('form.apiKey.newKeyNeeded')}</p>
             )}
           </Field>
         )}
 
-        <SaveButton disabled={!dirty || isPending || isRemoving}>
+        <SaveButton disabled={!dirty || incompleteSwitch || isPending || isRemoving}>
           {t('save')}
         </SaveButton>
       </form>

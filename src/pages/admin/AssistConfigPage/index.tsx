@@ -7,6 +7,7 @@ import {
   usePlatformAssistConfig,
   useUpdatePlatformAssistConfig,
 } from '@/api/assistConfig';
+import { API_KEY_PLACEHOLDER, savedKeyFits } from '@/lib/assistProviderKey';
 import { useAlertStore } from '@/stores/alertStore';
 import {
   PageHeader,
@@ -66,6 +67,11 @@ export function AssistConfigPage() {
     apiKey.length > 0 ||
     (isOllama && baseUrl !== (cfg.data?.baseUrl ?? 'http://localhost:11434'));
 
+  const keyFits = savedKeyFits(cfg.data, provider);
+  // Another vendor needs its own model and, when a key is already saved, its own key.
+  const incompleteSwitch =
+    !isOllama && provider !== (cfg.data?.provider ?? AssistProviderENUM.ANTHROPIC) && (!modelId || (hasKey && !apiKey));
+
   return (
     <div className="flex flex-col gap-6 p-6">
       <PageHeader
@@ -106,6 +112,7 @@ export function AssistConfigPage() {
             }}
           >
             <option value={AssistProviderENUM.ANTHROPIC}>{t('assist.providerAnthropic')}</option>
+            <option value={AssistProviderENUM.OPENAI}>{t('assist.providerOpenai')}</option>
             <option value={AssistProviderENUM.OLLAMA}>{t('assist.providerOllamaLocal')}</option>
           </Select>
         </label>
@@ -152,7 +159,7 @@ export function AssistConfigPage() {
               onChange={(e) => setModelId(e.target.value)}
             >
               <option value="">{t('assist.pickModel')}</option>
-              {models.data?.map((m) => (
+              {models.data?.filter((m) => m.provider === provider).map((m) => (
                 <option key={m.id} value={m.id}>
                   {t('assist.modelOption', {
                     label: m.label,
@@ -168,7 +175,7 @@ export function AssistConfigPage() {
         {!isOllama && (
           <div className="block">
             <span className="text-sm font-medium text-fg">{t('assist.apiKeyLabel')}</span>
-            {hasKey && !rotating ? (
+            {keyFits && !rotating ? (
               <div className="mt-1 flex items-center gap-2">
                 <Input
                   className="flex-1"
@@ -191,16 +198,19 @@ export function AssistConfigPage() {
                 className="mt-1"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={hasKey ? t('assist.apiKeyNewPlaceholder') : 'sk-ant-...'}
+                placeholder={keyFits || !provider ? t('assist.apiKeyNewPlaceholder') : API_KEY_PLACEHOLDER[provider]}
                 aria-label={t('assist.apiKeyAriaLabel')}
               />
+            )}
+            {hasKey && !keyFits && (
+              <p className="mt-1 text-xs text-muted-fg">{t('assist.newKeyNeeded')}</p>
             )}
           </div>
         )}
 
         <SaveButton
           type="submit"
-          disabled={!dirty || update.isPending}
+          disabled={!dirty || incompleteSwitch || update.isPending}
         >
           {update.isPending ? t('assist.saving') : t('common:actions.save')}
         </SaveButton>

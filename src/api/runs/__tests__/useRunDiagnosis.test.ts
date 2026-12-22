@@ -42,7 +42,7 @@ const DIAGNOSIS = {
     failReason: null,
     summary: 'summary text',
     markdown: '# Diagnosis\n\nSome markdown.',
-    model: 'claude-opus-4-8',
+    model: 'claude-opus-5-6',
     inputTokens: '100',
     outputTokens: '200',
     costUsd: '0.01',
