@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
-import { orgMessagesUrl } from '@/api/orgAssist';
+import { fetchOrgConversationById, orgMessagesUrl } from '@/api/orgAssist';
 import { useOrgAssistStore } from '@/stores/orgAssistStore';
 import {
   AssistMessageRoleENUM,
@@ -17,6 +17,7 @@ import {
 import { isStartFlowBuildResult } from './cards/cardTypes';
 import { useAuthStore } from '@/auth/authStore';
 import { reportError } from '@/lib/reportError';
+import { CONNECTION_LOST, messagesAfterLostConnection } from '@/modals/AssistantPanel/lib/connectionLost';
 
 class RetriableError extends Error {}
 /**
@@ -156,7 +157,8 @@ export function useOrgAssistStream(orgId: string) {
             if (res.status >= 400 && res.status < 500) {
               throw new FatalError(`SSE rejected: ${res.status}`);
             }
-            throw new RetriableError(`SSE non-OK: ${res.status}`);
+            // A gateway may answer for svc while svc works on the turn.
+            throw new FatalError(`SSE non-OK: ${res.status}`, CONNECTION_LOST);
           },
           onmessage(ev) {
             if (!ev.event || !ev.data) return;
@@ -318,25 +320,51 @@ export function useOrgAssistStream(orgId: string) {
           onerror(err) {
             if (controller.signal.aborted) return;
             devLog('stream onerror', err);
-            if (err instanceof FatalError) {
-              if (DEV) console.error('[org-assist] fatal stream error', err);
-              const msg = ensureInflight('');
-              assistantBlocks.push({
-                kind: 'error',
-                code: err.code,
-                message: err.message,
-              });
-              updateMessage(msg.id, { blocks: [...assistantBlocks] });
-              setStreaming(null);
-              throw err;
-            }
+            // Only a turn that svc refused for an expired token is sent again. After any
+            // other failure svc may have taken it: a second time could store the message
+            // twice or start a second production run (web-026-01, web-051-02).
+            if (err instanceof RetriableError) return;
+            const fatal =
+              err instanceof FatalError
+                ? err
+                : new FatalError(err instanceof Error ? err.message : String(err), CONNECTION_LOST);
+            if (DEV) console.error('[org-assist] fatal stream error', fatal);
+            const msg = ensureInflight('');
+            assistantBlocks.push({
+              kind: 'error',
+              code: fatal.code,
+              message: fatal.message,
+            });
+            updateMessage(msg.id, { blocks: [...assistantBlocks] });
+            setStreaming(null);
+            throw fatal;
           },
         });
         devLog('consume completed');
       } catch (err) {
-        if (DEV && !controller.signal.aborted) {
-          console.error('[org-assist] consume threw', err);
+        if (controller.signal.aborted) return;
+        if (DEV) console.error('[org-assist] consume threw', err);
+        // Known unless the connection dropped before the first frame of a new chat.
+        const conversationId = useOrgAssistStore.getState().conversationId;
+        if (err instanceof FatalError && err.code === CONNECTION_LOST && conversationId) {
+          void messagesAfterLostConnection(
+            () =>
+              queryClient.fetchQuery({
+                queryKey: ['org-assist-conversation', orgId, conversationId],
+                queryFn: () => fetchOrgConversationById(orgId, conversationId),
+                staleTime: 0,
+              }),
+            err.message,
+          ).then(
+            ({ id, messages }) => {
+              const st = useOrgAssistStore.getState();
+              if (st.conversationId === id && !st.streaming) st.setConversation(id, messages);
+            },
+            (e) => devLog('could not reload the conversation', e),
+          );
         }
+        // Already shown as an error block. Whoever awaits submitForm unlocks its buttons.
+        throw err;
       } finally {
         // Only the CURRENT stream may reset `streaming`. `fetchEventSource`
         // resolves on external abort, so an aborted predecessor reaches this
@@ -370,7 +398,9 @@ export function useOrgAssistStream(orgId: string) {
         modelId: null,
         createdAt: new Date().toISOString(),
       });
-      return consume({ text });
+      return consume({ text }).catch((err) => {
+        devLog('sendUserText: fatal stream error (already shown as an error block)', err);
+      });
     },
     [consume],
   );

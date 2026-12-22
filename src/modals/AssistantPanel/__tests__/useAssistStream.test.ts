@@ -237,7 +237,7 @@ describe('useAssistStream', () => {
     expect(mockRefreshAccessToken).not.toHaveBeenCalled();
   });
 
-  it('onopen throws RetriableError for 5xx', async () => {
+  it('onopen rejects a 5xx without a token refresh', async () => {
     const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
     await act(async () => {
       void result.current.sendUserText('hello');
@@ -268,14 +268,13 @@ describe('useAssistStream', () => {
     expect(() => onerror!(fatalErr)).toThrow('SSE rejected');
   });
 
-  it('onerror does not throw for generic network errors (allows library retry)', async () => {
+  it('onerror stops the library after a network error: svc may have taken the turn (web-026-01)', async () => {
     const { result } = renderHook(() => useAssistStream('org-1', 'flow-1'));
     await act(async () => {
       void result.current.sendUserText('hello');
     });
     const { onerror } = captured[0]!.init;
-    // A plain Error (network glitch) should not throw — returns undefined
-    expect(() => onerror!(new Error('network failure'))).not.toThrow();
+    expect(() => onerror!(new Error('network failure'))).toThrow('network failure');
   });
 
   it('abort() aborts the in-flight SSE signal and clears streaming state', async () => {

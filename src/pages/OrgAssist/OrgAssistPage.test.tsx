@@ -63,7 +63,7 @@ vi.mock('@/api/orgAssist', () => ({
 
 // Stub the SSE hook — its consume() calls fetchEventSource which errors in jsdom
 const sendUserTextMock = vi.fn();
-const submitFormMock = vi.fn();
+const submitFormMock = vi.fn((..._args: unknown[]) => Promise.resolve());
 const abortMock = vi.fn();
 
 vi.mock('./useOrgAssistStream', () => ({

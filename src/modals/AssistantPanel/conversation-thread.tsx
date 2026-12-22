@@ -24,6 +24,7 @@ import {
 } from './lib/summarizeToolGroup';
 import { diffFlowGraphs } from './lib/diffFlowGraphs';
 import type { FlowGraphDiff } from './lib/diffFlowGraphs';
+import { answeredCalls } from './lib/answeredCalls';
 import { useAssistUndo } from './hooks/useAssistUndo';
 import { AssistMessageRoleENUM, AssistToolNameENUM } from '../../api/assist/types';
 import type { PanelBlock } from '../../api/assist/types';
@@ -188,6 +189,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
       }),
     [messages],
   );
+  const answered = useMemo(() => answeredCalls(messages), [messages]);
 
   useEffect(() => {
     if (pinnedToBottom && containerRef.current) {
@@ -251,6 +253,7 @@ export function ConversationThread({ orgId, flowId }: Props) {
                     messageId: m.id,
                     orgId,
                     flowId,
+                    answered,
                     idx: i,
                     onRequestQuote: openQuoteModal,
                     t,
@@ -296,6 +299,7 @@ interface RenderItemArgs {
   messageId: string;
   orgId: string;
   flowId: string;
+  answered: ReadonlySet<string>;
   idx: number;
   onRequestQuote: () => void;
   t: ReturnType<typeof useTranslation>['t'];
@@ -307,6 +311,7 @@ function renderItem({
   messageId,
   orgId,
   flowId,
+  answered,
   idx,
   onRequestQuote,
   t,
@@ -346,6 +351,7 @@ function renderItem({
           form={b.form}
           orgId={orgId}
           flowId={flowId}
+          answered={answered.has(b.callId)}
         />
       );
     case 'confirmation-required':
@@ -357,6 +363,7 @@ function renderItem({
           summary={b.summary}
           orgId={orgId}
           flowId={flowId}
+          answered={answered.has(b.callId)}
         />
       );
     case 'form-submission':
