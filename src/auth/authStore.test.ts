@@ -9,6 +9,7 @@ import { setCachedElevationReason, getCachedElevationReason } from '@/auth/imper
 
 describe('authStore', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     useAuthStore.getState().reset();
   });
 

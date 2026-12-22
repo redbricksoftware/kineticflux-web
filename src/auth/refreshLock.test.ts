@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios, { AxiosError } from 'axios';
 import { httpStatusOf } from '@/lib/httpError';
 import { fakeLocks } from '@/test/fakeLocks';
-import { refreshOnceAcrossTabs } from './refreshLock';
+import { afterRunningRefresh, refreshOnceAcrossTabs } from './refreshLock';
 
 const later = <T,>(value: T, ms = 20) => new Promise<T>((r) => setTimeout(() => r(value), ms));
 const answer = (n: number) => ({ accessToken: `token-${n}` });
@@ -89,5 +89,41 @@ describe('refreshOnceAcrossTabs', () => {
     const send = vi.fn(() => later(answer(1)));
     await Promise.all([refreshOnceAcrossTabs(send), refreshOnceAcrossTabs(send)]);
     expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('afterRunningRefresh', () => {
+  beforeEach(() => vi.stubGlobal('navigator', { locks: fakeLocks() }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('waits for the refresh of any tab, whose cookie would replace that of the sign-in', async () => {
+    const order: string[] = [];
+    const refresh = refreshOnceAcrossTabs(() => later(answer(1)).then((a) => (order.push('refreshed'), a)));
+    await expect(afterRunningRefresh(() => Promise.resolve(order.push('signed in')))).resolves.toBe(2);
+    await refresh;
+    expect(order).toEqual(['refreshed', 'signed in']);
+  });
+
+  it('but not for ever', async () => {
+    vi.useFakeTimers();
+    void navigator.locks.request('kf-refresh', () => new Promise(() => {}));
+    const signIn = vi.fn(() => Promise.resolve('ok'));
+    const done = afterRunningRefresh(signIn);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(signIn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(done).resolves.toBe('ok');
+    expect(signIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('signs in once also when that fails, and without locks in the browser', async () => {
+    const refused = vi.fn(() => Promise.reject(new Error('wrong password')));
+    await expect(afterRunningRefresh(refused)).rejects.toThrow('wrong password');
+    expect(refused).toHaveBeenCalledTimes(1);
+    vi.stubGlobal('navigator', {});
+    await expect(afterRunningRefresh(() => Promise.resolve('ok'))).resolves.toBe('ok');
   });
 });

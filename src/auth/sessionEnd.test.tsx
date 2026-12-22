@@ -84,6 +84,7 @@ describe('a session that ends takes everything on the page with it', () => {
     vi.mocked(loadPage).mockClear();
     unmounted.mockClear();
     drawn.length = 0;
+    sessionStorage.clear();
     queryClient.clear();
     queryClient.setQueryData(['whoami'], 'data of anna');
     useAuthStore.getState().reset();
@@ -270,12 +271,16 @@ describe('a session that ends takes everything on the page with it', () => {
 
     it.each([
       ['signs out', '/login', [{ type: 'signed-out' }]],
-      ['signs somebody else in', '/home', [{ type: 'signed-out' }, { type: 'signed-in', userId: 'ben' }]],
       ['changes the impersonation', '/home', [{ type: 'impersonation-changed' }]],
     ])('it does not keep a session that is out of date when another tab %s', async (_, to, messages) => {
       await start(() => session('anna'), ...messages);
       expect(loadPage).toHaveBeenCalledExactlyOnceWith(to);
       expect(useAuthStore.getState().user).toBeNull();
+    });
+
+    it('it does not take the answer for the person before when another tab signs somebody else in', async () => {
+      await start(() => session('anna'), { type: 'signed-out' }, { type: 'signed-in', userId: 'ben' });
+      expect(useAuthStore.getState()).toMatchObject({ user: null, isAuthenticated: false });
     });
 
     it('it keeps the session that another tab has just begun', async () => {
@@ -294,6 +299,62 @@ describe('a session that ends takes everything on the page with it', () => {
     });
   });
 
+  // The answer to a refresh of the person before may come after the sign-in, and bring her cookie back (web-905-03).
+  describe('after somebody else signed in', () => {
+    const logout = vi.fn(() => new HttpResponse(null, { status: 204 }));
+    /** svc answers the refreshes for these people, one after the other. */
+    const refreshesFor = (...people: string[]) => {
+      const refresh = vi.fn(() => session(people.length > 1 ? people.shift()! : people[0]!));
+      server.use(http.post('/auth/login', () => session('ben')), http.post('/auth/refresh_token', refresh), http.post('/auth/logout', logout));
+      return refresh;
+    };
+    const signInAndLoadAnew = async () => {
+      await useAuthStore.getState().login({ emailOrUserName: 'ben', password: 'x' });
+      useAuthStore.getState().reset(); // F5
+      await useAuthStore.getState().rehydrate();
+    };
+    beforeEach(() => {
+      logout.mockClear();
+      useAuthStore.getState().reset();
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('an answer for the person before is not taken, and svc is asked again', async () => {
+      const refresh = refreshesFor('anna', 'ben');
+      await signInAndLoadAnew();
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(useAuthStore.getState().user).toEqual(user('ben'));
+      expect(logout).not.toHaveBeenCalled();
+    });
+
+    it('nobody is signed in when svc says it again, and that session is ended', async () => {
+      const refresh = refreshesFor('anna');
+      await signInAndLoadAnew();
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState()).toMatchObject({ user: null, accessToken: null, isAuthenticated: false, dbUnavailable: false });
+    });
+
+    it('the other tabs know it too', async () => {
+      const refresh = refreshesFor('anna', 'ben');
+      otherTab.postMessage({ type: 'signed-in', userId: 'ben' });
+      await settle();
+      await useAuthStore.getState().rehydrate();
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(useAuthStore.getState().user).toEqual(user('ben'));
+    });
+
+    it('later svc is right: this tab may have slept while the next person signed in', async () => {
+      const refresh = refreshesFor('carl');
+      await useAuthStore.getState().login({ emailOrUserName: 'ben', password: 'x' });
+      useAuthStore.getState().reset();
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+      await useAuthStore.getState().rehydrate();
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(useAuthStore.getState().user).toEqual(user('carl'));
+    });
+  });
+
   describe('while another tab refreshes', () => {
     const refresh = vi.fn(() => session('anna'));
     let release: () => void;
@@ -301,13 +362,13 @@ describe('a session that ends takes everything on the page with it', () => {
     beforeEach(() => {
       refresh.mockClear();
       server.use(http.post('/auth/refresh_token', refresh));
-      vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: fakeLocks() } }));
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: fakeLocks() });
       void navigator.locks.request('kf-refresh', () => new Promise<void>((r) => (release = r)));
       otherRefresh = new BroadcastChannel('kf-refresh');
     });
     afterEach(() => {
       otherRefresh.close();
-      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'locks');
     });
 
     it('a tab that starts takes the session from it', async () => {
@@ -319,6 +380,18 @@ describe('a session that ends takes everything on the page with it', () => {
       await started;
       expect(useAuthStore.getState()).toMatchObject({ user: user('ben'), accessToken: token('ben'), isAuthenticated: true });
       expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('a sign-in waits for it, so that its own cookie is the last', async () => {
+      const login = vi.fn(() => session('ben'));
+      server.use(http.post('/auth/login', login));
+      useAuthStore.getState().reset();
+      const done = useAuthStore.getState().login({ emailOrUserName: 'ben', password: 'x' });
+      await settle();
+      expect(login).not.toHaveBeenCalled();
+      release();
+      await done;
+      expect(login).toHaveBeenCalledTimes(1);
     });
 
     it('a tab of somebody else than the one it got ends its session', async () => {
