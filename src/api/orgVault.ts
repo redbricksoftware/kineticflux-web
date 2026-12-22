@@ -25,6 +25,10 @@ export interface VaultStatusView {
   recoveryTotalShares?: number | null;
 }
 
+/** Its secrets cannot be read until somebody shows the token: a person has locked it, or svc does not have the key at hand. */
+export const isVaultLocked = ({ status, cacheState }: VaultStatusView) =>
+  status === OrgVaultStatusENUM.LOCKED || (status === OrgVaultStatusENUM.ACTIVE && cacheState === 'locked');
+
 export interface RecoveryShareConfigInput {
   threshold: number;
   totalShares: number;
@@ -335,8 +339,8 @@ export function useLockedOrgsForBanner(): { orgs: BannerOrg[]; isLoading: boolea
   });
 
   const lockedOrgIds = candidateOrgIds.filter((_, i) => {
-    const q = statusQueries[i];
-    return q?.data?.status === OrgVaultStatusENUM.ACTIVE && q?.data?.cacheState === 'locked';
+    const view = statusQueries[i]?.data;
+    return view !== undefined && isVaultLocked(view);
   });
 
   const nameQueries = useQueries({

@@ -35,12 +35,13 @@ export function useBeforeUnloadGuard(active: boolean, question: string): void {
 /**
  * Wires both `beforeunload` (refresh / tab-close) and react-router's `useBlocker`
  * (in-app navigation) to prompt the user when there are unsaved changes.
- * No-op when `active` is false.
+ * No-op when `active` is false. `question`: what else than unsaved changes is lost.
  */
-export function useUnsavedChangesGuard(active: boolean): void {
+export function useUnsavedChangesGuard(active: boolean, question?: string): void {
   const { t } = useTranslation('common');
+  const ask = question ?? t('unsavedChanges.confirm');
 
-  useBeforeUnloadGuard(active, t('unsavedChanges.confirm'));
+  useBeforeUnloadGuard(active, ask);
 
   const blocker = useBlocker(active);
   // web-12-F1: guard against re-entrancy. useBlocker() returns a fresh object
@@ -57,9 +58,9 @@ export function useUnsavedChangesGuard(active: boolean): void {
     // that keeps the blocker alive — not yet stable in react-router.
     // Track as future improvement once useBlocker's async-confirm API
     // stabilises. The string correctly passes through t() (i18n-compliant).
-    const ok = window.confirm(t('unsavedChanges.confirm'));
+    const ok = window.confirm(ask);
     confirmingRef.current = false;
     if (ok) blocker.proceed();
     else blocker.reset();
-  }, [blocker, t]);
+  }, [blocker, ask]);
 }

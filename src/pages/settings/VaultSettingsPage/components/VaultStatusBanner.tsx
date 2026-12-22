@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { OrgVaultStatusENUM } from '@kineticflux/shared-dto/enums/index';
-import type { VaultStatusView } from '@/api/orgVault';
+import { isVaultLocked, type VaultStatusView } from '@/api/orgVault';
 import { Banner } from '@/components/ui';
 
 interface Props {
@@ -29,7 +29,7 @@ export function VaultStatusBanner({ view }: Props) {
     );
   }
   // Priority: locked > rotation-interrupted > migration-pending
-  if (view.cacheState === 'locked') {
+  if (isVaultLocked(view)) {
     return (
       <div role="alert" className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-700 dark:text-amber-400">
         {t('card.banner.locked')}

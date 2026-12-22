@@ -226,6 +226,13 @@ describe('useLockedOrgsForBanner', () => {
     } as Partial<ReturnType<typeof useAuthStore.getState>> as never);
   });
 
+  it('also returns one with status LOCKED (web-007-01)', async () => {
+    setMockVault('org-B', { ...defaultVaultView(), status: OrgVaultStatusENUM.LOCKED, kekVersion: 1, cacheState: 'locked' });
+    server.use(http.get('/organizations/:orgId', ({ params }) => HttpResponse.json({ organizationId: params.orgId, name: 'B' })));
+    const { result } = renderHook(() => useLockedOrgsForBanner(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.orgs).toEqual([{ orgId: 'org-B', orgName: 'B' }]));
+  });
+
   it('returns only orgs that are ACTIVE+locked AND have a member-scoped MANAGE perm', async () => {
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'locked' });
     setMockVault('org-B', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });

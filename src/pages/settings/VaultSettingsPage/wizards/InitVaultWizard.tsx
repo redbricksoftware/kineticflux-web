@@ -13,6 +13,7 @@ import { useInitializeVault, type InitVaultBody, type InitVaultResponse } from '
 import { useAlertStore } from '@/stores/alertStore';
 import { TokenInputWithStrengthMeter, type TokenValidity } from '../components/TokenInputWithStrengthMeter';
 import { RecoveryShareConfigForm, type RecoveryConfigValue } from '../components/RecoveryShareConfigForm';
+import { LeaveGuard } from '../components/LeaveGuard';
 import { OneTimeSecretsDisplay } from '../components/OneTimeSecretsDisplay';
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -75,7 +76,8 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
   }
 
   function close() {
-    if (step === 5) return; // strict ceremony — suppress close
+    // The token is told once: not before it is here, and not before it is saved.
+    if (init.isPending || step === 5) return;
     onClose();
   }
 
@@ -116,7 +118,7 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
       )}
       {step === 4 && (
         <>
-          <SecondaryButton onClick={() => setStep(3)}>{backLabel}</SecondaryButton>
+          <SecondaryButton disabled={init.isPending} onClick={() => setStep(3)}>{backLabel}</SecondaryButton>
           <PrimaryButton
             disabled={init.isPending}
             onClick={() => { void submit(); }}
@@ -228,7 +230,10 @@ export function InitVaultWizard({ open, orgId, onClose }: Props) {
               </li>
             </ul>
             {init.isPending && (
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">{t('wizard.common.dontClose')}</div>
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                <LeaveGuard question={t('oneTime.beforeUnload')} />
+                {t('wizard.common.dontClose')}
+              </div>
             )}
           </>
         )}

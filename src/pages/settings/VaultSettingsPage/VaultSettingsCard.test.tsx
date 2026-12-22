@@ -36,6 +36,17 @@ describe('VaultSettingsCard', () => {
     expect(await screen.findByRole('button', { name: /card\.cta\.verify|verify token/i })).toBeInTheDocument();
   });
 
+  // What a lock by the platform team leaves (web-007-01, web-060-01).
+  it.each(['locked', 'cached'] as const)('a vault with status LOCKED can be opened with the token or with shares (%s here)', async (cacheState) => {
+    setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.LOCKED, kekVersion: 1, cacheState, pendingKekVersion: 2 });
+    renderCard('org-A');
+    expect(await screen.findByRole('button', { name: 'Verify token' })).toBeInTheDocument();
+    expect(screen.getByText('LOCKED')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/vault is locked/i);
+    expect(screen.getByText('Recover with shares')).toBeInTheDocument();
+    for (const name of ['Rotate', 'Lock now', 'Resume rotation', 'Initialize']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+
   // D36: what a lock does to a run in progress.
   it('says what locking does to runs, next to Lock now', async () => {
     setMockVault('org-A', { ...defaultVaultView(), status: OrgVaultStatusENUM.ACTIVE, kekVersion: 1, cacheState: 'cached' });

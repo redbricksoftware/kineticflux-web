@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { InitVaultWizard } from './InitVaultWizard';
@@ -64,5 +66,27 @@ describe('InitVaultWizard', () => {
     await userEvent.clear(thresholdInput);
     await userEvent.type(thresholdInput, '2');
     expect(screen.getAllByRole('button', { name: /wizard\.common\.continue|continue/i })[0]!).toBeEnabled();
+  });
+
+  // svc tells the token once: with the wizard gone, nobody has it (web-060-02).
+  it('cannot be closed while the vault is being made', async () => {
+    let answer!: () => void;
+    server.use(
+      http.post('/organizations/:orgId/vault/initialize', async () => {
+        await new Promise<void>((r) => (answer = r));
+        return HttpResponse.json({ orgVaultId: 'v', status: 'ACTIVE', kekVersion: 1, sharesGenerated: 0, generatedToken: 'THE-TOKEN' }, { status: 201 });
+      }),
+    );
+    const onClose = vi.fn();
+    renderWiz(onClose);
+    for (let i = 0; i < 3; i++) await userEvent.click(screen.getAllByRole('button', { name: /continue/i })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: /^initialize$/i }));
+    await waitFor(() => expect(answer).toBeDefined());
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /back/i })).toBeDisabled();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
+    answer();
+    expect(await screen.findByText('THE-TOKEN')).toBeInTheDocument();
   });
 });
