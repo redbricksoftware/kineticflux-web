@@ -19,7 +19,6 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 // single-sourced in shared-dto so both sides can't drift again.
 import { COMPATIBLE_JS_TYPES } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
 import type { CompatibleJsType } from '@kineticflux/shared-dto/utils/compatibleJsTypes';
-import { InputTypeENUM } from '@kineticflux/shared-dto/enums/index';
 import { RESERVED_NODE_DATA_KEYS, VERTEX_SAMPLE_OUTPUTS_KEY } from '@kineticflux/shared-dto/templates/templateFieldClassification';
 import { isInputActive } from '../canvasHelpers';
 
@@ -41,9 +40,6 @@ function isCompatible(inputType: string, value: unknown): boolean {
   if (value === null || value === undefined) return true;
   const expected = (COMPATIBLE_JS_TYPES as Record<string, JsType | undefined>)[inputType];
   if (expected === 'any') return true;
-  // JSON of either shape: svc and the runner accept an array here, and the fields
-  // that a flow trigger declares are one.
-  if (inputType === InputTypeENUM.DATA && Array.isArray(value)) return true;
   return jsTypeOf(value) === expected;
 }
 
