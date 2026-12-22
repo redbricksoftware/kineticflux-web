@@ -11,6 +11,7 @@ import { useAuthStore } from '@/auth/authStore';
 import { useCreditBalance } from '@/api/credits/useCreditBalance';
 import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
 import { useAdminUpdateCreditPolicy, useIssueCreditGrant } from '@/api/credits/useOrgCreditAdmin';
+import { WaitingTermsNotice } from '@/components/WaitingTermsNotice';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import {
@@ -298,8 +299,15 @@ export function CreditsCard({ orgId }: CreditsCardProps) {
               <dt className="text-muted-fg">{t('orgDetail.credits.field.remaining')}</dt>
               <dd className="col-span-1 sm:col-span-2">{formatCredits(balance.data.remainingCredits, locale)}</dd>
               <dt className="text-muted-fg">{t('orgDetail.credits.field.effectiveLimit')}</dt>
-              <dd className="col-span-1 sm:col-span-2">{formatCredits(balance.data.effectiveLimitCredits, locale)}</dd>
+              <dd className="col-span-1 sm:col-span-2">
+                {/* Postpaid without a cap: this is where overage begins, not a limit (D30). */}
+                {balance.data.billingMode === BillingModeENUM.POSTPAID && balance.data.overageCapCredits === null
+                  ? t('orgDetail.credits.noOverageCap', { count: formatCredits(balance.data.effectiveLimitCredits, locale) })
+                  : formatCredits(balance.data.effectiveLimitCredits, locale)}
+              </dd>
             </dl>
+
+            {policy.data && <WaitingTermsNotice policy={policy.data} />}
 
             {policy.data && (
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border pt-3 text-sm sm:grid-cols-3">

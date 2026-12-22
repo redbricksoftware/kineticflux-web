@@ -59,6 +59,24 @@ describe('CreditPolicyForm', () => {
     expect(screen.getByLabelText(/alert thresholds/i)).toBeDisabled();
   });
 
+  it('says from when the terms apply while a switch of the billing period waits, as a UTC date', () => {
+    mockAuth(() => false);
+    const show = (termsEffectiveAt: string | null) => {
+      mocks.useCreditPolicy.mockReturnValue({
+        data: { ...POLICY, billingPeriod: 'QUARTERLY', termsEffectiveAt },
+        isLoading: false,
+        isError: false,
+        refetch: vi.fn(),
+      });
+      return render(<CreditPolicyForm orgId="org-1" />);
+    };
+    const { unmount } = show('2027-01-01T00:00:00.000Z');
+    expect(screen.getByText(/terms shown here apply from January 1, 2027/i)).toBeInTheDocument();
+    unmount();
+    show(null);
+    expect(screen.queryByText(/terms shown here apply from/i)).not.toBeInTheDocument();
+  });
+
   it('enables billingMode for a PLATFORM_ADMIN', () => {
     mockAuth((_orgId, perm) => perm === PermissionENUM.PLATFORM_ADMIN);
     render(<CreditPolicyForm orgId="org-1" />);

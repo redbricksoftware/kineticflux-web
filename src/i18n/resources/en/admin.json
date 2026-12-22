@@ -147,6 +147,7 @@
   "orgDetail.credits.field.spent": "Spent this period",
   "orgDetail.credits.field.remaining": "Remaining",
   "orgDetail.credits.field.effectiveLimit": "Effective limit",
+  "orgDetail.credits.noOverageCap": "None on a paid plan: use beyond {{count}} credits is billed as overage. A trial stops there.",
   "orgDetail.credits.field.billingMode": "Billing mode",
   "orgDetail.credits.field.billingPeriod": "Billing period",
   "orgDetail.credits.field.allotmentCredits": "Allotment (credits)",

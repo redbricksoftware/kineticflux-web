@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { CreditVerdictDTO } from '@kineticflux/shared-dto/token-svc/creditCheck.dto';
+import { BillingModeENUM } from '@kineticflux/shared-dto/enums/billingMode.enum';
 import { CreditBillingPeriodENUM } from '@kineticflux/shared-dto/enums/creditBillingPeriod.enum';
 import { useCreditBalance } from '@/api/credits/useCreditBalance';
 import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
@@ -119,6 +120,13 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
   const pct = allotment > 0 ? Math.round((spent / allotment) * 100) : 0;
   const barPct = Math.min(100, Math.max(0, pct));
   const isOver = remainingBig < 0n;
+  // Beyond the credits but still running: overage, not a limit that was hit.
+  const inOverage = isOver && data.canProceed;
+  // Postpaid without a cap goes on past its credits (D30), so
+  // `effectiveLimitCredits` is where overage begins. Only an org that never
+  // paid (a trial) stops there; the verdict tells the two apart once it is over.
+  const uncapped =
+    data.billingMode === BillingModeENUM.POSTPAID && data.overageCapCredits === null && (!isOver || data.canProceed);
 
   // The billing period determines what "this period" even means for the
   // run-out projection. While the policy is loading, errored, or otherwise
@@ -126,7 +134,10 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
   // month-derived date in that state would be actively wrong for
   // QUARTERLY/ANNUALLY orgs, so we fall back to a date-free "spent so far"
   // line instead of guessing.
-  const periodKnown = !policy.isLoading && !policy.isError && policy.data?.billingPeriod != null;
+  // Nor do we know them while a switch of the billing period waits: the policy
+  // then holds the new period, and this one still runs on the previous terms.
+  const periodKnown =
+    !policy.isLoading && !policy.isError && policy.data?.billingPeriod != null && !policy.data.termsEffectiveAt;
   const projection = periodKnown ? projectionFor(data, policy.data!.billingPeriod) : null;
 
   return (
@@ -140,13 +151,17 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
         className="h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700"
       >
         <div
-          className={isOver ? 'h-full rounded-full bg-red-500' : 'h-full rounded-full bg-blue-500'}
+          className={`h-full rounded-full ${inOverage ? 'bg-amber-500' : isOver ? 'bg-red-500' : 'bg-blue-500'}`}
           style={{ width: `${barPct}%` }}
         />
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <Text className="text-lg font-medium">{t('credits.meter.pctUsed', { pct })}</Text>
-        {isOver ? (
+        {inOverage ? (
+          <Text className="text-amber-600 dark:text-amber-400">
+            {t('credits.meter.overage', { count: formatCredits((-remainingBig).toString()) })}
+          </Text>
+        ) : isOver ? (
           <Text className="text-red-600 dark:text-red-400">
             {t('credits.meter.overAllotment', { count: formatCredits((-remainingBig).toString()) })}
           </Text>
@@ -154,7 +169,11 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
           <Text>{t('credits.meter.creditsLeft', { count: formatCredits(remainingBig.toString()) })}</Text>
         )}
       </div>
-      {projection == null ? (
+      {uncapped && isOver ? (
+        <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+          {t('credits.meter.projection.overageUncapped')}
+        </Text>
+      ) : projection == null ? (
         spent > 0 && (
           <Text className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
             {t('credits.meter.projection.tooEarly', { spent: formatCredits(spentBig.toString()) })}
@@ -183,7 +202,7 @@ export function CreditMeter({ orgId }: CreditMeterProps) {
           )}
           {projection.kind === 'crosses' && (
             <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-              {t('credits.meter.projection.crosses', {
+              {t(uncapped ? 'credits.meter.projection.overageStarts' : 'credits.meter.projection.crosses', {
                 projected: formatApproxCredits(projection.projected),
                 cap: formatCredits(data.effectiveLimitCredits),
                 pct: projection.pct,

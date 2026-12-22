@@ -168,6 +168,15 @@ describe('CreditsCard', () => {
     mockPolicy();
   });
 
+  it('names the start of overage and the date of waiting terms instead of a limit that is not one', async () => {
+    await loginPlatformAdmin();
+    mockBalance({ ...CONFIGURED_ACTIVE_BALANCE, billingMode: 'POSTPAID' });
+    mockPolicy({ ...POLICY, billingMode: 'POSTPAID', termsEffectiveAt: '2027-01-01T00:00:00.000Z' });
+    renderCard();
+    expect(await screen.findByText(/use beyond 1,000 credits is billed as overage/i)).toBeInTheDocument();
+    expect(await screen.findByText(/terms shown here apply from January 1, 2027/i)).toBeInTheDocument();
+  });
+
   it('renders nothing without platform-level PLATFORM_ADMIN', async () => {
     // Org-scoped OWNER of Acme — no platform-level grants in the mock fixtures.
     await useAuthStore

@@ -147,6 +147,7 @@
   "orgDetail.credits.field.spent": "Dépensés cette période",
   "orgDetail.credits.field.remaining": "Restants",
   "orgDetail.credits.field.effectiveLimit": "Limite effective",
+  "orgDetail.credits.noOverageCap": "Aucune avec un forfait payant : l'utilisation au-delà de {{count}} crédits est facturée comme dépassement. Un essai s'arrête là.",
   "orgDetail.credits.field.billingMode": "Mode de facturation",
   "orgDetail.credits.field.billingPeriod": "Période de facturation",
   "orgDetail.credits.field.allotmentCredits": "Allocation (crédits)",

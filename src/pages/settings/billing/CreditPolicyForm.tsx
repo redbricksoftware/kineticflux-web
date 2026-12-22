@@ -7,6 +7,7 @@ import { CreditBillingPeriodENUM } from '@kineticflux/shared-dto/enums/creditBil
 import type { UpdateCreditPolicyDTO } from '@kineticflux/shared-dto/token-svc/creditPolicy.dto';
 import { useAuthStore } from '@/auth/authStore';
 import { useCreditPolicy, useUpdateCreditPolicy } from '@/api/credits/useCreditPolicy';
+import { WaitingTermsNotice } from '@/components/WaitingTermsNotice';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import {
@@ -157,6 +158,11 @@ export function CreditPolicyForm({ orgId }: CreditPolicyFormProps) {
         <Text className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
           {t('settings:credits.policy.platformOnlyHint')}
         </Text>
+      )}
+      {data && (
+        <div className="mb-3">
+          <WaitingTermsNotice policy={data} />
+        </div>
       )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
         <Field>

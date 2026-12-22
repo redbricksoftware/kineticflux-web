@@ -64,7 +64,35 @@ describe('CreditMeter', () => {
     expect(screen.getByText(/40 credits left/)).toBeInTheDocument();
   });
 
-  it('renders a deliberate over-allotment state for negative remainingCredits, never NaN/blank', () => {
+  describe('postpaid without an overage cap (D30)', () => {
+    const uncapped = { billingMode: 'POSTPAID', overageCapCredits: null, effectiveLimitCredits: '100' };
+
+    it('says that runs go on and the overage is billed, not that the credits run out', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
+      mockBalance({ ...uncapped, spentCredits: '60', remainingCredits: '40' });
+      render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText(/used up around.*runs then go on and the overage is billed/i)).toBeInTheDocument();
+      expect(screen.queryByText(/runs out/)).not.toBeInTheDocument();
+    });
+
+    it('shows overage once the credits are used up', () => {
+      mockBalance({ ...uncapped, spentCredits: '110', remainingCredits: '-10' });
+      render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText('10 credits of overage')).toBeInTheDocument();
+      expect(screen.getByText(/runs go on, and the overage is billed/i)).toBeInTheDocument();
+      expect(screen.queryByText(/runs out|over your allotment/)).not.toBeInTheDocument();
+    });
+
+    it('does not say so to an org that is stopped there (a trial)', () => {
+      mockBalance({ ...uncapped, spentCredits: '110', remainingCredits: '-10', canProceed: false, blockedBy: 'CREDITS' });
+      render(<CreditMeter orgId="org-1" />);
+      expect(screen.getByText(/10 credits over your allotment/)).toBeInTheDocument();
+      expect(screen.queryByText(/runs go on/i)).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders overage for negative remainingCredits while the org may proceed, never NaN/blank', () => {
     mockBalance({
       billingMode: 'POSTPAID',
       allotmentCredits: '100',
@@ -76,7 +104,7 @@ describe('CreditMeter', () => {
     });
     render(<CreditMeter orgId="org-1" />);
     expect(screen.getByText(/110% used/)).toBeInTheDocument();
-    expect(screen.getByText(/10 credits over your allotment/)).toBeInTheDocument();
+    expect(screen.getByText('10 credits of overage')).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 
@@ -190,6 +218,16 @@ describe('CreditMeter', () => {
       render(<CreditMeter orgId="org-1" />);
       // Falls back to the date-free "spent so far" line instead of asserting
       // a month-derived (possibly wrong) run-out date.
+      expect(screen.getByText(/60 credits spent so far this period/)).toBeInTheDocument();
+      expect(screen.queryByText(/runs out around/)).not.toBeInTheDocument();
+    });
+
+    it('suppresses it while a switch of the billing period waits: the policy then holds the next period', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-05-15T12:00:00Z'));
+      mockPolicy({ billingPeriod: 'QUARTERLY', termsEffectiveAt: '2026-07-01T00:00:00.000Z' });
+      mockBalance();
+      render(<CreditMeter orgId="org-1" />);
       expect(screen.getByText(/60 credits spent so far this period/)).toBeInTheDocument();
       expect(screen.queryByText(/runs out around/)).not.toBeInTheDocument();
     });
