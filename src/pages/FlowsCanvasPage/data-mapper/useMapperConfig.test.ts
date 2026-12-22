@@ -114,6 +114,35 @@ describe('useMapperConfig', () => {
     expect(result.current.draft.dynamicFields).toHaveLength(0);
   });
 
+  it('a renamed dynamic field is renamed wherever it is used (web-908-03)', () => {
+    const initial = makeConfig({
+      dynamicFields: [
+        makeDynamicField({ id: 'd1', name: 'x' }),
+        makeDynamicField({ id: 'd2', name: 'xy', kind: 'template', template: { tokens: [{ kind: 'literal', value: 'x ' }, { kind: 'fieldRef', path: '$dynamic.x' }, { kind: 'fieldRef', path: '$.x' }] } }),
+        makeDynamicField({ id: 'd3', name: 'j', js: { source: 'return $source.$dynamic.x + $source.$dynamic.xy + $source.x;' } }),
+        makeDynamicField({ id: 'd4', name: 'l', kind: 'llm', llm: { prompt: 'Sum {{$dynamic.x}}, {{$dynamic.xy}}', bindings: ['$dynamic.x', '$dynamic.xy'], model: '' } }),
+      ],
+      mappings: [
+        makeMapping({ sourcePath: '$.$dynamic.x', transforms: [{ kind: 'js', source: 'return $source.$dynamic.x;' }] }),
+        makeMapping({ id: 'm2', sourcePath: '$.$dynamic.xy' }),
+        makeMapping({ id: 'm3', sourcePath: '$.x' }),
+      ],
+      ai: { prompt: 'Use {{$dynamic.x}}', bindings: ['$dynamic.x'], model: '' },
+    });
+    const { result } = renderHook(() => useMapperConfig(initial));
+    // `$&` has a meaning of its own in a replacement text.
+    for (const [name, inText] of [['z', 'z'], ['$$', '$$'], ['x', 'x']] as const) {
+      act(() => result.current.updateDynamicField('d1', { name }));
+      const { dynamicFields, mappings, ai } = result.current.draft;
+      expect(dynamicFields[1]!.template!.tokens).toEqual([{ kind: 'literal', value: 'x ' }, { kind: 'fieldRef', path: `$dynamic.${inText}` }, { kind: 'fieldRef', path: '$.x' }]);
+      expect(dynamicFields[2]!.js!.source).toBe(`return $source.$dynamic.${inText} + $source.$dynamic.xy + $source.x;`);
+      expect(dynamicFields[3]!.llm).toMatchObject({ prompt: `Sum {{$dynamic.${inText}}}, {{$dynamic.xy}}`, bindings: [`$dynamic.${inText}`, '$dynamic.xy'] });
+      expect(mappings.map((m) => m.sourcePath)).toEqual([`$.$dynamic.${inText}`, '$.$dynamic.xy', '$.x']);
+      expect(mappings[0]!.transforms).toEqual([{ kind: 'js', source: `return $source.$dynamic.${inText};` }]);
+      expect(ai).toMatchObject({ prompt: `Use {{$dynamic.${inText}}}`, bindings: [`$dynamic.${inText}`] });
+    }
+  });
+
   it('setMode switches mode and marks dirty', () => {
     const initial = makeConfig({ mode: 'manual' });
     const { result } = renderHook(() => useMapperConfig(initial));

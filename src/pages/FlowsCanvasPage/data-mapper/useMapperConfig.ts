@@ -3,7 +3,7 @@ import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/dat
 import type { FieldMappingDTO } from '@kineticflux/shared-dto/components/data-mapper/field-mapping.dto';
 import type { SchemaConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-config.dto';
 import type { DynamicFieldDTO } from '@kineticflux/shared-dto/components/data-mapper/dynamic-field.dto';
-import { dynamicPath, movedPath } from './dmUtils';
+import { movedPath, withDynamicFieldRenamed } from './dmUtils';
 import type { AiConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/ai-config.dto';
 
 export interface UseMapperConfigResult {
@@ -155,16 +155,11 @@ export function useMapperConfig(initial: DataMapperConfigDTO): UseMapperConfigRe
       setPair((p) => {
         const from = p.draft.dynamicFields.find((x) => x.id === id)?.name;
         const to = patch.name;
+        const isRename = from !== undefined && to !== undefined && from !== to;
+        const draft = isRename ? withDynamicFieldRenamed(p.draft, from, to) : p.draft;
         return {
           ...p,
-          draft: {
-            ...p.draft,
-            dynamicFields: p.draft.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)),
-            mappings:
-              from === undefined || to === undefined || from === to
-                ? p.draft.mappings
-                : p.draft.mappings.map((m) => ({ ...m, sourcePath: movedPath(m.sourcePath, dynamicPath(from), dynamicPath(to))! })),
-          },
+          draft: { ...draft, dynamicFields: draft.dynamicFields.map((x: DynamicFieldDTO) => (x.id === id ? { ...x, ...patch } : x)) },
         };
       }),
     [],

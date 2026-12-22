@@ -432,6 +432,7 @@
   "dataMapper.undrawn.title": "These mappings have no line, because one of their fields is not in the lists. A run still carries them out.",
   "dataMapper.undrawn.remove": "Remove mapping {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Use a name of its own, with letters, digits, _ and $ only, and no digit at the start.",
+  "dataMapper.unreadableFields": "These fields cannot be used here, because a run reads only names with letters, digits, _ and $: {{fields}}",
   "dataMapper.aiTemperatureLabel": "Temperature",
   "dataMapper.aiPreviewEmpty": "Click \"Run preview\" to see the AI mapping result",
   "dataMapper.aiCostEstimate": "~{{cost}} per record",

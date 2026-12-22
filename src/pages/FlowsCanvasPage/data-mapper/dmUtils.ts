@@ -9,6 +9,7 @@
  * the initial preview value for the transform editor). Do NOT merge the two.
  */
 
+import type { DataMapperConfigDTO } from '@kineticflux/shared-dto/components/data-mapper/data-mapper-config.dto';
 import type { SchemaTreeDTO } from '@kineticflux/shared-dto/components/data-mapper/schema-tree.dto';
 
 /** Canonical empty object schema tree. */
@@ -51,6 +52,9 @@ const READABLE_PATH = new RegExp(`^(?:\\$(?:\\.${NAME}|\\[\\d{1,6}\\])*|\\$dynam
 /** Whether a path can lead to a field of this name. svc and the runner refuse others. */
 export const isFieldName = (name: string): boolean => FIELD_NAME.test(name);
 
+/** Whether a run can read this path. It knows no way to write another name. */
+export const isReadablePath = (path: string): boolean => READABLE_PATH.test(path);
+
 /** Where a mapping finds the value of a dynamic field. */
 export const dynamicPath = (name: string): string => `$.$dynamic.${name}`;
 
@@ -65,7 +69,34 @@ export function movedPath(path: string, from: string, to: string | null): string
   return to === null ? null : to + path.slice(from.length);
 }
 
+/** The config with the dynamic field `from` called `to` wherever it is used: paths, placeholders and JavaScript. */
+export function withDynamicFieldRenamed(config: DataMapperConfigDTO, from: string, to: string): DataMapperConfigDTO {
+  const use = new RegExp(`(?<![A-Za-z0-9_$])(\\$dynamic\\??\\.)${from.replace(/\W/g, '\\$&')}(?![A-Za-z0-9_$])`, 'g');
+  const renamed = (text: string) => text.replace(use, (_, start: string) => start + to);
+  return {
+    ...config,
+    mappings: config.mappings.map((m) => ({
+      ...m,
+      sourcePath: renamed(m.sourcePath),
+      transforms: m.transforms.map((s) => (s.kind === 'js' ? { ...s, source: renamed(s.source) } : s)),
+    })),
+    dynamicFields: config.dynamicFields.map((f) => ({
+      ...f,
+      ...(f.template && { template: { tokens: f.template.tokens.map((k) => (k.kind === 'fieldRef' ? { ...k, path: renamed(k.path) } : k)) } }),
+      ...(f.js && { js: { ...f.js, source: renamed(f.js.source) } }),
+      ...(f.llm && { llm: { ...f.llm, prompt: renamed(f.llm.prompt), bindings: f.llm.bindings.map(renamed) } }),
+    })),
+    ...(config.ai && {
+      ai: {
+        ...config.ai,
+        prompt: renamed(config.ai.prompt),
+        bindings: config.ai.bindings === 'wholePayload' ? config.ai.bindings : config.ai.bindings.map(renamed),
+      },
+    }),
+  };
+}
+
 /** The placeholders of a prompt that a run can fill in. It fills in only those that `bindings` lists. */
 export const bindingsOf = (prompt: string): string[] => [
-  ...new Set([...prompt.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim()).filter((path) => READABLE_PATH.test(path))),
+  ...new Set([...prompt.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim()).filter(isReadablePath)),
 ];

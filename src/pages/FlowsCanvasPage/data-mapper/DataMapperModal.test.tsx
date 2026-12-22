@@ -395,6 +395,12 @@ describe('DataMapperModal', () => {
       expect(saved().mappings).toEqual(initialWithMappings.mappings);
     });
 
+    it('a new dynamic field gets a name that no other has (web-908-03)', () => {
+      const saved = opened({ ...initial, dynamicFields: [field({ name: 'field_2' })] });
+      fireEvent.click(screen.getByText('+ Dynamic'));
+      expect(saved().dynamicFields.map((f: { name: string }) => f.name)).toEqual(['field_2', 'field_3']);
+    });
+
     it('a dynamic field can be mapped, and keeps its mapping under a new name (web-039-06)', () => {
       const saved = opened({ ...initial, dynamicFields: [field({}), field({ id: 'd2', name: 'other' })] });
       drag('$.$dynamic.full', '$.FirstName');

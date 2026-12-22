@@ -324,9 +324,12 @@ function DataMapperModalContent({ open, onOpenChange, initial, onSave, title, wi
                 // F3: use the cryptoRandomId helper (Math.random fallback) so
                 // adding a field never throws in a context lacking crypto.randomUUID.
                 const id = cryptoRandomId();
+                const names = new Set(cfg.draft.dynamicFields.map((f) => f.name));
+                let n = names.size + 1;
+                while (names.has(`field_${n}`)) n++;
                 cfg.addDynamicField({
                   id,
-                  name: `field_${cfg.draft.dynamicFields.length + 1}`,
+                  name: `field_${n}`,
                   scope,
                   outputType: 'string',
                   kind: 'template',

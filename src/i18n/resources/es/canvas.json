@@ -431,6 +431,7 @@
   "dataMapper.undrawn.title": "Estas asignaciones no tienen línea porque uno de sus campos no está en las listas. Una ejecución las realiza igualmente.",
   "dataMapper.undrawn.remove": "Quitar la asignación {{source}} → {{target}}",
   "dataMapper.dynamicField.nameRule": "Usa un nombre propio, solo con letras, dígitos, _ y $, y sin dígito al principio.",
+  "dataMapper.unreadableFields": "Estos campos no se pueden usar aquí, porque una ejecución solo lee nombres con letras, dígitos, _ y $: {{fields}}",
   "dataMapper.aiTemperatureLabel": "Temperatura",
   "dataMapper.aiPreviewEmpty": "Haz clic en \"Ejecutar vista previa\" para ver el resultado del mapeo de IA",
   "dataMapper.aiCostEstimate": "~{{cost}} por registro",
