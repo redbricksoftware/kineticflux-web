@@ -1,6 +1,7 @@
 {
   "input.manualTrigger.info": "This flow is triggered manually. Click Run to execute.",
   "input.brokenJson": "This cannot be published: the text around the variables is not valid JSON ({{message}}).",
+  "input.unknownZone": "This cannot be published: {{zone}} is not a time zone. Use a name such as America/New_York or UTC.",
   "secretPicker.pickPrompt": "— pick a secret —",
   "secretPicker.valuePlaintext": "Value (plaintext)",
   "secretPicker.uploadFile": "Upload file",
@@ -540,6 +541,7 @@
   "saveErrors.invalidEnumValue": "node {{nodeId}}: '{{inputName}}'='{{value}}' must be one of [{{allowed}}]",
   "saveErrors.invalidType": "node {{nodeId}}: '{{inputName}}' must be {{expected}}",
   "saveErrors.invalidSchedule": "node {{nodeId}}: this schedule cannot run — {{message}}",
+  "saveErrors.invalidScheduleZone": "node {{nodeId}}: '{{zone}}' is not a time zone. Use a name such as America/New_York or UTC.",
   "saveErrors.edgeDanglingSource": "edge {{edgeId}}: missing source {{nodeId}}",
   "saveErrors.edgeDanglingTarget": "edge {{edgeId}}: missing target {{nodeId}}",
   "saveErrors.duplicateNodeId": "duplicate node {{nodeId}}",

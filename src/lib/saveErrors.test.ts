@@ -236,6 +236,12 @@ describe('formatValidationError', () => {
     expect(t).toHaveBeenCalledWith('saveErrors.invalidSchedule', expect.objectContaining({ message: 'fires every 60s' }));
   });
 
+  it('formats INVALID_SCHEDULE with the zone when it is that which does not exist (web-910-10)', () => {
+    const t = vi.fn((key: string) => key);
+    formatValidationError(e('INVALID_SCHEDULE', { nodeId, message: 'raw', zone: 'Mars/Olympus' }), t as never);
+    expect(t).toHaveBeenCalledWith('saveErrors.invalidScheduleZone', { nodeId: expect.any(String) as string, zone: 'Mars/Olympus' });
+  });
+
   it('formats INVALID_TIMEZONE', () => {
     const calls: [string, Record<string, unknown>][] = [];
     const tSpy = (key: string, params?: Record<string, unknown>) => {

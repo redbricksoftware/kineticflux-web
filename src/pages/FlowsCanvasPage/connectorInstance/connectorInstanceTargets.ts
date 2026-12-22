@@ -18,12 +18,10 @@ interface NodeDataWithComponentId {
   [key: string]: unknown;
 }
 
-/** The connections that a step uses as it is set. A choice that nobody made counts as its default, as in a run. */
+/** The connections that a step uses as it is set. */
 function activeConnectorInstanceInputs(manifest: ComponentManifestDTO, nodeData: Record<string, unknown>): ConnectorInstanceInput[] {
-  const defaults = Object.fromEntries(manifest.inputs.map((i) => [i.name, (i as { value?: unknown }).value]));
-  const effective = { ...defaults, ...nodeData };
   return manifest.inputs.filter(
-    (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE && isInputActive(input, effective),
+    (input): input is ConnectorInstanceInput => input.type === InputTypeENUM.CONNECTOR_INSTANCE && isInputActive(input, nodeData, manifest.inputs),
   );
 }
 

@@ -8,17 +8,29 @@ import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSati
 import { edgeCounts, getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
 
 /**
- * Evaluates an input-level `activeWhen` predicate against the node's data
- * snapshot. Returns true when no gate is declared OR when every (k,v) pair
- * matches `data[k] === v`. The canvas hides inactive input rows (both the
- * config tab via NodeInputForm and the Advanced panel) — keep this in sync
- * with svc/src/flows/services/flowGraph.validator.ts:activeWhenMatches so
- * canvas visibility and svc validation agree on the active set.
+ * What a step holds, with the default of each input that it holds nothing for.
+ * The editor does not store a choice that was left at its default, and a run takes the default.
  */
-export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>): boolean {
-  const activeWhen = (input as { activeWhen?: Record<string, string | number | boolean> }).activeWhen;
+export function withDefaults(inputs: readonly InputDefinitionDTO[], data: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...data };
+  for (const input of inputs) {
+    const { value } = input as { value?: unknown };
+    if (value !== undefined) out[input.name] ??= value;
+  }
+  return out;
+}
+
+/**
+ * Whether an input applies to a step as it is set: each condition of its `activeWhen`
+ * holds, or it has none. `inputs` are those of the component, for their defaults. The
+ * canvas hides the other inputs. Keep it in sync with svc's
+ * src/flows/services/activeInputs.ts, so that svc checks what the canvas shows.
+ */
+export function isInputActive(input: InputDefinitionDTO, data: Record<string, unknown>, inputs: readonly InputDefinitionDTO[]): boolean {
+  const { activeWhen } = input as { activeWhen?: Record<string, string | number | boolean> };
   if (!activeWhen) return true;
-  return Object.entries(activeWhen).every(([k, v]) => data[k] === v);
+  const set = withDefaults(inputs, data);
+  return Object.entries(activeWhen).every(([k, v]) => set[k] === v);
 }
 
 /**
@@ -117,12 +129,12 @@ function resolveTargetHandle(
 ): { accepts: string[]; label: string } | null {
   const tgtM = manifestsById.get((tgt.data as ComponentNodeData).componentId);
   const inp = tgtM?.inputs.find((i) => i.name === targetHandle);
-  if (inp) {
+  if (tgtM && inp) {
     // An input hidden by an unmet activeWhen renders no target handle
     // (ComponentNode omits it from wirableInputs), so it must not be a valid
     // wire target either — keep connection validity in sync with the rendered
     // handle so a connection can never target an input the user can't see.
-    if (!isInputActive(inp, tgt.data as Record<string, unknown>)) return null;
+    if (!isInputActive(inp, tgt.data as Record<string, unknown>, tgtM.inputs)) return null;
     const accepts = effectiveAcceptsForInputDef(inp);
     return accepts === null ? null : { accepts, label: inp.displayName ?? inp.name };
   }

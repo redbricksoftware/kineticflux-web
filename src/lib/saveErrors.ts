@@ -24,7 +24,8 @@ export function formatValidationError(e: ValidationError, t: TFunction, nameOf: 
   const code = (e as { code: string }).code;
   // Of svc's publish and revert only, so it is not in the union either.
   if (code === 'INVALID_SCHEDULE') {
-    const { nodeId, message } = e as unknown as { nodeId: string; message: string };
+    const { nodeId, message, zone } = e as unknown as { nodeId: string; message: string; zone?: string };
+    if (zone) return t('saveErrors.invalidScheduleZone', { nodeId: nameOf(nodeId), zone });
     return t('saveErrors.invalidSchedule', { nodeId: nameOf(nodeId), message });
   }
   if (code === 'FLOW_INTERFACE_INVALID_FIELD_TYPE') {

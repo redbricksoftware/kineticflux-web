@@ -239,7 +239,7 @@ export const ComponentNode = React.memo(function ComponentNode({
   const wirableInputs = manifest.inputs.filter(
     (i) =>
       !('advanced' in i && i.advanced === true) &&
-      isInputActive(i, data as Record<string, unknown>) &&
+      isInputActive(i, data as Record<string, unknown>, manifest.inputs) &&
       effectiveAcceptsForInputDef(i) !== null,
   );
 

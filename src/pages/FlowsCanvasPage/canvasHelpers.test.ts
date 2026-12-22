@@ -620,31 +620,39 @@ describe('isInputActive', () => {
     }) as unknown as InputDefinitionDTO;
 
   it('returns true when activeWhen is undefined', () => {
-    expect(isInputActive(gated(undefined), { provider: 'anthropic' })).toBe(true);
+    expect(isInputActive(gated(undefined), { provider: 'anthropic' }, [])).toBe(true);
   });
 
   it('returns true when every (k,v) in activeWhen matches data', () => {
-    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'openai' })).toBe(true);
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'openai' }, [])).toBe(true);
   });
 
   it('returns false when any key in activeWhen mismatches', () => {
-    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'anthropic' })).toBe(false);
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'anthropic' }, [])).toBe(false);
   });
 
   it('returns false when the gating key is missing from data', () => {
-    expect(isInputActive(gated({ provider: 'openai' }), {})).toBe(false);
+    expect(isInputActive(gated({ provider: 'openai' }), {}, [])).toBe(false);
   });
 
   it('uses strict equality — number and boolean comparisons are not coerced', () => {
-    expect(isInputActive(gated({ retries: 3 }), { retries: 3 })).toBe(true);
-    expect(isInputActive(gated({ retries: 3 }), { retries: '3' })).toBe(false);
-    expect(isInputActive(gated({ enabled: true }), { enabled: true })).toBe(true);
-    expect(isInputActive(gated({ enabled: true }), { enabled: 'true' })).toBe(false);
+    expect(isInputActive(gated({ retries: 3 }), { retries: 3 }, [])).toBe(true);
+    expect(isInputActive(gated({ retries: 3 }), { retries: '3' }, [])).toBe(false);
+    expect(isInputActive(gated({ enabled: true }), { enabled: true }, [])).toBe(true);
+    expect(isInputActive(gated({ enabled: true }), { enabled: 'true' }, [])).toBe(false);
   });
 
   it('requires ALL keys to match (multi-key activeWhen)', () => {
     const input = gated({ provider: 'openai', tier: 'pro' });
-    expect(isInputActive(input, { provider: 'openai', tier: 'pro' })).toBe(true);
-    expect(isInputActive(input, { provider: 'openai', tier: 'free' })).toBe(false);
+    expect(isInputActive(input, { provider: 'openai', tier: 'pro' }, [])).toBe(true);
+    expect(isInputActive(input, { provider: 'openai', tier: 'free' }, [])).toBe(false);
+  });
+
+  // The editor does not store a choice that was left at its default, and a run takes the default (svc-927-01).
+  it('goes by the default of the choice that is not stored', () => {
+    const inputs = [{ type: InputTypeENUM.DROPDOWN, name: 'provider', displayName: 'Provider', options: ['openai', 'cohere'], value: 'openai' }] as InputDefinitionDTO[];
+    expect(isInputActive(gated({ provider: 'openai' }), {}, inputs)).toBe(true);
+    expect(isInputActive(gated({ provider: 'cohere' }), {}, inputs)).toBe(false);
+    expect(isInputActive(gated({ provider: 'openai' }), { provider: 'cohere' }, inputs)).toBe(false);
   });
 });

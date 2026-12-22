@@ -25,7 +25,7 @@ export function computeMissingRequiredInputs(
     if (!('required' in input) || input.required !== true) continue;
     if (input.type === InputTypeENUM.HANDLE) continue;
     if (input.type === InputTypeENUM.SECRET || input.type === InputTypeENUM.SECRET_FILE) continue;
-    if (!isInputActive(input, data)) continue;
+    if (!isInputActive(input, data, manifest.inputs)) continue;
     if (wired.has(input.name)) continue;
     const value = data[input.name];
     if (value === undefined || value === '') {
