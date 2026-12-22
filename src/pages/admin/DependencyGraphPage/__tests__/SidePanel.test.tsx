@@ -68,7 +68,6 @@ function emptyResult(): UseQueryResult<EdgesWithNamesDTO, Error> {
     isPaused: false,
     isEnabled: true,
     refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
-    promise: Promise.resolve(envelope),
   };
 }
 
@@ -100,7 +99,6 @@ function withData(edges: FlowDependencyEdge[], nodeNames: Record<string, string 
     isPaused: false,
     isEnabled: true,
     refetch: vi.fn() as UseQueryResult<EdgesWithNamesDTO, Error>['refetch'],
-    promise: Promise.resolve(envelope),
   };
 }
 

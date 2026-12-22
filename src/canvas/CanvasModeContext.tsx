@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- context + hook co-locate per React context pattern */
 import { createContext, useContext } from 'react';
 
 export type CanvasMode = 'edit' | 'readOnly';

@@ -12,14 +12,16 @@ import type { LogEntry } from '@/api/runs/useRunEvents';
 // jsdom does not implement scrollIntoView — provide a no-op stub.
 beforeEach(() => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
-  // jsdom has no layout engine, so offsetHeight is always 0. @tanstack/react-virtual
-  // reads it (not getBoundingClientRect) to size its viewport, which would otherwise
+  // jsdom has no layout engine, so clientHeight/offsetHeight are always 0. @tanstack/react-virtual
+  // reads clientHeight for its viewport and offsetHeight for rows, which would otherwise
   // collapse the visible range to 0 items on the post-mount measurement pass.
   // Stub it to the panel's real max-h-48 (192px) so virtualized rows actually render.
-  Object.defineProperty(window.HTMLElement.prototype, 'offsetHeight', {
-    configurable: true,
-    get() { return 192; },
-  });
+  for (const prop of ['clientHeight', 'offsetHeight']) {
+    Object.defineProperty(window.HTMLElement.prototype, prop, {
+      configurable: true,
+      get() { return 192; },
+    });
+  }
 });
 
 function makeLog(overrides: Partial<LogEntry> = {}): LogEntry {

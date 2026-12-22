@@ -117,7 +117,6 @@ const defaultQueryResult: UseQueryResult<AtlasPageDTO, Error> = {
   isPaused: false,
   isEnabled: true,
   refetch: vi.fn() as UseQueryResult<AtlasPageDTO, Error>['refetch'],
-  promise: Promise.resolve({ nodes: [], edges: [], nextCursor: null }),
 };
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -199,7 +198,6 @@ describe('DependencyGraphPage', () => {
       isPaused: false,
       isEnabled: true,
       refetch: vi.fn() as UseQueryResult<AtlasPageDTO, Error>['refetch'],
-      promise: Promise.resolve(undefined) as unknown as Promise<AtlasPageDTO>,
     } as UseQueryResult<AtlasPageDTO, Error>);
     render(<DependencyGraphPage />, { wrapper });
     expect(
