@@ -38,9 +38,9 @@ import { RequirePermission } from '@/auth/guards/RequirePermission';
 // only fetched once the user actually navigates there AND the guard passes.
 //
 // HomePage is ALSO lazy (WEB-PERF-010) despite being the default post-login
-// destination: it statically imports recharts-backed widgets
+// destination: it statically imports chart-backed widgets
 // (ThroughputChart/ConnectorHealthDonut), and being a static route import put
-// vendor-recharts (+ its d3 transitive tree) in the entry graph and
+// vendor-charts (+ vendor-d3) in the entry graph and
 // modulepreloaded on first paint for every user, including on /login and for
 // users who navigate straight to /flows and never open the dashboard.
 //

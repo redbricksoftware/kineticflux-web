@@ -2,28 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
-import type * as Recharts from 'recharts';
 
 vi.mock('@/api/client', () => ({
   client: { get: vi.fn() },
 }));
 
-// Recharts uses ResponsiveContainer which needs a DOMRect; jsdom returns 0×0
-// so the chart never renders SVG. Mock ResponsiveContainer with a fixed-size
-// wrapper for tests.
-vi.mock('recharts', async () => {
-  const actual = await vi.importActual<typeof Recharts>('recharts');
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-      <div style={{ width: 600, height: 300 }}>{children}</div>
-    ),
-  };
-});
-
 import { client } from '@/api/client';
 import { axiosResponse } from '@/test/axiosResponse';
+import { createChartScene } from '@tanstack/charts';
 import { ThroughputChart } from './ThroughputChart';
+import { buildThroughputDefinition } from './throughputDefinition';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -64,5 +52,32 @@ describe('ThroughputChart', () => {
     vi.mocked(client.get).mockRejectedValueOnce(new Error('boom'));
     renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
     await waitFor(() => expect(screen.getByText(/Couldn't load throughput/)).toBeInTheDocument());
+  });
+
+  it('draws the chart, named for assistive tech, when there is traffic', async () => {
+    vi.mocked(client.get).mockResolvedValueOnce(axiosResponse({
+      buckets: [
+        { bucketStart: '2026-04-09T00:00:00.000Z', successCount: 4, errorCount: 1 },
+        { bucketStart: '2026-04-09T01:00:00.000Z', successCount: 7, errorCount: 0 },
+      ],
+      bucketSizeSeconds: 3600,
+    }));
+    renderWithClient(<ThroughputChart orgId="org-1" range={TimeRangeENUM.LAST_24H} />);
+    expect(await screen.findByLabelText('Event throughput')).toBeInTheDocument();
+  });
+
+  it('keeps buckets apart when their formatted labels are identical', () => {
+    const buckets = [
+      { bucketStart: '2026-04-09T14:00:00.000Z', successCount: 4, errorCount: 1 },
+      { bucketStart: '2026-04-10T14:00:00.000Z', successCount: 9, errorCount: 2 },
+    ];
+    const scene = createChartScene(
+      buildThroughputDefinition({ buckets, labels: { success: 'Success', error: 'Error' }, formatBucket: () => '14:00' }),
+      { width: 600, height: 192 },
+    );
+    // One interactive point per bucket per series; the fills add none.
+    expect(scene.points).toHaveLength(4);
+    expect(new Set(scene.points.map((p) => p.x)).size).toBe(2);
+    expect(scene.points.filter((p) => p.groupLabel === 'Success').map((p) => p.yValue)).toEqual([4, 9]);
   });
 });

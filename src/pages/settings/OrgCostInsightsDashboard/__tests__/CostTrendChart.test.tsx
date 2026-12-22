@@ -4,41 +4,12 @@ import { render, screen } from '@testing-library/react';
 vi.mock('@/api/cost/useDailyUsageRollups', () => ({ useDailyUsageRollups: vi.fn() }));
 vi.mock('@/api/credits/useCreditPolicy', () => ({ useCreditPolicy: vi.fn() }));
 
-// web-34-F5: Recharts renders nothing meaningful in jsdom (zero-size SVG, no paths).
-// Mock the entire chart layer to render predictable, queryable output that reflects
-// WHAT the chart would render (the stacked source series, the projection, the cap
-// line) without depending on internal SVG rendering that jsdom cannot exercise.
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="recharts-container">{children}</div>
-  ),
-  AreaChart: ({ children, data }: { children: React.ReactNode; data: unknown[] }) => (
-    <div data-testid="area-chart" data-point-count={data?.length ?? 0}>{children}</div>
-  ),
-  Area: ({ dataKey, strokeDasharray, stackId, name }: { dataKey: string; strokeDasharray?: string; stackId?: string; name?: string }) => (
-    <div
-      data-testid={`area-${dataKey}`}
-      data-projected={strokeDasharray ? 'true' : undefined}
-      data-stack-id={stackId}
-      data-name={name}
-    />
-  ),
-  CartesianGrid: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  Tooltip: () => null,
-  Legend: () => <div data-testid="legend" />,
-  ReferenceLine: ({ y }: { y: number }) => (
-    <div data-testid="cap-reference-line" data-y={y} />
-  ),
-  ReferenceDot: ({ x, y }: { x: string; y: number }) => (
-    <div data-testid="anomaly-dot" data-x={x} data-y={y} />
-  ),
-}));
-
 import { useDailyUsageRollups } from '@/api/cost/useDailyUsageRollups';
 import { useCreditPolicy } from '@/api/credits/useCreditPolicy';
+import { createChartScene } from '@tanstack/charts';
+import { renderChartSvg } from '@tanstack/charts/svg';
 import { CostTrendChart } from '../CostTrendChart';
+import { buildCostTrendDefinition, type CostTrendInput } from '../costTrendDefinition';
 
 const rollupsMock = () => useDailyUsageRollups as unknown as ReturnType<typeof vi.fn>;
 const policyMock = () => useCreditPolicy as unknown as ReturnType<typeof vi.fn>;
@@ -67,7 +38,7 @@ describe('CostTrendChart', () => {
     expect(screen.getByText(/no usage data/i)).toBeInTheDocument();
   });
 
-  it('stacks the two credit sources and renders the projection series', () => {
+  it('draws the chart, with a legend naming every series', () => {
     rollupsMock().mockReturnValue({
       data: {
         items: [day('2026-05-01', '1000000', '500000'), day('2026-05-02', '2000000', '250000')],
@@ -77,68 +48,78 @@ describe('CostTrendChart', () => {
       isLoading: false,
     });
     render(<CostTrendChart orgId="orgA" from="2026-05-01" to="2026-06-01" />);
-
     expect(screen.queryByText(/no usage data/i)).not.toBeInTheDocument();
-    const llm = screen.getByTestId('area-llmCredits');
-    const compute = screen.getByTestId('area-flowComputeCredits');
-    // Same stackId — the two segments sum to the day's total rather than
-    // overplotting each other.
-    expect(llm).toHaveAttribute('data-stack-id', 'spend');
-    expect(compute).toHaveAttribute('data-stack-id', 'spend');
-    // The projection is deliberately OUTSIDE the stack (no stackId).
-    const projected = screen.getByTestId('area-projectedTotal');
-    expect(projected).toHaveAttribute('data-projected', 'true');
-    expect(projected).not.toHaveAttribute('data-stack-id');
-    expect(Number(screen.getByTestId('area-chart').getAttribute('data-point-count'))).toBeGreaterThan(0);
+    expect(screen.getByText('LLM')).toBeInTheDocument();
+    expect(screen.getByText('Flow compute')).toBeInTheDocument();
+    expect(screen.getByText('Projected')).toBeInTheDocument();
   });
 
-  it('renders a legend so the two sources are not distinguished by colour alone', () => {
+  it('passes the daily velocity cap through to the chart, in credits', () => {
     rollupsMock().mockReturnValue({
-      data: { items: [day('2026-05-01', '1000000', '500000')], from: '2026-05-01', to: '2026-06-01' },
-      isLoading: false,
-    });
-    render(<CostTrendChart orgId="orgA" from="2026-05-01" to="2026-06-01" />);
-    expect(screen.getByTestId('legend')).toBeInTheDocument();
-    expect(screen.getByTestId('area-llmCredits')).toHaveAttribute('data-name', 'LLM');
-    expect(screen.getByTestId('area-flowComputeCredits')).toHaveAttribute('data-name', 'Flow compute');
-  });
-
-  // The ruling's headline case: an org running pure-integration flows charges
-  // credits every day and zero cents. It used to render a flat "$0.00" series.
-  it('plots a flow-compute-only org instead of a flat zero series', () => {
-    rollupsMock().mockReturnValue({
-      data: {
-        items: [day('2026-05-01', '0', '3000000'), day('2026-05-02', '0', '4000000')],
-        from: '2026-05-01',
-        to: '2026-06-01',
-      },
-      isLoading: false,
-    });
-    render(<CostTrendChart orgId="orgA" from="2026-05-01" to="2026-06-01" />);
-    expect(screen.queryByText(/no usage data/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId('area-flowComputeCredits')).toBeInTheDocument();
-    // The projection is driven by TOTAL credits, so it is non-zero here — under
-    // the old cents-derived rate it would have been 0 for this org.
-    expect(screen.getByTestId('area-projectedTotal')).toBeInTheDocument();
-  });
-
-  it('draws the cap reference line from the daily velocity cap, in credits', () => {
-    rollupsMock().mockReturnValue({
-      data: { items: [day('2026-05-01', '1000000', '0')], from: '2026-05-01', to: '2026-06-01' },
+      data: { items: [day('2026-05-01', '300000000', '0')], from: '2026-05-01', to: '2026-06-01' },
       isLoading: false,
     });
     policyMock().mockReturnValue({ data: { dailyCutoffCredits: '250' } });
     render(<CostTrendChart orgId="orgA" from="2026-05-01" to="2026-06-01" />);
-    expect(Number(screen.getByTestId('cap-reference-line').getAttribute('data-y'))).toBe(250);
+    expect(screen.getByText('Daily cap')).toBeInTheDocument();
+  });
+});
+
+describe('buildCostTrendDefinition', () => {
+  const labels = { llm: 'LLM', flowCompute: 'Flow compute', projected: 'Projected', dailyCap: 'Daily cap', anomaly: 'Unusual day' };
+  const input = (over: Partial<CostTrendInput> = {}): CostTrendInput => ({
+    daily: [
+      { date: '2026-05-01', llmCredits: 1, flowComputeCredits: 3 },
+      { date: '2026-05-02', llmCredits: 2, flowComputeCredits: 4 },
+    ],
+    projectedDates: ['2026-05-03'],
+    projectedRate: 5,
+    anomalyDates: [],
+    dailyCapCredits: null,
+    labels,
+    ...over,
+  });
+  const sceneOf = (over?: Partial<CostTrendInput>) =>
+    createChartScene(buildCostTrendDefinition(input(over)), { width: 640, height: 256 });
+  const svgOf = (over?: Partial<CostTrendInput>) =>
+    renderChartSvg(sceneOf(over), { ariaLabel: 'chart', idPrefix: 't' });
+
+  it('stacks flow compute on top of LLM so the two sum to the day', () => {
+    const at = (series: string) => {
+      const p = sceneOf().points.find((q) => q.groupLabel === series && q.xValue === '2026-05-02');
+      if (!p) throw new Error(`no point for ${series}`);
+      return p.y;
+    };
+    const y = sceneOf().scales.y;
+    expect(at('LLM')).toBeCloseTo(y?.map(2) ?? NaN, 1);
+    expect(at('Flow compute')).toBeCloseTo(y?.map(6) ?? NaN, 1);
   });
 
-  it('omits the cap line when no daily velocity cap is set', () => {
-    rollupsMock().mockReturnValue({
-      data: { items: [day('2026-05-01', '1000000', '0')], from: '2026-05-01', to: '2026-06-01' },
-      isLoading: false,
-    });
-    policyMock().mockReturnValue({ data: { dailyCutoffCredits: null } });
-    render(<CostTrendChart orgId="orgA" from="2026-05-01" to="2026-06-01" />);
-    expect(screen.queryByTestId('cap-reference-line')).not.toBeInTheDocument();
+  it('keeps the projection outside the stack, only on future days', () => {
+    const projected = sceneOf().points.filter((p) => p.groupLabel === 'Projected');
+    expect(projected.map((p) => [p.xValue, p.yValue])).toEqual([['2026-05-03', 5]]);
+  });
+
+  // An org running pure-integration flows charges credits every day and zero
+  // cents. It used to render a flat "$0.00" series.
+  it('plots a flow-compute-only org', () => {
+    const scene = sceneOf({ daily: [{ date: '2026-05-01', llmCredits: 0, flowComputeCredits: 3 }], projectedRate: 3 });
+    expect(scene.points.find((p) => p.groupLabel === 'Flow compute')?.y).toBeCloseTo(scene.scales.y?.map(3) ?? NaN, 1);
+  });
+
+  it('draws the cap in red when it falls inside the usage axis', () => {
+    const svg = svgOf({ dailyCapCredits: 5 });
+    expect(svg).toContain('Daily cap');
+    expect(svg).toContain('stroke="#dc2626"');
+  });
+
+  it('omits the cap when unset, or so high it would flatten the usage', () => {
+    expect(svgOf()).not.toContain('Daily cap');
+    expect(svgOf({ dailyCapCredits: 250 })).not.toContain('Daily cap');
+  });
+
+  it('labels anomalous days only', () => {
+    expect(svgOf()).not.toContain('Unusual day');
+    expect(svgOf({ anomalyDates: ['2026-05-02'] }).match(/Unusual day/g)).toHaveLength(1);
   });
 });

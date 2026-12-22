@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Chart } from '@tanstack/charts/react';
 import type { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
 import { useConnectorHealth } from '@/api/dashboard/useConnectorHealth';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { buildConnectorHealthDefinition } from './connectorHealthDefinition';
 
 interface Props {
   orgId: string;
@@ -21,17 +22,19 @@ export function ConnectorHealthDonut({ orgId, range }: Props) {
   const { t } = useTranslation('common');
   const { data, isLoading, isError, refetch } = useConnectorHealth(orgId, range);
 
-  const slices = useMemo(
+  const definition = useMemo(
     () =>
-      data
-        ? [
-            { name: 'Healthy', value: data.healthy },
-            { name: 'Degraded', value: data.degraded },
-            { name: 'Error', value: data.error },
-            { name: 'Paused', value: data.paused },
-          ].filter((s) => s.value > 0)
-        : [],
-    [data],
+      buildConnectorHealthDefinition(
+        data
+          ? [
+              { label: t('dashboard.health.healthy'), value: data.healthy, color: COLORS.Healthy },
+              { label: t('dashboard.health.degraded'), value: data.degraded, color: COLORS.Degraded },
+              { label: t('dashboard.health.error'), value: data.error, color: COLORS.Error },
+              { label: t('dashboard.health.paused'), value: data.paused, color: COLORS.Paused },
+            ]
+          : [],
+      ),
+    [data, t],
   );
 
   return (
@@ -41,16 +44,7 @@ export function ConnectorHealthDonut({ orgId, range }: Props) {
         {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.connectorHealth.errorLoad')} />}
         {!isLoading && !isError && data && data.total === 0 && <EmptyMessage>{t('dashboard.connectorHealth.emptyConfigured')}</EmptyMessage>}
         {!isLoading && !isError && data && data.total > 0 && (
-          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
-            <PieChart>
-              <Pie data={slices} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={2}>
-                {slices.map((s) => (
-                  <Cell key={s.name} fill={COLORS[s.name as keyof typeof COLORS]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
+          <Chart definition={definition} height={192} ariaLabel={t('dashboard.connectorHealth.title')} />
         )}
       </div>
       {data && data.total > 0 && (

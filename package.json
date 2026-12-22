@@ -1,7 +1,7 @@
 {
   "name": "kineticflux-web",
   "private": true,
-  "version": "0.1.477",
+  "version": "0.1.478",
   "type": "module",
   "scripts": {
     "hooks:install": "git config core.hooksPath .githooks",
@@ -31,6 +31,7 @@
     "@microsoft/fetch-event-source": "^2.0.1",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
+    "@tanstack/charts": "1.5.0",
     "@tanstack/react-query": "^5.100.14",
     "@tanstack/react-virtual": "^3.14.5",
     "@types/dagre": "^0.7.54",
@@ -40,6 +41,7 @@
     "@zxcvbn-ts/language-en": "^4.1.1",
     "axios": "^1.16.1",
     "clsx": "^2.1.1",
+    "d3-shape": "^3.2.1",
     "dagre": "^0.8.5",
     "i18next": "^26.3.0",
     "i18next-resources-to-backend": "^1.2.1",
@@ -53,7 +55,6 @@
     "react-i18next": "^17.0.8",
     "react-markdown": "^10.1.0",
     "react-router": "^8.2.0",
-    "recharts": "^3.8.1",
     "tailwind-merge": "^3.6.0",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
@@ -65,6 +66,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@types/d3-shape": "^3.2.0",
     "@types/luxon": "^3.7.2",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",

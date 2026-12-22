@@ -7,7 +7,7 @@ import { SecondaryButton, Heading, Text } from '@/components/ui';
 /**
  * Route-level error boundary. Wired as `errorElement` on the pathless layout
  * route inside the authenticated branch, which covers every page below it —
- * including a canvas / xyflow / Recharts crash — so a render throw renders here
+ * including a canvas / xyflow / chart crash — so a render throw renders here
  * in place of the failed route subtree, WITHOUT blanking the surrounding app
  * shell (the shell layout's Outlet hosts this element).
  *

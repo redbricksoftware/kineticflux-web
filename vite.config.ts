@@ -110,9 +110,14 @@ export default defineConfig(({ mode }) => {
           if (id.includes('@xyflow/react') || id.includes('/dagre/') || id.includes('/dagre-d3')) {
             return 'vendor-xyflow';
           }
-          // Charts: recharts (+ its d3 transitive subtree). Dashboards/usage.
-          if (id.includes('/recharts/') || id.includes('/victory-vendor/') || id.includes('/d3-')) {
-            return 'vendor-recharts';
+          // Charts: Dashboards/usage only.
+          if (id.includes('/@tanstack/charts/')) {
+            return 'vendor-charts';
+          }
+          // d3 is shared by the charts and the xyflow canvas; its own chunk
+          // keeps the canvas from pulling in the chart library.
+          if (id.includes('/d3-')) {
+            return 'vendor-d3';
           }
           // Password-strength: zxcvbn core + its language dictionaries are
           // large and only needed on signup/reset password fields.

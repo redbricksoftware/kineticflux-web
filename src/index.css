@@ -108,3 +108,12 @@ body {
     box-shadow: 0 0 0 4px rgb(59 130 246 / 0.35);
   }
 }
+
+/* ── Chart tooltips ─────────────────────────────────────────────────── */
+/* @tanstack/charts defaults follow the OS colour scheme; ours follows the
+   app theme (html.dark), so map the tooltip onto the app's own tokens. */
+.ts-chart-host {
+  --ts-chart-tooltip-background: var(--color-card-bg);
+  --ts-chart-tooltip-color: var(--color-fg);
+  --ts-chart-tooltip-border: 1px solid var(--color-border);
+}

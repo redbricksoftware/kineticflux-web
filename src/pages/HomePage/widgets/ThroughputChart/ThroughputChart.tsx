@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Chart } from '@tanstack/charts/react';
 import { TimeRangeENUM } from '@kineticflux/shared-dto/enums/index';
-import type { ThroughputBucketDTO } from '@kineticflux/shared-dto/dashboard/dashboardThroughput.dto';
 import { useDashboardThroughput } from '@/api/dashboard/useDashboardThroughput';
 import { EmptyMessage, ErrorBanner, Skeleton, WidgetCard } from '@/pages/HomePage/widgets/WidgetCard';
+import { buildThroughputDefinition } from './throughputDefinition';
 
 interface Props {
   orgId: string;
@@ -23,9 +23,14 @@ export function ThroughputChart({ orgId, range }: Props) {
   const { data, isLoading, isError, refetch } = useDashboardThroughput(orgId, range);
   const hasTraffic = !!data && data.buckets.some((b) => b.successCount > 0 || b.errorCount > 0);
 
-  const chartData = useMemo(
-    () => data?.buckets.map((b: ThroughputBucketDTO) => ({ ...b, label: formatBucketLabel(b.bucketStart, range) })) ?? [],
-    [data, range],
+  const definition = useMemo(
+    () =>
+      buildThroughputDefinition({
+        buckets: data?.buckets ?? [],
+        labels: { success: t('dashboard.throughput.successSeries'), error: t('dashboard.throughput.errorSeries') },
+        formatBucket: (iso) => formatBucketLabel(iso, range),
+      }),
+    [data, range, t],
   );
 
   return (
@@ -35,26 +40,7 @@ export function ThroughputChart({ orgId, range }: Props) {
         {isError && <ErrorBanner onRetry={() => void refetch()} message={t('dashboard.throughput.errorLoad')} />}
         {!isLoading && !isError && data && !hasTraffic && <EmptyMessage>{t('dashboard.throughput.empty')}</EmptyMessage>}
         {!isLoading && !isError && data && hasTraffic && (
-          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 100, height: 192 }}>
-            <AreaChart data={chartData}>
-              <defs>
-                <linearGradient id="ok" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#16a34a" stopOpacity={0.6} />
-                  <stop offset="95%" stopColor="#16a34a" stopOpacity={0.05} />
-                </linearGradient>
-                <linearGradient id="err" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#dc2626" stopOpacity={0.6} />
-                  <stop offset="95%" stopColor="#dc2626" stopOpacity={0.05} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip cursor={{ opacity: 0.1 }} />
-              <Area type="monotone" dataKey="successCount" stroke="#16a34a" fill="url(#ok)" name={t('dashboard.throughput.successSeries')} />
-              <Area type="monotone" dataKey="errorCount" stroke="#dc2626" fill="url(#err)" name={t('dashboard.throughput.errorSeries')} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <Chart definition={definition} height={192} ariaLabel={t('dashboard.throughput.title')} />
         )}
       </div>
     </WidgetCard>
