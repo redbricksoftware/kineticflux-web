@@ -50,7 +50,7 @@ describe('AssistCard', () => {
     mockAssistConfig({
       mode: 'ORG_KEY',
       provider: 'ANTHROPIC',
-      modelId: 'claude-sonnet-5',
+      modelId: 'claude-sonnet-5-6',
       hasApiKey: true,
       updatedAt: '2026-07-01T00:00:00Z',
     });
@@ -59,7 +59,7 @@ describe('AssistCard', () => {
 
     expect(await screen.findByText('Org key')).toBeInTheDocument();
     expect(screen.getByText('Anthropic')).toBeInTheDocument();
-    expect(screen.getByText('claude-sonnet-5')).toBeInTheDocument();
+    expect(screen.getByText('claude-sonnet-5-6')).toBeInTheDocument();
     expect(screen.getByText('Set')).toBeInTheDocument();
   });
 

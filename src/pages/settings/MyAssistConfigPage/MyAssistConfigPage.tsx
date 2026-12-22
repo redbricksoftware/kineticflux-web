@@ -1,6 +1,6 @@
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useMyAssistConfig, useUpdateMyAssistConfig, useDeleteMyAssistConfig } from '@/api/assistConfig';
+import { useMyAssistConfig, useMyAssistModels, useUpdateMyAssistConfig, useDeleteMyAssistConfig } from '@/api/assistConfig';
 import { messageFor } from '@/lib/httpError';
 import { useAlertStore } from '@/stores/alertStore';
 import { PageHeader, Section, LoadingState, ErrorState, SecondaryButton } from '@/components/ui';
@@ -10,6 +10,7 @@ export function MyAssistConfigPage() {
   const { t } = useTranslation(['assist-settings', 'settings']);
   const { orgId = '' } = useParams<{ orgId: string }>();
   const cfg = useMyAssistConfig(orgId);
+  const models = useMyAssistModels(orgId);
   const update = useUpdateMyAssistConfig(orgId);
   const remove = useDeleteMyAssistConfig(orgId);
   const pushAlert = useAlertStore((s) => s.push);
@@ -33,6 +34,7 @@ export function MyAssistConfigPage() {
       <Section>
         <MyAssistKeyForm
           initial={cfg.data}
+          models={models.data ?? []}
           isPending={update.isPending}
           isRemoving={remove.isPending}
           onSubmit={async ({ provider, modelId, apiKey, baseUrl }) => {

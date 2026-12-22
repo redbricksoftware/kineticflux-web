@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { ASSIST_MODELS } from '@/mocks/handlers/assistConfig';
 import { MyAssistConfigPage } from './MyAssistConfigPage';
 
 vi.mock('@/api/assistConfig', () => ({
   useMyAssistConfig: vi.fn(),
+  useMyAssistModels: vi.fn(),
   useUpdateMyAssistConfig: vi.fn(),
   useDeleteMyAssistConfig: vi.fn(),
 }));
@@ -19,6 +21,7 @@ const assistApi = await import('@/api/assistConfig');
 const alertMod = await import('@/stores/alertStore');
 
 const mocks = {
+  useMyAssistModels: assistApi.useMyAssistModels as unknown as Mock,
   useMyAssistConfig: assistApi.useMyAssistConfig as unknown as Mock,
   useUpdateMyAssistConfig: assistApi.useUpdateMyAssistConfig as unknown as Mock,
   useDeleteMyAssistConfig: assistApi.useDeleteMyAssistConfig as unknown as Mock,
@@ -47,10 +50,11 @@ const pushAlert = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.useMyAssistModels.mockReturnValue({ data: ASSIST_MODELS, isLoading: false });
   mocks.useMyAssistConfig.mockReturnValue({
     data: {
       provider: 'ANTHROPIC',
-      modelId: 'claude-opus-4-7',
+      modelId: 'claude-opus-5-6',
       hasApiKey: true,
       baseUrl: null,
       updatedAt: '2026-06-01T00:00:00Z',
@@ -121,10 +125,7 @@ describe('MyAssistConfigPage', () => {
     // Select Anthropic (already selected but change triggers dirty)
     await user.selectOptions(screen.getByTestId('provider-select'), 'ANTHROPIC');
 
-    // Type a model id
-    const modelInput = screen.getByTestId('modelid-input');
-    await user.clear(modelInput);
-    await user.type(modelInput, 'claude-opus-4-7');
+    await user.selectOptions(screen.getByTestId('model-select'), 'claude-opus-5-6');
 
     // Type an API key
     const apiKeyInput = screen.getByTestId('apikey-input');
@@ -137,11 +138,33 @@ describe('MyAssistConfigPage', () => {
       expect(mutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({
           provider: 'ANTHROPIC',
-          modelId: 'claude-opus-4-7',
+          modelId: 'claude-opus-5-6',
           apiKey: 'sk-ant-test123',
           baseUrl: undefined,
         }),
       ),
+    );
+  });
+
+  it('switching to OpenAI lists its models and needs a new key before saving', async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(undefined);
+    mocks.useUpdateMyAssistConfig.mockReturnValue({ mutateAsync, isPending: false });
+    const user = userEvent.setup();
+    render(wrap());
+
+    await user.selectOptions(screen.getByTestId('provider-select'), 'OPENAI');
+    expect(
+      within(screen.getByTestId('model-select'))
+        .getAllByRole('option')
+        .map((o) => (o as HTMLOptionElement).value),
+    ).toEqual(['', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']);
+    await user.selectOptions(screen.getByTestId('model-select'), 'gpt-6.1-terra');
+    const save = screen.getByRole('button', { name: /save|form\.save/i });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByTestId('apikey-input'), 'sk-openai');
+    await user.click(save);
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({ provider: 'OPENAI', modelId: 'gpt-6.1-terra', apiKey: 'sk-openai', baseUrl: undefined }),
     );
   });
 

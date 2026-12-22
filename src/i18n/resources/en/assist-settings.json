@@ -8,12 +8,15 @@
   "form": {
     "provider": "Provider",
     "provider.anthropic": "Anthropic",
+    "provider.openai": "OpenAI",
     "provider.ollama": "Ollama (local)",
     "model": "Model",
-    "model.placeholder": "e.g. claude-opus-4-7",
+    "model.placeholder": "e.g. llama3.2:latest",
+    "model.pickModel": "— pick a model —",
+    "modelOption": "{{label}} (${{inPrice}} in / ${{outPrice}} out per MTok)",
     "apiKey": "API key",
-    "apiKey.placeholder": "sk-ant-…",
     "apiKey.maskedPlaceholder": "Current API key (masked)",
+    "apiKey.newKeyNeeded": "Changing provider needs an API key from the new one.",
     "apiKey.rotate": "Rotate key",
     "baseUrl": "Ollama base URL",
     "baseUrl.placeholder": "http://localhost:11434"

@@ -7,6 +7,7 @@ import type {
   UpdateAssistOrgConfigDTO,
 } from '@kineticflux/shared-dto/assist/assistOrgConfig.entity';
 import { useOrgAssistModels, useOrgOllamaModels } from '@/api/assistConfig';
+import { API_KEY_PLACEHOLDER, savedKeyFits } from '@/lib/assistProviderKey';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { formatPricePerMTok } from '@/i18n/formatters';
 import {
@@ -51,11 +52,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
   const debouncedBaseUrl = useDebouncedValue(baseUrl, 400);
   const ollamaModels = useOrgOllamaModels(orgId, debouncedBaseUrl, isOllama);
 
-  // Anthropic is the only api-key provider in the UI (OpenAI is hidden as of
-  // 2026-07-05 — the adapter stays wired but has no provider option); Ollama
-  // uses the separate probe path below. Filter the catalog to Claude ids so any
-  // dormant non-Claude rows never surface in the picker.
-  const apiKeyModels = (models.data ?? []).filter((m) => m.id.startsWith('claude'));
+  const apiKeyModels = (models.data ?? []).filter((m) => m.provider === provider);
 
   // Sync form fields from the `initial` prop (adjust during render, not an
   // effect): re-syncs whenever `initial` is a new reference and converges.
@@ -86,6 +83,11 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
     (isOllama && baseUrl !== (initial.baseUrl ?? 'http://localhost:11434')) ||
     maxRuns !== initialMaxRuns ||
     maxLoopSeconds !== initialMaxLoopSeconds;
+
+  const keyFits = savedKeyFits(initial, provider);
+  // Another vendor needs its own model and, when a key is already saved, its own key.
+  const incompleteSwitch =
+    !isOllama && provider !== ((initial.provider as AssistProviderENUM) ?? AssistProviderENUM.ANTHROPIC) && (!modelId || (initial.hasApiKey && !apiKey));
 
   return (
     <form
@@ -126,9 +128,12 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
           onChange={(e) => {
             setProvider(e.target.value as AssistProviderENUM);
             setModelId('');
+            setApiKey('');
+            setRotating(false);
           }}
         >
           <option value={AssistProviderENUM.ANTHROPIC}>{t('assist.orgConfig.form.provider.anthropic')}</option>
+          <option value={AssistProviderENUM.OPENAI}>{t('assist.orgConfig.form.provider.openai')}</option>
           <option value={AssistProviderENUM.OLLAMA}>{t('assist.orgConfig.form.provider.ollama')}</option>
         </Select>
       </Field>
@@ -188,7 +193,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
       {!isOllama && (
         <Field>
           <Label>{t('assist.orgConfig.form.apiKey')}</Label>
-          {initial.hasApiKey && !rotating ? (
+          {keyFits && !rotating ? (
             <div className="mt-1 flex items-center gap-2">
               <Input
                 value="••••••••••"
@@ -210,10 +215,13 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
               data-testid="apikey-input"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={initial.hasApiKey
+              placeholder={keyFits
                 ? t('assist.orgConfig.form.apiKey.newPlaceholder')
-                : t('assist.orgConfig.form.apiKey.placeholder')}
+                : API_KEY_PLACEHOLDER[provider]}
             />
+          )}
+          {initial.hasApiKey && !keyFits && (
+            <p className="mt-1 text-xs text-muted-fg">{t('assist.orgConfig.form.apiKey.newKeyNeeded')}</p>
           )}
         </Field>
       )}
@@ -244,7 +252,7 @@ export function OrgKeyForm({ initial, onSubmit, isPending = false }: Props) {
         />
       </Field>
 
-      <SaveButton disabled={!dirty || isPending}>
+      <SaveButton disabled={!dirty || incompleteSwitch || isPending}>
         {t('assist.orgConfig.form.save')}
       </SaveButton>
     </form>
