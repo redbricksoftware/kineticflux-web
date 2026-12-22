@@ -116,6 +116,15 @@ describe('the review of a community template (svc-107-02)', () => {
     expect(screen.queryByRole('button', { name: /^approve$/i })).not.toBeInTheDocument();
   });
 
+  it('says so when svc fails, and leaves the page as it is', async () => {
+    svcHas([first], () => new HttpResponse(null, { status: 503 }));
+    show();
+    await userEvent.click(await approveButton());
+    await waitFor(() => expect(useAlertStore.getState().alerts).toMatchObject([{ variant: 'error' }]));
+    expect(await approveButton()).toBeEnabled();
+    expect(reads).toBe(1);
+  });
+
   it('offers no decision any more when somebody else has decided', async () => {
     svcHas([first, { ...first, reviewStatus: 'LIVE' }], conflict({}));
     show();

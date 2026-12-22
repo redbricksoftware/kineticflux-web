@@ -101,15 +101,14 @@ export function CommunityTemplateReviewPage() {
     push({ variant: 'success', title });
     void navigate(QUEUE);
   };
-  const refused = (err: AxiosError<unknown>) => {
+  /** Whether svc refused because the page is out of date. Then it is read again, and says so. */
+  const wasOutOfDate = (err: AxiosError<unknown>): boolean => {
     setRejecting(false);
-    if (err.response?.status !== 409) {
-      push({ variant: 'error', title: messageFor(err, t) });
-      return;
-    }
+    if (err.response?.status !== 409) return false;
     const { code } = (err.response.data ?? {}) as { code?: unknown };
     setNotice(code === 'TEMPLATE_CONTENT_CHANGED' ? 'contentChanged' : 'stateChanged');
     void query.refetch();
+    return true;
   };
 
   const handleApprove = () => {
@@ -117,14 +116,24 @@ export function CommunityTemplateReviewPage() {
     setNotice(null);
     approve.mutate(
       { templateId, contentVersion: review.contentVersion },
-      { onSuccess: () => decided(t('communityReview.approved')), onError: refused },
+      {
+        onSuccess: () => decided(t('communityReview.approved')),
+        onError: (err) => {
+          if (!wasOutOfDate(err)) push({ variant: 'error', title: messageFor(err, t) });
+        },
+      },
     );
   };
   const handleReject = (reason: string) => {
     setNotice(null);
     reject.mutate(
       { templateId, body: { reason } },
-      { onSuccess: () => decided(t('communityReview.rejected')), onError: refused },
+      {
+        onSuccess: () => decided(t('communityReview.rejected')),
+        onError: (err) => {
+          if (!wasOutOfDate(err)) push({ variant: 'error', title: messageFor(err, t) });
+        },
+      },
     );
   };
 
