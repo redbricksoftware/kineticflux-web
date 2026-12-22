@@ -3,7 +3,7 @@ import {
   findPairedLoopVertex,
   isLoopPairVertex,
   countLoopBodyVertices,
-  getLoopBodyVertexIds,
+  loopBodyIds,
 } from './loopHelpers';
 import type { LoopHelperNode } from './loopHelpers';
 
@@ -35,7 +35,7 @@ const BASE_NODES: LoopHelperNode[] = [
 ];
 
 const BASE_EDGES = [
-  { source: LOOP_A, target: BODY_1 },
+  { source: LOOP_A, sourceHandle: 'item', target: BODY_1 },
   { source: BODY_1, target: BODY_2 },
   { source: BODY_2, target: LOOP_END_A },
 ];
@@ -90,21 +90,21 @@ describe('isLoopPairVertex', () => {
 
 describe('countLoopBodyVertices', () => {
   it('counts two body vertices in base chain', () => {
-    expect(countLoopBodyVertices(LOOP_A, LOOP_END_A, BASE_NODES, BASE_EDGES)).toBe(2);
+    expect(countLoopBodyVertices(LOOP_A, BASE_NODES, BASE_EDGES)).toBe(2);
   });
 
   it('returns 0 when loop is directly wired to loop-end (empty body)', () => {
-    const edges = [{ source: LOOP_A, target: LOOP_END_A }];
+    const edges = [{ source: LOOP_A, sourceHandle: 'item', target: LOOP_END_A }];
     const nodes = [loopNode(LOOP_A, LOOP_END_A), loopEndNode(LOOP_END_A, LOOP_A)];
-    expect(countLoopBodyVertices(LOOP_A, LOOP_END_A, nodes, edges)).toBe(0);
+    expect(countLoopBodyVertices(LOOP_A, nodes, edges)).toBe(0);
   });
 
   it('returns 0 when there are no edges at all', () => {
-    expect(countLoopBodyVertices(LOOP_A, LOOP_END_A, BASE_NODES, [])).toBe(0);
+    expect(countLoopBodyVertices(LOOP_A, BASE_NODES, [])).toBe(0);
   });
 
   it('does not count Loop or LoopEnd themselves as body vertices', () => {
-    const count = countLoopBodyVertices(LOOP_A, LOOP_END_A, BASE_NODES, BASE_EDGES);
+    const count = countLoopBodyVertices(LOOP_A, BASE_NODES, BASE_EDGES);
     // body-1 and body-2 only
     expect(count).toBe(2);
   });
@@ -112,9 +112,9 @@ describe('countLoopBodyVertices', () => {
 
 // ── getLoopBodyVertexIds ──────────────────────────────────────────────────────
 
-describe('getLoopBodyVertexIds', () => {
+describe('loopBodyIds', () => {
   it('returns exactly the body vertex IDs', () => {
-    const ids = getLoopBodyVertexIds(LOOP_A, LOOP_END_A, BASE_NODES, BASE_EDGES);
+    const ids = loopBodyIds(BASE_NODES, BASE_EDGES).get(LOOP_A)!;
     expect(ids.size).toBe(2);
     expect(ids.has(BODY_1)).toBe(true);
     expect(ids.has(BODY_2)).toBe(true);
@@ -122,17 +122,15 @@ describe('getLoopBodyVertexIds', () => {
     expect(ids.has(LOOP_END_A)).toBe(false);
   });
 
-  it('excludes nodes reachable from loop but not connected to loop-end', () => {
-    // Add a dangling branch that never connects to loop-end
-    const BRANCH = 'branch-out';
-    const nodes = [...BASE_NODES, bodyNode(BRANCH)];
+  it('includes a side branch of the body, which the engine runs once per item, and not a step after the loop', () => {
+    const nodes = [...BASE_NODES, bodyNode('side'), bodyNode('after')];
     const edges = [
       ...BASE_EDGES,
-      { source: BODY_1, target: BRANCH }, // branch off, no path to loop-end
+      { source: BODY_1, target: 'side' },
+      { source: LOOP_A, sourceHandle: 'done', target: 'after' },
+      { source: BODY_1, target: 'after' },
     ];
-    const ids = getLoopBodyVertexIds(LOOP_A, LOOP_END_A, nodes, edges);
-    // BRANCH is reachable from Loop but has no path to LoopEnd
-    expect(ids.has(BRANCH)).toBe(false);
+    expect([...loopBodyIds(nodes, edges).get(LOOP_A)!].sort()).toEqual([BODY_1, BODY_2, 'side']);
   });
 
   it('handles two nested chains independently', () => {
@@ -149,15 +147,15 @@ describe('getLoopBodyVertexIds', () => {
     ];
     const edges = [
       ...BASE_EDGES,
-      { source: LOOP_B, target: BODY_3 },
+      { source: LOOP_B, sourceHandle: 'item', target: BODY_3 },
       { source: BODY_3, target: LOOP_END_B },
     ];
-    const outerIds = getLoopBodyVertexIds(LOOP_A, LOOP_END_A, nodes, edges);
+    const outerIds = loopBodyIds(nodes, edges).get(LOOP_A)!;
     expect(outerIds.has(BODY_1)).toBe(true);
     expect(outerIds.has(BODY_2)).toBe(true);
     expect(outerIds.has(BODY_3)).toBe(false);
 
-    const innerIds = getLoopBodyVertexIds(LOOP_B, LOOP_END_B, nodes, edges);
+    const innerIds = loopBodyIds(nodes, edges).get(LOOP_B)!;
     expect(innerIds.has(BODY_3)).toBe(true);
     expect(innerIds.has(BODY_1)).toBe(false);
   });

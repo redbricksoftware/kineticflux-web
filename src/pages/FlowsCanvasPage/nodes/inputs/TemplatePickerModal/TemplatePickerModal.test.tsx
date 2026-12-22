@@ -154,7 +154,7 @@ describe('TemplatePickerModal', () => {
     edges: [
       { source: 'node-1', target: 'loop-1' },
       // Loop item output feeds the body node
-      { source: 'loop-1', target: 'body-node' },
+      { source: 'loop-1', sourceHandle: 'item', target: 'body-node' },
       // Body node feeds loop-end
       { source: 'body-node', target: 'loop-end-1' },
     ],
@@ -162,6 +162,19 @@ describe('TemplatePickerModal', () => {
 
   it('shows $loop in node list when vertex is inside a loop body', () => {
     render(<TemplatePickerModal {...loopProps} />, { wrapper });
+    expect(screen.getByText('Loop Context')).toBeInTheDocument();
+  });
+
+  it('shows $loop in a side branch of the body, such as an error handler', () => {
+    render(
+      <TemplatePickerModal
+        {...loopProps}
+        currentNodeId="handler"
+        nodes={[...loopProps.nodes, { id: 'handler', data: { componentId: 'core.a' } }]}
+        edges={[...loopProps.edges, { source: 'body-node', target: 'handler' }]}
+      />,
+      { wrapper },
+    );
     expect(screen.getByText('Loop Context')).toBeInTheDocument();
   });
 
@@ -200,8 +213,8 @@ describe('TemplatePickerModal', () => {
         { id: 'inner-body', data: { componentId: 'generic.http_request' } },
       ],
       edges: [
-        { source: 'outer-loop', target: 'inner-loop' },
-        { source: 'inner-loop', target: 'inner-body' },
+        { source: 'outer-loop', sourceHandle: 'item', target: 'inner-loop' },
+        { source: 'inner-loop', sourceHandle: 'item', target: 'inner-body' },
         { source: 'inner-body', target: 'inner-loop-end' },
         { source: 'inner-loop-end', target: 'outer-loop-end' },
       ],

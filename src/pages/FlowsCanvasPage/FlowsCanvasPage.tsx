@@ -325,7 +325,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
       // Use the shared canonical predicate (same logic the test exercises).
       if (batchLoopDeleteRequired(deletedIds, nodes)) {
         // Find the first Loop/LoopEnd whose partner is not in the batch — used
-        // to populate the confirmation dialog payload (loopId, loopEndId, bodyCount).
+        // to populate the confirmation dialog payload (loopId, bodyCount).
         for (const rc of removeChanges) {
           const nodeId = rc.id;
           const pairedId = findPairedLoopVertex(nodeId, nodes);
@@ -334,8 +334,7 @@ function FlowsCanvasInner({ flowId, mode = 'edit' }: { flowId: string; mode?: 'e
               (nodes.find((n) => n.id === nodeId)?.data as Record<string, unknown>)?.componentId === 'core.loop'
                 ? nodeId
                 : pairedId;
-            const loopEndId = loopId === nodeId ? pairedId : nodeId;
-            const bodyCount = countLoopBodyVertices(loopId, loopEndId, nodes, edges);
+            const bodyCount = countLoopBodyVertices(loopId, nodes, edges);
             setLoopDeletePending({ nodeId, pairedId, bodyCount, pendingRemoveIds: deletedIds });
             return; // Don't apply any removes yet — wait for user confirmation.
           }

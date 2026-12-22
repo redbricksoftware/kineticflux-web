@@ -12,41 +12,18 @@ import { ExpressionPreview } from './ExpressionPreview';
 import { NowFormatPane } from './NowFormatPane';
 import { buildExpression } from './buildExpression';
 import { buildNowExpression, effectiveFormat, isValidPreviewZone, type NowFormatState } from './nowExpression';
-import { getLoopBodyVertexIds } from '../../../loopHelpers';
+import { getUpstreamNodeIds, loopBodyIds } from '../../../loopHelpers';
 
 interface TemplatePickerModalProps {
   open: boolean;
   onClose: () => void;
   currentNodeId: string;
   nodes: Array<{ id: string; type?: string; data: Record<string, unknown> }>;
-  edges: Array<{ source: string; target: string }>;
+  edges: Array<{ source: string; target: string; sourceHandle?: string | null }>;
   manifests: ReadonlyMap<string, ComponentManifestDTO>;
   onInsert: (expression: string) => void;
   orgId: string;
   flowId: string;
-}
-
-/** BFS from currentNodeId following edges backward to enumerate upstream node ids. */
-function getUpstreamNodeIds(
-  currentNodeId: string,
-  edges: Array<{ source: string; target: string }>,
-): string[] {
-  const visited = new Set<string>();
-  const queue: string[] = [currentNodeId];
-  visited.add(currentNodeId);
-
-  while (queue.length > 0) {
-    const nodeId = queue.shift()!;
-    for (const edge of edges) {
-      if (edge.target === nodeId && !visited.has(edge.source)) {
-        visited.add(edge.source);
-        queue.push(edge.source);
-      }
-    }
-  }
-
-  visited.delete(currentNodeId);
-  return Array.from(visited);
 }
 
 export function TemplatePickerModal({
@@ -80,18 +57,7 @@ export function TemplatePickerModal({
     .filter((n): n is { id: string; displayName: string } => n !== null);
 
   // Detect how many enclosing loops the current node is inside.
-  const loopNestingDepth = (() => {
-    let depth = 0;
-    for (const node of nodes) {
-      const data = node.data as Record<string, unknown>;
-      if (data.componentId !== 'core.loop') continue;
-      const endVertexId = typeof data.endVertexId === 'string' ? data.endVertexId : null;
-      if (!endVertexId) continue;
-      const bodyIds = getLoopBodyVertexIds(node.id, endVertexId, nodes, edges);
-      if (bodyIds.has(currentNodeId)) depth++;
-    }
-    return depth;
-  })();
+  const loopNestingDepth = [...loopBodyIds(nodes, edges).values()].filter((body) => body.has(currentNodeId)).length;
 
   const isInsideLoop = loopNestingDepth > 0;
 

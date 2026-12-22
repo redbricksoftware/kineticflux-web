@@ -5,7 +5,7 @@ import type { ComponentManifestDTO, InputDefinitionDTO } from '@kineticflux/shar
 import { COMPONENT_NODE_TYPE } from '@kineticflux/shared-dto/components/component-node.dto';
 import { EMPTY_DATA_MAPPER_CONFIG } from './data-mapper/defaults';
 import { effectiveAcceptsForInputDef, effectiveSourceTypeForOutput, wireTypeSatisfies } from './handle-compat';
-import { getLoopBodyVertexIds } from './loopHelpers';
+import { getUpstreamNodeIds, loopBodyIds } from './loopHelpers';
 
 /**
  * Evaluates an input-level `activeWhen` predicate against the node's data
@@ -175,22 +175,22 @@ export function buildIsValidConnection(
       }
 
       // Rules 2 & 3 only apply when the source is a Loop node.
-      if (srcComponentId === 'core.loop') {
-        const srcData = src.data as Record<string, unknown>;
-        const loopEndId = typeof srcData.endVertexId === 'string' ? srcData.endVertexId : null;
+      if (srcComponentId === 'core.loop' && (sourceHandle === 'done' || sourceHandle === 'item')) {
+        const loopId = src.id;
+        const { endVertexId } = src.data as { endVertexId?: unknown };
+        // What the graph would be: the edge being drawn is what makes a step part of the body.
+        const inBody = loopBodyIds(nodes, [...edges, { source: loopId, sourceHandle, target: tgt.id }]).get(loopId)?.has(tgt.id);
 
-        if (loopEndId) {
-          const bodyIds = getLoopBodyVertexIds(c.source!, loopEndId, nodes, edges);
+        // Rule 2: Loop's `done` output can only connect to non-body vertices.
+        if (sourceHandle === 'done' && inBody) return false;
 
-          // Rule 2: Loop's `done` output can only connect to non-body vertices.
-          if (sourceHandle === 'done' && bodyIds.has(c.target!)) {
-            return false;
-          }
-
-          // Rule 3: Loop's `item` output can only connect to body vertices OR LoopEnd.
-          if (sourceHandle === 'item' && !bodyIds.has(c.target!) && c.target !== loopEndId) {
-            return false;
-          }
+        // Rule 3: Loop's `item` output can only connect to LoopEnd or to a vertex that
+        // becomes part of the body: none that comes after the loop, leads to it, or
+        // belongs to another loop, unless that loop is around this one.
+        if (sourceHandle === 'item' && inBody !== undefined && tgt.id !== endVertexId) {
+          if (!inBody || getUpstreamNodeIds(loopId, edges).includes(tgt.id)) return false;
+          const owner = findEnclosingLoopId(tgt.id, nodes, edges);
+          if (owner !== null && owner !== loopId && !loopBodyIds(nodes, edges).get(owner)!.has(loopId)) return false;
         }
       }
     }
@@ -243,27 +243,17 @@ export function explainRejectedConnection(
 }
 
 /**
- * Returns the Loop vertex ID that encloses `vertexId` (i.e., `vertexId` is a
- * body vertex of that loop), or `null` if the vertex is not inside any loop body.
- *
- * A vertex is inside a loop body when it is reachable from the Loop's outputs
- * AND can reach the Loop's paired LoopEnd (same BFS intersection as
- * `getLoopBodyVertexIds`). We check all Loop nodes in the graph.
+ * Returns the Loop vertex ID whose body `vertexId` is in, the innermost one if loops
+ * are nested, or `null` if the vertex is not inside any loop body.
  */
 export function findEnclosingLoopId(
   vertexId: string,
   nodes: ReadonlyArray<{ id: string; data: unknown }>,
   edges: ReadonlyArray<Edge>,
 ): string | null {
-  for (const node of nodes) {
-    const data = node.data as Record<string, unknown>;
-    if (data.componentId !== 'core.loop') continue;
-    const endVertexId = typeof data.endVertexId === 'string' ? data.endVertexId : null;
-    if (!endVertexId) continue;
-    const bodyIds = getLoopBodyVertexIds(node.id, endVertexId, nodes, edges);
-    if (bodyIds.has(vertexId)) return node.id;
-  }
-  return null;
+  const around = [...loopBodyIds(nodes, edges)].filter(([, body]) => body.has(vertexId));
+  // The body of an outer loop contains that of the inner one, and its Loop.
+  return around.sort(([, a], [, b]) => a.size - b.size)[0]?.[0] ?? null;
 }
 
 interface DropDeps {
