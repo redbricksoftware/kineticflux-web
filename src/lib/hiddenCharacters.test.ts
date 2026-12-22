@@ -31,6 +31,31 @@ describe('showHiddenCharacters (web-905-01)', () => {
   });
 
   it.each([
+    ['ѕсоре', '⟦ѕсоре Cyrillic⟧'],
+    ['Read the ѕсоре of ѕсоре', 'Read the ⟦ѕсоре Cyrillic⟧ of ⟦ѕсоре Cyrillic⟧'],
+    ['{"title":"x\\nрау","b":1}', '{"title":"x\\n⟦рау Cyrillic⟧","b":1}'],
+    ['Οκ', '⟦Οκ Greek⟧'],
+    ['⟦ѕсоре⟧', '⟦⟦ѕсоре Cyrillic⟧⟧'],
+    ['Отчёт\nрау now', 'Отчёт\n⟦рау Cyrillic⟧ now'],
+    ['рay рау', '⟦р U+0440⟧ay ⟦рау Cyrillic⟧'],
+  ])('names the script of a word that only looks Latin (web-906-02): %s', (text, shown) => {
+    expect(show(text)).toBe(shown);
+    expect(hasHiddenCharacters(text)).toBe(true);
+  });
+
+  it.each([
+    ['joiner between Latin letters', 'pay\u200Dpal', 'pay⟦U+200D⟧pal'],
+    ['joiner at the end of a word', 'می\u200C ', 'می⟦U+200C⟧ '],
+    ['joiner after an emoji only', '🚀\u200Dx', '🚀⟦U+200D⟧x'],
+    ['two joiners', 'می\u200C\u200Cخواهم', 'می⟦U+200C⟧⟦U+200C⟧خواهم'],
+    ['selector after a digit', '1\uFE0F2', '1⟦U+FE0F⟧2'],
+  ])('shows a joiner that joins nothing (web-906-03): %s', (_name, text, shown) => {
+    expect(show(text)).toBe(shown);
+  });
+
+  it.each([
+    'می\u200Cخواهم گزارش روزانه', 'क्\u200Dष और क्\u200Cष', 'ශ්\u200Dරී ලංකා', 'Family 👨\u200D👩\u200D👧 and 👩🏽\u200D💻, 🏳️\u200D🌈, ❤️\u200D🔥, 1️⃣',
+    'Сухо: он сох, а рука у уха', 'Αναφορά και ποιο', 'а α',
     'Résumé quotidien : « été »\u00A0!\n\tÀ bientôt.', 'Ежедневный отчёт для Slack', 'Slackの通知を送る。', 'تقرير يومي', 'Größe {{ node.body }}', 'Careful ⚠️ 🚀',
   ])('leaves ordinary text alone: %s', (text) => {
     expect(show(text)).toBe(text);
@@ -42,6 +67,8 @@ describe('showHiddenCharacters (web-905-01)', () => {
     show('a.'.repeat(500_000));
     show('а'.repeat(500_000) + 'a');
     show('\u202Ea'.repeat(200_000));
+    show('рау '.repeat(200_000));
+    show('\u200C'.repeat(500_000));
     expect(performance.now() - start).toBeLessThan(3_000);
   });
 });

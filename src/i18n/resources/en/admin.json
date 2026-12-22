@@ -474,7 +474,7 @@
   "communityReview.contentChanged": "The template changed after you opened it, so your decision was not applied. This page now shows the new content. Look at it again before you decide.",
   "communityReview.stateChanged": "The status of the template changed after you opened it, so your decision was not applied. This page now shows its current state.",
   "communityReview.secretsBlanked": "Secret fields are shown empty, as in the catalog.",
-  "communityReview.hiddenCharacters": "This template contains invisible or lookalike characters. They stand here with their number, as in ⟦U+202E⟧ or ⟦а U+0430⟧. Check addresses and names closely.",
+  "communityReview.hiddenCharacters": "This template contains invisible or lookalike characters. They stand here with their number, as in ⟦U+202E⟧ or ⟦а U+0430⟧, or with their script, as in ⟦ѕсоре Cyrillic⟧. Check addresses and names closely.",
   "communityReview.noPicture": "The picture cannot be drawn. All steps and connections are listed below.",
   "communityReview.graph.only": "Content of the template",
   "communityReview.graph.staged": "Update awaiting approval",

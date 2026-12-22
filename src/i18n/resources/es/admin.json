@@ -473,7 +473,7 @@
   "communityReview.contentChanged": "La plantilla cambió después de que la abriera, así que su decisión no se aplicó. Esta página muestra ahora el contenido nuevo. Revíselo de nuevo antes de decidir.",
   "communityReview.stateChanged": "El estado de la plantilla cambió después de que la abriera, así que su decisión no se aplicó. Esta página muestra ahora su estado actual.",
   "communityReview.secretsBlanked": "Los campos secretos se muestran vacíos, como en el catálogo.",
-  "communityReview.hiddenCharacters": "Esta plantilla contiene caracteres invisibles o que se parecen a otros. Aquí aparecen con su número, como ⟦U+202E⟧ o ⟦а U+0430⟧. Revisa con atención las direcciones y los nombres.",
+  "communityReview.hiddenCharacters": "Esta plantilla contiene caracteres invisibles o que se parecen a otros. Aquí aparecen con su número, como ⟦U+202E⟧ o ⟦а U+0430⟧, o con su escritura, como ⟦ѕсоре Cyrillic⟧. Revisa con atención las direcciones y los nombres.",
   "communityReview.noPicture": "No se puede dibujar la imagen. Todos los pasos y conexiones aparecen a continuación.",
   "communityReview.graph.only": "Contenido de la plantilla",
   "communityReview.graph.staged": "Actualización pendiente de aprobación",
