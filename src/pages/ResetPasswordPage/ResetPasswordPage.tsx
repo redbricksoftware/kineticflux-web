@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -24,8 +24,16 @@ interface FormValues {
 export function ResetPasswordPage() {
   const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const token = params.get('token') ?? '';
+  const [params, setParams] = useSearchParams();
+  // Kept here only: in the address it would stay in the history and on the screen
+  // for as long as it is valid, which a refused attempt does not end.
+  const [token] = useState(() => params.get('token') ?? '');
+  useEffect(() => {
+    if (!params.has('token')) return;
+    const rest = new URLSearchParams(params);
+    rest.delete('token');
+    setParams(rest, { replace: true });
+  }, [params, setParams]);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pwTooWeak, setPwTooWeak] = useState(false);
   const push = useAlertStore((s) => s.push);
@@ -121,10 +129,10 @@ export function ResetPasswordPage() {
                 v === getValues('newPassword') || t('auth:resetPassword.errorMismatch'),
             }}
           />
-          {serverError && (
+          {(serverError || !token) && (
             <div role="alert">
               <Banner intent="danger">
-                {serverError}
+                {serverError ?? t('auth:resetPassword.noCode')}
               </Banner>
             </div>
           )}

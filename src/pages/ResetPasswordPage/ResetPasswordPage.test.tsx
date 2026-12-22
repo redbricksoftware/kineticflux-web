@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import type * as ReactRouter from 'react-router';
 import { ResetPasswordPage } from './ResetPasswordPage';
 
@@ -130,5 +130,30 @@ describe('ResetPasswordPage', () => {
     await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
     await user.click(screen.getByRole('button', { name: /update password/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/leave out your name and email/i);
+  });
+
+  it('takes the code out of the address at once, and still sends it, also after a refusal', async () => {
+    const router = createMemoryRouter([{ path: '/reset', element: <ResetPasswordPage /> }], { initialEntries: ['/reset?token=u-1.code&lang=fr'] });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.location.search).toBe('?lang=fr'));
+    // Replaced, not pushed: going back must not bring the code up again.
+    expect(router.state.historyAction).toBe('REPLACE');
+
+    postSpy.mockRejectedValue({ response: { status: 400, data: { code: 'PASSWORD_TOO_WEAK' } } });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^new password$/i), 'correct-horse-battery-staple-92');
+    await user.type(screen.getByLabelText(/confirm new password/i), 'correct-horse-battery-staple-92');
+    for (const attempt of [1, 2]) {
+      await user.click(screen.getByRole('button', { name: /update password/i }));
+      await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(attempt));
+      expect(postSpy).toHaveBeenLastCalledWith('/auth/password-reset/confirm', { token: 'u-1.code', newPassword: 'correct-horse-battery-staple-92' });
+      await waitFor(() => expect(screen.getByRole('button', { name: /update password/i })).toBeEnabled());
+    }
+  });
+
+  it('says that the link must be opened again when there is no code, as after a reload', () => {
+    render(<MemoryRouter initialEntries={['/reset']}><ResetPasswordPage /></MemoryRouter>);
+    expect(screen.getByRole('alert')).toHaveTextContent(/open the link in the email again/i);
+    expect(screen.getByRole('button', { name: /update password/i })).toBeDisabled();
   });
 });
