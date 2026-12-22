@@ -130,6 +130,18 @@ describe('VertexInspectorDrawer', () => {
     expect(screen.getByText('Not repeated automatically.')).toBeInTheDocument();
   });
 
+  it('redacts a secret in the message and in the userMessage', async () => {
+    const secret = 'https://api.example.com/v1?api_key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789';
+    renderDrawer(
+      'failed',
+      { vertexError: new Map([['v-1', { errorType: 'HTTPError', code: null, message: `GET ${secret}`, retryable: false, userMessage: `Check ${secret}` }]]) },
+    );
+    await userEvent.click(screen.getByRole('tab', { name: /error/i }));
+    expect(screen.getByText(/^GET .*\[redacted\]/)).toBeInTheDocument();
+    expect(screen.getByText(/^Check .*\[redacted\]/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('sk-ant-api03');
+  });
+
   it('Ask Assist button writes a templated message to composerDraft (no auto-send)', async () => {
     renderDrawer(
       'failed',

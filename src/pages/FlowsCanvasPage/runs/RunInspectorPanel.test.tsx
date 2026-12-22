@@ -68,6 +68,32 @@ describe('RunInspectorPanel', () => {
     expect(screen.getByText('Not repeated automatically.')).toBeInTheDocument();
   });
 
+  it('redacts a secret in the message and in the userMessage', () => {
+    const ctx: RunEventsState = {
+      runStatus: 'running',
+      vertexStatus: new Map([['v-1', 'failed']]),
+      vertexErrors: new Map(),
+      vertexOutputSummaries: new Map(),
+      lastEventId: null,
+      contentBlocks: [], loopProgress: new Map(), logs: [], connectionStatus: 'connected',
+    };
+    const secret = 'https://api.example.com/v1?api_key=sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789';
+    const { container } = renderWithCtx(ctx, (
+      <RunInspectorPanel
+        orgId="org-1"
+        flowRunId="fr-1"
+        nodeId="v-1"
+        nodeData={{}}
+        manifest={manifest}
+        edges={[]}
+        sseError={{ errorType: 'X', code: null, message: `GET ${secret}`, retryable: false, userMessage: `Check ${secret}` }}
+        outputSummary={undefined}
+      />
+    ));
+    expect(container).toHaveTextContent(/GET .*\[redacted\].*Check .*\[redacted\]/);
+    expect(container).not.toHaveTextContent('sk-ant-api03');
+  });
+
   it('shows a userMessage that only repeats the message once', () => {
     const ctx: RunEventsState = {
       runStatus: 'running',

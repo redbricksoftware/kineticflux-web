@@ -6,6 +6,7 @@ import type { ComponentNodeData } from '@kineticflux/shared-dto/components/compo
 import type { RunErrorSummary, VertexOutputSummary } from '@kineticflux/shared-dto/runs/runEvent.dto';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useRunError } from '@/api/runs/useRunError';
+import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
 import { useRunNodeStatusContext } from './RunEventsContext';
 import { buildInputRows, type InputRow } from './inputDisplay';
 import { JsonTree } from './JsonTree';
@@ -90,9 +91,9 @@ export function RunInspectorPanel(props: Props) {
           <SectionLabel>{t('run.error')}</SectionLabel>
           <div className="mt-1 rounded bg-red-50 p-2 text-[11px] text-red-900 font-mono dark:bg-red-950 dark:text-red-200">
             <div className="font-semibold">{sseError.errorType}</div>
-            <div>{sseError.message}</div>
+            <div>{redactRunText(sseError.message)}</div>
             {sseError.userMessage && sseError.userMessage !== sseError.message && (
-              <div className="mt-1 font-sans">{sseError.userMessage}</div>
+              <div className="mt-1 font-sans">{redactRunText(sseError.userMessage)}</div>
             )}
           </div>
           {errorQ.data?.error?.details?.vertexId === nodeId && errorQ.data.error.stack && (

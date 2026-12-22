@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useFlow } from '@/api/flows/useFlow';
 import { useVertexOutput } from '@/api/runs/useVertexOutput';
 import { useTranslatedManifest } from '@/hooks/useTranslatedManifests';
+import { redactRunText } from '@/pages/RunInspectPage/redactRunOutput';
 import { JsonTree } from '@/pages/FlowsCanvasPage/runs/JsonTree';
 import { useAssistantStore } from '@/stores/assistantStore';
 import { IconButton, SecondaryButton } from '@/components/ui';
@@ -175,9 +176,9 @@ export function VertexInspectorDrawer({ orgId, flowId, vertexId, onClose }: Prop
             {tab === 'error' && error && (
               <div className="space-y-1 rounded bg-red-50 p-2 font-mono text-[11px] text-red-900 dark:bg-red-950/40 dark:text-red-200">
                 <div className="font-semibold">{error.errorType}</div>
-                <div>{error.message}</div>
+                <div>{redactRunText(error.message)}</div>
                 {error.userMessage && error.userMessage !== error.message && (
-                  <div className="font-sans">{error.userMessage}</div>
+                  <div className="font-sans">{redactRunText(error.userMessage)}</div>
                 )}
               </div>
             )}
